@@ -1,0 +1,114 @@
+[
+  {
+    "name": "京浜港 Y1",
+    "lon": 139.7092222,
+    "lat": 35.4462778,
+    "source": "https://www.kaiho.mlit.go.jp/03kanku/yokohama/koko/202505anchorage.pdf#page=2",
+    "description": "小・中型船用。危険物積載タンカーを除く。混雑に注意。総トン数500トン以上は原則港長指定。区域5頂点の緯度経度を平均し十進度に換算した表示用概位。投錨点を示さない。"
+  },
+  {
+    "name": "京浜港 Y2",
+    "lon": 139.7313333,
+    "lat": 35.4560556,
+    "source": "https://www.kaiho.mlit.go.jp/03kanku/yokohama/koko/202505anchorage.pdf#page=2",
+    "description": "小・中型船用。危険物積載タンカーを除く。北航時は中ノ瀬航路の航行義務に注意。総トン数500トン以上は原則港長指定。区域5頂点の緯度経度を平均し十進度に換算した表示用概位。投錨点を示さない。"
+  },
+  {
+    "name": "京浜港 YL1",
+    "lon": 139.7413889,
+    "lat": 35.4497222,
+    "source": "https://www.kaiho.mlit.go.jp/03kanku/yokohama/koko/202505anchorage.pdf#page=2",
+    "description": "大型船用。VLCC等が優先。YL3と併用。半径575m。総トン数500トン以上は原則港長指定。公表中心の度分秒を十進度に換算。"
+  },
+  {
+    "name": "京浜港 YL4",
+    "lon": 139.7115278,
+    "lat": 35.4189815,
+    "source": "https://www.kaiho.mlit.go.jp/03kanku/yokohama/koko/202505anchorage.pdf#page=2",
+    "description": "大型船用。VLCC等を除く。総トン数500トン以上は原則港長指定。区域6頂点の緯度経度を平均し十進度に換算した表示用概位。投錨点を示さない。"
+  },
+  {
+    "name": "京浜港 YL5",
+    "lon": 139.6947222,
+    "lat": 35.3966667,
+    "source": "https://www.kaiho.mlit.go.jp/03kanku/yokohama/koko/202505anchorage.pdf#page=2",
+    "description": "大型船用。VLCC等を除く。総トン数500トン以上は原則港長指定。区域5頂点の緯度経度を平均し十進度に換算した表示用概位。投錨点を示さない。"
+  },
+  {
+    "name": "京浜港 KL",
+    "lon": 139.77625,
+    "lat": 35.4588889,
+    "source": "https://www.kaiho.mlit.go.jp/03kanku/yokohama/koko/202505anchorage.pdf#page=2",
+    "description": "大型船用。VLCC等を除く。総トン数500トン以上は原則港長指定。区域4頂点の緯度経度を平均し十進度に換算した表示用概位。投錨点を示さない。"
+  },
+  {
+    "name": "京浜港 N1",
+    "lon": 139.6615278,
+    "lat": 35.3890972,
+    "source": "https://www.kaiho.mlit.go.jp/03kanku/yokohama/koko/202505anchorage.pdf#page=2",
+    "description": "危険物を積載していない一般貨物船用。総トン数500トン以上は原則港長指定。区域4頂点の緯度経度を平均し十進度に換算した表示用概位。投錨点を示さない。"
+  },
+  {
+    "name": "京浜港 N4",
+    "lon": 139.685,
+    "lat": 35.3747222,
+    "source": "https://www.kaiho.mlit.go.jp/03kanku/yokohama/koko/202505anchorage.pdf#page=2",
+    "description": "沖荷役船用。半径450m。総トン数500トン以上は原則港長指定。公表中心の度分秒を十進度に換算。"
+  },
+  {
+    "name": "徳山下松港 下松南 KM01A",
+    "lon": 131.8460556,
+    "lat": 33.9973611,
+    "source": "https://www.kaiho.mlit.go.jp/06kanku/tokuyama/images/byoutiitiranngps.pdf#page=1",
+    "description": "指定を要する錨地。半径500m。船種・重量トン数・喫水・全長などの指定条件あり。公表中心の度分秒を十進度に換算。"
+  },
+  {
+    "name": "徳山下松港 新南陽南1 SN01A",
+    "lon": 131.7178056,
+    "lat": 34.0528889,
+    "source": "https://www.kaiho.mlit.go.jp/06kanku/tokuyama/images/byoutiitiranngps.pdf#page=1",
+    "description": "指定を要する錨地。半径130m。船種・重量トン数・喫水・全長などの指定条件あり。公表中心の度分秒を十進度に換算。"
+  },
+  {
+    "name": "徳山下松港 仙島東1 SJ01A",
+    "lon": 131.7673611,
+    "lat": 34.0343056,
+    "source": "https://www.kaiho.mlit.go.jp/06kanku/tokuyama/images/byoutiitiranngps.pdf#page=1",
+    "description": "指定を要する錨地。半径150m。船種・重量トン数・喫水・全長などの指定条件あり。公表中心の度分秒を十進度に換算。"
+  },
+  {
+    "name": "徳山下松港 大浦西1 OU01A",
+    "lon": 131.7894444,
+    "lat": 34.0165,
+    "source": "https://www.kaiho.mlit.go.jp/06kanku/tokuyama/images/byoutiitiranngps.pdf#page=1",
+    "description": "指定を要する錨地。半径225m。船種・重量トン数・喫水・全長などの指定条件あり。公表中心の度分秒を十進度に換算。"
+  },
+  {
+    "name": "徳山下松港 粭島南1 SU01A",
+    "lon": 131.7686667,
+    "lat": 33.9643333,
+    "source": "https://www.kaiho.mlit.go.jp/06kanku/tokuyama/images/byoutiitiranngps.pdf#page=1",
+    "description": "指定を要する錨地。半径600m。船種・重量トン数・喫水・全長などの指定条件あり。公表中心の度分秒を十進度に換算。"
+  },
+  {
+    "name": "徳山下松港 黒髪南1 KK01A",
+    "lon": 131.7491389,
+    "lat": 34.0158611,
+    "source": "https://www.kaiho.mlit.go.jp/06kanku/tokuyama/images/byoutiitiranngps.pdf#page=1",
+    "description": "指定を要する錨地。半径220m。船種・重量トン数・喫水・全長などの指定条件あり。公表中心の度分秒を十進度に換算。"
+  },
+  {
+    "name": "徳山下松港 晴海西",
+    "lon": 131.7771181,
+    "lat": 34.04,
+    "source": "https://www.kaiho.mlit.go.jp/06kanku/tokuyama/images/byoutiitiranngps.pdf#page=1",
+    "description": "5,000DWT未満で危険物を積載しない船舶用。錨地指定不要。区域4頂点の緯度経度を平均し十進度に換算した表示用概位。投錨点を示さない。"
+  },
+  {
+    "name": "徳山下松港 那智南",
+    "lon": 131.8038681,
+    "lat": 34.0330347,
+    "source": "https://www.kaiho.mlit.go.jp/06kanku/tokuyama/images/byoutiitiranngps.pdf#page=1",
+    "description": "5,000DWT未満で危険物を積載しない船舶用。錨地指定不要。区域4頂点の緯度経度を平均し十進度に換算した表示用概位。投錨点を示さない。"
+  }
+]

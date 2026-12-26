@@ -1,0 +1,249 @@
+// Keep selection local until the user starts. A route change on the active
+// bridge normally restarts the simulation, so no synthetic change events.
+import {publicEdition} from './edition.js';
+export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o.dataset.route===route);
+export function createLaunch({start,continueSailing,english,preview,retryGraphics}){
+  const byId=id=>document.getElementById(id);
+  const tr=(ja,en)=>english()?en:ja;
+  const dialog=document.createElement('dialog');
+  dialog.id='launchDialog';
+  dialog.innerHTML=`
+    <div class="launchHomeView">
+      <div class="launchMast">
+        <div class="launchKicker" id="launchKicker"></div>
+        <h1 id="launchTitle"></h1>
+        <div class="launchSub" id="launchSub"></div>
+      </div>
+      <form id="launchForm">
+        <div class="launchSection">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 1v5m0 20v5M1 16h5m20 0h5M21 6 14 14 11 26 18 18Z"/><path fill="currentColor" d="M21 6 14 14 18 18Z"/></svg>
+          <h2 id="launchSettings"></h2>
+          <span></span>
+          <button type="button" id="launchLanguage"></button>
+        </div>
+        <fieldset><legend id="launchAreaLabel"></legend><div class="launchGroup" id="launchMain"><button type="button" id="launchPrimaryBay"></button><button type="button" id="launchBonus"></button></div><div class="launchGroup" id="launchAreas"></div></fieldset>
+        <div id="launchWest">
+          <label><span id="launchShipLabel"></span><select id="launchShip"></select></label>
+          <label><span id="launchPartLabel"></span><select id="launchPart"></select></label>
+        </div>
+        <label><span id="launchRouteLabel"></span><select id="launchRoute"></select></label>
+        <fieldset>
+          <legend id="launchConditions"></legend>
+          <div class="launchGroup" id="launchTimes">
+            <button type="button" id="launchFixed"></button>
+            <button type="button" id="launchNoon"></button>
+            <button type="button" id="launchDusk"></button>
+            <button type="button" id="launchNight"></button>
+            <button type="button" id="launchCapture"></button>
+          </div>
+          <div id="launchClockBar"><output id="launchTime" for="launchHour"></output>
+            <input type="range" id="launchHour" min="0" max="23" step="1" value="12" aria-label="JST">
+          </div>
+          <label id="launchSky"><span id="launchSkyLabel"></span><select id="launchWeather">
+            <option value="fair"></option><option value="auto"></option><option value="rain"></option><option value="fog"></option><option value="rough"></option>
+          </select></label>
+          <div id="launchToggles">
+            <label><input id="launchCurrent" type="checkbox" checked><b id="launchCurrentLabel"></b></label>
+          </div>
+          <div id="launchHint" aria-live="polite"></div>
+        </fieldset>
+        <div id="launchFallback"><span id="launchOffline"></span><button type="button" id="launchRestore"></button></div>
+        <button type="submit" class="launchPrimary" id="launchStart"><span></span>
+          <svg viewBox="0 0 26 16" aria-hidden="true"><path d="M1 8h23L17 1m7 7-7 7"/></svg></button>
+        <div id="launchCaution"></div>
+      </form>
+    </div>
+    <div class="launchGoalView">
+      <div class="launchKicker" id="launchArrived"></div>
+      <h2 id="launchGoalTitle"></h2>
+      <div class="launchDecision">
+        <button type="button" class="launchPrimary" id="launchContinue"></button>
+        <button type="button" id="launchHome"></button>
+      </div>
+    </div>`;
+  document.body.append(dialog);
+  const $=id=>byId('launch'+id);
+  $('Restore').onclick=()=>retryGraphics();
+  const set=(id,ja,en)=>{$(id).textContent=tr(ja,en);};
+  const source=byId('situation');
+  const selected=(button,value)=>button.setAttribute('aria-pressed',String(value));
+  const names={
+    tokyo:['東京湾・追加船','Tokyo Bay · Extra ships'],kanmon:['関門海峡','Kanmon Strait'],
+    kii:['紀伊水道・大阪湾・淡路島','Kii · Osaka · Awaji'],seto:['瀬戸内海','Seto Inland Sea']
+  };
+  function area(o){
+    if(/^kanmon/i.test(o.value))return 'kanmon';
+    const g=o.parentElement;
+    if(g===source.options[0].parentElement||g.dataset.bay)return 'tokyo';
+    if([...g.children].some(a=>a.value==='kiiOsaka'))return 'kii';
+    return 'seto';
+  }
+  let region,mode,bonus=false;
+  const secondary=o=>/^(usCarrier|usCruiser|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
+  function section(extra){
+    bonus=extra;
+    $('Areas').hidden=!extra;
+    selected($('PrimaryBay'),!extra);selected($('Bonus'),extra);
+    $('Start').firstElementChild.textContent=extra?tr('操船開始','Start sailing'):tr('浦賀水道で操船開始','Start in Uraga');
+  }
+  $('PrimaryBay').onclick=()=>{section(false);remembered.set('tokyo','cargo');choose('tokyo');};
+  $('Bonus').onclick=()=>{if(!bonus){section(true);remembered.set('tokyo','anchorPractice');choose('tokyo');}};
+
+  const remembered=new Map();
+  function options(el,items,value){
+    el.replaceChildren(...items.map(o=>new Option((english()?o.dataset.en:o.dataset.ja)||o.textContent,o.value)));
+    if(items.some(o=>o.value===value))el.value=value;
+  }
+  function conditions(next){
+    mode=next;
+    const hour=+$('Hour').value, live=mode==='capture';
+    for(const [key,h] of [['Fixed',8],['Noon',12],['Dusk',16],['Night',20]])selected($(key),!live&&hour===h);
+    $('Time').textContent=live?tr('現在時刻','Now'):String(hour).padStart(2,'0')+':00 JST';
+    preview?.(live?null:hour,$('Weather').value);
+    selected($('Capture'),mode==='capture');
+    $('Hint').textContent=live?
+      tr('出航時に直近のAISを一度だけ取得します。','Fetch a single AIS snapshot at departure.'):
+      tr('2026年12月25日　指定時刻の前後5分のAISを自動取得（最大12隻）','25 Dec 2026 · Automatic AIS history within ±5 min, up to 12 vessels');
+  }
+  const shipList=()=>[...byId('westShip').options];
+  function parts(){
+    options($('Part'),launchParts(byId('westPart').options,$('Route').value),'0');
+  }
+  function routes(key){
+    const list=[...source.options].filter(o=>area(o)===region&&(region!=='tokyo'||o.dataset.ship===key&&(bonus||!secondary(o))));
+    const items=list.map(o=>{
+      const d=o.dataset;
+      if(region!=='tokyo')return o;
+      const name=english()?d.labelEn??(d.en||o.textContent).split(' · ').slice(1).join(' · '):d.label??(d.ja||o.textContent).split('　').at(-1);
+      return new Option(name||o.textContent,o.value);
+    });
+    options($('Route'),items,remembered.get(region));
+    parts();
+    if(bonus&&region==='tokyo'){
+      const added=items.filter(o=>secondary(o));
+      if(added.length){
+        const group=document.createElement('optgroup');group.label=tr('おまけ','Extras');
+        for(const o of added)group.append([...$('Route').options].find(row=>row.value===o.value));
+        $('Route').prepend(group);
+        $('Route').value=added.find(o=>o.value===remembered.get(region))?.value??added[0].value;
+      }
+    }
+  }
+  function choose(next){
+    region=next;
+    for(const b of $('Areas').children)selected(b,b.dataset.area===next);
+    const west=region!=='tokyo';
+    $('Part').parentNode.hidden=!west;
+    $('West').style.gridTemplateColumns=west?'':'1fr';
+    set('RouteLabel','航行コース','Route');
+    const ship=shipList();
+    if(!west&&bonus)ship.push(new Option(tr('記念艦 三笠 · 歴史演習','Mikasa · historical exercise'),'mikasa'));
+    if(!west&&bonus)ship.push(new Option(tr('黒船 · 外輪船','Black ship · paddle steamer'),'kurofune'),new Option(tr('島風 · 歴史演習','Shimakaze · historical exercise'),'shimakaze'));
+    if(!west&&bonus)ship.push(new Option(tr('雪風 · 歴史演習','Yukikaze · historical exercise'),'yukikaze'),new Option(tr('響 · 歴史演習','Hibiki · historical exercise'),'hibiki'));
+    if(!west&&bonus)ship.push(new Option(tr('巡洋艦 173 m級','Cruiser · 173 m'),'usCruiser'),new Option(tr('航空母艦 333 m級','Aircraft carrier · 333 m'),'usCarrier'));
+    const last=[...source.options].find(o=>o.value===remembered.get(region));
+    const id=west?$('Ship').value:last?.dataset.ship??'container';
+    options($('Ship'),ship,id);
+    if(!west&&bonus){
+      const group=document.createElement('optgroup');group.label=tr('おまけ・歴史船／大型艦','Extras · Historic and large ships');
+      for(const o of [...$('Ship').options].slice(7))group.append(o);
+      $('Ship').append(group);if(ship.some(o=>o.value===id))$('Ship').value=id;
+    }
+    routes($('Ship').value);
+    conditions(mode);
+  }
+  function show(goal){
+    dialog.classList.toggle('launchAtGoal',goal);
+    dialog.setAttribute('aria-labelledby',goal?'launchGoalTitle':'launchTitle');
+    document.body.classList.add('launching');
+    document.body.classList.toggle('launchSetup',!goal);
+    if(!dialog.open)dialog.showModal();
+    dialog.scrollTop=0;
+    (goal?$('Continue'):$('Areas').querySelector('[aria-pressed=true]')).focus({preventScroll:true});
+  }
+  function close(){
+    dialog.close();
+    document.body.classList.remove('launching','launchSetup');
+  }
+  function home(){
+    set('Kicker','URAGA CHANNEL','浦賀水道');
+    set('Title','浦賀水道','Uraga Channel');
+    set('Sub','操船シミュレーター','Ship Simulator');
+    set('Settings','出航準備','Prepare to sail');
+    set('Language','EN','日本語');
+    $('Language').hidden=!byId('language');
+    set('AreaLabel','航行モード','Sailing mode');
+    set('PrimaryBay','浦賀水道','Uraga Channel');
+    for(const group of source.querySelectorAll('optgroup')){
+      const areaName=area(group.firstElementChild);
+      group.label=group.dataset.bay?tr('おまけ・東京湾／追加船','Extras · Tokyo Bay / Ships'):areaName==='tokyo'?tr('浦賀水道','Uraga Channel'):tr('おまけ・','Extras · ')+(areaName==='kii'?tr('紀伊水道・大阪湾・淡路島','Kii / Osaka / Awaji'):tr('瀬戸内海・関門海峡','Seto Inland Sea / Kanmon'));
+    }
+    set('Bonus','おまけ　他海域・追加船','Extras · Areas and ships');
+    set('ShipLabel','自船','Your vessel');
+    set('PartLabel','開始地点','Starting point');
+    set('Conditions','開始条件','Conditions');
+    set('Fixed','朝 8 時','08:00');
+    set('Noon','昼 12 時','12:00');
+    set('Dusk','夕 4 時','16:00');
+    set('Night','夜 8 時','20:00');
+    set('Offline','海域図モード　背景は静止画です','Chart mode · Still preview');
+    set('Restore','3Dを再試行','Retry 3D');
+    set('SkyLabel','天候','Weather');
+    const skies=[['晴れ・微風','Clear · light breeze'],['出航時刻の気象を反映','Weather at departure'],['雨','Rain'],['霧','Fog'],['荒天','Rough seas']];
+    [...$('Weather').options].forEach((o,i)=>o.textContent=tr(...skies[i]));
+    set('CurrentLabel','潮流を適用','Current drift');
+    set('Capture','実時間取得','Capture now');
+    set('Caution','α版　推定値を含みます　実航海には使用不可','Alpha · Includes estimates · Not for navigation');
+    $('Start').firstElementChild.textContent=tr('操船開始','Start sailing');
+    options($('Ship'),[...byId('westShip').options],byId('westShip').value);
+    const current=source.selectedOptions[0]||source.options[0];
+    remembered.set(area(current),current.value);
+    $('Areas').replaceChildren();
+    for(const [id,label] of Object.entries(names)){
+      if(![...source.options].some(o=>area(o)===id))continue;
+      const b=document.createElement('button');
+      b.type='button';b.dataset.area=id;b.textContent=tr(...label);
+      b.onclick=()=>{if(id!==region){choose(id);$('Part').value='0';}};
+      $('Areas').append(b);
+    }
+    section(false);remembered.set('tokyo','cargo');mode='fixed';choose('tokyo');show(false);
+    $('PrimaryBay').focus({preventScroll:true});
+  }
+  function goal(title){
+    set('Arrived','目的地に到達しました','Destination reached');
+    $('GoalTitle').textContent=title;
+    set('Continue','このまま操船する','Continue sailing');
+    set('Home','スタート画面に戻る','Return to start');
+    show(true);
+  }
+  $('Language').onclick=()=>{
+    const state={bonus,region,mode,ship:$('Ship').value,part:$('Part').value,route:$('Route').value};
+    byId('language').click();
+    home();
+    section(state.bonus);remembered.set(state.region,state.route);
+    choose(state.region);
+    $('Ship').value=state.ship;routes(state.ship);$('Part').value=state.part;
+    conditions(state.mode);
+    $('Language').focus({preventScroll:true});
+  };
+  $('Ship').onchange=()=>{if(region==='tokyo')routes($('Ship').value);};
+  $('Route').onchange=()=>{remembered.set(region,$('Route').value);parts();conditions(mode);};
+  $('Part').onchange=()=>conditions(mode);
+  const linkedTime=next=>{$('Weather').value='auto';conditions(next);};
+  $('Weather').onchange=()=>conditions(mode);
+  for(const [key,h] of [['Fixed',8],['Noon',12],['Dusk',16],['Night',20]])$(key).onclick=()=>{$('Hour').value=h;linkedTime('fixed');};
+  $('Hour').oninput=()=>linkedTime('fixed');
+  $('Capture').onclick=()=>linkedTime('capture');
+  $('Form').onsubmit=e=>{
+    e.preventDefault();
+    if(!dialog.open||dialog.classList.contains('launchAtGoal'))return;
+    source.value=$('Route').value;
+    if(region!=='tokyo')byId('westShip').value=$('Ship').value;
+    byId('westPart').value=$('Part').value;
+    close();start(mode==='capture'?'capture':'morning',+$('Hour').value,$('Current').checked,$('Weather').value);
+  };
+  $('Continue').onclick=()=>{close();continueSailing();};
+  $('Home').onclick=home;
+  dialog.oncancel=e=>e.preventDefault();
+  return {home,goal,isOpen:()=>dialog.open};
+}

@@ -1,0 +1,938 @@
+{
+  "pleasure": {
+    "name": "プレジャーボート",
+    "draft": 0.8,
+    "draftEstimate": true,
+    "model": "pleasure",
+    "color": "#f5f4ed",
+    "length": 10,
+    "beam": 3.1,
+    "displacementTons": 5,
+    "propulsion": "outboard",
+    "maxKnots": 35,
+    "reverseKnots": 10,
+    "turnRatio": 2.48,
+    "rudderExponent": 0.6,
+    "stopRatio": 5,
+    "thrustLag": 1,
+    "shiftDelay": 0,
+    "yawLag": 0.13,
+    "rudderRate": 13,
+    "followLag": 0.16,
+    "flowLag": 0.035,
+    "aheadGain": 0.65,
+    "asternGain": 1.375,
+    "washout": 0,
+    "lowSpeedGain": 4
+  },
+  "escort": {
+    "name": "護衛艦150m級",
+    "draft": 5.3,
+    "draftSource": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/",
+    "model": "escort",
+    "maxRudder": 30,
+    "color": "#8b9aa4",
+    "sternMark": "たかなみ",
+    "length": 151,
+    "beam": 17.4,
+    "displacementTons": 4650,
+    "propulsion": "gas-turbine-cpp",
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 8,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "referenceLength": 150,
+    "bridgeView": [
+      31.2,
+      18.35,
+      6.5
+    ],
+    "maxKnots": 30,
+    "reverseKnots": 15,
+    "turnRatio": 3.88,
+    "stopRatio": 3.2,
+    "rudderExponent": 0.65,
+    "turnSpeedRefKt": 15,
+    "turnSpeedExponent": 0.263,
+    "thrustLag": 3,
+    "shiftDelay": 2,
+    "yawLag": 10.93,
+    "yawTimeRatio": 0.45,
+    "smallHelmDeg": 5,
+    "returnRate": 1.65,
+    "rudderRate": 2.5,
+    "followLag": 0.6,
+    "flowLag": 0.16,
+    "steeringGear": {
+      "areaM2": 11.5,
+      "aspectRatio": 1.5,
+      "leverM": 0.29,
+      "inflowRatio": 1.1,
+      "ratedTorqueKNm": 644,
+      "ratedPressureBar": 80,
+      "fullLoadSlip": 0.06
+    },
+    "aheadGain": 1.65,
+    "asternGain": 2.02,
+    "washout": 80,
+    "lowSpeedGain": 0
+  },
+  "asev": {
+    "name": "ASEV（想定モデル）",
+    "draft": 7,
+    "draftEstimate": true,
+    "model": "escort",
+    "appearance": "asev",
+    "concept": true,
+    "length": 190,
+    "beam": 25,
+    "displacementTons": 12000,
+    "bridgeView": [
+      37.4,
+      22.35,
+      7
+    ],
+    "maxKnots": 30,
+    "reverseKnots": 15,
+    "maxRudder": 30,
+    "turnRatio": 3.88,
+    "stopRatio": 3.2,
+    "rudderExponent": 0.65,
+    "turnSpeedRefKt": 15,
+    "turnSpeedExponent": 0.263,
+    "thrustLag": 4,
+    "shiftDelay": 2.5,
+    "yawTimeRatio": 0.45,
+    "smallHelmDeg": 5,
+    "returnRate": 1.65,
+    "rudderRate": 2.5,
+    "followLag": 0.6,
+    "flowLag": 0.16,
+    "steeringGear": {
+      "areaM2": 18,
+      "aspectRatio": 1.5,
+      "leverM": 0.36,
+      "inflowRatio": 1.1,
+      "ratedTorqueKNm": 1250,
+      "ratedPressureBar": 80,
+      "fullLoadSlip": 0.06
+    },
+    "aheadGain": 1.65,
+    "asternGain": 2.02,
+    "washout": 80,
+    "lowSpeedGain": 0
+  },
+  "container": {
+    "name": "コンテナ船",
+    "draft": 10,
+    "draftEstimate": true,
+    "model": "container",
+    "color": "#223640",
+    "telegraph": {
+      "ahead": [
+        6,
+        8,
+        10,
+        13,
+        21.5
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        9
+      ],
+      "steerageKt": 4
+    },
+    "length": 200,
+    "beam": 32,
+    "displacementTons": 48000,
+    "propulsion": "direct-diesel",
+    "maxKnots": 21.5,
+    "reverseKnots": 9,
+    "turnRatio": 3.8,
+    "rudderExponent": 0.45,
+    "stopRatio": 8,
+    "thrustLag": 65,
+    "shiftDelay": 65,
+    "yawLag": 12,
+    "rudderRate": 2.5,
+    "followLag": 0.5,
+    "flowLag": 0.11,
+    "aheadGain": 1.1,
+    "asternGain": 2.37,
+    "washout": 0,
+    "lowSpeedGain": 0,
+    "rudderOrders": "merchant",
+    "maxRudder": 35
+  },
+  "container364": {
+    "name": "コンテナ船364m級",
+    "draft": 14.5,
+    "draftEstimate": true,
+    "model": "container",
+    "appearance": "container364",
+    "color": "#466278",
+    "length": 364,
+    "beam": 50.6,
+    "capacityTEU": 14026,
+    "fullDraftM": 15.8,
+    "propulsion": "direct-diesel",
+    "bridgeView": [
+      62,
+      43.7,
+      6.8
+    ],
+    "maxKnots": 22.5,
+    "reverseKnots": 9,
+    "telegraph": {
+      "ahead": [
+        5.2,
+        8.5,
+        12.2,
+        16,
+        22.5
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        9
+      ],
+      "steerageKt": 7
+    },
+    "turnRatio": 3,
+    "rudderExponent": 0.52,
+    "stopRatio": 15,
+    "thrustLag": 180,
+    "shiftDelay": 150,
+    "yawTimeRatio": 0.55,
+    "rudderRate": 2.8,
+    "followLag": 0.55,
+    "flowLag": 0.14,
+    "maxRudder": 35,
+    "aheadGain": 1.1,
+    "asternGain": 1.5,
+    "washout": 0.4,
+    "lowSpeedGain": 0,
+    "rudderOrders": "merchant"
+  },
+  "ropax": {
+    "name": "カーフェリー79m級",
+    "model": "passenger",
+    "appearance": "ferry",
+    "color": "#f4f6f7",
+    "length": 79,
+    "beam": 18,
+    "draft": 3.2,
+    "draftEstimate": true,
+    "propulsion": "diesel-cpp",
+    "draftSource": "https://jtsb.mlit.go.jp/ship/rep-acci/2024/keibi2024-10-10_2024yh0033.pdf",
+    "bridgeView": [
+      29.5,
+      15.25,
+      11.5
+    ],
+    "maxKnots": 13,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        5,
+        8,
+        11,
+        13
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 8,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "turnRatio": 3.2,
+    "rudderExponent": 0.66,
+    "stopRatio": 3.6,
+    "thrustLag": 5,
+    "shiftDelay": 2,
+    "yawLag": 6,
+    "rudderRate": 3,
+    "followLag": 0.45,
+    "flowLag": 0.1,
+    "aheadGain": 1.45,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "rudderOrders": "merchant"
+  },
+  "tanker": {
+    "name": "タンカー180m級",
+    "model": "tanker",
+    "color": "#994b39",
+    "length": 180,
+    "beam": 32.2,
+    "draft": 11,
+    "draftEstimate": true,
+    "propulsion": "direct-diesel",
+    "draftSource": "https://www.hb.hr/wp-content/uploads/2014/12/tankers.pdf",
+    "bridgeView": [
+      -50,
+      25.9,
+      6.8
+    ],
+    "maxKnots": 15.3,
+    "reverseKnots": 7,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        5,
+        7,
+        10,
+        12,
+        15.3
+      ],
+      "astern": [
+        2,
+        3.5,
+        5,
+        7
+      ],
+      "steerageKt": 4
+    },
+    "turnRatio": 3.5,
+    "rudderExponent": 0.52,
+    "stopRatio": 9,
+    "thrustLag": 85,
+    "shiftDelay": 65,
+    "yawLag": 16,
+    "rudderRate": 2.6,
+    "followLag": 0.5,
+    "flowLag": 0.12,
+    "aheadGain": 1.45,
+    "asternGain": 1.9,
+    "washout": 0.25,
+    "lowSpeedGain": 0,
+    "rudderOrders": "merchant"
+  },
+  "vlcc": {
+    "name": "VLCC 330m級",
+    "model": "tanker",
+    "color": "#70261c",
+    "draft": 20.5,
+    "draftEstimate": true,
+    "bridgeView": [
+      -91.5,
+      47.7,
+      6.8
+    ],
+    "maxRudder": 35,
+    "draftSource": "https://www.jmuc.co.jp/rd/technical-review/assets/VOL18_c1_methanol-dualfuel-type-malacca-max-vlcc.pdf",
+    "telegraph": {
+      "ahead": [
+        5.5,
+        7.5,
+        10,
+        12.5,
+        15.8
+      ],
+      "astern": [
+        1.5,
+        3,
+        4.5,
+        6
+      ],
+      "steerageKt": 5
+    },
+    "length": 330,
+    "beam": 60,
+    "displacementTons": 320000,
+    "propulsion": "direct-diesel",
+    "maxKnots": 15.8,
+    "reverseKnots": 6,
+    "turnRatio": 3.2,
+    "rudderExponent": 0.45,
+    "stopRatio": 15,
+    "thrustLag": 320,
+    "shiftDelay": 180,
+    "yawLag": 29,
+    "rudderRate": 2.5,
+    "followLag": 0.5,
+    "flowLag": 0.11,
+    "aheadGain": 1.9,
+    "asternGain": 1.356,
+    "washout": 0,
+    "lowSpeedGain": 0,
+    "rudderOrders": "merchant"
+  },
+  "mikasa": {
+    "name": "戦艦 三笠（航行想定）",
+    "model": "passenger",
+    "appearance": "mikasa",
+    "color": "#707980",
+    "length": 131.7,
+    "waterlineLength": 126.5,
+    "beam": 23.2,
+    "draft": 8.28,
+    "draftEstimate": true,
+    "displacementTons": 15383,
+    "propulsion": "twin-reciprocating-steam",
+    "handlingEstimate": true,
+    "performanceReference": {
+      "source": "https://upload.wikimedia.org/wikipedia/commons/4/4a/General_Information_Series_%28United_States._Office_of_Naval_Intelligence%29_No._XXI%2C_1902_%28IA_generalinformati3542unit%29.pdf#page=72",
+      "contract": {
+        "knots": 18,
+        "indicatedHp": 15000
+      },
+      "trials": [
+        {
+          "condition": "1902年1月 デヴォン沖の深水標柱間速力試験",
+          "knots": 18.6,
+          "indicatedHp": 16400
+        },
+        {
+          "condition": "6時間の石炭消費試験",
+          "knots": 17.3,
+          "indicatedHp": 12235
+        }
+      ],
+      "trialLoad": {
+        "draftFt": 27,
+        "draftIn": 2,
+        "displacementTonsAsReported": 15200,
+        "source": "https://www.usni.org/magazines/proceedings/1902/january/professional-notes"
+      },
+      "massBasis": {
+        "tonsAsReported": 15140,
+        "assumption": "保存会掲載値を英トンと仮定してメートルトンに換算。公試の載荷条件とは区別。",
+        "source": "https://kinenkan-mikasa.or.jp/kids/mikasa/sobi.html"
+      },
+      "dimensionsSource": "https://www.kasado.net/Battleships/Japan/Mikasa_1902.html"
+    },
+    "bridgeView": [
+      31.8,
+      17.05,
+      8
+    ],
+    "maxKnots": 18.45,
+    "reverseKnots": 8,
+    "maxRudder": 30,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        15,
+        18,
+        18.45
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 3.5,
+      "speedDisplay": "numeric"
+    },
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 7.8,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "turnRatio": 3.75,
+    "rudderExponent": 0.62,
+    "stopRatio": 6.5,
+    "thrustLag": 120,
+    "shiftDelay": 12,
+    "yawLag": 13,
+    "rudderRate": 2.5,
+    "followLag": 0.55,
+    "flowLag": 0.14,
+    "aheadGain": 1.4,
+    "asternGain": 0.55,
+    "washout": 0.55,
+    "lowSpeedGain": 0,
+    "referenceLength": 126.5,
+    "steam": {
+      "naturalKt": 15.6,
+      "orderDelay": 35,
+      "fanTime": 150,
+      "cutoff": 16
+    },
+    "trialCircleM": 182.88,
+    "steadyIhp": [
+      [
+        0,
+        0
+      ],
+      [
+        10,
+        2000
+      ],
+      [
+        15,
+        6950
+      ],
+      [
+        17.3,
+        12235
+      ],
+      [
+        18.6,
+        16400
+      ]
+    ],
+    "trialSource": "https://archive.org/details/sim_united-states-naval-institute-proceedings_1902-03_28_1/page/119/mode/1up"
+  },
+  "kurofune": {
+    "name": "黒船 サスケハナ号（航行想定）",
+    "model": "passenger",
+    "appearance": "kurofune",
+    "color": "#222829",
+    "length": 78.3,
+    "beam": 20.4,
+    "hullBeam": 13.72,
+    "draft": 6.25,
+    "draftEstimate": true,
+    "displacementTons": 3885,
+    "propulsion": "steam-sidewheel",
+    "handlingEstimate": true,
+    "performanceReference": {
+      "source": "https://lcps-stamps.org/wp-content/uploads/2019/05/TheSailingNavy1775-1854Silverstone-2006.pdf#page=93",
+      "condition": "Silverstone 艦歴表。排水量を英トンと仮定してメートルトンに換算。2,450は別欄のトン数。",
+      "displacementTonsAsReported": 3824,
+      "tonnageAsReported": 2450,
+      "knots": 12,
+      "indicatedHp": 1450,
+      "beamOverallFt": 69,
+      "draftFt": 19.5,
+      "modelDraftSource": "https://www.history.navy.mil/research/histories/ship-histories/danfs/s/susquehanna-i.html"
+    },
+    "bridgeView": [
+      8.4,
+      10.65,
+      7.6
+    ],
+    "bridgeStarboardM": 3.22,
+    "maxKnots": 12,
+    "reverseKnots": 4,
+    "maxRudder": 30,
+    "telegraph": {
+      "ahead": [
+        2,
+        4,
+        6,
+        8,
+        12
+      ],
+      "astern": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "steerageKt": 2.5
+    },
+    "turnRatio": 4.4,
+    "rudderExponent": 0.67,
+    "stopRatio": 4.2,
+    "thrustLag": 19,
+    "shiftDelay": 13,
+    "yawLag": 10,
+    "rudderRate": 2.1,
+    "followLag": 0.74,
+    "flowLag": 0.18,
+    "aheadGain": 1.45,
+    "asternGain": 1.55,
+    "washout": 0.65,
+    "lowSpeedGain": 0
+  },
+  "shimakaze": {
+    "name": "駆逐艦 島風（航行想定）",
+    "model": "escort",
+    "appearance": "shimakaze",
+    "color": "#79848a",
+    "length": 129.5,
+    "beam": 11.2,
+    "draft": 4.14,
+    "draftEstimate": true,
+    "displacementTons": 2921,
+    "propulsion": "steam-turbine",
+    "handlingEstimate": true,
+    "performanceReference": {
+      "source": "https://cdn.simba-dickie-group.de/downloads/300031460/300031460_Shimakaze.pdf#page=1",
+      "trials": [
+        {
+          "condition": "全力試験",
+          "displacementTons": 2921,
+          "knots": 40.37,
+          "hp": 75850
+        },
+        {
+          "condition": "105%過負荷全力試験",
+          "displacementTons": 2894,
+          "knots": 40.9,
+          "hp": 79240
+        }
+      ]
+    },
+    "bridgeView": [
+      27.45,
+      12.44,
+      7.1
+    ],
+    "maxKnots": 40,
+    "reverseKnots": 15,
+    "maxRudder": 30,
+    "telegraph": {
+      "ahead": [
+        6,
+        9,
+        12,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40
+      ],
+      "astern": [
+        6,
+        9,
+        12,
+        15
+      ],
+      "speedDisplay": "numericExceptTop"
+    },
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 4.7,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "turnRatio": 4.25,
+    "rudderExponent": 0.67,
+    "stopRatio": 6.8,
+    "turnSpeedRefKt": 15,
+    "turnSpeedExponent": 0.25,
+    "smallHelmDeg": 5,
+    "thrustLag": 15,
+    "shiftDelay": 12,
+    "yawTimeRatio": 0.48,
+    "rudderRate": 2.5,
+    "returnRate": 1.8,
+    "followLag": 0.61,
+    "flowLag": 0.15,
+    "aheadGain": 1.32,
+    "asternGain": 1.6,
+    "washout": 8,
+    "lowSpeedGain": 0
+  },
+  "yukikaze": {
+    "name": "駆逐艦 雪風（航行想定）",
+    "model": "escort",
+    "appearance": "yukikaze",
+    "color": "#7d858b",
+    "length": 118.5,
+    "beam": 10.8,
+    "draft": 3.76,
+    "draftEstimate": true,
+    "displacementTons": 2500,
+    "propulsion": "steam-turbine",
+    "handlingEstimate": true,
+    "performanceReference": {
+      "source": "https://www7a.biglobe.ne.jp/~kure_chin/photo/nagasako/park_nagasako00a/park_nagasako058/zspec_yukikaze.html",
+      "condition": "新造時要目表。速力は要目値。",
+      "trialDisplacementTons": 2500,
+      "draftM": 3.76,
+      "knots": 35,
+      "hp": 52000
+    },
+    "bridgeView": [
+      25.14,
+      11.91,
+      7.1
+    ],
+    "maxKnots": 35.5,
+    "reverseKnots": 15,
+    "maxRudder": 30,
+    "telegraph": {
+      "ahead": [
+        6,
+        9,
+        12,
+        15,
+        18,
+        21,
+        25,
+        30,
+        35.5
+      ],
+      "astern": [
+        6,
+        9,
+        12,
+        15
+      ],
+      "speedDisplay": "numericExceptTop"
+    },
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 4.65,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "turnRatio": 4.05,
+    "rudderExponent": 0.66,
+    "stopRatio": 6.4,
+    "turnSpeedRefKt": 15,
+    "turnSpeedExponent": 0.25,
+    "smallHelmDeg": 5,
+    "thrustLag": 14,
+    "shiftDelay": 11,
+    "yawTimeRatio": 0.46,
+    "rudderRate": 2.5,
+    "returnRate": 1.8,
+    "followLag": 0.61,
+    "flowLag": 0.15,
+    "aheadGain": 1.36,
+    "asternGain": 1.6,
+    "washout": 8,
+    "lowSpeedGain": 0
+  },
+  "hibiki": {
+    "name": "駆逐艦 響（航行想定）",
+    "model": "escort",
+    "appearance": "hibiki",
+    "color": "#697482",
+    "length": 118.5,
+    "beam": 10.36,
+    "draft": 3.811,
+    "draftEstimate": true,
+    "displacementTons": 2426.582,
+    "propulsion": "steam-turbine",
+    "handlingEstimate": true,
+    "performanceReference": {
+      "source": "https://zousen-shiryoukan.jasnaoe.or.jp/wp/wp-content/uploads/item/funenokagaku/funenokagaku-vol17-08.pdf#page=112",
+      "condition": "復旧・性能改善後の要目表",
+      "trialDisplacementTons": 2426.582,
+      "draftM": 3.811,
+      "knots": 34.59,
+      "hp": 50133,
+      "rpm": 383,
+      "metacentricHeightM": 0.848,
+      "kgM": 4.062,
+      "freeboardM": 2.607
+    },
+    "bridgeView": [
+      25.14,
+      11.72,
+      7.1
+    ],
+    "maxKnots": 34.59,
+    "reverseKnots": 15,
+    "maxRudder": 30,
+    "telegraph": {
+      "ahead": [
+        6,
+        9,
+        12,
+        15,
+        18,
+        21,
+        25,
+        30,
+        34.59
+      ],
+      "astern": [
+        6,
+        9,
+        12,
+        15
+      ],
+      "speedDisplay": "numericExceptTop"
+    },
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 4.5,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "turnRatio": 4.15,
+    "rudderExponent": 0.67,
+    "stopRatio": 6.1,
+    "turnSpeedRefKt": 15,
+    "turnSpeedExponent": 0.25,
+    "smallHelmDeg": 5,
+    "thrustLag": 13,
+    "shiftDelay": 11,
+    "yawTimeRatio": 0.47,
+    "rudderRate": 2.5,
+    "returnRate": 1.8,
+    "followLag": 0.61,
+    "flowLag": 0.15,
+    "aheadGain": 1.32,
+    "asternGain": 1.6,
+    "washout": 8,
+    "lowSpeedGain": 0
+  },
+  "jetfoil": {
+    "name": "高速ジェット船",
+    "model": "jetfoil",
+    "length": 27.4,
+    "beam": 8.5,
+    "maxKnots": 43,
+    "points": [
+      [
+        139.796,
+        35.197
+      ],
+      [
+        139.795,
+        35.239
+      ],
+      [
+        139.792,
+        35.257
+      ],
+      [
+        139.756,
+        35.312
+      ],
+      [
+        139.76,
+        35.35
+      ],
+      [
+        139.79,
+        35.416
+      ],
+      [
+        139.803,
+        35.48
+      ]
+    ]
+  },
+  "usCruiser": {
+    "name": "巡洋艦173m級",
+    "model": "escort",
+    "appearance": "usCruiser",
+    "length": 172.82,
+    "beam": 16.76,
+    "waterlineBeam": 16.76,
+    "draft": 10.06,
+    "draftEstimate": false,
+    "displacementTons": 9754,
+    "bridgeView": [
+      39.5,
+      19.9,
+      7.2
+    ],
+    "bridgeStarboardM": 0,
+    "maxKnots": 30,
+    "reverseKnots": 12,
+    "maxRudder": 30,
+    "telegraph": {
+      "ahead": [
+        5,
+        8,
+        12,
+        15,
+        18,
+        21,
+        24,
+        27,
+        30
+      ],
+      "astern": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "speedDisplay": "numeric"
+    },
+    "turnRatio": 3.9,
+    "rudderExponent": 0.68,
+    "stopRatio": 4.1,
+    "thrustLag": 8,
+    "shiftDelay": 5,
+    "yawLag": 14,
+    "rudderRate": 2.4,
+    "returnRate": 1.65,
+    "followLag": 0.6,
+    "flowLag": 0.16,
+    "aheadGain": 1.5,
+    "asternGain": 1.8,
+    "washout": 1.6,
+    "lowSpeedGain": 0,
+    "estimatedHandling": true
+  },
+  "usCarrier": {
+    "name": "航空母艦333m級",
+    "model": "escort",
+    "appearance": "usCarrier",
+    "length": 332.85,
+    "beam": 76.8,
+    "waterlineBeam": 40.84,
+    "draft": 11.9,
+    "draftEstimate": true,
+    "displacementTons": 100000,
+    "bridgeView": [
+      -15.7,
+      39.4,
+      7.2
+    ],
+    "bridgeStarboardM": 26.6,
+    "maxKnots": 30,
+    "reverseKnots": 12,
+    "maxRudder": 30,
+    "telegraph": {
+      "ahead": [
+        5,
+        8,
+        12,
+        15,
+        18,
+        21,
+        24,
+        27,
+        30
+      ],
+      "astern": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "speedDisplay": "numeric"
+    },
+    "turnRatio": 4.1,
+    "rudderExponent": 0.68,
+    "stopRatio": 5.5,
+    "thrustLag": 38,
+    "shiftDelay": 28,
+    "yawLag": 22,
+    "rudderRate": 2.4,
+    "returnRate": 1.65,
+    "followLag": 0.6,
+    "flowLag": 0.16,
+    "aheadGain": 1.5,
+    "asternGain": 1.8,
+    "washout": 1.6,
+    "lowSpeedGain": 0,
+    "estimatedHandling": true
+  }
+}

@@ -1,0 +1,46 @@
+# 浦賀水道シミュレーターのデータ出典と利用条件
+
+本作は操船を体験するためのシミュレーターです。**実際の航海、接岸、海上の安全判断には使用できません。** 海岸線、航路、灯火、水深、潮流、船の動きには省略や推定が含まれます。各機関・事業者による認定や推奨を受けたものではありません。
+
+以下の利用条件は、それぞれのデータやライブラリに適用されます。編集・加工はシミュレーターの制作者が行いました。
+
+## 地形・空中写真・建物
+
+| 対象 | 出典と加工内容 |
+| --- | --- |
+| 東京湾の海岸線、水域、地名、フェリー経路 | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。[Overpass API](https://overpass-api.de/) で取得した海岸線・水域を切り出して簡略化し、[東京湾フェリーの経路](https://www.openstreetmap.org/way/369529590)は両端を短縮しました。 |
+| 紀伊水道、大阪湾、瀬戸内海、関門周辺の陸域 | 国土交通省 [国土数値情報「行政区域データ」2025年版](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)）を結合・簡略化し、陸域判定と描画に使用しました。 |
+| 地形と沿岸の写真 | 国土地理院 [地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)の[標高タイル](https://maps.gsi.go.jp/development/demtile.html)を補間・間引きして地形を作成しました。横須賀、呉、関門は「全国最新写真（シームレス）」を切り出し、結合・圧縮して地表に表示します。撮影時期は場所により異なります。 |
+| 沿岸の建物、橋の位置 | 国土地理院 [最適化ベクトルタイル](https://github.com/gsi-cyberjapan/optimal_bvmap)と[地理院地図Vector](https://github.com/gsi-cyberjapan/gsimaps-vector-experiment)を加工しました。高さがない建物では種類や面積から推定しています。[国土地理院コンテンツ利用規約](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)を参照してください。 |
+| 東京湾岸の建物 | 国土交通省 [Project PLATEAU](https://www.mlit.go.jp/plateau/) の3D都市モデルを基にした [indigo-lab / plateau-lod2-mvt](https://github.com/indigo-lab/plateau-lod2-mvt)（東京都23区）と [shiwaku / plateau-lod1-bldg-pmtiles](https://github.com/shiwaku/plateau-lod1-bldg-pmtiles)（横須賀・横浜・川崎）から外形と高さを抽出し、簡略化しました。[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) |
+| 呉・門司の建物 | 国土交通省 PLATEAU 3D都市モデルの[呉市](https://www.geospatial.jp/ckan/dataset/plateau-34202-kure-shi-2020)・[北九州市](https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020)（2020年度）から沿岸の建物を抽出し、外形を簡略化して高さを付けました。[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) |
+
+OpenStreetMap 由来の加工データには [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) が適用されます。対象には `data/coast.json`、`data/places.json`、`data/ferry.json` の経路、`data/terrain.json` の海岸線に由来する部分、`data/depth.json` の東京湾の陸域除外情報が含まれます。
+
+## 水深・潮位・潮流
+
+- **水深**　GEBCO Bathymetric Compilation Group 2026 (2026). [The GEBCO_2026 Grid](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). [Source Cooperative 配布版](https://source.coop/ausantarctic/gebco)の15秒角格子から対象海域を抽出し、符号を変換して陸域を除外・補間しました。格子は平均海面を公称基準としています。[GEBCO の利用条件と免責事項](https://www.gebco.net/data-products-gridded-bathymetry-data/gebco2026-grid)が適用されます。GEBCO・IHO・IOC による本作の認定・推奨はありません。
+- **港内の水路**　[横須賀市の港湾図](https://www.city.yokosuka.kanagawa.jp/5810/minato/panhu/documents/2025-map.pdf)、[東京都港湾局の資料](https://www.kouwan.metro.tokyo.lg.jp/documents/d/kouwan/7kousei_9)、[東京港湾事務所の晴海地区の資料](https://www.pa.ktr.mlit.go.jp/tokyo/facility/harumi.html)などを参考に、演習用に水路の幅・深さ・勾配を推定しました。
+- **潮位**　気象庁 [潮位表](https://www.data.jma.go.jp/kaiyou/db/tide/suisan/)と[2026年](https://www.data.jma.go.jp/kaiyou/db/tide/suisan/station2026.php)・[2027年](https://www.data.jma.go.jp/kaiyou/db/tide/suisan/station2027.php)の掲載地点一覧を加工し、天文潮位を時間・位置に応じて補間しました。[気象庁の利用規約](https://www.jma.go.jp/jma/kishou/info/coment.html)
+- **海峡の潮流**　海上保安庁の[第五管区](https://www1.kaiho.mlit.go.jp/KAN5/tyouryuu/tyouryuu.html)、[第六管区・来島海峡](https://www1.kaiho.mlit.go.jp/KAN6/2_kaisyo_new/tidal-current/forecast/kurushima2026.txt)、[第七管区・早鞆瀬戸](https://www1.kaiho.mlit.go.jp/KAN7/kaisyo/stream_hayatomo1.html)の推算資料を加工し、演習用に流向・流速を近似しました。
+- **表層流**　Generated using E.U. Copernicus Marine Service Information, [Global Ocean Physics Analysis and Forecast](https://doi.org/10.48670/moi-00016). [Copernicus Marine の SMOC](https://data.marine.copernicus.eu/product/GLOBAL_ANALYSISFORECAST_PHY_001_024/description) を Open-Meteo 経由で取得し、対象格子の抽出、単位変換、ベクトル補間を行いました。
+
+## 気象と外部サービス
+
+[Weather data by Open-Meteo.com](https://open-meteo.com/) — [予報](https://open-meteo.com/en/docs)、[過去気象](https://open-meteo.com/en/docs/historical-weather-api)、[海洋予報](https://open-meteo.com/en/docs/marine-weather-api)を利用します。気象・海況データは地点と時刻を選んで抽出・整形し、一部を補間しています。[データの利用条件](https://open-meteo.com/en/licence)は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) です。無償 API は非商用向けで、[サービス利用規約](https://open-meteo.com/en/terms)に呼び出し回数の制限があります。
+
+オンラインでの AIS 取得には [Open Waters AIS](https://openwaters.io/ais/) を利用します。初期配置に用いた船位と、開始後のシミュレーションによる船の動きは異なります。提供元ごとに[表示・保存・再配布の条件](https://openwaters.io/ais/faq/license/)が異なります。
+
+- AISHub のデータを表示する場合　Data: [AISHub contributors](https://www.aishub.net/). [利用条件](https://www.aishub.net/terms)により、生の船位や過去の航跡を第三者に再配布することはできません。
+- ボランティア受信網のデータを表示する場合　Contains information from the [Open Waters AIS volunteer database](https://openwaters.io/ais/), available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+## 航路・標識・船舶の参考資料
+
+- 航路の範囲や練習経路は、[海上交通安全法施行令](https://laws.e-gov.go.jp/law/348CO0000000005)、[東京湾海上交通センター利用の手引き](https://www6.kaiho.mlit.go.jp/tokyowan/info/pdf/20250701_tokyowantebiki_jp.pdf)、[関門海峡海上交通センターの案内](https://www6.kaiho.mlit.go.jp/kanmon/info/tab/marine_guide_2026.pdf)などを参照しました。国土交通省 [国土数値情報「航路」1984年版](https://nlftp.mlit.go.jp/ksj/gmlold/datalist/gmlold_KsjTmplt-C20.html)は過去の航路との比較に用いています。
+- 標識・導灯・錨地は[第三管区水路通報](https://www1.kaiho.mlit.go.jp/KAN3/tuho/2018/pdffile/201806.pdf#page=4)、[海上保安庁の灯台表追補](https://www1.kaiho.mlit.go.jp/shoshi/toudai/%282024%291-04txt.pdf)、[米国 NGA の灯台表](https://msi.nga.mil/api/publications/download?key=16694312%2FSFH00000%2FUpdatedPub112bk.pdf&type=view#page=149)、[横浜海上保安部の錨地資料](https://www.kaiho.mlit.go.jp/03kanku/yokohama/koko/202505anchorage.pdf)などを参照しました。座標の変換や灯火表現の簡略化を行っています。
+- 船体は[海上自衛隊の艦艇紹介](https://www.mod.go.jp/msdf/equipment/ships/)、[東京湾フェリーの船体紹介](https://www.tokyowanferry.com/guide/hull/)、[東海汽船の高速ジェット船紹介](https://www.tokaikisen.co.jp/ourship/jetship/)などを参考にモデル化しました。船種別の参照先は `data/ship-sources.json` に記載しています。
+- 空の明るさは [NOAA の太陽位置計算](https://gml.noaa.gov/grad/solcalc/solareqns.PDF)を参考にしています。汽笛とラッパの模擬信号はブラウザー内で合成します。
+
+## 描画ライブラリ
+
+[Three.js r180](https://github.com/mrdoob/three.js/tree/r180)　Copyright © 2010–2025 three.js authors. [MIT License](THREE-LICENSE.txt) の著作権表示と許諾文を同梱しています。

@@ -1,0 +1,248 @@
+import * as T from 'three';
+import {seaConditions} from './weather.js';
+
+// Basic underway sectors and nominal ranges. 海上衝突予防法第20〜23条、第30条
+// https://laws.e-gov.go.jp/law/352AC0000000062
+// https://www.navcen.uscg.gov/navigation-rules-amalgamated
+// Mounting points are estimates fitted to the visual hulls in boats.js.
+// They are NOT the certified lantern coordinates of a particular vessel.
+// Reference length, beam, [local z as fraction of LOA, height at template
+// scale] for forward mast, after mast, sidelights, then stern light height.
+const profile={
+  escort:[151,17.4,[-.19,21.3],[-.097,44.2],[-.16,16.5],5.9],
+  asev:[190,25,[-.20,25.2],[-.10,49],[-.17,17.5],8.2],
+  container364:[364,51,[-.452,38.1],[-.15,61],[-.15,45.8],23],
+  cargo:[200,32,[-.455,26],[.30,45.1],[.26,30],15.8],
+  tanker:[180,29,[-.446,17.5],[.309,36.4],[.275,25.6],8.2],
+  pleasure:[10,3.1,[.1,3.16],null,[-.18,1.9],1.33],
+  ferry:[79,18,[-.37,16.5],[-.262,25.2],[-.32,14.2],7.3],
+  passenger:[90,18,[-.33,16.1],[-.248,25],[-.30,14.3],8.2],
+  // Modern traffic simulation only. The museum exhibit is never lit as a ship.
+  usCruiser:[172.82,16.76,[-.23,24],[.27,32],[-.19,13],6.2],
+  usCarrier:[332.85,76.8,[-.25,22],[.26,30],[-.12,18.5],18.5],
+  mikasa:[131.7,23.2,[-.26,21.6],[.194,29.1],[-.17,13.16],7.48],
+  kurofune:[78.3,20.4,[-.28,17.3],[.378,23.9],[-.09,6.03],7.35],
+  shimakaze:[129.5,11.2,[-.26,13.84],[.234,18.7],[-.18,9.85],4.41],
+  yukikaze:[129.5,11.2,[-.26,13.84],[.234,18.7],[-.18,9.85],4.41],
+  hibiki:[129.5,11.2,[-.26,13.84],[.234,18.7],[-.18,9.85],4.41],
+  jetfoil:[27.4,8.5,[-.106,9.5],null,[-.14,4.6],3.1],
+  patrol:[105,14.6,[-.18,15.6],[-.028,26],[-.165,11.7],4.8],
+  patrolSmall:[30,6.5,[.036,10.5],null,[-.11,3.3],2.35],
+  utility:[24,6,[-.058,9.96],null,[-.18,3.35],2.3]
+};
+const white=[1,.92,.74],green=[.002,1,.065],red=[1,.006,.002],yellow=[1,.55,.002];
+const rad=Math.PI/180;
+
+// Bearing from the ship to the observer relative to the ship's bow.
+// Positive bearings lie on the starboard side. A narrow overlap about
+// dead ahead keeps both lamps legible as the camera crosses the centreline.
+export function navigationAspect(relative){
+  const angle=Math.atan2(Math.sin(relative),Math.cos(relative));
+  const forward=Math.abs(angle)<=112.5*rad;
+  return {
+    mast:forward,stern:!forward,
+    red:forward&&angle<rad,green:forward&&angle>-rad,
+    redLevel:1-T.MathUtils.smoothstep(angle,0,rad),
+    greenLevel:1-T.MathUtils.smoothstep(-angle,0,rad)
+  };
+}
+
+// A declared AIS status takes precedence over speed. A stopped power vessel
+// may still be underway. Only a scheduled terminal dwell implies mooring.
+export function vesselLighting(b){
+  const l=b.spec.length,status=b.navStatus;
+  const moored=status===5||b.wait>0;
+  const anchor=status===1,grounded=status===6;
+  const makingWay=Math.abs(b.speed??0)*(b.giveWayFactor??1)>.05;
+  const trawl=status===7&&b.spec.fishingMethod==='trawl';
+  const otherFishing=status===7&&b.spec.fishingMethod==='other';
+  const special=status===2||grounded&&l>=12?'RR':
+    status===3?'RWR':status===4?'RRR':trawl?'GW':otherFishing?'RW':'';
+  const underway=!moored&&!anchor&&!grounded&&status!==14;
+  const running=underway&&(![2,3,7].includes(status)||makingWay);
+  const power=running&&status!==2&&status!==7&&status!==8;
+  const tow=power&&(status===11||status===12);
+  return {
+    visible:!moored&&status!==14,
+    anchor:anchor||grounded,
+    deck:!moored&&anchor&&l>=100,
+    special, running,
+    foreCount:!power?0:!tow?1:status===11&&b.spec.towLengthM>200?3:2,
+    aftMast:l>=50&&(power||trawl),
+    towingLight:power&&status===11,
+    mastRange:l>=50?6:l>=20?5:l>=12?3:2,
+    allRange:l>=50?3:2,
+    sideRange:l>=50?3:l>=12?2:1
+  };
+}
+
+// Shared templates use a single Phong material. Give anchored ships an
+// alternate material so its deck-lighting term never leaks to a sister ship.
+// The warm pools are attached to actual faces. They are not navigation lamps.
+function deckMaterial(base,level){
+  const mat=base.clone();
+  mat.name='Anchor deck work lights';
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.deckLevel=level;
+    shader.vertexShader='varying vec4 deckPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n deckPoint=vec4(position,normal.y);');
+    shader.fragmentShader='uniform float deckLevel; varying vec4 deckPoint;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+      #include <emissivemap_fragment>
+      float top=smoothstep(.18,.85,abs(deckPoint.w));
+      float z=deckPoint.z+.29*deckPoint.x;
+      float pools=.5+.5*cos(z*.242);
+      float uplight=(.055+.34*top)*(.30+.70*pools*pools);
+      float lit=smoothstep(4.5,11.,deckPoint.y)*deckLevel;
+      totalEmissiveRadiance+=vec3(1.,.71,.39)*(.24+.76*diffuseColor.rgb)*uplight*lit;
+    `);
+  };
+  return mat;
+}
+
+// Sunrise/sunset use a solar-centre altitude near -0.83 degrees. The shared
+// daylight value maps -6..6 degrees to 0..1. The daytime visibility gate is
+// a simulation setting, not a statutory definition of restricted visibility.
+export function lightStrength(day,weather){
+  const fog=[45,48].includes(weather?.code)||
+    seaConditions(weather).visibility<=2000;
+  return fog?1:1-T.MathUtils.smoothstep(day,.39,.5);
+}
+
+// Batch all ships in a single transparent pass. Depth testing keeps points
+// hidden behind land and superstructures. The existing mirror pass also
+// captures the lamps and displaces their reflections with the wave normals.
+export function navigationLights(scene){
+  let capacity=0,positions,colors,levels;
+  const deckLevel={value:0},deckVariants=new WeakMap(),illuminated=new Map();
+  const geometry=new T.BufferGeometry();
+  const material=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    uniforms:{pixelRatio:{value:1}},
+    vertexShader:`
+      attribute vec3 lampColor;
+      attribute float lampStrength;
+      uniform float pixelRatio;
+      varying vec3 signalColor;
+      varying float strength;
+      void main(){
+        vec3 p=position-cameraPosition;
+        vec3 eye=mat3(viewMatrix)*p;
+        gl_Position=projectionMatrix*vec4(eye,1.);
+        gl_PointSize=clamp(7.5+5200./max(10.,length(p)),8.,26.)*pixelRatio;
+        signalColor=lampColor;
+        strength=lampStrength;
+      }`,
+    fragmentShader:`
+      varying vec3 signalColor;
+      varying float strength;
+      void main(){
+        float r=2.*length(gl_PointCoord-.5);
+        if(r>=1.)discard;
+        float core=1.-smoothstep(.10,.256,r);
+        float halo=.38*exp(-6.6*r*r);
+        gl_FragColor=vec4(signalColor+vec3(.06)*core,min(1.,core+halo)*strength);
+        #include <colorspace_fragment>
+      }`
+  });
+  const lights=new T.Points(geometry,material),point=new T.Vector3();
+  lights.name='Vessel navigation lights';
+  lights.frustumCulled=false;lights.visible=false;
+  scene.add(lights);
+  const attribute=n=>new T.BufferAttribute(new Float32Array(capacity*n),n).setUsage(T.DynamicDrawUsage);
+  return (sim,camera,groups,ownId,day,overview,pixelRatio)=>{
+    const dim=lightStrength(day,sim.feed?.weather);
+    deckLevel.value=1-T.MathUtils.smoothstep(day,.35,.51);
+    for(const [mesh,base] of illuminated)mesh.material=base;
+    illuminated.clear();
+    lights.visible=false;
+    if(!dim||overview)return;
+    if(capacity<8*(sim.traffic.length+1)){
+      if(capacity)geometry.dispose();
+      capacity=8*Math.max(64,sim.traffic.length+1);
+      geometry.setAttribute('position',positions=attribute(3));
+      geometry.setAttribute('lampColor',colors=attribute(3));
+      geometry.setAttribute('lampStrength',levels=attribute(1));
+    }
+    let i=0;
+    function vessel(b,id){
+      const {length:l,beam}=b.spec;
+      const dx=camera.position.x-b.x,dz=camera.position.z-b.z;
+      const range=Math.hypot(dx,dz);
+      if(range<.1||range>11112)return;
+      const plan=vesselLighting(b);
+      if(!plan.visible)return;
+      const distance=range/1852;
+      const s=dim*Math.exp(-.32*((scene.fog?.density??0)*range)**2);
+      if(s<.025)return;
+      const model=b.spec.appearance??b.spec.model;
+      const [L,B,fore,aft,side,stern]=profile[model]??(model==='container'?profile.cargo:profile.utility);
+      const sy=Math.sqrt(beam/B*l/L);
+      const hull=groups.get(id);
+      const body=hull?.visible?hull:null;
+      const mesh=body?.children[0],paint=mesh?.material;
+      if(plan.deck&&deckLevel.value>0&&paint?.isMeshPhongMaterial){
+        if(!deckVariants.has(paint))deckVariants.set(paint,deckMaterial(paint,deckLevel));
+        illuminated.set(mesh,paint);
+        mesh.material=deckVariants.get(paint);
+      }
+      const aspect=navigationAspect(Math.atan2(dx,-dz)-b.heading);
+      const across=Math.cos(b.heading),along=Math.sin(b.heading);
+      function lamp(x,y,z,tint,nm,brightness=1){
+        if(distance>nm||!Number.isFinite(y))return;
+        point.set(x,y+(mesh?.position.y??0),z*l);
+        if(body)point.applyQuaternion(body.quaternion).add(body.position);
+        else point.set(b.x+x*across-z*l*along,point.y,b.z+x*along+z*l*across);
+        positions.setXYZ(i,point.x,point.y,point.z);
+        colors.setXYZ(i,...tint);
+        levels.setX(i++,s*brightness*(1-.24*distance/nm));
+      }
+      const all=plan.allRange,gap=l<20?1.1:2.1;
+      const foreY=fore[1]*sy,sternY=stern*sy;
+      const aftY=Math.max((aft?.[1]??0)*sy,foreY+4.6+gap*Math.max(0,plan.foreCount-1));
+      // x is transverse and local -z is towards the bow. Where the template
+      // masts are too close, keep the regulatory perspective cues on the
+      // simulated lamps instead of assuming a vessel-specific exemption.
+      const separation=Math.min(.5,100/l);
+      const foreZ=plan.aftMast?Math.max(-.46,Math.min(fore[0],-.25,(aft?.[0]??.25)-separation)):
+        Math.min(-.01,fore[0]);
+      const aftZ=Math.max(aft?.[0]??.24,foreZ+separation);
+      const sideZ=l>=20?Math.max(foreZ,side[0]):side[0];
+      if(plan.anchor){
+        if(l<50)lamp(0,foreY,fore[0],white,all);
+        else{
+          const rear=sternY+1.8;
+          lamp(0,Math.max(foreY,rear+4.6),-.43,white,all);
+          lamp(0,rear,.498,white,all);
+        }
+      }
+      if(plan.special){
+        const fishing=b.navStatus===7;
+        const z=fishing||!aft?foreZ:aftZ;
+        const base=fishing||!aft?foreY:aftY;
+        for(let j=0;j<plan.special.length;j++){
+          const color=plan.special[j];
+          lamp(0,base+(plan.special.length-j)*gap,z,color==='W'?white:color==='G'?green:red,all);
+        }
+      }
+      if(aspect.mast){
+        for(let j=0;j<plan.foreCount;j++)lamp(0,foreY+j*gap,foreZ,white,plan.mastRange);
+        if(plan.aftMast)lamp(0,aftY,aftZ,white,plan.mastRange);
+      }
+      if(!plan.running)return;
+      const sideY=Math.min(side[1]*sy,.75*foreY);
+      if(aspect.red)lamp(-.505*beam,sideY,sideZ,red,plan.sideRange,aspect.redLevel);
+      if(aspect.green)lamp(.505*beam,sideY,sideZ,green,plan.sideRange,aspect.greenLevel);
+      if(aspect.stern){
+        lamp(0,sternY,.502,white,all);
+        if(plan.towingLight)lamp(0,sternY+gap,.502,yellow,all);
+      }
+    }
+    if(!sim.atPark)vessel(sim.own,ownId);
+    for(const t of sim.traffic)if(t.active)vessel(t,t.id);
+    if(!i)return;
+    material.uniforms.pixelRatio.value=pixelRatio;
+    positions.needsUpdate=colors.needsUpdate=levels.needsUpdate=true;
+    geometry.setDrawRange(0,i);
+    lights.visible=true;
+  };
+}

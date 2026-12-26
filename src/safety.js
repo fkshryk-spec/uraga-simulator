@@ -1,0 +1,68 @@
+import {depthAt} from './depth.js';
+import {unproject} from './coordinates.js';
+
+export function validContact(t){
+  const p=t?.spec;
+  return !!p&&p.length>0&&p.length<600&&p.beam>0&&p.beam<180&&
+    Number.isFinite(t.x)&&Number.isFinite(t.z)&&Number.isFinite(t.heading)&&
+    Number.isFinite(t.speed)&&Math.abs(t.speed)<70&&
+    (t.dx==null||Math.abs(t.dx)<70)&&(t.dz==null||Math.abs(t.dz)<70);
+}
+// Keep the original AIS report for inspection. Inactive contacts have no
+// physical presence. Mark both members of a pair, even in a larger cluster.
+const probes=new WeakMap();
+export function cleanTraffic(sim,touch,raft){
+  const rows=[],bad=new Set(),{coast}=sim;
+  for(const t of sim.traffic){
+    if(!t.active)continue;
+    if(!validContact(t)||coast.outside(t)||coast.ground(t)||t.navStatus===6){
+      t.active=false;continue;
+    }
+    if(sim.west&&raft){
+      let probe=probes.get(t);
+      if(!probe){probe={own:t,coast};probes.set(t,probe);}
+      if(raft(probe,touch)){t.active=false;continue;}
+    }
+    const half=Math.hypot(t.spec.length,t.spec.beam)*.5;
+    rows.push({t,left:t.x-half,right:t.x+half,half});
+  }
+  rows.sort((a,b)=>a.left-b.left);
+  for(let i=0;i<rows.length;i++){
+    const a=rows[i];
+    for(let j=i+1;j<rows.length&&rows[j].left<=a.right;j++){
+      const b=rows[j];
+      if(Math.abs(a.t.z-b.t.z)<=a.half+b.half&&touch(a.t,b.t)){
+        bad.add(a.t);bad.add(b.t);
+      }
+    }
+  }
+  for(const t of bad)t.active=false;
+  if(sim.contactAlert&&!rows.some(r=>r.t.active&&r.t.id===sim.contactAlert.id))sim.contactAlert=null;
+}
+export function shallowHull(b,read=depthAt){
+  const c=Math.cos(b.heading),s=Math.sin(b.heading);
+  for(const fore of [0,.5,-.5])for(const side of [0,.5,-.5]){
+    const h=read(unproject({x:b.x+fore*s*b.spec.length+side*c*b.spec.beam,
+      z:b.z-fore*c*b.spec.length+side*s*b.spec.beam}));
+    if(h!=null&&h<=10)return true;
+  }
+  return false;
+}
+export function safetyScan(sim,vx,vz,touch,raft){
+  const b=sim.own,h={spec:b.spec},p=sim.forecast??={coast:sim.coast,own:h};
+  p.own=h;
+  const near=sim.traffic.filter(t=>t.active&&
+    Math.hypot(t.x-b.x,t.z-b.z)<(b.spec.length+t.spec.length+b.spec.beam+t.spec.beam)/2+2*(Math.abs(t.speed)+Math.hypot(vx,vz))+10);
+  for(let i=0;i<=8;i++){
+    const sec=i*.25;
+    h.x=b.x+vx*sec;h.z=b.z+vz*sec;h.heading=b.heading+(b.yawRate||0)*sec;
+    if(sim.coast.ground(h))return 'land';
+    if(sim.west&&raft(p,touch))return 'raft';
+    if(i%4===0&&shallowHull(h))return 'shoal';
+    for(const t of near){
+      const m=sec*(t.giveWayFactor??1);
+      if(touch(h,{x:t.x+(t.dx??0)*m,z:t.z+(t.dz??0)*m,heading:t.heading,spec:t.spec}))return 'ship';
+    }
+  }
+  return null;
+}

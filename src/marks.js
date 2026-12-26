@@ -1,0 +1,260 @@
+import * as T from 'three';
+import marks from '../data/marks.json' with {type:'json'};
+import {project,unproject} from './coordinates.js';
+
+const white=0xfff9eb, red=0xf02d2c, green=0x02af66, dark=0x243441, steel=0xa7b7bd;
+
+// NOAA GML General Solar Position Calculations. Work in UTC throughout,
+// including the previous UTC date for Japan's early morning hours.
+const rad=Math.PI/180;
+export function daylight(epoch,point,direction){
+  const ll=point?unproject(point):{lon:139.75,lat:35.25};
+  const latitude=ll.lat*rad,longitude=ll.lon;
+  if(!Number.isFinite(epoch))return 1;
+  const year=new Date(epoch).getUTCFullYear();
+  const first=Date.UTC(year,0,1),end=Date.UTC(year+1,0,1);
+  const g=2*Math.PI*(epoch-first-43200000)/(end-first);
+  const {sin,cos}=Math;
+  const eq=229.18*(.000075+.001868*cos(g)-.032077*sin(g)-.014615*cos(2*g)-.040849*sin(2*g));
+  const decl=.006918-.399912*cos(g)+.070257*sin(g)-.006758*cos(2*g)+.000907*sin(2*g)
+    -.002697*cos(3*g)+.00148*sin(3*g);
+  const minutes=(epoch-first)%86400000/60000;
+  const hourAngle=((minutes+eq)/4+longitude-180)*rad;
+  const altitude=Math.asin(sin(latitude)*sin(decl)+cos(latitude)*cos(decl)*cos(hourAngle))/rad;
+  // Local basis in the scene is east, up, south.
+  direction?.set(-cos(decl)*sin(hourAngle),sin(altitude*rad),
+    sin(latitude)*cos(decl)*cos(hourAngle)-cos(latitude)*sin(decl));
+  return T.MathUtils.smoothstep(altitude,-6,6);
+}
+
+// Build one mesh per profile and instance repeated marks. Coordinates are
+// metres above local ground for a lighthouse, above water for floating aids.
+function shape(){
+  const positions=[],colors=[],c=new T.Color();
+  function face(a,b,d,tint){
+    positions.push(...a,...b,...d);
+    c.setHex(tint);
+    for(let j=0;j<3;j++)colors.push(c.r,c.g,c.b);
+  }
+  function tier(tint,lo,hi,r,R=r,n=12,x=0,z=0,cap=true){
+    const point=(j,y,radius)=>{
+      const a=2*Math.PI*j/n;
+      return [x+Math.cos(a)*radius,y,z+Math.sin(a)*radius];
+    };
+    for(let i=0;i<n;i++){
+      const paint=typeof tint==='function'?tint(i):tint;
+      const a=point(i,lo,r),b=point(i+1,lo,r),d=point(i,hi,R),e=point(i+1,hi,R);
+      face(a,d,b,paint);
+      face(d,e,b,paint);
+      if(cap)face(d,[x,hi,z],e,paint);
+    }
+  }
+  function gallery(tint,y,r){
+    tier(tint,y-.25,y,r,r);
+    tier(tint,y+.83,y+.91,r*.96,r*.96,12,0,0,false);
+    for(let i=0;i<12;i++){
+      const a=Math.PI*i/6;
+      tier(tint,y,y+.89,.043,.043,4,.95*r*Math.cos(a),.95*r*Math.sin(a));
+    }
+  }
+  function finish(){
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    g.computeVertexNormals();
+    return g;
+  }
+  return {tier,gallery,finish};
+}
+
+function channelMark(color,fixed){
+  const {tier,gallery,finish}=shape();
+  const centre=color==='striped', paint=color==='green'?green:red;
+  const pattern=centre?i=>Math.floor(i/2)%2?white:red:paint;
+  const y=fixed?9:centre?6.1:5;
+  if(fixed){
+    tier(0x85888a,-1.6,1.9,2.09,1.84);
+    tier(dark,1.91,2.34,1.81,1.81);
+    tier(paint,2.28,y,1.27,.9);
+  }else{
+    const r=centre?2.73:1.94;
+    tier(dark,-1.6,.12,r*.69,r);
+    tier(pattern,.12,1.36,r,r);
+    tier(pattern,1.36,1.72,r,.76*r);
+    tier(pattern,1.72,y,r*.52,r*.37,8);
+  }
+  gallery(centre?white:paint,y,fixed?2.12:1.52);
+  tier(dark,y,y+.68,.5,.5);
+  tier(centre?0xffe7aa:paint,y+.68,y+1.24,.39,.39);
+  tier(steel,y+1.24,y+1.93,.11,.11,6);
+  if(centre){
+    // Spherical red topmark for safe water, cone/cylinder for lateral marks.
+    for(let i=0;i<6;i++){
+      const a=(i-3)*Math.PI/6,b=a+Math.PI/6;
+      tier(red,y+2.46+.72*Math.sin(a),y+2.46+.72*Math.sin(b),
+        Math.max(.01,.72*Math.cos(a)),Math.max(.01,.72*Math.cos(b)));
+    }
+  }else tier(paint,y+1.83,y+3.27,.67,color==='red' ? .035 : .67);
+  return finish();
+}
+
+function tower(name){
+  const {tier,gallery,finish}=shape();
+  const ashika=name==='海獺島灯台',kannon=name==='観音埼灯台';
+  const y=kannon?13.9:ashika?9.8:name==='剱埼灯台'?12.25:9.25;
+  const r=kannon?3.38:ashika?2.13:2.74, n=kannon?8:16;
+  if(ashika){
+    tier(0x5d5c52,-1.9,.49,7.1,6.36,9);
+    tier(0x918a75,.49,1.15,5.46,3.56,7);
+  }
+  tier(0xc5c4b8,-2.6,1.6,r+1.3,r+.82,n);
+  tier(white,1.6,y*.45,r+.7,r+.43,n);
+  tier(ashika?dark:white,y*.45,y*.75,r+.43,r+.16,n);
+  tier(white,y*.75,y-.45,r+.16,r,n);
+  tier(white,y-.45,y,r,r+1.15,n);
+  gallery(white,y+.18,r+1.25);
+  tier(white,y+.18,y+1.19,r*.83,r*.83);
+  tier(0x2c4557,y+1.19,y+3.48,r*.76,r*.76);
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    tier(steel,y+1.15,y+3.53,.088,.088,4,r*.765*Math.cos(a),r*.765*Math.sin(a));
+  }
+  tier(white,y+3.48,y+4.85,r*.92,.36);
+  tier(dark,y+4.85,y+5.56,.078,.078,6);
+  const geometry=finish();
+  geometry.userData.lamp={height:y+2.335,radius:r*.765+.2};
+  return geometry;
+}
+
+// Listed sectors run clockwise from true north, looking from sea to light.
+function inArc(deg,[from,to]){
+  return from<to ? deg>=from&&deg<to : deg>=from||deg<to;
+}
+
+// Periods, flash groups and sectors come from the light lists. The graphical
+// pulse widths and spacing inside a group are approximations (MARKS.md).
+// JCG emergency notice on the temporary light issued 2026-12-18 at 17:45 JST.
+// The cut-off is the local data check, not a confirmed restoration.
+const notice=Date.parse('2026-12-18T17:45:00+09:00'),through=Date.parse('2026-12-27T00:00:00+09:00');
+export function signalAt(light,seconds,bearing,epoch){
+  if(light.arc&&!inArc(bearing,light.arc))return null;
+  if(light.intervals){const t=seconds%light.period;const hit=light.intervals.find(([a,b])=>t>=a&&t<b);return hit?(hit[2]??light.tint):null;}
+  const phase=seconds%light.period;
+  const i=phase<.5 ? 0 : phase>=1.5&&phase<2 ? 1 :
+    phase>=light.period/2&&phase<light.period/2+.5 ? 2 : -1;
+  if(!light.flashes[i])return null;
+  if(light.redSector && epoch>=notice && epoch<through)return 'white';
+  return light.redSector&&inArc(bearing,light.redSector)?'red':light.flashes[i];
+}
+
+// One depth-tested point cloud. Draw from the near surface of each lantern
+// so the glass does not hide its light. Hills and nearby ships still can.
+function installSignals(scene,lamps){
+  const g=new T.BufferGeometry();
+  const paint=new T.BufferAttribute(new Float32Array(lamps.length*3),3);
+  paint.setUsage(T.DynamicDrawUsage);
+  g.setAttribute('position',new T.Float32BufferAttribute(lamps.flatMap(l=>[l.x,l.y,l.z]),3));
+  g.setAttribute('radius',new T.Float32BufferAttribute(lamps.map(l=>l.radius),1));
+  g.setAttribute('tint',paint);
+  const mat=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    uniforms:{pixelRatio:{value:Math.min(2,globalThis.devicePixelRatio||1)},intensity:{value:0}},
+    vertexShader:`
+      uniform float pixelRatio;
+      attribute float radius;
+      attribute vec3 tint;
+      varying vec3 lightColor;
+      void main(){
+        vec3 p=position+normalize(cameraPosition-position)*radius;
+        vec4 eye=viewMatrix*vec4(p,1.);
+        gl_Position=projectionMatrix*eye;
+        gl_PointSize=clamp(11.+9000./max(eye.z*-1.,1.),10.,68.)*pixelRatio;
+        lightColor=tint;
+      }`,
+    fragmentShader:`
+      varying vec3 lightColor;
+      uniform float intensity;
+      void main(){
+        float r=2.*length(gl_PointCoord-vec2(.5));
+        if(r>1.||dot(lightColor,lightColor)==0.)discard;
+        float core=1.-smoothstep(.14,.29,r);
+        float halo=.58*exp(-5.*r*r);
+        vec3 c=mix(lightColor,vec3(1.),.30*core);
+        gl_FragColor=vec4(c,max(core,halo)*intensity);
+        #include <colorspace_fragment>
+      }`
+  });
+  const points=new T.Points(g,mat);
+  points.name='Lighthouse signals';
+  points.visible=false;
+  scene.add(points);
+  const colors={white:[1,.87,.55],green:[.008,1,.14],red:[1,.009,.003]};
+  scene.userData.updateLights=(seconds,camera,epoch)=>{
+    const day=daylight(epoch,camera.position);
+    const offset=scene.userData.tideOffset??0;
+    if(scene.userData.appliedTide!==offset){
+      for(const m of scene.userData.fixedMarks??[])m.position.y=-offset;
+      const pos=g.getAttribute('position');
+      lamps.forEach((l,i)=>{if(l.fixed)pos.setY(i,l.y-offset);});
+      pos.needsUpdate=true;
+      scene.userData.appliedTide=offset;
+    }
+    // Only the displayed glow is gated. Never alter the characteristic or
+    // reset the flash phase when the vessel passes through twilight.
+    mat.uniforms.intensity.value=1-T.MathUtils.smoothstep(day,.04,.5);
+    if(day>=.5){
+      points.visible=false;
+      paint.array.fill(0);
+      return;
+    }
+    let visible=false;
+    const eye=camera.position;
+    lamps.forEach(({x,z,light},i)=>{
+      const east=x-eye.x,north=eye.z-z;
+      const bearing=(Math.atan2(east,north)*180/Math.PI+360)%360;
+      const signal=Math.hypot(east,north)<=light.rangeNm*1852&&signalAt(light,seconds,bearing,epoch);
+      if(signal){
+        paint.setXYZ(i,...colors[signal]);
+        visible=true;
+      }else paint.setXYZ(i,0,0,0);
+    });
+    paint.needsUpdate=visible;
+    points.visible=visible;
+  };
+}
+
+// Install physical aids once and return the label height above Kannonzaki.
+export function addMarks(scene,land,inventory=marks){
+  const baseY={'観音埼灯台':31.64,'剱埼灯台':26.45,'第二海堡灯台':9.25,'海獺島灯台':0};
+  const buckets=new Map(), lamps=[], down=new T.Vector3(0,-1,0);
+  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  let lightY;
+  for(const m of inventory){
+    if(m.type==='virtual')continue;
+    const {x,z}=project(m.lon,m.lat), coastal=m.type==='lighthouse';
+    const key=coastal?m.name:m.type+'-'+m.color;
+    let y=0;
+    if(coastal){
+      const ray=new T.Raycaster(new T.Vector3(x,1000,z),down);
+      y=land?ray.intersectObject(land,false)[0]?.point.y??0:m.baseHeight??baseY[m.name]??0;
+      if(m.name==='観音埼灯台')lightY=y+19.46;
+    }
+    if(!buckets.has(key))buckets.set(key,[]);
+    buckets.get(key).push({m,x,y,z});
+  }
+  for(const [key,rows] of buckets){
+    const {m}=rows[0];
+    const geometry=m.type==='lighthouse'?tower(m.name):channelMark(m.color,m.type==='beacon');
+    const mesh=new T.InstancedMesh(geometry,material,rows.length);
+    mesh.name=key;
+    rows.forEach(({x,y,z,m},i)=>{
+      mesh.setMatrixAt(i,new T.Matrix4().makeTranslation(x,y,z));
+      const lamp=geometry.userData.lamp;
+      if(lamp&&m.light)lamps.push({x,y:y+lamp.height,z,radius:lamp.radius,light:m.light,fixed:m.type==='lighthouse'});
+    });
+    if(m.type==='lighthouse')(scene.userData.fixedMarks??=[]).push(mesh);
+    scene.add(mesh);
+  }
+  installSignals(scene,lamps);
+  return lightY;
+}

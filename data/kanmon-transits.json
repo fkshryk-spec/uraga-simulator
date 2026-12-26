@@ -1,0 +1,227 @@
+[
+  {
+    "id": "shimonoseki",
+    "name": "下関導灯",
+    "direction": "west",
+    "bearing": 240.1,
+    "spacingM": 163,
+    "front": {
+      "name": "下関導灯（前灯）",
+      "lon": 130.9539,
+      "lat": 33.9618,
+      "height": 13,
+      "rangeNm": 12,
+      "lightColor": "yellow",
+      "rhythm": "F Y",
+      "color": "white",
+      "jcgNo": 5423,
+      "ngaNo": 9778,
+      "ngaApprox": {
+        "lon": 130.95333333,
+        "lat": 33.96166667
+      },
+      "positionSource": "https://www.marineradar.com/lighthouse/shimonoseki-range-front-20614"
+    },
+    "rear": {
+      "name": "下関導灯（後灯）",
+      "lon": 130.95237117,
+      "lat": 33.96106747,
+      "height": 21,
+      "rangeNm": 13,
+      "lightColor": "yellow",
+      "rhythm": "F Y",
+      "color": "white",
+      "jcgNo": 5424,
+      "ngaNo": 9782,
+      "ngaApprox": {
+        "lon": 130.95166667,
+        "lat": 33.96166667
+      },
+      "positionSource": "前灯とNGAの重視方位・灯間距離から計算"
+    },
+    "source": "https://msi.nga.mil/api/publications/download?key=16694312%2FSFH00000%2FUpdatedPub112bk.pdf&type=view#page=149",
+    "courseSource": "https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/103/103-2023-01.pdf#page=39",
+    "precision": "前灯はMarineRadar小数4桁、後灯は計算位置。NGA表記は0.1分。いずれも概位。",
+    "sector": null
+  },
+  {
+    "id": "hikoshima",
+    "name": "彦島導灯",
+    "direction": "west",
+    "bearing": 220,
+    "spacingM": 90,
+    "front": {
+      "name": "彦島導灯（前灯）",
+      "lon": 130.9257,
+      "lat": 33.9315,
+      "height": 27,
+      "rangeNm": 13,
+      "lightColor": "yellow",
+      "rhythm": "F Y",
+      "color": "white",
+      "jcgNo": 5431.1,
+      "ngaNo": 9799,
+      "ngaApprox": {
+        "lon": 130.92666667,
+        "lat": 33.93166667
+      },
+      "positionSource": "https://www.marineradar.com/lighthouse/hikoshima-range-front-9748"
+    },
+    "rear": {
+      "name": "彦島導灯（後灯）",
+      "lon": 130.92507431,
+      "lat": 33.93087844,
+      "height": 35,
+      "rangeNm": 13,
+      "lightColor": "yellow",
+      "rhythm": "F Y",
+      "color": "white",
+      "jcgNo": 5431.2,
+      "ngaNo": 9799.5,
+      "ngaApprox": {
+        "lon": 130.925,
+        "lat": 33.93166667
+      },
+      "positionSource": "前灯とNGAの重視方位・灯間距離から計算"
+    },
+    "source": "https://msi.nga.mil/api/publications/download?key=16694312%2FSFH00000%2FUpdatedPub112bk.pdf&type=view#page=149",
+    "courseSource": "https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/303/303-2024-04.pdf#page=14",
+    "precision": "前灯はMarineRadar小数4桁、後灯は計算位置。NGA表記は0.1分。いずれも概位。",
+    "sector": null
+  },
+  {
+    "id": "oseto-no-1",
+    "name": "大瀬戸第一号導灯",
+    "direction": "east",
+    "bearing": 141,
+    "spacingM": 260,
+    "front": {
+      "name": "大瀬戸第一号導灯（前灯）",
+      "lon": 130.9117,
+      "lat": 33.8913,
+      "height": 40,
+      "rangeNm": 14,
+      "lightColor": "yellow",
+      "rhythm": "F Y",
+      "color": "white",
+      "jcgNo": 5443,
+      "ngaNo": 9836,
+      "ngaApprox": {
+        "lon": 130.91166667,
+        "lat": 33.89166667
+      },
+      "positionSource": "https://www.marineradar.com/ar/lighthouse/oseto-no-1-range-front-11934"
+    },
+    "rear": {
+      "name": "大瀬戸第一号導灯（後灯）",
+      "lon": 130.91346884,
+      "lat": 33.88947835,
+      "height": 79,
+      "rangeNm": 14,
+      "lightColor": "yellow",
+      "rhythm": "F Y",
+      "color": "white",
+      "jcgNo": 5444,
+      "ngaNo": 9840,
+      "ngaApprox": {
+        "lon": 130.91333333,
+        "lat": 33.89
+      },
+      "positionSource": "前灯とNGAの重視方位・灯間距離から計算"
+    },
+    "source": "https://msi.nga.mil/api/publications/download?key=16694312%2FSFH00000%2FUpdatedPub112bk.pdf&type=view#page=150",
+    "courseSource": "https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/103/103-2023-01.pdf#page=39",
+    "precision": "前灯はMarineRadar小数4桁、後灯は計算位置。NGA表記は0.1分。いずれも概位。",
+    "sector": null
+  },
+  {
+    "id": "oseto-no-2",
+    "name": "大瀬戸第二号導灯",
+    "direction": "east",
+    "bearing": 112,
+    "spacingM": 140,
+    "front": {
+      "name": "大瀬戸第二号導灯（前灯）",
+      "lon": 130.9208,
+      "lat": 33.8971,
+      "height": 20,
+      "rangeNm": 13,
+      "lightColor": "yellow",
+      "rhythm": "F Y",
+      "color": "white",
+      "jcgNo": 5439,
+      "ngaNo": 9820,
+      "ngaApprox": {
+        "lon": 130.92,
+        "lat": 33.89833333
+      },
+      "positionSource": "https://www.marineradar.com/lighthouse/oseto-no-2-range-front-11936"
+    },
+    "rear": {
+      "name": "大瀬戸第二号導灯（後灯）",
+      "lon": 130.92220336,
+      "lat": 33.89662718,
+      "height": 30,
+      "rangeNm": 13,
+      "lightColor": "yellow",
+      "rhythm": "F Y",
+      "color": "white",
+      "jcgNo": 5440,
+      "ngaNo": 9824,
+      "ngaApprox": {
+        "lon": 130.92166667,
+        "lat": 33.89833333
+      },
+      "positionSource": "前灯とNGAの重視方位・灯間距離から計算"
+    },
+    "source": "https://msi.nga.mil/api/publications/download?key=16694312%2FSFH00000%2FUpdatedPub112bk.pdf&type=view#page=149",
+    "courseSource": "https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/103/103-2023-01.pdf#page=39",
+    "precision": "前灯はMarineRadar小数4桁、後灯は計算位置。NGA表記は0.1分。いずれも概位。",
+    "sector": null
+  },
+  {
+    "id": "oseto-no-3",
+    "name": "大瀬戸第三号導灯",
+    "direction": "east",
+    "bearing": 59,
+    "spacingM": 340,
+    "front": {
+      "name": "大瀬戸第三号導灯（前灯）",
+      "lon": 130.9387,
+      "lat": 33.916,
+      "height": 26,
+      "rangeNm": 13,
+      "lightColor": "yellow",
+      "rhythm": "F Y",
+      "color": "white",
+      "jcgNo": 5433,
+      "ngaNo": 9804,
+      "ngaApprox": {
+        "lon": 130.93833333,
+        "lat": 33.915
+      },
+      "positionSource": "https://www.marineradar.com/lighthouse/oseto-no-3-range-front-19273"
+    },
+    "rear": {
+      "name": "大瀬戸第三号導灯（後灯）",
+      "lon": 130.94185153,
+      "lat": 33.91757872,
+      "height": 42,
+      "rangeNm": 13,
+      "lightColor": "yellow",
+      "rhythm": "F Y",
+      "color": "white",
+      "jcgNo": 5434,
+      "ngaNo": 9808,
+      "ngaApprox": {
+        "lon": 130.94166667,
+        "lat": 33.91666667
+      },
+      "positionSource": "前灯とNGAの重視方位・灯間距離から計算"
+    },
+    "source": "https://msi.nga.mil/api/publications/download?key=16694312%2FSFH00000%2FUpdatedPub112bk.pdf&type=view#page=149",
+    "courseSource": "https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/103/103-2023-01.pdf#page=39",
+    "precision": "前灯はMarineRadar小数4桁、後灯は計算位置。NGA表記は0.1分。いずれも概位。",
+    "sector": null
+  }
+]

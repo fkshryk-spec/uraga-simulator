@@ -1,0 +1,54 @@
+import archive from '../data/ship-sources.json' with {type:'json'};
+import ships from '../data/ships.json' with {type:'json'};
+
+export const sourceLedger = archive;
+export function modelFigures(id, en=false){
+  const s=ships[id];
+  if(!s)return '';
+  const parts=[(en?'Model':'演習設定')+'  '+s.length+' × '+s.beam+' m'];
+  if(s.draft)parts.push((en?'Draft ':'喫水 ')+s.draft+' m');
+  parts.push((en?'Cap ':'上限 ')+s.maxKnots+' kt');
+  return parts.join('　·　');
+}
+
+// The vessel lookup in the credits never changes the active ship or route.
+export function showVesselSources(root, spec, en){
+  const lang=en?1:0;
+  const node=(parent,tag,text)=>{
+    const el=document.createElement(tag);
+    if(text)el.textContent=text;
+    parent.append(el);
+    return el;
+  };
+  root.replaceChildren();
+  const heading=node(root,'label',en?'Vessel specifications and sources':'船舶の諸元と出典');
+  heading.htmlFor='sourceVessel';
+  node(heading,'small',(en?'Compiled ':'記録日 ')+archive.recorded);
+  node(root,'p',archive.notice[lang]);
+  const select=node(root,'select');
+  select.id='sourceVessel';
+  for(const [id,item] of Object.entries(archive.vessels)){
+    select.add(new Option(item.name[lang],id));
+    if(ships[id] && (ships[id]===spec || ships[id].name===spec?.name))select.value=id;
+  }
+  const body=node(root,'div');
+  body.setAttribute('aria-live','polite');
+  function draw(){
+    body.replaceChildren();
+    const id=select.value,item=archive.vessels[id];
+    const figs=modelFigures(id,en);
+    if(figs)node(body,'strong',figs);
+    node(body,'p',item.note[lang]);
+    const list=node(body,'ul');
+    for(const ref of item.refs){
+      const li=node(list,'li');
+      const a=node(li,'a',ref.title[lang]);
+      a.href=ref.url;
+      a.target='_blank';
+      a.rel='noopener noreferrer';
+      node(li,'span',ref.scope[lang]);
+    }
+  }
+  select.onchange=draw;
+  draw();
+}

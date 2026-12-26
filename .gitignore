@@ -1,0 +1,17 @@
+node_modules/
+.env*
+*.log
+*.lnk
+*.zip
+*.local
+.DS_Store
+Thumbs.db
+*.pem
+*.key
+*.har
+data/*snapshot*
+data/*track*
+src/personal*
+/index.html
+/work/
+/outputs/

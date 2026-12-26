@@ -1,0 +1,188 @@
+#legGuide,#leadLine,#nearby,#raftsCue{padding:3px 12px;font:600 12px/1.5 var(--type);background:#112e3d;color:#b3fff2;white-space:pre-line}
+#leadLine{color:#ffe59b;background:#40382a}
+#raftsCue.urgent{background:#81362a;color:#fff3c9}
+#nearby,#raftsCue{color:#ffda9c;background:#543321}
+#deckTools{display:flex;gap:6px;padding:2px 10px 5px;border-bottom:1px solid #8efcfc24}
+#deckTools button{font:600 12px var(--type);border-radius:5px;min-height:25px;flex:1;background:#234456;color:#ddf3ff;border:1px solid #a6eef730}
+#deckTools #radioOpen{color:var(--sea)}
+#deckTools button:hover{background:#305d70}
+#training:not(.folded){max-height:calc(100dvh - 122px);overflow-y:auto;scrollbar-width:thin}
+@media(max-height:780px),(max-width:850px){#legGuide,#leadLine,#nearby,#raftsCue{font-size:10px;padding:1px 6px}#deckTools{padding:1px 6px 2px}#deckTools button{font-size:10px;min-height:21px}}
+@media(max-height:500px){#training:not(.folded){max-height:calc(100dvh - 80px)}}
+body.launching>:is(header,main,footer,#training,#oceanData,#labels,#notice,#ending,#shade){visibility:hidden!important}
+body.launchSetup #scene{transform:translateX(-14%) scale(1.17);transform-origin:50% 25%}
+#launchDialog{
+  --launchWhite:#f3f8f7;--launchSea:#98f1de;--launchLine:#c2dfe43d;
+  position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;
+  color:var(--launchWhite);background:transparent;border:none;margin:0;padding:0;
+  overflow:auto;overscroll-behavior:contain;font:600 15px/1.4 var(--type);color-scheme:dark;
+}
+#launchDialog::backdrop{background:none;backdrop-filter:none}
+.launchHomeView{
+  min-height:100%;width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:clamp(22px,4.7vh,62px) clamp(35px,6.3vw,145px);gap:25px;
+  background:linear-gradient(90deg,transparent 37%,#071f3015 46%,#062032df 64%,#061d2e 82%),
+    linear-gradient(0deg,#041725e3,#081f323d 30%,transparent 60%,#0d2b4417);
+}
+.launchMast{align-self:flex-end;padding-bottom:2.5vh;text-shadow:0 2px 17px #03192985}
+.launchKicker{display:flex;gap:16px;align-items:center;font:600 clamp(12px,1vw,16px)/1.2 var(--type);letter-spacing:.28em;color:var(--launchSea)}
+.launchKicker:before{content:"";width:48px;height:1px;background:currentColor}
+#launchTitle{font:800 clamp(55px,5.7vw,112px)/1.22 var(--type);letter-spacing:.1em;margin:13px 0}
+#launchSub{font-size:clamp(16px,1.55vw,27px);letter-spacing:.28em}
+html[lang=en] #launchTitle{font-size:clamp(35px,4.8vw,93px);letter-spacing:0}
+#launchForm{
+  display:grid;gap:clamp(12px,2.2vh,23px);flex:none;width:clamp(350px,31vw,455px);
+  min-width:0;margin:0;align-content:center;
+}
+.launchSection{display:flex;align-items:center;gap:13px;margin-bottom:3px}
+.launchSection svg{width:30px;height:30px;stroke-width:1.35;color:var(--launchSea)}
+#launchSettings{font-size:clamp(21px,2.1vw,32px);line-height:1.18;letter-spacing:.09em;margin:0}
+.launchSection span{flex:1;border-top:1px solid var(--launchLine)}
+#launchLanguage{font-size:13px;color:#d7efef;padding:5px 8px;border:1px solid var(--launchLine);border-radius:4px}
+#launchDialog fieldset,#launchDialog label{margin:0;border:0;padding:0;min-width:0;display:block}
+#launchDialog legend,#launchDialog label>span{
+  margin:0 0 7px;padding:0;display:block;color:#b8d3db;
+  font-size:13px;letter-spacing:.12em;font-weight:700;
+}
+.launchGroup,#launchWest,.launchDecision{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#waterDetails{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:4px;background:#14526477;color:#aaf4ef;font:inherit;padding:3px 6px;text-align:left;border:1px solid #599ba454;border-radius:4px;letter-spacing:0}
+#waterDetails:hover{background:#1b535c}
+#waterDetails.urgent{color:#ffe4b3;background:#784032}
+#waterDetails b{font-size:10px;white-space:nowrap}
+#waterPanel{position:fixed;inset:0;margin:auto;width:min(590px,94vw);max-height:90dvh;padding:20px;overflow:auto;background:#092430f7;color:#d5eeee;font-family:var(--type);border:1px solid #527888;border-radius:12px}
+#waterPanel .title{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+#waterPanel h2{margin:0;font-size:22px}
+#waterPanel button{border-radius:4px;padding:5px 8px;background:#244b5d}
+#waterPanel #waterClose{font-size:21px;padding:1px 9px}
+#waterPanel input{background:#142e3e;color:#eff;border:1px solid #8fbac6;border-radius:4px;width:72px;padding:4px;font:inherit}
+#draftReset{margin-left:8px}
+#tideName{color:#94efdb;font-size:14px}
+#waterPanel #tidePlot{width:100%;height:auto;margin:10px 0;fill:#b3dce4;stroke:none;font-size:12px;overflow:visible}
+#waterReadings{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid #476775;padding:11px 0;font-size:13px;gap:8px;margin:0 0 12px}
+#waterReadings b{display:block;color:#e2ffff;font:600 21px var(--type)}
+#waterReadings div:last-child b{color:#8ffde1}
+#depthNote{font-size:13px;line-height:1.55;color:#b5cfda;margin-bottom:0}
+#waterPanel::backdrop{background:#051828a3}
+.timeShortcuts{flex-wrap:wrap}
+@media(max-width:550px){#waterReadings{grid-template-columns:1fr 1fr}#waterPanel{padding:12px;font-size:12px}#waterDetails{padding:2px 1px}#waterDetails b{font-size:8px}#launchDialog #launchTimes button{font-size:11px}#launchTime{font-size:13px}}
+#launchTimes{grid-template-columns:repeat(4,1fr) 1.35fr;gap:5px}
+#launchClockBar,#launchToggles{display:flex;align-items:center;gap:12px;margin-top:9px}
+#launchTime{font-size:15px;color:#aaf3e6;min-width:80px}
+#launchHour{flex:1;min-width:0;accent-color:#94eedd;height:20px;cursor:pointer}
+#launchDialog #launchToggles label{display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer;letter-spacing:.02em}
+#launchToggles input{accent-color:#8af4df;margin:0;inline-size:16px;block-size:16px}
+#launchToggles input:disabled+b{opacity:.5}
+#launchDialog #launchSky{display:flex;align-items:center;gap:12px;margin-top:10px}
+#launchDialog #launchSkyLabel{margin:0;flex:none}
+#launchDialog #launchWeather{height:34px;min-height:34px;flex:1;color:var(--launchSea);font-weight:700;background-color:#133345}
+#launchDialog #launchWeather option{color:#f5fbff;background-color:#113049}
+#launchWest label[hidden]{display:none!important}
+#launchWest{grid-template-columns:1.21fr 1fr}
+#launchDialog .launchGroup button,#launchDialog select,#launchHome{
+  min-width:0;min-height:clamp(40px,5.2vh,50px);border-radius:6px;
+  border:1px solid var(--launchLine);background:#d0f5ff0a;font-size:14px;
+  letter-spacing:.005em;font-weight:600;line-height:1.4;
+}
+#launchDialog .launchGroup button{padding:5px 3px}
+#launchDialog .launchGroup button:hover,#launchDialog select:hover,#launchHome:hover{background:#baf9f429}
+#launchDialog .launchGroup button[aria-pressed=true]{background:#70d7c91c;border-color:#88dcca;color:var(--launchSea)}
+#launchDialog select{
+  width:100%;display:block;cursor:pointer;color:var(--launchWhite);padding:7px 32px 7px 12px;
+  font-size:15px;appearance:none;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;
+  background-image:linear-gradient(45deg,transparent 49%,#acd3da 51%),linear-gradient(135deg,#acd3da 49%,transparent 51%);
+  background-position:calc(100% - 18px) 53%,calc(100% - 12px) 53%;background-size:6px 6px;background-repeat:no-repeat;
+}
+#launchDialog select:hover{background-color:#baf9f41a}
+#launchDialog option{background:#0c2739;color:#fff}
+#launchDialog select:focus-visible{outline:2px solid #ffdf82;outline-offset:2px}
+#launchHint,#launchCaution{font-size:12px;color:#bdcfd9;letter-spacing:.02em}
+#launchHint{margin-top:8px;min-height:1.5em}
+#launchCaution{text-align:center;letter-spacing:.07em;color:#acc2cd}
+#launchDialog .launchPrimary{
+  width:100%;color:#052b32;background:var(--launchSea);letter-spacing:.12em;
+  min-height:clamp(46px,6.6vh,62px);font:800 18px/1.2 var(--type);border-radius:6px;position:relative;
+}
+#launchDialog .launchPrimary:hover{background:#c5fff0}
+#launchStart svg{position:absolute;right:20px;width:25px;height:18px;stroke-width:1.4}
+#launchDialog:not(.launchAtGoal) .launchGoalView,#launchDialog.launchAtGoal .launchHomeView{display:none}
+.launchGoalView{
+  min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding:40px 24px max(9vh,40px);
+  background:linear-gradient(0deg,#041622fc 0%,#071d2ddb 29%,#0a284225 67%,transparent);
+}
+#launchArrived{font-size:17px;letter-spacing:.19em}
+#launchArrived:after{content:"";width:48px;height:1px;background:currentColor}
+#launchGoalTitle{font-size:clamp(25px,3.1vw,47px);letter-spacing:.06em;text-align:center;margin:13px 0 28px;text-wrap:balance}
+.launchDecision{gap:13px;width:min(100%,520px)}
+#launchHome,#launchDialog #launchContinue{font-size:16px;letter-spacing:.025em}
+@media(max-width:1100px){
+  .launchHomeView{padding-inline:4vw;background:linear-gradient(90deg,transparent 32%,#09233745 44%,#061e30eb 61%,#061d2e 81%),linear-gradient(0deg,#041622e3,transparent 45%)}
+  body.launchSetup #scene{transform:translateX(-18%) scale(1.11)}
+}
+@media(max-height:650px){
+  #launchForm{gap:10px}
+  .launchHomeView{padding-block:18px}
+  #launchDialog .launchGroup button,#launchDialog select{min-height:36px}
+  #launchDialog legend,#launchDialog label>span{margin-bottom:4px}
+}
+@media(max-width:780px) and (orientation:portrait){
+  body.launchSetup #scene{transform:translateY(-16%)}
+  .launchHomeView{
+    flex-direction:column;align-items:center;gap:20px;padding:max(env(safe-area-inset-top),22px) 20px max(env(safe-area-inset-bottom),17px);
+    background:linear-gradient(0deg,#061d2e 0%,#061d2e 47%,#061d2ec7 61%,transparent 76%,#03182c9e);
+  }
+  .launchMast{padding:0;align-self:center;min-height:19vh;width:min(100%,420px)}
+  #launchTitle,html[lang=en] #launchTitle{font-size:33px;margin:5px 0}
+  #launchSub{font-size:12px}
+  .launchKicker{font-size:10px;gap:10px}
+  #launchForm{gap:12px;width:min(100%,420px)}
+  #launchDialog .launchGroup button,#launchDialog select{font-size:13px;min-height:40px}
+  #launchDialog legend,#launchDialog label>span{margin-bottom:5px;font-size:12px}
+  #launchHint,#launchCaution{font-size:11px}
+  .launchSection{margin:0}
+  #launchSettings{font-size:20px}
+  .launchDecision{grid-template-columns:1fr;width:min(100%,350px)}
+  #launchArrived{font-size:14px}
+  #launchHome{min-height:46px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .launchHomeView{padding:12px 3vw;gap:9px}
+  #launchForm{width:51vw;gap:5px;grid-template-columns:minmax(0,1fr)}
+  #launchDialog .launchGroup button,#launchDialog select{font-size:12px;min-height:30px;padding-block:3px}
+  #launchSettings{font-size:17px}
+  #launchTitle,html[lang=en] #launchTitle{font-size:30px}
+  #launchSub{font-size:13px}
+  .launchSection{margin:0}
+  #launchDialog legend,#launchDialog label>span,#launchCaution,#launchHint{font-size:11px;margin:1px 0}
+  #launchDialog .launchPrimary{min-height:36px;font-size:15px}
+  #launchAreas{gap:4px}
+}
+#ending{background:#02070a!important;animation:none!important;transition:none!important;z-index:10000!important}
+body.parked>:not(#parkIntro,#scene,script,style),body.moored #dash button:not(.fold),body.moored #dash select{pointer-events:none}
+body.parked>:not(#parkIntro,#scene,script,style){visibility:hidden!important}
+body.moored #dash button:not(.fold),body.moored #dash select{opacity:.42}
+#parkIntro{position:fixed;inset:0;z-index:700;color:white;font-family:var(--type);background:linear-gradient(to top,#021018ed,transparent 27%,transparent 80%,#071a2d33),rgb(4 15 23 / var(--veil));box-shadow:inset 0 4.5vh #030a10,inset 0 -4.5vh #030a10}
+#parkIntro section{position:absolute;bottom:9vh;left:5vw;text-align:left;text-shadow:0 2px 8px #000}
+#filmCaption{font-size:clamp(12px,1.15vw,18px);letter-spacing:.18em;color:#cff5ee}
+#filmTitle{font-size:clamp(26px,3vw,55px);letter-spacing:.11em;margin:7px 0}
+#parkIntro nav{position:absolute;right:4vw;bottom:10vh;display:flex;gap:10px}
+#parkIntro button{font:600 16px var(--type);padding:10px 20px;border:1px solid #cedfe777;border-radius:6px;background:#042338b8;color:#fff;cursor:pointer}
+#parkIntro button:hover,#parkIntro button:focus-visible{background:#205369;color:#b3ffeb;outline:2px solid #89ebdc}
+#filmBar{position:absolute;bottom:4.5vh;left:0;height:2px;background:#94e9d8}
+@media(max-width:660px){#parkIntro nav{top:7vh;bottom:auto}#parkIntro button{font-size:13px;padding:8px 13px}}#launchDialog #launchAreas[hidden]{display:none}
+#launchDialog #launchAreas{margin-top:8px}
+#launchDialog #launchPrimaryBay{font-size:18px;letter-spacing:.1em}
+#launchDialog #launchBonus{font-size:13px}
+#lever.steam button:not(.red){font-size:clamp(9px,.91vw,13px);padding-inline:1px}
+#steamDial{height:4px;border-radius:2px;background:#35515d;overflow:hidden;margin-top:3px}
+#steamDial span{display:block;background:#ebca84;height:100%;width:0}
+
+#launchFallback{display:none}
+body.launchSetup.chartOnly #chartBackup{visibility:hidden}
+body.launchSetup.chartOnly #launchDialog{background:#061d2e url('../data/title-sea.webp') left center/cover no-repeat}
+body.chartOnly #launchFallback{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ color:#f6dca7;font-size:13px;border-top:1px solid #bad9dd55;padding:9px 0 0
+}
+#launchRestore{border:1px solid var(--launchSea);color:var(--launchSea);border-radius:6px;min-height:38px;white-space:nowrap;padding:7px 14px;background:#0c3244}
+#launchRestore:hover{background:#184957}

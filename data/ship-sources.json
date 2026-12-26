@@ -1,0 +1,697 @@
+{
+  "recorded": "2026-12-26",
+  "notice": [
+    "船の諸元はインターネットで公開された資料を参考にしています。操縦性能には推定値と演習用の調整を含みます。",
+    "Vessel specifications draw on publicly accessible online sources. Handling includes estimates and simulation adjustments."
+  ],
+  "vessels": {
+    "container": {
+      "name": [
+        "コンテナ船 200 m級",
+        "Container ship · 200 m"
+      ],
+      "note": [
+        "203.5 m級の航海速力21.5 ktを採用。船型と載貨は本作用に調整。 前進4段 6 / 8 / 10 / 13 kt、後進各段と操縦応答は推定。12 ktの航路設定は独立した機能です。",
+        "Service speed based on a 203.5 m ship. Hull and load adjusted for this model. Ahead bells 6 / 8 / 10 / 13 kt, astern settings and handling are estimates. Route 12 kt is a separate preset."
+      ],
+      "refs": [
+        {
+          "title": [
+            "JMU · INTERASIA TENACITY",
+            "JMU · INTERASIA TENACITY"
+          ],
+          "url": "https://www.jmuc.co.jp/archives/type/container/",
+          "scope": [
+            "航海速力 21.5 kt",
+            "Service speed 21.5 kt"
+          ]
+        },
+        {
+          "title": [
+            "運輸安全委員会 · SITC BANGKOK（PDF p.20）",
+            "JTSB · SITC BANGKOK, p.20"
+          ],
+          "url": "https://jtsb.mlit.go.jp/ship/rep-acci/2022/MA2022-6-1_2019tk0024.pdf#page=20",
+          "scope": [
+            "載荷時の機関指示別速力",
+            "Loaded speed orders"
+          ]
+        },
+        {
+          "title": [
+            "運輸安全委員会 · MA2019-6-2（PDF p.16）",
+            "JTSB · MA2019-6-2, p.16"
+          ],
+          "url": "https://jtsb.mlit.go.jp/ship/rep-acci/2019/MA2019-6-2_2018tk0004.pdf#page=16",
+          "scope": [
+            "別船の港内速力段",
+            "Harbour orders on a different ship"
+          ]
+        },
+        {
+          "title": [
+            "運輸安全委員会 · MA2019-6-2（PDF p.17）",
+            "JTSB · MA2019-6-2, p.17"
+          ],
+          "url": "https://jtsb.mlit.go.jp/ship/rep-acci/2019/MA2019-6-2_2018tk0004.pdf#page=17",
+          "scope": [
+            "全長338.17 mの別船の旋回径と舵効速力を比較",
+            "Turning diameter and steerage speed on a 338.17 m ship"
+          ]
+        },
+        {
+          "title": [
+            "東京海洋大学 · 機関指示と速力",
+            "TUMSAT · Engine Orders and Ship Speed"
+          ],
+          "url": "https://www2.kaiyodai.ac.jp/~takagi/ime/0008_engine_orders.pdf",
+          "scope": [
+            "機関回転数と静水中の速力、載貨による相違",
+            "Engine orders, still-water speed and load"
+          ]
+        }
+      ]
+    },
+    "container364": {
+      "name": [
+        "コンテナ船364m級",
+        "364 m container ship"
+      ],
+      "note": [
+        "複数の公表資料を参考にした架空の船型です。航海速力は造船所の公表値を参考に22.5 kt、喫水は14.5 mと仮定しました。港内前進4段の5.2 / 8.5 / 12.2 / 16 ktは類似船の水先人カードから推定しました。後進各段と操縦応答も推定です。航路用の12 ktは機関指示とは別に選べます。",
+        "This fictional vessel draws on several published sources. The 22.5 kt service speed is based on shipyard data. The model assumes a draught of 14.5 m. The four harbour speeds of 5.2 / 8.5 / 12.2 / 16 kt are estimates based on a comparable vessel’s pilot card. Astern speeds and handling are also estimates. The 12 kt route preset is separate."
+      ],
+      "refs": [
+        {
+          "title": [
+            "東京海洋大学 · 機関指示と速力",
+            "TUMSAT · Engine Orders and Ship Speed"
+          ],
+          "url": "https://www2.kaiyodai.ac.jp/~takagi/ime/0008_engine_orders.pdf",
+          "scope": [
+            "機関回転数・載貨状態と速力の一般的な関係",
+            "General relationship between engine speed, loading and ship speed"
+          ]
+        }
+      ]
+    },
+    "ropax": {
+      "name": [
+        "カーフェリー 79 m級",
+        "Car ferry · 79 m"
+      ],
+      "note": [
+        "東京湾フェリーの公表航海速力13 ktを採用。船幅18 mと載貨は仮定。 前進4段 3 / 5 / 8 / 11 kt、後進各段と操縦応答は推定。12 ktの航路設定は独立した機能です。",
+        "Service speed based on the Tokyo Bay Ferry operator. Beam 18 m and load assumed. Ahead bells 3 / 5 / 8 / 11 kt, astern settings and handling are estimates. Route 12 kt is a separate preset."
+      ],
+      "refs": [
+        {
+          "title": [
+            "横須賀市 · 東京湾フェリー",
+            "Yokosuka City · Tokyo Bay Ferry"
+          ],
+          "url": "https://www.city.yokosuka.kanagawa.jp/5810/logistics/ferry.html",
+          "scope": [
+            "航海速力 13 kt",
+            "Service speed 13 kt"
+          ]
+        },
+        {
+          "title": [
+            "東京湾フェリー · 船舶紹介",
+            "Tokyo Bay Ferry · fleet"
+          ],
+          "url": "https://www.tokyowanferry.com/guide/hull/",
+          "scope": [
+            "かなや丸・しらはま丸の全長と航海速力",
+            "Lengths and service speeds of both ferries"
+          ]
+        },
+        {
+          "title": [
+            "運輸安全委員会 · しらはま丸（PDF）",
+            "JTSB · Shirahama Maru (PDF)"
+          ],
+          "url": "https://jtsb.mlit.go.jp/ship/rep-acci/2024/keibi2024-10-10_2024yh0033.pdf",
+          "scope": [
+            "両舷の可変ピッチ、当日の喫水約3.2 m",
+            "Twin CPPs and reported draft of about 3.2 m"
+          ]
+        }
+      ]
+    },
+    "tanker": {
+      "name": [
+        "タンカー 180 m級",
+        "Tanker · 180 m"
+      ],
+      "note": [
+        "MR型182.5 mの航海速力15.3 ktを採用。全長を180 mに調整。 前進4段 5 / 7 / 10 / 12 kt、後進各段と操縦応答は推定。12 ktの航路設定は独立した機能です。",
+        "Service speed of a 182.5 m MR tanker. Model length 180 m. Ahead bells 5 / 7 / 10 / 12 kt, astern settings and handling are estimates. Route 12 kt is a separate preset."
+      ],
+      "refs": [
+        {
+          "title": [
+            "JMU · NORD JEWEL",
+            "JMU · NORD JEWEL"
+          ],
+          "url": "https://www.jmuc.co.jp/news/2018/09/mrnord-jewel.php",
+          "scope": [
+            "航海速力 15.3 kt",
+            "Service speed 15.3 kt"
+          ]
+        },
+        {
+          "title": [
+            "Shipyard TROGIR · NS STREAM（PDF p.15）",
+            "Shipyard TROGIR · NS STREAM, p.15"
+          ],
+          "url": "https://www.hb.hr/wp-content/uploads/2014/12/tankers.pdf#page=15",
+          "scope": [
+            "幅32.2 m・設計喫水11 m",
+            "32.2 m beam and 11 m design draft"
+          ]
+        },
+        {
+          "title": [
+            "日本船舶輸出組合 · 尾道造船 AYAME（PDF p.2）",
+            "JSEA · Onomichi Dockyard, AYAME, p.2"
+          ],
+          "url": "https://www.jsea.or.jp/wp_2022/wp-content/themes/nihon_senpaku/img/publications/sameij_2024/by-builder/Onomichi%20Dockyard.pdf#page=2",
+          "scope": [
+            "航海速力13.7 kt",
+            "Service speed of 13.7 kt"
+          ]
+        }
+      ]
+    },
+    "vlcc": {
+      "name": [
+        "大型原油タンカー 330 m級",
+        "VLCC · 330 m"
+      ],
+      "note": [
+        "GEM NO.1の航海速力15.8 ktを採用。喫水は別船型の値を基に20.5 mと推定。 前進4段 5.5 / 7.5 / 10 / 12.5 kt、後進各段と操縦応答は推定。12 ktの航路設定は独立した機能です。",
+        "GEM NO.1 service speed. Model draft estimated at 20.5 m from another design. Ahead bells 5.5 / 7.5 / 10 / 12.5 kt, astern settings and handling are estimates. Route 12 kt is a separate preset."
+      ],
+      "refs": [
+        {
+          "title": [
+            "JMU · GEM NO.1",
+            "JMU · GEM NO.1"
+          ],
+          "url": "https://www.jmuc.co.jp/news/2016/06/vlccgem-no1.php",
+          "scope": [
+            "航海速力 15.8 kt",
+            "Service speed 15.8 kt"
+          ]
+        },
+        {
+          "title": [
+            "JMU · OLYMPUS",
+            "JMU · OLYMPUS"
+          ],
+          "url": "https://www.jmuc.co.jp/news/2023/01/olympus.php",
+          "scope": [
+            "船体寸法・主機・速力の比較",
+            "Hull dimensions, engine and speed comparison"
+          ]
+        },
+        {
+          "title": [
+            "JMU技報 · マラッカ型VLCC（PDF）",
+            "JMU Technical Review · Malacca Max VLCC (PDF)"
+          ],
+          "url": "https://www.jmuc.co.jp/rd/technical-review/assets/VOL18_c1_methanol-dualfuel-type-malacca-max-vlcc.pdf",
+          "scope": [
+            "通峡時の想定喫水",
+            "Reference transit draft"
+          ]
+        }
+      ]
+    },
+    "pleasure": {
+      "name": [
+        "プレジャーボート",
+        "Pleasure boat"
+      ],
+      "note": [
+        "船体寸法と35 ktの上限は架空の設定。舵輪の操作速度を仮定し、最大転舵速度を約13度／秒に設定しました。",
+        "Fictional dimensions and 35 kt cap. Estimated helm rotation gives about 13 degrees per second at the rudder."
+      ],
+      "refs": [
+        {
+          "title": [
+            "ユニカス工業 · MHS-32VX",
+            "Unikas · MHS-32VX"
+          ],
+          "url": "https://www.unikas.co.jp/product/product_hss/mhs32_36vx.html",
+          "scope": [
+            "油圧操舵機の舵輪回転数6.9回",
+            "Hydraulic steering gear, 6.9 turns"
+          ]
+        }
+      ]
+    },
+    "escort": {
+      "name": [
+        "護衛艦 150 m級",
+        "Escort · 150 m"
+      ],
+      "note": [
+        "主要寸法・速力は海上自衛隊の公表値です。旋回・停止性能は、米海軍のアーレイ・バーク級駆逐艦に関する公開記事を参考に推定しました。日本の護衛艦の実測値ではありません。操舵機の応答や当て舵は演習用の設定です。",
+        "Dimensions and speed follow JMSDF figures. Turning and stopping are estimated from published accounts of U.S. Navy Arleigh Burke-class destroyers. These are not Japanese ship trials. Steering response and counter-rudder are simulation settings."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上自衛隊 · 護衛艦「たかなみ」型",
+            "JMSDF · Takanami class"
+          ],
+          "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/",
+          "scope": [
+            "全長・幅・喫水、基準排水量、主機、30 kt",
+            "Length, beam, draft, standard displacement, engines and 30 kt"
+          ]
+        },
+        {
+          "title": [
+            "米海軍協会誌 · Handling the Arleigh Burkes（1994年10月）",
+            "USNI · Handling the Arleigh Burkes (Oct 1994)"
+          ],
+          "url": "https://www.usni.org/magazines/proceedings/1994/october/handling-arleigh-burkes",
+          "scope": [
+            "旋回径と速力の関係を参考にした推定",
+            "Turning response versus speed"
+          ]
+        },
+        {
+          "title": [
+            "米海軍協会誌 · Handling the Arleigh Burkes, Part Three（2002年6月）",
+            "USNI · Handling the Arleigh Burkes, Part Three (Jun 2002)"
+          ],
+          "url": "https://www.usni.org/magazines/proceedings/2002/june/handling-arleigh-burkes-part-three",
+          "scope": [
+            "Flight IIAの停止距離（船長の約3.2倍）を基準船長150 mに適用",
+            "Flight IIA stopping ratio of 3.2 lengths applied to 150 m"
+          ]
+        }
+      ]
+    },
+    "usCruiser": {
+      "name": [
+        "巡洋艦 173 m級",
+        "Cruiser · 173 m"
+      ],
+      "note": [
+        "タイコンデロガ級を参考にしたモデル。公表速力は30 kt超。演習では30 ktを上限とし、舵効きと停止性能は推定しました。",
+        "Based on the Ticonderoga class. Published speed exceeds 30 kt. The exercise caps it at 30 kt and estimates steering and stopping."
+      ],
+      "refs": [
+        {
+          "title": [
+            "米海軍太平洋水上部隊 · Cruiser",
+            "U.S. Navy SURFPAC · Cruiser"
+          ],
+          "url": "https://www.surfpac.navy.mil/Warships/By-Class/Cruiser/",
+          "scope": [
+            "全長・幅・満載排水量・速力",
+            "Length, beam, full-load displacement and speed"
+          ]
+        },
+        {
+          "title": [
+            "米海軍 NAVSEA · CG-47（PDF p.1）",
+            "U.S. Navy NAVSEA · CG-47, p.1"
+          ],
+          "url": "https://www.navsea.navy.mil/Portals/103/Documents/TeamShips/SEA21/InactiveShips/Historic/2011/CG47_TICONDEROGA%20DOE_FINAL%2005%2013%2015.pdf#page=1",
+          "scope": [
+            "同艦の最大航海喫水33 ftを参考",
+            "Maximum navigational draft of 33 ft on CG-47"
+          ]
+        }
+      ]
+    },
+    "usCarrier": {
+      "name": [
+        "航空母艦 333 m級",
+        "Aircraft carrier · 333 m"
+      ],
+      "note": [
+        "ニミッツ級を参考にしたモデル。幅には飛行甲板幅を採用。公表速力は30 kt超。上限30 kt、喫水11.9 m、艦橋視点と操縦応答は演習設定です。",
+        "Based on the Nimitz class. Width is flight deck width. Published speed exceeds 30 kt. The 30 kt cap, 11.9 m draft, eye height and handling are simulation settings."
+      ],
+      "refs": [
+        {
+          "title": [
+            "米海軍太平洋艦隊航空部隊 · Nimitz Class",
+            "U.S. Navy AIRPAC · Nimitz class"
+          ],
+          "url": "https://www.airpac.navy.mil/Organization/Distinguished-Visitor-Info/Important-Links-and-Info/",
+          "scope": [
+            "全長・船体幅・飛行甲板幅・速力",
+            "Length, hull beam, flight deck width and speed"
+          ]
+        },
+        {
+          "title": [
+            "米海軍 · Nimitz, 50 Years of Teamwork and Tradition",
+            "U.S. Navy · Nimitz, 50 Years of Teamwork and Tradition"
+          ],
+          "url": "https://www.navy.mil/Press-Office/Press-Releases/display-pressreleases/Article/2248168/nimitz-50-years-of-teamwork-and-tradition/",
+          "scope": [
+            "排水量の規模のみを参照",
+            "Order of magnitude of displacement"
+          ]
+        }
+      ]
+    },
+    "mikasa": {
+      "name": [
+        "三笠",
+        "Mikasa"
+      ],
+      "note": [
+        "公試記事の18.6 ktと旋回円200 ydを参照。演習上限は18.45 kt。旋回の試験条件は不明で、戦術旋回径・機関遅れ・停止は推定です。",
+        "A report records 18.6 kt and a 200 yd circle, without full turning conditions. The exercise caps speed at 18.45 kt and estimates tactical diameter, engine lag and stopping."
+      ],
+      "refs": [
+        {
+          "title": [
+            "米海軍協会誌 · 1902年3月号 pp.119–120",
+            "USNI Proceedings · Mar 1902, pp.119–120"
+          ],
+          "url": "https://archive.org/details/sim_united-states-naval-institute-proceedings_1902-03_28_1/page/119/mode/1up",
+          "scope": [
+            "試験速力・指示馬力と旋回円",
+            "Trial speeds, indicated power and circle"
+          ]
+        },
+        {
+          "title": [
+            "米海軍情報局 · General Information Series XXI（PDF p.72）",
+            "U.S. ONI · General Information Series XXI, p.72"
+          ],
+          "url": "https://upload.wikimedia.org/wikipedia/commons/4/4a/General_Information_Series_%28United_States._Office_of_Naval_Intelligence%29_No._XXI%2C_1902_%28IA_generalinformati3542unit%29.pdf#page=72",
+          "scope": [
+            "速力と出力の照合",
+            "Cross-check of speed and power"
+          ]
+        },
+        {
+          "title": [
+            "三笠保存会 · 三笠の主な要目",
+            "Mikasa Preservation Society · particulars"
+          ],
+          "url": "https://kinenkan-mikasa.or.jp/kids/mikasa/sobi.html",
+          "scope": [
+            "幅と排水量を比較",
+            "Beam and displacement comparison"
+          ]
+        },
+        {
+          "title": [
+            "艦型資料 · 三笠（1902）",
+            "Kasado · Mikasa (1902)"
+          ],
+          "url": "https://www.kasado.net/Battleships/Japan/Mikasa_1902.html",
+          "scope": [
+            "全長・水線長・幅・常備排水量",
+            "Length overall, waterline length, beam and displacement"
+          ]
+        }
+      ]
+    },
+    "kurofune": {
+      "name": [
+        "黒船 · サスケハナ",
+        "Black ship · Susquehanna"
+      ],
+      "note": [
+        "通常8 ktは演習設定。前進一杯12 kt。外輪を含む判定幅は20.4 mと仮定。排水量3,824を英トンとみなして換算しました。",
+        "An 8 kt cruise and 20.4 m collision width are assumed. Full ahead is 12 kt. Reported displacement of 3,824 is treated as long tons."
+      ],
+      "refs": [
+        {
+          "title": [
+            "Silverstone · The Sailing Navy 1775–1854（p.72）",
+            "Silverstone · The Sailing Navy 1775–1854, p.72"
+          ],
+          "url": "https://lcps-stamps.org/wp-content/uploads/2019/05/TheSailingNavy1775-1854Silverstone-2006.pdf#page=93",
+          "scope": [
+            "速力12 kt・指示馬力・排水量",
+            "Speed of 12 kt, indicated power and displacement"
+          ]
+        },
+        {
+          "title": [
+            "米海軍艦歴辞典 · Susquehanna I",
+            "U.S. Navy DANFS · Susquehanna I"
+          ],
+          "url": "https://www.history.navy.mil/research/histories/ship-histories/danfs/s/susquehanna-i.html",
+          "scope": [
+            "外輪・長さ・喫水の資料（接続に制約あり）",
+            "Paddle wheels, length and draft (access may vary)"
+          ]
+        },
+        {
+          "title": [
+            "横須賀市掲載 · 東京湾フェリー資料（PDF）",
+            "Tokyo Bay Ferry via Yokosuka City (PDF)"
+          ],
+          "url": "https://www.city.yokosuka.kanagawa.jp/2150/nagekomi/documents/release_1.pdf",
+          "scope": [
+            "全長78.3 m",
+            "Length of 78.3 m"
+          ]
+        }
+      ]
+    },
+    "shimakaze": {
+      "name": [
+        "島風",
+        "Shimakaze"
+      ],
+      "note": [
+        "解説資料の全力試験40.37 kt、過負荷試験40.90 ktを参照。演習では最大戦速を40 ktとし、中間段は操作用の設定値で、当時の号令と速力の対応は確認できません。舷側の文字は創作です。",
+        "A secondary source reports 40.37 kt at full power and 40.90 kt on overload. Flank is set to 40 kt for the exercise. Intermediate settings are for the simulator. Historical order speeds are unverified. Hull lettering is fictional."
+      ],
+      "refs": [
+        {
+          "title": [
+            "タミヤ · 島風 解説（PDF p.1）",
+            "Tamiya · Shimakaze notes, p.1"
+          ],
+          "url": "https://cdn.simba-dickie-group.de/downloads/300031460/300031460_Shimakaze.pdf#page=1",
+          "scope": [
+            "全長・公試時の排水量・速力",
+            "Length, trial displacement and speeds"
+          ]
+        },
+        {
+          "title": [
+            "Combined Fleet · Shimakaze",
+            "Combined Fleet · Shimakaze"
+          ],
+          "url": "https://combinedfleet.com/shimak_c.htm",
+          "scope": [
+            "幅と喫水を換算",
+            "Beam and draft conversions"
+          ]
+        },
+        {
+          "title": [
+            "海軍省『艦内號令詞』昭和6年、89〜95頁",
+            "IJN orders, 1931, pp. 89–95"
+          ],
+          "url": "https://navgunschl2.sakura.ne.jp/tenji/goureishi/goureishi_s06.pdf#page=53",
+          "scope": [
+            "共通の操舵・速力の号令。各艦の速力換算表は未確認。",
+            "Common wheel and engine orders. No verified ship-specific speed mapping."
+          ]
+        }
+      ]
+    },
+    "yukikaze": {
+      "name": [
+        "雪風",
+        "Yukikaze"
+      ],
+      "note": [
+        "個艦要目の35.5 ktを上限に採用。新造時35 ktとする別資料あり。中間段、回頭・停止、舷側表記は本作の設定。",
+        "Cap 35.5 kt per ship particulars. Another list gives 35 kt as built. Intermediate speeds, handling and hull text are simulated."
+      ],
+      "refs": [
+        {
+          "title": [
+            "雪風 · 新造時要目表（個人サイト）",
+            "Yukikaze as built (private website)"
+          ],
+          "url": "https://www7a.biglobe.ne.jp/~kure_chin/photo/nagasako/park_nagasako00a/park_nagasako058/zspec_yukikaze.html",
+          "scope": [
+            "全長・水線幅・喫水・排水量。新造時速力の異説",
+            "Dimensions and displacement. Alternative as-built speed."
+          ]
+        },
+        {
+          "title": [
+            "海軍省『艦内號令詞』昭和6年、89〜95頁",
+            "IJN orders, 1931, pp. 89–95"
+          ],
+          "url": "https://navgunschl2.sakura.ne.jp/tenji/goureishi/goureishi_s06.pdf#page=53",
+          "scope": [
+            "共通の操舵・速力の号令。各艦の速力換算表は未確認。",
+            "Common wheel and engine orders. No verified ship-specific speed mapping."
+          ]
+        },
+        {
+          "title": [
+            "タミヤ「日本駆逐艦 雪風」",
+            "Tamiya · Yukikaze"
+          ],
+          "url": "https://www.tamiya.com/japan/products/78020/index.html",
+          "scope": [
+            "個艦要目の速力35.5 kt",
+            "Listed ship speed 35.5 kt"
+          ]
+        },
+        {
+          "title": [
+            "海上自衛隊 第1術科学校「雪風」2頁",
+            "JMSDF 1st Service School, Yukikaze p.2"
+          ],
+          "url": "https://www.mod.go.jp/msdf/onemss/pepakurafuto/yukikaze-zumen.pdf#page=2",
+          "scope": [
+            "主要目",
+            "Principal particulars"
+          ]
+        }
+      ]
+    },
+    "hibiki": {
+      "name": [
+        "響",
+        "Hibiki"
+      ],
+      "note": [
+        "復旧・性能改善後の資料値34.59 ktを上限に採用。中間段、回頭・停止、舷側表記は本作の設定。",
+        "Cap 34.59 kt based on post-refit specifications. Intermediate speeds, handling and hull text are simulated."
+      ],
+      "refs": [
+        {
+          "title": [
+            "『船の科学』第17巻第8号（PDF p.112）",
+            "Ship Science, vol. 17 no. 8, PDF p.112"
+          ],
+          "url": "https://zousen-shiryoukan.jasnaoe.or.jp/wp/wp-content/uploads/item/funenokagaku/funenokagaku-vol17-08.pdf#page=112",
+          "scope": [
+            "復旧・性能改善後の主要目と公試値",
+            "Dimensions and trial figures after improvements"
+          ]
+        },
+        {
+          "title": [
+            "海軍省『艦内號令詞』昭和6年、89〜95頁",
+            "IJN orders, 1931, pp. 89–95"
+          ],
+          "url": "https://navgunschl2.sakura.ne.jp/tenji/goureishi/goureishi_s06.pdf#page=53",
+          "scope": [
+            "共通の操舵・速力の号令。各艦の速力換算表は未確認。",
+            "Common wheel and engine orders. No verified ship-specific speed mapping."
+          ]
+        }
+      ]
+    },
+    "jetfoil": {
+      "name": [
+        "高速ジェット船 · 交通船",
+        "Jetfoil · traffic"
+      ],
+      "note": [
+        "公表の航海速力を参照。船体寸法は近似で、位置・時刻と航行経路は演習用です。",
+        "Service speed is published. Model dimensions are approximate. Positions, timing and route are simulated."
+      ],
+      "refs": [
+        {
+          "title": [
+            "東海汽船 · ジェット船",
+            "Tokai Kisen · jetfoils"
+          ],
+          "url": "https://www.tokaikisen.co.jp/ourship/jetship/",
+          "scope": [
+            "航海速力43 kt、幅8.53 m",
+            "43 kt service speed and 8.53 m beam"
+          ]
+        }
+      ]
+    },
+    "patrol": {
+      "name": [
+        "巡視船・巡視艇 · 交通船",
+        "Patrol vessels · traffic"
+      ],
+      "note": [
+        "船位通報の寸法を優先します。すれ違い演習用の105 × 14.6 mと30 × 6.5 mは架空の船です。",
+        "Reported AIS dimensions take priority. Exercise ships of 105 × 14.6 m and 30 × 6.5 m are fictional."
+      ],
+      "refs": [
+        {
+          "title": [
+            "第三管区海上保安本部 · 装備紹介",
+            "Japan Coast Guard · 3rd Regional HQ"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/03kanku/equip/",
+          "scope": [
+            "大型巡視船の全長の目安",
+            "Representative lengths of large patrol vessels"
+          ]
+        },
+        {
+          "title": [
+            "VesselFinder · IMO 8933370",
+            "VesselFinder · IMO 8933370"
+          ],
+          "url": "https://www.vesselfinder.com/vessels/details/8933370",
+          "scope": [
+            "いずの船体寸法を比較",
+            "Izu dimensions for comparison"
+          ]
+        },
+        {
+          "title": [
+            "VesselFinder · IMO 9638068",
+            "VesselFinder · IMO 9638068"
+          ],
+          "url": "https://www.vesselfinder.com/vessels/details/9638068",
+          "scope": [
+            "あきつしまの船体寸法を比較",
+            "Akitsushima dimensions for comparison"
+          ]
+        }
+      ]
+    },
+    "tug": {
+      "name": [
+        "港内支援タグ",
+        "Harbour tug"
+      ],
+      "note": [
+        "36 × 10 m、押し57 tf・引き53 tfは演習の基準。前後の推力や6段階の倍率は独自設定です。",
+        "36 × 10 m, 57 tf push and 53 tf pull are model assumptions. Directional thrust and the six orders are simulation settings."
+      ],
+      "refs": [
+        {
+          "title": [
+            "内海曳船 · 神田丸",
+            "Naikai Tug · Kanda Maru"
+          ],
+          "url": "https://www.naikaitug.co.jp/tugboat/kanda-maru/",
+          "scope": [
+            "4,400 PS・曳航力58 Tとの比較",
+            "Comparison with 4,400 PS and rated pull of 58 T"
+          ]
+        }
+      ]
+    }
+  }
+}

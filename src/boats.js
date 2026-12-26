@@ -1,0 +1,577 @@
+import * as THREE from 'three';
+import { escort } from './escort.js';
+import {patrolLarge,patrolSmall} from './coastguard.js';
+import { asev } from './asev.js';
+import { containerShip } from './container.js';
+import {makeCarrier} from './us-carrier.js';
+import {makeCruiser} from './us-cruiser.js';
+import { makeMikasa } from './mikasa.js';
+import { kurofune,paddle,periodDestroyer } from './historic-ships.js';
+
+// Model coordinates are metres above the waterline, with the bow facing -Z.
+// Bake each model's coloured parts into shared geometry.
+const templates = new Map();
+const paint = new THREE.MeshPhongMaterial({
+  vertexColors: true, side: THREE.DoubleSide, shininess: 26, specular: 0x252c32
+});
+const white = 0xf5f5ed, pearl = 0xd1dce1, steel = 0x92a8b3, dark = 0x152738;
+const blue = 0x164373, glass = 0x245068, trim = 0x485d6b, red = 0xb34432;
+const sides = [-1, 1];
+
+function builder() {
+  const positions = [], colors = [];
+  const color = new THREE.Color();
+  function tri(tint, a, b, c) {
+    positions.push(...a, ...b, ...c);
+    color.setHex(tint);
+    for (let i = 0; i < 3; ++i) colors.push(color.r, color.g, color.b);
+  }
+  function quad(tint, a, b, c, d) {
+    tri(tint, a, b, c);
+    tri(tint, a, c, d);
+  }
+  function join(tint, a, b) {
+    for (let i = 0; i < a.length; ++i) {
+      const j = (i + 1) % a.length;
+      quad(tint, a[i], a[j], b[j], b[i]);
+    }
+  }
+  function cap(tint, points) {
+    for (let i = 2; i < points.length; ++i) tri(tint, points[0], points[i - 1], points[i]);
+  }
+  function box(tint, x, y, z, w, h, l) {
+    const plane = d => [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j]) => [x+i*w/2, y+d*h/2, z+j*l/2]);
+    const a = plane(-1), b = plane(1);
+    join(tint, a, b);
+    cap(tint, a);
+    cap(tint, b);
+  }
+  // Each profile gives y, z, width, length, corner bevel and paint below it.
+  function loft(x, profiles) {
+    let prev;
+    for (const [y, z, w, l, c, tint] of profiles) {
+      const r = w / 2, d = l / 2;
+      const ring = [[-r+c,-d],[r-c,-d],[r,-d+c],[r,d-c],[r-c,d],[-r+c,d],[-r,d-c],[-r,-d+c]]
+        .map(([i,j]) => [x+i, y, z+j]);
+      if (prev) join(tint, prev, ring);
+      else cap(tint, ring);
+      prev = ring;
+    }
+    cap(profiles.at(-1)[5], prev);
+  }
+  function tube(tint, a, b, r, n = 6) {
+    const axis = new THREE.Vector3().subVectors(new THREE.Vector3(...b), new THREE.Vector3(...a)).normalize();
+    const u = new THREE.Vector3(Math.abs(axis.y) > 0.8 ? 1 : 0, Math.abs(axis.y) > 0.8 ? 0 : 1, 0);
+    const v = new THREE.Vector3().crossVectors(axis, u).normalize();
+    u.crossVectors(v, axis);
+    const ring = center => Array.from({length: n}, (_, i) => {
+      const t = i * Math.PI * 2 / n;
+      return new THREE.Vector3(...center)
+        .addScaledVector(u, r*Math.cos(t)).addScaledVector(v, r*Math.sin(t)).toArray();
+    });
+    const lo = ring(a), hi = ring(b);
+    join(tint, lo, hi);
+    cap(tint, lo);
+    cap(tint, hi);
+  }
+  // Stations run fore to aft. Rake pulls the submerged part of the stem back.
+  function hull(stations, bands, deck) {
+    const at = ([z, b, h, rake = 0], [y, w], s) => [s*b*w, h*y, z+rake*(1-y)];
+    for (let i = 1; i < bands.length; ++i) {
+      const a = bands[i-1], b = bands[i], tint = b[2];
+      for (const s of sides) {
+        for (let j = 1; j < stations.length; ++j) {
+          const p = stations[j-1], q = stations[j];
+          quad(tint, at(p,a,s), at(q,a,s), at(q,b,s), at(p,b,s));
+        }
+      }
+      for (const p of [stations[0], stations.at(-1)]) {
+        quad(tint, at(p,a,-1), at(p,a,1), at(p,b,1), at(p,b,-1));
+      }
+    }
+    const top = bands.at(-1);
+    for (let j = 1; j < stations.length; ++j) {
+      const p = stations[j-1], q = stations[j];
+      if (deck != null) quad(deck, at(p,top,-1), at(q,top,-1), at(q,top,1), at(p,top,1));
+      quad(dark, at(p,bands[0],-1), at(q,bands[0],-1), at(q,bands[0],1), at(p,bands[0],1));
+    }
+  }
+  function build() {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    return geometry;
+  }
+  return { tri, quad, box, loft, tube, hull, build };
+}
+
+function cruiser({ tri, quad, box, loft, tube, hull }) {
+  const navy = 0x0a2e50, leather = 0xf1e7d5, teak = 0xb98050, seam = 0x69412a;
+  const stations = [
+    [-5,.025,1.39,.72],[-4.84,.33,1.37,.65],[-4.55,.66,1.33,.48],
+    [-4.06,.99,1.28,.29],[-3.42,1.25,1.23,.16],[-2.6,1.43,1.18,.07],
+    [-1.46,1.52,1.15],[-.4,1.55,1.12],[1.4,1.52,1.07],[2.85,1.47,1.04],
+    [3.61,1.41,1.02],[3.97,1.32,1.01],[4.09,1.18,.98]
+  ];
+  hull(stations, [
+    [-.58,.34],[.02,.76,dark],[.15,.87,white],[.27,.91,navy],
+    [.31,.92,0x58b2c8],[.69,.97,navy],[.88,.994,white],
+    [.919,1,trim],[.94,1,steel],[1,.99,white]
+  ]);
+  // Gunwales around the recessed cockpit, and the raised foredeck.
+  for (let j = 1; j < stations.length; ++j) {
+    const [z,b,y] = stations[j-1], [z1,b1,y1] = stations[j];
+    if (z1 <= -1.46 || z >= 3.61) {
+      quad(white, [-b*.99,y,z],[b*.99,y,z],[b1*.99,y1,z1],[-b1*.99,y1,z1]);
+    } else {
+      for (const s of sides) {
+        quad(white,[s*b*.99,y,z],[s*1.205,y,z],[s*1.205,y1,z1],[s*b1*.99,y1,z1]);
+        quad(pearl,[s*1.205,y,z],[s*1.205,.47,z],[s*1.205,.47,z1],[s*1.205,y1,z1]);
+      }
+    }
+  }
+  function planks(x, y, z, w, l, count) {
+    const d = w/count;
+    box(seam, x,y-.045,z,w,.062,l);
+    for (let i = 0; i < count; ++i) {
+      box([teak,0xcc9261,0xc68b57][i%3],x-w/2+d*(i+.5),y-.01,z,d-.009,.02,l-.02);
+    }
+  }
+  planks(0,.57,1.07,2.43,5.16,23);
+  box(pearl,0,.81,3.61,2.44,.44,.1);
+  // Low sun pad, forward ventilation hatch and anchor roller.
+  loft(0, [[1.12,-2.56,1.86,2.42,.36,pearl],[1.35,-2.49,1.72,2.12,.31,pearl],
+    [1.39,-2.49,1.65,2.08,.29,white]]);
+  loft(0, [[1.387,-2.59,1.04,.96,.13,steel],[1.415,-2.59,.98,.89,.12,trim],
+    [1.427,-2.59,.91,.83,.12,glass]]);
+  box(steel,0,1.44,-2.94,.22,.03,.033);
+  planks(0,1.36,-3.85,.9,.66,9);
+  tube(steel,[0,1.32,-4.27],[0,1.47,-4.27],.11,12);
+  box(steel,0,1.395,-4.66,.16,.08,.52);
+  tube(trim,[-.12,1.426,-4.83],[.12,1.426,-4.83],.055);
+  for (let i = 0; i < 5; i++) box(trim,0,1.447,-4.42-.072*i,.073,.019,.04);
+  for (const s of sides) {
+    let last;
+    for (let j = 0; j < 9; ++j) {
+      const [z,b,y] = stations[j];
+      const rail = [s*(b*.95-.024), y+(j===8 ? .12 : .51), z+.1];
+      if (last) tube(pearl, last, rail, .023, 8);
+      if ([1,3,5,6,7,8].includes(j)) {
+        const foot = [s*(b*.93-.02),y,z+.1];
+        tube(steel, foot, rail, .017);
+        tube(trim, foot, [foot[0],y+.038,foot[2]], .042);
+      }
+      last = rail;
+    }
+    for (const [x,y,z] of [[.6,1.335,-4.36],[1.33,1.04,2.95]]) {
+      box(steel,x*s,y+.036,z,.065,.072,.13);
+      tube(pearl,[x*s,y+.082,z-.16],[x*s,y+.082,z+.16],.027);
+    }
+    box(s > 0 ? 0x14ab6b : 0xef493c,1.246*s,1.273,-3.18,.085,.064,.16);
+    tube(steel,[s*.644,1.37,-3.4],[s*.644,1.458,-3.4],.024);
+    tube(pearl,[s*.644,1.458,-3.4],[s*.644,1.458,-1.8],.024);
+    tube(steel,[s*.644,1.458,-1.8],[s*.644,1.37,-1.8],.024);
+    // Integrated side coamings, padded rub strips and aft swim platforms.
+    box(leather,s*1.161,.974,1.61,.11,.16,3.36);
+    box(trim,s*1.139,.818,1.61,.105,.08,3.36);
+    loft(s*1.04, [[.23,4.15,.61,.89,.095,white],[.42,4.15,.65,.96,.114,white]]);
+    planks(s*1.04,.442,4.17,.53,.78,5);
+    tube(steel,[s*1.28,1.06,3.55],[s*1.28,1.24,3.55],.025);
+    tube(pearl,[s*1.28,1.24,3.55],[s*1.28,1.24,3.08],.025);
+    tube(steel,[s*1.28,1.24,3.08],[s*1.28,1.06,3.08],.025);
+  }
+  // Raked windscreen, white hardtop and dark inlaid skylight.
+  loft(0, [[.52,-.94,2.44,1.15,.16,pearl],[1.32,-.94,2.49,1.22,.19,white],
+    [1.41,-.95,2.46,1.17,.18,dark]]);
+  box(trim,.45,1.416,-.58,1.22,.254,.22);
+  for (const x of [.18,.71]) box(0x3283a0,x,1.416,-.46,.45,.19,.03);
+  const hub = [.61,1.25,-.205];
+  const rim = i => {
+    const a = i*Math.PI/9;
+    return [.61+.174*Math.cos(a),1.25+.15*Math.sin(a),-.205-.078*Math.sin(a)];
+  };
+  tube(trim,[.61,1.22,-.39],hub,.061);
+  for (let i = 0; i < 18; ++i) {
+    tube(dark,rim(i),rim(i+1),.018,4);
+    if (i % 6 === 0) tube(steel,hub,rim(i),.013,4);
+  }
+  quad(glass,[-1.07,1.39,-1.46],[1.07,1.39,-1.46],[1.03,2.58,-.8],[-1.03,2.58,-.8]);
+  tube(dark,[0,1.39,-1.46],[0,2.58,-.8],.03);
+  for (const s of sides) {
+    quad(0x1a384b,[s*1.07,1.39,-1.46],[s*1.24,1.18,-1.1],[s*1.21,2.58,-.63],[s*1.03,2.58,-.8]);
+    quad(glass,[s*1.24,1.18,-1.1],[s*1.24,1.17,.47],[s*1.21,2.58,.15],[s*1.21,2.58,-.63]);
+    tube(white,[s*1.23,1.11,-1.12],[s*1.21,2.58,-.63],.053);
+    tube(dark,[s*1.24,1.17,.47],[s*1.21,2.58,.15],.041);
+    tube(white,[s*1.24,1.17,.47],[s*1.24,1.17,-1.1],.065);
+    loft(s*1.18, [[1.03,1.59,.15,.4,.035,pearl],[1.46,1.49,.16,.39,.03,white],
+      [2.59,1.05,.14,.56,.03,white]]);
+    tube(steel,[s*1.12,1.1,1.64],[s*1.14,2.58,1.46],.031);
+  }
+  loft(0, [[2.54,.32,2.59,2.46,.28,pearl],[2.655,.32,2.76,2.64,.33,white],
+    [2.704,.32,2.73,2.61,.33,navy],[2.79,.32,2.49,2.39,.29,white]]);
+  loft(0, [[2.786,.03,1.77,1.28,.16,trim],[2.81,.03,1.685,1.19,.13,glass]]);
+  for (const s of sides) {
+    tube(steel,[s*1.03,2.786,-.6],[s*1.03,2.85,-.6],.02);
+    tube(pearl,[s*1.03,2.85,-.6],[s*1.03,2.85,1],.026);
+    tube(steel,[s*1.03,2.85,1],[s*1.03,2.786,1],.02);
+  }
+  tube(steel,[0,2.79,1.07],[0,2.93,1.07],.11);
+  tube(white,[0,2.91,1.07],[0,3.075,1.07],.32,20);
+  tube(navy,[0,3.005,1.07],[0,3.031,1.07],.323,20);
+  tube(trim,[.69,2.77,1.13],[.69,3.13,1.2],.036);
+  tube(steel,[.69,3.13,1.2],[.69,3.64,1.295],.015);
+  tube(white,[.69,3.59,1.28],[.69,3.65,1.295],.036);
+  // Two helm chairs, aft bench and matching upholstery piping.
+  function seats(x, z, w) {
+    loft(x, [[.57,z,w*.86,.56,.1,pearl],[.836,z,w*.9,.61,.085,pearl],
+      [.89,z,w,.68,.085,navy],[1.01,z,w,.68,.085,leather]]);
+    loft(x, [[.89,z+.26,w,.155,.045,pearl],[1.28,z+.34,w,.19,.055,leather],
+      [1.34,z+.35,w,.19,.055,navy],[1.415,z+.36,w-.065,.165,.05,leather]]);
+  }
+  for (const s of sides) seats(s*.602,.42,.665);
+  seats(0,3.05,2.05);
+  for (const s of sides) {
+    box(leather,s*.995,1.11,3.04,.13,.24,.63);
+    // Cowling, vents, decal stripes and lower unit of each outboard motor.
+    const x = s*.358;
+    box(trim,x,.48,4.045,.39,.27,.38);
+    loft(x,[[-.53,4.46,.16,.34,.07,dark],[.28,4.45,.34,.49,.09,trim],
+      [.545,4.49,.41,.6,.092,dark],[.611,4.49,.58,.782,.1,steel],
+      [.838,4.49,.586,.83,.103,0x202d3a],[.882,4.51,.58,.82,.103,0x259cc4],
+      [1.08,4.54,.548,.831,.125,0x142131],[1.186,4.51,.532,.81,.125,trim],
+      [1.237,4.49,.411,.647,.12,0x374755]]);
+    box(dark,x,1.012,4.951,.281,.08,.024);
+    for (const i of [-1,0,1]) box(steel,x+i*.076,1.012,4.966,.028,.051,.012);
+    box(steel,x,1.244,4.5,.038,.01,.47);
+  }
+  // A small ensign on the port quarter.
+  tube(steel,[-1,1,3.78],[-1,2.03,3.91],.017);
+  quad(white,[-1,1.66,3.868],[-1,1.991,3.905],[-.52,1.925,4.09],[-.52,1.594,4.053]);
+  for (const s of sides) {
+    const z = 3.979+.004*s;
+    const p = j => {
+      const t = Math.PI*j/8, x = .096*Math.cos(t), y = .096*Math.sin(t);
+      return [-.76+x,1.792+y-.1375*x,z+.3854*x+.1118*y];
+    };
+    for (let i = 0; i < 16; ++i) tri(0xdb2338,[-.76,1.792,z],p(i),p(i+1));
+  }
+}
+
+function radar({ box }, y, z, h, tint = pearl) {
+  box(tint,0,y+h*.5,z,h*.065,h,h*.072);
+  box(tint,0,y+h*.49,z,h*.76,h*.048,h*.08);
+  box(tint,0,y+h*.79,z,h*.42,h*.052,h*.064);
+  box(white,0,y+h*.86,z,h*.11,h*.08,h*.11);
+  for (const s of sides) box(trim,s*h*.33,y+h*.575,z,h*.02,h*.17,h*.025);
+}
+
+function merchant(g, tanker) {
+  const { hull, box } = g;
+  const deck = tanker ? 8 : 10;
+  hull([[-90,.29,deck+2,7],[-83,7.95,deck+1,4],[-72,12.41,deck,1.35],[-56,14.5,deck],
+    [63,14.5,deck],[86,13.68,deck],[90,11,deck]],
+    [[-.45,.79],[.26,.945,red],[.92,.998,tanker ? 0x3b3732 : 0x193950],[1,1,pearl]],
+    tanker ? 0x994b39 : trim);
+  if (tanker) {
+    for (const s of sides) {
+      for (let i = 0; i < 7; ++i) box(0x713a2c,8.71*s,deck+.38,-61+i*16,7.4,.76,10.86);
+      for (let j = 0; j < 2; j++) box(j ? steel : pearl,(1.67+j*1.07)*s,deck+.68,-9,.76,.76,124);
+      box(pearl,s*7.35,deck+1.85,-12,11.61,.8,1.05);
+    }
+    box(pearl,0,deck+2.27,-8,.81,.73,120);
+    box(0xd98b2a,0,deck+4.34,-9,1.66,8.68,1.66);
+    box(0xd98b2a,5.5,deck+8.11,-9,12.51,1.09,1.41);
+  } else {
+    const containers = [0xa13d2f,0x158088,0xb45331,0xe0cead,0x35567d,0x367b65,0xbb6338];
+    for (let row = 0; row < 9; row++) {
+      for (let col = -2; col <= 2; col++) {
+        const count = [2,3,4,4,3,4,3,2,3][row] - ((row+col)%3 === 0 ? 1 : 0);
+        for (let level = 0; level < count; ++level) {
+          const color = containers[(row*row+col*3+row*col+49+level*3)%containers.length];
+          box(color,col*5.24,deck+1.31+level*2.62,-63+row*13.1,5.11,2.58,12.34);
+        }
+      }
+    }
+  }
+  box(white,0,deck+7,62,19,14,21.4);
+  for (const h of [4,7.35,10.7]) box(trim,0,deck+h,62,19.13,.91,21.54);
+  box(white,0,deck+14.6,56,28.2,1.7,10.78);
+  box(dark,0,deck+16.55,56,27.46,2.25,10.21);
+  box(white,0,deck+18.16,56,28.14,1.07,10.83);
+  box(red,0,deck+10.1,76.61,9,20.2,8.52);
+  box(dark,0,deck+20.1,76.61,9.11,3.43,8.64);
+  for (const s of sides) box(0xf68931,s*10.55,deck+6.5,66,3.52,3.51,7.54);
+  radar(g,deck+18.69,56,9.4);
+  radar(g,deck,-80,9.25);
+}
+
+function ferry(g) {
+  const { hull, box, loft } = g;
+  hull([[-45,.21,6.2,4.7],[-40,6.12,5.91,2.1],[-32,9,5.8],[39,9,5.8],[45,8.51,5.8]],
+    [[-.61,.64],[.15,.92,red],[.49,.97,blue],[.82,1,white],[1,1,glass]],pearl);
+  loft(0, [[5.8,3,17.9,74,2.61,white],[7.91,3,17.85,74,2.61,white],
+    [9.32,3,17.8,73,2.6,glass],[10.95,3,17.8,72,2.5,white],
+    [12.45,2,17.71,70,2.5,glass],[13.16,2,17.79,70,2.5,white]]);
+  box(white,0,14,-18,15,2.15,24);
+  box(dark,0,15.84,-24,16.72,1.65,11);
+  box(white,0,16.92,-24,17.97,.65,12);
+  box(blue,0,16.7,13,7.58,7.15,8.31);
+  box(0xf7b937,0,18.12,13,7.68,1.26,8.41);
+  box(dark,0,20.47,13,7.31,1.07,8.12);
+  for (const s of sides) {
+    for (let i = 0; i < 3; ++i) box(0xed732c,s*7.13,14.18,6.2+i*8.55,2.75,2.06,7.44);
+  }
+  radar(g,17.24,-22,7.45);
+}
+
+// Double-deck car ferry in the white/red or black/red Tokyo Bay livery.
+function bayFerry(g, black) {
+  const { hull, box, loft, tube, quad } = g;
+  const enamel = black ? 0x20252c : white;
+  const rail = black ? 0xa18157 : pearl;
+  const stripe = black ? 0xe7bc76 : 0x205e8e;
+  const ruby = 0xd93b31, deck = black ? 0x996444 : 0x789895;
+  const windows = black ? 0x476376 : 0x20394a;
+  const stations = [[black ? -39.60 : -39.50,.25,7.87,4.2],[-37.7,4.87,7.73,3.03],
+    [-34.3,7.36,7.46,1.32],[-29,8.7,7.25,.61],[-22,9,7.2],
+    [31,9,7.2],[36.45,8.76,7.18],[39.35,7.68,7.16]];
+  hull(stations,[[-.48,.66],[.11,.93,red],[.16,.944,white],[.24,.962,ruby],
+    [.32,.978,enamel],[.367,.987,stripe],[.87,1,enamel],[.94,1,ruby],[1,1,enamel]],deck);
+  // A row of windows in the main saloon and a recessed upper observation deck.
+  loft(0,[[7.14,-.86,17.84,65.16,2.92,enamel],[8.12,-.86,17.84,65.16,2.92,enamel],
+    [9.88,-.86,17.84,65.16,2.92,windows],[10.69,-.86,17.97,65.22,2.91,enamel],
+    [10.83,-.86,17.94,65.22,2.91,rail]]);
+  loft(0,[[10.78,-7.65,15.98,46.53,2.81,enamel],[11.71,-7.65,15.92,46.49,2.77,enamel],
+    [13.35,-7.65,15.87,46.43,2.75,windows],[13.84,-7.65,16.48,47.07,2.82,enamel],
+    [13.97,-7.65,16.48,47.07,2.82,deck]]);
+  for (const s of sides) {
+    for (let i=0; i<24; ++i) box(enamel,s*8.926,9,-29.87+i*2.511,.12,1.85,i%5===0 ? .95 : .35);
+    for (let i=0; i<15; ++i) box(enamel,s*7.936,12.51,-27.7+i*2.79,.185,1.69,i%4===0 ? .84 : .38);
+    for (let i=0;i<8;++i) {
+      // Openings in the enclosed vehicle deck.
+      const z=-19.25+i*6.69;
+      box(black ? stripe : steel,s*8.958,5.27,z,.062,1.33,2.74);
+      box(dark,s*8.989,5.27,z,.021,1.08,2.45);
+    }
+    for (const z of [-16.12,23.73]) {
+      box(enamel,s*8.79,4.5,z,.41,4.29,2.25);
+      box(black ? 0x485563 : pearl,s*8.96,4.49,z,.077,3.57,1.67);
+    }
+    // Deck rails, cased life rafts, stowed rescue boat with davits.
+    for (const h of [11.39,11.98]) tube(rail,[s*8.64,h,-29.4],[s*8.64,h,28.6],.071,4);
+    for (let i=0;i<19;i++) box(rail,s*8.64,11.42,-29.4+i*3.22,.118,1.2,.118);
+    for (let i=0;i<4;i++) {
+      const z=17.42+3.16*i;
+      tube(white,[s*7.6,11.74,z-1.28],[s*7.6,11.74,z+1.28],.68,8);
+      tube(trim,[s*7.6,11.74,z-.09],[s*7.6,11.74,z+.09],.7,8);
+    }
+    const x=s*6.09;
+    loft(x,[[14.27,.2,1.6,5.65,.58,red],[15.23,.2,2.65,6.46,.97,0xf47832],
+      [15.44,.2,2.73,6.48,1.05,white],[15.84,.2,1.65,4.82,.74,0xec6424]]);
+    for (const z of [-1.82,2.33]) {
+      tube(pearl,[s*4.4,13.82,z],[s*4.43,16.88,z],.105,4);
+      tube(pearl,[s*4.43,16.88,z],[x,16.88,z],.106,4);
+      tube(trim,[x,15.51,z],[x,16.88,z],.045,4);
+    }
+    for (const z of [-32,30.39]) box(rail,s*6.04,8.93,z,.34,3.3,.52);
+    // Large twin funnels with slanted crowns.
+    loft(s*5.34,[[10.77,19.3,3.12,7.66,.74,enamel],[14.39,19.66,3.06,7.13,.73,enamel],
+      [17.37,20.67,2.83,6.19,.65,ruby],[18.06,20.92,2.77,6.09,.63,black?stripe:white],
+      [19.31,21.32,2.65,5.79,.6,ruby],[20.12,21.56,2.52,5.66,.58,0x28313b]]);
+    for (const z of [20.01,21.58,23.11]) tube(dark,[s*5.34,20,z],[s*5.34,20.52,z+.08],.68,8);
+    tube(rail,[s*7.87,8.32,32.21],[s*6.77,8.32,38.1],.092,4);
+    for (let j=0;j<4;j++) box(rail,s*(7.87-.365*j),7.74,32.21+1.96*j,.12,1.18,.12);
+    tube(rail,[s*7.42,8.47,-32.2],[0,8.92,-39.12],.092,4);
+    for (let j=0;j<3;j++) box(rail,s*(7.42-2.5*j),7.93+.15*j,-32.2-2.33*j,.12,1.16,.12);
+    box(s>0?0x18b17e:0xeb4b36,s*8.66,14.72,-24.39,.31,.38,.74);
+  }
+  // Forward bridge with overhanging wings, roof-mounted radar and mast.
+  loft(0,[[13.9,-22.44,17.83,12.53,2.31,enamel],[14.52,-22.44,17.76,12.54,2.29,enamel],
+    [16.19,-22.73,17.95,12.89,2.2,dark],[16.65,-22.75,18,13.15,2.29,black?ruby:white]]);
+  for (let i=-4;i<=4;i++) tube(rail,[i*1.46,14.41,-28.73],[i*1.52,16.29,-29.2],.097,4);
+  radar(g,16.63,-20.37,8.31,rail);
+  tube(rail,[0,13.93,11.5],[0,19.06,11.5],.143);
+  box(rail,0,17.83,11.5,5.23,.24,.22);
+  // Closed stern ramp with longitudinal stiffeners.
+  box(dark,0,4.59,39.37,10.19,5.23,.23);
+  box(black ? 0x3a3d43 : pearl,0,4.64,39.472,9.61,4.81,.036);
+  for (let i=-3;i<=3;i++) box(trim,i*1.3,4.64,39.49,.112,4.73,.019);
+  for (const z of [32.64,35.48,38.13]) {
+    quad(rail,[-5.41,7.235,z],[5.41,7.235,z],[5.41,7.235,z+.19],[-5.41,7.235,z+.19]);
+  }
+}
+
+// Hydrofoil with a fine entry, swept cabin and a pair of water-jet outlets.
+function jetfoil(g) {
+  const { hull, loft, box, tube, quad } = g;
+  const indigo=0x184a83, navy=0x082952, sky=0x3199bf, glazing=0x122838;
+  hull([[-13.7,.08,2.74,1.42],[-12.67,1.8,2.53,1.05],[-11.35,2.88,2.34,.6],
+    [-9.19,3.77,2.17,.34],[-6.79,4.25,2.08],[8.21,4.25,2.08],
+    [11.45,3.94,2.03],[12.7,3.37,1.96]],
+    [[-.52,.38],[-.38,.7,steel],[-.14,.86,navy],[.14,.91,indigo],
+      [.29,.94,sky],[.39,.96,white],[.9,1,indigo],[1,1,navy]],indigo);
+  loft(0,[[2.02,.73,8.23,21.71,1.39,indigo],[2.53,.74,8.14,21.53,1.37,indigo],
+    [3.74,1.19,7.88,20.14,1.17,glazing],[4.09,1.32,7.94,19.9,1.09,indigo],
+    [4.23,1.34,7.86,19.68,1.07,white]]);
+  loft(0,[[4.17,-1.23,7.41,14.66,1.19,navy],[4.62,-1.24,7.27,14.64,1.15,indigo],
+    [5.64,-.96,7.04,13.89,1.11,glazing],[5.96,-.77,6.94,13.56,1.09,indigo],
+    [6.09,-.68,6.97,13.43,1.1,pearl]]);
+  for (let i=-2;i<=2;i++) tube(indigo,[i*.91,4.58,-8.586],[i*.86,5.69,-7.926],.074,4);
+  for (const s of sides) {
+    for (let j=0;j<13;j++) {
+      const z=-7.85+1.39*j;
+      tube(indigo,[s*4.09,2.5,z],[s*3.96,3.79,z+.24],j===2||j===10 ? .147 : .075,4);
+    }
+    for (let j=0;j<9;j++) {
+      const z=-7.06+1.37*j;
+      tube(indigo,[s*3.629,4.61,z],[s*3.54,5.67,z+.32],j===2 ? .194 : .068,4);
+    }
+    // Fine trim and contrasting side entrance.
+    box(white,s*4.199,1.55,.73,.048,.083,13.63);
+    box(pearl,s*4.014,3.111,7.13,.232,2.166,1.14);
+    box(glazing,s*4.143,3.3,7.13,.044,.81,.77);
+    tube(steel,[s*3.52,2.29,-9.3],[s*1.29,3.14,-12.79],.054,4);
+    tube(steel,[s*1.29,3.14,-12.79],[0,3.3,-13.56],.054,4);
+    box(pearl,s*1.35,2.83,-12.74,.084,.66,.084);
+    // Gas turbine intakes, twin water-jet nozzles and aft foil struts.
+    loft(s*2.41,[[4.09,8.17,2.37,5.68,.38,navy],[5.29,8.67,2.13,4.59,.31,indigo],
+      [5.49,8.88,2.06,4.37,.34,steel]]);
+    for (let i=0;i<5;i++) box(trim,s*2.41,5.498,7.69+i*.52,1.61,.03,.31);
+    tube(trim,[s*1.92,.17,12.12],[s*1.92,.11,13.57],.548,10);
+    tube(dark,[s*1.92,.113,13.53],[s*1.92,.108,13.68],.446,10);
+    loft(s*2.17,[[-5.49,10.38,.24,1.31,.069,trim],
+      [-1.42,9.79,.42,1.48,.121,trim],[.36,9.51,.52,1.83,.13,steel]]);
+    quad(white,[s*3.956,3.75,-5.74],[s*3.956,3.75,-5.3],[s*4.099,2.52,-4.52],[s*4.099,2.52,-4.96]);
+  }
+  // Fore and aft foils stay submerged throughout the lift transition.
+  loft(0,[[-5.44,-11.56,.23,1.19,.08,trim],[-1.36,-11.82,.36,1.52,.08,trim],
+    [2.32,-12.28,.46,1.55,.18,steel]]);
+  for (const [z,b] of [[-11.56,6.68],[10.38,8.31]]) {
+    loft(0,[[-5.64,z,b-.36,1.03,.28,trim],[-5.53,z,b,1.56,.46,steel],
+      [-5.34,z,b-.28,1.14,.35,trim]]);
+  }
+  box(indigo,0,6.29,-2.43,1.66,.42,2.51);
+  radar(g,6.47,-2.76,2.94,pearl);
+  tube(white,[0,6.05,2.45],[0,6.51,2.45],.49,12);
+}
+
+function workboat(g, fishing) {
+  const { box, hull, loft } = g;
+  const cabin = fishing ? white : 0x9eabb3;
+  hull([[-12,.12,2.74,1.86],[-9,2.31,2.53,.7],[-5,3,2.1],[7,3,1.69],[12,2.45,1.69]],
+    [[-.62,.64],[.15,.81,red],[.8,.97,fishing ? 0x1b6b7f : 0x667884],[1,1,cabin]],trim);
+  loft(0, [[1.63,-1.79,4.7,8.43,.59,cabin],[3.46,-1.76,4.42,7.63,.64,cabin],
+    [4.47,-1.85,4.75,7.71,.65,dark],[4.82,-1.85,4.96,7.89,.65,cabin]]);
+  box(cabin,0,3.31,3.13,1.82,3.31,1.87);
+  box(dark,0,4.86,3.13,1.89,.6,1.96);
+  for (const s of sides) {
+    box(cabin,s*2.35,3.99,-2.2,.1,1.09,.16);
+    box(cabin,s*2.35,3.99,-.38,.1,1.09,.16);
+    box(cabin,s*.72,3.99,-5.55,.15,1.09,.12);
+    box(0xe97335,s*2.36,2.75,.63,.24,.83,1.32);
+    box(pearl,s*2.37,2.75,.63,.29,.86,.32);
+  }
+  if (fishing) {
+    for (const s of sides) box(0xe2a448,s*2.21,3.96,8,.28,4.68,.35);
+    box(0xe2a448,0,6.26,8,5.37,.35,.35);
+    box(0x458285,0,2.24,7,3.1,1.1,4.2);
+  } else {
+    box(steel,0,2.065,7.74,4,.79,5.05);
+    box(cabin,0,2.68,-8.21,2,.77,2.02);
+  }
+  radar(g,4.82,-1.21,4.96,cabin);
+}
+
+const models = new Map([
+  ['kurofune', [78.3,20.4,kurofune]],
+  // The historic destroyers share a station grid. Overall dimensions come
+  // from the individual records, with different deck plans per class.
+  ...['shimakaze','yukikaze','hibiki'].map(key=>[key,[129.5,11.2,g=>periodDestroyer(g,key)]]),
+  ['pleasure', [10, 3.1, cruiser]],
+  ['escort', [151, 17.4, escort]],
+  ['patrol',[105,14.6,patrolLarge]],
+  ['patrolSmall',[30,6.5,patrolSmall]],
+  ['asev', [190, 25, asev]],
+  ['cargo', [200, 32, g => containerShip(g)]],
+  ['cargoFar', [200, 32, g => containerShip(g,true)]],
+  ['container364', [364, 51, g => containerShip(g,false,true)]],
+  ['container364Far', [364, 51, g => containerShip(g,true,true)]],
+  ['tanker', [180, 29, g => merchant(g, true)]],
+  ['passenger', [90, 18, ferry]],
+  ['ferry', [79, 18, g => bayFerry(g, false)]],
+  ['shirahama', [79.1, 18, g => bayFerry(g, true)]],
+  ['jetfoil', [27.4, 8.5, jetfoil]],
+  ['utility', [24, 6, g => workboat(g, false)]],
+  ['fishing', [24, 6, g => workboat(g, true)]]
+]);
+
+const sternPaint=new Map();
+function addSternName(mesh,name){
+  if(!sternPaint.has(name)){
+    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=192;
+    const ctx=canvas.getContext('2d');
+    ctx.font='bold 144px "Yu Gothic", "Meiryo", sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#b1b9bc';
+    [...name].forEach((letter,i)=>ctx.fillText(letter,1024*(i+.5)/name.length,101));
+    const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+    sternPaint.set(name,new THREE.MeshPhongMaterial({map,transparent:true,depthWrite:false,shininess:6}));
+  }
+  const lettering=new THREE.Mesh(new THREE.PlaneGeometry(6.6,1.24),sternPaint.get(name));
+  lettering.rotation.x=Math.atan2(2.8,5.58);
+  lettering.position.set(0,4.57,72.7+4.57*2.8/5.58+.038);
+  lettering.userData.lettering=true;
+  mesh.add(lettering);
+}
+export function makeBoat(kind, length, beam, variant = 0,sternMark='') {
+  if(kind==='usCruiser')return makeCruiser(builder());
+  if(kind==='usCarrier')return makeCarrier();
+  if (kind === 'mikasa') return makeMikasa(false);
+  if (kind === 'container') kind = 'cargo';
+  if (kind === 'ferry' && (variant === 1 || variant === 'shirahama')) kind = 'shirahama';
+  if (!models.has(kind)) kind = 'utility';
+  const [l, b, generate] = models.get(kind);
+  if (!templates.has(kind)) {
+    const g = builder();
+    generate(g);
+    templates.set(kind, g.build());
+  }
+  const group = new THREE.Group();
+  const mesh = new THREE.Mesh(templates.get(kind), paint);
+  const sx = beam > 0 ? beam / b : 1, sz = length > 0 ? length / l : 1;
+  mesh.scale.set(sx, Math.sqrt(sx * sz), sz);
+  group.add(mesh);
+  if(kind==='kurofune'){
+    if(!templates.has('sidewheel')){
+      const g=builder();
+      paddle(g);
+      templates.set('sidewheel',g.build());
+    }
+    const wheels=sides.map(s=>{
+      const wheel=new THREE.Mesh(templates.get('sidewheel'),paint);
+      wheel.position.set(s*8.48,3.03,0);
+      mesh.add(wheel);
+      return wheel;
+    });
+    let last;
+    group.userData.turnPaddles=(speed,time)=>{
+      // Use the visual clock, as for the ship motion and wake. A stopped
+      // ship keeps its current wheel angle. Astern reverses direction.
+      const dt=last==null?0:Math.max(0,time-last);
+      for(const wheel of wheels)wheel.rotation.x-=dt*speed/4.35;
+      last=time;
+    };
+  }
+  if(kind==='escort'&&sternMark&&typeof document!=='undefined')addSternName(mesh,sternMark);
+  if (kind === 'jetfoil') {
+    // Approximate foil take-off. Keep the waterline transform independent of
+    // the renderer's world position and apply the lift to this mesh only.
+    group.userData.setLift = knots => {
+      const t = THREE.MathUtils.smoothstep(knots, 15, 32);
+      mesh.position.y = 3.05 * t * mesh.scale.y;
+    };
+  }
+  return group;
+}

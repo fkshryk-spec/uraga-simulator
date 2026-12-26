@@ -1,0 +1,20 @@
+{
+  "area":"東京港・第一航路の内側から晴海沖まで",
+  "description":"位置・幅・接続部の勾配は推定。港湾基準面を仮定し東京湾平均海面下に換算したモデル。実際の測深値や岸壁の利用可否を示しません。",
+  "cellMeters":10,
+  "datumShift":1.134,
+  "sources":[
+    "https://www.kouwan.metro.tokyo.lg.jp/documents/d/kouwan/7kousei_9",
+    "https://www.kouwan.metro.tokyo.lg.jp/documents/d/kouwan/35076_4kousei_1#page=18",
+    "https://www.tokyobay-pilot.jp/guide/tkberthhikiuke.html",
+    "https://www.pa.ktr.mlit.go.jp/tokyo/facility/harumi.html"
+  ],
+  "lanes":[
+    {"name":"東京西航路北側・大井沖","width":600,"depth":15,
+     "points":[[139.8011111,35.5766667],[139.7868056,35.5898611],[139.776,35.603]]},
+    {"name":"大井北側から品川沖","width":400,"depth":12,
+     "points":[[139.776,35.603],[139.7727,35.6072],[139.766,35.617]]},
+    {"name":"晴海桟橋向け・沖合まで","width":340,"depth":10,
+     "points":[[139.766,35.617],[139.763,35.627],[139.7635,35.635],[139.767,35.643]]}
+  ]
+}

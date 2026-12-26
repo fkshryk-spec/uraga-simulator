@@ -1,0 +1,82 @@
+import {whistleRange,soundHorn,stopHorns,LONG_BLAST} from './whistle.js';
+import {signalTraffic} from './giveway.js';
+import {toYards} from './simulation.js';
+import {dateFmt,timeFmt} from './coordinates.js';
+import {historyInput} from './morning.js';
+
+const $=id=>document.getElementById(id);
+const yd=m=>toYards(m).toLocaleString('en-US')+' yd';
+export const jstInput=ms=>dateFmt.format(ms)+'T'+timeFmt.format(ms).slice(0,5);
+export function parseJST(text){
+  const stamp=Date.parse(text+':00+09:00');
+  return Number.isFinite(stamp)&&jstInput(stamp)===text?stamp:NaN;
+}
+export function setupHistory(start,tr){
+  const modal=$('historyPanel'),input=$('pastTime');
+  $('history').onclick=()=>{
+    $('history').blur();
+    input.max=jstInput(Date.now());
+    $('historyError').textContent='';
+    modal.showModal();
+  };
+  for(const [key,h] of [['todayEight','08'],['todayNight','20']])$(key).onclick=()=>{
+    const now=Date.now(),eight=Date.parse(dateFmt.format(now)+'T'+h+':00:00+09:00');
+    input.value=jstInput(eight>now?eight-86400000:eight);
+  };
+  for(const [key,n] of [['previousDay',1],['previousWeek',7]]){
+    $(key).onclick=()=>{
+      const at=parseJST(input.value);
+      input.value=jstInput((Number.isFinite(at)?at:Date.now())-n*86400000);
+    };
+  }
+  $('historyCancel').onclick=()=>modal.close();
+  $('historyForm').onsubmit=e=>{
+    e.preventDefault();
+    const at=parseJST(input.value);
+    if(!Number.isFinite(at)||at>Date.now()){
+      $('historyError').textContent=tr('過去の日時を指定してください。','Choose a past date and time.');return;
+    }
+    let ids;
+    try{ids=historyInput($('pastShips').value);}
+    catch{$('historyError').textContent=tr('MMSIは9桁で12隻までです。','Enter up to twelve 9-digit MMSIs.');return;}
+    modal.close();
+    start(at,ids);
+  };
+  return modal;
+}
+export function setupHorn(getSim,tr){
+  let timer=null;
+  function clear(){
+    clearTimeout(timer);
+    $('hornFeedback').hidden=true;
+    for(const id of ['hornShort','hornLong'])$(id).classList.remove('playing');
+  }
+  function cancel(){clear();stopHorns();getSim().signal=null;}
+  function play(long){
+    const sim=getSim();if(sim.ended)return;
+    cancel();
+    const duration=long?LONG_BLAST:1;
+    const played=soundHorn(sim.own,duration);
+    const feedback=$('hornFeedback');
+    if(played){
+      const {spec,x,z,heading}=sim.own;
+      sim.signal={spec,x,z,heading,start:performance.now(),duration};
+      const {reach,small}=signalTraffic(sim,sim.signal.start);
+      feedback.textContent=(long?tr('長音','Long'):tr('短音','Short'))+tr(' · 推定範囲内 ',' · Within range ')+reach+tr('隻',' vessels')+
+        (small?tr('（航行中の小型艇',' (moving pleasure craft ')+small+tr('隻）',')'):'');
+      $(long?'hornLong':'hornShort').classList.add('playing');
+    }else feedback.textContent=tr('音声を再生できません','Audio unavailable');
+    feedback.hidden=false;
+    timer=setTimeout(clear,Math.max(1700,duration*1000));
+  }
+  for(const id of ['hornShort','hornLong'])$(id).onclick=()=>{$(id).blur();play(id==='hornLong');};
+  $('hornInfo').onclick=()=>{
+    const own=getSim().own;
+    $('hornSummary').textContent=tr('自船・正船首方向 約 ','Own whistle · forward ≈ ')+yd(whistleRange(own))+'\n'+
+      tr('真横 約 ','Beam ≈ ')+yd(whistleRange(own)*.75)+tr('　船尾 約 ',' · Astern ≈ ')+yd(whistleRange(own)*.5)+
+      tr('（方向補正は推算）',' (estimated)');
+    $('hornPanel').showModal();
+  };
+  $('hornClose').onclick=()=>$('hornPanel').close();
+  return {play,cancel};
+}

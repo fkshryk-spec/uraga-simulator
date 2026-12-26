@@ -1,0 +1,8 @@
+{
+ "id":"uraga",
+ "name":"浦賀水道・東京湾口",
+ "origin":[139.75,35.25],
+ "metresPerDegree":[91000,111000],
+ "timeZone":"Asia/Tokyo",
+ "fixedJst":"2026-12-25T08:00:00+09:00"
+}

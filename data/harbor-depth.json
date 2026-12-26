@@ -1,0 +1,21 @@
+{
+  "area":"横須賀・本港／長浦",
+  "cellMeters":10,
+  "description":"航行演習用の浚渫水路モデル。折点・幅・深さ・勾配は推定。航路標識、公式航路や測深データではありません。",
+  "sources":[
+    "https://www.city.yokosuka.kanagawa.jp/5810/minato/panhu/documents/2025-map.pdf",
+    "https://www.city.yokosuka.kanagawa.jp/5830/minato/kikaku/documents/r606keikakusiryou1_kaitei.pdf#page=116",
+    "https://www.city.yokosuka.kanagawa.jp/8810/kansa/documents/r02houkatu.pdf#page=122",
+    "https://msi.nga.mil/api/publications/download?key=16694491%2FSFH00000%2FPub158bk.pdf#page=76"
+  ],
+  "lanes":[
+    {"name":"本港沖・演習","width":305,"depth":13,
+     "points":[[139.6805,35.3077],[139.6745,35.30885],[139.6672,35.3096],[139.662,35.3094],[139.6589,35.308],[139.65775,35.3054],[139.65795,35.3012]]},
+    {"name":"本港・演習","width":226,"depth":12,
+     "points":[[139.65795,35.3012],[139.65885,35.2991],[139.65875,35.2965],[139.65755,35.2945]]},
+    {"name":"吉倉・演習","width":205,"depth":11,
+     "points":[[139.65885,35.2991],[139.6577,35.2976],[139.65565,35.29592],[139.65415,35.2948]]},
+    {"name":"長浦・田浦・演習","width":240,"depth":11,
+     "points":[[139.662,35.3094],[139.6548,35.3094],[139.6505,35.3093],[139.6464,35.3076],[139.6434,35.30445],[139.6418,35.30175],[139.64044,35.29839],[139.6382,35.2978]]}
+  ]
+}

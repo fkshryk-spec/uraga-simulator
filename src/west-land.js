@@ -1,0 +1,275 @@
+// Local patch mesh for the Seto Inland Sea. Split the actual collision rings,
+// not a raster land mask. Each point is [east,south,onCoast,outgoingCoast].
+// Pairing crossings along the cut also preserves disconnected headlands.
+import * as T from 'three';
+import {project} from './coordinates.js';
+import {cityBlock,facade} from './city.js';
+import {kanmonGrid,kanmonHeight,kanmonShader,mapKanmon,nearKanmon} from './kanmon-terrain.js';
+import {kanmonRoofs,kanmonDetails} from './kanmon-city.js';
+import {kureGrid,kureHeight,kureRoofs,nearKure,kureMap,kureShader} from './kure.js';
+import buildings from '../data/west-buildings.json' with {type:'json'};
+
+function cut(ring,axis,line,left,right,boundaryHeight){
+  const n=ring.length;
+  const cuts=[];
+  let a=ring[n-1];
+  for(let i=0;i<n;i++){
+    const b=ring[i];
+    if((a[axis]<line)!==(b[axis]<line)){
+      const t=(line-a[axis])/(b[axis]-a[axis]);
+      const other=a[1-axis]+t*(b[1-axis]-a[1-axis]);
+      const p=axis?[other,line,a[3],a[3]]:[line,other,a[3],a[3]];
+      if(boundaryHeight&&!a[3]&&(kanmon.boundary(p[0],p[1])||kure.boundary(p[0],p[1]))){
+        const h1=a[4]??boundaryHeight(a[0],a[1],a[2]);
+        const h2=b[4]??boundaryHeight(b[0],b[1],b[2]);
+        p[4]=h1+t*(h2-h1);
+      }
+      cuts.push({i,p,other});
+    }
+    a=b;
+  }
+  if(!cuts.length){(a[axis]<line?left:right).push(ring);return;}
+  const ordered=cuts.length===2?cuts:cuts.slice().sort((a,b)=>a.other-b.other);
+  for(let i=0;i<ordered.length;i++)ordered[i].next=ordered[i^1];
+  for(let i=0;i<cuts.length;i++)cuts[i].end=cuts[(i+1)%cuts.length];
+  for(const c of cuts){
+    if(c.used)continue;
+    const out=ring[c.i][axis]<line?left:right;
+    let edge=c;
+    const piece=[];
+    do{
+      edge.used=true;
+      piece.push(edge.p);
+      for(let i=edge.i;i!==edge.end.i;i=(i+1)%n)piece.push(ring[i]);
+      const [x,z,bank]=edge.end.p;
+      piece.push([x,z,bank,false,edge.end.p[4]]);
+      edge=edge.end.next;
+    }while(!edge.used);
+    if(piece.length>=3)out.push(piece);
+  }
+}
+
+// Including sub-metre offsets prevents a tile boundary coinciding with a
+// vertical/horizontal stretch of quay surveyed in decimal degrees.
+const size=8192, dx=91.478297,dz=74.370223;
+const kanmon=kanmonGrid(dx,dz);
+const kure=kureGrid(dx,dz);
+function partition(geo){
+  const [west,north,east,south]=geo.bounds;
+  const tiles=[];
+  const split=(rings,x,z,w,h)=>{
+    if(!rings.length)return;
+    if(w===1&&h===1){
+      tiles.push({rings,x:x*size+dx,z:z*size+dz});
+      return;
+    }
+    const l=[],r=[],vertical=w>h;
+    const m=Math.floor((vertical?w:h)/2);
+    const line=vertical?(x+m)*size+dx:(z+m)*size+dz;
+    for(const ring of rings)cut(ring,vertical?0:1,line,l,r);
+    if(vertical){
+      split(l,x,z,m,h);split(r,x+m,z,w-m,h);
+    }else{
+      split(l,x,z,w,m);split(r,x,z+m,w,h-m);
+    }
+  };
+  const x=Math.floor((west-dx)/size),z=Math.floor((north-dz)/size);
+  const rings=geo.polygons.map(r=>r.map(([x,z])=>[x,z,true,true]));
+  split(rings,x,z,Math.ceil((east-dx)/size)-x,Math.ceil((south-dz)/size)-z);
+  return tiles;
+}
+
+// GSI DEM pixel centres on a Web Mercator tile grid. The projected northing
+// step varies by latitude. Search each axis once per sampled vertex.
+function terrainHeight({lon,lat,h}){
+  const xs=lon.map(a=>project(a,lat[0]).x),zs=lat.map(b=>project(lon[0],b).z);
+  const width=xs.length;
+  const cell=(axis,x)=>{
+    let lo=0,hi=axis.length-1;
+    while(hi>lo+1){
+      const mid=(hi+lo)>>1;
+      if(axis[mid]<=x)lo=mid;else hi=mid;
+    }
+    return lo;
+  };
+  return (x,z,bank)=>{
+    const col=cell(xs,x),row=cell(zs,z);
+    const a=(x-xs[col])/(xs[col+1]-xs[col]),b=(z-zs[row])/(zs[row+1]-zs[row]);
+    const i=col+row*width;
+    const coarse=(1-b)*((1-a)*h[i]+a*h[i+1])+b*((1-a)*h[i+width]+a*h[i+width+1]);
+    const m=kureHeight(x,z,kanmonHeight(x,z,coarse));
+    // The sea edge is a short quay or rocky face. Never extend an inland
+    // DEM sample vertically to the sea when a cell straddles the shore.
+    return bank?2.1+Math.min(11,Math.max(0,m-6)*.23):Math.max(2.1,m);
+  };
+}
+
+// Interpolate the same grid on both sides of each split. Only physical
+// shore segments receive a below-water skirt, never the interior cuts.
+function build(tile,height){
+  const xyz=[],triangles=[],grid=new Map();
+  const point=(p)=>{
+    const [x,z,edge]=p;
+    const key=(x-tile.x)*16384+(z-tile.z);
+    if(!edge&&grid.has(key))return grid.get(key);
+    const i=xyz.length/3;
+    xyz.push(x,p[4]??height(x,z,edge),z);
+    if(!edge)grid.set(key,i);
+    return i;
+  };
+  function patch(r){
+    const ids=r.map(point);
+    const outline=r.map(p=>new T.Vector2(p[0]-tile.x,p[1]-tile.z));
+    for(const [i,j,k] of T.ShapeUtils.triangulateShape(outline,[])){
+      const a=ids[i],b=ids[j],c=ids[k];
+      if(r[i][2]&&r[j][2]&&r[k][2]){
+        // A small island may contain no grid samples. Preserve its interior.
+        const x=(r[i][0]+r[j][0]+r[k][0])/3,z=(r[i][1]+r[j][1]+r[k][1])/3;
+        const mid=xyz.length/3;
+        xyz.push(x,height(x,z,false),z);
+        triangles.push(a,mid,b,b,mid,c,c,mid,a);
+      }else triangles.push(a,c,b);
+    }
+    for(let i=0;i<r.length;i++){
+      if(!r[i][3])continue;
+      const j=(i+1)%r.length,[x,z]=r[i],[u,v]=r[j],n=xyz.length/3;
+      xyz.push(x,xyz[ids[i]*3+1],z,u,xyz[ids[j]*3+1],v,u,-3,v,x,-3,z);
+      triangles.push(n,n+1,n+2,n,n+2,n+3);
+    }
+  }
+  function descend(rings,x,z,w,d,fine=false){
+    if(!rings.length)return;
+    if(w===256&&d===256)fine=kanmon.cell(x,z)||kure.cell(x,z);
+    const cell=fine?32:256;
+    if(w<=cell&&d<=cell){for(const ring of rings)patch(ring);return;}
+    const left=[],right=[],axis=w>d?0:1;
+    const line=axis?z+d/2:x+w/2;
+    for(const ring of rings)cut(ring,axis,line,left,right,fine?height:null);
+    if(axis){
+      descend(left,x,z,w,d/2,fine);descend(right,x,line,w,d/2,fine);
+    }else{
+      descend(left,x,z,w/2,d,fine);descend(right,line,z,w/2,d,fine);
+    }
+  }
+  descend(tile.rings,tile.x,tile.z,size,size);
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  geometry.setIndex(triangles);
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+// GSI optimal vector tiles z16. Ground the walls in rendered triangles,
+// not the much coarser DEM. Every top face lies within one 256 m cell.
+function buildingGround(tiles){
+  const lookup=new Map();
+  const key=(x,z,unit)=>Math.floor((x-dx)/unit)*4096+Math.floor((z-dz)/unit);
+  for(const tile of tiles)lookup.set(key(tile.x+1,tile.z+1,size),tile);
+  return (x,z)=>{
+    const tile=lookup.get(key(x,z,size));
+    if(!tile?.mesh)return 2.1;
+    const geo=tile.mesh.geometry,p=geo.attributes.position.array,f=geo.index.array;
+    let bins=geo.userData.terrain;
+    if(!bins){
+      bins=geo.userData.terrain=new Map();
+      for(let i=0;i<f.length;i+=3){
+        const a=f[i]*3,b=f[i+1]*3,c=f[i+2]*3;
+        if(Math.min(p[a+1],p[b+1],p[c+1])<0)continue;
+        const k=key((p[a]+p[b]+p[c])/3,(p[a+2]+p[b+2]+p[c+2])/3,256);
+        if(!bins.has(k))bins.set(k,[]);
+        bins.get(k).push(i);
+      }
+    }
+    for(const i of bins.get(key(x,z,256))||[]){
+      const a=f[i]*3,b=f[i+1]*3,c=f[i+2]*3;
+      const u=p[b]-p[a],v=p[b+2]-p[a+2],s=p[c]-p[a],t=p[c+2]-p[a+2];
+      const det=u*t-v*s;
+      if(!det)continue;
+      const m=((x-p[a])*t-(z-p[a+2])*s)/det,n=((z-p[a+2])*u-(x-p[a])*v)/det;
+      if(m>=-1e-5&&n>=-1e-5&&m+n<=1.00001)return (1-m-n)*p[a+1]+m*p[b+1]+n*p[c+1];
+    }
+    return 2.1;
+  };
+}
+
+// Mapped footprint centres rounded to 1 m, outlines in half-metre offsets.
+// Heights are estimates from class and area, not measured storeys:
+// ordinary 3.5–13 m, sturdy 10–22 m, high-rise 43 m, tanks 4–22 m.
+function waterfront(scene,root,ground){
+  const material=facade(scene.userData.daylight),blocks=new Map();
+  const site={ground,tanks:new Set(buildings.tanks.map(i=>buildings.roofs[i]))};
+  const updateKanmon=kanmonDetails(root,site);
+  for(const row of kureRoofs(kanmonRoofs(buildings))){
+    const [h,x,z]=row,i=Math.floor(x/1300),j=Math.floor(z/1300);
+    const major=h>=10||site.tanks.has(row),id=(i*4096+j)*2+Number(major);
+    if(!blocks.has(id))blocks.set(id,{x:(i+.5)*1300,z:(j+.5)*1300,major,rows:[]});
+    blocks.get(id).rows.push(row);
+  }
+  return (x,z,plan)=>{
+    updateKanmon(x,z,plan);
+    for(const b of blocks.values()){
+      const d=Math.hypot(x-b.x,z-b.z);
+      const wanted=!plan&&d<(b.major?8200:4900);
+      if(wanted&&!b.mesh){
+        b.mesh=cityBlock(b.rows,material,site);
+        root.add(b.mesh);
+      }
+      if(b.mesh)b.mesh.visible=wanted;
+    }
+  };
+}
+
+export function westLand(scene,geo,material){
+  const root=new T.Group();
+  root.name='Seto Inland Sea · MLIT N03 / GSI DEM';
+  root.visible=false;
+  scene.add(root);
+  const shade=material??scene.children.find(m=>m.material?.uniforms?.quayShade)?.material??
+    new T.MeshLambertMaterial({color:0x5e7951,side:T.DoubleSide});
+  let tiles,height,ports,photo,kurePhoto,ground;
+  function update(camera,own,visible,overview,offset=0){
+    root.position.y=-offset;
+    root.visible=!!visible;
+    if(!visible)return;
+    tiles??=partition(geo);
+    height??=terrainHeight(geo.elevation);
+    ground??=buildingGround(tiles);
+    scene.userData.kureGround=ground;
+    ports??=waterfront(scene,root,ground);
+    const {x,z,y}=camera.position;
+    const radius=overview?Math.max(33000,y*1.5):Math.min(80000,Math.max(18500,y*2.3));
+    for(const tile of tiles){
+      const d=Math.hypot(Math.max(0,Math.abs(x-tile.x-size/2)-size/2),
+        Math.max(0,Math.abs(z-tile.z-size/2)-size/2));
+      if(d<=radius){
+        if(!tile.mesh){
+          const geometry=build(tile,height);
+          const local=nearKanmon(tile.x,tile.z,size);
+          const atKure=nearKure(tile.x,tile.z,size);
+          if(local){
+            mapKanmon(geometry);
+            photo??=kanmonShader(shade);
+          }else if(atKure){
+            kureMap(geometry);
+            kurePhoto??=kureShader(shade);
+          }
+          tile.mesh=new T.Mesh(geometry,local?photo:atKure?kurePhoto:shade);
+          root.add(tile.mesh);
+        }
+        tile.mesh.visible=true;
+      }else if(tile.mesh){
+        tile.mesh.visible=false;
+        if(d>radius+size*2){
+          root.remove(tile.mesh);
+          tile.mesh.geometry.dispose();
+          tile.mesh=null;
+        }
+      }
+    }
+    ports(x,z,overview);
+  }
+  // Aids use the same interpolated mesh as buildings once the tile is loaded.
+  update.ground=(x,z)=>ground?.(x,z)??2.1;
+  return update;
+}

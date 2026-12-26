@@ -1,0 +1,112 @@
+#aisPanel{
+  --line:#9abed529;--dim:#abc4d3;--ink:#f4fbff;
+  color:var(--ink);background:linear-gradient(125deg,#102e41,#0c2435 55%);
+  width:min(940px,96vw);max-width:96vw;height:min(730px,94dvh);max-height:94dvh;
+  padding:0;overflow:hidden;border-radius:17px;box-shadow:0 22px 90px #02121dbd;
+  font:14px/1.4 var(--type);
+  font-variant-numeric:tabular-nums;color-scheme:dark;
+}
+#aisPanel[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#aisPanel::backdrop{background:#02101da1;backdrop-filter:blur(6px)}
+.aisTop{display:flex;gap:13px;align-items:center;padding:15px 21px;border-bottom:1px solid var(--line)}
+#aisTitle{font:700 19px/1.3 var(--type);letter-spacing:.04em}
+.aisRadar{width:36px;height:36px;border:1px solid var(--sea);border-radius:50%;position:relative;
+  background:radial-gradient(circle,transparent 36%,#78efda83 38% 40%,transparent 42%),conic-gradient(from 55deg,#78efda6b,transparent 90deg)}
+.aisRadar:before,.aisRadar:after{content:"";position:absolute;background:var(--sea)}
+.aisRadar:before{width:1px;height:50%;bottom:50%;left:49%;transform-origin:bottom;transform:rotate(55deg)}
+.aisRadar:after{width:5px;height:5px;top:36%;left:61%;border-radius:50%;box-shadow:-12px 8px #78efdaac}
+#aisSummary,.aisFoot,#aisCount,.aisNote{color:var(--dim);font-size:12px}
+#aisSummary{margin-top:2px}
+#aisClose{margin-left:auto;border:1px solid var(--line);width:36px;height:36px;flex:none;border-radius:9px;font:24px/1 var(--type)}
+.aisGrid{display:grid;grid-template-columns:34% minmax(0,1fr);min-height:0}
+.aisBrowse{display:grid;grid-template-rows:auto minmax(0,1fr);border-right:1px solid var(--line);min-height:0;background:#0419276b}
+.aisFind{padding:14px 14px 8px;border-bottom:1px solid var(--line)}
+#aisSearch{width:100%;padding:10px 11px;border:1px solid #afdaef52;border-radius:8px;background:#061b2b;user-select:text;font-size:13px}
+#aisSearch::placeholder{color:#b6cad3}
+#aisCount{margin-top:8px}
+#aisList,#aisDetail{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-color:#4f7587 transparent;scrollbar-width:thin}
+#aisList{padding-bottom:7px}
+#aisPanel .aisRow{display:grid;width:100%;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 5px;
+  text-align:left;border-bottom:1px solid #b2d4e914;padding:12px 14px;outline-offset:-2px}
+.aisRow b,.aisRow small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aisRow b{font-size:13px;letter-spacing:.025em}
+.aisRow small{font-size:11px;font-weight:500;color:var(--dim)}
+.aisRow strong,.aisRow small:nth-child(4){text-align:right}
+.aisRow .aisIntent{grid-column:1/-1;color:#b2ede6}
+.aisRow .aisIntent.adjusting{color:#ffda92}
+.aisRow strong{font-size:12px;color:var(--sea)}
+#aisPanel .aisRow[aria-current=true]{background:#63f1d326;box-shadow:inset 3px 0 var(--sea);color:#fff}
+#aisPanel .aisRow:hover{background-color:#80c6e726}
+#aisDetail{min-width:0;padding:15px 23px;overflow-wrap:anywhere;outline-offset:-3px}
+.aisSubtitle{font-size:12px;color:var(--sea);font-weight:600;letter-spacing:.05em}
+.aisName{margin:2px 0 13px;line-height:1.25;font-size:clamp(20px,2.2vw,25px);letter-spacing:.035em}
+.aisReplay,.aisMuted{padding:12px 15px;border:1px solid #70e7d04a;background:#77d8cc0d;border-radius:10px}
+.aisMuted{font-size:13px;color:var(--soft);margin-top:8px;border-color:var(--line)}
+.aisBand,.aisProjected,.aisDistance{display:flex;align-items:baseline;gap:5px 10px;flex-wrap:wrap}
+.aisBand,.aisProjected{justify-content:space-between}
+.aisBand b{font-size:14px;letter-spacing:.045em;color:var(--sea)}
+.aisBand span,.aisDistance span{font-size:12px;color:var(--dim)}
+.aisReported{margin:17px 0 5px;border-bottom:1px solid #ffe2a647;padding-bottom:7px}
+.aisReported b{color:#ffdc95}
+.aisDistance{margin:6px 0}
+.aisDistance strong{font:600 21px/1.35 var(--type)}
+.aisDistance strong:first-of-type{margin-right:14px}
+.aisForecast{border-top:1px solid #78efda50;border-bottom:1px solid var(--line);margin:8px 0;padding:8px 0}
+.aisForecast .aisBand span{color:#ffda92;font-weight:600}
+.aisForecastValues{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px}
+.aisForecastValues>div{flex:1 0 auto;max-width:100%}
+.aisForecastValues span,.aisForecastValues strong{display:block}
+.aisForecastValues span{color:var(--dim);font-size:12px}
+.aisForecastValues strong{font:600 18px/1.4 var(--type);font-variant-numeric:tabular-nums;color:var(--ink)}
+.aisForecastValues>div:first-child strong{color:var(--sea)}
+.aisForecast .aisNote{line-height:1.4;margin-top:4px}
+.aisProjected{font-size:13px;letter-spacing:.01em;color:#d5eff3}
+.aisNote{margin-top:6px}
+.aisVoyage,.aisAction{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.aisVoyageLine,.aisEstimate{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;color:var(--dim);font-size:12px}
+.aisVoyageLine b{font-size:14px;color:var(--ink)}
+.aisVoyageLine .aisOrigin{color:var(--sea)}
+.aisVoyageLine .aisContact,.aisVoyageLine .aisOrigin{margin-left:auto}
+.aisAction .aisVoyageLine b,.aisAction .aisContact{color:#ffda92}
+.aisEstimate{justify-content:space-between;margin-top:5px}
+.aisEstimate b{color:var(--ink);white-space:nowrap;font-size:13px}
+.aisVoyage .aisNote{margin-top:3px}
+#aisPanel .aisFacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin:0;padding:0;border:0}
+.aisFacts>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 1px;border-bottom:1px solid var(--line)}
+.aisFacts .aisWide{grid-column:1/-1}
+.aisFacts dt{color:var(--dim);font-size:12px;font-weight:500;flex:none}
+.aisFacts dd{font-size:13px;text-align:right;min-width:0;font-weight:600}
+.aisFacts .aisWide:first-child dd{color:#ffe5ba}
+.aisEmpty{display:grid;place-items:center;height:100%;color:var(--soft)}
+.aisFoot{padding:9px 21px;border-top:1px solid var(--line);background:#03152445}
+#labels .aim[data-ship-id]{pointer-events:auto;cursor:pointer}
+#labels .aim[data-ship-id]:hover{color:white;background:#0c5d67}
+@media(max-width:740px){
+  #aisPanel{width:97vw;max-width:97vw;height:97dvh;max-height:97dvh;border-radius:12px}
+  .aisTop{padding:8px 12px;gap:9px}
+  #aisTitle{font-size:16px}
+  #aisSummary,#aisCount,.aisFoot{font-size:11px}
+  .aisRadar{width:30px;height:30px}
+  .aisGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(120px,min(26dvh,210px)) minmax(0,1fr)}
+  .aisBrowse{border-right:0;border-bottom:1px solid var(--line)}
+  .aisFind{padding:8px 11px 4px}
+  #aisSearch{padding:8px 10px;font-size:14px}
+  #aisCount{margin-top:4px}
+  #aisList{padding-bottom:0}
+  #aisPanel .aisRow{padding:7px 12px;row-gap:0}
+  #aisDetail{padding:12px}
+  .aisName{font-size:18px;margin:2px 0 7px}
+  .aisReplay{padding:9px 10px}
+  .aisBand,.aisProjected,.aisDistance{gap:4px 7px}
+  .aisDistance strong{font-size:18px}
+  .aisProjected{font-size:12px}
+  .aisReported{margin:12px 0 0}
+  #aisPanel .aisFacts{grid-template-columns:minmax(0,1fr)}
+  .aisFacts>div{padding:6px 1px}
+  .aisFoot{padding:7px 10px}
+}
+@media(min-width:620px) and (max-height:520px){
+  .aisGrid{grid-template-columns:37% minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .aisTop{padding:6px 13px}.aisFind{padding:7px 10px}
+  #aisDetail{padding:11px}.aisFoot{padding:4px 10px}
+}

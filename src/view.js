@@ -1,0 +1,438 @@
+import {openRenderer,releaseRenderer} from './webgl.js';
+import * as T from 'three';
+import {makeShore,makeCity} from './city.js';
+import {makeYokosukaWalls} from './yokosuka-wall.js';
+import {makeBoundaries} from './route-lines.js';
+import {makeShoals} from './shoal-view.js';
+import {projectedMarks,yokosukaLine,firstFort,offersWestExit} from './zones.js';
+import {KNOT,isMerchant} from './dynamics.js';
+import {makeBoat} from './boats.js';
+import {departure} from './departure.js';
+import {makeMikasa} from './mikasa.js';
+import {mikasaSite,memorialPark,prepareMikasaGround} from './mikasa-park.js';
+import {project} from './coordinates.js';
+import {environment,wake} from './environment.js';
+import {rainfall} from './rain.js';
+import {predictCPA,formatCPA} from './cpa.js';
+import {seaConditions} from './weather.js';
+import {daylight} from './marks.js';
+import {navigationLights} from './navigation-lights.js';
+import {tugView} from './tug-view.js';
+import {makeKure} from './kure.js';
+import {addHorizon} from './horizon.js';
+import {westernScene} from './west-scene.js';
+import {clamp,dist,RAD,toYards,PLACES} from './simulation.js';
+
+export function makeView(canvas,terrain,coast,reduced=false) {
+  const renderer=openRenderer(canvas,T.WebGLRenderer,reduced);
+  try{return buildView(canvas,terrain,coast,reduced,renderer);}
+  catch(error){
+    try{releaseRenderer(renderer);}catch(cleanup){console.warn('3D init cleanup',cleanup);}
+    throw error;
+  }
+}
+
+function buildView(canvas,terrain,coast,reduced,renderer){
+  let streaming=false;
+  const scene=new T.Scene();
+  const rainField=rainfall(scene),weatherTint=new T.Color();
+  const camera=new T.PerspectiveCamera(47,1,.12,32000);
+  scene.fog=new T.FogExp2(0xb4d2e3,.00020);
+  const nightFog=new T.Color(0x162331),sunlitFog=scene.fog.color.clone();
+  const hemi=new T.HemisphereLight(0xe5f3ff,0x7795a1,1.65);
+  const sun=new T.DirectionalLight(0xfff1d7,2.34);
+  // Shadow only the own ship. Keep the light aligned with the sea glint,
+  // and reuse the depth pass between the mirror and the main view.
+  renderer.shadowMap.enabled=!reduced;
+  renderer.shadowMap.type=T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate=false;
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(1536,1536);
+  sun.shadow.normalBias=.055;
+  sun.shadow.bias=-.00012;
+  const lightCamera=sun.shadow.camera;
+  Object.assign(lightCamera,{near:12,far:485,left:-108,right:108,top:108,bottom:-108});
+  lightCamera.updateProjectionMatrix();
+  scene.add(hemi,sun,sun.target);
+  prepareMikasaGround(terrain);
+  const env=environment(scene,terrain,coast),defaultWind=env.wind;
+  const drawTugs=tugView(scene),kurePort=project(132.5564,34.24067);
+  let kure;
+  const horizon=addHorizon(scene,env);
+  const western=westernScene(scene,env);
+  const shore=makeShore(scene,terrain);
+  const yokosukaWalls=makeYokosukaWalls(scene);
+  const site={...project(mikasaSite.lon,mikasaSite.lat),heading:mikasaSite.heading*RAD};
+  let park,exhibit;
+  function showMemorial(offset,visible,showShip){
+    if(visible&&!park){
+      park=memorialPark(scene);
+      park.traverse(part=>{if(part.isMesh)part.receiveShadow=true;});
+    }
+    if(park){
+      park.visible=visible;
+      park.position.y=-offset;
+    }
+    if(visible&&showShip&&!exhibit){
+      exhibit=makeMikasa(true);
+      exhibit.rotation.y=-site.heading;
+      exhibit.traverse(part=>{if(part.isMesh)part.castShadow=part.receiveShadow=true;});
+      scene.add(exhibit);
+    }
+    if(exhibit){
+      exhibit.visible=visible&&showShip;
+      exhibit.position.set(site.x,mikasaSite.deckBase-offset,site.z);
+    }
+  }
+  let city;
+  const route=makeBoundaries(scene);
+  const shoals=makeShoals(scene,env,canvas);
+  const reflected=new T.PerspectiveCamera();
+  const target=new T.WebGLRenderTarget(2,2);
+  const groups=new Map();
+  const shipLights=navigationLights(scene);
+  const ownWake=wake(scene,env.uniforms);
+  const trails=Array.from({length:6},()=>wake(scene,env.uniforms,36));
+  let orbit=0,zoom=1,pitch=0,overview=false;
+  function resize(){
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h)return;
+    const ratio=Math.min(window.devicePixelRatio,reduced?1:2,Math.sqrt((reduced?1000000:3500000)/(w*h)));
+    renderer.setDrawingBufferSize(w,h,ratio);
+    const factor=reduced?Math.min(.34,480/w,345/h):Math.min(.58,960/w,690/h);
+    if(!reduced)target.setSize(Math.round(w*factor),Math.round(h*factor));
+    camera.aspect=w/h; camera.updateProjectionMatrix();
+  }
+  resize();
+  function place(b,id,t,show=true,distance=0){
+    const previous=groups.get(id);
+    const full=b.spec.appearance??b.spec.model;
+    const appearance=distance>1700?(full==='cargo'?'cargoFar':full==='container364'?'container364Far':full):full;
+    if(previous && (previous.userData.appearance!==appearance||previous.userData.length!==b.spec.length)){
+      scene.remove(previous);groups.delete(id);
+    }
+    if(!groups.has(id)){
+      const {model,length,beam}=b.spec;
+      const body=makeBoat(appearance,length,beam,b.spec.variant,b.spec.sternMark);
+      if(typeof id==='string' && id.startsWith('own-'))body.traverse(part=>{
+        if(part.isMesh&&!part.userData.lettering)part.castShadow=part.receiveShadow=true;
+      });
+      body.userData.appearance=appearance;
+      body.userData.model=model;body.userData.length=length;
+      groups.set(id,body); scene.add(body);
+    }
+    const body=groups.get(id);
+    body.visible=show;
+    if(!show) return;
+    body.userData.setLift?.(Math.abs(b.speed)*(b.giveWayFactor??1)/KNOT);
+    body.userData.turnPaddles?.(b.speed,t);
+    const scale=Math.min(1,11/b.spec.length);
+    const motion=env.motion?.(b.x,b.z,t,b.spec.length,b.heading);
+    body.position.set(b.x,.015+(motion?.y??Math.sin(t*1.61)*.034*scale),b.z);
+    body.rotation.set(motion?.pitch??Math.cos(t*1.61)*.008*scale,-b.heading,
+      (motion?.roll??Math.sin(t*.91)*.011*scale)+clamp((b.yawRate||0)*-.11,-.11,.11),'YXZ');
+  }
+
+  const labels=Array.from({length:2},()=>{
+    const el=document.createElement('button');el.type='button';el.className='aim';
+    const name=document.createElement('b'), range=document.createElement('span');
+    const forecast=document.createElement('small');
+    el.append(name,range,forecast);el.hidden=true;
+    document.getElementById('labels').append(el);
+    return {el,name,range,forecast};
+  });
+  const exitMarks=[
+    {...yokosukaLine[1],ja:'第一海堡 235°線',en:'235° limit',rule:true},
+    ...projectedMarks.filter(m=>/浦賀水道航路(中央第[45]|第[57])号灯浮標/.test(m.name)).map(m=>({
+      ...m,ja:m.name.replace('浦賀水道航路','').replace('灯浮標','')+(m.color==='green'?'・緑':'・赤白'),
+      en:(m.color==='green'?'Lateral ':'Centre ')+m.name.match(/第(\d+)号/)[1]})),
+    {...firstFort,ja:'第一海堡南西端',en:'Dai-ichi Kaiho SW'}];
+  const points=exitMarks.concat(PLACES);
+  const locations=points.map(()=>{
+    const el=document.createElement('div');
+    el.className='landmark';document.getElementById('labels').append(el);
+    return el;
+  });
+  const locator=document.createElement('div');locator.className='locator';
+  document.getElementById('labels').append(locator);
+  function markers(candidates,sim,en,bow,yoko) {
+    const own=sim.own;
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h)return;
+    const distant=!bow && zoom>45;
+    const plan=!bow && zoom>112;
+    const status=document.getElementById('training').getBoundingClientRect();
+    const ocean=document.getElementById('oceanData').getBoundingClientRect();
+    const blocked=(x,y)=> (x<status.right+106&&y<status.bottom+68)||(x>ocean.left-106&&y<ocean.bottom+68);
+    const drawn=[];
+    locator.hidden=!distant;
+    if(distant){
+      const p=new T.Vector3(own.x,0,own.z).project(camera);
+      locator.style.transform='translate('+Math.round((p.x+1)*w/2)+'px,'+Math.round((1-p.y)*h/2)+'px) rotate('+(overview?own.heading:17*RAD-orbit)+'rad)';
+    }
+    locations.forEach((el,i)=>{
+      const p=points[i],land=i>=exitMarks.length;
+      const pt=new T.Vector3(p.x,p.name==='観音埼灯台'?env.lightY:4,p.z).project(camera);
+      const x=Math.round((pt.x+1)*w/2),y=Math.round((1-pt.y)*h/2);
+      const detail=overview&&!bow&&yoko&&!land&&i<5;
+      const west=p.color==='green';
+      el.className=detail?'landmark ruleLabel '+(west?'west':'east'):'landmark';
+      if(detail){
+        const left=west?x-98:x+98;
+        el.hidden=pt.z<0||pt.z>1||y<90||y>h-185||left<45||left>w-45;
+        if(!el.hidden){
+          drawn.push({x:left,y});
+          el.style.color=p.rule?'#ffdf67':west?'#75ffb0':'#fff';
+          el.style.marginLeft=p.rule?'172px':'';
+          el.classList.toggle('ruleLimit',!!p.rule);
+          el.style.transform='translate('+x+'px,'+y+'px) translate('+(west?'-100%':'0')+',-50%)';
+          el.textContent=en?p.en:p.ja;
+        }
+        return;
+      }
+      el.style.marginLeft='';
+      el.hidden=(land?!plan:!yoko||(!plan&&dist(p,own)>5400))||pt.z<0||pt.z>1||x<65||x>w-65||y<125||y>h-230||blocked(x,y)||drawn.some(a=>Math.abs(a.x-x)<163&&Math.abs(a.y-y)<31);
+      if(!el.hidden){
+        drawn.push({x,y});
+        el.style.color=p.rule?'#ffdf67':p.color==='green'?'#75ffb0':'';
+        el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-100%)';
+        el.textContent=(en?p.en:p.ja)+'　'+toYards(dist(p,own)).toLocaleString('en-US')+' yd';
+      }
+    });
+    const used=[];
+    for(const ship of (plan?[]:candidates)) {
+      const pt=new T.Vector3(ship.x,ship.spec.length*.156+4,ship.z).project(camera);
+      const x=(pt.x+1)*w/2,y=(1-pt.y)*h/2;
+      if(pt.z>1||pt.z<0||x<107||x>w-107||y<Math.max(h<530?116:w<681?195:145,h*.132)||y>h*.58||blocked(x,y)||drawn.some(a=>Math.abs(a.x-x)<171&&Math.abs(a.y-y)<35)||used.some(u=>Math.abs(u-x)<226)) continue;
+      const {el,name,range,forecast}=labels[used.length];
+      el.hidden=false;
+      el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-100%)';
+      el.dataset.shipId=ship.id;
+      name.textContent=ship.name;
+      range.textContent=(ship.line?(ship.speed*(ship.giveWayFactor??1)/KNOT).toFixed(0)+' kt · ':'')+toYards(dist(own,ship)).toLocaleString('en-US')+' yd';
+      const result=predictCPA(sim,ship);
+      const {cpa,tcpa,jst,status}=formatCPA(result,en);
+      const valid=result.state==='closing'||result.state==='now';
+      const line=valid?'CPA '+cpa+'  ·  TCPA '+tcpa:'CPA  —  ·  '+status;
+      if(forecast.textContent!==line)forecast.textContent=line;
+      el.title=valid?(en?'Predicted closest approach · ':'予測最接近 · ')+jst+' · '+cpa:status;
+      used.push(x); if(used.length===(w<680?1:2)) break;
+    }
+    for(let n=used.length;n<labels.length;n++) labels[n].el.hidden=true;
+    shoals.mark(camera,en,blocked,drawn,used);
+  }
+
+  let lastFleet=null;
+  function draw(sim,bow,time,en,clean=false) {
+    const {own,traffic}=sim,wx=sim.feed.weather;
+    const film=sim.atPark?departure(sim.filmClock??0,own,site):null;
+    const parked=!!film?.park;
+    // A preview only. Keep the actual launch coordinates and dynamics intact.
+    const b=film?.ship??own;
+    const {visibility,rain,wave}=seaConditions(wx);
+    const forced=sim.anchor?.override?sim.anchor.wind:env.windOverride;
+    const from=sim.anchor?.override?sim.anchor.from:wx?.from;
+    const wind=env.setWind(forced??wx?.wind??defaultWind,forced==null&&wx?wave:null,from);
+    const plan=overview&&!bow;
+    const wet=clamp(Math.sqrt(rain/18),0,1);
+    const mist=1-T.MathUtils.smoothstep(visibility,500,8500);
+    const veil=plan?0:Math.max(mist,wet*.64);
+    const cloud=Math.max((wx?.cloud??50)/100,wet>0 ? .72+.28*wet : 0,mist*.9);
+    env.uniforms.cloudCover.value=cloud;
+    const light=env.uniforms.solarDir.value;
+    const day=daylight(sim.epoch+sim.time*1000,b,light);
+    env.setDaylight(day);
+    scene.fog.color.lerpColors(nightFog,sunlitFog,day*day);
+    // Sea and sky use display RGB. Standard materials use the linear fog colour.
+    const air=env.uniforms.weatherFog.value;
+    air.set(.68-.16*wet,.74-.15*wet,.78-.14*wet).multiplyScalar(day);
+    air.x+=.075*(1-day);air.y+=.115*(1-day);air.z+=.166*(1-day);
+    weatherTint.setRGB(air.x,air.y,air.z,T.SRGBColorSpace);
+    scene.fog.color.lerp(weatherTint,veil);
+    env.uniforms.veil.value=veil;
+    env.uniforms.shower.value=wet;
+    env.uniforms.extraHaze.value=plan?0:Math.max(0,2.8/visibility-.00021);
+    hemi.intensity=(.23+1.42*day)*(1-.25*wet);
+    sun.intensity=(.08+2.26*day)*(1-.75*Math.max(0,(cloud-.5)*2))*(1-.83*veil);
+    const shadowSize=Math.max(108,b.spec.length*.6);
+    if(lightCamera.right!==shadowSize){
+      Object.assign(lightCamera,{left:-shadowSize,right:shadowSize,top:shadowSize,bottom:-shadowSize,far:700});
+      lightCamera.updateProjectionMatrix();
+    }
+    sun.position.set(b.x+light.x*290,Math.max(.055,light.y)*290,b.z+light.z*290);
+    sun.target.position.set(b.x,0,b.z);
+    renderer.shadowMap.needsUpdate=bow||!overview;
+    route.lines.visible=!clean&&!sim.west;
+    env.land.visible=!sim.west;
+    env.uniforms.extent.value.fromArray(sim.west?.geography.bounds??coast.bounds);
+    const h=b.heading,escort=b.spec.model==='escort',civil=isMerchant(b.spec);
+    // Keep the sea, floating marks, hulls and eye in a sea-relative frame.
+    const offset=sim.level?.offset??0;
+    showMemorial(offset,!sim.west&&dist(b,site)<9500,parked||b.spec.appearance!=='mikasa');
+    env.land.position.y=-offset;
+    const dock=!!sim.west&&dist(b,kurePort)<11000;
+    if(!kure&&dock)kure=makeKure(scene);
+    if(kure){kure.visible=dock;kure.position.y=-offset;}
+    scene.userData.tideOffset=offset;
+    streaming=shore(b,overview&&!bow,offset,reduced,!sim.west);
+    if(!city && !sim.west && b.z<-29500)city=makeCity(scene);
+    if(city){
+      city.visible=!sim.west&&b.z<-27600;
+      const pending=city.userData.stream(b,overview&&!bow,offset,reduced);
+      streaming=streaming||pending;
+    }
+    if(lastFleet!==traffic){
+      lastFleet=traffic;
+      const present=new Set(traffic.map(t=>t.id));
+      for(const [key,obj] of groups){
+        // Render geometry is shared by all instances of a vessel class.
+        if(!present.has(key)&&key!=='own-'+b.spec.model){scene.remove(obj);groups.delete(key);}
+      }
+    }
+    for(const body of groups.values())body.visible=false;
+    const ownId='own-'+b.spec.model;
+    if(!parked)place(b,ownId,time);
+    if(film){
+      const yaw=h+film.yaw*RAD;
+      const radius=film.range*Math.max(1,1.4/camera.aspect);
+      const d=radius*Math.cos(film.elevation);
+      camera.position.set(b.x-d*Math.sin(yaw),film.aim+radius*Math.sin(film.elevation),b.z+d*Math.cos(yaw));
+      camera.rotation.set(-film.elevation,-yaw,0,'YXZ');
+      camera.fov=film.fov;
+    }else if(bow) {
+      const [forward,eye,tilt]=b.spec.bridgeView??(civil?[-54.5,29.8,6.8]:[1.48,2.58,8.5]);
+      // The eye follows the actual deck pose, including wind-driven roll and pitch.
+      const hull=parked?exhibit:groups.get(ownId);
+      camera.position.set(b.spec.bridgeStarboardM??0,eye,-forward).applyQuaternion(hull.quaternion).add(hull.position);
+      camera.rotation.order='YXZ';
+      camera.quaternion.copy(hull.quaternion);
+      camera.rotateX(-tilt*RAD);
+      camera.fov=escort||civil?55:54;
+    } else {
+      const yaw=h-(escort?28:17)*RAD+orbit;
+      const a=clamp(((escort||civil) ? .248 : .245)+pitch+Math.log(zoom)*.145,.10,1.44);
+      const r=(!overview&&canvas.clientHeight<530?1.7:1)*(19.4*zoom+(escort?1.46*b.spec.length:civil?1.425*b.spec.length:0)*Math.sqrt(zoom))*(1+(Math.max(1,Math.min(1.6,Math.pow(1/camera.aspect,.57)))-1)*clamp(2-zoom/100,0,1));
+      const d=Math.cos(a)*r;
+      camera.position.set(b.x-d*Math.sin(yaw),.55+(escort?6:civil?11:0)+r*Math.sin(a),b.z+d*Math.cos(yaw));
+      camera.rotation.set(-a+((escort||civil) ? -.038 : .038),-yaw,0,'YXZ');
+      camera.fov=47;
+      // A north-up view of the full Uraga lane, with space for the helm below.
+      if(overview&&sim.west){
+        camera.position.set(b.x,21300,b.z+3700);
+        camera.rotation.set(-Math.PI/2,0,0,'YXZ');camera.fov=50;
+      }else if(overview){
+        const bay=b.z>-23500;
+        const margin=clamp(260/canvas.clientHeight,.265,.415);
+        const southern=bay&&(b.z>4300||(sim.mode==='outbound'&&b.z>0));
+        const altitude=(southern?27500:23000)/(.865-margin)/.9326;
+        camera.position.set(bay?20:b.x,bay?altitude:14100,bay?(southern?-2100:-17600)+altitude*.9326*.39:b.z+2000);
+        camera.rotation.set(-Math.PI/2,0,0,'YXZ');
+        camera.fov=50;
+      }
+    }
+    camera.far=overview?100000:40000;
+    camera.near=bow ? .075 : Math.max(.26,zoom*.26);
+    const hasRange=wx?.visibility!=null||rain>0||mist>0;
+    const haze=plan||!hasRange ? .00020 : clamp(1.73/visibility,.000145,.0035);
+    scene.fog.density=haze/(1+camera.position.y*.00135);
+    const compact=canvas.clientHeight<530,portrait=camera.aspect<.84;
+    const lift=compact?.269:portrait?.01:clamp((950-canvas.clientHeight)*.00038,0,.105);
+    const shift=clean||overview&&!bow?0:Math.round(canvas.clientHeight*(bow?Math.min(.08,lift):lift));
+    if(shift)camera.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,shift,canvas.clientWidth,canvas.clientHeight);
+    else if(camera.view?.enabled)camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+    env.update(camera,b,time);
+    rainField.update(camera,time,rain,wind,from,day,plan,reduced);
+    yokosukaWalls(camera,sim.time,day,offset,!!sim.west,renderer.getPixelRatio());
+    horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!!sim.west);
+    western(sim,camera,clean,overview);
+    scene.userData.updateLights?.(sim.time,camera,sim.epoch+sim.time*1000);
+    env.skyBox.visible=!overview||bow;
+    if(overview&&!bow)renderer.setClearColor(0x0a1e2c,1);
+    drawTugs(sim);
+    ownWake(b,film?film.clock-13:sim.time,!parked);
+    const near=[];
+    for(const t of traffic) {
+      const d=dist(b,t);
+      const show=t.active && d<Math.min(9200,1200+t.spec.length*58);
+      if(show)place(t,t.id,time,true,d);
+      if(show&&d<Math.min(5500,visibility))near.push(t);
+    }
+    shipLights(sim,camera,groups,ownId,day,overview&&!bow,renderer.getPixelRatio());
+    near.sort((a,c)=>Number(!!c.line)-Number(!!a.line)||dist(a,b)-dist(c,b));
+    let k=0;
+    for(const other of near) {
+      if(dist(b,other)<3000&&other.speed*(other.giveWayFactor??1)>1.1 && k<trails.length) trails[k++](other,sim.time);
+    }
+    while(k<trails.length) trails[k++](b,sim.time,false);
+    route.update(camera,canvas.clientWidth,canvas.clientHeight,offersWestExit(sim.mode));
+    shoals.root.visible=false; // Do not reflect the simulated depth overlay.
+    if(env.uniforms.mirrorOn){
+      const enabled=camera.position.y<200&&!reduced;
+      env.uniforms.mirrorOn.value=enabled?1:0;
+      if(enabled){
+        reflected.copy(camera);
+        if(shift)reflected.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,-shift,canvas.clientWidth,canvas.clientHeight);
+        reflected.position.y=-camera.position.y;
+        reflected.rotation.set(-camera.rotation.x,camera.rotation.y,0,'YXZ');
+        const hidden=scene.children.filter(o=>o.visible&&(o.userData.isRain||o.userData.isWake||o===route.lines||o===env.water||o===env.skyBox));
+        for(const o of hidden)o.visible=false;
+        try{
+          renderer.setRenderTarget(target);
+          renderer.setClearColor(0,0);
+          renderer.render(scene,reflected);
+        }finally{
+          // A failed mirror pass must not leave the sky and water hidden
+          // when the same scene is retried on a restored context.
+          for(const o of hidden)o.visible=true;
+          renderer.setRenderTarget(null);renderer.setClearColor(0,1);
+        }
+        env.uniforms.mirror.value=target.texture;
+        renderer.getDrawingBufferSize(env.uniforms.viewport.value);
+      }
+    }
+    shoals.update(sim,clean);
+    renderer.render(scene,camera);
+    if(!clean) {
+      markers(near,sim,en,bow,offersWestExit(sim.mode));
+      if(sim.west)for(const node of locations)node.hidden=true;
+    }
+  }
+  return {draw,resize,defaultWind,windOverride:env.windOverride,
+    get streaming(){return streaming;},
+    isLost:()=>renderer.getContext().isContextLost(),
+    recover(){
+      renderer.resetState();
+      renderer.setRenderTarget(null);
+      env.uniforms.mirror.value=null;
+      env.uniforms.mirrorOn.value=0;
+      if(!reduced)target.dispose();
+      reduced=true;
+      sun.shadow.dispose();sun.shadow.map=null;
+      renderer.shadowMap.enabled=false;
+      resize();
+    },
+    dispose(){
+      try{
+        rainField.dispose();shoals.dispose();
+        target.dispose();
+        sun.shadow.dispose();
+        // Some geometry and materials survive across voyages in ship templates.
+        // Drop this renderer's registrations even if the driver is already gone.
+        const resources=new Set();
+        scene.traverse(part=>{
+          if(part.geometry)resources.add(part.geometry);
+          if(part.material)for(const mat of [part.material].flat()){
+            resources.add(mat);
+            if(mat.map)resources.add(mat.map);
+          }
+        });
+        for(const resource of resources)resource.dispose();
+      }finally{releaseRenderer(renderer);}
+    },
+    orbit(dx,dy){overview=false;orbit+=dx*.005; pitch=clamp(pitch+dy*.003,-.156,1.05);},
+    zoom(by){overview=false;zoom=clamp(zoom*by,.215,920);},
+    wide(){orbit=pitch=0;overview=!overview;zoom=overview?920:1;},
+    center(){overview=false;orbit=pitch=0;zoom=1;}
+  };
+}

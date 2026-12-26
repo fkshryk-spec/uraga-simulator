@@ -1,0 +1,165 @@
+import {makeView} from './view.js';
+import {makeChart} from './instruments.js';
+
+const $=id=>document.getElementById(id);
+
+// The simulation owns the voyage. Graphics recovery must not construct a new one.
+export function createDisplay(terrain,coast,freeze,refresh){
+  let surface=$('scene'),engine,backup,lastFrame,delay;
+  const modal=$('graphicsPanel'),map=$('chartBackup');
+  let offline=false,attempt=false,chartChosen=false,reason='',lastLoss=-Infinity,failures=0;
+  const en=()=>document.documentElement.lang==='en';
+  const disabled=error=>error?.code==='WEBGL_DISABLED';
+  const blockedReason=()=>en()?
+    'The browser has disabled WebGL 2. This page cannot enable it.':
+    'ブラウザー側で WebGL 2 が無効になっています。この画面からは有効にできません。';
+  function issue(stage,error){
+    if(disabled(error))return blockedReason();
+    const labels={
+      webgl:['WebGL 2 の接続が切れました','WebGL 2 context lost'],
+      init:['3D の初期化に失敗しました','3D initialization failed'],
+      draw:['3D の描画中にエラーが発生しました','3D rendering failed'],
+      resize:['3D の画面サイズ変更に失敗しました','3D resize failed'],
+      retry:['3D の再試行に失敗しました','3D retry failed']
+    };
+    const detail=String(error?.message??error??'').replace(/\s+/g,' ').trim().slice(0,150);
+    return labels[stage][en()?1:0]+(detail?' ('+detail+')':'');
+  }
+  function mode(lost){
+    offline=lost;
+    map.hidden=!lost;
+    document.body.classList.toggle('chartOnly',lost);
+    $('recoverSea').hidden=!lost;
+  }
+  function plan(){
+    if(!lastFrame||document.body.classList.contains?.('launchSetup'))return;
+    backup??=makeChart(map,coast);
+    backup.draw(lastFrame[0],lastFrame[3]);
+  }
+  function message(error){
+    const status=$('graphicsStatus');
+    const blocked=disabled(error)||(!error&&browserBlocked);
+    const action=blocked?(en()?
+      'Your voyage log stays in this tab. Continue on the chart. For a new 3D voyage, open a separate browser profile.':
+      '航海記録はこのタブに残ります。海域図で続けられます。新たに3Dで出航するには、別のブラウザーか別プロファイルで開いてください。'):
+      attempt?(en()?'Restoring graphics with your position held…':'現在位置を保ったまま、3D描画を復旧しています。'):
+      (en()?'Retry 3D or continue on the chart.':'3Dを再試行するか、海域図で続けられます。');
+    status.style.whiteSpace='pre-line';
+    status.style.overflowWrap='anywhere';
+    status.textContent=[blocked?blockedReason():reason,!blocked&&error&&issue('retry',error),action].filter(Boolean).join('\n');
+    if(!modal.open)modal.showModal();
+  }
+  let browserBlocked=false;
+  function lost(stage,error){
+    if(offline)return;
+    reason=issue(stage,error);
+    if(error)console.error('3D '+stage,error);
+    // Bound a rapid failure loop, not the total number of recoveries per voyage.
+    const now=performance.now();
+    if(now-lastLoss>30000)failures=0;
+    lastLoss=now;
+    browserBlocked=disabled(error);
+    attempt=!browserBlocked&&++failures<=2;
+    mode(true);freeze();plan();
+    message();
+    if(attempt)delay=setTimeout(()=>{if(attempt)rebuild();},3500);
+  }
+  function ready(){
+    // Don't dismiss the warning until the new renderer has drawn a frame.
+    if(!engine||engine.isLost())throw Error(issue('webgl'));
+    if(lastFrame)engine.draw(...lastFrame);
+    if(engine.isLost())throw Error(issue('webgl'));
+    clearTimeout(delay);mode(false);attempt=false;browserBlocked=false;
+    backup=null;
+    map.width=map.height=1;
+    if(modal.open)modal.close();
+    refresh();
+  }
+  function mount(reduced){
+    const el=surface;
+    engine=makeView(el,terrain,coast,reduced);
+    el.addEventListener('webglcontextlost',e=>{
+      e.preventDefault();
+      if(el===surface)lost('webgl',e.statusMessage);
+    });
+    el.addEventListener('webglcontextrestored',()=>{
+      // A late native restore is safe even when the rebuild budget is
+      // exhausted, unless the operator explicitly chose to stay on the map.
+      if(el!==surface||!offline||chartChosen)return;
+      try{engine.recover();ready();}
+      catch(error){
+        console.warn('Native WebGL recovery failed',error);
+        if(attempt)rebuild();else message(error);
+      }
+    });
+  }
+  function rebuild(){
+    if(!offline)return;
+    chartChosen=false;
+    clearTimeout(delay);
+    if(!attempt)freeze();
+    const old=surface,previous=engine;
+    surface=old.cloneNode(false);
+    for(const event of ['onpointerdown','onpointermove','onlostpointercapture','onwheel'])surface[event]=old[event];
+    old.replaceWith(surface);
+    $('labels').replaceChildren();
+    engine=null;
+    try{previous?.dispose();}
+    catch(error){console.warn('3D cleanup failed',error);}
+    try{mount(true);ready();}
+    catch(error){
+      console.error('3D rebuild failed',error);
+      attempt=false;message(error);
+    }
+  }
+  function useChart(){
+    clearTimeout(delay);attempt=false;chartChosen=true;
+    if(modal.open)modal.close();
+    refresh();
+  }
+  modal.oncancel=e=>{e.preventDefault();useChart();};
+  $('retryView').onclick=$('recoverSea').onclick=rebuild;
+  $('chartOnly').onclick=useChart;
+  try{mount(false);}
+  catch(error){
+    // Delay until the launch dialog and the initial simulation are ready.
+    queueMicrotask(()=>lost('init',error));
+  }
+  return {
+    get chartMode(){return offline;},
+    get streaming(){return !offline&&!!engine?.streaming;},
+    retry:rebuild,
+    get windOverride(){return engine?.windOverride??null;},
+    get defaultWind(){return engine?.defaultWind??8;},
+    resize(){
+      if(offline)return;
+      try{engine?.resize();}catch(error){lost('resize',error);}
+    },
+    zoom:n=>engine?.zoom(n),orbit:(x,y)=>engine?.orbit(x,y),
+    wide:()=>engine?.wide(),center:()=>engine?.center(),
+    draw(...args){
+      lastFrame=args;
+      if(offline){plan();return;}
+      if(!engine)return;
+      try{
+        if(engine.isLost()){lost('webgl');return;}
+        engine.draw(...args);
+        if(engine.isLost())lost('webgl');
+      }catch(error){
+        if(offline)return;
+        if(engine.isLost()){lost('webgl',error);return;}
+        // If the context survived, retry the same state without shadows or
+        // reflections before interrupting the voyage.
+        console.warn('3D frame failed, retrying in reduced mode',error);
+        try{
+          engine.recover();
+          engine.draw(...args);
+          if(engine.isLost())lost('webgl',error);
+        }catch(retryError){
+          console.error('Reduced 3D draw failed',retryError);
+          lost(engine.isLost()?'webgl':'draw',error);
+        }
+      }
+    }
+  };
+}

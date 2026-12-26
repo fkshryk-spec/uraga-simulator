@@ -1,0 +1,722 @@
+import * as T from 'three';
+import city from '../data/buildings.json' with {type:'json'};
+import coast from '../data/coast.json' with {type:'json'};
+import shoreCity from '../data/coastal-buildings.json' with {type:'json'};
+
+// Draw in the same local metre grid and daylight colour space as the coast.
+// uv = metres along a wall, metres from the first storey. Horizontal surfaces
+// use planar UV. profile.x is a stable seed, profile.y is the local roof level.
+export function facade(daylight={value:1}) {
+  return new T.ShaderMaterial({
+    fog:true,
+    uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),daylight},
+    vertexShader:`
+      attribute vec2 profile;
+      varying vec2 st,meta;
+      varying vec3 N,wp;
+      void main(){
+        st=uv;meta=profile;N=normal;
+        vec4 p=modelMatrix*vec4(position,1.);
+        wp=p.xyz;
+        gl_Position=projectionMatrix*viewMatrix*p;
+      }`,
+    fragmentShader:`
+      uniform float fogDensity,daylight;
+      uniform vec3 fogColor;
+      varying vec2 st,meta;
+      varying vec3 N,wp;
+
+      float rand2(vec2 p){
+        vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
+        v+=dot(v,v.yzx+33.33);
+        return fract((v.x+v.y)*v.z);
+      }
+      // Integrate a repeating band over a pixel footprint to avoid distant
+      // window grids scintillating as the camera turns.
+      float band(float u,float width,float span){
+        float a=u+.5*width-.5*span;
+        float b=a+span;
+        return ((floor(b)-floor(a))*width+min(fract(b),width)-min(fract(a),width))/span;
+      }
+      void main(){
+        float id=meta.x,h=meta.y;
+        vec3 V=cameraPosition-wp;
+        float dist=length(V);
+        V/=max(.001,dist);
+        vec3 L=normalize(vec3(-.78,.89,-1.));
+        float sun=max(dot(N,L),0.);
+        float warm=fract(id*13.31);
+        vec3 wall=mix(vec3(.66,.719,.76),vec3(.949,.841,.711),warm);
+        wall*=.74+.34*fract(id*31.);
+        vec3 c,emission=vec3(0.);
+        if(id<0.){
+          // Smooth, painted steel storage tanks with horizontal seams.
+          vec3 n=normalize(N);
+          float lit=max(dot(n,L),0.);
+          c=mix(vec3(.65,.695,.715),vec3(.913,.903,.848),fract(-id*7.));
+          if(n.y>.5){
+            c*=.78+.09*rand2(floor(st/6.));
+          }else{
+            float span=max(.001,fwidth(st.y));
+            c*=1.-.19*band(st.y*.5,.025,span*.5);
+            c*=1.-.34*band((st.y-h+.52)/h,.28/h,span/h);
+            c*=mix(.64,1.,smoothstep(0.,2.2,st.y));
+            c+=.14*pow(max(dot(reflect(-L,n),V),0.),18.);
+          }
+          c*=mix(vec3(.62,.695,.76),vec3(1.08,1.04,.975),lit);
+        }else if(id>2.){
+          // Corrugated siding, loading bays and a clerestory on low, broad
+          // industrial footprints. The original wall plane remains fixed.
+          float seed=id-3.;
+          vec2 fp=max(fwidth(st),vec2(.003));
+          vec3 trim=mix(vec3(.23,.34,.45),vec3(.60,.31,.24),fract(seed*8.));
+          if(N.y>.5){
+            c=mix(vec3(.37,.446,.51),vec3(.82,.826,.803),fract(seed*35.));
+            c*=1.-.17*band(st.x/2.,.07,fp.x/2.);
+            c=mix(c,trim,.44*band(st.y/12.,.16,fp.y/12.));
+          }else{
+            float cap=1.-smoothstep(.4,.65,h-st.y);
+            float doors=band(st.x/10.,.46,fp.x/10.)*(1.-smoothstep(3.8,4.2,st.y));
+            float strip=band(st.x/2.45,.85,fp.x/2.45)*(1.-smoothstep(.58,1.2,abs(st.y-h*.73)));
+            c=mix(wall,trim,cap);
+            c*=1.-.17*band(st.x/.59,.21,fp.x/.59);
+            c=mix(c,vec3(.185,.257,.29),strip*.93);
+            emission=vec3(.611,.59,.455)*strip*smoothstep(.75,.83,seed);
+            c=mix(c,wall*.56,doors);
+            c*=mix(vec3(.61,.673,.76),vec3(1.18,1.13,1.04),sun);
+            c*=.68+.32*smoothstep(.0,2.,st.y);
+          }
+        }else if(N.y>.5){
+          c=mix(vec3(.41,.46,.5),vec3(.81,.808,.79),fract(id*117.));
+          if(h<12.)c=mix(c,mix(vec3(.169,.242,.313),vec3(.443,.254,.196),warm),.56);
+          vec2 sheets=st/vec2(2.2,4.4);
+          vec2 fp=max(fwidth(sheets),vec2(.002));
+          c*=1.-.165*max(band(sheets.x,.045,fp.x),band(sheets.y,.028,fp.y));
+          c*=.96+.08*rand2(floor(st/6.));
+        }else{
+          bool glass=(id<.26 || h>142.&&id<.58) && h>23.;
+          bool balcony=!glass && h>14. && id>.43;
+          float floorHt=glass?3.95:3.1;
+          floorHt=h/max(1.,floor(h/floorHt+.5));
+          vec2 tile=st/vec2(glass?1.75:2.72+fract(id*9.)*.9,floorHt);
+          vec2 fp=max(fwidth(tile),vec2(.002));
+          float winX=band(tile.x+.5,glass?.954:(balcony?.809:.675),fp.x);
+          float winY=band(tile.y+.5,glass?.808:(balcony?.762:.57),fp.y);
+          float cell=rand2(floor(tile)+vec2(id*301.));
+          // Stable window occupancy, fading to its average at a distance
+          // rather than turning the whole building into a field of sparks.
+          float blur=smoothstep(.38,1.5,max(fp.x,fp.y));
+          float occupancy=mix(smoothstep(.77,.90,cell),.165,blur);
+          float lighting=occupancy*winX*winY*smoothstep(1.6,3.,st.y);
+          emission=mix(vec3(1.,.716,.387),vec3(.725,.846,.958),fract(id*71.)*.82)*lighting;
+          cell=mix(cell,.5,smoothstep(.37,1.55,max(fp.x,fp.y)));
+          // The reflected skyline is lower on the facade as the observer
+          // climbs. Integrate thin mullions, spandrels and balcony rails.
+          float skyline=.056+.09*rand2(floor(vec2((N.x+V.z)*9.,id*87.)));
+          float ref=smoothstep(-.13,.21,-V.y-skyline+st.y*.00086+.05*N.x);
+          float grazing=pow(1.-clamp(dot(N,V),0.,1.),3.);
+          vec3 pane=mix(vec3(.073,.128,.159),vec3(.489,.702,.839),ref);
+          pane*=.69+.52*cell;
+          pane+=vec3(.16,.20,.24)*grazing;
+          pane+=vec3(.97,.927,.776)*smoothstep(.84,.95,cell)*.27;
+          if(glass)wall=mix(wall,vec3(.275,.417,.49),.82);
+          float mullion=band(tile.x+.5,.025,fp.x);
+          float lintel=band(tile.y+.25,.13,fp.y);
+          c=mix(wall,pane*(1.-.29*lintel),winX*winY*(1.-mullion*.5));
+          float column=band(tile.x/4.,.047,fp.x/4.);
+          c=mix(c,wall*1.06,column*.8);
+          if(balcony){
+            float rail=band(tile.y-.203,.31,fp.y);
+            c=mix(c,mix(vec3(.288,.418,.5),wall,fract(id*11.)),rail*.9);
+            c*=1.-.40*band(tile.y+.159,.278,fp.y);
+            c=mix(c,wall*1.2,max(band(tile.y,.107,fp.y),band(tile.y-.358,.029,fp.y)));
+          }else if(glass){
+            c+=vec3(.108,.13,.137)*band(tile.x*.25,.049,fp.x*.25);
+            c*=1.-.24*band(tile.y/6.,.089,fp.y/6.);
+          }
+          float seam=band(tile.y,.04,fp.y);
+          c*=1.-.20*seam;
+          // Roof fascia and shadow under the cantilevered lip.
+          float top=h-st.y;
+          c=mix(c,wall*1.17,1.-smoothstep(.32,1.15,top));
+          c*=1.-.28*exp(-abs(top-1.18)*3.);
+          c*=mix(vec3(.65,.72,.826),vec3(1.34,1.24,1.09),sun);
+          c+=vec3(.92,.9,.81)*pow(max(dot(reflect(-L,N),V),0.),61.)*winX*winY*.5;
+          c*=.52+.48*smoothstep(0.,min(52.,h*.76),st.y+2.);
+          c+=vec3(.10,.09,.075)*smoothstep(.66,1.,st.y/h);
+        }
+        float d=dist*fogDensity;
+        float fog=1.-exp(-d*(.47+.27*d));
+        c*=mix(vec3(.115,.157,.226),vec3(1.),daylight);
+        c+=emission*(1.-smoothstep(.05,.86,daylight));
+        c=mix(c,sRGBTransferOETF(vec4(fogColor,1.)).rgb,fog);
+        if(cameraPosition.y<0.)c*=c;
+        gl_FragColor=vec4(c,1.);
+      }`
+  });
+}
+
+export function cityBlock(rows,material,site=null,roofDetail=true){
+  const pos=[],dir=[],uv=[],profile=[],indices=[];
+  function vertex(x,y,z,nx,ny,nz,u,v,id,h){
+    pos.push(x,y,z);
+    dir.push(nx,ny,nz);
+    uv.push(u,v);
+    profile.push(id,h);
+  }
+  function shell(ring,base,height,seed,skirt=0,tank=null){
+    const start=pos.length/3;
+    let longest=0,longSide;
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length];
+      vertex(a.x,base+height,a.y,0,1,0,a.x,a.y,seed,height);
+      const len=a.distanceTo(b);
+      if(len>longest){longest=len;longSide=[a,b];}
+    }
+    for(const [a,b,c] of T.ShapeUtils.triangulateShape(ring,[])){
+      indices.push(start+a,start+c,start+b);
+    }
+    let s=0;
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length],length=a.distanceTo(b);
+      if(length<.01)continue;
+      const nx=(b.y-a.y)/length,nz=(a.x-b.x)/length;
+      let ax=nx,az=nz,bx=nx,bz=nz;
+      if(tank){
+        const ra=Math.hypot(a.x-tank[1],a.y-tank[2])||1;
+        const rb=Math.hypot(b.x-tank[1],b.y-tank[2])||1;
+        ax=(a.x-tank[1])/ra; az=(a.y-tank[2])/ra;
+        bx=(b.x-tank[1])/rb; bz=(b.y-tank[2])/rb;
+      }
+      const k=pos.length/3;
+      vertex(a.x,base-skirt,a.y,ax,0,az,s,-skirt,seed,height);
+      vertex(a.x,base+height,a.y,ax,0,az,s,height,seed,height);
+      vertex(b.x,base+height,b.y,bx,0,bz,s+length,height,seed,height);
+      vertex(b.x,base-skirt,b.y,bx,0,bz,s+length,-skirt,seed,height);
+      indices.push(k,k+1,k+2,k,k+2,k+3);
+      s+=length;
+    }
+    return longSide;
+  }
+  for(const row of rows){
+    const [height,cx,cz]=row;
+    const ring=[];
+    for(let k=3;k<row.length;k+=2)ring.push(new T.Vector2(cx+row[k]/2,cz+row[k+1]/2));
+    // Neighbouring roof patches often form parts of the same tower.
+    const scale=site?15:48;
+    const seed=((Math.imul(Math.floor(cx/scale),73856093)^Math.imul(Math.floor(cz/scale),19349663))>>>0)%65521/65521;
+    const area=T.ShapeUtils.area(ring);
+    let roof,edge;
+    if(site){
+      const tank=site.tanks.has(row);
+      const ground=site.ground(cx,cz);
+      let bottom=ground,top=ground;
+      for(const p of ring){
+        const y=site.ground(p.x,p.y);
+        bottom=Math.min(bottom,y);
+        top=Math.max(top,y);
+      }
+      // Keep the roof level and extend the downhill wall into the terrain.
+      const base=Math.max(ground,top-height+.6);
+      const hall=area>1050 && height<20;
+      edge=shell(ring,base,height,tank?-1-seed:hall?3+seed:seed,base-bottom+.65,tank?row:null);
+      roof=base+height;
+      if(!roofDetail||tank||height<13||area<1200)continue;
+    }else{
+      edge=shell(ring,.3,height+2.9,seed);
+      roof=height+3.2;
+      if(!roofDetail||height<18)continue;
+    }
+    if(!edge||height>195)continue;
+    if(area<780)continue;
+    // Low rooftop plant enclosures, aligned with the longest edge. Avoid
+    // bridging narrow, irregular roofs by checking their inscribed radius.
+    const center=new T.Vector2(cx,cz);
+    let radius=Infinity,inside=false;
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length],d=b.clone().sub(a);
+      if(d.lengthSq()<.01)continue;
+      const t=T.MathUtils.clamp(center.clone().sub(a).dot(d)/d.lengthSq(),0,1);
+      radius=Math.min(radius,a.clone().addScaledVector(d,t).distanceTo(center));
+      if((a.y>cz)!==(b.y>cz) && cx<a.x+d.x*(cz-a.y)/d.y)inside=!inside;
+    }
+    if(!inside||radius<6)continue;
+    const u=edge[1].clone().sub(edge[0]).normalize();
+    const v=new T.Vector2(-u.y,u.x),w=Math.min(13,radius*.73),l=w*(.4+.36*seed);
+    const box=[[-w,-l],[w,-l],[w,l],[-w,l]].map(([x,z])=>center.clone().addScaledVector(u,x).addScaledVector(v,z));
+    const plantHeight=1.7+seed*2.25;
+    shell(box,roof-.02,plantHeight,1-seed);
+    if(radius>11&&height>32){
+      // Secondary ventilation housings nested entirely within the first.
+      for(const side of [-1,1]){
+        const vent=box.map(p=>p.clone().lerp(center,.69).addScaledVector(u,w*side*.49));
+        shell(vent,roof+plantHeight-.04,.8+seed*.94,seed);
+      }
+    }
+  }
+  const geom=new T.BufferGeometry();
+  for(const [name,array,size] of [['position',pos,3],['normal',dir,3],['uv',uv,2],['profile',profile,2]]){
+    geom.setAttribute(name,new T.Float32BufferAttribute(array,size));
+  }
+  geom.setIndex(indices);
+  geom.computeBoundingSphere();
+  return new T.Mesh(geom,material);
+}
+
+// The coastline is also the collision line. Keep the coping and deck on the
+// landward side of that line, with only the rubber buffers projecting over it.
+function* harumiQuay(){
+  const group=new T.Group(),poses=[],item=new T.Object3D();
+  group.name='晴海ふ頭 護岸';
+  // Select the Harumi island by its south-west quay corner rather than relying
+  // on the order in which individual polygons were returned by Overpass.
+  const shore=coast.polygons.find(r=>r.some(([x,z])=>Math.hypot(x-1773.4,z+44317.9)<2));
+  if(!shore)return group;
+  let checkpoint=0;
+  for(let i=0;i<shore.length;i++){
+    if(poses.length-checkpoint>=220){checkpoint=poses.length;yield;}
+    const [x,z]=shore[i],[x2,z2]=shore[(i+1)%shore.length];
+    const dx=x2-x,dz=z2-z,length=Math.hypot(dx,dz);
+    const midX=(x+x2)/2,midZ=(z+z2)/2;
+    if(length<5||midX<1560||midX>2820||midZ< -45070)continue;
+    const tx=dx/length,tz=dz/length;
+    function box(s,inset,y,w,depth,h,color){
+      item.position.set(x+tx*s-tz*inset,y,z+tz*s+tx*inset);
+      item.rotation.y=-Math.atan2(tz,tx);
+      item.scale.set(w,h,depth);
+      item.updateMatrix();
+      poses.push([item.matrix.clone(),color]);
+    }
+    box(length/2,2.88,1.03,length,6,2.67,0x92938e);
+    box(length/2,.18,.22,length,.68,.9,0x515b59);
+    box(length/2,.36,2.355,length,1.12,.26,0xd4d1c3);
+    // Expansion joints, rub strips and alternating sections of the curb.
+    const bays=Math.max(1,Math.floor(length/15));
+    for(let k=0;k<bays;k++){
+      const s=(k+.5)*length/bays;
+      box(s,.06,1.36,.055,.41,1.64,0x565455);
+      box(s,-.34,1.21,1.15,.53,1.99,0x24282b);
+      box(s,-.66,1.21,.82,.22,1.78,0x36393a);
+      if(k%2===0){
+        box(s,1.34,2.45,1.18,.84,.17,0x474646);
+        box(s,1.34,2.74,.52,.54,.59,0x272931);
+        box(s,1.34,3.02,.95,.58,.19,0xe3a242);
+      }
+      const count=6,span=length/(bays*count);
+      for(let j=0;j<count;j++){
+        box(s+(j-2.5)*span,.015,2.22,span-.04,.5,.24,j%2?0x333334:0xe7b045);
+      }
+    }
+    if(length<75)continue;
+    for(const y of [2.98,3.49])box(length/2,4.75,y,length,.09,.09,0x9ba1a2);
+    const rails=Math.ceil(length/4.5);
+    for(let j=0;j<=rails;j++){
+      box(j*length/rails,4.75,2.89,.096,.096,1.28,0x696e70);
+    }
+    for(let s=20;s<length-10;s+=39){
+      box(s,5.37,5.93,.16,.16,7.5,0x596368);
+      box(s,4.53,9.62,.21,1.85,.12,0x717880);
+      box(s,3.75,9.53,.44,.84,.14,0xe9e3cc);
+    }
+  }
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),poses.length);
+  for(let i=0;i<poses.length;i++){
+    if(i%384===0)yield;
+    const [matrix,color]=poses[i];
+    mesh.setMatrixAt(i,matrix);
+    mesh.setColorAt(i,new T.Color(color));
+  }
+  group.add(mesh);
+  return group;
+}
+
+// Tokyo's near-level reclaimed land permits a cheap fixed-daylight shadow
+// map. Extrude the actual PLATEAU outlines along the scene's sunlight.
+// Sampling only on the terrain avoids painting shadows over open water.
+function* paintShadows(ctx,size){
+  ctx.scale(size/12288,size/12288);
+  ctx.translate(3100,51500);
+  ctx.fillStyle='#fff';
+  let batch=0;
+  for(const row of city.roofs){
+    const dx=row[0]*.78/.89,dz=row[0]/.89;
+    let x=row[1]+row.at(-2)*.5,z=row[2]+row.at(-1)*.5;
+    ctx.beginPath();
+    for(let i=3;i<row.length;i+=2){
+      const u=row[1]+row[i]*.5,v=row[2]+row[i+1]*.5;
+      if((u-x)*dz>(v-z)*dx){
+        ctx.moveTo(x,z);ctx.lineTo(u,v);
+        ctx.lineTo(u+dx,v+dz);ctx.lineTo(x+dx,z+dz);
+        ctx.closePath();
+      }
+      x=u;z=v;
+    }
+    ctx.moveTo(x+dx,z+dz);
+    for(let i=3;i<row.length;i+=2)ctx.lineTo(row[1]+row[i]*.5+dx,row[2]+row[i+1]*.5+dz);
+    ctx.closePath();ctx.fill();
+    if(++batch===96){batch=0;yield;}
+  }
+  // The terrain reads only the red channel. Upload one byte per pixel, no
+  // mip chain, and release the CPU canvas even when a partial job is cancelled.
+  const bytes=new Uint8Array(size*size);
+  for(let y=0;y<size;y+=32){
+    const rgba=ctx.getImageData(0,y,size,32).data;
+    for(let j=3,i=y*size;j<rgba.length;j+=4)bytes[i++]=rgba[j];
+    yield;
+  }
+  const tex=new T.DataTexture(bytes,size,size,T.RedFormat);
+  tex.minFilter=tex.magFilter=T.LinearFilter;
+  tex.needsUpdate=true;
+  return tex;
+}
+function* quayShadows(){
+  const canvas=document.createElement('canvas');
+  const size=768;
+  canvas.width=canvas.height=size;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  if(!ctx)return null;
+  try{
+    return yield* paintShadows(ctx,size);
+  }finally{
+    canvas.width=canvas.height=1;
+  }
+}
+
+// Bound both the roof count and the cost of complex industrial outlines.
+// Retain the original rings and positions, including roof patches on towers.
+function binRoof(blocks,bins,side,row,layer){
+  const i=Math.floor(row[1]/side),j=Math.floor(row[2]/side);
+  const key=(i*128+j)*3+layer,corners=(row.length-3)/2;
+  let tile=bins.get(key);
+  if(!tile||tile.rows.length>=112||tile.corners+corners>640){
+    tile={x:(i+.5)*side,z:(j+.5)*side,layer,rows:[],corners:0,mesh:null,range:0};
+    bins.set(key,tile);
+    blocks.push(tile);
+  }
+  tile.rows.push(row);
+  tile.corners+=corners;
+}
+
+function removeTile(group,tile){
+  group.remove(tile.mesh);
+  tile.mesh.geometry.dispose();
+  tile.mesh=null;
+}
+
+// Rebuild the pending list on travel or a mode change. Keep a narrow
+// buffer outside each visibility radius so small movements don't thrash.
+function nearby(group,blocks,side,boat,reaches,overview,low,detailChanged){
+  const queue=[];
+  for(const tile of blocks){
+    const dx=Math.max(0,Math.abs(tile.x-boat.x)-side*.5);
+    const dz=Math.max(0,Math.abs(tile.z-boat.z)-side*.5);
+    tile.range=Math.hypot(dx,dz);
+    const reach=reaches[tile.layer];
+    const wanted=group.visible&&tile.range<reach&&(!overview||tile.layer>0);
+    if(tile.mesh){
+      tile.mesh.visible=wanted;
+      if(!group.visible||detailChanged||tile.range>reach+550||(low&&!wanted))removeTile(group,tile);
+    }
+    if(!tile.mesh&&wanted)queue.push(tile);
+  }
+  return queue.sort((a,b)=>b.range-a.range||a.layer-b.layer);
+}
+
+function buildBlocks(group,queue,material,site,low,until){
+  for(let n=low?1:3;n>0&&queue.length&&performance.now()<until;n--){
+    const tile=queue.pop();
+    tile.mesh=cityBlock(tile.rows,material,site,!low);
+    group.add(tile.mesh);
+  }
+}
+
+export function makeCity(scene){
+  const group=new T.Group(),material=facade(scene.userData.daylight);
+  group.name='東京湾岸・PLATEAU 2020';
+  // Keep the roof arrays shared with the source. Split dense city blocks
+  // further so one trip across the bay does not trigger a full-city upload.
+  const side=1050,blocks=[],bins=new Map();
+  const normal=[3900,7600,13700],reduced=[950,1700,3850];
+  let indexed=0;
+  function indexRows(){
+    const stop=Math.min(indexed+1600,city.roofs.length);
+    for(;indexed<stop;indexed++){
+      const row=city.roofs[indexed];
+      const layer=row[0]<32?0:row[0]<90?1:2;
+      binRoof(blocks,bins,side,row,layer);
+    }
+    if(indexed===city.roofs.length)bins.clear();
+  }
+  const shade=scene.userData.quayShade;
+  let quay,quayJob,job,shadow,failed=false;
+  function releaseShadows(){
+    if(shade)shade.value=null;
+    if(job){job.return();job=null;}
+    if(shadow){shadow.dispose();shadow=null;}
+  }
+  function releaseQuay(){
+    if(quayJob){quayJob.return();quayJob=null;}
+    if(!quay)return;
+    group.remove(quay);
+    quay.traverse(o=>{
+      if(o.isInstancedMesh){o.dispose();o.geometry.dispose();o.material.dispose();}
+    });
+    quay=null;
+  }
+  let lastX=Infinity,lastZ=Infinity,lastOverview,lastLow,active=false,queue=[];
+  group.userData.stream=(boat,overview=false,offset=0,low=false)=>{
+    group.position.y=-offset;
+    if(!group.visible&&!active)return false;
+    const until=performance.now()+(low?1:2.5);
+    if(group.visible&&indexed<city.roofs.length){indexRows();return true;}
+    if(active!==group.visible||lastOverview!==overview||lastLow!==low||Math.hypot(boat.x-lastX,boat.z-lastZ)>85){
+      const detailChanged=lastLow!==low;
+      lastX=boat.x;lastZ=boat.z;lastOverview=overview;lastLow=low;active=group.visible;
+      queue=nearby(group,blocks,side,boat,low?reduced:normal,overview,low,detailChanged);
+    }
+    if(!active||low){releaseQuay();releaseShadows();}
+    if(!active)return false;
+    const distance=Math.hypot(boat.x-2200,boat.z+44600);
+    const near=!low&&!overview&&distance<5600;
+    if(!near&&(distance>6300||quayJob))releaseQuay();
+    if(quay)quay.visible=near;
+    let pendingShadow=false;
+    if(shade){
+      const daylight=(scene.userData.daylight?.value??1)>.35;
+      const cast=!low&&!overview&&daylight&&distance<9900;
+      shade.value=cast?shadow??null:null;
+      if(!cast&&job){job.return();job=null;}
+      if(!cast&&shadow&&(distance>11000||!daylight))releaseShadows();
+      pendingShadow=cast&&!shadow&&!failed&&typeof document!=='undefined';
+      if(pendingShadow&&performance.now()<until){
+        try{
+          job??=quayShadows();
+          const step=job.next();
+          if(step.done){job=null;shadow=step.value;failed=!shadow;shade.value=shadow;}
+        }catch{
+          // A failed optional 2D shadow must not interrupt the sea renderer.
+          failed=true;releaseShadows();
+        }
+      }
+    }
+    if(near&&!quay&&performance.now()<until){
+      quayJob??=harumiQuay();
+      const step=quayJob.next();
+      if(step.done){quay=step.value;quayJob=null;group.add(quay);return true;}
+    }
+    buildBlocks(group,queue,material,null,low,until);
+    return queue.length>0||(near&&!quay)||pendingShadow;
+  };
+  scene.add(group);
+  return group;
+}
+
+// Index the same triangles as the visible terrain. The original DEM alone
+// would put shorefront buildings above the sloping triangles at the waterline.
+function* terrainSampler({positions:p,indices:faces}){
+  const bins=new Map();
+  const cell=n=>Math.floor(n/132);
+  const key=(x,z)=>x*1024+z;
+  for(let i=0;i<faces.length;i+=3){
+    if(i&&i%4500===0)yield;
+    const a=3*faces[i],b=3*faces[i+1],c=3*faces[i+2];
+    const x0=cell(Math.min(p[a],p[b],p[c])),x1=cell(Math.max(p[a],p[b],p[c]));
+    const z0=cell(Math.min(p[a+2],p[b+2],p[c+2])),z1=cell(Math.max(p[a+2],p[b+2],p[c+2]));
+    for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
+      const k=key(x,z);
+      let bin=bins.get(k);
+      if(!bin)bins.set(k,bin=[]);
+      bin.push(i);
+    }
+  }
+  return (x,z)=>{
+    const bin=bins.get(key(cell(x),cell(z)));
+    if(!bin)return 2.1;
+    for(const i of bin){
+      const a=3*faces[i],b=3*faces[i+1],c=3*faces[i+2];
+      const u=p[b]-p[a],v=p[b+2]-p[a+2],s=p[c]-p[a],t=p[c+2]-p[a+2];
+      const det=u*t-v*s;
+      if(Math.abs(det)<1e-10)continue;
+      const dx=x-p[a],dz=z-p[a+2];
+      const m=(dx*t-dz*s)/det,n=(dz*u-dx*v)/det;
+      if(m>=-1e-7&&n>=-1e-7&&m+n<=1.0000001){
+        return 2.1+1.48*((1-m-n)*p[a+1]+m*p[b+1]+n*p[c+1]);
+      }
+    }
+    return 2.1;
+  };
+}
+
+// Break up the straight, triangulated hill silhouettes at water level.
+// These are visual canopy samples, not a survey of individual trees.
+// Use the height of the actual terrain triangle and omit developed cells.
+function* hillsideCanopy(terrain,daylight={value:1}){
+  const {positions:p,indices:f}=terrain;
+  const cell=(x,z)=>Math.floor(x/32)*8192+Math.floor(z/32);
+  const occupied=new Set();
+  for(let r=0;r<shoreCity.roofs.length;r++){
+    if(r&&r%1000===0)yield;
+    const row=shoreCity.roofs[r];
+    if(row[1]===-6885&&row[2]===-3903)continue;
+    occupied.add(cell(row[1],row[2]));
+    for(let i=3;i<row.length;i+=2)occupied.add(cell(row[1]+row[i]/2,row[2]+row[i+1]/2));
+  }
+  const tiles=new Map(),side=3000;
+  let seed=921845;
+  function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;}
+  for(let i=0;i<f.length;i+=3){
+    if(i&&i%4500===0)yield;
+    const a=3*f[i],b=3*f[i+1],c=3*f[i+2];
+    if(Math.max(p[a+1],p[b+1],p[c+1])<9)continue;
+    const dx=p[b]-p[a],dz=p[b+2]-p[a+2],ex=p[c]-p[a],ez=p[c+2]-p[a+2];
+    const area=Math.abs(dx*ez-ex*dz)*.5;
+    const count=Math.min(4,Math.floor(area/1750+random()));
+    for(let j=0;j<count;j++){
+      let u=random(),v=random();
+      if(u+v>1){u=1-u;v=1-v;}
+      const x=p[a]+dx*u+ex*v,z=p[a+2]+dz*u+ez*v;
+      const h=p[a+1]*(1-u-v)+p[b+1]*u+p[c+1]*v;
+      if(h<9||occupied.has(cell(x,z)))continue;
+      const ix=Math.floor(x/side),iz=Math.floor(z/side),key=ix*128+iz;
+      let tile=tiles.get(key);
+      if(!tile)tiles.set(key,tile={x:(ix+.5)*side,z:(iz+.5)*side,seeds:[]});
+      tile.seeds.push(x,2.1+h*1.48,z,random());
+    }
+  }
+  const mat=new T.ShaderMaterial({
+    fog:true,uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),daylight},
+    vertexShader:`
+      uniform float fogDensity;
+      attribute vec4 stand;
+      varying vec3 uvh;
+      varying float haze;
+      void main(){
+        vec3 diff=cameraPosition-stand.xyz;
+        float d=length(diff);
+        float side=length(diff.xz);
+        if(d>8200.||side<.62*d){gl_Position=vec4(2.,2.,2.,1.);return;}
+        float fade=(1.-smoothstep(5600.,8200.,d))*smoothstep(.62,.85,side/d);
+        vec2 right=vec2(diff.z,-diff.x)/max(side,.01);
+        vec3 q=stand.xyz;
+        q.xz+=right*position.x*(8.+stand.w*7.);
+        q.y+=mix(-5.,(7.+4.*stand.w)*fade,position.y);
+        uvh=vec3(position.xy,stand.w);
+        float air=d*fogDensity;
+        haze=1.-exp(-air*(.47+.27*air));
+        gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);
+      }`,
+    fragmentShader:`
+      uniform float daylight;
+      uniform vec3 fogColor;
+      varying vec3 uvh;
+      varying float haze;
+      void main(){
+        float u=uvh.x,v=uvh.y,id=uvh.z;
+        float top=.888-.495*u*u+.065*cos(11.*u+id*81.)+.043*sin(21.*u-id*37.)+.018*cos(79.*u);
+        if(v>top)discard;
+        float sunlit=smoothstep(.28,.95,id)*.33+.45*smoothstep(.38,top+.06,v);
+        vec3 col=mix(vec3(.049,.115,.102),vec3(.281,.37,.155),sunlit);
+        col*=mix(vec3(.108,.156,.244),vec3(1.),daylight);
+        col=mix(col,sRGBTransferOETF(vec4(fogColor,1.)).rgb,haze);
+        if(cameraPosition.y<0.)col*=col;
+        gl_FragColor=vec4(col,1.);
+      }`
+  });
+  function mesh({x,z,seeds}){
+    const geo=new T.InstancedBufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));
+    geo.setAttribute('stand',new T.InstancedBufferAttribute(new Float32Array(seeds),4));
+    geo.setIndex([0,1,2,0,2,3]);
+    geo.instanceCount=seeds.length/4;
+    geo.boundingSphere=new T.Sphere(new T.Vector3(x,250,z),side*.75);
+    return new T.Mesh(geo,mat);
+  }
+  return {tiles,reach:8500+side*.75,mesh,mat};
+}
+
+// No terrain lookup or roof scan during renderer construction. The two
+// generators are advanced only while this coast is in use, even on the cover.
+function advance(job,until,limit){
+  for(let i=0;i<limit;i++){
+    if(job.next().done)return true;
+    if(performance.now()>=until)break;
+  }
+  return false;
+}
+
+export function makeShore(scene,terrain){
+  const group=new T.Group(),material=facade(scene.userData.daylight),blocks=[];
+  group.name='浦賀・東京湾岸の建物';
+  scene.add(group);
+  const side=1200,normal=[4350,8200],reduced=[1250,3850];
+  let site,canopy;
+  function* index(){
+    const ground=yield* terrainSampler(terrain);
+    const bins=new Map(),tanks=new Set(shoreCity.tanks.map(i=>shoreCity.roofs[i]));
+    site={ground,tanks};
+    for(let r=0;r<shoreCity.roofs.length;r++){
+      if(r&&r%1200===0)yield;
+      const row=shoreCity.roofs[r];
+      if(row[1]===-6885&&row[2]===-3903)continue;
+      let area=0;
+      for(let a=3,b=row.length-2;a<row.length;b=a,a+=2){
+        area+=row[b]*row[a+1]-row[b+1]*row[a];
+      }
+      // A signed cross product of the half-metre offsets is 8 times m².
+      const large=row[0]>=11 || area>=8*330 || tanks.has(row);
+      binRoof(blocks,bins,side,row,Number(large));
+    }
+  }
+  function* trees(){
+    canopy=yield* hillsideCanopy(terrain,scene.userData.daylight);
+  }
+  let indexJob=index(),treeJob;
+  let lastX=Infinity,lastZ=Infinity,lastOverview,lastLow,active=false;
+  let queue=[],treeQueue=[];
+  // Returning true asks the cover or paused view for another render pass.
+  return function update(boat,overview=false,offset=0,low=false,enabled=true){
+    group.position.y=-offset;
+    group.visible=enabled;
+    if(!enabled&&!active)return false;
+    const until=performance.now()+(low?1:2.5);
+    if(enabled&&indexJob){
+      if(advance(indexJob,until,low?4:10))indexJob=null;
+      return true;
+    }
+    if(enabled!==active||overview!==lastOverview||low!==lastLow||Math.hypot(boat.x-lastX,boat.z-lastZ)>60){
+      const detailChanged=lastLow!==low;
+      lastX=boat.x;lastZ=boat.z;lastOverview=overview;lastLow=low;active=enabled;
+      queue=nearby(group,blocks,side,boat,low?reduced:normal,overview,low,detailChanged);
+      treeQueue=[];
+      if(canopy)for(const tile of canopy.tiles.values()){
+        tile.range=Math.hypot(tile.x-boat.x,tile.z-boat.z);
+        const wanted=active&&!low&&!overview&&tile.range<canopy.reach;
+        if(tile.mesh&&!wanted)removeTile(group,tile);
+        if(!tile.mesh&&wanted)treeQueue.push(tile);
+      }
+      treeQueue.sort((a,b)=>b.range-a.range);
+      if(!active||low){
+        canopy?.mat.dispose();
+        canopy=null;treeJob=null;
+      }
+    }
+    if(!active)return false;
+    buildBlocks(group,queue,material,site,low,until);
+    if(low||overview||queue.length)return queue.length>0;
+    // Vegetation is optional. Let nearby buildings render first, then
+    // generate only the visible instance buffers, a few tiles per frame.
+    if(!canopy){
+      treeJob??=trees();
+      if(performance.now()<until&&advance(treeJob,until,10)){
+        treeJob=null;lastX=Infinity;
+      }
+      return true;
+    }
+    for(let n=3;n>0&&treeQueue.length&&performance.now()<until;n--){
+      const tile=treeQueue.pop();
+      tile.mesh=canopy.mesh(tile);
+      group.add(tile.mesh);
+    }
+    return treeQueue.length>0;
+  };
+}
