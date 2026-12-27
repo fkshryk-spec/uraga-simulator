@@ -1,7 +1,7 @@
 // Playable-water estimates around the simulation's reference tracks.
 // Neither the widths nor the minimum depth are real soundings or clearances.
 import tokyo from '../data/coast.json' with {type:'json'};
-import {westCoast as west,anchorages} from '#area-data';
+import {westCoast as west,anchorages,world} from '#area-data';
 import ferry from '../data/ferry.json' with {type:'json'};
 import ships from '../data/ships.json' with {type:'json'};
 import {project} from './coordinates.js';
@@ -20,7 +20,7 @@ const column=x=>Math.floor(x/64);
 const xy=p=>project(p[0],p[1]);
 function landIndex(coast){
   const columns=new Map();
-  const convert=coast===west?xy:([x,z])=>({x,z});
+  const convert=coast!==tokyo?xy:([x,z])=>({x,z});
   for(const ring of coast.polygons){
     let a=convert(ring.at(-1));
     for(const p of ring){
@@ -47,7 +47,11 @@ export function isDry(point){
   const {lon,lat}=point,{x,z}=project(lon,lat);
   const [w,s,e,n]=west.bounds,[x0,z0,x1,z1]=tokyo.bounds;
   let index;
-  if(x>=x0&&x<=x1&&z>=z0&&z<=z1)index=tokyoLand??=landIndex(tokyo);
+  const chart=world.bay;
+  if(chart.polygons&&lon>=chart.bounds[0]&&lon<=chart.bounds[2]&&lat>=chart.bounds[1]&&lat<=chart.bounds[3]){
+    if(!bayShore.has(chart.polygons))bayShore.set(chart.polygons,landIndex(chart));
+    index=bayShore.get(chart.polygons);
+  }else if(x>=x0&&x<=x1&&z>=z0&&z<=z1)index=tokyoLand??=landIndex(tokyo);
   else if(west.polygons&&lon>=w&&lon<=e&&lat>=s&&lat<=n)index=westLand??=landIndex(west);
   else return true; // Never invent water outside the supplied coastline.
   const edges=index.get(column(x));
@@ -62,7 +66,7 @@ const cell=x=>Math.floor(x/2000);
 const key=(i,j)=>i*65536+j;
 const margin=600; // Extra radius for coarse bathymetry cell queries.
 const epsilon=1e-7; // Include the edge after a project/unproject round trip.
-function buildIndex(western){
+function buildIndex(western,bay){
   const bins=new Map(),all=[],seen=new Set();
   function add(a,b,radius){
     if(a.x>b.x||a.x===b.x&&a.z>b.z)[a,b]=[b,a];
@@ -83,6 +87,10 @@ function buildIndex(western){
   }
   function line(points){
     for(let i=1;i<points.length;i++)add(points[i-1],points[i],220);
+  }
+  if(bay){
+    for(const leg of Object.values(bay))line(leg.route.map(xy));
+    return {bins,all};
   }
   if(!western){
     for(const route of routes){
@@ -109,6 +117,7 @@ function buildIndex(western){
 }
 
 let westIndex,tokyoIndex;
+const bays=new WeakMap();
 // Geometric proximity deliberately ignores land, so a coarse chart cell
 // with a dry centre can still be subdivided near a narrow entrance.
 export function nearPassage(point,padMeters=0){
@@ -119,6 +128,14 @@ export function nearPassage(point,padMeters=0){
     for(const r of routes)if(inside({x,z},r.ring))return true;
   }
   const index=point.lon<136?(westIndex??=buildIndex(true)):(tokyoIndex??=buildIndex(false));
+  const bay=world.bay.routes;
+  if(bay&&point.lon>139.59&&point.lon<140.18&&point.lat>35.31&&point.lat<35.71){
+    if(!bays.has(bay))bays.set(bay,buildIndex(false,bay));
+    if(inCorridor(bays.get(bay),x,z,padMeters))return true;
+  }
+  return inCorridor(index,x,z,padMeters);
+}
+function inCorridor(index,x,z,padMeters){
   const list=padMeters>margin?index.all:index.bins.get(key(cell(x),cell(z)));
   if(!list)return false;
   const extra=Math.max(0,padMeters)+epsilon;

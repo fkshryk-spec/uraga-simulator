@@ -6,7 +6,7 @@ import {shallowHull} from './safety.js';
 import {depthAt} from './depth.js';
 import {isDry,nearPassage} from './waterways.js';
 
-const cache=new Map(),tau=Math.PI*2;
+const cache=new WeakMap(),tau=Math.PI*2;
 const marks=[];
 const routes=new WeakMap();
 
@@ -195,7 +195,9 @@ function anchorIcon(ctx,x,y,color,size){
 }
 
 export function depthChart(ctx,sim,w,h,m,X,Z,en){
+  if(sim.west?.route?.chart)return; // No bathymetry or anchorage survey in the overseas packs.
   const g=grid.grids.find(d=>d.name===(sim.west?'west':'tokyo'));
+  if(!g)return;
   ctx.save();ctx.setLineDash([]);ctx.lineCap='round';ctx.beginPath();
   const ox=X(sim.own.x),oy=Z(sim.own.z);
   const labelMargin=w>400?50:36;
