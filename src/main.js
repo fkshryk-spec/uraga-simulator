@@ -18,6 +18,7 @@ import ships from '../data/ships.json' with {type:'json'};
 import ais from 'uraga-traffic';
 import {publicEdition} from './edition.js';
 import {skipLock} from './locks.js';
+import {availableSpace} from './limits.js';
 import {useSample,createDepartureFeeds,AISLimit,fallbackTraffic,applyCapture,renderFeeds} from './feeds.js';
 import {positionText,unproject,fixedEpoch} from './coordinates.js';
 import {projectedMarks,fromYokosukaLine,centre,offersWestExit} from './zones.js';
@@ -713,6 +714,9 @@ function run(){
   window.addEventListener('resize',()=>{view.resize();if($('voyagePanel').open)drawVoyage($('voyageMap'),sim,en);mapDirty=true;});
   clicks('lockSkip',()=>{if(skipLock(sim))mapDirty=true;});
   function hud(){
+    const edge=availableSpace(sim.own,sim.coast.bounds,sim.coast.closed);
+    $('edgeWarning').hidden=sim.ended||edge>Math.max(550,sim.own.spec.length*4);
+    if(!$('edgeWarning').hidden)t('edgeWarning',tr('エリア境界まで ','Area limit in ')+toYards(Math.max(0,edge)).toLocaleString('en-US')+' yd');
     const state=sim.west?.lock;
     $('lockTransit').hidden=!state;
     $('dash').inert=!!state;
@@ -881,7 +885,8 @@ function run(){
         lane:tr('指定された航行方向の右側を外れました','Left the assigned lane'),
         shoal:tr('喫水より浅い水域に近づいたため、手前で終了しました','Stopped before water shallower than the vessel’s draft'),
         ...Object.fromEntries(['ship','raft','land'].map(k=>[k,tr('安全のため、ここで終了しました','Stopped for safety')])) ,
-        edge:tr('海域の外に出ました','Outside the simulated area')};
+        blocked:tr('進入不可の水域に入ったため中断しました','Stopped at the no-entry zone'),
+        edge:tr('エリア外に出たため中断しました','Outside the simulated area')};
       t('reason',reasons[sim.ended]);checkpoints.ending();$('ending').hidden=false;keys.clear();
     }
   }

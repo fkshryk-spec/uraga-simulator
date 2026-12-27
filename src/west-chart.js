@@ -6,6 +6,7 @@ import {kanmonTransits,transitFor} from './kanmon-transits.js';
 import {axisEnd} from './transit-lines.js';
 import {courseText} from './passage.js';
 import {depthChart,routeDepthSections,shoalOverlay} from './depth-chart.js';
+import {perimeter} from './limits.js';
 let coast;
 export function westChart(ctx,w,h,sim,en,zoom,full=false){
   if(!coast){

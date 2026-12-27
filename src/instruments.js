@@ -5,6 +5,7 @@ import {PLACES,clamp,RAD} from './simulation.js';
 
 import {routes,centre,entrance,eLine,projectedMarks,yokosukaLine,westExit,firstFort,offersWestExit} from './zones.js';
 import {westChart} from './west-chart.js';
+import {perimeter} from './limits.js';
 import {depthChart,shoalOverlay} from './depth-chart.js';
 import {ferryPath} from './scheduled.js';
 
@@ -83,6 +84,7 @@ export function makeChart(canvas,geo){
       ctx.restore();
     }
     depthChart(ctx,sim,w,h,m,X,Z,en);
+    perimeter(ctx,w,h,geo.bounds,sim.coast.closed,X,Z,en);
     ctx.save();
     function line(points,color,fill,dash=[]){
       ctx.setLineDash(dash);ctx.beginPath();

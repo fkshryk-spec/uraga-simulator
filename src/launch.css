@@ -100,6 +100,8 @@ html[lang=en] #launchTitle{font-size:clamp(35px,4.8vw,93px);letter-spacing:0}
 #lockLevel{color:#8af4de;font-size:13px}
 #lockSkip{min-height:44px;background:#8af4de;color:#062333;border-radius:7px;padding:0 14px}
 body.launching #lockTransit{visibility:hidden}
+#edgeWarning{position:fixed;z-index:7;top:18%;left:50%;transform:translateX(-50%);font-weight:bold;max-width:90vw;padding:.6em 1em;background:#5a2e19ed;border:1px solid #ffbc87;border-radius:6px;color:#fff1df;pointer-events:none}
+body.launching #edgeWarning{visibility:hidden}
 @media(max-height:520px){#lockTransit:not([hidden]){top:44px;font-size:12px;padding:4px 6px}}
 #launchHint{margin-top:8px;min-height:1.5em}
 #launchCaution{text-align:center;letter-spacing:.07em;color:#acc2cd}

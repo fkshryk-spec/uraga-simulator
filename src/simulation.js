@@ -94,7 +94,9 @@ export const PLACES = [
 
 // Index the actual polygon edges, not a lower resolution chart bitmap.
 // Small row buckets speed up parity tests, including narrow harbour entrances.
-export function makeCoast({polygons,bounds:[west,north,east,south]}) {
+import {availableSpace} from './limits.js';
+export function makeCoast({polygons,bounds,closed=[]}) {
+  const [west,north,east,south]=bounds;
   const bands = new Map();
   const row = z => Math.floor(z/64);
   for(const ring of polygons) {
@@ -135,8 +137,8 @@ export function makeCoast({polygons,bounds:[west,north,east,south]}) {
     }
     return inland(x,z);
   }
-  const outside = ({x,z}) => x<west || x>east || z<north || z>south;
-  return {inland,ground,outside};
+  const outside = p => availableSpace(p,bounds,closed)<0;
+  return {inland,ground,outside,bounds,closed};
 }
 
 // Separating-axis test on oriented rectangles in the local east/south plane.
@@ -334,7 +336,7 @@ export function tick(sim,dt=STEP) {
   sim.over=sim.zone.limit && Math.abs(own.speed)>WARNING_KNOTS*KNOT;
   if(!sim.west&&!sim.freeSailing)sim.ended=trainingResult(sim.mode,previous,sim.zone,own,sim.trip);
   if(sim.ended)return;
-  if(coast.outside(own)) {sim.ended='edge';return;}
+  if(coast.outside(own)) {sim.ended=coast.closed?.length&&availableSpace(own,coast.bounds)>=0?'blocked':'edge';return;}
   if(coast.ground(own)) {sim.ended='land';return;}
   if(sim.west&&touchesRaft(sim,touch)){sim.ended='raft';return;}
   if(sim.hazardTraffic!==traffic||sim.time>=(sim.scanAt??0)){
