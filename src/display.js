@@ -6,6 +6,7 @@ const $=id=>document.getElementById(id);
 // The simulation owns the voyage. Graphics recovery must not construct a new one.
 export function createDisplay(terrain,coast,freeze,refresh){
   let surface=$('scene'),engine,backup,lastFrame,delay;
+  let qualityTimer;
   const modal=$('graphicsPanel'),map=$('chartBackup');
   let offline=false,attempt=false,chartChosen=false,reason='',lastLoss=-Infinity,failures=0;
   const previewing=()=>document.body.classList.contains('launchSetup');
@@ -27,6 +28,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
     return labels[stage][en()?1:0]+(detail?' ('+detail+')':'');
   }
   function mode(lost){
+    if(lost)clearTimeout(qualityTimer);
     offline=lost;
     map.hidden=!lost;
     document.body.classList.toggle('chartOnly',lost);
@@ -77,10 +79,41 @@ export function createDisplay(terrain,coast,freeze,refresh){
     map.width=map.height=1;
     if(modal.open)modal.close();
     refresh();
+    scheduleQuality();
+  }
+  function copyCanvas(old){
+    const next=old.cloneNode(false);
+    for(const event of ['onpointerdown','onpointermove','onlostpointercapture','onwheel'])next[event]=old[event];
+    return next;
+  }
+  function scheduleQuality(wait=3500){
+    clearTimeout(qualityTimer);
+    if(offline||!engine?.reduced||!lastFrame)return;
+    qualityTimer=setTimeout(()=>{
+      if(offline||!engine?.reduced)return;
+      if(document.hidden){scheduleQuality(wait);return;}
+      const next=copyCanvas(surface);
+      try{
+        const result=engine.upgrade(next,lastFrame);
+        if(result){
+          if(result!==surface){
+            surface.replaceWith(result);
+            surface=result;
+            watch(surface,'webgl2');
+          }
+          refresh();
+          return;
+        }
+      }catch(error){console.debug('Retaining current rendering quality',error);}
+      // Back off on unsupported devices. No reset, voyage pause or AIS query.
+      scheduleQuality(Math.min(120000,wait*4));
+    },wait);
   }
   function mount(reduced,backend='webgl2'){
-    const el=surface;
-    engine=makeView(el,terrain,coast,reduced,backend);
+    engine=makeView(surface,terrain,coast,reduced,backend);
+    watch(surface,backend);
+  }
+  function watch(el,backend){
     const prefix=backend==='canvas'?'':'webgl';
     el.addEventListener(prefix+'contextlost',e=>{
       e.preventDefault();
@@ -90,7 +123,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
       // A late native restore is safe even when the rebuild budget is
       // exhausted, unless the operator explicitly chose to stay on the map.
       if(el!==surface||!offline||chartChosen||previewing())return;
-      try{engine.recover();ready();}
+      try{engine.recover(true);ready();}
       catch(error){
         console.warn('Native WebGL recovery failed',error);
         if(attempt)rebuild();else message(error);
@@ -106,8 +139,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
   function replaceView(backend){
     clearTimeout(delay);
     const old=surface;
-    surface=old.cloneNode(false);
-    for(const event of ['onpointerdown','onpointermove','onlostpointercapture','onwheel'])surface[event]=old[event];
+    surface=copyCanvas(old);
     old.replaceWith(surface);
     $('labels').replaceChildren();
     discardView();
@@ -196,6 +228,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
           engine.recover();
           engine.draw(...args);
           if(engine.isLost())lost('webgl',error);
+          else scheduleQuality();
         }catch(retryError){
           console.error('Reduced 3D draw failed',retryError);
           lost(engine.isLost()?'webgl':'draw',error);

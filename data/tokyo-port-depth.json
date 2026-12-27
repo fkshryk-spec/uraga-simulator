@@ -3,6 +3,10 @@
   "description":"位置・幅・接続部の勾配は推定。港湾基準面を仮定し東京湾平均海面下に換算したモデル。実際の測深値や岸壁の利用可否を示しません。",
   "cellMeters":10,
   "datumShift":1.134,
+  "basins":[
+    {"name":"東京港・大井から晴海沖","depth":11.5,
+     "ring":[[139.806,35.573],[139.805,35.586],[139.784,35.608],[139.774,35.623],[139.776,35.646],[139.758,35.648],[139.756,35.626],[139.764,35.61],[139.781,35.586],[139.797,35.573]]}
+  ],
   "sources":[
     "https://www.kouwan.metro.tokyo.lg.jp/documents/d/kouwan/7kousei_9",
     "https://www.kouwan.metro.tokyo.lg.jp/documents/d/kouwan/35076_4kousei_1#page=18",

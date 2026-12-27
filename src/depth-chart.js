@@ -5,21 +5,21 @@ import {project,unproject} from './coordinates.js';
 import {bowPoint} from './anchor.js';
 import {shallowHull} from './safety.js';
 import {depthAt} from './depth.js';
+import {isDry,nearPassage} from './waterways.js';
 
 const cache=new Map(),tau=Math.PI*2;
 const marks=anchorages.map(p=>({...project(p.lon,p.lat),code:p.name.split(' ').at(-1)}));
 const routes=new WeakMap();
 
-// Same sampling convention as verify-depth.mjs. Do not test estimated
-// soundings, tide-adjusted values or simulated motion on the reference line.
+// This is the static 10 m warning. The moving vessel's draft and tide
+// affect clearance separately and must not move the chart's contour.
 export function routeDepthSections(path,spec){
   let byHull=routes.get(path);
   if(!byHull){byHull=new Map();routes.set(path,byHull);}
   const key=spec.length+'/'+spec.beam;
   if(byHull.has(key))return byHull.get(key);
   const sections={known:[],gaps:[],shoals:[]};
-  // An observed violation takes precedence over missing samples at other
-  // hull points. Missing data alone have no effect on the stop condition.
+  // A shallow sample takes precedence over gaps elsewhere on the hull.
   let incomplete=false;
   const read=p=>{
     const depth=depthAt(p);
@@ -56,7 +56,7 @@ export function shoalOverlay(ctx,path,spec,w,h,X,Z,en,full=false){
   let row=38;
   for(const [sections,title,color] of [
     [gaps,en?'Depth unknown':'水深欠測','#e49aff'],
-    [shoals,en?'Depth ≤ 10 m':'水深 10 m以下','#ff963d']
+    [shoals,en?'Caution · ≤ 10 m':'浅水注意 10 m以下','#ff963d']
   ]){
     let visible=false;
     ctx.beginPath();
@@ -85,15 +85,19 @@ const ports=portBoxes.map(({left,right,top,bottom,step})=>{
   const nw=unproject({x:left,z:top}),se=unproject({x:right,z:bottom});
   return {bounds:[lower(nw.lon),lower(se.lat),upper(se.lon),upper(nw.lat)],step};
 });
-function finePort(portBox){
-  const [w,s,e,n]=portBox.bounds,a=project(w,n),b=project(e,s);
-  const width=Math.ceil((b.x-a.x)/portBox.step)+1,height=Math.ceil((b.z-a.z)/portBox.step)+1;
+function fineGrid({bounds,step}){
+  const [w,s,e,n]=bounds,a=project(w,n),b=project(e,s);
+  const width=Math.ceil((b.x-a.x)/step)+1,height=Math.ceil((b.z-a.z)/step)+1;
   const du=(e-w)/(width-1),dv=(n-s)/(height-1);
   const depth=new Float32Array(width*height);
-  for(let j=0;j<height;j++)for(let i=0;i<width;i++)
-    depth[j*width+i]=depthAt({lon:w+du*i,lat:n-dv*j})??0;
-  return {bounds:portBox.bounds,local:true,width,height,du,dv,depth,mixed:[]};
+  for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+    const p={lon:w+du*i,lat:n-dv*j},d=depthAt(p);
+    if(d>0&&(d>10||!isDry(p)))depth[j*width+i]=d;
+  }
+  return {bounds,local:true,width,height,du,dv,depth,mixed:[]};
 }
+const origin=project(0,0),unit=project(1/grid.cellsPerDegree,1/grid.cellsPerDegree);
+const cellRadius=Math.hypot(unit.x-origin.x,unit.z-origin.z)/2;
 function contours(g){
   if(cache.has(g))return cache.get(g);
   const {depth:q,width:w,height:h}=g,masked=new Set(g.mixed),rows=[];
@@ -107,15 +111,39 @@ function contours(g){
     for(let i=0;i<w-1;i++){
       const k=j*w+i;
       const a=q[k]-10,b=q[k+1]-10,c=q[k+w+1]-10,d=q[k+w]-10;
-      if(Math.min(a,b,c,d)>0||Math.max(a,b,c,d)<=0||!valid(k))continue;
+      if(Math.min(a,b,c,d)>0||!valid(k))continue;
       const lon=g.local?west+i*g.du:(g.col+i+.5)/step-180;
-      if(g.name==='tokyo'&&ports.some(({bounds:[w,s,e,n]})=>lon>=w-1e-8&&lon<e-1e-8&&lat<=n+1e-8&&lat>s+1e-8))continue;
+      // A modelled channel can cross even a wholly shallow coarse cell.
+      // The new floors can only raise depths, so refine valid cells with
+      // shallow corners only. Keep the 10 m port grid and use 16 m elsewhere.
+      if(!g.local){
+        const port=g.name==='tokyo'&&ports.find(({bounds:[w,s,e,n]})=>lon>=w-1e-8&&lon<e-1e-8&&lat<=n+1e-8&&lat>s+1e-8);
+        if(port||nearPassage({lon:lon+.5/step,lat:lat-.5/step},cellRadius)){
+          const bounds=[lon,lat-1/step,lon+1/step,lat];
+          rows.push(...contours(fineGrid({bounds,step:port?port.step:16})));
+          continue;
+        }
+      }
+      if(Math.max(a,b,c,d)<=0)continue;
       const left=project(lon,lat).x,right=project(lon+(g.du??1/step),lat).x;
       const cuts=[],bend=a-b+c-d,det=a*c-b*d;
-      if((a>0)!==(b>0))cuts.push([a/(a-b),0]);
-      if((b>0)!==(c>0))cuts.push([1,b/(b-c)]);
-      if((d>0)!==(c>0))cuts.push([d/(d-c),1]);
-      if((a>0)!==(d>0))cuts.push([0,a/(a-d)]);
+      // Channel floors can change discontinuously. Refine a fine-cell
+      // crossing toward its shallow side rather than interpolate a line
+      // through water that the simulation has already deepened.
+      function crossing(a,b,side,vertical=false){
+        if(!g.local)return a/(a-b);
+        let shoal=a<=0?0:1,deep=1-shoal;
+        for(let n=0;n<6;n++){
+          const t=(shoal+deep)/2;
+          const depth=depthAt({lon:lon+g.du*(vertical?side:t),lat:lat-g.dv*(vertical?t:side)});
+          if(depth!=null&&depth<=10)shoal=t;else deep=t;
+        }
+        return shoal;
+      }
+      if((a>0)!==(b>0))cuts.push([crossing(a,b,0),0]);
+      if((b>0)!==(c>0))cuts.push([1,crossing(b,c,1,true)]);
+      if((d>0)!==(c>0))cuts.push([crossing(d,c,1),1]);
+      if((a>0)!==(d>0))cuts.push([0,crossing(a,d,0,true)]);
       function segment(p,r,n=0){
         const [u,v]=p,[s,t]=r;
         if(u===s&&v===t)return;
@@ -123,7 +151,7 @@ function contours(g){
         if(u===s&&(u===0&&(!i||!valid(k-1))||u===1&&(i===w-2||!valid(k+1))))return;
         if(v===t&&(v===0&&(!j||!valid(k-w))||v===1&&(j===h-2||!valid(k+w))))return;
         // Follow the bilinear curve instead of cutting across a steep bank.
-        if(n<9&&Math.abs(bend*(u-s)*(v-t))>.08){
+        if(!g.local&&n<9&&Math.abs(bend*(u-s)*(v-t))>.08){
           let x=(u+s)/2,y=(v+t)/2;
           if(Math.abs(u-s)>Math.abs(v-t))y=-(a+(b-a)*x)/(d-a+bend*x);
           else x=-(a+(d-a)*y)/(b-a+bend*y);
@@ -154,7 +182,6 @@ function contours(g){
     }
     if(lines.length)rows.push({top,bottom,lines:new Float64Array(lines)});
   }
-  if(g.name==='tokyo')for(const port of ports)rows.push(...contours(finePort(port)));
   if(!g.local)cache.set(g,rows);return rows;
 }
 
@@ -172,6 +199,7 @@ export function depthChart(ctx,sim,w,h,m,X,Z,en){
   const g=grid.grids.find(d=>d.name===(sim.west?'west':'tokyo'));
   ctx.save();ctx.setLineDash([]);ctx.lineCap='round';ctx.beginPath();
   const ox=X(sim.own.x),oy=Z(sim.own.z);
+  const labelMargin=w>400?50:36;
   let label=null,best=Infinity;
   for(const {top,bottom,lines:l} of contours(g)){
     if(Z(top)>h||Z(bottom)<0)continue;
@@ -181,7 +209,7 @@ export function depthChart(ctx,sim,w,h,m,X,Z,en){
       const y=Z(l[k+1]),v=Z(l[k+3]);
       ctx.moveTo(x,y);ctx.lineTo(u,v);
       const a=(x+u)/2,b=(y+v)/2;
-      if(a<23||b<38||a>w-30||b>h-22||Math.hypot(a-ox,b-oy)<43)continue;
+      if(a<labelMargin||b<38||a>w-labelMargin||b>h-22||Math.hypot(a-ox,b-oy)<43)continue;
       const score=Math.abs(a-w*.3)+Math.abs(b-h*.65);
       if(score<best){best=score;label=[a,b];}
     }
@@ -191,7 +219,7 @@ export function depthChart(ctx,sim,w,h,m,X,Z,en){
   ctx.lineWidth=3;ctx.strokeStyle='#061e34';
   if(label){
     ctx.fillStyle='#92daff';
-    const text=w>400?'10 m MSL':'10 m';
+    const text=(en?'Caution · 10 m':'浅水注意 10 m')+(w>400?' MSL':'');
     ctx.strokeText(text,label[0],label[1]+3);ctx.fillText(text,label[0],label[1]+3);
   }
   // Reference centres only. A symbol does not grant clearance to anchor.

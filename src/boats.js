@@ -6,7 +6,7 @@ import { containerShip } from './container.js';
 import {makeCarrier} from './us-carrier.js';
 import {makeCruiser} from './us-cruiser.js';
 import { makeMikasa } from './mikasa.js';
-import { kurofune,paddle,periodDestroyer } from './historic-ships.js';
+import { kurofune,paddle,periodDestroyer,steamEnsign } from './historic-ships.js';
 
 // Model coordinates are metres above the waterline, with the bow facing -Z.
 // Bake each model's coloured parts into shared geometry.
@@ -511,12 +511,14 @@ const models = new Map([
 const sternPaint=new Map();
 function addSternName(mesh,name){
   if(!sternPaint.has(name)){
-    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=192;
+    const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=384;
     const ctx=canvas.getContext('2d');
+    ctx.scale(2,2);
     ctx.font='bold 144px "Yu Gothic", "Meiryo", sans-serif';
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#b1b9bc';
     [...name].forEach((letter,i)=>ctx.fillText(letter,1024*(i+.5)/name.length,101));
-    const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+    const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
+    map.minFilter=THREE.LinearMipmapLinearFilter;map.magFilter=THREE.LinearFilter;
     sternPaint.set(name,new THREE.MeshPhongMaterial({map,transparent:true,depthWrite:false,shininess:6}));
   }
   const lettering=new THREE.Mesh(new THREE.PlaneGeometry(6.6,1.24),sternPaint.get(name));
@@ -544,6 +546,22 @@ export function makeBoat(kind, length, beam, variant = 0,sternMark='') {
   mesh.scale.set(sx, Math.sqrt(sx * sz), sz);
   group.add(mesh);
   if(kind==='kurofune'){
+    const flags=[false,true].map(anchored=>{
+      const key=anchored?'sternEnsign':'gaffEnsign';
+      if(!templates.has(key)){
+        const g=builder();
+        steamEnsign(g,anchored);
+        templates.set(key,g.build());
+      }
+      const flag=new THREE.Mesh(templates.get(key),paint);
+      flag.visible=!anchored;
+      mesh.add(flag);
+      return flag;
+    });
+    group.userData.setAnchored=anchored=>{
+      flags[0].visible=!anchored;
+      flags[1].visible=anchored;
+    };
     if(!templates.has('sidewheel')){
       const g=builder();
       paddle(g);

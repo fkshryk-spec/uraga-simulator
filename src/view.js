@@ -1,4 +1,4 @@
-import {openRenderer,releaseRenderer} from './webgl.js';
+import {openRenderer,releaseRenderer,renderRatio,tryFullRenderer} from './webgl.js';
 import {makeCompatRenderer} from './compat-view.js';
 import * as T from 'three';
 import {makeShore,makeCity} from './city.js';
@@ -50,11 +50,13 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const sun=new T.DirectionalLight(0xfff1d7,2.34);
   // Shadow only the own ship. Keep the light aligned with the sea glint,
   // and reuse the depth pass between the mirror and the main view.
-  if(!renderer.compat){
+  function configureShadows(){
+    if(renderer.compat)return;
     renderer.shadowMap.enabled=!reduced;
     renderer.shadowMap.type=T.PCFShadowMap;
     renderer.shadowMap.autoUpdate=false;
   }
+  configureShadows();
   sun.castShadow=true;
   sun.shadow.mapSize.set(1536,1536);
   sun.shadow.normalBias=.055;
@@ -95,7 +97,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   }
   let city;
   const route=makeBoundaries(scene);
-  const shoals=makeShoals(scene,env,canvas);
+  const shoals=makeShoals(scene,env);
   const reflected=new T.PerspectiveCamera();
   const target=new T.WebGLRenderTarget(2,2);
   const groups=new Map();
@@ -106,9 +108,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
-    const ratio=Math.min(window.devicePixelRatio,reduced?1:2,Math.sqrt((reduced?1000000:3500000)/(w*h)));
+    const ratio=renderRatio(w,h,window.devicePixelRatio,reduced&&!renderer.compat);
     renderer.setDrawingBufferSize(w,h,ratio);
-    const factor=reduced?Math.min(.34,480/w,345/h):Math.min(.58,960/w,690/h);
+    const factor=Math.min(.75*ratio,1920/w,1080/h);
     if(!reduced)target.setSize(Math.round(w*factor),Math.round(h*factor));
     camera.aspect=w/h; camera.updateProjectionMatrix();
   }
@@ -135,6 +137,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(!show) return;
     body.userData.setLift?.(Math.abs(b.speed)*(b.giveWayFactor??1)/KNOT);
     body.userData.turnPaddles?.(b.speed,t);
+    body.userData.setAnchored?.(b.navStatus===1||b.navStatus===5);
     const scale=Math.min(1,11/b.spec.length);
     const motion=env.motion?.(b.x,b.z,t,b.spec.length,b.heading);
     body.position.set(b.x,.015+(motion?.y??Math.sin(t*1.61)*.034*scale),b.z);
@@ -228,7 +231,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       used.push(x); if(used.length===(w<680?1:2)) break;
     }
     for(let n=used.length;n<labels.length;n++) labels[n].el.hidden=true;
-    shoals.mark(camera,en,blocked,drawn,used);
+    shoals.mark(camera,en,blocked,drawn,used,canvas);
   }
 
   let lastFleet=null;
@@ -412,19 +415,54 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       if(sim.west)for(const node of locations)node.hidden=true;
     }
   }
-  return {draw,resize,defaultWind,windOverride:env.windOverride,
+  // Keep the camera, hulls, clock and controls in this view. Render one
+  // complete normal frame before replacing a working fallback canvas.
+  function upgrade(next,frame){
+    const previous=renderer;
+    const reuse=!previous.compat&&previous.getContext().getContextAttributes()?.antialias;
+    const full=reuse?previous:tryFullRenderer(next,T.WebGLRenderer);
+    if(!full)return false;
+    renderer=full;
+    reduced=false;
+    try{
+      configureShadows();
+      resize();
+      draw(...frame);
+      if(full.getContext().isContextLost())throw Error('WebGL 2 context lost during upgrade');
+    }catch(error){
+      reduced=true;
+      renderer=previous;
+      env.uniforms.mirror.value=null;
+      env.uniforms.mirrorOn.value=0;
+      target.dispose();
+      sun.shadow.dispose();sun.shadow.map=null;
+      configureShadows();
+      if(!reuse)releaseView(full);
+      resize();
+      draw(...frame);
+      throw error;
+    }
+    if(!reuse){
+      canvas=next;
+      canvas.dataset.renderer='webgl2';
+      try{releaseView(previous);}catch(error){console.warn('Renderer cleanup',error);}
+    }
+    return canvas;
+  }
+  return {draw,resize,upgrade,defaultWind,windOverride:env.windOverride,
+    get reduced(){return reduced;},
     get streaming(){return streaming;},
     isLost:()=>renderer.compat?renderer.isLost():renderer.getContext().isContextLost(),
-    recover(){
+    recover(native=false){
       if(renderer.compat){renderer.recover();resize();return;}
       renderer.resetState();
       renderer.setRenderTarget(null);
       env.uniforms.mirror.value=null;
       env.uniforms.mirrorOn.value=0;
       if(!reduced)target.dispose();
-      reduced=true;
+      reduced=!(native&&renderer.getContext().getContextAttributes()?.antialias);
       sun.shadow.dispose();sun.shadow.map=null;
-      renderer.shadowMap.enabled=false;
+      configureShadows();
       resize();
     },
     dispose(){

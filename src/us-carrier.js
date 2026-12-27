@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { parkAircraft } from './carrier-aircraft.js';
 
 // A generic 333 m flattop. Metres above the waterline, bow along -Z.
 // Dimensions and approximations are documented in 米空母モデル.md.
@@ -234,7 +235,8 @@ function build(){
     for(let i=-3;i<=3;i++)box(ash,26.45+i,hi+1.45,z+.42,.103,2.59,.13);
     rod(black,[26.45,hi,z],[26.45,hi+6.3,z],.225,8,.07);
   }
-  // Stationary, unmarked deck tractors, no operating equipment.
+  // Parked aircraft and tractors share the hull's cached vertex buffer.
+  parkAircraft({tri,quad,cap,band,rod});
   for(const [x,z] of [[25,7],[24,12],[21,60],[21,66],[-22.4,79],[-22,87]]){
     box(0x272d31,x,20.12,z,2.86,.1,4.6);
     box(0xd99d2e,x,20.86,z,2.3,.84,4.14);

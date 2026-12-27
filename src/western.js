@@ -95,7 +95,8 @@ export function startWest(ships,mode,ship='escort',flow='archive',part=0,epoch=f
   }
   if(mode==='akashiKure'&&part===1&&path===main)j++;
   const pos=path[j],heading=course(pos,path[j+1])*RAD;
-  const own=setCruise(createBoat(ships[ship],pos.x,pos.z,heading),ship==='pleasure'?0:12);
+  const knots=ship==='pleasure'?0:ship==='kurofune'?8:12;
+  const own=setCruise(createBoat(ships[ship],pos.x,pos.z,heading),knots);
   const sim={ships,coast:index,own,traffic:[],mode,trip:{},trail:[{...pos}],time:0,frameRemainder:0,
     zone:{id:null,limit:false,distance:0},over:false,ended:null,
     west:{route,main,westPath,path,travel,flow,geography,loop:mode==='awaji',started:false,arrived:false}};

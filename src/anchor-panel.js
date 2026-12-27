@@ -28,7 +28,7 @@ const reasons={
   farm:['養殖施設に近すぎます','Too close to a marine farm'],
   unknown:['水深を確認できません','Depth unavailable'],
   deep:['水深が'+MAX_DEPTH+' m以上です','Depth is at least '+MAX_DEPTH+' m'],
-  shallow:['水深が10 m以下、または喫水以下です','Depth is 10 m or less, or does not exceed draught'],
+  shallow:['船底余裕がありません','No under-keel clearance'],
   tug:['タグを離してから投錨してください','Dismiss tugs before anchoring'],
   stop:['機関停止、対地1 kt以下、対水1.5 kt以下で投錨できます','Stop engines and reduce SOG to 1 kt or less and STW to 1.5 kt or less'],
   short:['錨鎖が海底に届きません。節数を増やしてください','Too little chain to reach the bottom. Increase the number of shots.'],

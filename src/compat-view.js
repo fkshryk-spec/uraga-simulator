@@ -47,9 +47,9 @@ export function makeCompatRenderer(canvas,backend){
   const matrix=new T.Matrix4(),frustum=new T.Frustum(),sphere=new T.Sphere();
   let frame,ratio,tiles;
   function setDrawingBufferSize(width,height,scale){
-    // Only resample the sea view. HUD, helm and pointer coordinates remain
-    // at the original CSS resolution, also after a device rotation.
-    ratio=Math.min(scale,Math.sqrt((gpu?810000:560000)/(width*height)));
+    // Use native pixels on a full HD screen. Only the software-rendered
+    // backends need a memory limit for very large monitors.
+    ratio=Math.min(scale,Math.sqrt(3686400/(width*height)));
     const w=Math.max(1,Math.floor(width*ratio)),h=Math.max(1,Math.floor(height*ratio));
     if(frame?.width===w&&frame.height===h)return;
     canvas.width=w;canvas.height=h;
@@ -69,7 +69,7 @@ export function makeCompatRenderer(canvas,backend){
     function collect(item){
       if(item.isPoints){lamps.push(item);return;}
       if(item.isLine){lines.push(item);return;}
-      if(!item.isMesh||item.userData.lettering)return;
+      if(!item.isMesh)return;
       const mat=item.material,geo=item.geometry;
       // The original shaders for water, sky, foam and the depth overlays
       // are replaced by the pixel passes below, not unshaded triangles.
@@ -95,7 +95,10 @@ export function makeCompatRenderer(canvas,backend){
     pass.begin(data,w,h,camera,style);
     for(const mesh of meshes)pass.draw(mesh.item,mesh);
     if(gpu)pass.end();
-    else ctx.putImageData(frame,0,0);
+    else {
+      pass.resolve();
+      ctx.putImageData(frame,0,0);
+    }
     signals.draw(lamps,camera,style,w,h,pass.depth);
   }
   return {compat:true,render,setDrawingBufferSize,getPixelRatio:()=>ratio,

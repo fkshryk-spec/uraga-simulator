@@ -5,14 +5,53 @@ const gamma=Uint8Array.from({length:4097},(_,i)=>{
   return Math.round(255*(c<.0031308?12.92*c:1.055*c**(1/2.4)-.055));
 });
 const srgb=x=>gamma[Math.max(0,Math.min(4096,x*4096|0))];
+// Rotated four-sample pattern. The four sample centres occupy
+// distinct rows and columns, so antennas and horizontal rails survive oblique camera angles.
+const sampleX=[.375,.875,.125,.625];
+const byte=x=>Math.max(0,Math.min(255,x+.5|0));
+const pack=(r,g,b)=>byte(r)|(byte(g)<<8)|(byte(b)<<16)|0xff000000;
+const average=(a,b,c,d)=>Math.round(.5*Math.sqrt(a*a+b*b+c*c+d*d));
+
+// Stern signs are painted in a single colour on transparent canvas. Build
+// alpha mip levels just once for each shared sign, preserving thin strokes.
+const signs=new WeakMap();
+function readSign(source){
+  if(signs.has(source))return signs.get(source);
+  let {width:w,height:h}=source;
+  const rgba=source.getContext('2d').getImageData(0,0,w,h).data;
+  let alpha=new Uint8Array(w*h),best=0;
+  for(let i=0;i<alpha.length;i++){
+    alpha[i]=rgba[i*4+3];
+    if(alpha[i]>alpha[best])best=i;
+  }
+  const sign={r:rgba[best*4],g:rgba[best*4+1],b:rgba[best*4+2],levels:[{w,h,alpha}]};
+  while(!(w&1)&&!(h&1)&&h>2){
+    const next=new Uint8Array(w*h/4);
+    for(let y=0,k=0;y<h;y+=2)for(let x=0;x<w;x+=2){
+      const i=y*w+x;
+      next[k++]=(alpha[i]+alpha[i+1]+alpha[i+w]+alpha[i+w+1]+2)>>2;
+    }
+    w/=2;h/=2;alpha=next;sign.levels.push({w,h,alpha});
+  }
+  signs.set(source,sign);
+  return sign;
+}
 
 export function makeRasterizer(){
   let buffer,width,height,camera,depth,modelView,instance,world;
   let halfX,halfY,focalX,focalY,near,far,water,day,fog,sun,haze;
   let vertices=new Float32Array(0),flags=new Uint8Array(0),cells=new Int32Array(0);
   let opacity,side,solid;
+  let image,rows,pending;
+  const lettering=[];
   const a=new Float64Array(32),b=new Float64Array(32);
   function begin(pixels,w,h,cam,style){
+    // Reuse the four depth and colour samples only on scanlines containing
+    // models. An interrupted frame or resize invalidates the row layout.
+    if(!rows||w!==width||h!==height||pending)rows=[];
+    lettering.length=0;
+    pending=true;
+    if(buffer!==pixels||image.length!==w*h)image=new Uint32Array(pixels.buffer,pixels.byteOffset,w*h);
     buffer=pixels;width=w;height=h;camera=cam;
     if(depth?.length!==w*h)depth=new Float32Array(w*h);
     else depth.fill(0);
@@ -27,33 +66,123 @@ export function makeRasterizer(){
       (1+Math.max(0,cam.position.y)*.00135);
   }
   function clear(){
-    depth=buffer=camera=null;
+    depth=buffer=camera=image=null;
+    rows=null;pending=false;
+    lettering.length=0;
     vertices=new Float32Array(0);flags=new Uint8Array(0);cells=new Int32Array(0);
   }
 
-  // A span covers pixel centres in [left,right). Interpolating 1/z in
+  // A span covers sample points in [left,right). Interpolating 1/z in
   // screen space gives correct occlusion even at the bow and along the deck.
-  function spans(top,bottom,x,y,slope,X,Y,S,dx,dy,base,r,g,blue){
-    const end=Math.min(height,Math.ceil(bottom-.5));
-    for(let j=Math.max(0,Math.ceil(top-.5));j<end;j++){
-      const row=j+.5,lo=x+(row-y)*slope,hi=X+(row-Y)*S;
-      const start=Math.max(0,Math.ceil(Math.min(lo,hi)-.5));
-      const stop=Math.min(width,Math.ceil(Math.max(lo,hi)-.5));
-      let z=base+dx*(start+.5)+dy*row;
-      for(let i=j*width+start,e=j*width+stop;i<e;i++,z+=dx){
-        if(z<=depth[i])continue;
-        const o=i*4;
-        if(opacity===1){
-          depth[i]=z;
-          buffer[o]=r;buffer[o+1]=g;buffer[o+2]=blue;
-        }else{
-          buffer[o]+=(r-buffer[o])*opacity;
-          buffer[o+1]+=(g-buffer[o+1])*opacity;
-          buffer[o+2]+=(blue-buffer[o+2])*opacity;
+  function spans(top,bottom,x,y,slope,X,Y,S,dx,dy,base,color){
+    const end=Math.min(height*4,Math.ceil(bottom*4-.5));
+    for(let j=Math.max(0,Math.ceil(top*4-.5));j<end;j++){
+      const row=(j+.5)*.25,lo=x+(row-y)*slope,hi=X+(row-Y)*S;
+      const sample=j&3,ox=sampleX[sample],line=(j>>2)*width;
+      const start=Math.max(0,Math.ceil(Math.min(lo,hi)-ox));
+      const stop=Math.min(width,Math.ceil(Math.max(lo,hi)-ox));
+      if(start>=stop)continue;
+      const pixelRow=j>>2;
+      const rowData=rows[pixelRow]??={left:width,right:0,Z:new Float32Array(width*4),C:new Uint32Array(width*4)};
+      if(start<rowData.left)rowData.left=start;
+      if(stop>rowData.right)rowData.right=stop;
+      const {Z,C}=rowData;
+      let z=base+dx*(start+ox)+dy*row;
+      const offset=sample*width;
+      if(opacity===1){
+        for(let i=offset+start,e=offset+stop;i<e;i++,z+=dx){
+          if(z>Z[i]){Z[i]=z;C[i]=color;}
         }
-        buffer[o+3]=255;
+      }else{
+        for(let i=offset+start,e=offset+stop;i<e;i++,z+=dx){
+          if(z<=Z[i])continue;
+          const old=Z[i]?C[i]:image[line+i-offset],inv=1-opacity;
+          C[i]=pack((old&255)*inv+(color&255)*opacity,
+            (old>>8&255)*inv+(color>>8&255)*opacity,
+            (old>>16&255)*inv+(color>>16&255)*opacity);
+          Z[i]=z;
+        }
       }
     }
+  }
+  // Intersect each covered subpixel ray with the actual inclined stern
+  // plane. Only paint samples immediately in front of opaque hull geometry.
+  function paintSign(part){
+    const source=part.material.map?.image;
+    if(!source?.getContext||!source.width||!source.height||!part.material.visible)return;
+    const {width:W,height:H}=part.geometry.parameters;
+    const m=modelView.multiplyMatrices(camera.matrixWorldInverse,part.matrixWorld).elements;
+    const nx=m[1]*m[6]-m[2]*m[5],ny=m[2]*m[4]-m[0]*m[6],nz=m[0]*m[5]-m[1]*m[4];
+    const det=m[12]*nx+m[13]*ny+m[14]*nz;
+    if(det>=0||m[14]>=-near||m[14]<=-far)return;
+    let left=width,right=0,top=height,bottom=0;
+    for(let i=0;i<4;i++){
+      const u=W*(i&1 ? .5 : -.5),v=H*(i&2 ? .5 : -.5);
+      const d=-m[14]-m[2]*u-m[6]*v;
+      if(d<=near)return;
+      const x=halfX+focalX*(m[12]+m[0]*u+m[4]*v)/d;
+      const y=halfY-focalY*(m[13]+m[1]*u+m[5]*v)/d;
+      left=Math.min(left,Math.floor(x));right=Math.max(right,Math.ceil(x));
+      top=Math.min(top,Math.floor(y));bottom=Math.max(bottom,Math.ceil(y));
+    }
+    if(right-left<2||bottom<=top)return;
+    const sign=readSign(source);
+    const ux=m[5]*m[14]-m[6]*m[13],uy=m[6]*m[12]-m[4]*m[14],uz=m[4]*m[13]-m[5]*m[12];
+    const vx=m[13]*m[2]-m[14]*m[1],vy=m[14]*m[0]-m[12]*m[2],vz=m[12]*m[1]-m[13]*m[0];
+    const footprint=-m[14]*Math.max(source.width/(W*focalX),source.height/(H*focalY));
+    const level=Math.max(0,Math.min(sign.levels.length-1,Math.floor(Math.log2(footprint))));
+    const {alpha,w,h}=sign.levels[level];
+    const air=m[14]*haze,transmission=Math.exp(-air*air),mist=1-transmission;
+    const wm=part.matrixWorld.elements;
+    const lit=.46+.14*wm[9]+.72*Math.max(0,wm[8]*sun[0]+wm[9]*sun[1]+wm[10]*sun[2]);
+    const r=sign.r*lit*transmission*(.12+.88*day)+fog[0]*mist;
+    const g=sign.g*lit*transmission*(.17+.83*day)+fog[1]*mist;
+    const blue=sign.b*lit*transmission*(.26+.74*day)+fog[2]*mist;
+    for(let y=Math.max(0,top);y<Math.min(height,bottom);y++){
+      const row=rows[y];if(!row||!row.right)continue;
+      const {Z,C}=row;
+      for(let s=0;s<4;s++){
+        const Y=(halfY-y-(s+.5)*.25)/focalY;
+        for(let x=Math.max(row.left,left);x<Math.min(row.right,right);x++){
+          const i=x+s*width,z=Z[i];
+          if(!z)continue;
+          const X=(x+sampleX[s]-halfX)/focalX,q=nx*X+ny*Y-nz;
+          const inv=q/det;
+          if(inv<=z||1/z-1/inv>1.5)continue;
+          const u=.5+(ux*X+uy*Y-uz)/(W*q),v=.5-(vx*X+vy*Y-vz)/(H*q);
+          if(u<0||u>=1||v<0||v>=1)continue;
+          const f=alpha[Math.floor(v*h)*w+Math.floor(u*w)]/255;
+          if(!f)continue;
+          const old=C[i];
+          C[i]=pack((old&255)*(1-f)+r*f,(old>>8&255)*(1-f)+g*f,(old>>16&255)*(1-f)+blue*f);
+        }
+      }
+    }
+  }
+  // Average only covered spans, in approximately linear light, so that
+  // bright masts and railings remain visible against the darker hull.
+  function resolve(){
+    for(const part of lettering)paintSign(part);
+    for(let y=0;y<height;y++){
+      const rowData=rows[y];if(!rowData||!rowData.right)continue;
+      const {left,right,C,Z}=rowData;
+      rowData.right=0;rowData.left=width;
+      for(let x=left;x<right;x++){
+        const i=y*width+x,o=x,P=o+width,Q=P+width,R=Q+width;
+        const za=Z[o],zb=Z[P],zc=Z[Q],zd=Z[R];
+        const max=Math.max(za,zb,zc,zd);
+        if(!max)continue;
+        depth[i]=max;
+        Z[o]=Z[P]=Z[Q]=Z[R]=0;
+        const bg=image[i],a=za?C[o]:bg,b=zb?C[P]:bg,c=zc?C[Q]:bg,d=zd?C[R]:bg;
+        if(a===b&&a===c&&a===d){image[i]=a;continue;}
+        const r=average(a&255,b&255,c&255,d&255);
+        const g=average(a>>8&255,b>>8&255,c>>8&255,d>>8&255);
+        const blue=average(a>>16&255,b>>16&255,c>>16&255,d>>16&255);
+        image[i]=r|(g<<8)|(blue<<16)|0xff000000;
+      }
+    }
+    pending=false;
   }
 
   let baseR,baseG,baseB,diffuse,up;
@@ -63,7 +192,7 @@ export function makeRasterizer(){
     let u=halfX+v[j]*zb,t=halfY+v[j+1]*zb;
     let X=halfX+v[k]*zc,Y=halfY+v[k+1]*zc;
     const area=(u-x)*(Y-y)-(X-x)*(t-y);
-    if(Math.abs(area)<.022||side===0&&area>0||side===1&&area<0)return;
+    if(Math.abs(area)<.004||side===0&&area>0||side===1&&area<0)return;
     const dx=((zb-za)*(Y-y)-(zc-za)*(t-y))/area;
     const dy=((zc-za)*(u-x)-(zb-za)*(X-x))/area;
     const base=za-x*dx-y*dy;
@@ -79,9 +208,9 @@ export function makeRasterizer(){
     if(y>t){temp=y;y=t;t=temp;temp=x;x=u;u=temp;}
     if(t>Y){temp=t;t=Y;Y=temp;temp=u;u=X;X=temp;}
     if(y>t){temp=y;y=t;t=temp;temp=x;x=u;u=temp;}
-    const slope=(X-x)/(Y-y);
-    if(y<t)spans(y,t,x,y,slope,x,y,(u-x)/(t-y),dx,dy,base,r,g,blue);
-    if(t<Y)spans(t,Y,x,y,slope,u,t,(X-u)/(Y-t),dx,dy,base,r,g,blue);
+    const slope=(X-x)/(Y-y),color=pack(r,g,blue);
+    if(y<t)spans(y,t,x,y,slope,x,y,(u-x)/(t-y),dx,dy,base,color);
+    if(t<Y)spans(t,Y,x,y,slope,u,t,(X-u)/(Y-t),dx,dy,base,color);
   }
 
   // Only triangles crossing a clip plane use the two tiny polygon buffers.
@@ -141,9 +270,9 @@ export function makeRasterizer(){
       const mask=(Z<near?1:Z>far?2:0)|(h<0?4:0)|(X< -halfX*Z?8:0)|
         (X>(width-halfX)*Z?16:0)|(Y< -halfY*Z?32:0)|(Y>(height-halfY)*Z?64:0);
       shared&=flags[i]=mask;
-      // Pack the row and column of the next pixel centre. Fine railings
+      // Pack the row and column of the next sample. Fine railings
       // and faraway terrain often span no sample in one of the two axes.
-      if(!mask)cells[i]=Math.ceil(halfX-.5+X/Z)|(Math.ceil(halfY-.5+Y/Z)<<16);
+      if(!mask)cells[i]=Math.ceil(4*(halfX+X/Z)-.5)|(Math.ceil(4*(halfY+Y/Z)-.5)<<16);
     }
     if(shared)return;
     const ir=instances?instances[id*3]:1,ig=instances?instances[id*3+1]:1,ib=instances?instances[id*3+2]:1;
@@ -200,7 +329,8 @@ export function makeRasterizer(){
   }
   function draw(object,options={}){
     function visit(part){
-      if(!part.isMesh||part.userData.lettering)return;
+      if(!part.isMesh)return;
+      if(part.userData.lettering){lettering.push(part);return;}
       if(part.isInstancedMesh){
         for(let i=0;i<part.count;i++){
           part.getMatrixAt(i,instance);
@@ -213,5 +343,5 @@ export function makeRasterizer(){
     object.updateMatrixWorld(true);
     object.traverseVisible(visit);
   }
-  return {begin,draw,clear,get depth(){return depth;}};
+  return {begin,draw,resolve,clear,get depth(){return depth;}};
 }

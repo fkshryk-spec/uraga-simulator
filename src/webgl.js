@@ -29,3 +29,25 @@ export function releaseRenderer(renderer){
     if(!gl.isContextLost())gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 }
+
+// A low-memory recovery frame is temporary. Native and software views have
+// their own allocation limits; don't reduce them again here.
+export function renderRatio(w,h,dpr,reduced=false){
+  const native=Math.min(2,dpr||1);
+  return reduced?Math.min(native,1,Math.sqrt(1000000/(w*h))):native;
+}
+
+// Multisampling cannot be enabled on an already created WebGL context.
+// If the full context is still unavailable, keep sailing in the live view.
+export function tryFullRenderer(canvas,Renderer){
+  canvas.width=canvas.height=1;
+  const context=canvas.getContext('webgl2',{
+    alpha:true,depth:true,stencil:false,antialias:true,powerPreference:'high-performance'
+  });
+  if(!context)return null;
+  try{return new Renderer({canvas,context,antialias:true,powerPreference:'high-performance'});}
+  catch(error){
+    if(!context.isContextLost())context.getExtension('WEBGL_lose_context')?.loseContext();
+    throw error;
+  }
+}

@@ -1,11 +1,11 @@
 // One position snapshot per explicit request. All timestamps come from the
 // receiver reports, never from the simulation clock or the download time.
 import {unproject} from './coordinates.js';
+import west from '../data/west-coast.json' with {type:'json'};
 const tokyo=[35,139.6,35.7,140];
+const [w,s,e,n]=west.bounds,western=[s,w,n,e];
 export function boundsAt(origin){
-  if(!origin)return tokyo;
-  const {lon,lat}=unproject(origin);
-  return lon<136?[Math.max(33.32,lat-.26),Math.max(130.78,lon-.32),Math.min(34.84,lat+.26),Math.min(135.65,lon+.32)]:tokyo;
+  return origin&&unproject(origin).lon<136?western:tokyo;
 }
 const maxAge = 30 * 60 * 1000;
 
@@ -33,16 +33,31 @@ function validReport(feature, now,[s,w,n,e]) {
     ['heading', 'cog', 'sog'].every(key => p[key] == null || Number.isFinite(p[key]));
 }
 
-export async function fetchAIS(origin) {
+// Bound the entire operation, including response body decoding. A late result
+// must never replace the traffic or forecasts after the vessel has departed.
+export async function withinDeadline(ms,load){
+  const controller=new AbortController();
+  let timer;
+  try{
+    const deadline=new Promise((_,reject)=>{
+      timer=setTimeout(()=>{
+        controller.abort();
+        reject(Error('Departure request timed out'));
+      },ms);
+    });
+    return await Promise.race([load(controller.signal),deadline]);
+  }finally{
+    clearTimeout(timer);
+  }
+}
 
+export async function fetchAIS(origin) {
   const bounds=boundsAt(origin);
   const url=bounds===tokyo?'35.00,139.60,35.70,140.00':bounds.map(v=>v.toFixed(5)).join(',');
-  const endpoint='https://ais.openwaters.io/v1/vessels?bbox='+url+'&kind=vessel&max_age=30m&max_age_moving=30m&limit=500';
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12_000);
-  try {
+  const endpoint='https://ais.openwaters.io/v1/vessels?bbox='+url+'&kind=vessel&max_age=30m&max_age_moving=30m';
+  return withinDeadline(5000,async signal=>{
     const response = await fetch(endpoint, {
-      signal: controller.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer'
+      signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer'
     });
     if (!response.ok) throw new Error('Open Waters AIS HTTP ' + response.status);
     const data = await response.json();
@@ -50,11 +65,16 @@ export async function fetchAIS(origin) {
       throw new Error('Invalid AIS GeoJSON');
     }
     const now = Date.now();
-    const features = data.features.filter(f => validReport(f, now,bounds));
+    const unique=new Map();
+    for(const f of data.features){
+      if(!validReport(f,now,bounds))continue;
+      const previous=unique.get(f.id);
+      if(!previous||Date.parse(f.properties.seen)>Date.parse(previous.properties.seen))unique.set(f.id,f);
+    }
+    const features = [...unique.values()];
     if (!features.length) throw new Error('No recent vessel reports in this area');
     const snapshot = {...data, features};
-    return {snapshot, fetched:now, time: latestAIS(snapshot)};
-  } finally {
-    clearTimeout(timer);
-  }
+    return {snapshot, fetched:now, time:latestAIS(snapshot),
+      truncated:data.truncated===true||data.meta?.truncated===true||data.has_more===true};
+  });
 }

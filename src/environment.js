@@ -6,7 +6,7 @@ import {clamp} from './simulation.js';
 // A seamless, seeded height field. RG stores slopes and BA carries two
 // noise bands used for glints, shore colours, sky and propeller wash.
 function makeSurfaceTexture() {
-  const size=256, n=size*size;
+  const size=512, n=size*size;
   const h=new Float32Array(n), bytes=new Uint8Array(n*4);
   let seed=33101;
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
@@ -27,13 +27,15 @@ function makeSurfaceTexture() {
   }
   for(let j=0;j<n;j++) {
     const i=j%size;
-    bytes[4*j]=clamp(127.5+(h[j-i+(i+1)%size]-h[j-i+(i+size-1)%size])*1660,0,255);
-    bytes[4*j+1]=clamp(127.5+(h[(j+size)%n]-h[(j+n-size)%n])*1660,0,255);
+    // Slopes are per unit of water surface, not per texel.
+    const gain=1660*size/256;
+    bytes[4*j]=clamp(127.5+(h[j-i+(i+1)%size]-h[j-i+(i+size-1)%size])*gain,0,255);
+    bytes[4*j+1]=clamp(127.5+(h[(j+size)%n]-h[(j+n-size)%n])*gain,0,255);
   }
   const tex=new T.DataTexture(bytes,size,size);
   tex.wrapS=tex.wrapT=T.RepeatWrapping;
   tex.minFilter=T.LinearMipmapLinearFilter; tex.magFilter=T.LinearFilter;
-  tex.generateMipmaps=true; tex.needsUpdate=true;
+  tex.generateMipmaps=true; tex.anisotropy=8; tex.needsUpdate=true;
   return tex;
 }
 
@@ -41,7 +43,7 @@ function makeSurfaceTexture() {
 // channels, elevation and curvature refer to the SAME crests. A lookup table
 // avoids trigonometry in the per-pixel loop. Built once, never per frame.
 function waveTile(){
-  const size=256,n=size*size, h=new Float32Array(n*4), bytes=new Uint8Array(n*4);
+  const size=512,n=size*size, h=new Float32Array(n*4), bytes=new Uint8Array(n*4);
   let seed=70223;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const sin=Float32Array.from({length:size},(_,i)=>Math.sin(i*2*Math.PI/size));
@@ -51,7 +53,7 @@ function waveTile(){
     const phase=Math.floor(random()*size), amplitude=(.55+.45*random())/f;
     for(let v=0,i=0;v<size;v++){
       for(let u=0,t=phase+z*v;u<size;u++,i+=4,t+=x){
-        const grad=-sin[(t+64)&255]*amplitude,rise=sin[t&255]*amplitude;
+        const grad=-sin[(t+size/4)&(size-1)]*amplitude,rise=sin[t&(size-1)]*amplitude;
         h[i]+=grad*x;h[i+1]+=grad*z;h[i+2]+=rise;h[i+3]+=rise*(x*x+z*z);
       }
     }
@@ -65,7 +67,7 @@ function waveTile(){
   const tex=new T.DataTexture(bytes,size,size);
   tex.wrapS=tex.wrapT=T.RepeatWrapping;
   tex.generateMipmaps=true;tex.magFilter=T.LinearFilter;
-  tex.minFilter=T.LinearMipmapLinearFilter;tex.anisotropy=2;tex.needsUpdate=true;
+  tex.minFilter=T.LinearMipmapLinearFilter;tex.anisotropy=8;tex.needsUpdate=true;
   return tex;
 }
 

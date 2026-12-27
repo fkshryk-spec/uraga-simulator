@@ -1,27 +1,21 @@
 import {tideAt} from './tide.js';
 import {estimateDepth} from './shore-depth.js';
-import {depthAt,portEstimate} from './depth.js';
+import {soundings,depthWarning} from './depth.js';
+export {soundings};
 import {unproject,timeFmt,dateFmt} from './coordinates.js';
 
 const signed=m=>(m>=0?'+':'')+m.toFixed(2)+' m';
 const num=m=>Number.isFinite(m)?m.toFixed(1)+' m':'—';
 const HOUR=3600000;
 const now=sim=>sim.epoch+sim.time*1000;
-export function soundings(pos,epoch,draft){
-  const tide=tideAt(epoch,pos),bottom=depthAt(pos);
-  // Use only the anomaly referenced to MSL. A station's published level
-  // is measured from its own datum and cannot be added directly to GEBCO.
-  const depth=tide&&Number.isFinite(bottom)?bottom+tide.offset:null;
-  const ukc=Number.isFinite(depth)&&draft>0?depth-draft:null;
-  return {tide,bottom,depth,ukc};
-}
 export function sampleLevel(sim,t,tr){
-  const {tide,ukc,bottom,depth}=soundings(unproject(sim.own),now(sim),sim.draft??sim.own.spec.draft);
+  const draft=sim.draft??sim.own.spec.draft;
+  const {tide,ukc,bottom,depth,estimated}=soundings(unproject(sim.own),now(sim),draft);
   sim.level=tide;
-  const low=ukc!=null&&ukc<=Math.max(1,(sim.draft??sim.own.spec.draft)*.2);
+  const low=!!depthWarning(depth,draft)||sim.shallowWarning;
   const label=tide?tr('潮位 ','Tide ')+tide.name+' '+tide.level.toFixed(2)+' m '+(tide.trend>0?'↑':tide.trend<0?'↓':'→'):tr('潮位データ範囲外','Tide unavailable');
   const alt=bottom==null?estimateDepth(unproject(sim.own),sim.coast):null;
-  const reading=portEstimate(unproject(sim.own))?tr('港内推定 ','Port est. ')+num(depth??bottom):alt?tr('近傍推定 ','Nearby est. ')+num(alt.depth+(tide?.offset??0)):tr('水深 ','Depth ')+num(depth??bottom);
+  const reading=estimated?tr('想定水深 ','Model depth ')+num(depth):alt?tr('近傍推定 ','Nearby est. ')+num(alt.depth+(tide?.offset??0)):tr('水深 ','Depth ')+num(depth);
   t('tideStatus',reading+' · '+label+(low?tr(' · 浅水注意',' · Shallow'):''));
   const button=document.getElementById('waterDetails');
   button.classList.toggle('urgent',low);
@@ -65,16 +59,16 @@ export function waterPanel(getSim,tr,refresh){
   const $=name=>document.getElementById(name);
   function readings(){
     const sim=getSim(),pos=unproject(sim.own),at=now(sim);
-    const {tide,bottom,depth,ukc}=soundings(pos,at,sim.draft??sim.own.spec.draft);
+    const {tide,bottom,depth,ukc,estimated}=soundings(pos,at,sim.draft??sim.own.spec.draft);
     const time=dateFmt.format(at)+' '+timeFmt.format(at)+' JST';
     $('tideName').textContent=time+'  ·  '+(tide?tide.name+tr(' 表基準 ',' local datum ')+tide.level.toFixed(2)+' m  ·  '+Math.round(tide.distance*1000/.9144).toLocaleString('en-US')+' yd':tr('潮位データ範囲外','Tide unavailable'));
     $('tidePlot').hidden=!tide;
     if(tide)plot($('tidePlot'),pos,at,tr);
     const cells=[
       ['近傍推定・参考のみ','Nearby estimate only',num(estimateDepth(pos,sim.coast)?.depth)],
-      portEstimate(pos)?['浚渫モデル・推定','Modelled channel',num(bottom)]:['海底格子の水深','Grid depth',num(bottom)],
+      estimated?['航行水域・基準水深','Model bed depth',num(bottom)]:['海底格子の水深','Grid depth',num(bottom)],
       ['平均海面との差','Sea level vs MSL',tide?signed(tide.offset):'—'],
-      ['推算水深','Est. depth',num(depth)],
+      estimated?['想定水深（補正後）','Adjusted depth',num(depth)]:['推算水深','Est. depth',num(depth)],
       ['船底余裕（概算）','Est. static UKC',num(ukc)]
     ];
     $('waterReadings').replaceChildren(...cells.map(([jp,en,value])=>{
@@ -89,7 +83,7 @@ export function waterPanel(getSim,tr,refresh){
     $('waterClose').ariaLabel=tr('閉じる','Close');
     $('draftValue').value=sim.draft??sim.own.spec.draft??'';
     $('draftReset').textContent=tr('初期値に戻す','Reset draft');
-    $('depthNote').textContent=tr('気象庁の天文潮位（2026年12月〜2027年1月）。曲線は最寄り地点の表基準。自船の海面は近隣地点の平均海面からの変動を補間。GEBCO_2026の粗い海底地形（約400 m格子）による静的な概算です。波、船体沈下、浚渫等は未反映。薄青は平均海面基準の10 m線。欠測区間では進入判定できません。近傍推定は海岸線を挟まない1,200 m以内の格子から補間し、判定・投錨には使いません。欠測時は「—」。実航海・安全判断には使用不可。','JMA astronomical tide (Dec 2026–Jan 2027). The curve uses station datum. Local sea level interpolates nearby deviations from mean sea level. GEBCO_2026 (~400 m grid) gives a rough static estimate. No wave, squat or dredging corrections. Light blue shows the 10 m mean sea level contour. No depth barrier across gaps. Neighbour estimates within 1,200 m are for display only. Not for navigation.');
+    $('depthNote').textContent=tr('気象庁の天文潮位（2026年12月〜2027年1月）とGEBCOの約400 m格子から概算。潮位欠測時は平均海面を使用。航路・入出港経路・港内・錨地の指定水域では、補正後の水深を10.5 m以上かつ喫水＋1 m以上と仮定します。船底余裕は水深から喫水を引いた値です。波・船体沈下は未反映。近傍推定は表示専用。実航海には使用不可。','JMA tides (Dec 2026–Jan 2027) and GEBCO (~400 m grid). Mean sea level if tides are unavailable. Modelled passages, harbours and anchorages assume at least 10.5 m and draft + 1 m after tide correction. Static UKC is depth minus draft. Waves and squat omitted. Nearby estimates are for display only. Not for navigation.');
     readings();dialog.showModal();
   };
   $('draftValue').oninput=()=>{

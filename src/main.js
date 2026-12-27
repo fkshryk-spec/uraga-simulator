@@ -6,18 +6,17 @@ import {tugPanel} from './tug-panel.js';
 import {itineraries,startWest,westInfo,resetWest} from './western.js';
 import {westernMarks} from './west-marks.js';
 import {drawVoyage} from './west-chart.js';
-import {fetchAIS} from './ais.js';
 import {setupHistory,setupHorn} from './bridge.js';
 import {harborLights} from './port-marks.js';
 import {setupResume} from './resume.js';
 import {setupAIS} from './ais-panel.js';
-import {captureMorning,morningIds} from './morning.js';
+import {morningIds} from './morning.js';
 import coast from '../data/coast.json' with {type:'json'};
 import terrain from '../data/terrain.json' with {type:'json'};
 import ships from '../data/ships.json' with {type:'json'};
 import ais from 'uraga-traffic';
 import {publicEdition} from './edition.js';
-import {useSample,captureConditions,applyCapture,renderFeeds} from './feeds.js';
+import {useSample,createDepartureFeeds,AISLimit,fallbackTraffic,applyCapture,renderFeeds} from './feeds.js';
 import {positionText,unproject,fixedEpoch} from './coordinates.js';
 import {projectedMarks,fromYokosukaLine,centre,offersWestExit} from './zones.js';
 import {PLACES,situations,merchantRoutes,advanceFrame,RAD,clamp,makeCoast,startSim,toYards,formatCOG} from './simulation.js';
@@ -28,8 +27,7 @@ import {compass, makeChart} from './instruments.js';
 import {changeHeading,plannedHeading} from './steady.js';
 import {oysterStatus} from './oysters.js';
 import {setupRadio} from './radio-panel.js';
-import {presetWeather,fetchWeather,fetchWaves} from './weather.js';
-import {pastWeather} from './past-weather.js';
+import {presetWeather} from './weather.js';
 import {presetTime,presetHour,savedWeather} from './preset.js';
 import {waterPanel,sampleLevel} from './water-panel.js';
 import {createLaunch} from './launch.js';
@@ -81,7 +79,8 @@ function run(){
   useSample(sim,ais);
   if(publicEdition)sim.traffic=[];
   let waiting=false,captured=null,clean=false,feedClock=-1;
-  const recentQueries=[],archives=new Map();
+  const departureFeeds=createDepartureFeeds();
+  let pendingDeparture=null;
   let request={at:fixedEpoch,ids:morningIds,custom:false};
   const named=[...projectedMarks,...PLACES.filter(p=>p.feature)];
   for(const m of [...named,...westernMarks,...harborLights]){
@@ -190,10 +189,14 @@ function run(){
     previewEpoch=null;continueAfterGoal(sim);keys.clear();toggleHold(false);last=performance.now();mapDirty=true;
   }});
   function returnHome(){
-    if(waiting)return;
+    // Unsubscribe this voyage immediately. The tab can still reuse its
+    // pending area request if the next departure selects the same waters.
+    pendingDeparture=null;
+    if(sim.atPark)leavePark();
+    waiting=false;
     keys.clear();horn.cancel();radio.reset();
     $('ending').hidden=true;
-    launch.home();
+    syncClock();launch.home();
   }
   clicks('homePort',returnHome);
   clicks('endHome',returnHome);
@@ -239,17 +242,14 @@ function run(){
     const kanmon=sim.mode.startsWith('kanmon'),kii=['kiiOsaka','kiiNaruto','awaji','naruto'].includes(sim.mode);
     t('regionName',v?(kanmon?'関門海峡':kii?'紀伊水道':'瀬戸内海'):'浦賀水道');
     t('regionEn',v?(kanmon?'KANMON STRAIT':kii?'KII CHANNEL':'SETO INLAND SEA'):'URAGA CHANNEL');
-    for(const id of ['westShip','westPart','flowarchive','flowN','flowS'])$(id).disabled=!!waiting;
-    $('morningTime').title=(v||publicEdition)?tr('開始地点付近の候補船の08:00履歴を照会','08:00 history near the start'):tr('選定12隻の08:00履歴を照会','08:00 history for 12 ships');
-    const real=sim.feed.real||waiting==='capture';
-    const am=!!sim.feed.morning||waiting==='morning';
+    $('morningTime').title=tr('朝8時のシミュレーション · AISは取得時点の船位','08:00 simulation · AIS at capture');
+    const real=waiting==='capture'||sim.feed.real&&!sim.feed.presetTime;
+    const am=sim.feed.presetTime||waiting==='morning';
     pressed('fixedTime',!real&&!am);pressed('realTime',real);pressed('morningTime',am&&!request.custom&&request.at===fixedEpoch);pressed('nightTime',am&&!request.custom&&request.at===presetTime(20));
     pressed('history',am&&request.custom);
-    $('history').disabled=!!waiting;
-    $('morningTime').disabled=!!waiting;$('nightTime').disabled=!!waiting;
-    $('nightTime').title=tr('12月25日 20:00 JST · 最大12隻の履歴を照会','25 Dec 20:00 JST · up to 12 AIS tracks');
-    $('aisDetails').disabled=!!waiting;$('realTime').disabled=!!waiting;$('situation').disabled=waiting;
-    $('realTime').title=tr('現在のAIS・気象・表層流を一度だけ取得して開始。再度押すと再取得','Start with current AIS and forecasts. Press again to resample.');
+    $('nightTime').title=tr('夜8時のシミュレーション · AISは取得時点の船位','20:00 simulation · AIS at capture');
+    $('aisDetails').disabled=!!waiting;
+    $('realTime').title=tr('この海域で最初に取得したAISを使用。実時間の気象・表層流は初回のみ取得','Use the area AIS snapshot. Capture current forecasts once per area.');
 
     feedClock=-1;mapDirty=true;
   }
@@ -258,82 +258,44 @@ function run(){
     target.feed.weather=wx??presetWeather('fair',target.own,target.epoch);
     if(view.windOverride!=null)target.feed.weather={...target.feed.weather,wind:view.windOverride,wave:undefined,waveTime:undefined};
   }
-  async function weatherAtStart(own,live,epoch){
-    if(sky!=='auto')return presetWeather(sky,own,epoch);
-    if(!live){
-      const saved=savedWeather(own,epoch);
-      if(!saved)return pastWeather(own,epoch);
-      // A preset's saved forecast is authoritative. Fill a missing precipitation
-      // total only at the same hour and label a separate source in the tooltip.
-      const hourly=await pastWeather(own,epoch);
-      return hourly?.time===epoch&&hourly.precipitation!=null?
-        {...saved,precipitation:hourly.precipitation,interval:hourly.interval,hourlyRain:true}:saved;
-    }
-    const [wx,sw]=await Promise.all([fetchWeather(own).catch(()=>null),fetchWaves(own).catch(()=>null)]);
-    return wx&&Object.freeze({...wx,...sw});
-  }
   async function sampleNow(target,mode){
-    // Only query AIS after departure is confirmed, using the selected area's origin.
-    const live=mode==='capture',start=live?Date.now():request.at;
-    // One weather request per departure, independent of traffic availability.
-    const wxTask=weatherAtStart(target.own,live,start).catch(()=>null);
-    const reserve=publicEdition?target.traffic:null;
-    if(publicEdition)target.traffic=[];
-    try {
-      let record;
-      if(mode==='morning'){
-        let {at,ids}=request,sample=ais;
-        if(target.west||publicEdition){
-          sample={features:[]};
-          if(ids===morningIds){
-            sample=(await fetchAIS(target.own)).snapshot;
-            ids=sample.features.slice(0,12).map(f=>f.id);
-          }
-        }
-        const key=[at,...ids,target.own.x,target.own.z].join(':');
-        record=archives.get(key);
-        if(!record){
-          // Anonymous requests allow 12 tracks per minute. Do not start a
-          // delayed request if the user has already switched scenarios.
-          while(target===sim){
-            const now=performance.now();
-            while(recentQueries.length&&recentQueries[0]<=now-61000)recentQueries.shift();
-            if(recentQueries.length+ids.length<=12)break;
-            target.historyDelay=Math.ceil((recentQueries[0]+61000-now)/1000);
-            feedClock=-1;
-            await new Promise(resolve=>setTimeout(resolve,500));
-          }
-          if(target!==sim)return;
-          target.historyDelay=0;feedClock=-1;
-          recentQueries.push(...ids.map(()=>performance.now()));
-          record=await captureMorning(sample,target.own,at,ids,wxTask);
-          if(!publicEdition&&!record.failures){
-            if(archives.size>=16)archives.delete(archives.keys().next().value);
-            archives.set(key,record);
-          }
-        }
-      }else record=await captureConditions(target.own,fetchAIS(target.own),wxTask);
-      if(target!==sim)return;
+    const trip=departureFeeds(target.own,mode,request,sky,target.epoch);
+    pendingDeparture=trip;
+    const reserve=target.traffic;
+    target.traffic=[];
+    target.epoch=trip.start;
+    target.feed.presetTime=mode==='morning';
+    target.feed.weather=presetWeather(sky,target.own,trip.start)??savedWeather(target.own,trip.start);
+    const current=()=>target===sim&&pendingDeparture===trip;
+    try{
+      const record=await trip.record;
+      if(!current()||target.ended)return;
       applyCapture(target,record);
       captured=record;
-    } catch {
-      if(target===sim){
-        const epoch=start;
-        if(reserve)target.traffic=reserve;
-        if(target.west)resetWest(target,true,epoch);else useSample(target,ais,mode==='morning'?'morning':true,epoch);
-        if(mode==='morning')sim.feed.target=request.at;
-      }
-    } finally {
-      const wx=await wxTask;
-      if(target===sim){
-        chooseWeather(target,wx);
-        if(captured)captured={...captured,weather:wx};
-        waiting=false;last=performance.now();syncClock();checkpoints.begin();
+    }catch(error){
+      if(!current()||target.ended)return;
+      fallbackTraffic(target,reserve);
+      target.feed.failed=mode==='morning'?'morning':true;
+      target.feed.limited=error instanceof AISLimit;
+      if(mode==='morning')target.feed.target=trip.start;
+    }finally{
+      const wx=await trip.weather.catch(()=>null);
+      if(current()){
+        pendingDeparture=null;
+        waiting=false;
+        if(!target.ended){
+          chooseWeather(target,wx);
+          if(captured)captured={...captured,weather:wx};
+          checkpoints.begin();
+        }
+        syncClock();
       }
     }
   }
   function restart(mode='restart'){
-    if(waiting&&(mode!=='fixed'||publicEdition))return;
+    // A new selection can supersede a pending one. It subscribes to the
+    // same area request without applying the previous ship's settings.
+    pendingDeparture=null;
     checkpoints.clear();horn.cancel();radio.reset();
     const id=$('situation').value;
     if(sim.west||itineraries[id]){
@@ -341,8 +303,9 @@ function run(){
     }
     if(publicEdition&&(mode==='fixed'||(mode==='restart'&&!captured)))mode='capture';
     if(mode==='morning'&&Number.isInteger(presetHour(request.at))&&presetHour(request.at)>=0&&presetHour(request.at)<=23)chosenEpoch=request.at;
-    const departure=mode==='morning'?request.at:mode==='capture'?Date.now():mode==='restart'&&captured?(captured.target??captured.fetched):chosenEpoch;
+    const departure=mode==='morning'?request.at:mode==='capture'?Date.now():mode==='restart'&&captured?(captured.epoch??captured.target??captured.fetched):chosenEpoch;
     sim=itineraries[id]?startWest(ships,id,$('westShip').value,flow,Number($('westPart').value),departure):startSim(ships,ais,coastIndex,id);
+    if(!sim.west)$('westShip').value=situations[id][0];
     silenceBugle();
     sim.atPark=id==='mikasa';
     sim.freeSailing=['anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(id);
@@ -360,7 +323,7 @@ function run(){
     visualTime=0;lastMap=-1;last=performance.now();
     waiting=(mode==='capture'||mode==='morning')?mode:false;
     if(mode!=='restart')captured=null;
-    if(!sim.west)useSample(sim,ais,false,chosenEpoch);
+    if(!sim.west)useSample(sim,ais,false,departure);
     if(captured){
       try {applyCapture(sim,captured);}
       catch {if(sim.west)resetWest(sim,true,chosenEpoch);else useSample(sim,ais,true,chosenEpoch);}
@@ -380,7 +343,7 @@ function run(){
     if(!waiting)checkpoints.begin();
   }
   clicks('leavePark',leavePark);
-  clicks('returnPark',()=>{leavePark();launch.home();});
+  clicks('returnPark',returnHome);
   for(const [key,hour] of [['morningTime',8],['nightTime',20]])clicks(key,()=>{
     sky='auto';const at=presetTime(hour);
 
@@ -673,7 +636,7 @@ function run(){
     }
     if(e.repeat) return;
     if(k==='Space'){e.preventDefault();toggleHold(!paused);}
-    if(k==='KeyB'&&!waiting){e.preventDefault();horn.play(e.shiftKey);}
+    if(k==='KeyB'){e.preventDefault();horn.play(e.shiftKey);}
     if(k==='KeyV'){setClean(!clean);}
     if(k==='KeyC') setBow(!bow);
     if(k==='KeyM') wideView();
@@ -819,8 +782,11 @@ function run(){
       t('zoneName',tr('自由操船','Free sailing')+(z.id?' ／ '+area:''));
       if(sim.west)t('edgeDist',westInfo(sim,tr).status);
     }
-    $('notice').hidden=!sim.over||!!sim.ended;
-    if(sim.over){
+    $('notice').hidden=(!sim.over&&!sim.shallowWarning)||!!sim.ended;
+    if(sim.shallowWarning){
+      $('notice').querySelector('b').textContent=tr('浅瀬注意','Shallow water');
+      $('notice').querySelector('span').textContent=sim.over?tr('制限速力 12 kt・減速してください','Reduce speed · Limit 12 kt'):tr('水深と船底余裕を確認','Check depth and clearance');
+    }else if(sim.over){
       $('notice').querySelector('b').textContent=tr('速力注意','Speed warning');
       $('notice').querySelector('span').textContent=tr('ログ速 13 kt超　制限 12 kt','STW > 13 kt · Limit 12 kt');
     }
@@ -842,7 +808,7 @@ function run(){
         missedGate:tr('E線から南口への指定経路を外れました','Missed the south gate'),
         passed:sim.trip.exited?tr('東京湾口のE線を通過しました','Cleared Line E'):tr('指定の出口を通過しました','Cleared the assigned gate'),
         lane:tr('指定された航行方向の右側を外れました','Left the assigned lane'),
-        shoal:tr('水深10 mの境界手前で終了しました','Stopped before the 10 m boundary'),
+        shoal:tr('喫水より浅い水域に近づいたため、手前で終了しました','Stopped before water shallower than the vessel’s draft'),
         ...Object.fromEntries(['ship','raft','land'].map(k=>[k,tr('安全のため、ここで終了しました','Stopped for safety')])) ,
         edge:tr('海域の外に出ました','Outside the simulated area')};
       t('reason',reasons[sim.ended]);checkpoints.ending();$('ending').hidden=false;keys.clear();
@@ -853,7 +819,8 @@ function run(){
     const dt=Math.min(.20,activeSeconds);
     if(sim.atPark){
       if(document.hidden)sim.filmStart=null;
-      if(!document.hidden&&!waiting){
+      // The film runs on a visible-tab clock, independently of AIS and weather.
+      if(!document.hidden){
         sim.filmStart??=now-sim.filmClock*1000;
         sim.filmClock=Math.max(0,(now-sim.filmStart)/1000);
       }
@@ -863,18 +830,22 @@ function run(){
         $('parkIntro').style.setProperty('--veil',String(still.fade));
         $('filmBar').style.width=(100*still.clock/filmLength)+'%';
         t('filmTitle',tr('三笠　出港用意','MIKASA　/　PREPARE TO SAIL'));
-        t('filmCaption',waiting?tr('出航準備中','Preparing departure'):still.park?tr('横須賀・三笠公園　陸上展示　／　模擬信号','Yokosuka · Mikasa Park · Simulated signal'):tr('公園沖　歴史演習','Off the park · Historical exercise'));
+        const caption=still.park?tr('横須賀・三笠公園','Yokosuka · Mikasa Park'):tr('三笠公園沖','Off Mikasa Park');
+        t('filmCaption',caption+(waiting?tr('　·　AIS取得中',' · Loading AIS'):''));
         view.draw(sim,false,sim.filmClock,en,true);
         requestAnimationFrame(frame);return;
       }
       leavePark();
     }
-    const running=!paused&&!hasModal()&&!sim.ended&&!waiting;
+    const running=!paused&&!hasModal()&&!sim.ended;
     if(running) {
       const previousTime=sim.time;
-      advanceFrame(sim,dt,rate,checkpoints.log);
+      // Helm and engine remain responsive while traffic loads. Do not skip
+      // minutes at high acceleration, or log an empty traffic snapshot.
+      const activeRate=waiting?1:rate;
+      advanceFrame(sim,dt,activeRate,waiting?null:checkpoints.log);
       if(rate>=60&&!sim.ended)observeRate(activeSeconds,sim.time-previousTime);
-      visualTime+=dt*Math.min(2.5,Math.sqrt(rate));
+      visualTime+=dt*Math.min(2.5,Math.sqrt(activeRate));
     }else if(rateWall||!$('effectiveRate').hidden)observeRate(0,0);
     const wall=Date.now();
     const second=Math.floor((sim.epoch+sim.time*1000)/1000)+Math.floor(wall/60000);
@@ -893,8 +864,9 @@ function run(){
       if(sim.driftOff)t('currentStatus',tr('潮流の影響 OFF','Current drift OFF'));
       const fallbackAIS=publicEdition&&sim.feed.failed&&!waiting;
       $('oceanData').classList.toggle('aisUnavailable',!!fallbackAIS);
+      $('oceanData').classList.toggle('aisLoading',!!waiting);
       if(fallbackAIS){
-        t('aisStatus',tr('AIS取得失敗・架空交通','AIS unavailable · simulated traffic'));
+        t('aisStatus',sim.feed.limited?tr('AIS照会上限・架空交通','AIS limit · simulated traffic'):tr('AIS取得失敗・架空交通','AIS unavailable · simulated traffic'));
         t('aisAge',sim.traffic.filter(ship=>ship.active).length+tr('隻 · 実時間ではありません',' ships · not live'));
         t('aisDelay','');
         $('aisStatus').classList.add('stale');

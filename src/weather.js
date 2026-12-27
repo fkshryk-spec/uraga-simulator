@@ -1,7 +1,7 @@
 import {unproject} from './coordinates.js';
 
 // Model estimate at the chosen simulator start, never the user's device location.
-export async function fetchWeather(origin){
+export async function fetchWeather(origin,signal){
   const {lat,lon}=unproject(origin);
   const params=new URLSearchParams({
     latitude:lat.toFixed(5),longitude:lon.toFixed(5),
@@ -9,7 +9,7 @@ export async function fetchWeather(origin){
     timezone:'Asia/Tokyo',timeformat:'unixtime',wind_speed_unit:'ms',cell_selection:'sea'
   });
   const r=await fetch('https://api.open-meteo.com/v1/forecast?'+params,{
-    signal:AbortSignal.timeout(12000),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'
+    signal:signal??AbortSignal.timeout(12000),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'
   });
   if(!r.ok)throw Error('Weather HTTP '+r.status);
   const {current:c,current_units:u}=await r.json();
@@ -61,11 +61,11 @@ export function seaConditions(w){
   return {rain,mmh,visibility,wave};
 }
 
-export async function fetchWaves(origin,now=Date.now()){
+export async function fetchWaves(origin,now=Date.now(),signal){
   const {lat,lon}=unproject(origin);
   const q=new URLSearchParams({latitude:lat.toFixed(5),longitude:lon.toFixed(5),current:'wave_height,wave_direction',timeformat:'unixtime',cell_selection:'sea'});
   const r=await fetch('https://marine-api.open-meteo.com/v1/marine?'+q,{
-    signal:AbortSignal.timeout(10000),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'
+    signal:signal??AbortSignal.timeout(10000),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'
   });
   if(!r.ok)return null;
   const {current:v,current_units:u,latitude,longitude}=await r.json();

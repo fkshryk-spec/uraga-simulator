@@ -118,11 +118,20 @@ function program(gl,vs,fs,uniforms){
 
 export function makeGL1(canvas){
   let gl;
-  try{gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:true,powerPreference:'default'});}
-  catch{return null;}
+  // Request native multisampling on the default framebuffer. Some drivers
+  // reject the request instead of returning a single-sample drawing buffer.
+  for(const antialias of [true,false]){
+    try{gl=canvas.getContext('webgl',{alpha:false,antialias,depth:true,powerPreference:'default'});}
+    catch{continue;}
+    if(gl)break;
+  }
   if(!gl||gl.isContextLost())return null;
   const instancing=gl.getExtension('ANGLE_instanced_arrays');
   const uint=gl.getExtension('OES_element_index_uint');
+  const af=gl.getExtension('EXT_texture_filter_anisotropic')||
+    gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic')||gl.getExtension('MOZ_EXT_texture_filter_anisotropic');
+  const anisotropy=af?Math.min(8,gl.getParameter(af.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1;
+  const maxTexture=gl.getParameter(gl.MAX_TEXTURE_SIZE);
   const buffers=new Map(),textures=new Map(),expanded=new Map();
   const model=new Matrix4(),view=new Matrix4(),clip=new Matrix4(),norm=new Matrix3();
   const instance=new Matrix4(),color=new Color(),eye=new Vector3(),frustum=new Frustum();
@@ -241,14 +250,41 @@ export function makeGL1(canvas){
     gl.uniform3f(mesh.fogColor,style.fog[0]/255,style.fog[1]/255,style.fog[2]/255);
     identityRows();
   }
+  // WebGL 1 requires power-of-two dimensions for mipmapping. Resample static
+  // canvas decals (e.g. the 1024 × 192 stern lettering) once per upload.
+  // Their UVs still span the whole image. Leave the per-frame sea texture alone.
+  const powerOfTwo=n=>n>0&&(n&(n-1))===0;
+  function decalImage(map){
+    const source=map.image;
+    if(!map.isCanvasTexture||!map.generateMipmaps||
+      (powerOfTwo(source.width)&&powerOfTwo(source.height)))return source;
+    const w=Math.min(maxTexture,2**Math.ceil(Math.log2(source.width)));
+    const h=Math.min(maxTexture,2**Math.ceil(Math.log2(source.height)));
+    if(!w||!h)return source;
+    const scaled=source.ownerDocument?.createElement('canvas')??
+      (typeof OffscreenCanvas==='function'?new OffscreenCanvas(w,h):null);
+    if(!scaled)return source;
+    scaled.width=w;scaled.height=h;
+    const ctx=scaled.getContext('2d');
+    if(!ctx)return source;
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(source,0,0,w,h);
+    return scaled;
+  }
   function mapTexture(map){
     let t=textures.get(map);
     if(!t){t={id:makeTexture()};textures.set(map,t);}
     t.last=frame;
     gl.bindTexture(gl.TEXTURE_2D,t.id);
     if(t.version!==map.version){
+      const image=decalImage(map);
+      const mip=map.generateMipmaps!==false&&powerOfTwo(image.naturalWidth||image.width)&&
+        powerOfTwo(image.naturalHeight||image.height);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,map.flipY);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,map.image);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+      if(mip)gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+      if(anisotropy>1)gl.texParameterf(gl.TEXTURE_2D,af.TEXTURE_MAX_ANISOTROPY_EXT,anisotropy);
       t.version=map.version;
     }
   }

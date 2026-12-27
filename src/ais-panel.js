@@ -282,7 +282,7 @@ function renderRecord(area,sim,r,tr){
     [tr('出典','Source'),feed.morning&&p.source==='Open Waters · track'?'Open Waters AIS / '+tr('航跡履歴・提供元不明','Track · provider unknown'):sourceOf(p),true]
   ]);
   area.append(report);
-  if(feed.morning)area.append(el('div','aisNote',tr('指定時刻の前後5分で最も近い報告。船種・寸法は添付例にある場合のみ補完します。','Nearest report within ±5 min of the requested time. Vessel particulars supplemented by the saved file.')));
+  if(feed.morning)area.append(el('div','aisNote',tr('指定したMMSIの報告から前後5分で最も近い船位を使用しました。','Nearest report for the specified MMSI within ±5 min of the requested time.')));
   area.append(details);
   if(p.station&&p.station!==p.source)area.append(el('div','aisNote',tr('受信局 ','Station ')+clean(p.station)));
 }
@@ -346,9 +346,15 @@ export function setupAIS({getSim,isEnglish}){
     const gaps=all.filter(r=>r.missing).length;
     $('aisSummary').textContent=sim.feed.localSample?tr('演習中・現地のAISは未取得','Exercise · local AIS not loaded'):sim.feed.morning?historyStamp(sim.feed)+tr(' 履歴・対象船のみ',' · partial tracks')+
       (gaps?tr('・欠測 '+gaps+'隻',' · '+gaps+' missing'):''):
-      sim.feed.real?tr('取得時点で固定・自動更新なし','Snapshot · no live updates'):
+      sim.feed.real?tr('取得時点で固定・自動更新なし','Snapshot · no live updates')+
+        (sim.feed.presetTime?tr(' · 模擬時刻とは別',' · separate sim clock'):''):
       sim.feed.failed==='morning'?historyStamp(sim.feed)+tr(' 履歴取得失敗・添付例で代用',' tracks unavailable · saved reports'):
       tr('保存データ・実時間ではありません','Saved reports · not live');
+    if(sim.feed.real||sim.feed.morning){
+      const {received,placed,truncated}=sim.feed;
+      $('aisSummary').textContent+=tr(' · 取得 '+received+'隻 · 配置 '+placed+'隻',' · '+received+' received · '+placed+' placed')+
+        (truncated?tr(' · 一部のみ',' · partial'):'');
+    }
     $('aisClose').ariaLabel=tr('閉じる','Close');
     input.placeholder=tr('船名・MMSI・仕向地・経路・操船判断','Name, MMSI, destination, route, action');
     input.title=tr('IMO・呼出符号・模擬目的地・調整相手でも検索できます','Also searches IMO, call sign, simulated destination and contacts');

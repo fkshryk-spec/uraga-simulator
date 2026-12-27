@@ -1,4 +1,6 @@
 import {centre,entrance,routes} from './zones.js';
+import {project} from './coordinates.js';
+import {westernLanes} from './traffic-west.js';
 
 // An independent exercise, generated from route geometry and spacings in metres.
 // No ship identities, recorded fixes, or timestamps are inputs to this module.
@@ -39,6 +41,31 @@ export function exerciseFleet(){
   lane(routes.find(r=>r.id==='nakanose').axis,'M',2190,1800,85,1);
   lane(entrance,'E',2370,1350,870,4);
   lane([...entrance].reverse(),'W',2310,1780,850,5);
+  return fleet;
+}
+// Western departures have no Tokyo exercise fleet. Place fictional ships
+// along local directed lanes, clear of the scheduled ferries and shoreline.
+export function westernFleet(sim,scheduled){
+  const fleet=[],occupied=[sim.own,...scheduled];
+  const lanes=westernLanes(sim.epoch+sim.time*1000,sim.west.flow,sim.time);
+  for(const lane of lanes){
+    const line=lane.points.map(p=>project(...p));
+    for(let i=1;i<line.length;i++){
+      const a=line[i-1],b=line[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+      const heading=Math.atan2(dx,-dz),course=(heading*180/Math.PI+360)%360;
+      for(let d=Math.min(len/2,1450);d<len-300;d+=3200){
+        const x=a.x+dx*d/len,z=a.z+dz*d/len;
+        if(Math.hypot(x-sim.own.x,z-sim.own.z)>25000||
+           occupied.some(t=>Math.hypot(t.x-x,t.z-z)<1100))continue;
+        const [model,length,beam,knots]=models[fleet.length%models.length];
+        const pos={x,z},spec={model,length,beam};
+        if(sim.coast.outside(pos)||sim.coast.ground({x,z,heading,spec}))continue;
+        const id='W'+String(fleet.length+1).padStart(3,'0');
+        fleet.push({id:'sim-'+id,name:'SIM '+id,spec,pos,course,knots});
+        occupied.push(pos);
+      }
+    }
+  }
   return fleet;
 }
 export default {features:[],exerciseFleet};

@@ -1,7 +1,6 @@
 import {KNOT} from './dynamics.js';
 import {unproject} from './coordinates.js';
-import {portEstimate} from './depth.js';
-import {soundings} from './water-panel.js';
+import {soundings} from './depth.js';
 import {zone} from './zones.js';
 import {oysterStatus} from './oysters.js';
 
@@ -48,7 +47,7 @@ export function anchoringPlan(sim,opts={}){
     sim.tugs?.boats?.length?'tug':
     sim.zone?.id||zone(point).id||sim.west?.tide?.inRoute?'lane':
     oysterStatus(point)?.warning?'farm':
-    (!Number.isFinite(depth)||portEstimate(unproject(point)))?'unknown':depth>=MAX_DEPTH?'deep':depth<=10||depth<=(sim.draft??p.draft??0)?'shallow':
+    !Number.isFinite(depth)?'unknown':depth>=MAX_DEPTH?'deep':depth<=(sim.draft??p.draft??0)?'shallow':
     b.throttle||b.pivot||sim.sog>1||Math.abs(b.speed)>1.5*KNOT?'stop':
     length<=g.height+depth?'short':nearest<=radius+100*.9144?'traffic':null;
   let shore=false,channel=false;

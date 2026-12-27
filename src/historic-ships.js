@@ -31,9 +31,13 @@ function helpers({tube,quad,tri,box}){
       }
       for(let i=0;i<4;i++){
         quad(navy,pt(.1*i,0),pt(.1*i+.1,0),pt(.1*i+.1,7/13),pt(.1*i,7/13));
-        for(let j=0;j<5;j++){
-          const [a,b,c]=pt(.05+i*.1,.06+j*.1);
-          box(ivory,a,b,c,.044,.044,.044);
+      }
+      // 31 stars in 1853. The arrangement is illustrative.
+      for(let row=0;row<5;row++){
+        const count=row===2?7:6;
+        for(let j=0;j<count;j++){
+          const [a,b,c]=pt(.4*(j+.5)/count,(row+.5)*7/65);
+          box(ivory,a,b,c,.071,.072,.071);
         }
       }
     }else{
@@ -236,9 +240,19 @@ export function kurofune(g){
     }
   }
   for(const [a,b] of [[[0,9,-48.6],[0,33,-21.86]],[[0,33,-21.86],[0,35.71,9.32]],
-    [[0,35.71,9.32],[0,27.78,29.58]],[[0,27.78,29.58],[0,11.44,38.57]]])wire(a,b,.047);
-  post(oak,0,6.09,38.57,5.43,.092);
-  hoist(0,11.46,38.57,3.31,1.99,true);
+    [[0,35.71,9.32],[0,27.78,29.58]]])wire(a,b,.047);
+  // Approximate mizzen gaff, topping lift and ensign halyard.
+  wire([0,13.7,29.58],[0,19.2,40.2],.135,oak);
+  wire([0,23.15,29.58],[0,19.2,40.2],.039);
+  wire([0,19.2,40.2],[0,6.15,38.57],.031);
+}
+
+export function steamEnsign(g,anchored){
+  const {post,hoist}=helpers(g);
+  if(anchored){
+    post(oak,0,6.09,38.57,5.43,.092);
+    hoist(0,11.46,38.57,3.6,2,true);
+  }else hoist(0,19.12,40.18,4.45,2.45,true);
 }
 
 const names={

@@ -26,9 +26,10 @@ function setup(t,initError){
       const failure=typeof state.initError==='function'?state.initError(backend):state.initError;
       if(failure)throw failure;
       return state.renderer={
-        backend,lost:false,isLost(){return this.lost;},
+        backend,reduced:low,lost:false,isLost(){return this.lost;},
         draw(...args){state.frames.push(args);if(state.badFrames-->0)throw Error('frame fault');},
-        recover(){state.reduced=true;},resize(){},dispose(){state.disposed.push(backend);}
+        recover(native=false){this.reduced=!native;},upgrade(){return false;},
+        resize(){},dispose(){state.disposed.push(backend);}
       };
     };
     return el;
@@ -68,11 +69,61 @@ test('a transient frame error retries the same state without stopping or replaci
   s.view.draw(sim,false,10,false);
   assert.equal(s.frames.length,2);
   assert.equal(s.frames[1][0],sim);
-  assert.ok(s.reduced);
+  assert.ok(s.renderer.reduced);
   assert.equal(s.view.chartMode,false);
   assert.equal(s.held,0);
   assert.equal(s.nodes.graphicsPanel.open,false);
   assert.deepEqual(s.mounts,[false]);
+});
+
+test('a lightweight departure upgrades using the latest frame and preserves input',t=>{
+  const s=setup(t,Error('unavailable'));
+  s.preview=true;
+  s.view.draw({time:0},false,0,false);
+  s.initError=null;
+  assert.equal(s.view.prepareDeparture(),true);
+  s.preview=false;
+  const old=s.nodes.scene,sim={time:35,log:[0]};
+  old.onwheel=()=>{};
+  const upgrade=t.mock.method(s.renderer,'upgrade',next=>next);
+  t.mock.timers.tick(3499);
+  assert.equal(upgrade.mock.callCount(),0);
+  s.view.draw(sim,true,35,false);
+  t.mock.timers.tick(1);
+  assert.equal(upgrade.mock.callCount(),1);
+  const [next,frame]=upgrade.mock.calls[0].arguments;
+  assert.equal(frame[0],sim);
+  assert.deepEqual(frame,[sim,true,35,false]);
+  assert.notEqual(next,old);
+  assert.equal(s.nodes.scene,next);
+  assert.equal(next.onwheel,old.onwheel);
+  old.dispatchEvent(new Event('webglcontextlost'));
+  assert.equal(s.view.chartMode,false);
+  assert.equal(s.held,0);
+});
+
+test('quality retries wait for a visible tab and back off without interrupting the voyage',t=>{
+  const s=setup(t),canvas=s.nodes.scene;
+  s.badFrames=1;
+  s.view.draw({time:10},false,10,false);
+  const upgrade=t.mock.method(s.renderer,'upgrade',()=>{throw Error('GPU busy');});
+  document.hidden=true;
+  t.mock.timers.tick(3500);
+  assert.equal(upgrade.mock.callCount(),0);
+  document.hidden=false;
+  t.mock.timers.tick(3500);
+  assert.equal(upgrade.mock.callCount(),1);
+  t.mock.timers.tick(13999);
+  assert.equal(upgrade.mock.callCount(),1);
+  t.mock.timers.tick(1);
+  assert.equal(upgrade.mock.callCount(),2);
+  assert.equal(s.nodes.scene,canvas);
+  assert.equal(s.held,0);
+  assert.equal(s.nodes.graphicsPanel.open,false);
+  s.lose();
+  s.nodes.chartOnly.onclick();
+  t.mock.timers.tick(120000);
+  assert.equal(upgrade.mock.callCount(),2);
 });
 
 test('isolated context losses remain recoverable on a long voyage, without stale timers',t=>{
@@ -84,6 +135,7 @@ test('isolated context losses remain recoverable on a long voyage, without stale
     assert.equal(s.view.chartMode,true);
     assert.match(s.nodes.graphicsStatus.textContent,/WebGL 2/);
     s.restore();
+    assert.equal(s.renderer.reduced,false);
     assert.equal(s.view.chartMode,false);
     assert.equal(s.frames.at(-1)[0],sim);
     assert.equal(s.nodes.graphicsPanel.open,false);

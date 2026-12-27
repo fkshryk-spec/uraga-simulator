@@ -194,15 +194,15 @@ body.launchSetup.chartOnly #launchDialog{background:#061d2e url('../data/title-s
 #launchChart #launchOnChart{background:#98f1de;color:#062839;border-color:transparent}
 #launchChart #launchOnChart:hover{background:#b8ffec}
 
-/* Keep the actual failure status visible under the folded weather button. */
-#oceanData.folded.aisUnavailable{
-  height:auto;flex-direction:column-reverse;border-color:#ffc66a9e;background:#372916;
-}
-#oceanData.folded.aisUnavailable>.fold{min-height:34px;border-radius:0}
-#oceanData.folded.aisUnavailable>#aisStatus{
+/* A folded panel still shows a compact status during the initial request. */
+#oceanData.folded:is(.aisLoading,.aisUnavailable){height:auto;flex-direction:column-reverse}
+#oceanData.folded.aisUnavailable{border-color:#ffc66a9e;background:#372916}
+#oceanData.folded:is(.aisLoading,.aisUnavailable)>.fold{min-height:34px;border-radius:0}
+#oceanData.folded:is(.aisLoading,.aisUnavailable)>#aisStatus{
   display:block!important;margin:0;padding:5px 2px;width:100%;text-align:center;
   border-top:1px solid #ffc66a66;color:#ffe4a9;font:700 clamp(11px,3vw,12px)/1.3 var(--type);
 }
+#oceanData.folded.aisLoading>#aisStatus{color:#8efce0;border-color:#8efce044}
 
 .launchVessel,.launchSubmit{display:contents}
 /* Keep the primary action in view when extra route choices need scrolling. */

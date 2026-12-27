@@ -27,7 +27,8 @@
   },
   "escort": {
     "name": "護衛艦150m級",
-    "draft": 5.3,
+    "draft": 5.5,
+    "draftEstimate": true,
     "draftSource": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/",
     "model": "escort",
     "maxRudder": 30,
@@ -126,7 +127,7 @@
   },
   "container": {
     "name": "コンテナ船",
-    "draft": 10,
+    "draft": 13,
     "draftEstimate": true,
     "model": "container",
     "color": "#223640",
@@ -170,7 +171,7 @@
   },
   "container364": {
     "name": "コンテナ船364m級",
-    "draft": 14.5,
+    "draft": 16,
     "draftEstimate": true,
     "model": "container",
     "appearance": "container364",
@@ -178,7 +179,7 @@
     "length": 364,
     "beam": 50.6,
     "capacityTEU": 14026,
-    "fullDraftM": 15.8,
+    "fullDraftM": 16,
     "propulsion": "direct-diesel",
     "bridgeView": [
       62,
@@ -328,7 +329,7 @@
     "name": "VLCC 330m級",
     "model": "tanker",
     "color": "#70261c",
-    "draft": 20.5,
+    "draft": 20,
     "draftEstimate": true,
     "bridgeView": [
       -91.5,

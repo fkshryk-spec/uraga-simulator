@@ -1,7 +1,20 @@
 // Sea and sky for the software renderer. Rays intersect the same y=seaY
 // plane as the ships and route marks, including for a shifted bridge camera.
 const unit=x=>x<0?0:x>1?1:x;
-const index=(x,z)=>(Math.floor(x)&255)|((Math.floor(z)&255)<<8);
+// Duplicate the first row and column. All four interpolation taps remain
+// contiguous at the tile seam, including at negative world coordinates.
+function padded(tile){
+  const data=new Float32Array(257*257);
+  for(let y=0;y<=256;y++)for(let x=0;x<=256;x++)
+    data[y*257+x]=tile[(y&255)*256+(x&255)];
+  return data;
+}
+function sample(tile,u,v){
+  const x=Math.floor(u),y=Math.floor(v),i=(x&255)+(y&255)*257;
+  const s=u-x,t=v-y,a=tile[i],b=tile[i+257];
+  const first=a+(tile[i+1]-a)*s;
+  return first+(b+(tile[i+258]-b)*s-first)*t;
+}
 
 function makeTiles(){
   let seed=4551;
@@ -29,7 +42,7 @@ function makeTiles(){
       }
     }
   }
-  return {wave,noise};
+  return {wave:padded(wave),noise:padded(noise)};
 }
 
 // Wakes use hull coordinates in metres so turning, reversing, orbit and zoom
@@ -69,27 +82,50 @@ function wash(pixels,w,h,cam,style,b,noise,wave,dx,dy,dz,left,top){
   const da=-s*dx+c*dz,du=c*dx+s*dz;
   const flow=style.time*Math.abs(speed),light=.21+.79*style.day;
   const haze=1-unit(range/style.visibility)**2;
+  // Clip each row analytically against the hull and wake in the local water
+  // plane. This matters behind the own ship, where an unbounded tail could
+  // otherwise cost another pass over every pixel of the viewport.
+  const flare=.21*(end-.93*L)/end,edge=B*.85;
+  const delta=[-dy,H*da-dy*along,dy*(along-end)-H*da,
+    H*(du+flare*da)-dy*(across+edge+flare*along),
+    H*(flare*da-du)-dy*(edge+flare*along-across)];
+  const starts=[0,0,0,0,0];
+  const pixelStep=2/(h*p[5]*H);
   for(let y=y0;y<y1;y++){
     const v=top-2*y/(h*p[5]),u=left+2*x0/(w*p[0]);
     const rx=m[0]*u+m[4]*v-m[8],rz=m[2]*u+m[6]*v-m[10];
     let ry=m[1]*u+m[5]*v-m[9],ra=-s*rx+c*rz,ru=c*rx+s*rz;
-    for(let x=x0,i=(y*w+x0)*4;x<x1;x++,i+=4,ry+=dy,ra+=da,ru+=du){
+    let lo=0,hi=x1-x0;
+    starts[0]=-ry;
+    starts[1]=H*ra-ry*along;
+    starts[2]=ry*(along-end)-H*ra;
+    starts[3]=H*ru-ry*(across+edge)+flare*starts[1];
+    starts[4]=-H*ru-ry*(edge-across)+flare*starts[1];
+    for(let j=0;j<5;j++){
+      const a=delta[j],b=starts[j];
+      if(a>0)lo=Math.max(lo,Math.ceil(-b/a));
+      else if(a<0)hi=Math.min(hi,1+Math.floor(-b/a));
+      else if(b<0){hi=0;break;}
+    }
+    if(lo>=hi)continue;
+    ry+=dy*lo;ra+=da*lo;ru+=du*lo;
+    for(let x=lo,i=(y*w+x0+lo)*4;x<hi;x++,i+=4,ry+=dy,ra+=da,ru+=du){
       if(ry>=0)continue;
       const k=-H/ry,d=along+ra*k;
-      if(d<0||d>end)continue;
       const lateral=across+ru*k,r=Math.abs(lateral),aft=Math.max(0,d-L*.93);
       if(r>B*.85+aft*.21)continue;
       const q=(d-flow*.57)/Math.max(B,5);
-      const n=noise[index(lateral*9,6*d-flow*3.9)];
-      const foam=wave[index(lateral*19+n*9,d*15-flow*11)];
+      const footprint=k*k*pixelStep;
+      const n=sample(noise,lateral*9,4.5*d-flow*2.93);
+      const foam=sample(wave,lateral*23+n*10,d*12.6-flow*9.2);
       const shoulder=unit(d/(L*.23));
       const side=B*.47*shoulder*(2-shoulder);
       const stern=unit(aft/B);
-      const width=.08*B+.038*aft+.2;
-      const ridge=side+aft*.12+width*(n*.78+noise[index(q*31,lateral*4)]*.69);
+      const width=.08*B+.038*aft+.2+Math.min(footprint*.16,1.5);
+      const ridge=side+aft*.12+width*(n*.78+sample(noise,q*31,lateral*4)*.69);
       const line=unit(1-Math.abs(r-ridge)/(width*1.75));
       const wash=unit(1-r/(.48*B+aft*.115));
-      const breaking=unit(.58+foam*.23+n*.65);
+      const breaking=unit(.58+foam*.22/(1+.77*footprint*footprint)+n*.67);
       const alpha=drive*haze*unit((end-d)/Math.max(1,tail*.85))*unit(d/(.046*L));
       const spray=alpha*unit(line*line*(.68+breaking*.72)+stern*wash*(.47+breaking*.45))*breaking;
       const churn=alpha*wash*stern*(.5+.45*n);
@@ -126,12 +162,16 @@ export function makeWater(){
     const wind=.75+rough*.45,drift=t*wind;
     const contrast=(.16+Math.sqrt(rough)*.91+wet*.21)*light;
     const haze=2.2/Math.max(150,Math.min(14000,visibility))/(1+H*.0011);
-    // Atmosphere and specular lobe vary smoothly across small spans. The
-    // inverse perspective and wave samples are evaluated at every pixel.
+    // Keep full vertical resolution along the foreshortened direction.
+    // Interpolate along the long axis of the crests. The separate hull
+    // shadow and foam pass above retains one ray per output pixel.
+    const stride=w>=1200&&h>=660?4:2;
+    const sx=dx*stride,sy=dy*stride,sz=dz*stride;
+    const whitecaps=unit((rough-.36)*2.4);
     for(let y=0;y<h;y++){
       const v=top-2*y/(h*p[5]);
       let rx=m[0]*left+m[4]*v-m[8],ry=m[1]*left+m[5]*v-m[9],rz=m[2]*left+m[6]*v-m[10];
-      let i=y*w*4;
+      let i=y*w*4,r=0,g=0,b=0,lastR=0,lastG=0,lastB=0;
       for(let a=0;a<w;a+=16){
         const stop=Math.min(a+16,w),mid=(stop-a-1)*.5;
         const mx=rx+mid*dx,my=ry+mid*dy,mz=rz+mid*dz;
@@ -147,37 +187,54 @@ export function makeWater(){
         const step=d*2/(h*p[5]*Math.max(.01,rise));
         // Attenuate frequencies smaller than a pixel before the horizon.
         const amp=air*contrast*(7+27*fres+32*rise*(1-rise))/(1+.0014*step*step);
-        const coarse=1/(1+.014*step*step),fine=1/(1+.15*step*step);
+        const coarse=.62/(1+.029*step*step),fine=.52/(1+.154*step*step);
+        const horizontal=d*stride*2/(w*p[0]);
+        const capillary=.34/(1+1.42*step*step+.28*horizontal*horizontal);
         const spec=glitter/(1+Math.max(0,1-angle)*85/(.2+rough));
-        for(let x=a;x<stop;x++,i+=4,rx+=dx,ry+=dy,rz+=dz){
+        for(let x=a;x<stop;x+=stride,i+=4*stride,rx+=sx,ry+=sy,rz+=sz){
           if(ry>=0){
             const el=ry*inv,c=1/(.065+el);
             const u=rx*inv*c*48+t*.029,z=rz*inv*c*71+t*.017;
-            const bank=noise[index(u,z)],detail=noise[index(u*3+bank*12,z*3)];
+            const bank=sample(noise,u,z),detail=sample(noise,u*3+bank*12,z*3);
             const opacity=unit((bank+.42*detail+cloud-.58)*3.6)*unit(el*14);
             const saturation=unit(el*3.7/(1+el*2))*(1-.83*opacity)*clear;
             const glint=unit(1-(rx*sun[0]+ry*sun[1]+rz*sun[2])/Math.sqrt(rx*rx+ry*ry+rz*rz));
             const glow=glitter*(36/(1+glint*12)+160/(1+glint*700)+140*unit(1-glint*3400));
             const vapour=light*opacity*(30+detail*34)+grey*light*bank*23;
-            pixels[i]=fog[0]+vapour+glow-saturation*(day*126+17);
-            pixels[i+1]=fog[1]+vapour+glow*.89-saturation*(day*60+22);
-            pixels[i+2]=fog[2]+vapour+glow*.69-saturation*(day*5+24);
+            r=fog[0]+vapour+glow-saturation*(day*126+17);
+            g=fog[1]+vapour+glow*.89-saturation*(day*60+22);
+            b=fog[2]+vapour+glow*.69-saturation*(day*5+24);
           }else{
             const k=-H/ry,u=X+k*rx,z=Z+k*rz;
-            const swell=wave[index(.71*u-.46*z,.46*u+.71*z-3.86*drift)];
-            const chop=wave[index(2.84*u+.83*z,.913*u-3.11*z-8.13*drift+swell)];
-            const ripple=wave[index(7.4*u-3.9*z+chop*1.5,4.2*u+8.5*z-12.25*drift)];
-            const tilt=swell*.48+coarse*.62*chop+fine*.48*ripple;
-            const foam=unit((tilt-2.35+rough*.95)*1.8)*unit((rough-.36)*2.4);
+            const swell=sample(wave,.71*u-.46*z,.46*u+.71*z-3.86*drift);
+            const chop=sample(wave,2.84*u+.83*z,.913*u-3.11*z-8.13*drift+swell);
+            const ripple=sample(wave,7.4*u-3.9*z+chop*1.5,4.2*u+8.5*z-12.25*drift);
+            const grain=capillary>.012?sample(wave,12.4*u+3.8*z+3*ripple,2.9*u-18.8*z-19.6*drift):0;
+            const tilt=swell*.48+coarse*chop+fine*ripple+capillary*grain;
+            const foam=unit((tilt-2.35+rough*.95)*1.8)*whitecaps;
             const gleam=unit((tilt-1.16)*.87);
             const flash=spec*(65+280*gleam+40*tilt);
             const shade=amp*(tilt+.76*gleam*gleam)+foam*air*light*120;
-            pixels[i]=red+shade+flash;
-            pixels[i+1]=green+shade*1.07+flash*.96;
-            pixels[i+2]=blue+shade*1.08+flash*.88;
+            r=red+shade+flash;
+            g=green+shade*1.07+flash*.96;
+            b=blue+shade*1.08+flash*.88;
           }
-          pixels[i+3]=255;
+          pixels[i]=r;pixels[i+1]=g;pixels[i+2]=b;pixels[i+3]=255;
+          if(x>0){
+            const rr=(lastR+r)*.5,gg=(lastG+g)*.5,bb=(lastB+b)*.5;
+            if(stride===4){
+              pixels[i-12]=(lastR+rr)*.5;pixels[i-11]=(lastG+gg)*.5;pixels[i-10]=(lastB+bb)*.5;pixels[i-9]=255;
+              pixels[i-8]=rr;pixels[i-7]=gg;pixels[i-6]=bb;pixels[i-5]=255;
+              pixels[i-4]=(r+rr)*.5;pixels[i-3]=(g+gg)*.5;pixels[i-2]=(b+bb)*.5;pixels[i-1]=255;
+            }else{
+              pixels[i-4]=rr;pixels[i-3]=gg;pixels[i-2]=bb;pixels[i-1]=255;
+            }
+          }
+          lastR=r;lastG=g;lastB=b;
         }
+      }
+      for(let j=i-stride*4+4;j<(y+1)*w*4;j+=4){
+        pixels[j]=r;pixels[j+1]=g;pixels[j+2]=b;pixels[j+3]=255;
       }
     }
     if(own)wash(pixels,w,h,camera,style,own,noise,wave,dx,dy,dz,left,top);

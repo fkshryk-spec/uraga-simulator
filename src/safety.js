@@ -1,4 +1,4 @@
-import {depthAt} from './depth.js';
+import {depthAt,soundings,depthWarning} from './depth.js';
 import {unproject} from './coordinates.js';
 
 export function validContact(t){
@@ -39,18 +39,23 @@ export function cleanTraffic(sim,touch,raft){
   for(const t of bad)t.active=false;
   if(sim.contactAlert&&!rows.some(r=>r.t.active&&r.t.id===sim.contactAlert.id))sim.contactAlert=null;
 }
-export function shallowHull(b,read=depthAt){
+function hullTouches(b,test){
   const c=Math.cos(b.heading),s=Math.sin(b.heading);
   for(const fore of [0,.5,-.5])for(const side of [0,.5,-.5]){
-    const h=read(unproject({x:b.x+fore*s*b.spec.length+side*c*b.spec.beam,
-      z:b.z-fore*c*b.spec.length+side*s*b.spec.beam}));
-    if(h!=null&&h<=10)return true;
+    if(test(unproject({x:b.x+fore*s*b.spec.length+side*c*b.spec.beam,
+      z:b.z-fore*c*b.spec.length+side*s*b.spec.beam})))return true;
   }
   return false;
+}
+// Chart shading only. Never end the voyage on this contour.
+export function shallowHull(b,read=depthAt){
+  return hullTouches(b,pos=>{const d=read(pos);return d!=null&&d<=10;});
 }
 export function safetyScan(sim,vx,vz,touch,raft){
   const b=sim.own,h={spec:b.spec},p=sim.forecast??={coast:sim.coast,own:h};
   p.own=h;
+  const draft=sim.draft??b.spec.draft;
+  sim.shallowWarning=false;
   const near=sim.traffic.filter(t=>t.active&&
     Math.hypot(t.x-b.x,t.z-b.z)<(b.spec.length+t.spec.length+b.spec.beam+t.spec.beam)/2+2*(Math.abs(t.speed)+Math.hypot(vx,vz))+10);
   for(let i=0;i<=8;i++){
@@ -58,7 +63,12 @@ export function safetyScan(sim,vx,vz,touch,raft){
     h.x=b.x+vx*sec;h.z=b.z+vz*sec;h.heading=b.heading+(b.yawRate||0)*sec;
     if(sim.coast.ground(h))return 'land';
     if(sim.west&&raft(p,touch))return 'raft';
-    if(i%4===0&&shallowHull(h))return 'shoal';
+    if(i%4===0&&hullTouches(h,pos=>{
+      const {depth}=soundings(pos,sim.epoch+((sim.time??0)+sec)*1000,draft);
+      const warning=depthWarning(depth,draft);
+      if(warning==='caution')sim.shallowWarning=true;
+      return warning==='shoal';
+    }))return 'shoal';
     for(const t of near){
       const m=sec*(t.giveWayFactor??1);
       if(touch(h,{x:t.x+(t.dx??0)*m,z:t.z+(t.dz??0)*m,heading:t.heading,spec:t.spec}))return 'ship';

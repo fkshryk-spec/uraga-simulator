@@ -2,6 +2,9 @@
 // bridge normally restarts the simulation, so no synthetic change events.
 import {publicEdition} from './edition.js';
 export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o.dataset.route===route);
+// Share one fleet with the in-voyage selector. Only the primary Uraga menu is restricted.
+const extraShip=o=>o.dataset.extra!==undefined;
+export const launchShips=(items,bonus)=>[...items].filter(o=>bonus||!extraShip(o));
 export function createLaunch({start,continueSailing,english,preview,prepareDeparture}){
   const byId=id=>document.getElementById(id);
   const tr=(ja,en)=>english()?en:ja;
@@ -104,10 +107,9 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     preview?.(live?null:hour,$('Weather').value);
     selected($('Capture'),mode==='capture');
     $('Hint').textContent=live?
-      tr('出航時に直近のAISを一度だけ取得します。','Fetch a single AIS snapshot at departure.'):
-      tr('2026年12月25日　指定時刻の前後5分のAISを自動取得（最大12隻）','25 Dec 2026 · Automatic AIS history within ±5 min, up to 12 vessels');
+      tr('海域ごとに初回出航時のAISを使用します。','Uses the AIS snapshot from the first departure in each area.'):
+      tr('2026年12月25日　船の初期配置は初回出航時のAISを使用','25 Dec 2026 · Traffic uses the first AIS snapshot for this area.');
   }
-  const shipList=()=>[...byId('westShip').options];
   function parts(){
     options($('Part'),launchParts(byId('westPart').options,$('Route').value),'0');
   }
@@ -138,17 +140,13 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     $('Part').parentNode.hidden=!west;
     $('West').style.gridTemplateColumns=west?'':'1fr';
     set('RouteLabel','航行コース','Route');
-    const ship=shipList();
-    if(!west&&bonus)ship.push(new Option(tr('記念艦 三笠 · 歴史演習','Mikasa · historical exercise'),'mikasa'));
-    if(!west&&bonus)ship.push(new Option(tr('黒船 · 外輪船','Black ship · paddle steamer'),'kurofune'),new Option(tr('島風 · 歴史演習','Shimakaze · historical exercise'),'shimakaze'));
-    if(!west&&bonus)ship.push(new Option(tr('雪風 · 歴史演習','Yukikaze · historical exercise'),'yukikaze'),new Option(tr('響 · 歴史演習','Hibiki · historical exercise'),'hibiki'));
-    if(!west&&bonus)ship.push(new Option(tr('巡洋艦 173 m級','Cruiser · 173 m'),'usCruiser'),new Option(tr('航空母艦 333 m級','Aircraft carrier · 333 m'),'usCarrier'));
+    const ship=launchShips(byId('westShip').options,bonus);
     const last=[...source.options].find(o=>o.value===remembered.get(region));
     const id=west?$('Ship').value:last?.dataset.ship??'container';
     options($('Ship'),ship,id);
-    if(!west&&bonus){
+    if(bonus){
       const group=document.createElement('optgroup');group.label=tr('おまけ・歴史船／大型艦','Extras · Historic and large ships');
-      for(const o of [...$('Ship').options].slice(7))group.append(o);
+      for(const [i,o] of [...$('Ship').options].entries())if(extraShip(ship[i]))group.append(o);
       $('Ship').append(group);if(ship.some(o=>o.value===id))$('Ship').value=id;
     }
     routes($('Ship').value);
@@ -195,7 +193,6 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     set('Capture','実時間取得','Capture now');
     set('Caution','α版　推定値を含みます　実航海には使用不可','Alpha · Includes estimates · Not for navigation');
     $('Start').firstElementChild.textContent=tr('操船開始','Start sailing');
-    options($('Ship'),[...byId('westShip').options],byId('westShip').value);
     const current=source.selectedOptions[0]||source.options[0];
     remembered.set(area(current),current.value);
     $('Areas').replaceChildren();

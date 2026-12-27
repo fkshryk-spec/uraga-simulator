@@ -11,8 +11,8 @@
         "Container ship · 200 m"
       ],
       "note": [
-        "203.5 m級の航海速力21.5 ktを採用。船型と載貨は本作用に調整。 前進4段 6 / 8 / 10 / 13 kt、後進各段と操縦応答は推定。12 ktの航路設定は独立した機能です。",
-        "Service speed based on a 203.5 m ship. Hull and load adjusted for this model. Ahead bells 6 / 8 / 10 / 13 kt, astern settings and handling are estimates. Route 12 kt is a separate preset."
+        "203.5 m級の航海速力21.5 ktを採用。船型と載貨は本作用に調整し、喫水は13 mと仮定しました。前進4段 6 / 8 / 10 / 13 kt、後進各段と操縦応答は推定。12 ktの航路設定は独立した機能です。",
+        "Service speed based on a 203.5 m ship. Hull and load adjusted for this model, with an assumed draft of 13 m. Ahead bells 6 / 8 / 10 / 13 kt, astern settings and handling are estimates. Route 12 kt is a separate preset."
       ],
       "refs": [
         {
@@ -78,8 +78,8 @@
         "364 m container ship"
       ],
       "note": [
-        "複数の公表資料を参考にした架空の船型です。航海速力は造船所の公表値を参考に22.5 kt、喫水は14.5 mと仮定しました。港内前進4段の5.2 / 8.5 / 12.2 / 16 ktは類似船の水先人カードから推定しました。後進各段と操縦応答も推定です。航路用の12 ktは機関指示とは別に選べます。",
-        "This fictional vessel draws on several published sources. The 22.5 kt service speed is based on shipyard data. The model assumes a draught of 14.5 m. The four harbour speeds of 5.2 / 8.5 / 12.2 / 16 kt are estimates based on a comparable vessel’s pilot card. Astern speeds and handling are also estimates. The 12 kt route preset is separate."
+        "複数の公表資料を参考にした架空の船型です。航海速力は造船所の公表値を参考に22.5 kt、喫水は16 mと仮定しました。港内前進4段の5.2 / 8.5 / 12.2 / 16 ktは類似船の水先人カードから推定しました。後進各段と操縦応答も推定です。航路用の12 ktは機関指示とは別に選べます。",
+        "This fictional vessel draws on several published sources. The 22.5 kt service speed is based on shipyard data. The model assumes a draft of 16 m. The four harbour speeds of 5.2 / 8.5 / 12.2 / 16 kt are estimates based on a comparable vessel’s pilot card. Astern speeds and handling are also estimates. The 12 kt route preset is separate."
       ],
       "refs": [
         {
@@ -191,8 +191,8 @@
         "VLCC · 330 m"
       ],
       "note": [
-        "GEM NO.1の航海速力15.8 ktを採用。喫水は別船型の値を基に20.5 mと推定。 前進4段 5.5 / 7.5 / 10 / 12.5 kt、後進各段と操縦応答は推定。12 ktの航路設定は独立した機能です。",
-        "GEM NO.1 service speed. Model draft estimated at 20.5 m from another design. Ahead bells 5.5 / 7.5 / 10 / 12.5 kt, astern settings and handling are estimates. Route 12 kt is a separate preset."
+        "GEM NO.1の航海速力15.8 ktを採用。喫水は本作で20 mと仮定しました。前進4段 5.5 / 7.5 / 10 / 12.5 kt、後進各段と操縦応答は推定。12 ktの航路設定は独立した機能です。",
+        "GEM NO.1 service speed. The model assumes a draft of 20 m. Ahead bells 5.5 / 7.5 / 10 / 12.5 kt, astern settings and handling are estimates. Route 12 kt is a separate preset."
       ],
       "refs": [
         {
@@ -259,8 +259,8 @@
         "Escort · 150 m"
       ],
       "note": [
-        "主要寸法・速力は海上自衛隊の公表値です。旋回・停止性能は、米海軍のアーレイ・バーク級駆逐艦に関する公開記事を参考に推定しました。日本の護衛艦の実測値ではありません。操舵機の応答や当て舵は演習用の設定です。",
-        "Dimensions and speed follow JMSDF figures. Turning and stopping are estimated from published accounts of U.S. Navy Arleigh Burke-class destroyers. These are not Japanese ship trials. Steering response and counter-rudder are simulation settings."
+        "全長・幅・速力は海上自衛隊の公表値です。喫水は本作で5.5 mと仮定しました。旋回・停止性能は、米海軍のアーレイ・バーク級駆逐艦に関する公開記事を参考に推定しました。日本の護衛艦の実測値ではありません。操舵機の応答や当て舵は演習用の設定です。",
+        "Length, beam and speed follow JMSDF figures. The model assumes a draft of 5.5 m. Turning and stopping are estimated from published accounts of U.S. Navy Arleigh Burke-class destroyers. These are not Japanese ship trials. Steering response and counter-rudder are simulation settings."
       ],
       "refs": [
         {
@@ -270,8 +270,8 @@
           ],
           "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/",
           "scope": [
-            "全長・幅・喫水、基準排水量、主機、30 kt",
-            "Length, beam, draft, standard displacement, engines and 30 kt"
+            "全長・幅、基準排水量、主機、30 kt。公表喫水は比較用",
+            "Length, beam, standard displacement, engines and 30 kt. Published draft for comparison only."
           ]
         },
         {

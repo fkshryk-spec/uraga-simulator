@@ -3,13 +3,13 @@ import plan from '../data/harbor-depth.json' with {type:'json'};
 import tokyoPlan from '../data/tokyo-port-depth.json' with {type:'json'};
 import {project} from './coordinates.js';
 
-// Exercise assumptions only. A 10 m computation interval is not survey accuracy.
-// Each reach is clipped to the embedded water polygon. Keep the original grid
-// in unmodelled water, including known shoals and missing values.
+// The basin outline describes game coverage only. Coastline islands, piers
+// and walls still obstruct hulls. A 10 m interval is not survey accuracy.
 function makePort(plan){
 const harborPaths=plan.lanes.map(l=>({...l,depth:l.depth+(plan.datumShift??0),points:l.points.map(p=>project(...p))}));
+const basins=plan.basins.map(b=>({...b,ring:b.ring.map(p=>project(...p))}));
 const step=plan.cellMeters;
-const all=harborPaths.flatMap(l=>l.points);
+const all=harborPaths.flatMap(l=>l.points).concat(basins.flatMap(b=>b.ring));
 const pad=Math.max(220,...harborPaths.map(p=>p.width/2+65));
 const edge=(axis,sign)=>Math.floor((Math.min(...all.map(p=>sign*p[axis]))-pad)/step)*step*sign;
 const left=edge('x',1),top=edge('z',1),right=edge('x',-1),bottom=edge('z',-1);
@@ -18,6 +18,24 @@ const portBox={left,right,top,bottom,step,cols,rows};
 let grid;
 function raster(){
   const model=new Float32Array(cols*rows);
+  for(const {ring,depth} of basins){
+    for(let j=0;j<rows;j++){
+      const z=top+j*step,cuts=[];
+      let a=ring.at(-1);
+      for(const b of ring){
+        if((a.z>z)!==(b.z>z))cuts.push(a.x+(b.x-a.x)*(z-a.z)/(b.z-a.z));
+        a=b;
+      }
+      cuts.sort((a,b)=>a-b);
+      for(let n=1;n<cuts.length;n+=2){
+        const end=Math.ceil((cuts[n]-left)/step);
+        for(let i=Math.ceil((cuts[n-1]-left)/step);i<end;i++){
+          const k=j*cols+i;
+          model[k]=Math.max(model[k],depth);
+        }
+      }
+    }
+  }
   for(const {points,width,depth} of harborPaths){
     const r=width/2;
     for(let i=1;i<points.length;i++){
@@ -31,7 +49,7 @@ function raster(){
         const dist=Math.hypot(u-f*dx,v-f*dz);
         if(dist>=r)continue;
         const n=j*cols+k;
-        model[n]=Math.max(model[n],depth*Math.min(1,(r-dist)/24));
+        model[n]=Math.max(model[n],depth);
       }
     }
   }
@@ -60,8 +78,10 @@ function read({lon,lat}){
   grid??=raster();
   const i=(x-left)/step,j=(z-top)/step,a=Math.floor(i),b=Math.floor(j),u=i-a,v=j-b;
   const k=b*cols+a;
-  const h=(grid[k]*(1-u)+grid[k+1]*u)*(1-v)+(grid[k+cols]*(1-u)+grid[k+cols+1]*u)*v;
-  return h>0?h:null;
+  // Missing cells at dry edges must not be interpolated as zero depth.
+  const a0=grid[k],a1=grid[k+1],b0=grid[k+cols],b1=grid[k+cols+1];
+  const weight=((a0>0)*(1-u)+(a1>0)*u)*(1-v)+((b0>0)*(1-u)+(b1>0)*u)*v;
+  return weight?((a0*(1-u)+a1*u)*(1-v)+(b0*(1-u)+b1*u)*v)/weight:null;
 }
 return {harborPaths,portBox,read};
 }
@@ -71,7 +91,7 @@ const yokosuka=makePort(plan),tokyo=makePort(tokyoPlan);
 export const {harborPaths,portBox}=yokosuka;
 export const portBoxes=[portBox,tokyo.portBox];
 export function dredgedDepth(p){
-  if(p.lon>139.63&&p.lon<139.69&&p.lat>35.29&&p.lat<35.315)return yokosuka.read(p);
+  if(p.lon>139.63&&p.lon<139.72&&p.lat>35.285&&p.lat<35.32)return yokosuka.read(p);
   if(p.lon>139.75&&p.lon<139.81&&p.lat>35.57&&p.lat<35.65)return tokyo.read(p);
   return null;
 }

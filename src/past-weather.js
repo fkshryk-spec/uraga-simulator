@@ -4,7 +4,7 @@ const hour=3600000;
 
 // Open-Meteo hourly estimates. The archive can lag by several days and
 // does not list visibility. https://open-meteo.com/en/docs/historical-weather-api
-export async function pastWeather(own,epoch){
+export async function pastWeather(own,epoch,signal){
   const now=Date.now();
   if(!Number.isFinite(epoch)||epoch>now||!Number.isFinite(own?.x)||!Number.isFinite(own?.z))return null;
   const {lat,lon}=unproject(own);
@@ -18,7 +18,7 @@ export async function pastWeather(own,epoch){
   });
   try{
     const response=await fetch(endpoint+'?'+params,{
-      signal:AbortSignal.timeout(12000),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'
+      signal:signal??AbortSignal.timeout(12000),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'
     });
     if(!response.ok)return null;
     const {hourly:h,hourly_units:u,utc_offset_seconds:offset}=await response.json();

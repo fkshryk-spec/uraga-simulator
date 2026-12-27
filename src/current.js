@@ -68,7 +68,7 @@ function sample(d,ms,x,z) {
   return {vx,vz,speed,direction,source,station:centre.station,time:ms,live:d.live};
 }
 
-async function loadForecast(epoch) {
+async function loadForecast(epoch,signal) {
   const ids=Array.from({length:count},(_,i)=>i);
   const params=new URLSearchParams({
     latitude:ids.map(i=>gridLat(i).toFixed(5)).join(','),
@@ -83,7 +83,7 @@ async function loadForecast(epoch) {
     params.set('end_date',dateFmt.format(epoch+HOUR));
   }
   const response=await fetch('https://marine-api.open-meteo.com/v1/marine?'+params,{
-    signal:AbortSignal.timeout(12000),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'
+    signal:signal??AbortSignal.timeout(12000),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'
   });
   if(!response.ok) return false;
   const data=await response.json();
@@ -108,8 +108,8 @@ async function loadForecast(epoch) {
 
 // Each voyage owns its grid. Freeze the forecast epoch, but keep spatial
 // interpolation and the original no-data mask as the ship changes position.
-export async function captureCurrent(epoch) {
+export async function captureCurrent(epoch,signal) {
   if(epoch!=null && covers(offline,epoch))return getCurrent;
-  const data=await loadForecast(epoch).catch(()=>null);
+  const data=await loadForecast(epoch,signal).catch(()=>null);
   return (ms,x,z)=>sample(covers(data,ms)?data:offline,ms,x,z);
 }

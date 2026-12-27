@@ -1,11 +1,8 @@
 import {fixedEpoch,unproject,timeFmt} from './coordinates.js';
-import {latestAIS,boundsAt} from './ais.js';
-import {getCurrent,captureCurrent} from './current.js';
-import {pastWeather} from './past-weather.js';
-import {savedWeather} from './preset.js';
+import {latestAIS,boundsAt,withinDeadline} from './ais.js';
 import wx from '../data/weather-eight.json' with {type:'json'};
 
-// Resolve all candidates on departure.
+// An empty selection uses the full area snapshot, never a batch of tracks.
 export const morningIds=[];
 const delta=5*60000;
 const iso=ms=>new Date(ms).toISOString().replace('.000Z','Z');
@@ -42,11 +39,10 @@ export function fromTrack(track,feature,target=fixedEpoch,origin){
   return {type:'Feature',id:feature.id,properties,geometry:{type:'Point',coordinates:[lon,lat]},
     attribution:track.attribution??p.attribution};
 }
-async function trackFor(f,target,origin){
-
+async function trackFor(f,target,origin,signal){
   const params=new URLSearchParams({from:iso(target-delta),to:iso(target+delta),interval:'0'});
   const r=await fetch('https://ais.openwaters.io/v1/vessels/'+f.id+'/track?'+params,{
-    signal:AbortSignal.timeout(12000),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'
+    signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'
   });
   if(!r.ok)throw Error('Track HTTP '+r.status);
   return fromTrack(await r.json(),f,target,origin);
@@ -61,21 +57,14 @@ export function historyInput(text){
   if(raw.length>12||raw.some(n=>!/^[1-9][0-9]{8}$/.test(n)))throw Error('MMSI');
   return raw.map(Number);
 }
-export async function captureMorning(sample,own,target=fixedEpoch,ids=morningIds,wxTask){
+export async function captureMorning(own,target,ids){
   if(!Number.isFinite(target)||!ids.length||ids.length>12)throw Error('Invalid history query');
-  const ships=ids.map(id=>sample.features.find(f=>f.id===id)??{id,properties:{name:String(id)}});
-  const western=own&&unproject(own).lon<136,fixed=target===fixedEpoch&&!western;
-  const saved=savedWeather(own,target);
-  const [tracks,weather,water]=await Promise.all([
-    Promise.allSettled(ships.map(f=>trackFor(f,target,own))),
-    wxTask??(fixed?null:saved??pastWeather(own,target)),
-    fixed||western||saved?getCurrent:captureCurrent(target)
-  ]);
+  const ships=ids.map(id=>({id,properties:{name:String(id)}}));
+  const tracks=await Promise.allSettled(ships.map(f=>withinDeadline(5000,signal=>trackFor(f,target,own,signal))));
   const failures=tracks.filter(r=>r.status==='rejected').length;
   if(failures===ships.length)throw Error('No '+timeFmt.format(target).slice(0,5)+' positions or history unavailable');
   const features=tracks.map(r=>r.value).filter(Boolean);
   if(!features.length)throw Error('No usable historical position');
   const snapshot={type:'FeatureCollection',features};
-  return {morning:true,target,requestedIds:ids,failures,snapshot,fetched:Date.now(),time:latestAIS(snapshot),water,weather,
-    maxDelta:features.length?Math.max(...features.map(f=>Math.abs(Date.parse(f.properties.seen)-target)))/1000:null};
+  return {morning:true,target,requestedIds:ids,failures,snapshot,fetched:Date.now(),time:latestAIS(snapshot)};
 }

@@ -1,9 +1,11 @@
 import {savedWeather} from './preset.js';
-import {morningWeather} from './morning.js';
-import {fetchWeather,skyText,seaConditions} from './weather.js';
-import {fetchAIS,latestAIS} from './ais.js';
+import {morningWeather,captureMorning} from './morning.js';
+import {fetchWeather,fetchWaves,presetWeather,skyText,seaConditions} from './weather.js';
+import {pastWeather} from './past-weather.js';
+import {fetchAIS,latestAIS,withinDeadline} from './ais.js';
 import {unproject} from './coordinates.js';
-import {readTraffic,setWater} from './simulation.js';
+import {readTraffic,setWater,START_CLEARANCE_YD} from './simulation.js';
+import {westernFleet} from './training-traffic.js';
 import {getCurrent,captureCurrent} from './current.js';
 import {fixedEpoch,dateFmt,timeFmt} from './coordinates.js';
 import {KNOT} from './dynamics.js';
@@ -27,8 +29,10 @@ function initialReports(source,traffic,requestedIds){
   });
   const snapshot={...source,features};
   return {snapshot,latest:latestAIS(snapshot),first:oldest(snapshot),
+    received:source.features.length,placed:placed.size,
     requestedIds:requestedIds?.filter(id=>!omitted.has(String(id))),requestCount:requestedIds?.length};
 }
+
 
 export function useSample(sim,sample,failed=false,epoch=fixedEpoch){
   sim.feed={real:false,...initialReports(sample,sim.traffic),failed};
@@ -36,12 +40,87 @@ export function useSample(sim,sample,failed=false,epoch=fixedEpoch){
   setWater(sim,epoch,getCurrent);
 }
 
-export async function captureConditions(origin,aisCapture,wx){
-  const [ais,water,weather]=await Promise.all([
-    aisCapture??fetchAIS(origin),unproject(origin).lon<136?null:captureCurrent().catch(()=>getCurrent),wx??fetchWeather(origin).catch(()=>null)
-  ]);
-  return Object.freeze({...ais,water,weather});
+export class AISLimit extends Error {}
+
+// Keep one request (pending or complete) per area and data selection. The
+// simulation never persists these records or uses the browser HTTP cache.
+function once(map,key,load){
+  if(!map.has(key)){
+    const task=Promise.resolve().then(load).catch(error=>{
+      // Returning to the title must not restart an offline area download.
+      // A rejected budget reservation did not make a request.
+      if(key!=='bbox'||error instanceof AISLimit)map.delete(key);
+      throw error;
+    });
+    map.set(key,task);
+  }
+  return map.get(key);
 }
+
+async function autoWeather(origin,live,epoch){
+  if(live){
+    const [wx,waves]=await Promise.all([
+      withinDeadline(2500,s=>fetchWeather(origin,s)).catch(()=>null),
+      withinDeadline(2500,s=>fetchWaves(origin,epoch,s)).catch(()=>null)
+    ]);
+    return wx&&Object.freeze({...wx,...waves});
+  }
+  const saved=savedWeather(origin,epoch);
+  const hourly=await withinDeadline(2500,s=>pastWeather(origin,epoch,s)).catch(()=>null);
+  if(!saved)return hourly;
+  return hourly?.time===epoch&&hourly.precipitation!=null?
+    {...saved,precipitation:hourly.precipitation,interval:hourly.interval,hourlyRain:true}:saved;
+}
+
+export function createDepartureFeeds(now=()=>performance.now()){
+  const stations=[],areas=[new Map(),new Map()],tracks=[];
+  // Count actual submissions, including failures, over a rolling minute
+  // plus a safety second. Never make the player wait for a new slot.
+  function reserve(log,n,limit){
+    const stamp=now();
+    while(log.length&&log[0]<=stamp-61000)log.shift();
+    if(log.length+n>limit)throw new AISLimit();
+    for(let i=0;i<n;i++)log.push(stamp);
+  }
+  return function departure(own,mode,request,sky,epoch){
+    // One area snapshot for Tokyo and one for the whole western chart.
+    // Weather is local to the start point and must not split the AIS cache.
+    const west=unproject(own).lon<136;
+    const reports=areas[west?1:0];
+    let area=stations.find(a=>Math.hypot(own.x-a.x,own.z-a.z)<=5000);
+    if(!area){
+      area={x:own.x,z:own.z,weather:new Map(),water:new Map()};
+      stations.push(area);
+    }
+    const live=mode==='capture',ids=live?[]:request.ids;
+    const start=live?(area.liveStart??=epoch):request.at;
+    const time=live?'live':start;
+    const traffic=ids.length?once(reports,[start,...ids].join(':'),()=>{
+      reserve(tracks,ids.length,12);
+      return captureMorning(area,start,ids);
+    }):once(reports,'bbox',()=>fetchAIS(area));
+    const weather=sky==='auto'?once(area.weather,time,()=>autoWeather(area,live,start)):
+      Promise.resolve(presetWeather(sky,area,start));
+    const water=west?null:once(area.water,time,()=>withinDeadline(2500,s=>
+      captureCurrent(live?undefined:start,s)).catch(()=>getCurrent));
+    const record=Promise.all([traffic,water]).then(([ais,current])=>
+      ({...ais,water:current,epoch:start,presetTime:!live}));
+    return {start,record,weather};
+  };
+}
+
+// The fallback starts after a brief background lookup. Recheck the clearance
+// circle against the ship's current position, even for scheduled vessels.
+export function fallbackTraffic(sim,reserve){
+  const all=reserve.filter(t=>Math.hypot(t.x-sim.own.x,t.z-sim.own.z)>START_CLEARANCE_YD*.9144+1e-6);
+  if(sim.west){
+    const fleet=westernFleet(sim,all);
+    all.push(...readTraffic({features:[],exerciseFleet:()=>fleet},{},sim.own));
+  }
+  sim.traffic=all;
+  prepareVoyages(sim);
+}
+
 
 // Replay always materializes new ship states, never references from a previous run.
 export function applyCapture(sim,record){
@@ -50,13 +129,14 @@ export function applyCapture(sim,record){
   // entirely inside the clearance circle must yield zero ships, not a fallback.
   sim.traffic=readTraffic(snapshot,sim.ships,sim.own,true);
   const reports=initialReports(snapshot,sim.traffic,record.requestedIds);
-  const epoch=record.target??fetched;
+  const epoch=record.epoch??record.target??fetched;
   const maxDelta=record.morning&&sim.traffic.length?
     Math.max(Math.abs(reports.first-epoch),Math.abs(reports.latest-epoch))/1000:null;
-  sim.feed={real:!record.morning,morning:!!record.morning,fetched,...reports,
+  sim.feed={real:!record.morning,morning:!!record.morning,presetTime:!!record.presetTime,
+    truncated:record.truncated,fetched,...reports,
     target:record.target,failures:record.failures,maxDelta,
     weather:!sim.west&&record.morning&&epoch===fixedEpoch?morningWeather(sim.own):weather};
-  setWater(sim,epoch-sim.time*1000,sim.west?.water??((_,x,z)=>water(epoch,x,z)));
+  setWater(sim,epoch,sim.west?.water??((_,x,z)=>water(epoch,x,z)));
   prepareVoyages(sim);
 }
 
@@ -65,17 +145,16 @@ export function renderFeeds(sim,t,tr,now,busy,defaultWind=8){
   const f=sim.feed, w=f.weather;
   const epoch=sim.epoch+sim.time*1000;
   const min=minutes(f.fetched??now,f.latest),max=minutes(f.fetched??now,f.first);
-  t('clockJST',busy?'—':(f.morning?dateFmt.format(epoch).slice(0,4)+'/':'')+stamp(epoch));
-  t('aisStatus',busy&&sim.historyDelay>0?tr('履歴照会まで ','Request in ')+sim.historyDelay+tr(' 秒 · API制限','s · API limit'):busy?tr('AIS・気象・表層流を取得中…','Loading AIS and forecasts…'):
-    f.morning?tr('履歴AIS · ','Tracks · ')+sim.traffic.length+tr('隻 / 照会',' / ')+f.requestCount+tr('隻',' ships')+(f.failures?tr(' · 一部失敗',' · partial'):''):
-    f.failed==='morning'?tr('履歴取得失敗 · 添付例で代用','History failed · file fallback'):
-    f.failed?tr('取得失敗 · 実時間ではありません','Offline · Not real time'):
-    f.real?tr('AIS 取得 ','AIS fetched ')+timeFmt.format(f.fetched)+' JST · '+sim.traffic.length+tr('隻',' ships'):
+  t('clockJST',(f.presetTime||f.morning?dateFmt.format(epoch).slice(0,4)+'/':'')+stamp(epoch));
+  const count=tr('取得 '+f.received+'隻 · 配置 '+f.placed+'隻',f.received+' received · '+f.placed+' placed');
+  t('aisStatus',busy?tr('AIS取得中 · 操船可（1倍速）','Loading AIS · underway at 1×'):
+    f.real||f.morning?(f.morning?tr('履歴 ','Tracks '):'AIS ')+count:
+    f.failed?tr('AIS取得失敗・架空交通','AIS unavailable · simulated traffic'):
     tr('保存AIS · ','Saved AIS · ')+timeFmt.format(sim.epoch).slice(0,5)+tr('と時刻差あり',' time mismatch'));
-  document.getElementById('aisStatus').classList.toggle('stale',!busy&&!f.real&&(!f.morning||!sim.traffic.length));
-  t('aisAge',busy?'':f.morning?tr('取得 ','Fetched ')+stamp(f.fetched)+' JST':!f.latest?'':(f.real?tr('最新報告 ','Newest '):tr('添付・最新 ','File · latest '))+stamp(f.latest)+' JST');
-  t('aisDelay',busy?'':!sim.traffic.length?tr('初期配置の対象船なし','No initial traffic'):f.morning?timeFmt.format(f.target).slice(0,5)+tr('との差 最大 ',' offset ≤ ')+f.maxDelta+tr('秒 · 一部のみ','s · partial'):f.real?tr('取得時の遅れ ','Age at capture ')+min+'–'+max+tr(' 分 · 更新なし',' min · frozen'):
-    tr('取得時刻不明 · 最新報告は','Fetch unknown · latest ')+min.toLocaleString('en-US')+tr('分前',' min ago'));
+  document.getElementById('aisStatus').classList.toggle('stale',!busy&&(!f.real&&!f.morning||!!f.truncated));
+  t('aisAge',busy||!f.fetched?'':tr('取得 ','Fetched ')+stamp(f.fetched)+' JST'+
+    (f.truncated||f.failures?tr(' · 一部のみ',' · partial'):f.real&&f.presetTime?tr(' · 模擬時刻とは別',' · separate sim clock'):''));
+  t('aisDelay',busy?'':!sim.traffic.length?tr('初期配置の対象船なし','No initial traffic'):f.morning?timeFmt.format(f.target).slice(0,5)+tr('との差 最大 ',' offset ≤ ')+f.maxDelta+tr('秒 · 一部のみ','s · partial'):f.real?tr('取得時の遅れ ','Age at capture ')+min+'–'+max+tr(' 分 · 更新なし',' min · frozen'):'');
   const c=sim.current;
   const dir=c?.direction==null?'—':deg(c.direction);
   t('projectionNote',busy?'':sim.mode==='encounter'&&!f.real&&!f.morning?tr('大型コンテナ船・巡視船は模擬船','Simulated container ship / JCG'):tr('航路追従・避航は推算','Simulated tracks'));

@@ -2,23 +2,41 @@
 // https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa
 // Coarse simulation estimates only. Never use for navigation or grounding.
 import {dredgedDepth} from './harbor-depth.js';
+import {isDry,passageFloor} from './waterways.js';
+import {tideAt} from './tide.js';
 import grid from '../data/depth.json' with {type:'json'};
 const masked=new Map(grid.grids.map(g=>[g,new Set(g.mixed)]));
 
 // Positive metres down from nominal mean sea level. The four surrounding
 // pixel centres must all be submerged. No interpolation across a dry cell.
+export function transitFloor(point){
+  if(!Number.isFinite(point?.lon)||!Number.isFinite(point.lat))return null;
+  const port=dredgedDepth(point);
+  return port==null?passageFloor(point):isDry(point)?null:Math.max(10.5,port);
+}
 export function depthAt(point){
-  const base=gridDepth(point);
-  if(!point)return null;
-  const floor=dredgedDepth(point);
-  if(floor==null)return base;
-  // A slope outside the inferred bed must not turn missing data into a
-  // fictitious shallow bank. Where there is a reported depth, keep the deeper one.
-  return base==null?(floor>=10.5?floor:null):Math.max(floor,base);
+  const floor=transitFloor(point),base=gridDepth(point);
+  return floor==null?base:Math.max(floor,base??0);
 }
 export function portEstimate(point){
-  const floor=dredgedDepth(point),base=gridDepth(point);
-  return floor!=null&&(base==null?floor>=10.5:floor>base);
+  const floor=transitFloor(point);
+  return floor!=null&&floor>(gridDepth(point)??0);
+}
+// The 10 m chart contour is advisory. Apply the vessel-specific allowance
+// after the tide, and only on the model's navigable water, never on land.
+export function soundings(pos,epoch,draft){
+  const floor=transitFloor(pos),base=gridDepth(pos),tide=tideAt(epoch,pos);
+  const bottom=floor==null?base:Math.max(floor,base??0);
+  const raw=bottom==null?null:bottom+(tide?.offset??0);
+  const depth=floor==null?raw:Math.max(10.5,(draft??0)+1,raw);
+  const ukc=depth!=null&&draft>0?depth-draft:null;
+  const estimated=floor!=null&&(bottom!==base||depth!==raw);
+  return {tide,bottom,depth,ukc,estimated};
+}
+export function depthWarning(depth,draft){
+  if(!Number.isFinite(depth))return null;
+  if(draft>0&&depth<draft)return 'shoal';
+  return depth<10||draft>0&&depth<draft+1?'caution':null;
 }
 export function gridDepth(point){
   const lon=point?.lon,lat=point?.lat;

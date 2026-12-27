@@ -1,6 +1,37 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {openRenderer,releaseRenderer} from '../src/webgl.js';
+import {openRenderer,releaseRenderer,renderRatio,tryFullRenderer} from '../src/webgl.js';
+
+test('only the temporary reduced view caps the pixel budget at one megapixel',()=>{
+  assert.equal(renderRatio(3840,2160,1.25),1.25);
+  assert.equal(renderRatio(1920,1080,3),2);
+  assert.equal(renderRatio(800,600,2,true),1);
+  assert.equal(renderRatio(2000,2000,2,true),.5);
+});
+
+test('full quality requests an antialiased WebGL 2 context and passes it directly to the renderer',t=>{
+  const gl={},canvas={width:3840,height:2160,getContext:t.mock.fn(()=>gl)};
+  class Renderer{constructor(options){Object.assign(this,options);}}
+  const renderer=tryFullRenderer(canvas,Renderer);
+  assert.equal(canvas.width*canvas.height,1);
+  assert.equal(canvas.getContext.mock.callCount(),1);
+  const [type,params]=canvas.getContext.mock.calls[0].arguments;
+  assert.equal(type,'webgl2');
+  assert.equal(params.antialias,true);
+  assert.equal(params.powerPreference,'high-performance');
+  assert.equal(renderer.context,gl);
+  assert.equal(renderer.canvas,canvas);
+  assert.equal(renderer.antialias,true);
+});
+
+test('an unavailable full context is optional and a failed upgrade releases its allocation',t=>{
+  const release=t.mock.fn(),canvas={getContext:()=>null};
+  class Renderer{constructor(){throw Error('upgrade failed');}}
+  assert.equal(tryFullRenderer(canvas,Renderer),null);
+  canvas.getContext=()=>({isContextLost:()=>false,getExtension:()=>({loseContext:release})});
+  assert.throws(()=>tryFullRenderer(canvas,Renderer),/upgrade failed/);
+  assert.equal(release.mock.callCount(),1);
+});
 
 test('creation diagnostics distinguish browser disablement from allocation failure',()=>{
   const canvas=new EventTarget();

@@ -127,7 +127,7 @@ const wallFragment=`
   }
 `;
 
-export function makeShoals(scene,env,canvas){
+export function makeShoals(scene,env){
   const grid=shoalGrid(),chart=new T.DataTexture(grid.data,N,N,T.RGFormat);
   chart.minFilter=chart.magFilter=T.LinearFilter;
   const boat={value:new T.Vector2()},origin={value:new T.Vector2()};
@@ -180,7 +180,7 @@ export function makeShoals(scene,env,canvas){
     boat.value.set(sim.own.x,sim.own.z);
     wash.position.copy(sea.position);
   }
-  function mark(camera,en,blocked,drawn,used){
+  function mark(camera,en,blocked,drawn,used,canvas){
     if(!root.visible)return;
     const w=canvas.clientWidth,h=canvas.clientHeight;
     let best=Infinity,px,py;
@@ -200,7 +200,7 @@ export function makeShoals(scene,env,canvas){
     for(let i=0;i<segments.length;i+=4)consider(segments[i],segments[i+1],true);
     for(let i=0;i<anchors.length;i+=2)consider(anchors[i],anchors[i+1],false);
     if(best===Infinity){label.hidden=true;return;}
-    const text=en?'NO ENTRY  ·  Shoal ≤10 m':'進入不可　浅瀬 10 m以下';
+    const text=en?'CAUTION  ·  10 m contour':'浅瀬注意　10 m等深線';
     if(label.textContent!==text)label.textContent=text;
     label.style.transform='translate('+Math.round(px)+'px,'+Math.round(py)+'px) translate(-50%,-100%)';
     label.hidden=false;
