@@ -163,8 +163,19 @@ function run(){
     ['chart','海域図','Chart'],['dash','操船','Controls'],
     ['views','視点','View'],['rate','時間倍率','Time scale']
   ];
+  const shortcuts=new Map();
+  const narrowWindow=window.matchMedia('(max-width:680px), (max-height:530px)');
+  const smallFolded=new Set();
   function labelPanels(){
     const compact=$('dash').classList.contains('compact');
+    const showing=!$('dash').classList.contains('folded');
+    const engine=$('dash').classList.contains('showEngine');
+    for(const id of ['quickHelm','quickEngine']){
+      const active=showing&&engine===(id==='quickEngine');
+      $(id).setAttribute('aria-pressed',String(active));
+      $(id).setAttribute('aria-expanded',String(active));
+    }
+    $('seaTools').setAttribute('aria-label',tr('航行メニュー','Sailing menu'));
     $('deckMore').textContent=compact?tr('＋ 詳細','＋ Details'):tr('− 詳細','− Details');
     $('deckMore').setAttribute('aria-expanded',String(!compact));
     $('deckMore').title=compact?tr('自動変針・計器の詳細を開く','Show auto heading and details'):tr('詳細を閉じる','Hide details');
@@ -175,23 +186,45 @@ function run(){
       btn.title=folded?tr(name+'を表示','Show '+name):tr(name+'を非表示','Hide '+name);
       btn.setAttribute('aria-label',btn.title);
       btn.setAttribute('aria-expanded',String(!folded));
+      const shortcut=shortcuts.get(id);
+      if(shortcut){
+        shortcut.textContent=en&&id==='oceanData'?'WX / AIS':name;
+        shortcut.setAttribute('aria-label',btn.title);
+        shortcut.setAttribute('aria-expanded',String(!folded));
+      }else if(narrowWindow.matches&&!folded)btn.textContent=tr('閉じる','Close');
     }
   }
   for(const [id] of panels){
     const panel=$(id),btn=document.createElement('button');
     btn.type='button';btn.className='fold';panel.append(btn);
-    btn.onclick=()=>{btn.blur();smallFolded.delete(id);panel.classList.toggle('folded');labelPanels();mapDirty=true;};
+    if(id!=='dash'){
+      const shortcut=document.createElement('button');
+      shortcut.type='button';shortcut.setAttribute('aria-controls',id);
+      shortcut.onclick=()=>btn.click();
+      shortcuts.set(id,shortcut);$('seaTools').append(shortcut);
+    }
+    btn.onclick=()=>{
+      btn.blur();
+      if(narrowWindow.matches){
+        if(panel.classList.contains('folded'))for(const [other] of panels)if(other!==id)foldSmall(other);
+        if(id==='dash')panel.classList.add('compact');
+      }
+      smallFolded.delete(id);
+      panel.classList.toggle('folded');panel.scrollTop=0;labelPanels();mapDirty=true;
+    };
   }
   // Leave a clear centre on handsets. Reopen only panels that we folded
   // automatically, preserving a user's explicit panel choices on resize.
-  const narrowWindow=window.matchMedia('(max-width:680px), (max-height:530px)');
-  const smallFolded=new Set();
+  function foldSmall(id){
+    const panel=$(id);
+    if(!panel.classList.contains('folded')){
+      smallFolded.add(id);panel.classList.add('folded');
+    }
+  }
   function fitPanels(){
-    for(const id of ['training','oceanData','rate','chart']){
-      const panel=$(id);
-      if(narrowWindow.matches&&!panel.classList.contains('folded')){
-        smallFolded.add(id);panel.classList.add('folded');
-      }else if(!narrowWindow.matches&&smallFolded.delete(id))panel.classList.remove('folded');
+    for(const [id] of panels){
+      if(narrowWindow.matches)foldSmall(id);
+      else if(smallFolded.delete(id))$(id).classList.remove('folded');
     }
     labelPanels();
   }
@@ -208,8 +241,10 @@ function run(){
 
   clicks('deckMore',()=>{$('dash').classList.toggle('compact');labelPanels();});
   for(const id of ['quickHelm','quickEngine'])clicks(id,()=>{
-    $('dash').classList.toggle('showEngine',id==='quickEngine');
-    pressed('quickEngine',id==='quickEngine');pressed('quickHelm',id==='quickHelm');
+    const dash=$('dash');
+    dash.classList.toggle('showEngine',id==='quickEngine');
+    if(dash.classList.contains('folded'))dash.querySelector('.fold').click();
+    else labelPanels();
   });
   const horn=setupHorn(()=>sim,tr);
   const historyPanel=setupHistory((at,ids)=>{
@@ -256,8 +291,11 @@ function run(){
     previewEpoch=null;drift=enabled;chosenEpoch=sailingTime($('situation').value,hour);
     if(mode==='morning')request={at:chosenEpoch,ids:morningIds,custom:hour!==8&&hour!==20};
     radio.reset();flow='archive';setRate(0);
-    for(const [id] of panels){
-      if(narrowWindow.matches&&['training','oceanData','rate','chart'].includes(id))continue;
+    if(narrowWindow.matches){
+      $('dash').classList.add('compact');
+      $('dash').classList.remove('showEngine');
+      fitPanels();
+    }else for(const [id] of panels){
       if($(id).classList.contains('folded'))$(id).querySelector('.fold')?.click();
     }
     restart(mode);

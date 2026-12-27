@@ -43,6 +43,8 @@ function releaseView(renderer){
 }
 
 function buildView(canvas,terrain,coast,reduced,renderer){
+  const controls=document.getElementById('dash');
+  const tools=document.getElementById('seaTools');
   let streaming=false;
   const scene=new T.Scene();
   const rainField=rainfall(scene),weatherTint=new T.Color();
@@ -197,7 +199,15 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const plan=!bow && zoom>112;
     const status=document.getElementById('training').getBoundingClientRect();
     const ocean=document.getElementById('oceanData').getBoundingClientRect();
-    const blocked=(x,y)=> (x<status.right+106&&y<status.bottom+68)||(x>ocean.left-106&&y<ocean.bottom+68);
+    // Keep the centre clear for the ship and the bottom strip for touch controls.
+    // Crowded AIS contacts remain available in the scrollable list.
+    const mobile=w<=680||h<=530;
+    const bottom=mobile&&tools?tools.getBoundingClientRect().top:h;
+    const ownY=mobile&&!bow&&!distant?(1-new T.Vector3(own.x,0,own.z).project(camera).y)*h/2:null;
+    const inset=mobile?Math.round(h-bottom+5)+'px':'';
+    if(overflow.style.bottom!==inset)overflow.style.bottom=inset;
+    const blocked=(x,y)=> (x<status.right+106&&y<status.bottom+68)||(x>ocean.left-106&&y<ocean.bottom+68)
+      ||(mobile&&(y>bottom-24||(ownY!==null&&Math.abs(y-ownY)<h*.16+14&&Math.abs(x-w/2)<w*.17+90)));
     const drawn=[];
     locator.hidden=!distant;
     if(distant){
@@ -426,7 +436,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     } else {
       const yaw=h-(escort?28:17)*RAD+orbit;
       const a=clamp(((escort||civil) ? .248 : .245)+pitch+Math.log(zoom)*.145,.10,1.44);
-      const r=(!overview&&canvas.clientHeight<530?1.7:1)*(19.4*zoom+(escort?1.46*b.spec.length:civil?1.425*b.spec.length:0)*Math.sqrt(zoom))*(1+(Math.max(1,Math.min(1.6,Math.pow(1/camera.aspect,.57)))-1)*clamp(2-zoom/100,0,1));
+      const shortView=!overview&&canvas.clientHeight<530;
+      const framing=shortView?(controls?.classList.contains('folded')?1.08:1.45):1;
+      const r=framing*(19.4*zoom+(escort?1.46*b.spec.length:civil?1.425*b.spec.length:0)*Math.sqrt(zoom))*(1+(Math.max(1,Math.min(1.6,Math.pow(1/camera.aspect,.57)))-1)*clamp(2-zoom/100,0,1));
       const d=Math.cos(a)*r;
       camera.position.set(b.x-d*Math.sin(yaw),.55+(escort?6:civil?11:0)+r*Math.sin(a),b.z+d*Math.cos(yaw));
       camera.rotation.set(-a+((escort||civil) ? -.038 : .038),-yaw,0,'YXZ');
@@ -451,7 +463,12 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const haze=plan||!hasRange ? .00020 : clamp(1.73/visibility,.000145,.0035);
     scene.fog.density=haze/(1+camera.position.y*.00135);
     const compact=canvas.clientHeight<530,portrait=camera.aspect<.84;
-    const lift=compact?.269:portrait?.01:clamp((950-canvas.clientHeight)*.00038,0,.105);
+    // The compact toolbar leaves more room below the ship than the open controls.
+    const handset=canvas.clientWidth<=680||canvas.clientHeight<=530;
+    const toolbar=controls?.classList.contains('folded');
+    const lift=handset&&!bow&&!clean
+      ?(toolbar?.035:clamp(160/canvas.clientHeight-.13,.065,.205))
+      :compact?.269:portrait?.01:clamp((950-canvas.clientHeight)*.00038,0,.105);
     const shift=clean||overview&&!bow?0:Math.round(canvas.clientHeight*(bow?Math.min(.08,lift):lift));
     if(shift)camera.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,shift,canvas.clientWidth,canvas.clientHeight);
     else if(camera.view?.enabled)camera.clearViewOffset();

@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/src/launch.css">
 <link rel="stylesheet" href="/src/radio-panel.css">
 <link rel="stylesheet" href="/src/ambience.css">
+<link rel="stylesheet" href="/src/handset.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:fixed" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -188,13 +189,14 @@
 <div id="notice" role="status" hidden><svg><use href="#warning"/></svg><b></b><span></span></div>
 
 <main>
+ <div id="seaTools" role="group"></div>
  <section id="chart" class="panel">
   <canvas id="map" aria-label="海域図"></canvas>
   <div class="zooms"><button id="in" title="海域図を拡大">+</button><button id="out" title="海域図を縮小" disabled>−</button></div>
  </section>
  <section id="dash" class="panel compact">
   <div id="deckTools">
-   <div id="quickGroup"><button id="quickHelm" aria-pressed="true" data-en="Helm">操舵</button><button id="quickEngine" aria-pressed="false" data-en="Engine">機関</button></div>
+   <div id="quickGroup"><button id="quickHelm" aria-controls="steer" aria-pressed="true" data-en="Helm">操舵</button><button id="quickEngine" aria-controls="lever" aria-pressed="false" data-en="Engine">機関</button></div>
    <button type="button" id="deckMore" aria-expanded="false" aria-controls="correction trim pivotOrders logLine engineAction">＋ 詳細</button>
   </div>
   <div id="metrics">

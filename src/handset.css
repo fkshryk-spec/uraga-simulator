@@ -1,0 +1,212 @@
+#seaTools{display:none}
+/* The in-app browser can be only 500 CSS px tall in portrait. Reserve the
+   whole bottom row for instruments regardless of orientation or toolbar size. */
+@media (max-width:680px),(max-height:530px){
+  body{
+    --rail:max(7px,env(safe-area-inset-left),env(safe-area-inset-right));
+    --home-x:var(--rail);--home-y:max(6px,env(safe-area-inset-top));
+    --deck-edge:max(6px,env(safe-area-inset-bottom));
+    --panel-y:calc(var(--home-y) + 42px);
+    --drawer-room:calc(100dvh - var(--panel-y) - var(--deck-edge) - 105px);
+    -webkit-text-size-adjust:100%;
+  }
+  body:not(.clean) header{
+    inset:var(--home-y) var(--rail) auto;height:36px;transform:none;
+  }
+  header .brand{display:none}
+  body:not(.clean) header nav{
+    margin-left:auto;height:36px;gap:0;padding:1px 2px;border-radius:9px;
+  }
+  header nav :is(#displayToggle #toggleText,#guide span,#credits span,#logOpen span){display:none}
+  header nav #displayToggle svg{display:block}
+  body:not(.clean) header nav :is(button,#language,#logOpen){
+    height:32px;min-width:0;width:clamp(24px,7.6vw,36px);padding:0;flex:1 1 auto;
+  }
+  body:not(.clean) header nav svg{width:16px;height:16px}
+  header nav #recoverSea{font-size:10px;white-space:normal;line-height:1}
+  body:not(.clean) #training,body:not(.clean) #oceanData{top:var(--panel-y)}
+  body:not(.clean) #training{left:var(--rail)}
+  body:not(.clean) #oceanData{right:var(--rail)}
+  body:not(.clean) :is(#training,#oceanData,#chart,#rate,#views).folded{display:none}
+  body:not(.clean) #oceanData.folded:is(.aisLoading,.aisUnavailable){
+    display:flex;width:auto;max-width:49vw;min-width:0;height:auto;gap:0;pointer-events:none;
+  }
+  #oceanData.folded:is(.aisLoading,.aisUnavailable)>.fold{display:none}
+  #oceanData.folded:is(.aisLoading,.aisUnavailable)>#aisStatus{
+    padding:5px 8px;font-size:11px;white-space:normal;line-height:1.25;border:0;
+  }
+  body:not(.clean) :is(#training,#oceanData):not(.folded){
+    width:min(302px,100vw - 2 * var(--rail));max-width:none;
+    max-height:var(--drawer-room);overflow-y:auto;z-index:12;
+    background:#092638;overscroll-behavior:contain;
+  }
+  #training:not(.folded) select{max-width:100%}
+  #training:not(.folded) #routeChoice{height:34px}
+  #oceanData:not(.folded) #simClock{padding-right:32px;min-height:29px}
+  body:not(.clean) :is(#training,#oceanData,#rate,#chart,#views):not(.folded)>.fold{
+    height:30px;width:30px;top:2px;right:2px;left:auto;bottom:auto;transform:none;
+  }
+  body:not(.clean) main{
+    left:var(--rail);right:var(--rail);bottom:var(--deck-edge);
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;
+    gap:5px;align-items:end;justify-items:center;
+  }
+  body:not(.clean) main aside{display:contents}
+  body:not(.clean) #seaTools{
+    display:flex;grid-row:1;width:min(100%,500px);gap:3px;
+  }
+  #seaTools button{
+    flex:1 1 auto;padding:0 2px;height:35px;min-width:0;white-space:nowrap;
+    background:#082637f7;border:1px solid #b4e3ed66;border-radius:8px;
+    font:600 clamp(10px,3vw,13px)/1 system-ui,sans-serif;letter-spacing:0;color:#d8f9fc;
+  }
+  #seaTools button[aria-expanded=true]{background:#7cebd9;color:#08283c}
+  #labels .moreShips{top:auto;right:var(--rail);max-height:46px;max-width:min(37vw,175px)}
+  #labels .moreShips .aim[data-ship-id]{overflow:hidden;text-overflow:ellipsis}
+  #labels .moreShips .aim[data-ship-id] b{max-width:min(16vw,85px)}
+  body.chartOnly #seaTools [aria-controls=views]{display:none}
+  body:not(.clean) main :is(#chart,#views,#rate):not(.folded){
+    position:absolute;grid-area:auto;bottom:calc(100% + 5px);z-index:11;
+    width:min(100%,320px);min-width:0;max-width:none;background:#092638;
+    max-height:var(--drawer-room);overflow-y:auto;
+  }
+  body:not(.clean) main #chart:not(.folded){height:min(37dvh,254px)}
+  body:not(.clean) main #views:not(.folded){width:min(100%,216px);padding:3px 36px 3px 3px}
+  body:not(.clean) main #views:not(.folded)>.fold{top:6px}
+  main #chart .zooms button{width:34px;height:34px}
+  main #rate:not(.folded){padding:5px 8px 8px}
+  main #rate:not(.folded)>div:first-child{padding-right:31px;min-height:28px;gap:6px}
+  main #rate:not(.folded) #presets button{height:32px;font-size:13px}
+  main #rate:not(.folded) input{height:23px;margin:0}
+
+  /* The three readings and both direct controls share a single row. */
+  body:not(.clean) main #dash{
+    width:100%;min-width:0;grid-column:1/-1;grid-row:2;flex:none;
+    max-height:calc(100dvh - var(--panel-y) - var(--deck-edge) - 41px);
+    overflow-y:auto;border-radius:12px;overscroll-behavior:contain;
+  }
+  body:not(.clean) main #dash.folded{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(94px,35%);max-width:630px;
+    align-items:center;gap:3px;padding:3px;height:auto;
+  }
+  body:not(.clean) main #dash.folded :is(.fold,#deckMore,#engineMetric,#groundMetric){display:none}
+  body:not(.clean) main #dash.folded>#deckTools{
+    display:flex!important;grid-column:2;grid-row:1;position:static;
+    padding:0;width:100%;margin:0;
+  }
+  body:not(.clean) main #dash.folded #quickGroup{width:100%}
+  body:not(.clean) main #dash.folded #deckTools #quickGroup button{
+    flex:1 1 0;min-width:0;height:43px;padding:0 2px;border-radius:8px;
+    font:700 clamp(12px,3.6vw,15px)/1 system-ui,sans-serif;color:#0a2636;background:var(--sea);
+  }
+  body:not(.clean) main #dash.folded #deckTools #quickEngine{background:#15465b;color:#a4faf0;border-color:#6ccdbf}
+  body:not(.clean) main #dash.folded #metrics{grid-column:1;grid-row:1;grid-template-columns:repeat(3,minmax(0,1fr))}
+  body:not(.clean) #dash:is(.folded,.compact) #metrics,
+  body:not(.clean) #dash:not(.compact) #metrics{
+    display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));
+    padding:3px 0;gap:0;align-items:stretch;
+  }
+  body:not(.clean) #dash #metrics section{
+    padding:0 2px;gap:2px;align-items:center;justify-content:center;min-width:0;
+  }
+  body:not(.clean) #dash #metrics .metric-title{
+    position:static;font:600 11px/1.15 system-ui,sans-serif;letter-spacing:0;height:15px;
+    width:100%;justify-content:center;padding:0;gap:0;
+  }
+  body:not(.clean) #dash #metrics #speedMetric .metric-title span{font-size:11px;display:block}
+  body:not(.clean) #dash #metrics #speedMetric .metric-title span:after{content:none}
+  body:not(.clean) #dash #metrics :is(.limit,#rudRate,#order,#logLine,#activeTarget){display:none}
+  body:not(.clean) #dash #metrics #speedMetric.exceed .metric-title span{display:none}
+  body:not(.clean) #dash #metrics #speedMetric.exceed .metric-title .limit{display:block;position:static;font-size:10px}
+  body:not(.clean) #dash.folded #metrics :is(.hint,#steamDial){display:none}
+  body:not(.clean) #dash #metrics output{gap:1px;margin:0;white-space:nowrap;line-height:1;align-items:baseline}
+  body:not(.clean) #dash #metrics output :is(b,#rud,#power){
+    font:700 clamp(17px,5vw,22px)/1.04 var(--type);font-variant-numeric:tabular-nums;
+  }
+  body:not(.clean) #dash #metrics output :is(i,em,#powerUnit){display:inline;font-size:12px;align-self:auto;padding:0}
+  body:not(.clean) #dash #metrics #engineMetric.split #power{font-size:15px}
+  body:not(.clean) #dash #metrics .hint{
+    white-space:normal;font-size:10px;line-height:1.2;letter-spacing:0;text-align:center;overflow-wrap:anywhere;
+  }
+  body:not(.clean) #dash #metrics #groundMetric{
+    grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;
+    margin-top:4px;padding:3px 0;border:0;
+  }
+  body:not(.clean) #dash:is(.compact,.folded) #metrics #groundMetric{display:none}
+  body:not(.clean) #dash #groundMetric div{display:flex;flex-direction:row;justify-content:center;align-items:center;gap:6px}
+  body:not(.clean) #dash #groundMetric div>span>span{display:none}
+  body:not(.clean) #dash #groundMetric strong{font-size:14px}
+  body:not(.clean) #dash:not(.folded) #deckTools{
+    position:static;width:auto;padding:4px 68px 3px 5px;
+    flex-direction:row;align-items:center;gap:5px;
+  }
+  body:not(.clean) #dash #deckTools #quickGroup{display:flex;gap:4px;margin-right:auto}
+  body:not(.clean) #dash #deckTools :is(button,#deckMore,#quickGroup button){
+    height:34px;min-width:63px;padding:0 7px;font:600 13px/1 system-ui,sans-serif;
+  }
+  body:not(.clean) main #dash #deckTools #deckMore{flex:none;width:auto}
+  body:not(.clean) main #dash:not(.folded)>.fold{
+    width:58px;height:34px;top:4px;right:5px;font:600 12px/1 system-ui,sans-serif;
+  }
+  body:not(.clean) #dash #shiftAngle{background-color:#342f27;color:#ffe2a6}
+  body:not(.clean) #dash #rudderGauge{margin:0 10px 2px;font-size:10px}
+  body:not(.clean) #dash #orders{padding:5px;gap:4px}
+  body:not(.clean) #dash.showEngine #orders :is(#steer,#correction),
+  body:not(.clean) #dash:not(.showEngine) #orders :is(#lever,#trim,#pivotOrders){display:none!important}
+  body:not(.clean) #dash #orders #steer.wheelOrders{
+    display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;
+  }
+  body:not(.clean) #dash #orders #steer.wheelOrders button[data-rudder="0"]{grid-column:8;grid-row:1/span 2;height:100%}
+  body:not(.clean) #dash #orders #steer button{
+    min-width:0;height:42px;font-size:13px;white-space:nowrap;gap:2px;letter-spacing:0;
+  }
+  body:not(.clean) #dash #orders #steer button span{font-size:10px;letter-spacing:0}
+  body:not(.clean) #dash #orders #lever{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(53px,1fr));gap:3px;
+  }
+  body:not(.clean) #dash #orders #lever #astern{
+    display:grid;grid-column:1/-1;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;
+  }
+  #dash #orders #lever #astern>span{grid-column:auto}
+  body:not(.clean) #dash #orders #lever :is(button,#astern button){
+    min-width:0;min-height:36px;height:auto;grid-column:auto;padding:2px 0;gap:1px;
+    font-size:11px;white-space:normal;line-height:1.15;letter-spacing:0;
+  }
+  body:not(.clean) #dash #orders #lever :is(.orderWord,.abbreviated){letter-spacing:0}
+  body:not(.clean) #dash #orders #lever .routePreset{margin-left:0}
+}
+@media(max-width:680px){
+  body:not(.clean) header nav{max-width:calc(100% - 112px)}
+  body:not(.clean) header #tape{display:none}
+  body:not(.clean) #dash #orders #correction{
+    display:grid;grid-template-columns:auto 50px 1fr 1fr;gap:3px;padding:3px;
+  }
+  #dash #orders #correction #aimStatus{grid-column:1/4}
+  #dash #orders #correction :is(button,select){min-width:0;height:34px;font-size:12px}
+}
+@media(max-width:370px){
+  body:not(.clean) header nav{max-width:calc(100% - 101px)}
+  body:not(.clean) main #dash #orders #lever.merchant:has(.routePreset){
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  body:not(.clean) main #dash #orders #lever.merchant>.routePreset{grid-column:span 2}
+  body:not(.clean) #dash #deckTools :is(button,#deckMore,#quickGroup button){min-width:54px;padding:0 4px;font-size:12px}
+  body:not(.clean) #dash #orders #steer button span{font-size:9px}
+  body:not(.clean) #dash #metrics :is(.metric-title,#helmMetric .metric-title){font-size:10px}
+  body:not(.clean) #dash.folded #metrics output :is(b,#power,#rud){font-size:15px}
+  body:not(.clean) #dash.folded #metrics output :is(i,em,#powerUnit){font-size:10px}
+}
+@media(min-width:681px) and (max-height:530px){
+  body:not(.clean) header #tape{width:clamp(60px,100vw - 650px,260px);height:36px;top:0}
+  body:not(.clean) header #bearing{font-size:18px}
+  body:not(.clean) #dash #orders #lever.merchant{grid-template-columns:repeat(7,minmax(0,1fr))}
+  body:not(.clean) #dash #orders #lever:not(.merchant){grid-template-columns:repeat(12,minmax(0,1fr))}
+}
+@media(min-width:560px) and (max-height:530px){
+  body:not(.clean) #dash #orders #steer.wheelOrders{grid-template-columns:repeat(15,minmax(0,1fr))}
+  body:not(.clean) #dash #orders #steer.wheelOrders button[data-rudder="0"]{grid-area:auto}
+}
+@media(max-height:440px){
+  body:not(.clean) #dash.compact #rudderGauge{display:none}
+  body:not(.clean) #dash #orders #steer button{height:37px}
+}

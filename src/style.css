@@ -223,7 +223,7 @@ dialog#voyageLog{inset:0;margin:auto;height:max-content}
  #notice{top:54px;font-size:11px;padding:5px}
 }
 @media(max-height:535px) and (max-width:680px){
- #chart{display:none}main{display:flex}#tape{top:0;width:30vw}#compass{display:none}
+ #tape{top:0;width:30vw}#compass{display:none}
  #rate svg,#views svg,.logo{display:none}aside{width:113px}
  #metrics section{padding:0 5px}
 }
