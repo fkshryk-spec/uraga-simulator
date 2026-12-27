@@ -98,6 +98,7 @@ function run(){
     pos.textContent=positionText(m);
     pos.title=m.lat.toFixed(7)+', '+m.lon.toFixed(7);
     row.append(m.name||m.feature,pos);
+    if(m.light?.character)row.firstChild.textContent+='  '+m.light.character+(m.light.estimated?'（灯質推定 / est.）':'');
     if(m.rhythm){pos.title+=' · '+m.rhythm+' · '+m.precision;
       row.firstChild.textContent+='  '+m.rhythm;$(harborLights.includes(m)?'marks':'westMarks').appendChild(row);
     }else $('marks').appendChild(row);

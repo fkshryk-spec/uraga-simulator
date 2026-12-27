@@ -1,6 +1,7 @@
 import * as T from 'three';
 import marks from '../data/marks.json' with {type:'json'};
 import {project,unproject} from './coordinates.js';
+import {signalAt,topmark} from './mark-signals.js';
 
 const white=0xfff9eb, red=0xf02d2c, green=0x02af66, dark=0x243441, steel=0xa7b7bd;
 
@@ -8,7 +9,8 @@ const white=0xfff9eb, red=0xf02d2c, green=0x02af66, dark=0x243441, steel=0xa7b7b
 // including the previous UTC date for Japan's early morning hours.
 const rad=Math.PI/180;
 export function daylight(epoch,point,direction){
-  const ll=point?unproject(point):{lon:139.75,lat:35.25};
+  const ll=point&&Number.isFinite(point.lat)&&Number.isFinite(point.lon)?point:
+    point?unproject(point):{lon:139.75,lat:35.25};
   const latitude=ll.lat*rad,longitude=ll.lon;
   if(!Number.isFinite(epoch))return 1;
   const year=new Date(epoch).getUTCFullYear();
@@ -69,7 +71,7 @@ function shape(){
 
 function channelMark(color,fixed){
   const {tier,gallery,finish}=shape();
-  const centre=color==='striped', paint=color==='green'?green:red;
+  const head=topmark(color),centre=head==='sphere',paint=color==='green'?green:red;
   const pattern=centre?i=>Math.floor(i/2)%2?white:red:paint;
   const y=fixed?9:centre?6.1:5;
   if(fixed){
@@ -94,8 +96,11 @@ function channelMark(color,fixed){
       tier(red,y+2.46+.72*Math.sin(a),y+2.46+.72*Math.sin(b),
         Math.max(.01,.72*Math.cos(a)),Math.max(.01,.72*Math.cos(b)));
     }
-  }else tier(paint,y+1.83,y+3.27,.67,color==='red' ? .035 : .67);
-  return finish();
+  }else tier(paint,y+1.83,y+3.27,.67,head==='cone' ? .035 : .67);
+  const geometry=finish();
+  // Offset just clear of the lantern housing for depth-tested glow.
+  geometry.userData.lamp={height:y+.96,radius:.43};
+  return geometry;
 }
 
 function tower(name){
@@ -126,26 +131,7 @@ function tower(name){
   return geometry;
 }
 
-// Listed sectors run clockwise from true north, looking from sea to light.
-function inArc(deg,[from,to]){
-  return from<to ? deg>=from&&deg<to : deg>=from||deg<to;
-}
-
-// Periods, flash groups and sectors come from the light lists. The graphical
-// pulse widths and spacing inside a group are approximations (MARKS.md).
-// JCG emergency notice on the temporary light issued 2026-12-18 at 17:45 JST.
-// The cut-off is the local data check, not a confirmed restoration.
-const notice=Date.parse('2026-12-18T17:45:00+09:00'),through=Date.parse('2026-12-27T00:00:00+09:00');
-export function signalAt(light,seconds,bearing,epoch){
-  if(light.arc&&!inArc(bearing,light.arc))return null;
-  if(light.intervals){const t=seconds%light.period;const hit=light.intervals.find(([a,b])=>t>=a&&t<b);return hit?(hit[2]??light.tint):null;}
-  const phase=seconds%light.period;
-  const i=phase<.5 ? 0 : phase>=1.5&&phase<2 ? 1 :
-    phase>=light.period/2&&phase<light.period/2+.5 ? 2 : -1;
-  if(!light.flashes[i])return null;
-  if(light.redSector && epoch>=notice && epoch<through)return 'white';
-  return light.redSector&&inArc(bearing,light.redSector)?'red':light.flashes[i];
-}
+export {signalAt} from './mark-signals.js';
 
 // One depth-tested point cloud. Draw from the near surface of each lantern
 // so the glass does not hide its light. Hills and nearby ships still can.
@@ -250,9 +236,9 @@ export function addMarks(scene,land,inventory=marks){
     rows.forEach(({x,y,z,m},i)=>{
       mesh.setMatrixAt(i,new T.Matrix4().makeTranslation(x,y,z));
       const lamp=geometry.userData.lamp;
-      if(lamp&&m.light)lamps.push({x,y:y+lamp.height,z,radius:lamp.radius,light:m.light,fixed:m.type==='lighthouse'});
+      if(lamp&&m.light)lamps.push({x,y:y+lamp.height,z,radius:lamp.radius,light:m.light,fixed:m.type!=='buoy'});
     });
-    if(m.type==='lighthouse')(scene.userData.fixedMarks??=[]).push(mesh);
+    if(m.type!=='buoy')(scene.userData.fixedMarks??=[]).push(mesh);
     scene.add(mesh);
   }
   installSignals(scene,lamps);
