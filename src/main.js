@@ -9,7 +9,10 @@ import {releaseKanmonSamples} from './kanmon-terrain.js';
 import {releaseKureSamples} from './kure.js';
 import {regions,sailingRegions} from './world.js';
 import {westernMarks,prepareWesternMarks} from './west-marks.js';
-import {createAreaLoader} from './area-loader.js';
+import {createAreaLoader,readPack} from './area-loader.js';
+import tokyoShore from '../data/coast.json' with {type:'json'};
+import watchMarks from '../data/marks.json' with {type:'json'};
+import {daylight as observerSun} from './marks.js';
 import {drawVoyage} from './west-chart.js';
 import {setupHistory,setupHorn} from './bridge.js';
 import {setupAmbience} from './ambient-controls.js';
@@ -216,7 +219,32 @@ function run(){
   const water=waterPanel(()=>sim,tr,()=>{feedClock=-1;mapDirty=true;});
   const refreshEquipment=()=>{feedClock=-1;mapDirty=true;};
   const anchors=anchorPanel(()=>sim,tr,refreshEquipment),tugs=tugPanel(()=>sim,tr,refreshEquipment);
-  const launch=createLaunch({english:()=>en,prepareDeparture:view.prepareDeparture,prepareArea,
+  let observing=null,watchModule=null;
+  async function observe(){
+    const controller=observing=new AbortController();
+    document.body.classList.add('watching');
+    const loading=document.createElement('div');
+    loading.id='watchLoading';loading.setAttribute('role','status');
+    loading.textContent=tr('AIS観賞モードを読み込み中…','Opening AIS viewer…');
+    document.body.append(loading);
+    controller.signal.addEventListener('abort',()=>loading.remove(),{once:true});
+    try{
+      const open=await (watchModule??=readPack(OBSERVER_PACK));
+      if(observing!==controller)return;
+      open({signal:controller.signal,en,trackRequests,coast:tokyoShore,home:returnHome,marks:watchMarks,daylight:observerSun});
+      loading.remove();
+    }catch(error){
+      watchModule=null;
+      if(observing!==controller)return;
+      console.warn('AIS viewer',error);
+      loading.textContent=tr('観賞モードを開けませんでした。','Could not load viewer.');
+      const retry=document.createElement('button');
+      retry.textContent=tr('再試行','Retry');
+      retry.onclick=()=>{controller.abort();observe();};
+      loading.append(retry);
+    }
+  }
+  const launch=createLaunch({english:()=>en,prepareDeparture:view.prepareDeparture,prepareArea,observe,
     preview:(hour,weather)=>{
       previewEpoch=hour===null?Date.now():presetTime(hour);
       cover.feed.weather=presetWeather(weather,cover.own,previewEpoch)??savedWeather(cover.own,previewEpoch)??presetWeather('fair',cover.own,previewEpoch);
@@ -238,6 +266,8 @@ function run(){
   }});
   const ambience=setupAmbience(tr);
   function returnHome(){
+    observing?.abort();observing=null;
+    document.body.classList.remove('watching');
     ambience.home();
     bridgeChoice++;
     $('areaStatus').hidden=true;
@@ -700,6 +730,7 @@ function run(){
   const navKeys={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',
     KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down'};
   window.addEventListener('keydown',e=>{
+    if(observing)return;
     if(checkpoints.isOpen()||$('graphicsPanel').open)return;
     if(sim.atPark){
       if(['Escape','Space','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat)leavePark();}
@@ -922,6 +953,7 @@ function run(){
     }
   }
   function frame(now){
+    if(observing){last=now;requestAnimationFrame(frame);return;}
     const activeSeconds=sim.atPark?0:Math.max(0,(now-last)/1000);last=now;
     const dt=Math.min(.20,activeSeconds);
     if(sim.atPark){

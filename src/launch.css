@@ -328,3 +328,26 @@ html[lang=en] header .brand{margin-left:210px}
   header nav button,header nav #language,header nav #logOpen{min-width:23px;padding-inline:3px}
   #homePort,#launchDialog #launchHome{width:98px;font-size:10px}
 }
+#launchDialog #launchObserve{
+  display:inline-flex;min-height:37px;color:#9cfae8;font-weight:700;font-size:14px;
+  padding:5px 12px;border-radius:7px;background:#0f3948;border:1px solid #6fc7bb;white-space:nowrap
+}
+#launchObserve:before{content:'';width:15px;height:15px;border:1.5px solid currentColor;border-radius:50%;
+  background:radial-gradient(circle,#98f1de 15%,transparent 19% 45%,#98f1de88 47% 51%,transparent 53%),conic-gradient(#98f1de88,transparent 28%)}
+#launchDialog #launchObserve:hover{background:#185165}
+@media(max-width:800px),(max-height:520px){
+  .launchSection{gap:7px}
+  #launchDialog #launchObserve{font-size:12px;padding:3px 7px;min-height:34px}
+  .launchSection svg{width:22px}
+}
+@media(max-width:400px),(max-height:310px) and (orientation:landscape){
+  .launchSection svg,#launchObserve:before{display:none}
+  #launchDialog .launchSection #launchObserve{padding-inline:6px}
+}
+@media(max-height:630px) and (orientation:portrait){
+  .launchSection{flex-direction:column-reverse;align-items:end;gap:4px}
+  #launchDialog #launchObserve{font-size:11px;min-height:31px}
+}
+body.watching>:not(#observer,#homePort,#watchLoading,style,script){visibility:hidden!important;pointer-events:none!important}
+#watchLoading{position:fixed;inset:0;z-index:11001;display:grid;place-content:center;color:#9bf5ec;background:#0c2536}
+#watchLoading button{margin:12px;padding:8px;background:#173b49;border-radius:8px}

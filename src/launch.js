@@ -7,7 +7,7 @@ export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o
 // Share one fleet with the in-voyage selector. Only the primary Uraga menu is restricted.
 const extraShip=o=>o.dataset.extra!==undefined;
 export const launchShips=(items,bonus)=>[...items].filter(o=>bonus||!extraShip(o));
-export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea}){
+export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea,observe}){
   const byId=id=>document.getElementById(id);
   const tr=(ja,en)=>english()?en:ja;
   const dialog=document.createElement('dialog');
@@ -24,6 +24,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 1v5m0 20v5M1 16h5m20 0h5M21 6 14 14 11 26 18 18Z"/><path fill="currentColor" d="M21 6 14 14 18 18Z"/></svg>
           <h2 id="launchSettings"></h2>
           <span></span>
+          <button type="button" id="launchObserve"></button>
           <button type="button" id="launchLanguage"></button>
         </div>
         <div class="launchVessel">
@@ -210,6 +211,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     set('Sub','操船シミュレーター','Ship Simulator');
     set('Settings','出航準備','Prepare to sail');
     set('Language','EN','日本語');
+    set('Observe','AIS観賞モード','Watch AIS');
     $('Language').hidden=!byId('language');
     set('AreaLabel','航行モード','Sailing mode');
     set('PrimaryBay','浦賀水道','Uraga Channel');
@@ -296,6 +298,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   };
   $('Continue').onclick=()=>{close();continueSailing();};
   $('Home').onclick=home;
+  $('Observe').onclick=()=>{close();observe();};
   dialog.oncancel=e=>e.preventDefault();
   return {home,goal,isOpen:()=>dialog.open};
 }

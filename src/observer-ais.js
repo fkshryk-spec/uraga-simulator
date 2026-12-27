@@ -1,0 +1,119 @@
+import {withinDeadline} from './deadline.js';
+import {shipLabel} from './ship-label.js';
+import {vesselDimensions} from './vessel-kind.js';
+
+// Only a viewport snapshot is requested. No polling, local storage, or AIS exports.
+// https://openwaters.io/api/ais/ · https://openwaters.io/ais/faq/license/
+const volunteer='Contains information from the Open Waters AIS volunteer database (https://openwaters.io/ais/), available under the Open Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/).';
+const norwegian='Contains data under the Norwegian Licence for Open Government Data (NLOD) 2.0 (https://data.norge.no/nlod/en/2.0) distributed by the Norwegian Coastal Administration (https://www.kystverket.no/sjotransport-og-havn/ais/tilgang-pa-ais-data/).';
+const sourceCredits=new Map([
+  ['aishub','Data: AISHub contributors (https://www.aishub.net/terms).'],
+  ['udp',volunteer],['station',volunteer],
+  ['kystverket',norwegian],
+  ['barentswatch','Data delivered by BarentsWatch (https://www.barentswatch.no/en/articles/api-terms-and-conditions/). '+norwegian],
+  ['digitraffic','Source: Fintraffic / digitraffic.fi (https://www.digitraffic.fi/en/terms-of-service/), license CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).']
+]);
+export const observerSource=source=>sourceCredits.get(String(source).split(':',1)[0].toLowerCase())||'';
+
+const wrap=x=>x-360*Math.floor((x+180)/360);
+const validAngle=x=>Number.isFinite(x)&&x>=0&&x<360?x:null;
+const clean=x=>typeof x==='string'?x.replace(/[\u0000-\u001f\u007f]/g,'').replace(/[@ ]+$/,'').trim().slice(0,80):'';
+const age=30*60*1000;
+
+function shipReport(feature,boxes,now){
+  const p=feature?.properties,g=feature?.geometry;
+  if(feature?.type!=='Feature'||p?.kind!=='vessel'||!observerSource(p.source)||
+    g?.type!=='Point'||!Array.isArray(g.coordinates))return;
+  const [lon,lat]=g.coordinates;
+  const id=feature.id??p.mmsi,seen=Date.parse(p.seen);
+  if(!Number.isInteger(id)||id<=0||id>999999999||!Number.isFinite(seen)||
+    seen>now+60000||seen<now-age||!Number.isFinite(lon)||!Number.isFinite(lat)||
+    !boxes.some(([s,w,n,e])=>lat>=s&&lat<=n&&lon>=w&&lon<=e))return;
+  const type=Number.isInteger(p.type)&&p.type>=0&&p.type<=99?p.type:0;
+  const length=Number.isFinite(p.length)&&p.length>0&&p.length<=1022?p.length:null;
+  const beam=Number.isFinite(p.beam)&&p.beam>0&&p.beam<=126?p.beam:null;
+  const reportedSog=Number.isFinite(p.sog)&&p.sog>=0&&p.sog<102.3?p.sog:null;
+  const reportedCog=validAngle(p.cog),reportedHeading=validAngle(p.heading);
+  const subtype=clean(p.subtype||p.type_name);
+  return {id,seen,lat,lon,type,subtype,source:p.source,observed:true,
+    navStatus:Number.isInteger(p.nav_status)&&p.nav_status>=0&&p.nav_status<=15?p.nav_status:null,
+    name:shipLabel(clean(p.name),id)||String(id),destination:clean(p.destination),
+    ...vesselDimensions({type,subtype,length,beam}),lengthEstimated:!length,beamEstimated:!beam,
+    reportedSog,reportedCog,reportedHeading,
+    sog:reportedSog??0,cog:reportedCog??reportedHeading??0,heading:reportedHeading??reportedCog??0};
+}
+
+// A small fictional fleet, independent of AIS. Prefer known water over
+// locations for which a map tile has not arrived, never a known land pixel.
+const fleet=[
+  [70,300,43,11,15],[80,170,28,8,192],[30,21,6,6,76],[60,93,18,15,335],
+  [52,31,11,5,244],[70,122,21,9,35],[0,19,5,5,165],[70,223,34,10,305],
+  [30,17,4,4,165],[80,123,22,7,220],[60,56,12,13,76],[52,28,8,4,316]
+];
+function synthetic(w,s,width,n,at,isWater){
+  const water=[],unknown=[];
+  for(let i=0;i<144&&water.length<fleet.length;i++){
+    const r=.31*Math.sqrt((i%12+.5)/12),a=i*2.4;
+    const lon=wrap(w+width*(.5+r*Math.cos(a))),lat=s+(n-s)*(.5+r*Math.sin(a));
+    const wet=isWater?.(lon,lat);
+    if(wet!==false)(wet?water:unknown).push({lon,lat});
+  }
+  return water.concat(unknown).slice(0,fleet.length).map((pt,i)=>{
+    const [type,length,beam,sog,cog]=fleet[i];
+    return {...pt,id:'sim-'+(i+1),name:'SIM '+String(i+1).padStart(2,'0'),
+      type,length,beam,sog,cog,heading:cog,destination:'',observed:false,seen:at,source:'sim'};
+  });
+}
+
+// Anonymous access allows 20 area/list queries per minute per address. Keep
+// only request times. A 429 can also result from another tab on that address.
+const queries=[];
+let retryAt=0;
+export async function observerAIS([west,south,east,north],signal,isWater){
+  signal?.throwIfAborted();
+  const now=Date.now(),w=wrap(west),s=Math.max(-90,south),n=Math.min(90,north);
+  const width=east<west?east-west+360:east-west;
+  if(![west,south,east,north].every(Number.isFinite)||width<=0||width>360||s>=n||width*(n-s)>100){
+    return {ships:[],fallback:false,tooWide:true,at:now,credits:[]};
+  }
+  // The service uses south,west,north,east. Repeated bbox values are ORed
+  // in a single request, including both sides of the antimeridian.
+  const boxes=w+width>180?[[s,w,n,180],[s,-180,n,w+width-360]]:[[s,w,n,w+width]];
+  const url='https://ais.openwaters.io/v1/vessels?bbox='+boxes.map(b=>b.join(',')).join('&bbox=')+
+    '&kind=vessel&max_age=30m&max_age_moving=30m';
+  function fallback(reason){
+    const at=Date.now();
+    return {ships:synthetic(w,s,width,n,at,isWater),at,fallback:true,reason,credits:[],retryAt};
+  }
+  while(queries.length&&queries[0]<=now-61000)queries.shift();
+  if(queries.length>=20)retryAt=Math.max(retryAt,queries[0]+61000);
+  if(now<retryAt)return fallback('rate');
+  queries.push(now);
+  let data;
+  try{
+    data=await withinDeadline(7000,async deadline=>{
+      const response=await fetch(url,{signal:signal?AbortSignal.any([signal,deadline]):deadline,
+        credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+      if(response.status===429){
+        const delay=Number(response.headers.get('Retry-After'));
+        retryAt=Date.now()+1000*(Number.isFinite(delay)&&delay>0?delay:61);
+      }
+      if(!response.ok)throw Error('AIS HTTP '+response.status);
+      return response.json();
+    });
+  }catch{
+    signal?.throwIfAborted();
+    return fallback(retryAt>Date.now()?'rate':'network');
+  }
+  signal?.throwIfAborted();
+  if(data?.type!=='FeatureCollection'||!Array.isArray(data.features))return fallback('invalid');
+  const at=Date.now(),unique=new Map();
+  for(const f of data.features){
+    const ship=shipReport(f,boxes,at);
+    if(ship&&ship.seen>(unique.get(ship.id)?.seen??0))unique.set(ship.id,ship);
+  }
+  if(!unique.size)return fallback('empty');
+  const ships=[...unique.values()],credits=[...new Set(ships.map(v=>observerSource(v.source)))];
+  return {ships,at,fallback:false,credits,
+    truncated:data.truncated===true||data.meta?.truncated===true||data.has_more===true};
+}

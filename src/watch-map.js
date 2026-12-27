@@ -1,0 +1,140 @@
+import {tilesFor,mercator,longitude,latitude,wrap} from './watch-geo.js';
+import {vectorTile,ocean} from './watch-vector.js';
+
+// Tokyo Bay's existing game shoreline doubles as the network-free local chart.
+function localCoast(coast){
+  const path=new Path2D();
+  for(const ring of coast.polygons){
+    ring.forEach(([x,z],i)=>{
+      const p=mercator(139.75+x/91000,35.25-z/111000);
+      if(i)path.lineTo(p.x*1e6,p.y*1e6);
+      else path.moveTo(p.x*1e6,p.y*1e6);
+    });
+    path.closePath();
+  }
+  return path;
+}
+const source='https://tiles.openfreemap.org';
+export function watchMap(signal,coast,dirty){
+  const tiles=new Map();
+  let local,wanted=[],active=0,url,failed=false,cam;
+  const picker=document.createElement('canvas').getContext('2d');
+  const onBay=(lon,lat)=>lon>=139.6&&lon<=140&&lat>=35&&lat<=35.7;
+  function water(lon,lat){
+    const p=mercator(lon,lat);
+    const n=wanted[0]?.n;
+    if(n){
+      const a=wrap(p.x)*n,b=p.y*n;
+      const d=tiles.get(wanted[0].z+'/'+Math.floor(a)+'/'+Math.floor(b))?.data;
+      if(d)return d.wet(a%1,b%1);
+    }
+    if(onBay(lon,lat)){
+      local??=localCoast(coast);
+      return !picker.isPointInPath(local,p.x*1e6,p.y*1e6);
+    }
+  }
+  async function get(path,ctrl){
+    const timer=setTimeout(()=>ctrl.abort(),8500);
+    try{
+      const r=await fetch(path,{credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal});
+      if(!r.ok)throw Error('Tile HTTP '+r.status);
+      return path===source+'/planet'?await r.json():await r.arrayBuffer();
+    }finally{clearTimeout(timer);}
+  }
+  const init=new AbortController();
+  async function start(){
+    try{
+      const meta=await get(source+'/planet',init);
+      url=meta.tiles?.find(t=>t.startsWith(source+'/planet/')&&t.includes('{x}')&&t.includes('{y}')&&t.includes('{z}'));
+      if(!url)throw Error('No map layer');
+      pump();
+    }catch{failed=true;dirty();}
+  }
+  async function load(entry){
+    active++;
+    try{
+      const [z,x,y]=entry.key.split('/');
+      const buf=await get(url.replace('{z}',z).replace('{x}',x).replace('{y}',y),entry.ctrl);
+      if(!entry.ctrl.signal.aborted)entry.data=vectorTile(buf,+z);
+    }catch{entry.error=true;}
+    finally{active--;if(!signal.aborted){dirty();pump();}}
+  }
+  function pump(){
+    if(!url||signal.aborted)return;
+    for(const {key} of wanted){
+      if(active>=5)return;
+      if(tiles.has(key))continue;
+      const e={ctrl:new AbortController(),key};
+      tiles.set(key,e);load(e);
+    }
+  }
+  function sync(view){
+    cam=view;wanted=tilesFor(cam);
+    const keep=new Set(wanted.map(t=>t.key));
+    for(const [k,e] of tiles)if(!keep.has(k)){tiles.delete(k);e.ctrl.abort();}
+    pump();
+  }
+  function draw(ctx,view,en){
+    const {width:w,height:h,x,y,co,si,pitch,scale}=view;
+    ctx.fillStyle=ocean;ctx.fillRect(0,0,w,h);
+    ctx.save();
+    ctx.translate(w/2,h/2);ctx.transform(co,-si*pitch,si,co*pitch,0,0);
+    // Use a local origin for sub-pixel stability when magnified.
+    const labels=[];let missing=0,errors=0;
+    const list=view===cam?wanted:tilesFor(view);
+    for(const t of list){
+      const size=scale/t.n,left=(t.i/t.n-x)*scale,top=(t.j/t.n-y)*scale;
+      const e=tiles.get(t.key);
+      if(!e?.data){
+        missing++;
+        if(e?.error)errors++;
+        if(view.bounds[0]<140&&view.bounds[2]>139.6&&view.bounds[1]<35.7&&view.bounds[3]>35){
+          local??=localCoast(coast);ctx.save();
+          ctx.beginPath();ctx.rect(left,top,size,size);ctx.clip();
+          ctx.translate(-x*scale,-y*scale);ctx.scale(scale/1e6,scale/1e6);
+          ctx.fillStyle='#536f71';ctx.fill(local);
+          ctx.strokeStyle='#9bc6bd';ctx.lineWidth=1e6/scale;ctx.stroke(local);ctx.restore();
+        }
+        continue;
+      }
+      ctx.drawImage(e.data.tile,left-.45,top-.45,size+.9,size+.9);
+      for(const p of e.data.places){
+        const [i,j]=view.project((t.i+p.point[0]/512)/t.n,(t.j+p.point[1]/512)/t.n);
+        if(i>15&&j>24&&i<w-15&&j<h-22)labels.push({...p,i,j});
+      }
+    }
+    ctx.restore();
+    if(missing){
+      ctx.strokeStyle='#8bcbd81a';ctx.lineWidth=1;ctx.beginPath();
+      const step=10**Math.floor(Math.log10(360*180/scale));
+      for(let lon=Math.ceil(view.bounds[0]/step)*step;lon<=view.bounds[2];lon+=step){
+        const u=lon/360+.5;ctx.moveTo(...view.project(u,view.extent[1]));ctx.lineTo(...view.project(u,view.extent[3]));
+      }
+      for(let lat=Math.ceil(view.bounds[1]/step)*step;lat<=view.bounds[3];lat+=step){
+        const v=mercator(0,lat).y;ctx.moveTo(...view.project(view.extent[0],v));ctx.lineTo(...view.project(view.extent[2],v));
+      }
+      ctx.stroke();
+    }
+    ctx.save();ctx.textAlign='center';ctx.lineJoin='round';
+    const used=[];
+    for(const p of labels.sort((a,b)=>a.rank-b.rank)){
+      const text=(en?p.en:p.ja)||p.name;
+      if(text.length>28)continue;
+      ctx.font=(p.rank<=4?'bold 14':'600 12')+'px system-ui';
+      const d=ctx.measureText(text).width/2+13;
+      if(used.some(q=>Math.abs(q.j-p.j)<32&&Math.abs(q.i-p.i)<q.d+d))continue;
+      used.push({i:p.i,j:p.j,d});
+      ctx.strokeStyle='#193648c7';ctx.lineWidth=3;ctx.strokeText(text,p.i,p.j);
+      ctx.fillStyle='#f1f4e7';ctx.fillText(text,p.i,p.j);
+    }
+    ctx.restore();
+    const bay=onBay(longitude(x),latitude(y));
+    return errors||failed?(bay?'bay':'offline'):missing?'loading':'';
+  }
+  signal.addEventListener('abort',()=>{init.abort();for(const e of tiles.values())e.ctrl.abort();tiles.clear();},{once:true});
+  start();
+  return {sync,draw,water,retry(){
+    for(const [key,e] of tiles)if(e.error)tiles.delete(key);
+    if(failed){failed=false;start();}else pump();
+  }};
+}

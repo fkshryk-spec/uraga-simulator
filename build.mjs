@@ -1,13 +1,20 @@
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,readdirSync,unlinkSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {bundleWithAreas} from './build-areas.mjs';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const read=p=>readFileSync(p,'utf8');
 const binary=process.env.ESBUILD_BINARY_PATH??(process.platform==='win32'?'node_modules/@esbuild/win32-'+process.arch+'/esbuild.exe':'node_modules/.bin/esbuild');
+// The observer, including its stylesheet and map decoder, is only fetched on demand.
+const watch=spawnSync(binary,['src/observer.js','--bundle','--format=iife','--minify',
+  '--target=es2022','--loader:.css=text'],{encoding:'utf8'});
+if(watch.status!==0)throw watch.error||Error(watch.stderr);
+const hash=createHash('sha384').update(watch.stdout).digest();
+const observer={file:'areas/observer-'+hash.toString('hex').slice(0,16)+'.js',integrity:'sha384-'+hash.toString('base64')};
 const run=bundleWithAreas((areaModule,roofModule)=>{
   const result=spawnSync(binary,['src/main.js','--bundle','--format=iife','--minify','--target=es2022',
-    '--alias:#area-data='+areaModule,
+    '--define:OBSERVER_PACK='+JSON.stringify(observer),'--alias:#area-data='+areaModule,
     '--alias:#roof-data='+roofModule,
     '--alias:three=./vendor/three.module.min.js','--alias:uraga-traffic=./src/training-traffic.js',
     '--legal-comments=inline'],{encoding:'utf8',maxBuffer:64*1024*1024});
@@ -31,4 +38,7 @@ if(/personal-traffic|ais-snapshot|<script[^>]+\bsrc=|<link[^>]+\/src\/|[?&]api_?
 mkdirSync('docs',{recursive:true});
 writeFileSync('docs/index.html',html);
 writeFileSync('docs/.nojekyll','');
+writeFileSync('docs/'+observer.file,watch.stdout);
+for(const name of readdirSync('docs/areas'))
+  if(/^observer-[a-f0-9]{16}\.js$/.test(name)&&'areas/'+name!==observer.file)unlinkSync('docs/areas/'+name);
 console.log('docs/index.html',Buffer.byteLength(html),'bytes');
