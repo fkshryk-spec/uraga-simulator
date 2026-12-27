@@ -1,0 +1,72 @@
+# 港周辺の自由航行
+
+浦賀水道の本編に加え、47港の周辺を個別に収録しています。各港の収録範囲は緯度・経度ともに0.18度です。海岸線・標高・建物と、港の外側から内側に向かう参考線を収めました。逆方向は同じ線を逆にたどります。河川港では川沿いの区間を扱います。
+
+**実航海には使用できません。** 港名の位置と参考線はゲーム用の推定です。実在の指定航路、通航の可否、水深、潮位、岸壁の利用条件、着岸位置を示すものではありません。全港の参考線を合わせた片道の長さは約502 kmです。
+
+## 収録データ
+
+港名を選ぶと個別データを開けます。棟数は描画候補として収録した数で、港内の建物総数や同時に描画される数とは異なります。距離は参考線に沿った概算です。
+
+| 港・対象地区 | 建物（棟） | 片道（km） |
+| --- | ---: | ---: |
+| [ニューヨーク港](data/newyork.json) | 450 | 15.6 |
+| [ロサンゼルス港](data/losangeles.json) | 450 | 9.5 |
+| [ロングビーチ港](data/longbeach.json) | 333 | 10.6 |
+| [ヒューストン港](data/houston.json) | 235 | 12.4 |
+| [ニューオーリンズ港](data/neworleans.json) | 450 | 10.0 |
+| [シアトル港](data/seattle.json) | 62 | 12.6 |
+| [サンフランシスコ港](data/sanfrancisco.json) | 450 | 19.3 |
+| [マイアミ港](data/miami.json) | 132 | 12.5 |
+| [ロッテルダム港](data/rotterdam.json) | 373 | 9.1 |
+| [ハンブルク港](data/hamburg.json) | 450 | 8.6 |
+| [アントワープ港](data/antwerp.json) | 450 | 10.5 |
+| [ル・アーヴル港](data/lehavre.json) | 450 | 9.7 |
+| [フェリクストウ港](data/felixstowe.json) | 450 | 9.7 |
+| [ジェノヴァ港](data/genoa.json) | 450 | 10.5 |
+| [バルセロナ港](data/barcelona.json) | 388 | 9.4 |
+| [ピレウス港](data/piraeus.json) | 450 | 9.4 |
+| [高雄港](data/kaohsiung.json) | 450 | 9.4 |
+| [基隆港](data/keelung.json) | 372 | 8.3 |
+| [台中港](data/taichung.json) | 450 | 10.1 |
+| [釜山港](data/busan.json) | 188 | 10.1 |
+| [仁川港](data/incheon.json) | 189 | 9.6 |
+| [蔚山港](data/ulsan.json) | 345 | 12.1 |
+| [宮古島・平良港](data/miyako.json) | 450 | 9.5 |
+| [上海港・洋山](data/shanghai.json) | 31 | 10.9 |
+| [寧波港・北侖](data/ningbo.json) | 238 | 9.5 |
+| [深圳港・塩田](data/shenzhen.json) | 282 | 9.8 |
+| [広州港・南沙](data/guangzhou.json) | 68 | 11.6 |
+| [青島港・前湾](data/qingdao.json) | 450 | 12.7 |
+| [天津港](data/tianjin.json) | 450 | 9.6 |
+| [マニラ港](data/manila.json) | 450 | 8.8 |
+| [セブ港](data/cebu.json) | 450 | 10.9 |
+| [ハイフォン港・ラックフェン](data/haiphong.json) | 60 | 11.0 |
+| [ホーチミン港・カットライ](data/hcmc.json) | 165 | 12.8 |
+| [クラン港](data/klang.json) | 450 | 7.5 |
+| [シンガポール港](data/singapore.json) | 450 | 10.9 |
+| [ジャカルタ港](data/jakarta.json) | 450 | 11.0 |
+| [スラバヤ港](data/surabaya.json) | 450 | 9.1 |
+| [マカッサル港](data/makassar.json) | 450 | 9.5 |
+| [ムンバイ港](data/mumbai.json) | 450 | 10.2 |
+| [チェンナイ港](data/chennai.json) | 450 | 7.6 |
+| [コルカタ港](data/kolkata.json) | 233 | 8.5 |
+| [ムンドラ港](data/mundra.json) | 127 | 8.7 |
+| [シドニー港・ボタニー](data/sydney.json) | 450 | 12.6 |
+| [メルボルン港](data/melbourne.json) | 450 | 12.1 |
+| [ブリスベン港](data/brisbane.json) | 189 | 13.2 |
+| [フリーマントル港](data/fremantle.json) | 450 | 11.2 |
+| [ポートヘッドランド港](data/porthedland.json) | 450 | 13.7 |
+
+上海は洋山、シドニーはボタニー湾、平良は宮古島を対象にしています。複数ある港区の一部を切り出しているため、隣接する港区まで連続した地形は収録していません。
+
+## 出典と加工
+
+- 海岸線、河川・港の水域、建物は © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) です。[Overpass API](https://overpass-api.de/) から取得したデータを使用しました（2026年12月27日）。各港の加工済み地理データベースは [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) で提供します。
+- 海岸線の向きと水域の外周を使って陸地を作り、輪郭を簡略化しています。小さな島、桟橋、防波堤、内水面の一部は省略されることがあります。参考線は陸地との距離を考慮して水面上に設定したもので、狭い港口などでは個別に調整しています。
+- 建物は港付近の公開外形を長辺の向きに沿う長方形に近似し、面積に応じて縮小しました。陸地内に収まる建物から、高さと面積が大きなものを優先して各港最大450棟、合計16,610棟を採用しました。元データの収録密度には地域差があり、特に洋山・ラックフェン・南沙では建物が少なめです。
+- 高さは数値で取得できる場合に OSM の `height` を使用しました。高さがない場合は階数×3.2 m、階数もない場合は平面積に応じて7 m、10 m、14 mと推定しています。
+- 標高は [Mapzen Terrain Tiles / Skadi](https://registry.opendata.aws/terrain-tiles/) を緯度・経度方向に各4秒間隔で抽出しました。負の値は0 mとしており、海底の深さには使えません。[標高データの帰属表示](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) を参照してください。
+
+Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data from the U.S. National Oceanic and Atmospheric Administration.
+

@@ -1,0 +1,69 @@
+// Port identifiers are shared with chart file names. UTC offsets apply to
+// the December preset, including summer time in south-eastern Australia.
+const commercialPorts=[
+  ['newyork','ニューヨーク港','New York',-74.035,40.631,-5,'America/New_York'],
+  ['losangeles','ロサンゼルス港','Los Angeles',-118.265,33.71,-8,'America/Los_Angeles'],
+  ['longbeach','ロングビーチ港','Long Beach',-118.195,33.73,-8,'America/Los_Angeles'],
+  ['houston','ヒューストン港','Houston',-94.98,29.592,-6,'America/Chicago'],
+  ['neworleans','ニューオーリンズ港','New Orleans',-90.075,29.93,-6,'America/Chicago'],
+  ['seattle','シアトル港','Seattle',-122.377,47.606,-8,'America/Los_Angeles'],
+  ['sanfrancisco','サンフランシスコ港','San Francisco',-122.46,37.809,-8,'America/Los_Angeles'],
+  ['miami','マイアミ港','Miami',-80.12,25.76,-5,'America/New_York'],
+  ['rotterdam','ロッテルダム港','Rotterdam',4.091,51.966,1,'Europe/Amsterdam'],
+  ['hamburg','ハンブルク港','Hamburg',9.899,53.543,1,'Europe/Berlin'],
+  ['antwerp','アントワープ港','Antwerp',4.32,51.301,1,'Europe/Brussels'],
+  ['lehavre','ル・アーヴル港','Le Havre',0.104,49.469,1,'Europe/Paris'],
+  ['felixstowe','フェリクストウ港','Felixstowe',1.302,51.936,0,'Europe/London'],
+  ['genoa','ジェノヴァ港','Genoa',8.896,44.388,1,'Europe/Rome'],
+  ['barcelona','バルセロナ港','Barcelona',2.17,41.342,1,'Europe/Madrid'],
+  ['piraeus','ピレウス港','Piraeus',23.586,37.941,2,'Europe/Athens']
+];
+// Keep original projection IDs stable. Selection order is independent of X offsets.
+const list=[
+  ['kaohsiung','高雄港','Kaohsiung',120.276,22.583,8],
+  ['keelung','基隆港','Keelung',121.76,25.161,8],
+  ['taichung','台中港','Taichung',120.515,24.27,8],
+  ['busan','釜山港','Busan',129.069,35.093,9],
+  ['incheon','仁川港','Incheon',126.559,37.445,9],
+  ['ulsan','蔚山港','Ulsan',129.389,35.478,9],
+  ['miyako','平良港','Hirara',125.27,24.831,9],
+  ['shanghai','上海港・洋山','Shanghai · Yangshan',122.067,30.609,8],
+  ['ningbo','寧波港・北侖','Ningbo · Beilun',121.87,29.95,8],
+  ['shenzhen','深圳港・塩田','Shenzhen · Yantian',114.284,22.561,8],
+  ['guangzhou','広州港・南沙','Guangzhou · Nansha',113.702,22.645,8],
+  ['qingdao','青島港・前湾','Qingdao · Qianwan',120.263,36.029,8],
+  ['tianjin','天津港','Tianjin',117.778,38.984,8],
+  ['manila','マニラ港','Manila',120.934,14.598,8],
+  ['cebu','セブ港','Cebu',123.921,10.285,8],
+  ['haiphong','ハイフォン港・ラックフェン','Haiphong · Lach Huyen',106.916,20.806,7],
+  ['hcmc','ホーチミン港・カットライ','Ho Chi Minh City · Cat Lai',106.798,10.746,7],
+  ['klang','クラン港','Port Klang',101.288,2.963,8],
+  ['singapore','シンガポール港','Singapore',103.798,1.24,8],
+  ['jakarta','ジャカルタ港','Jakarta',106.881,-6.064,7],
+  ['surabaya','スラバヤ港','Surabaya',112.736,-7.185,7],
+  ['makassar','マカッサル港','Makassar',119.395,-5.105,8],
+  ['mumbai','ムンバイ港','Mumbai',72.884,18.929,5.5],
+  ['chennai','チェンナイ港','Chennai',80.324,13.086,5.5],
+  ['kolkata','コルカタ港','Kolkata',88.282,22.533,5.5],
+  ['mundra','ムンドラ港','Mundra',69.697,22.726,5.5],
+  ['sydney','シドニー港・ボタニー','Sydney · Port Botany',151.247,-33.987,11],
+  ['melbourne','メルボルン港','Melbourne',144.92,-37.876,11],
+  ['brisbane','ブリスベン港','Brisbane',153.178,-27.355,10],
+  ['fremantle','フリーマントル港','Fremantle',115.707,-32.05,8],
+  ['porthedland','ポートヘッドランド港','Port Hedland',118.566,-20.272,8],
+  ...commercialPorts
+];
+export const portNames=[...commercialPorts,...list.slice(0,-commercialPorts.length)].map(r=>r[0]);
+export const portAreas=Object.fromEntries(portNames.map(id=>{
+  const i=list.findIndex(p=>p[0]===id);
+  const [,ja,en,lon,lat,utc,zone]=list[i];
+  const label=id==='miyako'?['宮古島・平良港','Miyako · Hirara']:[ja,en];
+  const local=id==='miyako',direction=['自由航行','Free sailing'];
+  // The Los Angeles and Long Beach charts share water and one continuous plane.
+  const plane=['klang','singapore','longbeach'].includes(id)?{}:{
+    lon,lat,x:4100000+40000*i,kx:Math.round(111320*Math.cos(lat*Math.PI/180)),kz:110900,span:id==='losangeles'?.18:.117,latSpan:id==='losangeles'?.135:.117
+  };
+  const tz=zone??{3:'Europe/Istanbul',5.5:'Asia/Kolkata',7:'Asia/Bangkok',8:'Asia/Singapore',9:'Asia/Tokyo',
+    10:'Australia/Brisbane',11:'Australia/Sydney'}[utc];
+  return [id,{...plane,domestic:local,port:true,commercial:!!zone,label,route:direction,direction,utc,tz}];
+}));

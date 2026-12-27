@@ -1,7 +1,16 @@
 import area from '../data/area.json' with {type:'json'};
 const [lon0,lat0]=area.origin, [kx,kz]=area.metresPerDegree;
-export const project=(lon,lat)=>({x:(lon-lon0)*kx,z:(lat0-lat)*kz});
-export const unproject=({x,z})=>({lon:lon0+x/kx,lat:lat0-z/kz});
+// Separate local planes keep sub-metre precision in the renderer. Their X
+// intervals never touch, including the margin around each playable chart.
+import {planeAt,planes} from './world.js';
+export function project(lon,lat){
+  const p=planeAt(lon,lat);
+  return p?{x:p.x+(lon-p.lon)*p.kx,z:(p.lat-lat)*p.kz}:{x:(lon-lon0)*kx,z:(lat0-lat)*kz};
+}
+export function unproject({x,z}){
+  const p=planes.find(p=>Math.abs(x-p.x)<p.kx*(p.span??1.1)&&Math.abs(z)<p.kz*(p.latSpan??1.5));
+  return p?{lon:p.lon+(x-p.x)/p.kx,lat:p.lat-z/p.kz}:{lon:lon0+x/kx,lat:lat0-z/kz};
+}
 function dm(n,latitude){
   const value=Math.round(Math.abs(n)*60000);
   const degrees=Math.floor(value/60000);
