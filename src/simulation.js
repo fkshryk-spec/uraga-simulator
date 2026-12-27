@@ -1,5 +1,6 @@
 import {windStep} from './wind-drift.js';
 import {vesselKind,vesselDimensions} from './vessel-kind.js';
+import {stepLock} from './locks.js';
 import tokyoCoast from '../data/coast.json' with {type:'json'};
 import {anchorStep} from './anchor.js';
 import {tugStep} from './tug.js';
@@ -282,6 +283,8 @@ export function setWater(sim,epoch,currentAt){
 // integer boundaries so that e.g. 144 frames still give 60 ticks per second.
 export function advanceFrame(sim,wallSeconds,rate=1,log=null){
   if(sim.ended || !(wallSeconds>0) || !(rate>0))return 0;
+  // Keep the lock sequence visible even on a fast passage.
+  if(sim.west?.lock)rate=1;
   const total=sim.frameRemainder+wallSeconds*rate/STEP;
   const count=Math.floor(total+1e-9);
   if(!Number.isSafeInteger(count))return 0;
@@ -291,6 +294,7 @@ export function advanceFrame(sim,wallSeconds,rate=1,log=null){
     tick(sim);
     if(log&&sim.time>=log.due&&!sim.ended)log.save(sim);
     done++;
+    if(rate>1&&sim.west?.lock)break;
   }
   if(sim.ended)sim.frameRemainder=0;
   return done;
@@ -301,7 +305,8 @@ export function tick(sim,dt=STEP) {
   const {own,traffic,coast}=sim;
   sim.time+=dt;
   const oldX=own.x,oldZ=own.z;
-  if(!sim.anchor){
+  const guided=sim.west?.locks&&stepLock(sim,dt);
+  if(!sim.anchor&&!guided){
   if(own.steady)stepHeading(own,dt);
   beginTurn(own);
   const waveDrag=windStep(own,sim.feed?.weather,dt);
@@ -315,10 +320,14 @@ export function tick(sim,dt=STEP) {
       if(sim.driftOff)sim.current=null;
       sim.refreshAt=sim.time+1;
     }
-    if(sim.current&&!sim.anchor){own.x+=dt*sim.current.vx;own.z+=dt*sim.current.vz;}
+    if(sim.current&&!sim.anchor&&!guided){own.x+=dt*sim.current.vx;own.z+=dt*sim.current.vz;}
   }
   if(sim.anchor)anchorStep(sim,dt);
-  groundMotion(sim,(own.x-oldX)/dt,(own.z-oldZ)/dt);
+  // The tow is time-compressed. Never extrapolate its cinematic velocity
+  // as a physical speed for the instruments or contact prediction.
+  const vx=guided?Math.sin(own.heading)*own.speed:(own.x-oldX)/dt;
+  const vz=guided?-Math.cos(own.heading)*own.speed:(own.z-oldZ)/dt;
+  groundMotion(sim,vx,vz);
   recordTrack(sim);
   const previous=sim.zone;
   if(!sim.west)sim.zone=zone(own,previous);
@@ -332,7 +341,7 @@ export function tick(sim,dt=STEP) {
     sim.scanAt=sim.time+.1;sim.hazardTraffic=traffic;
     cleanTraffic(sim,touch,touchesRaft);
     {
-      const stop=safetyScan(sim,(own.x-oldX)/dt,(own.z-oldZ)/dt,touch,touchesRaft);
+      const stop=safetyScan(sim,vx,vz,touch,touchesRaft);
       if(stop){sim.ended=stop;return;}
     }
   }

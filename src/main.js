@@ -17,6 +17,7 @@ import terrain from '../data/terrain.json' with {type:'json'};
 import ships from '../data/ships.json' with {type:'json'};
 import ais from 'uraga-traffic';
 import {publicEdition} from './edition.js';
+import {skipLock} from './locks.js';
 import {useSample,createDepartureFeeds,AISLimit,fallbackTraffic,applyCapture,renderFeeds} from './feeds.js';
 import {positionText,unproject,fixedEpoch} from './coordinates.js';
 import {projectedMarks,fromYokosukaLine,centre,offersWestExit} from './zones.js';
@@ -710,7 +711,16 @@ function run(){
     last=performance.now();if(document.hidden)silenceBugle(); if(document.hidden&&!sim.ended)toggleHold(true);
   });
   window.addEventListener('resize',()=>{view.resize();if($('voyagePanel').open)drawVoyage($('voyageMap'),sim,en);mapDirty=true;});
+  clicks('lockSkip',()=>{if(skipLock(sim))mapDirty=true;});
   function hud(){
+    const state=sim.west?.lock;
+    $('lockTransit').hidden=!state;
+    $('dash').inert=!!state;
+    if(state){
+      const l=sim.west.locks[state.index];
+      t('lockName',tr(l.name,l.en)+' · '+(state.step+1)+' / '+l.steps);
+      t('lockLevel',tr('自動通過中　水位 ','In transit · Level ')+sim.west.waterLevel.toFixed(1)+' → '+l.to+' m');
+    }
     const b=sim.own, speed=b.speed/KNOT;
     const deg=((b.heading/RAD)%360+360)%360;
     const hdg=String(Math.round(deg)%360).padStart(3,'0');

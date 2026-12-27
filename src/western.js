@@ -1,5 +1,6 @@
 import {savedWeather} from './preset.js';
 import {westWeather as weather,westCoast as raw} from '#area-data';
+import {prepareLocks} from './locks.js';
 import {westRoutes,westBridges} from './west-routes.js';
 import {awajiRoutes} from './awaji.js';
 import {kurushima,kurushimaLimits,kurushimaSignals} from './kurushima.js';
