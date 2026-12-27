@@ -1,0 +1,48 @@
+# Uraga Channel Simulator
+
+[Play the alpha in your browser](https://uraga-sim-dev.github.io/uraga-simulator/) · [日本語](README.md)
+
+[Watch AIS](OBSERVER.md) opens a separate world viewer. The [16 US and European ports](PORT-TRIALS.md) are merchant-only, with size limits for free sailing. [Ship particulars](FLEET.md) distinguish published data from model assumptions.
+
+Take a 200 m container ship north through the Uraga Channel into Tokyo Bay. Watch the buoys from the bow, check the chart and allow time for the ship to turn.
+
+**For entertainment only. Do not use for navigation.** This independent project models selected traffic rules. Depths, landmarks, lights, currents, vessel handling and traffic include estimates and omissions.
+
+## First voyage
+
+1. Select **EN**, keep the default ship and route, then choose **Start in Uraga**. A wide screen works best.
+2. Keep right. **ROUTE 12 kt** sets a target speed. The in-game limit applies to speed through water (**STW**). Currents affect speed over ground (**SOG**).
+3. Use **PORT** or **STBD** to steer left or right. Select **MID** to centre the rudder. The ship will keep turning for a while.
+
+Press **Space** to pause, **V** to hide the panels and **L** to resume from an earlier point. Reloading or closing the tab clears the log. Use the speaker button for ambient sound. If 3D fails, continue on the chart.
+
+## Extras
+
+Each area loads when selected under **Extras · Areas and ships**.
+
+- **Seto Inland Sea** — The chart shows all eight designated routes. At Kurushima, follow the arrows through the middle channel with the current or the west channel against it. Wrong-channel and off-course warnings let you continue. Collision and grounding checks still apply.
+- **Japan** — Approach Chiba, Yokohama or Kawasaki in inner Tokyo Bay. Cross [Irago Suido or Tsugaru Strait](IRAGO-TSUGARU.md). All ships remain selectable on Japanese routes in Extras.
+- **Overseas** — Choose a civilian ship. Unavailable ships show why they exceed a route's limits. Only the pleasure boat is available on the [Chao Phraya](CHAOPHRAYA.md) to Bangkok. Use the engine controls to get underway.
+- **Panama Canal** — Enter the [Gatún Locks](PANAMA.md) from the Caribbean. The ship moves through the chambers automatically. **Skip** takes you to the exit of that flight. Steer across Gatún Lake, then descend through Pedro Miguel and Miraflores to the Pacific.
+- **More crossings** — [Malacca and Singapore, Dover](MALACCA-DOVER.md), [Bosphorus, Dardanelles and Magellan](TURKEY-MAGELLAN.md). The Bosphorus course ends short of the Black Sea.
+- **Suez Canal** — Head south from Port Said through the Great Bitter Lake toward the Gulf of Suez. Convoy movements and speed warnings are simplified.
+- **Strait of Gibraltar** — Sail west from the Mediterranean toward the Atlantic through the northern traffic lane. The current is simulated. See [international route notes and sources](INTERNATIONAL.md).
+
+- **Free sailing** — Start offshore, on the approach or inside [one of 46 overseas ports or Hirara on Miyako Island](PORTS.md). There is no finish line. Hatching on the chart indicates the limits of the simulation. Entering a restricted area or leaving the chart stops the voyage. These game boundaries do not represent maritime borders.
+- **Western Black Sea and Strait of Hormuz** — [Civilian shipping scenarios](BLACKSEA-HORMUZ.md) only. This simulation does not reflect current conditions or events. Do not use it for navigation.
+
+## Scenery and traffic
+
+Building tiles load as you approach. Distant buildings are simplified or removed. [Project PLATEAU](https://www.mlit.go.jp/plateau/) models cover parts of Chiba, Tokyo, Kawasaki, Yokohama and Yokosuka, plus coastal areas in [22 western municipalities](PLATEAU.md), including Kure, Hiroshima, Takamatsu and Kitakyushu. This release has no PLATEAU coverage for Shimonoseki or Imabari.
+
+On first departure in an area, your browser requests a snapshot from [Open Waters AIS](https://openwaters.io/ais/faq/license/) using data from [AISHub contributors](https://www.aishub.net/). The tab reuses those initial positions. Later movement is simulated. If the request fails, **AIS unavailable · simulated traffic** appears and fictional vessels take over.
+
+Vessel labels show reported speed over ground. The default 30-minute AIS track ends at the report time. Individual tracks load in sequence within the shared request budget. Gaps are left blank. Simulated vessels have their own speed and track. Reports within 1,000 yd of your starting position appear as translucent references without collisions.
+
+The start screen changes simulated time. Select **Past time** after departure to look up historical reports for individual vessels. Coverage varies. [Open-Meteo](https://open-meteo.com/) provides weather and sea data.
+
+## Source and credits
+
+For local play, keep the entire [docs](docs) folder together and open `index.html`. [Build instructions](README.md#ソースから再構築する場合) use Node.js 24 and npm.
+
+Copyright © 2026 Uraga Simulator. Original program code is available under the [MIT License](LICENSE). The project name, logo, images and datasets are excluded. See [data credits and terms](CREDITS.md) and the [Three.js license](THREE-LICENSE.txt).
