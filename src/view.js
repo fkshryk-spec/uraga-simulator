@@ -8,6 +8,7 @@ import {makeShoals} from './shoal-view.js';
 import {projectedMarks,yokosukaLine,firstFort,offersWestExit} from './zones.js';
 import {KNOT,isMerchant} from './dynamics.js';
 import {makeBoat} from './boats.js';
+import {trafficAppearance} from './vessel-kind.js';
 import {departure} from './departure.js';
 import {makeMikasa} from './mikasa.js';
 import {mikasaSite,memorialPark,prepareMikasaGround} from './mikasa-park.js';
@@ -115,11 +116,11 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     camera.aspect=w/h; camera.updateProjectionMatrix();
   }
   resize();
-  function place(b,id,t,show=true,distance=0){
+  function place(b,id,t,show=true,distance=null){
     const previous=groups.get(id);
-    const full=b.spec.appearance??b.spec.model;
-    const appearance=distance>(renderer.compat?500:1700)?(full==='cargo'?'cargoFar':full==='container364'?'container364Far':full):full;
-    if(previous && (previous.userData.appearance!==appearance||previous.userData.length!==b.spec.length)){
+    const appearance=distance===null?(b.spec.appearance??b.spec.model):trafficAppearance(b,distance,renderer.compat);
+    if(previous && (previous.userData.appearance!==appearance||previous.userData.length!==b.spec.length||
+        previous.userData.beam!==b.spec.beam||previous.userData.reference!==!!b.reference)){
       scene.remove(previous);groups.delete(id);
     }
     if(!groups.has(id)){
@@ -129,7 +130,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         if(part.isMesh&&!part.userData.lettering)part.castShadow=part.receiveShadow=true;
       });
       body.userData.appearance=appearance;
-      body.userData.model=model;body.userData.length=length;
+      body.userData.model=model;body.userData.length=length;body.userData.beam=beam;
       groups.set(id,body); scene.add(body);
     }
     const body=groups.get(id);

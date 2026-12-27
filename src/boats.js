@@ -4,6 +4,7 @@ import {patrolLarge,patrolSmall} from './coastguard.js';
 import { asev } from './asev.js';
 import { containerShip } from './container.js';
 import { oceanLiner } from './ocean-liner.js';
+import {vesselKinds} from './vessel-kind.js';
 import {makeCarrier} from './us-carrier.js';
 import {makeCruiser} from './us-cruiser.js';
 import { makeMikasa } from './mikasa.js';
@@ -270,11 +271,11 @@ function radar({ box }, y, z, h, tint = pearl) {
 }
 
 function merchant(g, tanker) {
-  const { hull, box } = g;
+  const { hull, box, tube } = g;
   const deck = tanker ? 8 : 10;
   hull([[-90,.29,deck+2,7],[-83,7.95,deck+1,4],[-72,12.41,deck,1.35],[-56,14.5,deck],
     [63,14.5,deck],[86,13.68,deck],[90,11,deck]],
-    [[-.45,.79],[.26,.945,red],[.92,.998,tanker ? 0x3b3732 : 0x193950],[1,1,pearl]],
+    [[-.45,.79],[.26,.945,red],[.92,.998,tanker ? 0x3b3732 : 0x2b5a4e],[1,1,pearl]],
     tanker ? 0x994b39 : trim);
   if (tanker) {
     for (const s of sides) {
@@ -286,15 +287,22 @@ function merchant(g, tanker) {
     box(0xd98b2a,0,deck+4.34,-9,1.66,8.68,1.66);
     box(0xd98b2a,5.5,deck+8.11,-9,12.51,1.09,1.41);
   } else {
-    const containers = [0xa13d2f,0x158088,0xb45331,0xe0cead,0x35567d,0x367b65,0xbb6338];
-    for (let row = 0; row < 9; row++) {
-      for (let col = -2; col <= 2; col++) {
-        const count = [2,3,4,4,3,4,3,2,3][row] - ((row+col)%3 === 0 ? 1 : 0);
-        for (let level = 0; level < count; ++level) {
-          const color = containers[(row*row+col*3+row*col+49+level*3)%containers.length];
-          box(color,col*5.24,deck+1.31+level*2.62,-63+row*13.1,5.11,2.58,12.34);
-        }
-      }
+    // Geared dry cargo ship. Four coamings, steel hatch covers and a pair
+    // of pedestal cranes give a distinct silhouette from a container stack.
+    for(const z of [-56,-27,2,31]){
+      box(0x463f3b,0,deck+.65,z,20,1.3,23);
+      box(0x9d6e4e,0,deck+1.48,z,20.5,.53,23.5);
+      for(let i=-2;i<=2;i++)box(0x694b3e,0,deck+1.79,z+i*4.6,20,.13,.22);
+    }
+    const ochre=0xe2ad52;
+    for(const [z,d] of [[-41.5,-1],[16.5,1]]){
+      tube(ochre,[0,deck,z],[0,deck+9,z],1.7,8);
+      box(ochre,0,deck+9.5,z,5.4,3.4,4.6);
+      box(glass,2.38,deck+10.4,z+d*1.9,1.7,2.28,1.95);
+      tube(ochre,[0,deck+10,z],[0,deck+14,z-d*2],.74);
+      tube(ochre,[0,deck+10,z+d*2],[0,deck+5.2,z+d*21],.76);
+      for(const s of sides)tube(dark,[s*.43,deck+14,z-d*2],[s*.43,deck+5.2,z+d*21],.077,4);
+      box(ochre,0,deck+3.6,z+d*21,1.2,3.2,.71);
     }
   }
   box(white,0,deck+7,62,19,14,21.4);
@@ -486,6 +494,80 @@ function workboat(g, fishing) {
   radar(g,4.82,-1.21,4.96,cabin);
 }
 
+function harbourTug(g){
+  const {hull,box,loft,tube}=g;
+  const navy=0x17394e,rubber=0x18262d,orange=0xea7c32;
+  hull([[-15,1.8,3.7,1.5],[-14,3.56,3.66,1],[-11,5,3.57,.5],[-8,5.5,3.2],
+    [5,5.5,2.8],[12,4.9,2.58],[15,3.7,2.58]],
+    [[-.45,.68],[.17,.88,red],[.75,.96,navy],[1,1,rubber]],0x557363);
+  // Bow fender, aft towing drum and dark rubbing strakes.
+  tube(rubber,[-3.28,3.75,-14.12],[3.28,3.75,-14.12],.82,10);
+  tube(steel,[-1.46,3.85,7.6],[1.46,3.85,7.6],.84,10);
+  for(const s of sides){
+    box(rubber,1.44*s,3.78,7.6,.37,2.35,2.4);
+    tube(orange,[s*2.18,2.72,10.83],[s*2.18,4.27,10.83],.27,6);
+    tube(orange,[s*2.2,4.2,10.83],[0,4.2,10.83],.25,6);
+    for(let i=0;i<5;i++)tube(rubber,[s*5.07,2.85,-8+i*3.3],[s*5.07,1.02,-7.5+i*3.3],.42,6);
+    const x=s*3.25;
+    loft(x,[[3,2.04,1.39,2.12,.31,orange],[7,2.63,1.37,2.28,.3,orange],
+      [8.25,2.95,1.3,2.27,.29,rubber]]);
+    tube(dark,[x,8.22,2.95],[x,8.77,3.03],.47,7);
+  }
+  loft(0,[[2.94,-2.1,7.74,10,.8,pearl],[5.85,-2.1,7.74,10,.8,pearl],
+    [6.3,-2.25,6.66,7.5,1.13,orange],[7.49,-2.4,6.66,7.5,1.13,orange],
+    [9.65,-2.65,7.58,8.48,1.34,glass],[10,-2.65,7.8,8.72,1.4,white]]);
+  for(const s of sides){
+    for(let j=-1;j<=1;j++){
+      tube(white,[s*3.32,7.46,-2.4+j*2.19],[s*3.81,9.7,-2.65+j*2.35],.07,4);
+      box(glass,s*3.88,5,-2.22+j*2.2,.08,.86,1.5);
+    }
+    tube(white,[s*1.18,7.46,-6.14],[s*1.29,9.68,-6.9],.086,4);
+  }
+  radar(g,9.98,-2.92,4.68);
+}
+
+// Low-detail silhouettes use the same 100 × 16 m coordinate frame. Length
+// and beam are scaled per contact by makeBoat, independently of the LOD.
+function trafficSilhouette({hull,box},kind){
+  const [paint,deck]={
+    fishing:[0x1b6b7f,7],tanker:[0x3b3732,4.6],container:[0x19384d,5],
+    ferry:[0xe9f0ef,6],cargo:[0x2b5a4e,5.5],tug:[0x18394e,7],generic:[0x667884,6]
+  }[kind];
+  hull([[-50,kind==='tug'?3:.18,deck*1.25],[-33,8,deck],[38,8,deck],[50,6.5,deck]],
+    [[-.18,.91],[1,1,paint]],kind==='tanker'?0x994b39:trim);
+  if(kind==='container'||kind==='cargo'||kind==='tanker'){
+    box(white,0,deck+4.9,32,13.5,9.8,13);
+    box(red,0,deck+5.6,41,5,11.2,4);
+    if(kind==='container'){
+      for(const [z,h,c] of [[-31,5,0xab543c],[-15,8,0x39898c],[1,7,0xca7d40],[17,5,0x995953]]){
+        box(c,0,deck+h/2,z,14,h,15.6);
+      }
+    }else if(kind==='cargo'){
+      box(0x9d6e4e,0,deck+.67,-7,11,1.34,62);
+      for(const z of [-24,9])box(0xe2ad52,0,deck+3.75,z,2.75,7.5,2.8);
+    }else{
+      box(pearl,0,deck+.68,-8,2,1.36,67);
+      box(pearl,0,deck+1.36,-5,14,.86,2.35);
+    }
+  }else if(kind==='ferry'){
+    box(white,0,deck+4.42,3,15.6,8.84,78);
+    box(glass,0,deck+5.3,3,15.8,2.3,79);
+    box(blue,0,deck+11.16,17,7.2,4.64,10);
+  }else if(kind==='tug'){
+    box(pearl,0,deck+3,-7,11,6,36);
+    box(0xea7c32,0,deck+9,-9,10,6,27);
+    box(glass,0,deck+14,-9,10.7,4,28);
+    box(dark,0,deck+3,-44,9,6,8);
+  }else{
+    box(kind==='fishing'?white:steel,0,deck+4,-8,12,8,33);
+    box(pearl,0,deck+13,-8,1.4,10,1.5);
+    if(kind==='fishing'){
+      for(const s of sides)box(0xe2a448,s*5.9,deck+6,32,.95,12,1.6);
+      box(0xe2a448,0,deck+12,32,14,1.5,2);
+    }
+  }
+}
+
 const models = new Map([
   ['kurofune', [78.3,20.4,kurofune]],
   // The historic destroyers share a station grid. Overall dimensions come
@@ -498,6 +580,9 @@ const models = new Map([
   ['asev', [190, 25, asev]],
   ['cargo', [200, 32, g => containerShip(g)]],
   ['cargoFar', [200, 32, g => containerShip(g,true)]],
+  ...vesselKinds.map(kind=>['traffic-'+kind,[100,16,g=>trafficSilhouette(g,kind)]]),
+  ['generalCargo',[180,29,g=>merchant(g,false)]],
+  ['tug',[30,11,harbourTug]],
   ['container364', [364, 51, g => containerShip(g,false,true)]],
   ['container364Far', [364, 51, g => containerShip(g,true,true)]],
   ['tanker', [180, 29, g => merchant(g, true)]],

@@ -1,4 +1,5 @@
 import {windStep} from './wind-drift.js';
+import {vesselKind,vesselDimensions} from './vessel-kind.js';
 import tokyoCoast from '../data/coast.json' with {type:'json'};
 import {anchorStep} from './anchor.js';
 import {tugStep} from './tug.js';
@@ -151,27 +152,24 @@ export function touch(a,b) {
   return !separated(a.heading,a.spec,b.spec) && !separated(b.heading,b.spec,a.spec);
 }
 
-function hull(type) {
-  if(type>=70 && type<80) return ['cargo',130,22];
-  if(type>=80 && type<90) return ['tanker',150,25];
-  if(type>=60 && type<70) return ['passenger',80,16];
-  if(type===30) return ['fishing',20,5];
-  if(type===36 || type===37) return ['pleasure',10,3.1];
-  if(type===35) return ['utility',55,10];
-  return ['utility',32,8];
-}
 // Identify documented AIS identities independently of type 55. A code
 // alone does not identify an operator, a flag, or an individual patrol craft.
 export function trafficModel(p,id){
-  const [model,length,beam]=hull(p.type);
-  const spec={model,length:p.length||length,beam:p.beam||beam};
   const name=String(p.name||'').trim().toUpperCase();
   const jcg=/^(?:JAPAN COAST GUARD|JCGS?)(?:[\s-]|$)/.test(name);
   if(jcg){
     const size=p.length||105;
     return {model:size<50?'patrolSmall':'patrol',length:size,beam:p.beam||(size<50?6.5:14.6),jcg:true};
   }
-  if(model==='cargo'&&spec.length>=330)spec.appearance='container364';
+  // Preserve the broad traffic classes used for route planning. A container
+  // ship, for example, still follows the same rules as other cargo ships.
+  const kind=vesselKind(p);
+  const model=kind==='container'?'cargo':kind==='ferry'?'passenger':kind==='tug'?'utility':
+    kind==='generic'?([36,37].includes(Number(p.type))?'pleasure':'utility'):kind;
+  const spec={model,...vesselDimensions(p)};
+  if(kind==='cargo')spec.appearance='generalCargo';
+  if(kind==='container')spec.appearance=spec.length>=330?'container364':'container';
+  if(kind==='tug')spec.appearance='tug';
   return spec;
 }
 
@@ -199,6 +197,7 @@ export function readTraffic(snapshot,ships,own,observed=false) {
     const pos=project(...geometry.coordinates);
     if(!clearAtStart(own,pos)) continue;
     const spec=trafficModel(p,id);
+    if(Number.isFinite(p.draught)&&p.draught>0&&p.draught<=25.5)spec.draft=p.draught;
     const course=[p.cog,p.heading].find(a=>Number.isFinite(a)&&a>=0&&a<360);
     const stationary=p.nav_status===1 || p.nav_status===5 || course==null;
     const knots=stationary?0:clamp(p.sog||0,0,102.2);
