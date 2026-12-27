@@ -281,7 +281,7 @@ void main() {
   float elevation=.45*swell.b+.34*band.b+.21*chop.b;
   float crestLight=clamp(.48+(elevation-.5)*1.67+wp.y*.74,0.,1.);
   vec2 geo=(p-extent.xy)/(extent.zw-extent.xy);
-  float littoral=texture2D(shore,geo).r;
+  float littoral=extent.x>50000.?0.:texture2D(shore,geo).r;
   vec3 deep=mix(vec3(.025,.158,.241),vec3(.073,.328,.374),crestLight);
   deep=mix(deep,vec3(.145,.39,.377),littoral*littoral*(.54+.25*gust.a));
   deep*=.9+.2*gust.b;

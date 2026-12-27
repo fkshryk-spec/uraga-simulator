@@ -4,6 +4,7 @@ import {setoFairways,chevron} from './seto-fairways.js';
 import {addMarks} from './marks.js';
 import {westernMarks} from './west-marks.js';
 import {westLand} from './west-land.js';
+import {foreignScene} from './foreign-scene.js';
 import {addTransits,kanmonTransits,transitFor} from './kanmon-transits.js';
 import {kanmonBridge} from './kanmon-bridge.js';
 import {harumiPath} from './passage.js';
@@ -80,6 +81,7 @@ function addFairways(guidance){
   guidance.add(line(chart.gate,0xffd36a,true),line(chart.divider,0xffd36a,false));
 }
 export function westernScene(scene,env){
+  const overseas=foreignScene(scene,line);
   let shape=null,land=null,path=null,updateTransits;
   const ranges=[],tokyo=line(harumiPath,0xffffff,true);
   tokyo.visible=false;scene.add(tokyo);
@@ -91,9 +93,19 @@ export function westernScene(scene,env){
   return (sim,camera,clean,plan,low=false)=>{
     const v=sim.west;
     tokyo.visible=!clean&&!sim.freeSailing&&sim.mode==='harumiRun';
-    if(!v){root.visible=false;land?.(camera,sim.own,false,false);return;}
+    const pendingWorld=overseas(sim,camera,clean,plan,low);
+    if(!v||v.route.chart){
+      root.visible=false;
+      if(land){
+        land(camera,sim.own,false,false);land.dispose();land=null;
+        delete scene.userData.kureGround;
+      }
+      return !!pendingWorld;
+    }
     if(!land){
       land=westLand(scene,v.geography,env.land.material);
+    }
+    if(!updateTransits){
       addMarks(root,null,westernMarks);
       for(const b of bridges)fixed.add(b.name==='関門橋'?kanmonBridge(b):suspension(b));
       updateTransits=addTransits(fixed);

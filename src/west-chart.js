@@ -8,6 +8,7 @@ import {kanmonTransits,transitFor} from './kanmon-transits.js';
 import {axisEnd} from './transit-lines.js';
 import {courseText} from './passage.js';
 import {depthChart,routeDepthSections,shoalOverlay} from './depth-chart.js';
+import {foreignFeatures} from './overseas.js';
 import {perimeter} from './limits.js';
 import {etajimaBoundary,etajimaRoutes,inEtajimaWater} from './etajima-water.js';
 const coasts=new WeakMap();
@@ -25,6 +26,10 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
   let cx=own.x,cz=own.z,m=h/18000*2**zoom;
   if(full){
     const xs=path.map(a=>a.x),zs=path.map(a=>a.z);
+    if(v.route.chart){
+      const [west,north,east,south]=v.geography.bounds;
+      xs.push(west,east);zs.push(north,south);
+    }
     xs.push(cx);zs.push(cz);
     const x1=Math.min(...xs),x2=Math.max(...xs),z1=Math.min(...zs),z2=Math.max(...zs);
     cx=(x1+x2)/2;cz=(z1+z2)/2;m=Math.min(w*.86/(x2-x1+2400),h*.80/(z2-z1+2100));
@@ -104,6 +109,24 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
       if(m>.012)label(x(west)+14,y(west)+Math.min(58,22+500*m),en?'Separation':'西口分離線','#ffdf86',11);
     }
   }
+  if(chart){
+    const features=foreignFeatures(chart);
+    for(const l of sim.freeSailing?[]:features.lines){
+      line(l.points,'#'+l.color.toString(16),1.4,l.dash?[5,4]:[],l.loop);
+      if(l.fill){ctx.fillStyle='#ff77994d';ctx.fill();}
+    }
+    for(const p of [...features.ports,...features.marks]){
+      ctx.fillStyle='#91d6db';ctx.fillRect(x(p)-2,y(p)-2,4,4);
+      const shift=sim.mode==='suez'&&full?(p.lon<32.4?-76:76):0;
+      callout(x(p),y(p),x(p)+shift,y(p)-18,en?p.en:p.name,'#fff3d0',full?14:10);
+    }
+    for(const b of features.bridges){
+      const a=b.heading*Math.PI/180;
+      line([-1,1].map(s=>({x:b.x+s*b.span/2*Math.sin(a),z:b.z-s*b.span/2*Math.cos(a)})),'#fcd889',2);
+      if(b.kind==='cable'||!full&&m>.05)callout(x(b),y(b),x(b)+(full?124:0),y(b)-14,en?b.en:b.name,'#fcd889',full?14:10);
+    }
+    if(!sim.freeSailing)line(path,'#fff',full?2:1.6,[7,4]);
+  }
   if(full&&!chart)for(const [id,row] of Object.entries(itineraries)){
     if(!row.chart&&sim.mode!==id)line(row.points.map(q=>project(...q)),'#bedceb66',1,[3,5]);
   }
@@ -121,7 +144,7 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
     }
   }
   if(v.westPath)line(v.path===v.main?v.westPath:v.main,'#728c99',1,[2,4]);
-  if(!sim.freeSailing){
+  if(!chart&&!sim.freeSailing){
     // Never draw the white guide under a shoal or a gap in depth coverage.
     ctx.beginPath();
     for(const {from,to} of routeDepthSections(path,own.spec).known){
@@ -151,6 +174,7 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
   }
   line(sim.trail,'#4fe9f9',2);
   for(let i=0;i<path.length;i++){
+    if(chart&&full&&path.length>60&&i!==nav.i&&i%17!==0)continue;
     const p=path[i];ctx.fillStyle=nav.i===i?'#ffd478':'#d8f8ff';
     ctx.beginPath();ctx.arc(x(p),y(p),i===nav.i?4:1.6,0,Math.PI*2);ctx.fill();
   }
