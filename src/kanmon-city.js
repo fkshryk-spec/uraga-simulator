@@ -159,7 +159,7 @@ function groundRoof(site,row){
 }
 
 export function kanmonDetails(root,site){
-  if(!moji.roofs)return null;
+  if(!moji.landmarks)return null;
   const heimat=moji.landmarks.heimat.roof;
   const yumePt=project(130.92974,33.9498);
   const features=[

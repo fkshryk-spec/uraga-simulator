@@ -11,6 +11,7 @@ function v(z){
 }
 const sat=t=>Math.max(0,Math.min(1,t));
 let samples;
+export function releaseKureSamples(){samples=null;}
 export function nearKure(x,z,side=0){
   return x+side>nw.x&&x<se.x&&z+side>nw.z&&z<se.z;
 }
@@ -196,7 +197,7 @@ function shipyardCrane(){
 }
 
 export function makeKure(scene){
-  if(!city.roofs)return null;
+  if(!city.landmarks)return null;
   const terminal=city.landmarks.terminal.roof;
   const group=new T.Group();
   group.name='呉港 · 中央桟橋と造船の景観';

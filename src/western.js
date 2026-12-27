@@ -32,6 +32,7 @@ export const limits=Object.values(kurushimaLimits).map(ring=>ring.map(point));
 const course=(a,b)=>(Math.atan2(b.x-a.x,a.z-b.z)/RAD+360)%360;
 const [w,s,e,n]=raw.bounds;
 let geography,index;
+export function releaseWestCoast(){geography=index=null;}
 export function westCoast(){
   if(!geography){
     geography={polygons:raw.polygons.map(r=>r.map(toMap)),bounds:[...toMap([w,n]),...toMap([e,s])],elevation:raw.elevation};

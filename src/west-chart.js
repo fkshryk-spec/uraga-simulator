@@ -10,10 +10,12 @@ import {courseText} from './passage.js';
 import {depthChart,routeDepthSections,shoalOverlay} from './depth-chart.js';
 import {perimeter} from './limits.js';
 import {etajimaBoundary,etajimaRoutes,inEtajimaWater} from './etajima-water.js';
-let coast;
+const coasts=new WeakMap();
 export function westChart(ctx,w,h,sim,en,zoom,full=false){
+  let coast=coasts.get(sim.west.geography);
   if(!coast){
     coast=new Path2D();
+    coasts.set(sim.west.geography,coast);
     for(const r of sim.west.geography.polygons){
       coast.moveTo(...r[0]);for(let i=1;i<r.length;i++)coast.lineTo(...r[i]);
       coast.closePath();

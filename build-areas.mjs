@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {worldNames} from './src/world.js';
 import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,readdirSync,unlinkSync,rmdirSync} from 'node:fs';
 
 const load=name=>JSON.parse(readFileSync('data/'+name+'.json','utf8'));
@@ -33,6 +34,14 @@ export function splitAreas(){
     initial[port+'City']={};
     packs[port]={[port+'Terrain']:{samples,photo},[port+'City']:load(port+'-city')};
   }
+  initial.world={};
+  const files=readdirSync('data');
+  for(const id of worldNames){
+    if(!files.includes(id+'.json'))continue;
+    const {bounds,...chart}=load(id);
+    initial.world[id]={bounds};
+    packs[id]={['world.'+id]:chart};
+  }
   return {initial,packs};
 }
 
@@ -63,7 +72,7 @@ export function bundleWithAreas(bundle){
       console.log(file,Buffer.byteLength(data),'bytes');
     }
     for(const file of readdirSync('docs/areas')){
-      if(/^(west|kanmon|kure)-[a-f0-9]{16}\.js$/.test(file)&&!artifacts.has(file))unlinkSync('docs/areas/'+file);
+      if(['west','kanmon','kure','roof',...worldNames].includes(file.split('-')[0])&&/-[a-f0-9]{16}\.js$/.test(file)&&!artifacts.has(file))unlinkSync('docs/areas/'+file);
     }
     return result;
   }finally{

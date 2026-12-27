@@ -5,6 +5,27 @@ import {splitAreas,packFile} from '../build-areas.mjs';
 import {attachArea,createAreaLoader} from '../src/area-loader.js';
 import * as full from '#area-data';
 
+test('discard old areas, ignore late downloads and reload without duplicating the base grid',async()=>{
+  const {initial,packs}=splitAreas(),store={...initial,areaPacks:packs};
+  const read=createAreaLoader(store,async p=>p);
+  const old=read('suez');
+  read.retain('gibraltar');
+  await Promise.all([old,read('gibraltar')]);
+  assert.equal(store.world.suez.route,undefined);
+  assert.ok(store.world.gibraltar.polygons.length);
+  read.retain('kureKanmon');
+  assert.deepEqual(Object.keys(store.world.gibraltar),['bounds']);
+  await read('kureKanmon');
+  read.retain('kanmon');
+  assert.equal(store.kureTerrain.samples,undefined);
+  assert.ok(store.kanmonTerrain.samples);
+  read.retain();
+  assert.equal(store.westCoast.polygons,undefined);
+  assert.deepEqual(store.depth.grids.map(g=>g.name),['tokyo']);
+  await read('kanmon');
+  assert.deepEqual(store.depth.grids.map(g=>g.name),['tokyo','west']);
+});
+
 test('startup ships Tokyo data only and the western charts reconstruct the original sources',()=>{
   const {initial,packs}=splitAreas();
   assert.deepEqual(initial.depth.grids.map(g=>g.name),['tokyo']);

@@ -15,3 +15,7 @@ export {default as tide} from '../data/tide.json' with {type:'json'};
 export {default as hourly} from '../data/weather-day.json' with {type:'json'};
 export {default as anchorages} from '../data/anchorages.json' with {type:'json'};
 export const areaPacks={};
+import {readFileSync,existsSync} from 'node:fs';
+import {worldNames} from './world.js';
+const path=id=>new URL('../data/'+id+'.json',import.meta.url);
+export const world=Object.fromEntries(worldNames.filter(id=>existsSync(path(id))).map(id=>[id,JSON.parse(readFileSync(path(id),'utf8'))]));

@@ -1,9 +1,12 @@
 import * as data from '#area-data';
 
+import {regions} from './world.js';
 import {etajimaRoutes} from './etajima-water.js';
 // Kure to Kanmon is one voyage across two detailed ports. The shared coast
 // keeps the same rings across chart boundaries, even on long passages.
 export function routePacks(route){
+  if(regions[route]?.pack)return [regions[route].pack];
+  if(Object.hasOwn(data.world,route))return [route];
   if(route==='kureKanmon')return ['west','kure','kanmon'];
   if(route==='kanmon'||route==='kanmonEast')return ['west','kanmon'];
   if(route==='akashiKure'||route==='hiroshima'||Object.hasOwn(etajimaRoutes,route))return ['west','kure'];
@@ -19,13 +22,20 @@ export function attachArea(collections,payload){
       throw Error('Invalid area field '+path);
     return [target,value];
   });
-  for(const [target,value] of changes){
-    if(Array.isArray(target))target.push(...value);
-    else Object.assign(target,value);
-  }
+  const undo=changes.map(([target,value])=>{
+    if(Array.isArray(target)){
+      const start=target.length,count=value.length;
+      for(const row of value)target.push(row);
+      return ()=>{target.splice(start,count);};
+    }
+    const keys=Object.keys(value);
+    Object.assign(target,value);
+    return ()=>{for(const key of keys)delete target[key];};
+  });
+  return ()=>undo.reverse().forEach(fn=>fn());
 }
 
-function readPack({file,integrity}){
+export function readPack({file,integrity}){
   return new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     const timer=setTimeout(()=>finish(false),45000);
@@ -45,22 +55,32 @@ function readPack({file,integrity}){
   });
 }
 
-// A late completion only warms the cache. The UI owns the choice to depart.
+// A late completion cannot repopulate a chart the user has left. On the
+// bridge keep the previous chart until the new departure has succeeded.
 export function createAreaLoader(collections=data,read=readPack){
-  const loaded=new Set(),pending=new Map();
+  const loaded=new Map(),pending=new Map();
   function ensure(id){
     if(loaded.has(id))return;
     if(!pending.has(id)){
       const task=read(collections.areaPacks[id]).then(payload=>{
-        attachArea(collections,payload);
-        loaded.add(id);
-      }).finally(()=>pending.delete(id));
+        if(pending.get(id)===task)loaded.set(id,attachArea(collections,payload));
+      }).finally(()=>{if(pending.get(id)===task)pending.delete(id);});
       pending.set(id,task);
     }
     return pending.get(id);
   }
-  return route=>{
+  function load(route){
     const packs=routePacks(route).filter(key=>!loaded.has(key));
     return packs.length?Promise.all(packs.map(ensure)):null;
+  }
+  load.retain=(...routes)=>{
+    const keep=new Set(routes.filter(Boolean).flatMap(routePacks));
+    const dropped=[];
+    for(const id of pending.keys())if(!keep.has(id))pending.delete(id);
+    for(const [id,release] of loaded)if(!keep.has(id)){
+      release();loaded.delete(id);dropped.push(id);
+    }
+    return dropped;
   };
+  return load;
 }

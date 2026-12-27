@@ -25,6 +25,7 @@ export function nearKanmon(x,z,side){
 // A grid in Web Mercator with samples at pixel centres. Quarter-metre storage
 // expresses quantisation, not the vertical accuracy of the DEM.
 let samples;
+export function releaseKanmonSamples(){samples=null;}
 function values(){
   const bytes=Uint8Array.from(atob(relief.samples),c=>c.charCodeAt(0));
   const view=new DataView(bytes.buffer);

@@ -40,6 +40,8 @@ function landIndex(coast){
   return columns;
 }
 let tokyoLand,westLand;
+const bayShore=new WeakMap();
+export function releaseWestIndex(){westLand=null;}
 export function isDry(point){
   if(!Number.isFinite(point?.lon)||!Number.isFinite(point?.lat))return true;
   const {lon,lat}=point,{x,z}=project(lon,lat);

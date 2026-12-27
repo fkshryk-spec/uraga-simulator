@@ -3,6 +3,10 @@ import {showVesselSources} from './ship-sources.js';
 import {departure,filmLength} from './departure.js';
 import {anchorPanel} from './anchor-panel.js';
 import {tugPanel} from './tug-panel.js';
+import {itineraries,startWest,westInfo,resetWest,releaseWestCoast} from './western.js';
+import {releaseWestIndex} from './waterways.js';
+import {releaseKanmonSamples} from './kanmon-terrain.js';
+import {releaseKureSamples} from './kure.js';
 import {westernMarks,prepareWesternMarks} from './west-marks.js';
 import {createAreaLoader} from './area-loader.js';
 import {drawVoyage} from './west-chart.js';
@@ -108,6 +112,12 @@ function run(){
   }
   for(const m of [...named,...harborLights])listMark(m);
   const loadArea=createAreaLoader();
+  function keepCharts(...ids){
+    const dropped=loadArea.retain(...ids.filter(id=>itineraries[id]));
+    if(dropped.includes('west')){releaseWestCoast();releaseWestIndex();}
+    if(dropped.includes('kanmon'))releaseKanmonSamples();
+    if(dropped.includes('kure'))releaseKureSamples();
+  }
   let bridgeChoice=0;
   function prepareWesternAids(){
     prepareWesternMarks();
@@ -115,8 +125,10 @@ function run(){
     if(!$('westMarks').childElementCount)westernMarks.forEach(listMark);
   }
   function prepareArea(id){
+    keepCharts(id,sim.mode);
     if(!itineraries[id])return null;
     const task=loadArea(id);
+    if(itineraries[id].chart)return task;
     if(task)return task.then(prepareWesternAids);
     // A shared chart may have arrived even if a port download failed.
     prepareWesternAids();
@@ -343,6 +355,7 @@ function run(){
     if(mode==='morning'&&Number.isInteger(presetHour(request.at))&&presetHour(request.at)>=0&&presetHour(request.at)<=23)chosenEpoch=request.at;
     const departure=mode==='morning'?request.at:mode==='capture'?Date.now():mode==='restart'&&captured?(captured.epoch??captured.target??captured.fetched):chosenEpoch;
     sim=itineraries[id]?startWest(ships,id,$('westShip').value,flow,Number($('westPart').value),departure):startSim(ships,ais,coastIndex,id);
+    keepCharts(id);
     if(!sim.west)$('westShip').value=situations[id][0];
     silenceBugle();
     sim.atPark=id==='mikasa';
