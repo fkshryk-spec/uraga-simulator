@@ -28,8 +28,13 @@
 </svg>
 <canvas id="scene" aria-label="浦賀水道 3D"></canvas>
 <canvas id="chartBackup" aria-label="2D 海域図" hidden></canvas>
+<dialog id="launchChart" class="panel" aria-labelledby="launchChartTitle" aria-describedby="launchChartHint">
+ <h2 id="launchChartTitle" data-en="Sail in chart view">海域図で出航できます</h2>
+ <p id="launchChartHint" data-en="To try 3D in desktop Chrome, turn on graphics acceleration under Settings → System and restart Chrome.">3D表示を試すには、PC版Chromeの「設定」→「システム」でグラフィック アクセラレーションをオンにして、Chromeを再起動してください。</p>
+ <div><button id="launchOnChart" data-en="Start in chart view">海域図で開始</button><button id="launchBack" data-en="Back to setup">出航準備に戻る</button></div>
+</dialog>
 <dialog id="graphicsPanel" class="panel">
- <h2 data-en="3D display interrupted">3D描画を停止しました</h2>
+ <h2 data-en="Continue your voyage">航海を続けるには</h2>
  <p id="graphicsStatus"></p>
  <div><button id="retryView" data-en="Retry 3D">3Dを再試行</button><button id="chartOnly" data-en="Use chart view">海域図に切替</button></div>
 </dialog>

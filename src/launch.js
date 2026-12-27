@@ -2,7 +2,7 @@
 // bridge normally restarts the simulation, so no synthetic change events.
 import {publicEdition} from './edition.js';
 export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o.dataset.route===route);
-export function createLaunch({start,continueSailing,english,preview,retryGraphics}){
+export function createLaunch({start,continueSailing,english,preview,prepareDeparture}){
   const byId=id=>document.getElementById(id);
   const tr=(ja,en)=>english()?en:ja;
   const dialog=document.createElement('dialog');
@@ -49,7 +49,6 @@ export function createLaunch({start,continueSailing,english,preview,retryGraphic
           </div>
           <div id="launchHint" aria-live="polite"></div>
         </fieldset>
-        <div id="launchFallback"><span id="launchOffline"></span><button type="button" id="launchRestore"></button></div>
         <div class="launchSubmit">
           <button type="submit" class="launchPrimary" id="launchStart"><span></span>
             <svg viewBox="0 0 26 16" aria-hidden="true"><path d="M1 8h23L17 1m7 7-7 7"/></svg></button>
@@ -67,7 +66,6 @@ export function createLaunch({start,continueSailing,english,preview,retryGraphic
     </div>`;
   document.body.append(dialog);
   const $=id=>byId('launch'+id);
-  $('Restore').onclick=()=>retryGraphics();
   const set=(id,ja,en)=>{$(id).textContent=tr(ja,en);};
   const source=byId('situation');
   const selected=(button,value)=>button.setAttribute('aria-pressed',String(value));
@@ -190,8 +188,6 @@ export function createLaunch({start,continueSailing,english,preview,retryGraphic
     set('Noon','昼 12 時','12:00');
     set('Dusk','夕 4 時','16:00');
     set('Night','夜 8 時','20:00');
-    set('Offline','海域図モード　背景は静止画です','Chart mode · Still preview');
-    set('Restore','3Dを再試行','Retry 3D');
     set('SkyLabel','天候','Weather');
     const skies=[['晴れ・微風','Clear · light breeze'],['出航時刻の気象を反映','Weather at departure'],['雨','Rain'],['霧','Fog'],['荒天','Rough seas']];
     [...$('Weather').options].forEach((o,i)=>o.textContent=tr(...skies[i]));
@@ -238,13 +234,24 @@ export function createLaunch({start,continueSailing,english,preview,retryGraphic
   for(const [key,h] of [['Fixed',8],['Noon',12],['Dusk',16],['Night',20]])$(key).onclick=()=>{$('Hour').value=h;linkedTime('fixed');};
   $('Hour').oninput=()=>linkedTime('fixed');
   $('Capture').onclick=()=>linkedTime('capture');
-  $('Form').onsubmit=e=>{
-    e.preventDefault();
-    if(!dialog.open||dialog.classList.contains('launchAtGoal'))return;
+  function depart(){
     source.value=$('Route').value;
     if(region!=='tokyo')byId('westShip').value=$('Ship').value;
     byId('westPart').value=$('Part').value;
     close();start(mode==='capture'?'capture':'morning',+$('Hour').value,$('Current').checked,$('Weather').value);
+  }
+  const choice=$('Chart');
+  $('Form').onsubmit=e=>{
+    e.preventDefault();
+    if(!dialog.open||dialog.classList.contains('launchAtGoal')||choice.open)return;
+    if(prepareDeparture())depart();
+    else choice.showModal();
+  };
+  $('Back').onclick=()=>choice.close();
+  $('OnChart').onclick=()=>{
+    if(!choice.open)return;
+    choice.close();
+    depart();
   };
   $('Continue').onclick=()=>{close();continueSailing();};
   $('Home').onclick=home;

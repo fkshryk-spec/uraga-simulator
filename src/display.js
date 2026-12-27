@@ -8,6 +8,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
   let surface=$('scene'),engine,backup,lastFrame,delay;
   const modal=$('graphicsPanel'),map=$('chartBackup');
   let offline=false,attempt=false,chartChosen=false,reason='',lastLoss=-Infinity,failures=0;
+  const previewing=()=>document.body.classList.contains('launchSetup');
   const en=()=>document.documentElement.lang==='en';
   const disabled=error=>error?.code==='WEBGL_DISABLED';
   const blockedReason=()=>en()?
@@ -32,7 +33,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
     $('recoverSea').hidden=!lost;
   }
   function plan(){
-    if(!lastFrame||document.body.classList.contains?.('launchSetup'))return;
+    if(!lastFrame||previewing())return;
     backup??=makeChart(map,coast);
     backup.draw(lastFrame[0],lastFrame[3]);
   }
@@ -52,6 +53,8 @@ export function createDisplay(terrain,coast,freeze,refresh){
   let browserBlocked=false;
   function lost(stage,error){
     if(offline)return;
+    // The cover has a still image. Only a voyage needs a pause and recovery UI.
+    if(previewing()){mode(true);return;}
     reason=issue(stage,error);
     if(error)console.error('3D '+stage,error);
     // Bound a rapid failure loop, not the total number of recoveries per voyage.
@@ -85,7 +88,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
     el.addEventListener('webglcontextrestored',()=>{
       // A late native restore is safe even when the rebuild budget is
       // exhausted, unless the operator explicitly chose to stay on the map.
-      if(el!==surface||!offline||chartChosen)return;
+      if(el!==surface||!offline||chartChosen||previewing())return;
       try{engine.recover();ready();}
       catch(error){
         console.warn('Native WebGL recovery failed',error);
@@ -93,20 +96,44 @@ export function createDisplay(terrain,coast,freeze,refresh){
       }
     });
   }
-  function rebuild(){
-    if(!offline)return;
-    chartChosen=false;
+  function discardView(){
+    const previous=engine;
+    engine=null;
+    try{previous?.dispose();}
+    catch(error){console.warn('3D cleanup failed',error);}
+  }
+  function replaceView(){
     clearTimeout(delay);
-    if(!attempt)freeze();
-    const old=surface,previous=engine;
+    const old=surface;
     surface=old.cloneNode(false);
     for(const event of ['onpointerdown','onpointermove','onlostpointercapture','onwheel'])surface[event]=old[event];
     old.replaceWith(surface);
     $('labels').replaceChildren();
-    engine=null;
-    try{previous?.dispose();}
-    catch(error){console.warn('3D cleanup failed',error);}
-    try{mount(true);ready();}
+    discardView();
+    mount(true);
+    ready();
+  }
+  function prepareDeparture(){
+    // Reuse a healthy preview. If it failed, try just one lightweight frame
+    // on a fresh canvas before committing the route or fetching any AIS.
+    if(!offline&&engine&&!engine.isLost())return true;
+    mode(true);
+    chartChosen=false;
+    try{replaceView();return true;}
+    catch(error){
+      browserBlocked=disabled(error);
+      reason=issue('init',error);
+      chartChosen=true;
+      discardView();
+      console.warn('3D unavailable at departure',error);
+      return false;
+    }
+  }
+  function rebuild(){
+    if(!offline)return;
+    chartChosen=false;
+    if(!attempt)freeze();
+    try{replaceView();}
     catch(error){
       console.error('3D rebuild failed',error);
       attempt=false;message(error);
@@ -121,13 +148,14 @@ export function createDisplay(terrain,coast,freeze,refresh){
   $('retryView').onclick=$('recoverSea').onclick=rebuild;
   $('chartOnly').onclick=useChart;
   try{mount(false);}
-  catch(error){
-    // Delay until the launch dialog and the initial simulation are ready.
-    queueMicrotask(()=>lost('init',error));
+  catch{
+    // The first renderer is optional until the user presses Start.
+    mode(true);
   }
   return {
     get chartMode(){return offline;},
     get streaming(){return !offline&&!!engine?.streaming;},
+    prepareDeparture,
     retry:rebuild,
     get windOverride(){return engine?.windOverride??null;},
     get defaultWind(){return engine?.defaultWind??8;},
@@ -147,6 +175,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
         if(engine.isLost())lost('webgl');
       }catch(error){
         if(offline)return;
+        if(previewing()){mode(true);return;}
         if(engine.isLost()){lost('webgl',error);return;}
         // If the context survived, retry the same state without shadows or
         // reflections before interrupting the voyage.

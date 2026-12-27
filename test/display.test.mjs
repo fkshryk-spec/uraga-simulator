@@ -36,7 +36,8 @@ function setup(t,initError){
   };
   state.badFrames=0;
   const saved=globalThis.document;
-  globalThis.document={getElementById:id=>nodes[id],documentElement:{lang:'ja'},body:{classList:{toggle(){}}}};
+  globalThis.document={getElementById:id=>nodes[id],documentElement:{lang:'ja'},
+    body:{classList:{toggle(){},contains:key=>key==='launchSetup'&&state.preview}}};
   t.after(()=>{if(saved===undefined)delete globalThis.document;else globalThis.document=saved;});
   t.mock.method(performance,'now',()=>state.now);
   t.mock.timers.enable({apis:['setTimeout']});
@@ -146,32 +147,88 @@ test('repeated draw and initialization failures keep the first cause and allow a
   assert.equal(s.view.chartMode,false);
 });
 
-test('an initial mount failure reports a diagnostic after the start screen is initialized',async t=>{
-  const s=setup(t,Error('WebGL2 unavailable'));
-  assert.equal(s.held,0);
+test('a healthy cover hands the same 3D renderer to the voyage',t=>{
+  const s=setup(t),canvas=s.nodes.scene;
+  s.preview=true;
   s.view.draw({time:0},false,0,false);
-  await Promise.resolve();
-  assert.equal(s.held,1);
-  assert.match(s.nodes.graphicsStatus.textContent,/初期化[\s\S]+WebGL2 unavailable/);
-  s.initError=null;
-  t.mock.timers.tick(3600);
-  assert.equal(s.view.chartMode,false);
+  assert.equal(s.view.prepareDeparture(),true);
+  assert.equal(s.nodes.scene,canvas);
+  assert.deepEqual(s.mounts,[false]);
+  assert.equal(s.held,0);
+  assert.equal(s.nodes.graphicsPanel.open,false);
 });
 
+test('an unavailable preview waits silently until departure, then tests a lightweight frame',async t=>{
+  const s=setup(t,Error('WebGL2 unavailable'));
+  s.preview=true;
+  const preview={time:0};
+  s.view.draw(preview,false,0,false);
+  await Promise.resolve();
+  t.mock.timers.tick(10000);
+  assert.deepEqual(s.mounts,[false]);
+  assert.equal(s.maps.length,0);
+  assert.equal(s.held,0);
+  assert.equal(s.nodes.graphicsPanel.open,false);
+  s.initError=null;
+  assert.equal(s.view.prepareDeparture(),true);
+  t.mock.timers.tick(3600);
+  assert.deepEqual(s.mounts,[false,true]);
+  assert.equal(s.frames.at(-1)[0],preview);
+  assert.equal(s.view.chartMode,false);
+  assert.equal(s.held,0);
+});
+
+test('losing WebGL on the cover never opens the voyage dialog or starts a timer',t=>{
+  const s=setup(t);
+  s.preview=true;
+  s.view.draw({time:0},false,0,false);
+  s.lose();
+  s.restore();
+  t.mock.timers.tick(8000);
+  assert.deepEqual(s.mounts,[false]);
+  assert.equal(s.held,0);
+  assert.equal(s.nodes.graphicsPanel.open,false);
+  assert.equal(s.view.prepareDeparture(),true);
+  assert.deepEqual(s.mounts,[false,true]);
+});
+
+test('a broken preview and a broken lightweight frame offer the chart without an automatic loop',t=>{
+  const s=setup(t);
+  s.preview=true;
+  s.badFrames=2;
+  s.view.draw({time:0},false,0,false);
+  assert.equal(s.frames.length,1);
+  assert.equal(s.view.prepareDeparture(),false);
+  assert.equal(s.view.chartMode,true);
+  assert.equal(s.nodes.graphicsPanel.open,false);
+  s.preview=false;
+  s.view.draw({time:20},false,20,false);
+  t.mock.timers.tick(8000);
+  assert.deepEqual(s.mounts,[false,true]);
+  assert.equal(s.maps.at(-1)[0].time,20);
+  assert.equal(s.held,0);
+});
 
 test('a browser-disabled renderer does not loop and preserves chart navigation on retry',async t=>{
   const blocked=Object.assign(Error('WebGL disabled'),{code:'WEBGL_DISABLED'});
   const s=setup(t,blocked),sim={time:0,log:[0]};
+  s.preview=true;
   s.view.draw(sim,false,0,false);
   await Promise.resolve();
-  assert.match(s.nodes.graphicsStatus.textContent,/ブラウザー側.*無効/);
   t.mock.timers.tick(8000);
   assert.deepEqual(s.mounts,[false]);
-  s.nodes.chartOnly.onclick();
+  assert.equal(s.nodes.graphicsPanel.open,false);
+  assert.equal(s.view.prepareDeparture(),false);
+  assert.equal(s.nodes.graphicsPanel.open,false);
+  assert.equal(s.held,0);
+  s.preview=false;
+  t.mock.timers.tick(8000);
+  assert.deepEqual(s.mounts,[false,true]);
   sim.time=120;sim.log.push(60,120);
   s.view.draw(sim,false,120,false);
   s.nodes.recoverSea.onclick();
   assert.equal(s.view.chartMode,true);
+  assert.match(s.nodes.graphicsStatus.textContent,/ブラウザー側.*無効/);
   assert.match(s.nodes.graphicsStatus.textContent,/海域図/);
   s.nodes.chartOnly.onclick();
   sim.time=180;sim.log.push(180);

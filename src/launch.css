@@ -177,15 +177,22 @@ body.moored #dash button:not(.fold),body.moored #dash select{opacity:.42}
 #steamDial{height:4px;border-radius:2px;background:#35515d;overflow:hidden;margin-top:3px}
 #steamDial span{display:block;background:#ebca84;height:100%;width:0}
 
-#launchFallback{display:none}
 body.launchSetup.chartOnly #chartBackup{visibility:hidden}
 body.launchSetup.chartOnly #launchDialog{background:#061d2e url('../data/title-sea.webp') left center/cover no-repeat}
-body.chartOnly #launchFallback{
- display:flex;align-items:center;justify-content:space-between;gap:8px;
- color:#f6dca7;font-size:13px;border-top:1px solid #bad9dd55;padding:9px 0 0
+@media(max-width:780px) and (orientation:portrait){
+  body.launchSetup.chartOnly #launchDialog{background-size:max(100vw,77dvh) auto;background-position:6% top}
 }
-#launchRestore{border:1px solid var(--launchSea);color:var(--launchSea);border-radius:6px;min-height:38px;white-space:nowrap;padding:7px 14px;background:#0c3244}
-#launchRestore:hover{background:#184957}
+@media(max-height:520px) and (orientation:landscape){
+  body.launchSetup.chartOnly #launchDialog{background-size:auto 74dvh;background-position:left -4dvh}
+}
+#launchChart{max-width:430px;padding:clamp(18px,4vw,26px)}
+#launchChart::backdrop{backdrop-filter:none}
+#launchChart h2{font-size:clamp(19px,4vw,23px)}
+#launchChart p{margin-top:10px;line-height:1.65}
+#launchChart>div{display:flex;gap:10px;margin-top:20px}
+#launchChart button{flex:1;min-height:46px;padding:6px;border-radius:7px;border:1px solid #608394}
+#launchChart #launchOnChart{background:#98f1de;color:#062839;border-color:transparent}
+#launchChart #launchOnChart:hover{background:#b8ffec}
 
 /* Keep the actual failure status visible under the folded weather button. */
 #oceanData.folded.aisUnavailable{

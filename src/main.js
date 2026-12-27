@@ -170,7 +170,7 @@ function run(){
   const water=waterPanel(()=>sim,tr,()=>{feedClock=-1;mapDirty=true;});
   const refreshEquipment=()=>{feedClock=-1;mapDirty=true;};
   const anchors=anchorPanel(()=>sim,tr,refreshEquipment),tugs=tugPanel(()=>sim,tr,refreshEquipment);
-  const launch=createLaunch({english:()=>en,retryGraphics:()=>view.retry(),
+  const launch=createLaunch({english:()=>en,prepareDeparture:view.prepareDeparture,
     preview:(hour,weather)=>{
       previewEpoch=hour===null?Date.now():presetTime(hour);
       cover.feed.weather=presetWeather(weather,cover.own,previewEpoch)??savedWeather(cover.own,previewEpoch)??presetWeather('fair',cover.own,previewEpoch);
