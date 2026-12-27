@@ -770,6 +770,72 @@
           ]
         }
       ]
+    },
+    "escort248": {
+      "name": [
+        "護衛艦248m級",
+        "248 m escort"
+      ],
+      "note": [
+        "深さ23.5 m、基準排水量19,950 t、ガスタービン4基・2軸、112,000 PS、30 kt。護衛艦150m級からの推定。全長比 k＝248/150 で旋回径・停止距離の基準値と反転待ち時間を比例換算。推力の時定数は3秒×k。外形細部と船橋の位置は推定。",
+        "Depth 23.5 m, standard displacement 19,950 t, four gas turbines, two shafts, 112,000 PS, 30 kt. Estimated from the 150 m escort. Turning and braking scales and reversal delay use k = 248/150. Thrust time constant is 3 s × k. Bridge position and exterior details are estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上自衛隊の公表諸元",
+            "Published JMSDF specifications"
+          ],
+          "scope": [
+            "主要目",
+            "Principal particulars"
+          ]
+        }
+      ]
+    },
+    "escort161": {
+      "name": [
+        "護衛艦161m級",
+        "161 m escort"
+      ],
+      "note": [
+        "深さ12 m、基準排水量7,250 t、ガスタービン4基・2軸、100,000 PS、30 kt。護衛艦150m級からの推定。全長比 k＝161/150 で旋回径・停止距離の基準値と反転待ち時間を比例換算。推力の時定数は3秒×k。外形細部と船橋の位置は推定。",
+        "Depth 12 m, standard displacement 7,250 t, four gas turbines, two shafts, 100,000 PS, 30 kt. Estimated from the 150 m escort. Turning and braking scales and reversal delay use k = 161/150. Thrust time constant is 3 s × k. Bridge position and exterior details are estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上自衛隊の公表諸元",
+            "Published JMSDF specifications"
+          ],
+          "scope": [
+            "主要目",
+            "Principal particulars"
+          ]
+        }
+      ]
+    },
+    "escort133": {
+      "name": [
+        "護衛艦133m級",
+        "133 m escort"
+      ],
+      "note": [
+        "深さ9 m、基準排水量3,900 t、CODAG・2軸、70,000 PS、約30 kt。護衛艦150m級からの推定。全長比 k＝133/150 で旋回径・停止距離の基準値と反転待ち時間を比例換算。推力の時定数は3秒×k×1.10（CODAGの応答差は仮定）。喫水は公表資料で補足。外形細部と船橋の位置は推定。",
+        "Depth 9 m, standard displacement 3,900 t, CODAG, two shafts, 70,000 PS, about 30 kt. Estimated from the 150 m escort. Turning and braking scales and reversal delay use k = 133/150. Thrust time constant is 3 s × k × 1.10 (assumed CODAG response). Draft from a separate published table. Bridge position and exterior details are estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上自衛隊の公表諸元",
+            "Published JMSDF specifications"
+          ],
+          "scope": [
+            "主要目（喫水を除く）",
+            "Principal particulars except draft"
+          ]
+        }
+      ]
     }
   }
 }

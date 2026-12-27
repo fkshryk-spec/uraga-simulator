@@ -61,6 +61,9 @@ export const situations={
   kurofune:['kurofune',139.781,35.218,0,8],
   yukikaze:['yukikaze',139.781,35.218,0,12],
   hibiki:['hibiki',139.781,35.218,0,12],
+  escort248:['escort248',139.781,35.218,0,12],
+  escort161:['escort161',139.781,35.218,0,12],
+  escort133:['escort133',139.781,35.218,0,12],
   usCruiser:['usCruiser',139.781,35.218,0,12],
   usCarrier:['usCarrier',139.781,35.218,0,12],
   shimakaze:['shimakaze',139.781,35.218,0,12],
@@ -255,7 +258,7 @@ for(const [id,key] of [['cargo','container'],['container364','container364'],['r
 export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const scenario=mode;
   const [model,lon,lat,hdg,knots]=situations[scenario];
-  if(['usCruiser','usCarrier','kurofune','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
+  if(['escort248','escort161','escort133','usCruiser','usCarrier','kurofune','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
   const merchant=merchantRoutes.find(e=>e.scenario===scenario);
   if(merchant&&scenario!=='cargo'&&scenario!=='container364')mode=merchant.route;
   const {x,z}=project(lon,lat);

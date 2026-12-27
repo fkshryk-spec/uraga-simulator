@@ -12,6 +12,9 @@ export {vesselLighting};
 // Reference length, beam, [local z as fraction of LOA, height at template
 // scale] for forward mast, after mast, sidelights, then stern light height.
 const profile={
+  escort248:[248,38,[-.15,31],[.12,43],[-.13,17],15.1],
+  escort161:[161,21,[-.21,22],[-.09,45],[-.18,16],6.3],
+  escort133:[133,16.3,[-.20,19],[-.09,33],[-.16,14],5.1],
   escort:[151,17.4,[-.19,21.3],[-.097,44.2],[-.16,16.5],5.9],
   asev:[190,25,[-.20,25.2],[-.10,49],[-.17,17.5],8.2],
   container364:[364,51,[-.452,38.1],[-.15,61],[-.15,45.8],23],

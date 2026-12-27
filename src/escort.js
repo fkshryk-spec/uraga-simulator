@@ -343,9 +343,19 @@ export function escort({box,loft,hull,tri,quad,tube}){
   post(shadow,0,60.72,5.69,.055,1.34,20);
   post(steel,0,60.72,5.744,.043,1.21,20);
   for(let i=-3;i<=3;i++)box(shadow,0,5.791,60.72+i*.27,Math.sqrt(1.2-i*i*.075)*2,.015,.064);
-  for(const s of both){
-    box(shadow,s*3.44,3.19,74.51,3.49,1.18,.56);
-    box(steel,s*3.44,3.19,74.82,3.21,.71,.12);
+  // Follow the sloping stern plate and leave the central painted area clear.
+  const face=(x,y,offset)=>[x,y,72.7+2.8*y/5.58+offset];
+  for(const [r,c,d] of [[.62,shadow,.035],[.56,hullGrey,.062]]){
+    const corner=(a,b)=>face(-4.76+a*r,3.44+b*r*.92,d);
+    quad(c,corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1));
+  }
+  for(const x of [4.07,5.32]){
+    for(const [a,b,c,d,e] of [[.58,.43,grey,.05,.16],[.43,.31,steel,.16,.08],[.31,0,dark,.08,.035]]){
+      arc(c,(t,k)=>{
+        const r=k?b:a;
+        return face(x+r*Math.cos(t),3.38+.9*r*Math.sin(t),k?e:d);
+      });
+    }
   }
   // Routine navigation, MOD Directive 19 (2025), arts. 11, 13 and 14.
   // No bow national flag. Ensign at the stern, also when stopped at sea.

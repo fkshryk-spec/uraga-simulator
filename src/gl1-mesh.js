@@ -56,7 +56,8 @@ varying mediump vec2 uv;
 varying mediump float height,fog;
 uniform vec3 sun,fogColor,paint,emission;
 uniform float day,minHeight,opacity;
-uniform bool unlit,mapped,terrain,signal,facade;
+uniform bool unlit,terrain,signal,facade;
+uniform int mapped;
 uniform sampler2D image;
 void main(){
   if(height<minHeight)discard;
@@ -68,7 +69,8 @@ void main(){
     return;
   }
   vec4 tex=vec4(1.);
-  if(mapped)tex=texture2D(image,uv);
+  if(mapped!=0)tex=texture2D(image,uv);
+  if(mapped==2)tex=vec4(1.,1.,1.,tex.g);
   if(tex.a<.02)discard;
   vec3 n=normalize(N);
   if(dot(n,E)<0.)n=-n;
@@ -251,7 +253,7 @@ export function makeGL1(canvas){
     identityRows();
   }
   // WebGL 1 requires power-of-two dimensions for mipmapping. Resample static
-  // canvas decals (e.g. the 1024 × 192 stern lettering) once per upload.
+  // canvas decals once per upload.
   // Their UVs still span the whole image. Leave the per-frame sea texture alone.
   const powerOfTwo=n=>n>0&&(n&(n-1))===0;
   function decalImage(map){
@@ -334,9 +336,9 @@ export function makeGL1(canvas){
         const opacity=signal?mat.uniforms.intensity.value:mat.opacity??1;
         if(opacity<=0)return;
         const c=mat.color,e=mat.emissive,k=mat.emissiveIntensity??1;
-        const map=mat.map?.image&&!mat.map.image.data?mat.map:null;
+        const map=mat.map?.image&&!mat.map.image.data?mat.map:mat.alphaMap;
         if(map)mapTexture(map);
-        gl.uniform1i(mesh.mapped,map?1:0);
+        gl.uniform1i(mesh.mapped,map?(map===mat.alphaMap?2:1):0);
         gl.uniform1f(mesh.opacity,opacity);
         gl.uniform3f(mesh.paint,c?.r??1,c?.g??1,c?.b??1);
         gl.uniform3f(mesh.emission,(e?.r??0)*k,(e?.g??0)*k,(e?.b??0)*k);

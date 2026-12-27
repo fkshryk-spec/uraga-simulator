@@ -81,7 +81,7 @@ function run(){
   group.label='浦賀水道';
   const extraGroup=document.createElement('optgroup');extraGroup.label='おまけ・東京湾／追加船';extraGroup.dataset.bay='true';
   for(const o of [...group.children]){
-    if(/^(liner1912|asev|usCruiser|usCarrier|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
+    if(/^(liner1912|escort248|escort161|escort133|asev|usCruiser|usCarrier|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
   }
   select.append(extraGroup);
   let flow='archive',chosenEpoch=presetTime(12),drift=true,previewEpoch=null,sky='fair';

@@ -1,4 +1,8 @@
+import {sternLayout,paintStern} from './stern-paint.js';
 import * as THREE from 'three';
+import {escort248} from './escort248.js';
+import {escort161} from './escort161.js';
+import {escort133} from './escort133.js';
 import { escort } from './escort.js';
 import {patrolLarge,patrolSmall} from './coastguard.js';
 import { asev } from './asev.js';
@@ -574,6 +578,9 @@ const models = new Map([
   // from the individual records, with different deck plans per class.
   ...['shimakaze','yukikaze','hibiki'].map(key=>[key,[129.5,11.2,g=>periodDestroyer(g,key)]]),
   ['pleasure', [10, 3.1, cruiser]],
+  ['escort248', [248, 38, escort248]],
+  ['escort161', [161, 21, escort161]],
+  ['escort133', [133, 16.3, escort133]],
   ['escort', [151, 17.4, escort]],
   ['patrol',[105,14.6,patrolLarge]],
   ['patrolSmall',[30,6.5,patrolSmall]],
@@ -596,21 +603,23 @@ const models = new Map([
 ]);
 
 const sternPaint=new Map();
-function addSternName(mesh,name){
-  if(!sternPaint.has(name)){
-    const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=384;
-    const ctx=canvas.getContext('2d');
-    ctx.scale(2,2);
-    ctx.font='bold 144px "Yu Gothic", "Meiryo", sans-serif';
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#b1b9bc';
-    [...name].forEach((letter,i)=>ctx.fillText(letter,1024*(i+.5)/name.length,101));
-    const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
+function addSternName(mesh,kind,name){
+  const spec=sternLayout(kind,name);
+  if(!spec)return;
+  const key=kind+':'+name;
+  if(!sternPaint.has(key)){
+    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
+    paintStern(canvas.getContext('2d'),spec,name);
+    const map=new THREE.CanvasTexture(canvas);map.anisotropy=8;
     map.minFilter=THREE.LinearMipmapLinearFilter;map.magFilter=THREE.LinearFilter;
-    sternPaint.set(name,new THREE.MeshPhongMaterial({map,transparent:true,depthWrite:false,shininess:6}));
+    const material=new THREE.MeshPhongMaterial({alphaMap:map,color:spec.colour,transparent:true,depthWrite:false,
+      shininess:26,specular:0x252c32});
+    sternPaint.set(key,{geometry:new THREE.PlaneGeometry(spec.width,spec.height),material});
   }
-  const lettering=new THREE.Mesh(new THREE.PlaneGeometry(6.6,1.24),sternPaint.get(name));
-  lettering.rotation.x=Math.atan2(2.8,5.58);
-  lettering.position.set(0,4.57,72.7+4.57*2.8/5.58+.038);
+  const {geometry,material}=sternPaint.get(key);
+  const lettering=new THREE.Mesh(geometry,material);
+  lettering.rotation.x=spec.angle;
+  lettering.position.set(0,spec.y,spec.z);
   lettering.userData.lettering=true;
   mesh.add(lettering);
 }
@@ -669,7 +678,7 @@ export function makeBoat(kind, length, beam, variant = 0,sternMark='') {
       last=time;
     };
   }
-  if(kind==='escort'&&sternMark&&typeof document!=='undefined')addSternName(mesh,sternMark);
+  if(typeof document!=='undefined')addSternName(mesh,kind,sternMark);
   if (kind === 'jetfoil') {
     // Approximate foil take-off. Keep the waterline transform independent of
     // the renderer's world position and apply the lift to this mesh only.

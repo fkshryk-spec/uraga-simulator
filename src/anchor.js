@@ -22,7 +22,7 @@ const table={
 };
 export function gear(p){
   const key=p.model==='tanker'&&p.length>300?'vlcc':p.appearance??(p.model==='container'?'cargo':p.model);
-  const [kg,mm,max,height,front,side,mass]=table[key]??table.cargo;
+  const [kg,mm,max,height,front,side,mass]=table[key]??table[p.model]??table.cargo;
   return {kg,mm,max,height,front,side,mass:(p.displacementTons||mass)*1000,small:p.length<20};
 }
 export function initialShots(depth,p){

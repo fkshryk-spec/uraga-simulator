@@ -42,6 +42,11 @@ export function showVesselSources(root, spec, en){
     const list=node(body,'ul');
     for(const ref of item.refs){
       const li=node(list,'li');
+      if(!ref.url){
+        node(li,'strong',ref.title[lang]);
+        node(li,'span',ref.scope[lang]);
+        continue;
+      }
       const a=node(li,'a',ref.title[lang]);
       a.href=ref.url;
       a.target='_blank';

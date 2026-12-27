@@ -12,19 +12,15 @@ const byte=x=>Math.max(0,Math.min(255,x+.5|0));
 const pack=(r,g,b)=>byte(r)|(byte(g)<<8)|(byte(b)<<16)|0xff000000;
 const average=(a,b,c,d)=>Math.round(.5*Math.sqrt(a*a+b*b+c*c+d*d));
 
-// Stern signs are painted in a single colour on transparent canvas. Build
-// alpha mip levels just once for each shared sign, preserving thin strokes.
+// Use the same linear coverage mask as the GPU. Build mip levels once per sign.
 const signs=new WeakMap();
-function readSign(source){
+function readSign(source,colour){
   if(signs.has(source))return signs.get(source);
   let {width:w,height:h}=source;
   const rgba=source.getContext('2d').getImageData(0,0,w,h).data;
-  let alpha=new Uint8Array(w*h),best=0;
-  for(let i=0;i<alpha.length;i++){
-    alpha[i]=rgba[i*4+3];
-    if(alpha[i]>alpha[best])best=i;
-  }
-  const sign={r:rgba[best*4],g:rgba[best*4+1],b:rgba[best*4+2],levels:[{w,h,alpha}]};
+  let alpha=new Uint8Array(w*h);
+  for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+1];
+  const sign={r:srgb(colour.r),g:srgb(colour.g),b:srgb(colour.b),levels:[{w,h,alpha}]};
   while(!(w&1)&&!(h&1)&&h>2){
     const next=new Uint8Array(w*h/4);
     for(let y=0,k=0;y<h;y+=2)for(let x=0;x<w;x+=2){
@@ -108,7 +104,7 @@ export function makeRasterizer(){
   // Intersect each covered subpixel ray with the actual inclined stern
   // plane. Only paint samples immediately in front of opaque hull geometry.
   function paintSign(part){
-    const source=part.material.map?.image;
+    const source=part.material.alphaMap?.image;
     if(!source?.getContext||!source.width||!source.height||!part.material.visible)return;
     const {width:W,height:H}=part.geometry.parameters;
     const m=modelView.multiplyMatrices(camera.matrixWorldInverse,part.matrixWorld).elements;
@@ -126,7 +122,7 @@ export function makeRasterizer(){
       top=Math.min(top,Math.floor(y));bottom=Math.max(bottom,Math.ceil(y));
     }
     if(right-left<2||bottom<=top)return;
-    const sign=readSign(source);
+    const sign=readSign(source,part.material.color);
     const ux=m[5]*m[14]-m[6]*m[13],uy=m[6]*m[12]-m[4]*m[14],uz=m[4]*m[13]-m[5]*m[12];
     const vx=m[13]*m[2]-m[14]*m[1],vy=m[14]*m[0]-m[12]*m[2],vz=m[12]*m[1]-m[13]*m[0];
     const footprint=-m[14]*Math.max(source.width/(W*focalX),source.height/(H*focalY));

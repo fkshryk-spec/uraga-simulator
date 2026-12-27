@@ -582,6 +582,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
           if(part.material)for(const mat of [part.material].flat()){
             resources.add(mat);
             if(mat.map)resources.add(mat.map);
+            if(mat.alphaMap)resources.add(mat.alphaMap);
           }
         });
         for(const resource of resources)resource.dispose();
