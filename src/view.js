@@ -1,5 +1,6 @@
 import {openRenderer,releaseRenderer,renderRatio,tryFullRenderer} from './webgl.js';
 import {makeCompatRenderer} from './compat-view.js';
+import {panBridge,bridgePose,sightLabel} from './bridge-camera.js';
 import * as T from 'three';
 import {makeShore,makeCity} from './city.js';
 import {makeYokosukaWalls} from './yokosuka-wall.js';
@@ -111,6 +112,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const ownWake=wake(scene,env.uniforms);
   const trails=Array.from({length:6},()=>wake(scene,env.uniforms,36));
   let orbit=0,zoom=1,pitch=0,overview=false;
+  const look={yaw:0,rise:0};
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
@@ -169,7 +171,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const traces=document.createElement('canvas'),pen=traces.getContext('2d');
   const overflow=document.createElement('div');
   traces.className='traceLayer';overflow.className='moreShips';
-  layer.append(traces,overflow);
+  const sight=document.createElement('div');
+  sight.className='bridgeSight';sight.hidden=true;
+  layer.append(traces,overflow,sight);
   function newLabel(){
     const el=document.createElement('button');el.type='button';el.className='aim';
     const name=document.createElement('b'), range=document.createElement('span');
@@ -279,12 +283,19 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     // vessel. Only the extra CPA detail is condensed at busy horizons.
     function slot(x,y){
       for(const dx of [0,-197,197]){
-        const a=clamp(Math.round(x+dx),102,w-102);
+        let a=clamp(Math.round(x+dx),102,w-102);
+        // Leave the centre of the bridge view clear for the channel and
+        // for starting a drag, even when many contacts share the horizon.
+        if(mobile&&bow){
+          const gutter=Math.min(195,Math.max(0,w/2-102));
+          if(Math.abs(a-w/2)<gutter)a=w/2+(a<w/2?-gutter:gutter);
+        }
         for(let n=0;n<14;n++){
           const b=Math.round(y-40+Math.ceil(n/2)*25*(n%2?-1:1));
           if(b<107||b>h*.54||blocked(a,b))continue;
           const detail=rects.length<2&&w>620;
           const dh=detail?24:11;
+          if(mobile&&bow&&a+105>w-185&&b+dh>bottom-56)continue;
           if(rects.some(r=>Math.abs(a-r.x)<195&&Math.abs(b-r.y)<dh+r.dh+2)||
              drawn.some(r=>Math.abs(a-r.x)<174&&Math.abs(b-r.y)<dh+14))continue;
           const slot={x:a,y:b,detail,dh};
@@ -417,6 +428,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     for(const body of groups.values())body.visible=false;
     const ownId='own-'+b.spec.model;
     if(!parked)place(b,ownId,time);
+    const direction=bow&&!film&&!clean?sightLabel(look,en):'';
+    if(sight.textContent!==direction){sight.textContent=direction;sight.hidden=!direction;}
     if(film){
       const yaw=h+film.yaw*RAD;
       const radius=film.range*Math.max(1,1.4/camera.aspect);
@@ -425,13 +438,13 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       camera.rotation.set(-film.elevation,-yaw,0,'YXZ');
       camera.fov=film.fov;
     }else if(bow) {
-      const [forward,eye,tilt]=b.spec.bridgeView??(civil?[-54.5,29.8,6.8]:[1.48,2.58,8.5]);
-      // The eye follows the actual deck pose, including wind-driven roll and pitch.
-      const hull=parked?exhibit:groups.get(ownId);
-      camera.position.set(b.spec.bridgeStarboardM??0,eye,-forward).applyQuaternion(hull.quaternion).add(hull.position);
+      const hull=groups.get(ownId);
+      const pose=bridgePose(b.spec,look,b.spec.model==='jetfoil'?hull.children[0].position.y:0);
+      camera.position.set(pose.x,pose.y,pose.z).applyQuaternion(hull.quaternion).add(hull.position);
       camera.rotation.order='YXZ';
       camera.quaternion.copy(hull.quaternion);
-      camera.rotateX(-tilt*RAD);
+      camera.rotateY(-pose.yaw);
+      camera.rotateX(pose.pitch);
       camera.fov=escort||civil?55:54;
     } else {
       const yaw=h-(escort?28:17)*RAD+orbit;
@@ -466,8 +479,11 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     // The compact toolbar leaves more room below the ship than the open controls.
     const handset=canvas.clientWidth<=680||canvas.clientHeight<=530;
     const toolbar=controls?.classList.contains('folded');
+    // In a short landscape viewport the folded deck leaves room to frame
+    // the hull near mid-screen. Keep clearance above the open touch panels.
+    const landscape=compact&&camera.aspect>1;
     const lift=handset&&!bow&&!clean
-      ?(toolbar?.035:clamp(160/canvas.clientHeight-.13,.065,.205))
+      ?(toolbar?(landscape?-.015:.035):clamp(160/canvas.clientHeight-.13,.065,landscape?.17:.205))
       :compact?.269:portrait?.01:clamp((950-canvas.clientHeight)*.00038,0,.105);
     const shift=clean||overview&&!bow?0:Math.round(canvas.clientHeight*(bow?Math.min(.08,lift):lift));
     if(shift)camera.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,shift,canvas.clientWidth,canvas.clientHeight);
@@ -616,7 +632,11 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         for(const resource of resources)resource.dispose();
       }finally{releaseView(renderer);}
     },
-    orbit(dx,dy){overview=false;orbit+=dx*.005; pitch=clamp(pitch+dy*.003,-.156,1.05);},
+    resetLook(){look.yaw=look.rise=0;},
+    orbit(dx,dy,bridge=false){
+      if(bridge){panBridge(look,dx,dy,canvas.clientWidth,canvas.clientHeight);return;}
+      overview=false;orbit+=dx*.005; pitch=clamp(pitch+dy*.003,-.156,1.05);
+    },
     zoom(by){overview=false;zoom=clamp(zoom*by,.215,920);},
     wide(){orbit=pitch=0;overview=!overview;zoom=overview?920:1;},
     center(){overview=false;orbit=pitch=0;zoom=1;}

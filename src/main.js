@@ -154,6 +154,7 @@ function run(){
   const keys=new Set();
   const manual=$('manual');
   let paused=false,bow=false,en=false,orderBase=indicated(sim.own);
+  let drag=null;
   let rate=1,visualTime=0,last=performance.now(),lastMap=-1,mapDirty=true;
   const aisPanel=setupAIS({getSim:()=>sim,isEnglish:()=>en});
   aisPanel.addEventListener('close',()=>{last=performance.now();keys.clear();mapDirty=true;});
@@ -339,6 +340,8 @@ function run(){
     pressed('hold',on); mapDirty=true;
   }
   function setBow(v){
+    drag=null;
+    view.resetLook();
     bow=v; pressed('bow',v);pressed('overhead',!v);
     document.body.classList.toggle('bridgeView',v);
     if(!v) view.center();
@@ -750,17 +753,50 @@ function run(){
     }
   }
   pace.addEventListener('pointerup',()=>pace.blur());
-  let drag=null;
-  $('scene').onpointerdown=e=>{
-    if(bow||e.button!==0) return;
-    drag=[e.clientX,e.clientY];e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  $('scene').onpointermove=e=>{
-    if(!drag ||bow) return;
-    view.orbit(drag[0]-e.clientX,e.clientY-drag[1]);mapDirty=true;
-    drag=[e.clientX,e.clientY];
-  };
-  $('scene').onlostpointercapture=()=>{drag=null;};
+  // A tap on a contact still opens AIS details. A drag from the same place
+  // belongs to the camera, including when the label moves during the gesture.
+  document.addEventListener('pointerdown',e=>{
+    if(drag||e.button!==0) return;
+    const label=bow&&e.target.closest('#labels > .aim[data-ship-id]');
+    if(!label&&e.target!==$('scene'))return;
+    if(!label)e.target.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,label};
+  });
+  document.addEventListener('pointermove',e=>{
+    if(drag?.id!==e.pointerId) return;
+    if(drag.label){
+      if(Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<6)return;
+      $('scene').setPointerCapture(e.pointerId);
+      drag.label=null;
+    }
+    view.orbit(drag.x-e.clientX,e.clientY-drag.y,bow);
+    drag.x=e.clientX;drag.y=e.clientY;mapDirty=true;
+  });
+  function endLook(e){
+    if(drag?.id===e.pointerId)drag=null;
+  }
+  document.addEventListener('pointerup',endLook);
+  document.addEventListener('pointercancel',endLook);
+  document.addEventListener('lostpointercapture',e=>{if(e.target.id==='scene')endLook(e);});
+  // Browsers can omit the click for a second finger while the first pans the view.
+  const dash=$('dash');
+  let secondTap=null;
+  dash.addEventListener('touchstart',e=>{
+    const btn=e.target.closest('button');
+    secondTap=bow&&drag&&btn&&e.touches.length===2&&Array.from(e.touches).some(t=>t.target===$('scene')||t.target.closest('#labels'))
+      ?{btn,start:e.changedTouches[0],time:e.timeStamp}:null;
+  },{passive:true});
+  dash.addEventListener('touchcancel',()=>{secondTap=null;});
+  dash.addEventListener('touchend',e=>{
+    const tap=secondTap;
+    secondTap=null;
+    if(!tap||!bow||!drag||e.touches.length!==1||e.timeStamp-tap.time>400)return;
+    const {btn,start}=tap,end=e.changedTouches[0];
+    if(start.identifier!==end.identifier||Math.hypot(end.clientX-start.clientX,end.clientY-start.clientY)>12)return;
+    if(!btn.contains(document.elementFromPoint(end.clientX,end.clientY)))return;
+    if(e.cancelable)e.preventDefault();
+    btn.click();
+  },{passive:false});
   $('scene').onwheel=e=>{
     e.preventDefault();
     if(!bow) {view.zoom(Math.exp(clamp(e.deltaY,-200,200)*.0016));mapDirty=true;}

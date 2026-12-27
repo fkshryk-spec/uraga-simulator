@@ -83,7 +83,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
   }
   function copyCanvas(old){
     const next=old.cloneNode(false);
-    for(const event of ['onpointerdown','onpointermove','onlostpointercapture','onwheel'])next[event]=old[event];
+    next.onwheel=old.onwheel;
     return next;
   }
   function scheduleQuality(wait=3500){
@@ -207,7 +207,8 @@ export function createDisplay(terrain,coast,freeze,refresh){
       if(offline)return;
       try{engine?.resize();}catch(error){lost('resize',error);}
     },
-    zoom:n=>engine?.zoom(n),orbit:(x,y)=>engine?.orbit(x,y),
+    zoom:n=>engine?.zoom(n),orbit:(x,y,bridge)=>engine?.orbit(x,y,bridge),
+    resetLook:()=>engine?.resetLook(),
     wide:()=>engine?.wide(),center:()=>engine?.center(),
     draw(...args){
       lastFrame=args;

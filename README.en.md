@@ -4,7 +4,7 @@
 
 [Watch AIS](OBSERVER.md) opens a separate world viewer. The [16 US and European ports](PORT-TRIALS.md) are merchant-only, with size limits for free sailing. [Ship particulars](FLEET.md) distinguish published data from model assumptions.
 
-Take a 200 m container ship north through the Uraga Channel into Tokyo Bay. Watch the buoys from the bow, check the chart and allow time for the ship to turn.
+Take a 200 m container ship north through the Uraga Channel into Tokyo Bay. Watch the buoys from the bridge, check the chart and allow time for the ship to turn.
 
 **For entertainment only. Do not use for navigation.** This independent project models selected traffic rules. Depths, landmarks, lights, currents, vessel handling and traffic include estimates and omissions.
 
@@ -13,6 +13,7 @@ Take a 200 m container ship north through the Uraga Channel into Tokyo Bay. Watc
 1. Select **EN**, keep the default ship and route, then choose **Start in Uraga**. A wide screen works best.
 2. Keep right. **ROUTE 12 kt** sets a target speed. The in-game limit applies to speed through water (**STW**). Currents affect speed over ground (**SOG**).
 3. Use **PORT** or **STBD** to steer left or right. Select **MID** to centre the rudder. The ship will keep turning for a while.
+4. Select **Bridge** or press **C** to switch from **Aerial**. Drag horizontally to look around 360° or vertically to look up and down. The camera shifts for a clear view aft. You can still steer and adjust the engine.
 
 Press **Space** to pause, **V** to hide the panels and **L** to resume from an earlier point. Reloading or closing the tab clears the log. Use the speaker button for ambient sound. If 3D fails, continue on the chart.
 

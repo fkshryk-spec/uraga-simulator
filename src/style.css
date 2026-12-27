@@ -14,6 +14,9 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 [hidden]{display:none!important}
 #scene,#shade,#labels,#chartBackup{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #shade,#labels{pointer-events:none}
+.bridgeSight{position:absolute;top:82px;left:50%;transform:translateX(-50%);color:#bafff3;background:#082536df;border:1px solid #80e6d680;border-radius:6px;padding:4px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+@media(max-height:530px){.bridgeSight{top:calc(var(--home-y,6px) + 49px);font-size:12px}}
+@media(max-width:680px){.bridgeSight{top:var(--panel-y,52px);left:var(--rail,7px);transform:none}}
 .channelGuide{position:absolute;inset:0;overflow:hidden}
 .channelTag{position:absolute;transform:translate(-50%,-100%);background:#062736ec;color:#abfff1;border:1px solid #7eefd6;border-radius:7px;padding:7px 14px;white-space:nowrap;font-weight:700;font-size:clamp(12px,1.1vw,17px);box-shadow:0 3px 15px #001e3460}
 .channelTag.wrong{background:#512907e8;border-color:#ffcc7a;color:#ffe1a6}

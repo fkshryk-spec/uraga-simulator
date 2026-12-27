@@ -253,7 +253,7 @@
  <aside>
   <section class="panel" id="views">
    <button id="overhead" aria-pressed="true"><svg><use href="#aerial"/></svg><span data-en="Aerial">俯瞰</span></button>
-   <button id="bow" aria-pressed="false"><svg><use href="#front"/></svg><span data-en="Bow">船首</span></button>
+   <button id="bow" aria-pressed="false"><svg><use href="#front"/></svg><span data-en="Bridge">船橋</span></button>
   </section>
   <section class="panel" id="rate">
    <div><svg><use href="#clock"/></svg><span id="rateLabel" data-en="Time scale">時間倍率</span><span id="effectiveRate" hidden></span><strong id="factor">1×</strong></div>
@@ -340,9 +340,10 @@
   <dt data-en="Kurushima">来島海峡</dt><dd data-en="In the direction of the current, use the middle channel. Against the current, use the west channel. A reversal during passage is handled separately. Model signal only.">通過船の原則は順中逆西。北流は西航が中水道、東航が西水道。南流は西航が西水道、東航が中水道です。水道の通航中に転流した場合の継続を区別します。表示はシミュレーション用で、個別の航法指示や例外は対象外です。「時刻連動」では2026年12月25～27日の海保公表推算を補間。期間外は模擬、北流・南流ボタンは各流向の最強時からの演習です。</dd>
   <dt data-en="Pivot">その場回頭</dt><dd data-en="150 m escort only. Select the at-rest route or order STOP and wait for |STW| ≤3 kt. Turn port or starboard with opposing thrust. Both stop cuts the order, but rotation subsides gradually and the ship drifts with the current. A normal engine order also ends split thrust. This is an estimated model.">護衛艦150m級の停止発進を選ぶか、機関「停止」を指示。ログ速が前後進とも3 kt以内で「左回頭」「右回頭」を使えます。左右の軸に逆向きの推力をかけ、舵は中央を指示します。「両舷停止」で推力を落としても回頭はしばらく続き、潮流でも流されます。通常の機関指示でも解除。速力条件と性能はシミュレーターの設定です。</dd>
   <dt>V</dt><dd data-en="Toggle instruments and guides. The aerial view keeps the helm and rudder gauge.">計器・船名・補助線の表示切替。俯瞰で隠すと舵ボタンと舵角計が残ります。</dd>
-  <dt>C</dt><dd data-en="Switch between aerial and bow views">俯瞰と船首を切替</dd>
+  <dt>C</dt><dd data-en="Switch between Aerial and Bridge views">俯瞰と船橋を切り替えます。</dd>
   <dt>M</dt><dd data-en="Zoom to the whole channel or back. You can also tap the chart">俯瞰を航行区間全体に広げる・戻す。海域図のタップも可</dd>
-  <dt data-en="Drag / Wheel">ドラッグ・ホイール</dt><dd data-en="Orbit and zoom in aerial view. Click Aerial to reset">俯瞰の角度・距離を変更。俯瞰ボタンで復帰</dd>
+  <dt data-en="Bridge">船橋</dt><dd data-en="Drag horizontally to look around 360° or vertically to look up and down. The camera shifts for a clear view aft. You can still steer and adjust the engine.">海や空を左右にドラッグして360°見回せます。上下のドラッグで見上げたり見下ろしたりできます。後ろを向くと船尾の先を見通せる位置に視点が移ります。見回し中も操舵・機関を操作できます。</dd>
+  <dt data-en="Aerial">俯瞰</dt><dd data-en="Drag to orbit and use the wheel to zoom. Select Aerial to reset.">ドラッグで角度、ホイールで距離を変更。「俯瞰」を押すと元に戻ります。</dd>
   <dt>Space　/　R</dt><dd data-en="Pause or resume / Restart">一時停止・再開 ／ 最初から</dd>
  </dl>
  <p data-en="Select a ship at top left. Rudder and engine orders hold until changed. Escort orders are 15°/30° below 20 kt STW and 10°/20° at or above it. Midships applies 7°/15° or 5°/10° counter-rudder. Red lowers and black raises the selected order by 0.5 kt per five units. No trim restores that order. STW is the actual speed through water.">左上で自船と航行コースを切替。舵と機関は指示を保持。護衛艦は対水20 kt未満では左右15°・30°、20 kt以上では左右10°・20°です。「中央」で高速時は逆舷5°・10°、通常時は15°から逆舷7°、30°から逆舷15°の当て舵を取り、回頭が止まると自動で中央へ戻します。赤は減速、黒は増速。5ごとに0.5 ktずつ指示速力が変わり、「赤黒なし」で補正を解除します。左のログ速は実際の対水速力です。</p>
