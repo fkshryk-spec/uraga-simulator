@@ -133,7 +133,7 @@ export function watchMap(signal,coast,dirty){
   }
   signal.addEventListener('abort',()=>{init.abort();for(const e of tiles.values())e.ctrl.abort();tiles.clear();},{once:true});
   start();
-  return {sync,draw,water,retry(){
+  return {sync,draw,water,source:()=>url,failure:()=>failed,retry(){
     for(const [key,e] of tiles)if(e.error)tiles.delete(key);
     if(failed){failed=false;start();}else pump();
   }};

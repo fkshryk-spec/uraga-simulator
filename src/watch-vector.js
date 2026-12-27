@@ -80,6 +80,27 @@ function readLayer(raw,visit){
   }
 }
 export const ocean='#123c54';
+// Read only the geometry the perspective renderer needs. Polygon coordinates
+// stay local to a tile to retain precision anywhere on the globe.
+export function sceneryFeatures(buf,blocks){
+  const shore=new Path2D(),outlines=[];
+  let current;
+  const recorder={moveTo(x,y){current=[x,y];outlines.push(current);},
+    lineTo(x,y){current.push(x,y);},closePath(){}};
+  fields(new Uint8Array(buf),(key,v)=>{
+    if(key!==3)return;
+    readLayer(v,(layer,props,type,put)=>{
+      if(type!==3)return;
+      if(!blocks){if(layer==='water')put(shore);return;}
+      if(layer!=='building')return;
+      const start=outlines.length;
+      put(recorder);
+      for(let j=start;j<outlines.length;j++)
+        outlines[j].height=Math.max(3,Math.min(850,+props.render_height||8));
+    });
+  });
+  return {shore,outlines};
+}
 export function vectorTile(buf,z){
   const paths={},places=[],buildings=[];
   const path=name=>paths[name]??=new Path2D();

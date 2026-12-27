@@ -328,13 +328,23 @@ html[lang=en] header .brand{margin-left:210px}
   header nav button,header nav #language,header nav #logOpen{min-width:23px;padding-inline:3px}
   #homePort,#launchDialog #launchHome{width:98px;font-size:10px}
 }
-#launchDialog #launchObserve{
+#launchDialog :is(#launchObserve,#launchWorld){
   display:inline-flex;min-height:37px;color:#9cfae8;font-weight:700;font-size:14px;
   padding:5px 12px;border-radius:7px;background:#0f3948;border:1px solid #6fc7bb;white-space:nowrap
 }
 #launchObserve:before{content:'';width:15px;height:15px;border:1.5px solid currentColor;border-radius:50%;
   background:radial-gradient(circle,#98f1de 15%,transparent 19% 45%,#98f1de88 47% 51%,transparent 53%),conic-gradient(#98f1de88,transparent 28%)}
-#launchDialog #launchObserve:hover{background:#185165}
+#launchDialog .launchSection :is(#launchObserve,#launchWorld):hover{background:#185165}
+#launchDialog #launchWorld{color:#fae3af;border-color:#b7a577}
+@media(max-width:1150px),(max-height:740px){
+  #launchDialog .launchSection :is(#launchObserve,#launchWorld){font-size:12px;padding:4px 8px;min-height:32px}
+  .launchSection svg,#launchObserve:before{display:none}
+  .launchSection{gap:6px}
+}
+@media(max-width:545px){
+  #launchDialog .launchSection :is(#launchObserve,#launchWorld){font-size:11px;padding:4px 6px}
+  .launchSection h2{font-size:17px}
+}
 @media(max-width:800px),(max-height:520px){
   .launchSection{gap:7px}
   #launchDialog #launchObserve{font-size:12px;padding:3px 7px;min-height:34px}
@@ -351,3 +361,10 @@ html[lang=en] header .brand{margin-left:210px}
 body.watching>:not(#observer,#homePort,#watchLoading,style,script){visibility:hidden!important;pointer-events:none!important}
 #watchLoading{position:fixed;inset:0;z-index:11001;display:grid;place-content:center;color:#9bf5ec;background:#0c2536}
 #watchLoading button{margin:12px;padding:8px;background:#173b49;border-radius:8px}
+.launchSection{gap:clamp(5px,.65vw,10px)}
+#launchSettings{white-space:nowrap;font-size:clamp(16px,1.6vw,24px);letter-spacing:.02em}
+@media(max-width:1580px){
+  .launchSection svg,#launchObserve:before{display:none}
+  #launchDialog .launchSection :is(#launchObserve,#launchWorld){padding-inline:7px;font-size:clamp(11px,1vw,14px)}
+}
+@media(max-width:530px){.launchSection #launchSettings{display:none}}

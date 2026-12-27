@@ -10,6 +10,8 @@ import {releaseKureSamples} from './kure.js';
 import {regions,sailingRegions} from './world.js';
 import {westernMarks,prepareWesternMarks} from './west-marks.js';
 import {createAreaLoader,readPack} from './area-loader.js';
+import {makeBoat as watchBoat} from './boats.js';
+import {watchKit} from './watch-kit.js';
 import tokyoShore from '../data/coast.json' with {type:'json'};
 import watchMarks from '../data/marks.json' with {type:'json'};
 import {daylight as observerSun} from './marks.js';
@@ -257,18 +259,19 @@ function run(){
   const refreshEquipment=()=>{feedClock=-1;mapDirty=true;};
   const anchors=anchorPanel(()=>sim,tr,refreshEquipment),tugs=tugPanel(()=>sim,tr,refreshEquipment);
   let observing=null,watchModule=null;
-  async function observe(){
+  async function observe(sailing=false){
     const controller=observing=new AbortController();
     document.body.classList.add('watching');
     const loading=document.createElement('div');
     loading.id='watchLoading';loading.setAttribute('role','status');
-    loading.textContent=tr('AIS観賞モードを読み込み中…','Opening AIS viewer…');
+    loading.textContent=sailing?tr('世界航行を読み込み中…','Opening world sailing…'):tr('AIS観賞モードを読み込み中…','Opening AIS viewer…');
     document.body.append(loading);
     controller.signal.addEventListener('abort',()=>loading.remove(),{once:true});
     try{
       const open=await (watchModule??=readPack(OBSERVER_PACK));
       if(observing!==controller)return;
-      open({signal:controller.signal,en,trackRequests,coast:tokyoShore,home:returnHome,marks:watchMarks,daylight:observerSun});
+      open({signal:controller.signal,en,trackRequests,coast:tokyoShore,home:returnHome,marks:watchMarks,daylight:observerSun,
+        sailing,T:watchKit,makeBoat:watchBoat,spec:ships.container});
       loading.remove();
     }catch(error){
       watchModule=null;
@@ -277,7 +280,7 @@ function run(){
       loading.textContent=tr('観賞モードを開けませんでした。','Could not load viewer.');
       const retry=document.createElement('button');
       retry.textContent=tr('再試行','Retry');
-      retry.onclick=()=>{controller.abort();observe();};
+      retry.onclick=()=>{controller.abort();observe(sailing);};
       loading.append(retry);
     }
   }

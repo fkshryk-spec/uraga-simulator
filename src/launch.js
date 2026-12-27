@@ -27,6 +27,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
           <h2 id="launchSettings"></h2>
           <span></span>
           <button type="button" id="launchObserve"></button>
+          <button type="button" id="launchWorld"></button>
           <button type="button" id="launchLanguage"></button>
         </div>
         <div class="launchVessel">
@@ -220,6 +221,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     set('Settings','出航準備','Prepare to sail');
     set('Language','EN','日本語');
     set('Observe','AIS観賞モード','Watch AIS');
+    set('World','世界航行','World sailing');
     $('Language').hidden=!byId('language');
     set('AreaLabel','航行モード','Sailing mode');
     set('PrimaryBay','浦賀水道','Uraga Channel');
@@ -307,6 +309,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   $('Continue').onclick=()=>{close();continueSailing();};
   $('Home').onclick=home;
   $('Observe').onclick=()=>{close();observe();};
+  $('World').onclick=()=>{close();observe(true);};
   dialog.oncancel=e=>e.preventDefault();
   return {home,goal,isOpen:()=>dialog.open};
 }

@@ -1,6 +1,8 @@
 import * as T from 'three';
 import yoko from '../data/yokosuka-photo.json' with {type:'json'};
+import {uragaSurface} from './uraga-surface.js';
 import {addMarks} from './marks.js';
+import {baySea} from './uraga-sea.js';
 import {clamp} from './simulation.js';
 
 // A seamless, seeded height field. RG stores slopes and BA carries two
@@ -215,10 +217,44 @@ void main() {
   float lit=clamp(.56+(cloud-shade)*2.6+(fine.a-.5)*.27,.0,1.);
   vec3 vapour=mix(vec3(.708,.79,.87),vec3(1.05,1.037,1.),lit);
   float overcast=smoothstep(.5,1.,cloudCover);
+#ifdef URAGA_WATER
+  // A sloping bank of low cumulus and thin high cirrus. Their parallax and
+  // lighting vary separately. Keep an open blue sector in fair weather.
+  float toward=clamp(dot(view,solarDir),0.,1.);
+  vec2 plane=view.xz/(rise+.049);
+  vec2 uv=plane*vec2(.066,.078)+vec2(.475,.166)+vec2(.000093,-.000062)*time;
+  vec4 plume=texture2D(tex,uv+turn*puffs.rg*.036);
+  vec4 rims=texture2D(tex,turn*uv*3.26+plume.rg*.019);
+  vec4 scud=texture2D(tex,uv*8.9+rims.rg*.021);
+  float density=.50*plume.b+.23*rims.b+.11*scud.b+.11*plume.a+.05*rims.a;
+  float barrier=.598-.245*cloudCover+smoothstep(.16,.65,rise)*.099;
+  float deck=smoothstep(barrier-.043,barrier+.064,density)*smoothstep(.008,.087,rise);
+  vec2 side=solarDir.xz*.021;
+  float back=.61*texture2D(tex,uv+side).b+.39*texture2D(tex,turn*(uv+side)*3.26).b;
+  float sunlight=clamp(.53+2.29*(density-back)+(scud.a-.5)*.22-(density-.5)*.91,0.,1.);
+  float sunlit=pow(toward,9.);
+  vec3 fringe=mix(vec3(.987,1.,1.),vec3(1.1,.944,.807),sunlit);
+  vec3 cloudGrey=mix(vec3(.54,.639,.755),fringe,sunlight);
+  vec2 cirrus=turn*plane*vec2(.024,.117)-time*vec2(.000071,.000048);
+  vec4 streak=texture2D(tex,cirrus+vec2(.029,-.014)*bank.b);
+  float filaments=smoothstep(.48,.83,.62*streak.b+.24*streak.a+.14*bank.b)
+                 *smoothstep(.055,.26,rise)*(.36+.25*sunlit);
+  col=mix(col,vec3(.956,.971,.983),filaments*daylight);
+  col=mix(col,cloudGrey,deck*.91*(1.-.68*overcast));
+  opacity=max(.22*deck,opacity);
+#endif
   col=mix(col,vapour,opacity*.91);
   col=mix(col,vec3(.62,.702,.75)*(.93+.135*lit),overcast*.76);
   float sun=max(dot(view,solarDir),0.);
   col=skyLight(col,rise,opacity,overcast);
+#ifdef URAGA_WATER
+  float horizonVeil=exp(-rise*8.9)*daylight*(1.-veil)*(1.-.93*overcast);
+  float warm=1.-smoothstep(.0,.39,solarDir.y);
+  vec3 haze=mix(vec3(.761,.847,.914),vec3(1.,.88-.115*warm,.714-.157*warm),(.17+.83*warm)*pow(sun,4.));
+  col=mix(col,haze,.78*horizonVeil);
+  col+=vec3(.098,.064,.031)*pow(sun,34.)*daylight*(1.-veil)*(1.-overcast)*(1.-deck);
+  sun*=1.-.31*deck;
+#endif
   col+=smoothstep(.5,1.,daylight)*(1.-veil)*(1.-.96*overcast)*vec3(1.,.895,.71)*(.145*pow(sun,11.)+.58*pow(sun,280.)+.72*smoothstep(.99969,.99991,sun));
   gl_FragColor=vec4(col,1.);
 }`;
@@ -238,6 +274,7 @@ uniform float waveHeight,extraHaze;
 uniform float cloudCover;
 varying vec3 wp;
 varying vec2 normalSlope;
+${baySea}
 void main() {
   vec3 eye=cameraPosition-wp;
   float d=length(eye);
@@ -260,6 +297,10 @@ void main() {
   vec4 chop=texture2D(spectral,(q-shift*1.19)/9.4+band.rg*.025);
   vec4 ripple=texture2D(tex,(q2-shift*.42)*vec2(.145,.217)+chop.rg*.023);
   float energy=(.095+1.48*rough)*(.68+.64*gust.b);
+#ifdef URAGA_WATER
+  // Small moving facets remain even in a sheltered anchorage.
+  energy+=.127*(1.-smoothstep(.12,.62,rough));
+#endif
   vec2 slope=normalSlope+
       (w*((swell.rg-.5)*vec2(.22,.40)+(chop.rg-.5)*vec2(.27,.42))+
        c*((band.rg-.5)*vec2(.24,.38)+(ripple.rg-.5)*vec2(.166,.195)))*energy;
@@ -282,8 +323,13 @@ void main() {
   float crestLight=clamp(.48+(elevation-.5)*1.67+wp.y*.74,0.,1.);
   vec2 geo=(p-extent.xy)/(extent.zw-extent.xy);
   float littoral=extent.x>50000.?0.:texture2D(shore,geo).r;
+#ifdef URAGA_WATER
+  vec2 wetEdge=wetDistance(p,d);
+  vec3 deep=bayColour(p,crestLight,gust,littoral);
+#else
   vec3 deep=mix(vec3(.025,.158,.241),vec3(.073,.328,.374),crestLight);
   deep=mix(deep,vec3(.145,.39,.377),littoral*littoral*(.54+.25*gust.a));
+#endif
   deep*=.9+.2*gust.b;
   deep=mix(deep,vec3(.118,.239,.261),.43*rough*rough+.24*overcast);
   deep*=mix(vec3(.11,.149,.224),vec3(1.),daylight);
@@ -296,27 +342,53 @@ void main() {
     .47*smoothstep(.46,.68,cloud+(cloudCover-.5)*.4)*smoothstep(.04,.38,cloudCover));
   vec3 reflection=mix(reflectedSky,vec3(.56,.649,.697),overcast*.85);
   reflection=skyLight(reflection,rise,cloud,overcast);
+#ifdef URAGA_WATER
+  float obscured=0.;
+  reflection=mix(reflection,vec3(.834,.889,.934),.095*daylight*(1.-veil)*(1.-overcast)*smoothstep(.39,.73,cloud));
+#endif
   if(mirrorOn>.5) {
     vec2 screen=gl_FragCoord.xy/viewport;
     vec3 tilt=mat3(viewMatrix)*vec3(slope.x,0.,slope.y);
     vec2 distortion=vec2(tilt.x,tilt.z)*vec2(.047,.153)*(.52+.48*fres);
+#ifdef URAGA_WATER
+    distortion=distortion*1.57+(chop.gb-.5)*vec2(.008,.025)*(.45+fres);
+#endif
     vec2 uv=vec2(screen.x,1.-screen.y)+distortion;
     vec4 reflected=texture2D(mirror,clamp(uv,.002,.998));
+#ifdef URAGA_WATER
+    vec2 blur=vec2(.00087,.0031)*(.81+rough+.9*unresolved);
+    reflected=reflected*.46+
+        .27*texture2D(mirror,clamp(uv-blur,.002,.998))+
+        .27*texture2D(mirror,clamp(uv+blur,.002,.998));
+#endif
     vec2 edge=min(uv,1.-uv);
     float mask=smoothstep(0.,.016,min(edge.x,edge.y))*reflected.a;
     vec3 ship=sqrt(max(vec3(0.),reflected.rgb))*vec3(.845,.928,.98);
+#ifdef URAGA_WATER
+    obscured=mask;
+    float intact=clamp(.70+.15*(band.b-.5)-.21*rough-.19*unresolved,.34,.77);
+    reflection=mix(reflection,ship,mask*intact);
+#else
     reflection=mix(reflection,ship,mask*.96);
+#endif
   }
   // Blend approximate linear intensities to keep shadowed facets deep
   // and the skylight glancing highlights bright without cyan saturation.
   float reflectedFraction=clamp(.048+.87*fres,0.,.95);
+#ifdef URAGA_WATER
+  reflectedFraction*=1.-.22*obscured*(1.-smoothstep(240.,1050.,d));
+#endif
   vec3 col=sqrt(mix(deep*deep,reflection*reflection,reflectedFraction));
   float transmitted=pow(max(dot(v,-sun),0.),2.)*smoothstep(.46,.92,crestLight);
   col+=vec3(.007,.095,.078)*transmitted*(.30+.76*rough)*daylight;
   float shine=clamp(dot(r,sun),0.,1.);
+#ifdef URAGA_WATER
+  col+=baySun(shine,r.y,rough,obscured,overcast,d,fres,chop.a);
+#else
   float glitter=.058*pow(shine,mix(50.,22.,rough))+.33*pow(shine,mix(560.,158.,rough))
               +1.07*pow(shine,mix(3100.,820.,rough));
   col+=smoothstep(.5,1.,daylight)*(1.-veil)*(1.-.91*overcast)*vec3(1.,.939,.811)*glitter;
+#endif
   // White water forms on compressed crests and breaks into short patches,
   // becoming visible around 6 m/s. Coarse mip levels suppress far sparkle.
   float breaking=max(smoothstep(5.6,11.2,wind),smoothstep(.48,1.55,waveHeight));
@@ -325,6 +397,9 @@ void main() {
      +.61*smoothstep(.92-.16*rough,1.02-.14*rough,.54*swell.a+.46*band.b+wp.y*.12);
   float foam=clamp(caps*breaking*(.66+.46*ripple.a)+flecks*.47,0.,.91);
   col=mix(col,mix(vec3(.19,.26,.336),vec3(.847,.925,.945),daylight),foam*(1.-.42*overcast));
+#ifdef URAGA_WATER
+  if(wetEdge.x<17.)col=bayContact(col,wetEdge,rough,crestLight,overcast,band,chop,ripple);
+#endif
   vec2 local=mat2(hull.z,-hull.w,hull.w,hull.z)*(p-hull.xy);
   vec2 footprint=local/hullSize+vec2(-.055,.024)+slope*.126;
   float shade=length(footprint/vec2(.772,.651));
@@ -351,8 +426,9 @@ varying vec3 wp,norm;
 uniform float daylight;
 uniform sampler2D tex;
 uniform sampler2D quayShade;
-  uniform sampler2D yokoImage;
-  uniform float yokoReady;
+uniform sampler2D yokoImage,uragaImage;
+uniform float yokoReady,uragaReady;
+uniform vec4 uragaExtent;
 uniform float cloudCover;
 uniform float fogDensity;
 uniform float veil;
@@ -385,11 +461,29 @@ void main(){
     col=mix(col,vec3(.132,.182,.166),wet*.83);
     col+=.164*smoothstep(1.86,2.09,wp.y);
   }
+  // Only the DEM receives the aerial mosaic. Natural cliff faces keep
+  // their rock shading and the water always uses the normal wave shader.
+  vec2 uragaUV=(wp.xz-uragaExtent.xy)/uragaExtent.zw;
   vec2 portUV=(wp.xz-vec2(-15851.6845703125,-10462.32155943433))/vec2(10997.314453125,8459.111939209144);
-  if(yokoReady>.5 && n.y>.22 && min(portUV.x,portUV.y)>0. && max(portUV.x,portUV.y)<1.){
-    vec3 photo=texture2D(yokoImage,portUV).rgb;
-    float fade=smoothstep(0.,.025,min(min(portUV.x,portUV.y),min(1.-portUV.x,1.-portUV.y)));
-    col=mix(col,photo*(.78+.32*max(n.y,0.)),.82*fade*smoothstep(.22,.64,n.y));
+  if(n.y>.19){
+    vec2 broad=min(uragaUV,1.-uragaUV);
+    vec2 closeUp=min(portUV,1.-portUV);
+    float field=uragaReady*smoothstep(.0,.024,min(broad.x,broad.y));
+    float local=yokoReady*smoothstep(.0,.025,min(closeUp.x,closeUp.y));
+    vec3 photo=texture2D(uragaImage,uragaUV).rgb;
+    // The higher resolution Yokosuka tile uses the same colour convention.
+    photo=mix(photo,texture2D(yokoImage,portUV).rgb,local);
+    float luma=dot(photo,vec3(.2126,.7152,.0722));
+    float valid=smoothstep(.008,.077,luma);
+    vec4 detail=texture2D(tex,twist*wp.xz*.045);
+    float scrub=smoothstep(.016,.09,photo.g-min(photo.r,photo.b)) * veg;
+    // Restore some foliage contrast lost to winter haze. Material tint
+    // and sub-pixel surface grain are illustrative, not aerial detail.
+    vec3 cover=mix(vec3(luma),photo,1.08);
+    cover=mix(cover,forest,.19*scrub);
+    cover*=.89+.24*mix(max(sun,0.),.17,overcast)+.15*(crowns.a-.5);
+    cover*=1.+(.22*detail.a+.12*detail.g-.17)*(1.-smoothstep(30.,600.,d));
+    col=mix(col,clamp(cover,vec3(.025),vec3(.94)),.92*max(local,field)*valid*smoothstep(.19,.62,n.y));
   }
   float air=d*fogDensity;
   float aerial=1.-exp(-air*(.47+.27*air));
@@ -453,10 +547,12 @@ export function environment(scene,terrain,coast) {
   geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   geo.setIndex(indices); geo.computeVertexNormals();
   const yokoReady={value:0},yokoImage={value:typeof document==='undefined'?new T.Texture():new T.TextureLoader().load(yoko.photo,()=>{yokoReady.value=1;})};
-  yokoImage.value.flipY=false;yokoImage.value.colorSpace=T.SRGBColorSpace;
+  yokoImage.value.flipY=false;yokoImage.value.colorSpace=T.NoColorSpace;yokoImage.value.anisotropy=4;
+  const surface=uragaSurface(scene);
   const quayShade=scene.userData.quayShade={value:null};
   const land=new T.Mesh(geo,new T.ShaderMaterial({vertexShader:landVertex,fragmentShader:landFragment,
-    uniforms:{...uniforms,quayShade,yokoReady,yokoImage,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide}));
+    uniforms:{...uniforms,quayShade,yokoReady,yokoImage,...surface.uniforms,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide}));
+  land.material.addEventListener('dispose',()=>{surface.dispose();yokoImage.value.dispose();});
   scene.add(land);
   const lightY=addMarks(scene,land);
   // Single entry point for weather/UI wiring: m/s, clamped to 0..30.
@@ -480,7 +576,7 @@ export function environment(scene,terrain,coast) {
   function setDaylight(day){
     return uniforms.daylight.value=Number.isFinite(day)?clamp(day,0,1):1;
   }
-  return {uniforms,lightY,skyBox,water,land,motion,setWind,setDaylight,windOverride:Number.isFinite(param)&&param>=0?windSpeed:null,get wind(){return windSpeed;},
+  return {uniforms,lightY,skyBox,water,land,surface,motion,setWind,setDaylight,windOverride:Number.isFinite(param)&&param>=0?windSpeed:null,get wind(){return windSpeed;},
     update(camera,b,time) {
     skyBox.position.copy(camera.position);
     // Keep the fine grid at the hull in chase view, even for the 150 m escort.
@@ -500,6 +596,9 @@ export function environment(scene,terrain,coast) {
 const foamFragment=`
 uniform sampler2D tex;
 uniform float daylight;
+#ifdef URAGA_WATER
+uniform float cloudCover;
+#endif
 uniform float extraHaze;
 uniform float time,drive;
 uniform vec3 dimensions;
@@ -532,6 +631,30 @@ void main() {
   // Two dense propeller plumes, with a ribbon of aerated water that
   // persists and widens after the surface bubbles have dispersed.
   float onset=smoothstep(.81,.97,section);
+#ifdef URAGA_WATER
+  // Short-lived white crests diffuse into blue-green aerated water.
+  vec4 roll=texture2D(tex,mat2(.8,.6,-.6,.8)*uv*.157+(t.rg-.5)*.044+time*vec2(.009,-.005));
+  float current=(roll.b-.5)*.45+(t.a-.5)*.18;
+  float disturbed=abs(st.x*width+current*(beam*.51+.12*stern)+(n.g-.5)*(.075*beam+.013*stern));
+  float spread=(.168*beam+.067*stern)*(.62+.85*roll.a);
+  float screw=beam*(.197+.067*current)*smoothstep(4.,9.,beam);
+  float churn=bell((disturbed-screw)/spread)*.69+.33*bell(disturbed/(spread*1.5));
+  float wash=bell(disturbed/(.54*beam+.082*stern));
+  float trail=clamp(stern/max(1.,dimensions.z-.955*len),0.,1.);
+  float run=onset*(1.-smoothstep(.01,.69,trail))*(1.-.39*trail);
+  float froth=run*churn+bow*wing*.78+shoulder*.82;
+  float bubbles=onset*wash*(1.-smoothstep(.24,1.,trail));
+  float cells=.4*roll.a+.3*n.b+.3*t.b;
+  float lace=1.-smoothstep(.015,.123,abs(cells-.5));
+  float spray=(detail.a-.5)*.83+(n.a-.5)*.49;
+  float lather=smoothstep(.29,1.29,froth*(.62+.51*t.b)+(f-.49)*3.02+spray+.185*lace)*min(1.,froth*2.65);
+  float airy=clamp(.49*bubbles+.25*bow*wing+.2*shoulder,0.,1.)*(.64+.7*cells);
+  float alpha=clamp(airy+.77*lather,0.,.92)*(1.-smoothstep(.87,1.,abs(st.x)))*
+    smoothstep(.0,.044,section)*(1.-smoothstep(.79,1.,age))*drive;
+  vec3 foam=mix(vec3(.285,.58,.576),vec3(.983,.997,.992),clamp(lather*.91+detail.b*.13+.145*lace,0.,1.));
+  foam*=mix(vec3(.18,.245,.313),vec3(1.),daylight)*(1.-.18*smoothstep(.5,1.,cloudCover));
+  gl_FragColor=vec4(foam,alpha*exp(-length(wp-cameraPosition)*(extraHaze+.00024)));
+#else
   float spread=.174*beam+.049*stern;
   float screw=beam*(.204+.053*sin(stern*.39+time*1.5))*smoothstep(4.,9.,beam);
   float churn=bell((x-screw)/spread)*.69+.30*bell(x/(spread*1.6));
@@ -545,6 +668,7 @@ void main() {
   vec3 foam=mix(vec3(.165,.589,.61),vec3(.97,.994,1.),clamp(lather*1.15+detail.b*.23,0.,1.));
   foam*=mix(vec3(.21,.283,.36),vec3(1.),daylight);
   gl_FragColor=vec4(foam,alpha*exp(-length(wp-cameraPosition)*extraHaze));
+#endif
 }`;
 export function wake(scene,uniforms,segments=70) {
   const across=segments>36?8:4, stride=across+1;
@@ -577,6 +701,11 @@ export function wake(scene,uniforms,segments=70) {
   return function update(b,time,show=true){
     ribbon.visible=show && Math.abs(b.speed)*(b.giveWayFactor??1)>.18;
     if(!ribbon.visible) {track=[];return;}
+    const main=!!scene.userData.uragaWater;
+    if(main!==!!mat.defines.URAGA_WATER){
+      mat.defines=main?{URAGA_WATER:1}:{};
+      mat.needsUpdate=true;
+    }
     drive.value=Math.min(1,Math.abs(b.speed)*(b.giveWayFactor??1)/Math.max(4,Math.sqrt(b.spec.length)*.55));
     const {length:l,beam:w}=b.spec, step=Math.min(8.6*l,440+1.1*l)/segments;
     dimensions.value.set(w,l,step*segments);

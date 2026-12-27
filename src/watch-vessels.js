@@ -105,28 +105,38 @@ function trail(ctx,cam,pts,color,dashed){
   ctx.beginPath();let prev=null;
   for(const p of pts){
     const xy=cam.project(p.x,p.y);
+    if(!xy){prev=null;continue;}
     if(!prev||p.start||Math.abs(dx(p.x-prev.x))>.1)ctx.moveTo(...xy);
     else ctx.lineTo(...xy);
     prev=p;
   }
   ctx.lineWidth=2.2;ctx.strokeStyle=color;ctx.setLineDash(dashed?[5,4]:[]);ctx.stroke();ctx.setLineDash([]);
 }
-export function drawHulls(ctx,cam,hits,chosen,hover,showNames){
+export function drawTrack(ctx,cam,chosen){
   if(chosen){
     if(chosen.track?.length)trail(ctx,cam,chosen.track,'#a0ffea',false);
     trail(ctx,cam,[chosen.origin,chosen],'#ffe1a2',true);
   }
+}
+export function drawHulls(ctx,cam,hits,chosen,hover,showNames){
+  drawTrack(ctx,cam,chosen);
   for(const p of hits)if(p.ship!==chosen)model(ctx,p,false);
   const current=hits.find(p=>p.ship===chosen);
   if(current)model(ctx,current,true);
+  drawNames(ctx,cam,hits,chosen,showNames);
+}
+export function drawNames(ctx,cam,hits,chosen,showNames){
+  const current=hits.find(p=>p.ship===chosen);
   const labels=[];
   ctx.font='bold 12px system-ui';ctx.textBaseline='middle';ctx.textAlign='center';
-  for(const p of [current,hits.find(h=>h.ship===hover),...(showNames?hits:[])]){
+  const nearby=showNames?hits.filter(p=>p!==current&&p.exact>=32&&(p.range??0)<2600)
+     .sort((a,b)=>(a.range??0)-(b.range??0)||b.exact-a.exact):[];
+  for(const p of [current,...nearby]){
     if(!p)continue;
     const {ship:s,x,y}=p;
     const msg=s.name+(s.observed&&s.reportedSog===null?'':'   '+s.sog.toFixed(1)+' kt');
     const width=ctx.measureText(msg).width+18;
-    const cy=y-24-Math.abs(p.v)/2-p.up*.55;
+    const cy=Math.max(16,y-24-Math.abs(p.v)/2-p.up*.95);
     if(labels.some(b=>Math.abs(x-b.x)<(b.width+width)/2+4&&Math.abs(cy-b.cy)<25))continue;
     ctx.fillStyle='#061c2ddc';ctx.beginPath();ctx.roundRect(x-width/2,cy-11,width,22,5);ctx.fill();
     ctx.fillStyle=s===chosen?'#ffdf91':s.color;ctx.fillText(msg,x,cy);

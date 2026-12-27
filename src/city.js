@@ -216,8 +216,9 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
         bottom=Math.min(bottom,y);
         top=Math.max(top,y);
       }
-      // Keep the roof level and extend the downhill wall into the terrain.
-      const base=Math.max(ground,top-height+.6);
+      // A level terrace on sloping ground, measured against the visible mesh.
+      if(site.ground.bounds)[bottom,top]=site.ground.bounds(ring,bottom,top);
+      const base=site.ground.bounds?top+.04:Math.max(ground,top-height+.6);
       const hall=area>1050 && height<20;
       edge=shell(ring,base,height,tank?-1-seed:hall?3+seed:seed,base-bottom+.65,tank?row:null);
       roof=base+height;
@@ -469,7 +470,7 @@ function* terrainSampler({positions:p,indices:faces}){
       bin.push(i);
     }
   }
-  return (x,z)=>{
+  const sample=(x,z)=>{
     const bin=bins.get(key(cell(x),cell(z)));
     if(!bin)return 2.1;
     for(const i of bin){
@@ -485,6 +486,47 @@ function* terrainSampler({positions:p,indices:faces}){
     }
     return 2.1;
   };
+  // Besides the sampled footprint corners, a terrain triangle can reach
+  // an extremum at an interior vertex or where two edges intersect.
+  sample.bounds=(ring,lo,hi)=>{
+    let l=Infinity,r=-Infinity,t=Infinity,d=-Infinity;
+    for(const q of ring){
+      l=Math.min(l,q.x); r=Math.max(r,q.x); t=Math.min(t,q.y); d=Math.max(d,q.y);
+    }
+    for(let x=cell(l);x<=cell(r);x++)for(let z=cell(t);z<=cell(d);z++){
+      const bin=bins.get(key(x,z));
+      if(!bin)continue;
+      for(const i of bin){
+        const A=3*faces[i],B=3*faces[i+1],C=3*faces[i+2];
+        if(Math.min(p[A],p[B],p[C])>r||Math.max(p[A],p[B],p[C])<l||
+          Math.min(p[A+2],p[B+2],p[C+2])>d||Math.max(p[A+2],p[B+2],p[C+2])<t)continue;
+        if(2.1+1.48*Math.max(p[A+1],p[B+1],p[C+1])<=hi&&
+           2.1+1.48*Math.min(p[A+1],p[B+1],p[C+1])>=lo)continue;
+        for(let k=0;k<3;k++){
+          const a=3*faces[i+k],b=3*faces[i+(k+1)%3];
+          const dx=p[b]-p[a],dz=p[b+2]-p[a+2];
+          let inside=false;
+          for(let j=0;j<ring.length;j++){
+            const u=ring[j],v=ring[(j+1)%ring.length];
+            const ex=v.x-u.x,ez=v.y-u.y,rx=u.x-p[a],rz=u.y-p[a+2];
+            if((rz>0)!=(v.y>p[a+2])&&rx>rz*ex/ez)inside=!inside;
+            const det=dx*ez-dz*ex;
+            if(Math.abs(det)<1e-9)continue;
+            const f=(rx*ez-rz*ex)/det,g=(rx*dz-rz*dx)/det;
+            if(f<0||f>1||g<0||g>1)continue;
+            const h=2.1+1.48*(p[a+1]+f*(p[b+1]-p[a+1]));
+            lo=Math.min(lo,h); hi=Math.max(hi,h);
+          }
+          if(inside){
+            const h=2.1+1.48*p[a+1];
+            lo=Math.min(lo,h); hi=Math.max(hi,h);
+          }
+        }
+      }
+    }
+    return [lo,hi];
+  };
+  return sample;
 }
 
 // Break up the straight, triangulated hill silhouettes at water level.
@@ -586,11 +628,15 @@ function advance(job,until,limit){
 
 export function makeShore(scene,terrain){
   const group=new T.Group(),material=facade(scene.userData.daylight);
+  scene.userData.uragaCity={group,material,terrainAt:()=>ground};
   group.name='浦賀・東京湾岸の建物';
   scene.add(group);
   let ground,canopy;
-  const stream=roofStream('shore',group,(rows,detailed,tanks)=>
-    cityBlock(rows,material,{ground,tanks},detailed));
+  const stream=roofStream('shore',group,(rows,detailed,tanks)=>{
+    const m=cityBlock(rows,material,{ground,tanks},detailed);
+    m.layers.enable(12);
+    return m;
+  });
   function* index(){ground=yield* terrainSampler(terrain);}
   function* trees(){
     canopy=yield* hillsideCanopy(terrain,stream.rows(),scene.userData.daylight);

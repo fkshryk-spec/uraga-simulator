@@ -63,6 +63,10 @@ export function bundleWithAreas(bundle){
     manifest[id]={file:'areas/'+file,integrity};
     artifacts.set(file,body);
   }
+  // A separate payload keeps the extra orthophoto out of the launch page.
+  const ortho=packFile('uragaphoto',load('uraga-photo'));
+  manifest.uragaphoto={file:'areas/'+ortho.file,integrity:ortho.integrity};
+  artifacts.set(ortho.file,ortho.body);
   const tiles=roofManifest(data=>{
     const {file,integrity,body}=packFile('roof',data);
     artifacts.set(file,body);
@@ -80,7 +84,7 @@ export function bundleWithAreas(bundle){
       if(!file.startsWith('roof-'))console.log(file,Buffer.byteLength(data),'bytes');
     }
     for(const file of readdirSync('docs/areas')){
-      if(['west','kanmon','kure','roof',...worldNames].includes(file.split('-')[0])&&/-[a-f0-9]{16}\.js$/.test(file)&&!artifacts.has(file))unlinkSync('docs/areas/'+file);
+      if(['west','kanmon','kure','roof','uragaphoto',...worldNames].includes(file.split('-')[0])&&/-[a-f0-9]{16}\.js$/.test(file)&&!artifacts.has(file))unlinkSync('docs/areas/'+file);
     }
     return result;
   }finally{

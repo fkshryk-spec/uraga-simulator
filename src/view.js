@@ -3,6 +3,7 @@ import {makeCompatRenderer} from './compat-view.js';
 import {panBridge,bridgePose,sightLabel} from './bridge-camera.js';
 import * as T from 'three';
 import {makeShore,makeCity} from './city.js';
+import {uragaSun} from './uraga-sun.js';
 import {makeYokosukaWalls} from './yokosuka-wall.js';
 import {makeBoundaries} from './route-lines.js';
 import {makeShoals} from './shoal-view.js';
@@ -15,6 +16,7 @@ import {makeMikasa} from './mikasa.js';
 import {mikasaSite,memorialPark,prepareMikasaGround} from './mikasa-park.js';
 import {project} from './coordinates.js';
 import {environment,wake} from './environment.js';
+import {uragaWater} from './uraga-sea.js';
 import {rainfall} from './rain.js';
 import {predictCPA,formatCPA} from './cpa.js';
 import {labelContacts,reserveLabel} from './traffic-labels.js';
@@ -75,12 +77,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   scene.add(hemi,sun,sun.target);
   prepareMikasaGround(terrain);
   const env=environment(scene,terrain,coast),defaultWind=env.wind;
+  const bayWater=uragaWater(scene,env,coast);
   const drawTugs=tugView(scene),kurePort=project(132.5564,34.24067);
   let kure;
   const horizon=addHorizon(scene,env);
   const western=westernScene(scene,env);
   const channelGuide=makeChannelGuide();
   const shore=makeShore(scene,terrain);
+  const coastSun=uragaSun(scene,env);
   const yokosukaWalls=makeYokosukaWalls(scene);
   const site={...project(mikasaSite.lon,mikasaSite.lat),heading:mikasaSite.heading*RAD};
   let park,exhibit;
@@ -356,6 +360,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(!renderer.compat)renderer.shadowMap.needsUpdate=bow||!overview;
     route.lines.visible=!clean&&!sim.west;
     env.land.visible=!sim.west;
+    bayWater(!sim.west&&!renderer.compat);
     env.uniforms.extent.value.fromArray(sim.west?.geography.bounds??coast.bounds);
     const h=b.heading,escort=b.spec.model==='escort',civil=isMerchant(b.spec);
     // Keep the sea, floating marks, hulls and eye in a sea-relative frame.
@@ -364,6 +369,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     env.land.position.y=-offset;
     scene.userData.tideOffset=offset;
     streaming=shore(b,overview&&!bow,offset,reduced,!sim.west&&!sim.cover);
+    streaming=env.surface.update(!sim.west&&!sim.cover&&!renderer.compat,reduced||canvas.clientWidth<820)||streaming;
     if(!city && !sim.west && b.z<-29500)city=makeCity(scene);
     if(city){
       city.visible=!sim.west&&b.z<-27600;
@@ -448,6 +454,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     yokosukaWalls(camera,sim.time,day,offset,!!sim.west,renderer.getPixelRatio());
     horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!!sim.west);
     streaming=western(sim,camera,clean,overview,reduced)||streaming;
+    streaming=coastSun.update(renderer,camera,!sim.west&&!sim.cover&&!renderer.compat,offset,plan,reduced)||streaming;
     // Place the terminal after the selected port's ground mesh is available.
     const dock=!!sim.west&&dist(b,kurePort)<11000;
     if(!kure&&dock)kure=makeKure(scene);
@@ -557,6 +564,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     get streaming(){return streaming;},
     isLost:()=>renderer.compat?renderer.isLost():renderer.getContext().isContextLost(),
     recover(native=false){
+      coastSun.reset();
       if(renderer.compat){renderer.recover();resize();return;}
       renderer.resetState();
       renderer.setRenderTarget(null);
@@ -570,6 +578,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     },
     dispose(){
       try{
+        coastSun.dispose();
         rainField.dispose();shoals.dispose();
         for(const m of ghostMaterials.values())m.dispose();
         target.dispose();

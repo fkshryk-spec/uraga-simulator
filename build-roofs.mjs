@@ -57,7 +57,7 @@ export function compileRoofs(kind){
     }));
   }else{
     rings=load('coast').polygons;
-    sources=[load(kind==='tokyo'?'buildings':'coastal-buildings')];
+    sources=[load(kind==='tokyo'?'buildings':kind==='shore-osm'?'uraga-osm':'coastal-buildings')];
     skip.add('-6885,-3903');
   }
   const land=landTest(rings),tiles=new Map(),seen=new Set();
@@ -81,6 +81,12 @@ export function compileRoofs(kind){
       tile.max=Math.max(h,tile.max);
       total++;
     }
+  }
+  // Keep the OpenStreetMap supplement in separate, independently loadable
+  // files. Do not repack any pre-existing PLATEAU or GSI building tile.
+  if(kind==='shore'){
+    const extra=compileRoofs('shore-osm');
+    return {tiles:[...tiles.values(),...extra.tiles],water:water+extra.water,total:total+extra.total};
   }
   return {tiles:[...tiles.values()],water,total};
 }

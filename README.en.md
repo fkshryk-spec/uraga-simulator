@@ -2,7 +2,9 @@
 
 [Play the alpha in your browser](https://uraga-sim-dev.github.io/uraga-simulator/) · [日本語](README.md)
 
-[Watch AIS](OBSERVER.md) opens a separate world viewer. The [16 US and European ports](PORT-TRIALS.md) are merchant-only, with size limits for free sailing. [Ship particulars](FLEET.md) distinguish published data from model assumptions.
+[Watch AIS](OBSERVER.md) lets you zoom from overhead to a close view and follow a ship. **World sailing** is a separate free run with a 200 m container ship. Depths, navigation rules and port details are unverified in this mode. It has no grounding, speed limit or collision checks. [Uraga scenery](URAGA-SCENERY.md) combines aerial imagery, elevation and coastal buildings.
+
+The [16 US and European ports](PORT-TRIALS.md) are merchant-only, with size limits for free sailing. [Ship particulars](FLEET.md) distinguish published data from model assumptions.
 
 Take a 200 m container ship north through the Uraga Channel into Tokyo Bay. Watch the buoys from the bridge, check the chart and allow time for the ship to turn.
 
