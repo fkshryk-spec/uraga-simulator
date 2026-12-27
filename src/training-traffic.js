@@ -1,6 +1,7 @@
 import {centre,entrance,routes} from './zones.js';
 import {project} from './coordinates.js';
 import {westernLanes} from './traffic-west.js';
+import {foreignFleet} from './overseas.js';
 
 // An independent exercise, generated from route geometry and spacings in metres.
 // No ship identities, recorded fixes, or timestamps are inputs to this module.
@@ -46,6 +47,7 @@ export function exerciseFleet(){
 // Western departures have no Tokyo exercise fleet. Place fictional ships
 // along local directed lanes, clear of the scheduled ferries and shoreline.
 export function westernFleet(sim,scheduled){
+  if(sim.west.route?.chart)return foreignFleet(sim);
   const fleet=[],occupied=[sim.own,...scheduled];
   const lanes=westernLanes(sim.epoch+sim.time*1000,sim.west.flow,sim.time);
   for(const lane of lanes){

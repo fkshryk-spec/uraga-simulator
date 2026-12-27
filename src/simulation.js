@@ -333,7 +333,8 @@ export function tick(sim,dt=STEP) {
   recordTrack(sim);
   const previous=sim.zone;
   if(!sim.west)sim.zone=zone(own,previous);
-  sim.over=sim.zone.limit && Math.abs(own.speed)>WARNING_KNOTS*KNOT;
+  sim.over=sim.zone.limit && (sim.west?.limitSOG?sim.sog>sim.west.speedLimit+.001:
+    Math.abs(own.speed)>(sim.west?.speedLimit??WARNING_KNOTS)*KNOT);
   if(!sim.west&&!sim.freeSailing)sim.ended=trainingResult(sim.mode,previous,sim.zone,own,sim.trip);
   if(sim.ended)return;
   if(coast.outside(own)) {sim.ended=coast.closed?.length&&availableSpace(own,coast.bounds)>=0?'blocked':'edge';return;}

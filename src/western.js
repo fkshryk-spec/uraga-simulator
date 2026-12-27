@@ -1,6 +1,9 @@
 import {savedWeather} from './preset.js';
-import {westWeather as weather,westCoast as raw} from '#area-data';
+import {westWeather as weather,westCoast as raw,world} from '#area-data';
+import {regions,sailingRegions} from './world.js';
+import {closedAreas} from './limits.js';
 import {prepareLocks} from './locks.js';
+import {excluded,operatingDraft,flowAlong,inBoundary,limitText} from './passage-rules.js';
 import {westRoutes,westBridges} from './west-routes.js';
 import {awajiRoutes} from './awaji.js';
 import {kurushima,kurushimaLimits,kurushimaSignals} from './kurushima.js';
@@ -20,6 +23,12 @@ function kanmonRun(ids){
 const westbound=kanmonRun(['sekib-mojiw','mojiw-portw','portw-kanmon']);
 const eastbound=kanmonRun(['kanmon-porte','porte-mojie','mojie-sekia']);
 export const itineraries={...westRoutes,...awajiRoutes,
+  ...Object.fromEntries(sailingRegions.filter(id=>world[regions[id].pack??id]).map(id=>{
+    const {label,route,pack}=regions[id];
+    const data=world[pack??id];
+    return [id,{id,name:label[0]+'　'+route[0],en:label[1]+' · '+route[1],
+      get chart(){return pack&&data.routes?{...data,...data.routes[id]}:data;},get points(){return this.chart.route;}}];
+  })),
   kanmon:{...westRoutes.kanmon,points:westbound},
   kanmonEast:{name:'関門海峡・東航',en:'Kanmon eastbound',points:eastbound},
   kureKanmon:{...westRoutes.kureKanmon,points:[...westRoutes.kureKanmon.points.slice(0,-westbound.length),...westbound]}
@@ -31,6 +40,15 @@ export const signals=kurushimaSignals.map(p=>({...p,...project(p.lon,p.lat)}));
 export const limits=Object.values(kurushimaLimits).map(ring=>ring.map(point));
 const course=(a,b)=>(Math.atan2(b.x-a.x,a.z-b.z)/RAD+360)%360;
 const [w,s,e,n]=raw.bounds;
+const foreignCoasts=new WeakMap();
+function chartCoast(chart,mode){
+  if(!foreignCoasts.has(chart.polygons)){
+    const [w,s,e,n]=chart.bounds;
+    const geography={closed:closedAreas(mode,chart.bounds,project),polygons:chart.polygons.map(r=>r.map(toMap)),bounds:[...toMap([w,n]),...toMap([e,s])],elevation:chart.elevation,mode:regions[mode].pack??mode};
+    foreignCoasts.set(chart.polygons,{geography,index:makeCoast(geography)});
+  }
+  return foreignCoasts.get(chart.polygons);
+}
 let geography,index;
 export function releaseWestCoast(){geography=index=null;}
 export function westCoast(){
@@ -57,6 +75,36 @@ export function passage(point,path){
 function currents(sim,ms,x,z){
   const {west:v,own}=sim;
   const pos=unproject({x,z});
+  if(v.route.chart){
+    v.tide={inRoute:false};
+    v.nav=passage(own,v.path);
+    if(!regions[sim.mode].port&&v.nav.i===v.path.length-1&&v.nav.distance<220)v.arrived=true;
+    const i=v.nav.i,a=v.path[i-1],b=v.path[i];
+    const along=course(a,b);
+    v.wrongLane=false;
+    if(v.other&&v.route.chart.tss&&v.nav.off>100){
+      const opposite=passage(own,v.other);
+      v.wrongLane=opposite.off<Math.min(1300,v.nav.off*.85);
+    }
+    if(sim.mode==='irago'){
+      const t=v.route.chart.tss;
+      sim.zone.limit=inBoundary(pos,[...t.north[0],...t.south[0].slice().reverse()]);
+      v.speedLimit=sim.zone.limit?12:null;
+    }
+    if(sim.mode==='malacca'&&(own.spec.draft>=15||own.spec.model==='tanker'&&own.spec.length>300)){
+      sim.zone.limit=pos.lon<=101.16||pos.lon>=103.55&&pos.lon<=103.82;
+      v.speedLimit=sim.zone.limit?12:null;
+    }
+    if(sim.mode==='blacksea'){
+      sim.zone.limit=pos.lat<=41.2257;
+      v.speedLimit=sim.zone.limit?10:null;
+    }
+    const kt=flowAlong(sim.mode,sim.time,pos.lon,pos.lat);
+    const direction=(sim.mode==='gibraltar'?270:along)+(kt<0?180:0);
+    const speed=Math.abs(kt)*KNOT;
+    return {vx:Math.sin(direction*RAD)*speed,vz:-Math.cos(direction*RAD)*speed,direction:direction%360,speed,
+      time:ms,station:pos,source:'推定表層流 / Modelled surface current'};
+  }
   const k=kurushima({...pos,heading:own.heading/RAD,travel:v.travel,flow:v.flow,seconds:sim.time,epoch:ms,entry:v.tide?.entry,stw:own.speed/KNOT});
   v.tide=k;
   v.inKuru=Math.abs(pos.lon-132.992)<.113&&Math.abs(pos.lat-34.12)<.077;
@@ -73,6 +121,11 @@ function currents(sim,ms,x,z){
     time:ms,station:pos,source:(local?.forecast||(!local&&k.forecast&&v.inKuru))?'海上保安庁推算値を補間・局地流は模擬':'シミュレーション用の潮流モデル / Simulated current'};
 }
 export function startAt(mode,path,part){
+  if(mode==='panama'&&part===7)return 30; // 120 m before the first gate
+  if(mode==='panama'&&part===8)return 45; // Gatún Lake
+  if(mode==='suez'&&part===4)return 32;
+  if(mode==='suez'&&part===5)return 132;
+  if(mode==='gibraltar'&&part===6)return 1;
   if(mode==='akashiKure'&&part===3){
     // Start a fresh westbound exercise on the shared track in Aki Nada,
     // after both Kurushima approaches have merged. Keep both branches intact.
@@ -82,13 +135,17 @@ export function startAt(mode,path,part){
   const mid=({kurushima:2,kurushimaEast:5,kanmon:5,kanmonEast:8,naruto:1,akashi:2})[mode]??Math.floor((path.length-1)/2);
   return part===2?Math.max(0,path.length-3):part===1?mid:0;
 }
-export function startWest(ships,mode,ship='escort',flow='archive',part=0,epoch=fixedEpoch){
-  const route=itineraries[mode],{geography,index}=westCoast();
+export function startWest(ships,mode,ship=regions[mode]&&!regions[mode].domestic?'container':'escort',flow='archive',part=0,epoch=fixedEpoch){
+  const reason=excluded(mode,ship);
+  if(reason)throw new RangeError(reason);
+  const route=itineraries[mode],{geography,index}=route.chart?chartCoast(route.chart,mode):westCoast();
   const travel=mode==='kurushimaEast'?'east':'west';
   const main=route.points.map(point),westPath=route.westPoints?.map(point);
+  const free=regions[mode]?.port===true;
+  if(free&&part===2)main.reverse();
   const branch=westPath&&kurushima({lon:route.points[0][0],lat:route.points[0][1],heading:0,travel,flow,epoch}).required;
   const path=branch==='west'?westPath:main;
-  let j=startAt(mode,path,part);
+  let j=free&&part===2?0:startAt(mode,path,part);
   // Long hulls overlap the coarse shoal mask in Kure. In Naka Suido
   // the mask crosses the first few seconds of the route, so start all
   // classes at the following waypoint without changing channels.
@@ -97,12 +154,23 @@ export function startWest(ships,mode,ship='escort',flow='archive',part=0,epoch=f
   }
   if(mode==='akashiKure'&&part===1&&path===main)j++;
   const pos=path[j],heading=course(pos,path[j+1])*RAD;
-  const knots=ship==='pleasure'?0:ship==='kurofune'?8:12;
+  const limit=mode==='suez'?(ships[ship].model==='tanker'&&ships[ship].draft>44*.3048?14:16)/1.852:
+    mode==='bosporus'||mode==='dardanelles'||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
+  const knots=ship==='pleasure'?0:free?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
   const own=setCruise(createBoat(ships[ship],pos.x,pos.z,heading),knots);
+  if(route.chart)own.chartKey=regions[mode].pack??mode;
   const sim={ships,coast:index,own,traffic:[],mode,trip:{},trail:[{...pos}],time:0,frameRemainder:0,
     zone:{id:null,limit:false,distance:0},over:false,ended:null,
     west:{route,main,westPath,path,travel,flow,geography,loop:mode==='awaji',started:false,arrived:false}};
+  sim.freeSailing=free;
   sim.west.water=(ms,x,z)=>currents(sim,ms,x,z);
+  if(route.chart?.opposite?.length)sim.west.other=route.chart.opposite.map(point);
+  if(mode==='panama'){
+    sim.draft=operatingDraft(mode,ship);
+    prepareLocks(sim.west,j);
+  }
+  if(['bosporus','dardanelles','blacksea','malacca'].includes(mode))sim.west.limitSOG=true;
+  if(limit){sim.zone.limit=true;sim.west.speedLimit=limit;}
   resetWest(sim,false,epoch);
   return sim;
 }
@@ -125,6 +193,21 @@ export function westInfo(sim,tr){
   let cue=tr('白破線は練習用の参考線','White dashes · exercise track');
   if(Object.hasOwn(etajimaRoutes,sim.mode))cue=tr('白破線は港沖までの参考線・水深は推定','Offshore guide · estimated depth');
   let warn=false;
+  if(v.route.chart){
+    const canal=['suez','panama','chaophraya'].includes(sim.mode);
+    const nearby=v.route.chart.bridges?.find(b=>dist(sim.own,project(b.lon,b.lat))<(sim.mode==='chaophraya'?850:2600));
+    status=tr(...regions[sim.mode].direction)+(v.speedLimit?' · '+limitText(sim.mode,v.speedLimit)+(v.limitSOG?' SOG':' STW'):'');
+    if(nearby)cue=tr(nearby.name,nearby.en)+' · '+tr('桁下 約','Clearance ~')+nearby.height+' m';
+    else if(sim.mode==='panama')cue=(v.nextLock===1?tr('ガトゥン湖','Gatún Lake'):v.nextLock===2?tr('ミラフローレス湖','Miraflores Lake'):tr('パナマ運河','Panama Canal'))+tr(' · 水位 ',' · Level ')+v.waterLevel.toFixed(1)+' m';
+    else if(sim.mode==='suez')cue=tr('対向船団は大苦湖・複線部を使用','Convoys pass in the lake / parallel channel');
+    else if(sim.mode==='gibraltar')cue=tr('西航は北側の通航路　東航は南側','Westbound north · Eastbound south');
+    else if(v.route.chart.tss)cue=tr('白破線は自船側の参考線・水色は対向','White dashes · your track, cyan · opposing');
+    else cue=tr(...regions[sim.mode].route);
+    warn=v.wrongLane||nav.off>(canal?120:2600);
+    if(v.wrongLane)cue=tr('対向側に接近・白破線を確認','Near opposing lane · check white dashes');
+    if(warn&&!sim.freeSailing)cue+='\n'+tr('参考線から ','Off track ')+yd(nav.off);
+    return {status,cue,distance,warn};
+  }
   if(v.inKuru||(!local&&v.westPath&&v.nav.i<=v.path.findLastIndex(p=>unproject(p).lon>=132.87))){
     const side=k.required==='middle'?tr('中水道','Middle'):tr('西水道','West');
     const label=k.flow==='N'?tr('北流','N current'):tr('南流','S current');

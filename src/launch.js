@@ -1,6 +1,8 @@
 // Keep selection local until the user starts. A route change on the active
 // bridge normally restarts the simulation, so no synthetic change events.
 import {publicEdition} from './edition.js';
+import {limitNote,restrictSelect} from './passage-rules.js';
+import {regions} from './world.js';
 export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o.dataset.route===route);
 // Share one fleet with the in-voyage selector. Only the primary Uraga menu is restricted.
 const extraShip=o=>o.dataset.extra!==undefined;
@@ -30,6 +32,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
             <label><span id="launchShipLabel"></span><select id="launchShip"></select></label>
             <label><span id="launchPartLabel"></span><select id="launchPart"></select></label>
           </div>
+          <div id="launchRestrictions" role="note" hidden></div>
           <label><span id="launchRouteLabel"></span><select id="launchRoute"></select></label>
         </div>
         <fieldset>
@@ -75,9 +78,13 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   const selected=(button,value)=>button.setAttribute('aria-pressed',String(value));
   const names={
     tokyo:['東京湾・追加船','Tokyo Bay · Extra ships'],kanmon:['関門海峡','Kanmon Strait'],
-    kii:['紀伊水道・大阪湾・淡路島','Kii · Osaka · Awaji'],seto:['瀬戸内海','Seto Inland Sea']
+    kii:['紀伊水道・大阪湾・淡路島','Kii · Osaka · Awaji'],seto:['瀬戸内海','Seto Inland Sea'],
+    ...Object.fromEntries(Object.entries(regions).filter(([,r])=>!r.pack&&(!r.port||r.domestic)).map(([id,r])=>[id,r.label])),
+    ports:['海外の港・自由航行','Overseas ports']
   };
   function area(o){
+    if(regions[o.value]?.port&&!regions[o.value].domestic)return 'ports';
+    if(Object.hasOwn(regions,o.value))return regions[o.value].pack??o.value;
     if(/^kanmon/i.test(o.value))return 'kanmon';
     const g=o.parentElement;
     if(g===source.options[0].parentElement||g.dataset.bay)return 'tokyo';
@@ -104,7 +111,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     mode=next;
     const hour=+$('Hour').value, live=mode==='capture';
     for(const [key,h] of [['Fixed',8],['Noon',12],['Dusk',16],['Night',20]])selected($(key),!live&&hour===h);
-    $('Time').textContent=live?tr('現在時刻','Now'):String(hour).padStart(2,'0')+':00 JST';
+    const hours=regions[$('Route').value]?.utc;
+    const zone=hours==null?'JST':'UTC'+(hours<0?'':'+')+hours;
+    $('Time').textContent=live?tr('現在時刻','Now'):String(hour).padStart(2,'0')+':00 '+zone;
+    $('Hour').setAttribute('aria-label',zone);
     preview?.(live?null:hour,$('Weather').value);
     selected($('Capture'),mode==='capture');
     $('Hint').textContent=live?
@@ -112,7 +122,17 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       tr('2026/12/25 · 初回取得のAISを使用。履歴は出航後「過去を指定」','25 Dec 2026 · Initial AIS. For history, choose Past time after departure.');
   }
   function parts(){
-    options($('Part'),launchParts(byId('westPart').options,$('Route').value),'0');
+    const id=$('Route').value;
+    options($('Part'),launchParts(byId('westPart').options,id),'0');
+    if(regions[id]?.port){
+      const titles=english()?['Offshore','Approach','In port']:['港外から','港口付近','港内から'];
+      for(const o of $('Part').options)o.textContent=titles[+o.value];
+    }
+    if(region!=='tokyo')restrictSelect($('Ship'),id,english());
+    const note=limitNote(id,english());
+    const warning=['hormuz','blacksea'].includes(id)?tr('シミュレーターであり、実航海には使用不可。現実の情勢を反映していません。','Simulation only. Not for navigation. Current events are not modelled.'):'';
+    $('Restrictions').textContent=[note,warning].filter(Boolean).join('　');
+    $('Restrictions').hidden=!$('Restrictions').textContent;
   }
   function loadSelection(){
     const revision=++selection;
@@ -157,7 +177,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const west=region!=='tokyo';
     $('Part').parentNode.hidden=!west;
     $('West').style.gridTemplateColumns=west?'':'1fr';
-    set('RouteLabel','航行コース','Route');
+    set('RouteLabel',region==='ports'?'港を選ぶ':'航行コース',region==='ports'?'Port':'Route');
     const ship=launchShips(byId('westShip').options,bonus);
     const last=[...source.options].find(o=>o.value===remembered.get(region));
     const id=west?$('Ship').value:last?.dataset.ship??'container';
@@ -195,6 +215,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     set('PrimaryBay','浦賀水道','Uraga Channel');
     for(const group of source.querySelectorAll('optgroup')){
       const areaName=area(group.firstElementChild);
+      if(regions[areaName]){group.label=regions[areaName].domestic?tr('おまけ・日本の水道と港','Extras · Japanese waters'):tr('おまけ・世界の水路','Extras · World waterways');continue;}
       group.label=group.dataset.bay?tr('おまけ・東京湾／追加船','Extras · Tokyo Bay / Ships'):areaName==='tokyo'?tr('浦賀水道','Uraga Channel'):tr('おまけ・','Extras · ')+(areaName==='kii'?tr('紀伊水道・大阪湾・淡路島','Kii / Osaka / Awaji'):tr('瀬戸内海・関門海峡','Seto Inland Sea / Kanmon'));
     }
     set('Bonus','おまけ　他海域・追加船','Extras · Areas and ships');
