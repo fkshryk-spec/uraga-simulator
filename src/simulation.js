@@ -340,6 +340,10 @@ export function tick(sim,dt=STEP) {
   if(coast.outside(own)) {sim.ended=coast.closed?.length&&availableSpace(own,coast.bounds)>=0?'blocked':'edge';return;}
   if(coast.ground(own)) {sim.ended='land';return;}
   if(sim.west&&touchesRaft(sim,touch)){sim.ended='raft';return;}
+  if(sim.west?.convoyEntry!=null&&own.z>=sim.west.convoyEntry){
+    delete sim.west.convoyEntry;
+    for(const t of traffic)if(t.awaitConvoy){delete t.awaitConvoy;t.active=true;}
+  }
   if(sim.hazardTraffic!==traffic||sim.time>=(sim.scanAt??0)){
     sim.scanAt=sim.time+.1;sim.hazardTraffic=traffic;
     cleanTraffic(sim,touch,touchesRaft);

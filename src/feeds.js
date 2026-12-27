@@ -150,6 +150,17 @@ export function fallbackTraffic(sim,reserve){
   }
   sim.traffic=all;
   prepareVoyages(sim);
+  // From Port Said the opposing ships would otherwise leave the parallel
+  // section hours before the player arrives. Stage only synthetic traffic.
+  if(sim.mode==='suez'){
+    const entry=project(32.32,30.815).z;
+    if(sim.own.z<entry){
+      sim.west.convoyEntry=entry;
+      for(const t of all)if(t.exercise&&t.voyage?.edges[0]?.id==='Suez N'){
+        t.active=false;t.awaitConvoy=true;
+      }
+    }
+  }
 }
 
 
