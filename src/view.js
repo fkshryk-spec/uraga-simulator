@@ -1,4 +1,5 @@
 import {openRenderer,releaseRenderer} from './webgl.js';
+import {makeCompatRenderer} from './compat-view.js';
 import * as T from 'three';
 import {makeShore,makeCity} from './city.js';
 import {makeYokosukaWalls} from './yokosuka-wall.js';
@@ -23,13 +24,19 @@ import {addHorizon} from './horizon.js';
 import {westernScene} from './west-scene.js';
 import {clamp,dist,RAD,toYards,PLACES} from './simulation.js';
 
-export function makeView(canvas,terrain,coast,reduced=false) {
-  const renderer=openRenderer(canvas,T.WebGLRenderer,reduced);
+export function makeView(canvas,terrain,coast,reduced=false,backend='webgl2') {
+  canvas.dataset.renderer=backend;
+  const renderer=backend==='webgl2'?openRenderer(canvas,T.WebGLRenderer,reduced):makeCompatRenderer(canvas,backend);
   try{return buildView(canvas,terrain,coast,reduced,renderer);}
   catch(error){
-    try{releaseRenderer(renderer);}catch(cleanup){console.warn('3D init cleanup',cleanup);}
+    try{releaseView(renderer);}catch(cleanup){console.warn('3D init cleanup',cleanup);}
     throw error;
   }
+}
+
+function releaseView(renderer){
+  if(renderer.compat)renderer.dispose();
+  else releaseRenderer(renderer);
 }
 
 function buildView(canvas,terrain,coast,reduced,renderer){
@@ -43,9 +50,11 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const sun=new T.DirectionalLight(0xfff1d7,2.34);
   // Shadow only the own ship. Keep the light aligned with the sea glint,
   // and reuse the depth pass between the mirror and the main view.
-  renderer.shadowMap.enabled=!reduced;
-  renderer.shadowMap.type=T.PCFShadowMap;
-  renderer.shadowMap.autoUpdate=false;
+  if(!renderer.compat){
+    renderer.shadowMap.enabled=!reduced;
+    renderer.shadowMap.type=T.PCFShadowMap;
+    renderer.shadowMap.autoUpdate=false;
+  }
   sun.castShadow=true;
   sun.shadow.mapSize.set(1536,1536);
   sun.shadow.normalBias=.055;
@@ -107,7 +116,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   function place(b,id,t,show=true,distance=0){
     const previous=groups.get(id);
     const full=b.spec.appearance??b.spec.model;
-    const appearance=distance>1700?(full==='cargo'?'cargoFar':full==='container364'?'container364Far':full):full;
+    const appearance=distance>(renderer.compat?500:1700)?(full==='cargo'?'cargoFar':full==='container364'?'container364Far':full):full;
     if(previous && (previous.userData.appearance!==appearance||previous.userData.length!==b.spec.length)){
       scene.remove(previous);groups.delete(id);
     }
@@ -261,7 +270,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     sun.position.set(b.x+light.x*290,Math.max(.055,light.y)*290,b.z+light.z*290);
     sun.target.position.set(b.x,0,b.z);
-    renderer.shadowMap.needsUpdate=bow||!overview;
+    if(!renderer.compat)renderer.shadowMap.needsUpdate=bow||!overview;
     route.lines.visible=!clean&&!sim.west;
     env.land.visible=!sim.west;
     env.uniforms.extent.value.fromArray(sim.west?.geography.bounds??coast.bounds);
@@ -348,7 +357,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     western(sim,camera,clean,overview);
     scene.userData.updateLights?.(sim.time,camera,sim.epoch+sim.time*1000);
     env.skyBox.visible=!overview||bow;
-    if(overview&&!bow)renderer.setClearColor(0x0a1e2c,1);
+    if(overview&&!bow&&!renderer.compat)renderer.setClearColor(0x0a1e2c,1);
     drawTugs(sim);
     ownWake(b,film?film.clock-13:sim.time,!parked);
     const near=[];
@@ -392,7 +401,12 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       }
     }
     shoals.update(sim,clean);
-    renderer.render(scene,camera);
+    if(renderer.compat){
+      renderer.render(scene,camera,b,near,route,shoals,{
+        day,visibility,plan,sun:light.toArray(),seaY:0,time,wind,wave,rain,cloud,
+        fog:scene.fog.color.clone().convertLinearToSRGB().toArray().map(x=>255*x)
+      },env.land);
+    }else renderer.render(scene,camera);
     if(!clean) {
       markers(near,sim,en,bow,offersWestExit(sim.mode));
       if(sim.west)for(const node of locations)node.hidden=true;
@@ -400,8 +414,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   }
   return {draw,resize,defaultWind,windOverride:env.windOverride,
     get streaming(){return streaming;},
-    isLost:()=>renderer.getContext().isContextLost(),
+    isLost:()=>renderer.compat?renderer.isLost():renderer.getContext().isContextLost(),
     recover(){
+      if(renderer.compat){renderer.recover();resize();return;}
       renderer.resetState();
       renderer.setRenderTarget(null);
       env.uniforms.mirror.value=null;
@@ -428,7 +443,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
           }
         });
         for(const resource of resources)resource.dispose();
-      }finally{releaseRenderer(renderer);}
+      }finally{releaseView(renderer);}
     },
     orbit(dx,dy){overview=false;orbit+=dx*.005; pitch=clamp(pitch+dy*.003,-.156,1.05);},
     zoom(by){overview=false;zoom=clamp(zoom*by,.215,920);},

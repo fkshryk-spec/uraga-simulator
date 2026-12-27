@@ -41,8 +41,8 @@ export function createDisplay(terrain,coast,freeze,refresh){
     const status=$('graphicsStatus');
     const blocked=disabled(error)||(!error&&browserBlocked);
     const action=blocked?(en()?
-      'Your voyage log stays in this tab. Continue on the chart. For a new 3D voyage, open a separate browser profile.':
-      '航海記録はこのタブに残ります。海域図で続けられます。新たに3Dで出航するには、別のブラウザーか別プロファイルで開いてください。'):
+      'Your voyage log stays in this tab. Continue on the chart.':
+      '航海記録はこのタブに残ります。海域図で続けられます。'):
       attempt?(en()?'Restoring graphics with your position held…':'現在位置を保ったまま、3D描画を復旧しています。'):
       (en()?'Retry 3D or continue on the chart.':'3Dを再試行するか、海域図で続けられます。');
     status.style.whiteSpace='pre-line';
@@ -78,14 +78,15 @@ export function createDisplay(terrain,coast,freeze,refresh){
     if(modal.open)modal.close();
     refresh();
   }
-  function mount(reduced){
+  function mount(reduced,backend='webgl2'){
     const el=surface;
-    engine=makeView(el,terrain,coast,reduced);
-    el.addEventListener('webglcontextlost',e=>{
+    engine=makeView(el,terrain,coast,reduced,backend);
+    const prefix=backend==='canvas'?'':'webgl';
+    el.addEventListener(prefix+'contextlost',e=>{
       e.preventDefault();
       if(el===surface)lost('webgl',e.statusMessage);
     });
-    el.addEventListener('webglcontextrestored',()=>{
+    el.addEventListener(prefix+'contextrestored',()=>{
       // A late native restore is safe even when the rebuild budget is
       // exhausted, unless the operator explicitly chose to stay on the map.
       if(el!==surface||!offline||chartChosen||previewing())return;
@@ -102,7 +103,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
     try{previous?.dispose();}
     catch(error){console.warn('3D cleanup failed',error);}
   }
-  function replaceView(){
+  function replaceView(backend){
     clearTimeout(delay);
     const old=surface;
     surface=old.cloneNode(false);
@@ -110,16 +111,27 @@ export function createDisplay(terrain,coast,freeze,refresh){
     old.replaceWith(surface);
     $('labels').replaceChildren();
     discardView();
-    mount(true);
+    mount(true,backend);
     ready();
   }
+  function restore3D(){
+    // One context type per canvas. Test a complete frame (including the
+    // current vessels) before accepting a backend, not just getContext().
+    for(const backend of ['webgl2','webgl1','canvas']){
+      try{replaceView(backend);return;}
+      catch(error){
+        if(backend==='canvas')throw error;
+        console.debug('Skipping unavailable renderer:',backend,error);
+      }
+    }
+  }
   function prepareDeparture(){
-    // Reuse a healthy preview. If it failed, try just one lightweight frame
-    // on a fresh canvas before committing the route or fetching any AIS.
+    // Reuse a healthy preview. Otherwise try each renderer before
+    // committing the route or fetching any AIS.
     if(!offline&&engine&&!engine.isLost())return true;
     mode(true);
     chartChosen=false;
-    try{replaceView();return true;}
+    try{restore3D();return true;}
     catch(error){
       browserBlocked=disabled(error);
       reason=issue('init',error);
@@ -133,7 +145,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
     if(!offline)return;
     chartChosen=false;
     if(!attempt)freeze();
-    try{replaceView();}
+    try{restore3D();}
     catch(error){
       console.error('3D rebuild failed',error);
       attempt=false;message(error);

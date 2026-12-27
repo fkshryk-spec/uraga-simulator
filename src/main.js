@@ -923,4 +923,4 @@ function run(){
   }
   launch.home();frame(performance.now());$('loading').hidden=true;
 }
-try {run();}catch(e){console.error(e);$('loadText').textContent='起動できませんでした。WebGL 2 対応のブラウザで開いてください。 '+e.message;}
+try {run();}catch(e){console.error(e);$('loadText').textContent='起動できませんでした。 '+e.message;}

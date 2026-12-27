@@ -13,19 +13,22 @@ const {createDisplay}=await import('../src/display.js');
 hooks.deregister();
 
 function setup(t,initError){
-  const state={now:0,mounts:[],frames:[],maps:[],held:0,refreshed:0,initError};
+  const state={now:0,mounts:[],backends:[],surfaces:[],disposed:[],frames:[],maps:[],held:0,refreshed:0,initError};
   const modal={open:false,showModal(){assert.equal(this.open,false);this.open=true;},close(){this.open=false;}};
   function canvas(){
     const el=new EventTarget();
     el.cloneNode=canvas;
     el.replaceWith=next=>nodes.scene=next;
-    el.mount=(_terrain,_coast,low)=>{
+    el.mount=(_terrain,_coast,low,backend)=>{
       state.mounts.push(low);
-      if(state.initError)throw state.initError;
+      state.backends.push(backend);
+      state.surfaces.push(el);
+      const failure=typeof state.initError==='function'?state.initError(backend):state.initError;
+      if(failure)throw failure;
       return state.renderer={
-        lost:false,isLost(){return this.lost;},
+        backend,lost:false,isLost(){return this.lost;},
         draw(...args){state.frames.push(args);if(state.badFrames-->0)throw Error('frame fault');},
-        recover(){state.reduced=true;},resize(){},dispose(){}
+        recover(){state.reduced=true;},resize(){},dispose(){state.disposed.push(backend);}
       };
     };
     return el;
@@ -43,16 +46,18 @@ function setup(t,initError){
   t.mock.timers.enable({apis:['setTimeout']});
   t.mock.method(console,'warn',()=>{});
   t.mock.method(console,'error',()=>{});
+  t.mock.method(console,'debug',()=>{});
   state.view=createDisplay({}, {},()=>state.held++,()=>state.refreshed++);
+  const eventType=name=>(state.renderer.backend==='canvas'?'':'webgl')+'context'+name;
   state.lose=()=>{
     state.renderer.lost=true;
-    const event=new Event('webglcontextlost',{cancelable:true});
+    const event=new Event(eventType('lost'),{cancelable:true});
     nodes.scene.dispatchEvent(event);
     assert.ok(event.defaultPrevented);
   };
   state.restore=()=>{
     state.renderer.lost=false;
-    nodes.scene.dispatchEvent(new Event('webglcontextrestored'));
+    nodes.scene.dispatchEvent(new Event(eventType('restored')));
   };
   return state;
 }
@@ -192,10 +197,86 @@ test('losing WebGL on the cover never opens the voyage dialog or starts a timer'
   assert.deepEqual(s.mounts,[false,true]);
 });
 
-test('a broken preview and a broken lightweight frame offer the chart without an automatic loop',t=>{
+const allAttempts=['webgl2','webgl2','webgl1','canvas'];
+const noWebGL=backend=>backend==='canvas'?null:Object.assign(Error('WebGL disabled'),{code:'WEBGL_DISABLED'});
+
+test('WebGL 1 starts on its own canvas when both WebGL 2 mounts fail',t=>{
+  const s=setup(t,backend=>backend==='webgl2'?Error('WebGL 2 unavailable'):null);
+  const preview={time:0};
+  s.preview=true;
+  s.view.draw(preview,false,0,false);
+  assert.equal(s.view.prepareDeparture(),true);
+  assert.deepEqual(s.backends,['webgl2','webgl2','webgl1']);
+  assert.equal(new Set(s.surfaces).size,3);
+  assert.equal(s.renderer.backend,'webgl1');
+  assert.equal(s.frames.at(-1)[0],preview);
+  assert.equal(s.view.chartMode,false);
+  assert.equal(s.nodes.graphicsPanel.open,false);
+  assert.equal(s.held,0);
+});
+
+test('disabled WebGL still starts the voyage on canvas without an intervening chart dialog',t=>{
+  const s=setup(t,noWebGL),sim={time:17};
+  s.preview=true;
+  s.view.draw({time:0},false,0,false);
+  assert.equal(s.view.prepareDeparture(),true);
+  s.preview=false;
+  s.view.draw(sim,true,17,false);
+  t.mock.timers.tick(8000);
+  assert.deepEqual(s.backends,allAttempts);
+  assert.equal(new Set(s.surfaces).size,4);
+  assert.equal(s.renderer.backend,'canvas');
+  assert.equal(s.frames.at(-1)[0],sim);
+  assert.equal(s.maps.length,0);
+  assert.equal(s.view.chartMode,false);
+  assert.equal(s.nodes.graphicsPanel.open,false);
+  assert.equal(s.held,0);
+});
+
+test('a first-frame WebGL 1 fault disposes that renderer and retries the same frame on canvas',t=>{
+  const s=setup(t,backend=>backend==='webgl2'?Error('WebGL 2 unavailable'):null);
+  const preview={time:0};
+  s.preview=true;
+  s.view.draw(preview,false,0,false);
+  s.badFrames=1;
+  assert.equal(s.view.prepareDeparture(),true);
+  assert.deepEqual(s.backends,allAttempts);
+  assert.deepEqual(s.disposed,['webgl1']);
+  assert.equal(s.renderer.backend,'canvas');
+  assert.equal(s.frames.length,2);
+  assert.equal(s.frames[0][0],preview);
+  assert.equal(s.frames[1][0],preview);
+  assert.equal(s.view.chartMode,false);
+  assert.equal(s.nodes.graphicsPanel.open,false);
+});
+
+test('retrying from canvas restores WebGL with the current vessel, clock, log and camera',t=>{
+  const s=setup(t,noWebGL);
+  s.preview=true;
+  s.view.draw({time:0},false,0,false);
+  assert.equal(s.view.prepareDeparture(),true);
+  s.preview=false;
+  const sim={time:173,own:{heading:2.5},log:[0,60,120]};
+  s.view.draw(sim,true,173,false);
+  s.lose();
+  assert.equal(s.held,1);
+  assert.equal(s.nodes.graphicsPanel.open,true);
+  s.initError=null;
+  s.nodes.retryView.onclick();
+  t.mock.timers.tick(8000);
+  assert.deepEqual(s.backends,[...allAttempts,'webgl2']);
+  assert.deepEqual(s.disposed,['canvas']);
+  assert.equal(s.renderer.backend,'webgl2');
+  assert.equal(s.frames.at(-1)[0],sim);
+  assert.deepEqual(s.frames.at(-1),[{time:173,own:{heading:2.5},log:[0,60,120]},true,173,false]);
+  assert.equal(s.view.chartMode,false);
+  assert.equal(s.nodes.graphicsPanel.open,false);
+});
+
+test('only failure of every first frame offers the chart without an automatic loop',t=>{
   const s=setup(t);
   s.preview=true;
-  s.badFrames=2;
+  s.badFrames=4;
   s.view.draw({time:0},false,0,false);
   assert.equal(s.frames.length,1);
   assert.equal(s.view.prepareDeparture(),false);
@@ -204,12 +285,14 @@ test('a broken preview and a broken lightweight frame offer the chart without an
   s.preview=false;
   s.view.draw({time:20},false,20,false);
   t.mock.timers.tick(8000);
-  assert.deepEqual(s.mounts,[false,true]);
+  assert.deepEqual(s.mounts,[false,true,true,true]);
+  assert.deepEqual(s.backends,allAttempts);
+  assert.deepEqual(s.disposed,allAttempts);
   assert.equal(s.maps.at(-1)[0].time,20);
   assert.equal(s.held,0);
 });
 
-test('a browser-disabled renderer does not loop and preserves chart navigation on retry',async t=>{
+test('failure to initialize all renderers does not loop and preserves chart navigation on retry',async t=>{
   const blocked=Object.assign(Error('WebGL disabled'),{code:'WEBGL_DISABLED'});
   const s=setup(t,blocked),sim={time:0,log:[0]};
   s.preview=true;
@@ -223,7 +306,8 @@ test('a browser-disabled renderer does not loop and preserves chart navigation o
   assert.equal(s.held,0);
   s.preview=false;
   t.mock.timers.tick(8000);
-  assert.deepEqual(s.mounts,[false,true]);
+  assert.deepEqual(s.mounts,[false,true,true,true]);
+  assert.deepEqual(s.backends,allAttempts);
   sim.time=120;sim.log.push(60,120);
   s.view.draw(sim,false,120,false);
   s.nodes.recoverSea.onclick();

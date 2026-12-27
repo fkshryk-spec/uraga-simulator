@@ -209,5 +209,5 @@ export function makeShoals(scene,env,canvas){
     label.remove();root.removeFromParent();chart.dispose();wall.geometry.dispose();
     wall.material.dispose();wash.material.dispose();
   }
-  return {root,update,mark,dispose};
+  return {root,grid,update,mark,dispose};
 }
