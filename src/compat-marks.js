@@ -65,12 +65,15 @@ export function drawSeaLines({data,width:w,height:h},camera,own,route,shoals,lin
   }
   const p=new T.Vector3(),q=new T.Vector3();
   for(const layer of lines){
-    const color=layer.material.color?.getHex()??0xffffff;
+    const track=layer.userData.isTrack;
+    const color=(track?layer.material.uniforms.tint.value:layer.material.color)?.getHex()??0xffffff;
     const rgb=[color>>16,(color>>8)&255,color&255],pos=layer.geometry.attributes.position;
-    for(let i=1;i<pos.count;i+=layer.isLineSegments?2:1){
+    const count=Math.min(pos.count,layer.geometry.drawRange.count);
+    for(let i=1;i<count;i+=layer.isLineSegments?2:1){
       p.fromBufferAttribute(pos,i-1).applyMatrix4(layer.matrixWorld);
       q.fromBufferAttribute(pos,i).applyMatrix4(layer.matrixWorld);
-      edge(p.x,p.y,p.z,q.x,q.y,q.z,layer.material.isLineDashedMaterial?-1:0,rgb);
+      if(track)stroke(p.x,p.y,p.z,q.x,q.y,q.z,rgb,.55,.59);
+      else edge(p.x,p.y,p.z,q.x,q.y,q.z,layer.material.isLineDashedMaterial?-1:0,rgb);
     }
   }
   if(!shoals.root.visible)return;

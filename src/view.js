@@ -18,7 +18,8 @@ import {environment,wake} from './environment.js';
 import {rainfall} from './rain.js';
 import {predictCPA,formatCPA} from './cpa.js';
 import {labelContacts,reserveLabel} from './traffic-labels.js';
-import {speedLabel,sampleSynthetic,traceFor} from './traffic-traces.js';
+import {seaTracks} from './sea-tracks.js';
+import {speedLabel,sampleSynthetic} from './traffic-traces.js';
 import {seaConditions} from './weather.js';
 import {daylight} from './marks.js';
 import {navigationLights} from './navigation-lights.js';
@@ -195,7 +196,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   });
   const locator=document.createElement('div');locator.className='locator';
   document.getElementById('labels').append(locator);
-  function markers(candidates,sim,en,bow,yoko) {
+  const updateTracks=seaTracks(scene,env.uniforms);
+  function markers(candidates,sim,en,bow,yoko,{minutes,pending,available,count}) {
     const own=sim.own;
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
@@ -247,38 +249,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     });
     const used=[],rects=[],vector=new T.Vector3();
     const mode=document.getElementById('trafficLabels')?.value??'near';
-    const minutes=Number(document.getElementById('trackMinutes')?.value??30);
+
     const ratio=Math.min(2,window.devicePixelRatio||1);
     if(traces.width!==Math.round(w*ratio)||traces.height!==Math.round(h*ratio)){
       traces.width=Math.round(w*ratio);traces.height=Math.round(h*ratio);
     }
     pen.setTransform(ratio,0,0,ratio,0,0);
     pen.clearRect(0,0,w,h);
-    let pending=0,available=0,shown=0;
-    function drawTrace(ship){
-      const {points,from,status}=traceFor(ship,sim.time,minutes,sim.feed.requestTrace);
-      if(status==='waiting'||status==='loading')pending++;
-      let move=true,segment=false;
-      pen.beginPath();
-      for(const p of points){
-        if(p.time<from)continue;
-        vector.set(p.x,.3,p.z).applyMatrix4(vp);
-        if(vector.z>1||vector.z<0){move=true;continue;}
-        const x=(1+vector.x)*w/2,y=(1-vector.y)*h/2;
-        if(move||p.start)pen.moveTo(x,y);
-        else {pen.lineTo(x,y);segment=true;}
-        move=false;
-      }
-      if(segment){
-        if(ship.observed)available++;
-        pen.setLineDash(ship.observed?[]:[5,4]);
-        pen.strokeStyle='#09273696';pen.lineWidth=3;pen.stroke();
-        pen.strokeStyle=ship.observed?'#6dfce6':'#ffda76';pen.lineWidth=1.7;pen.stroke();
-        pen.setLineDash([]);
-      }
-    }
-    // Track visibility is independent of names and of the overlap test.
-    if(minutes)for(const ship of candidates)drawTrace(ship);
+    let shown=0;
     for(const {ship,metres,prediction} of labelContacts(sim,candidates,mode)){
       vector.set(ship.x,ship.spec.length*.105+2,ship.z).applyMatrix4(vp);
       const x=(1+vector.x)*w/2,y=(1-vector.y)*h/2;
@@ -328,7 +306,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       const tally=heading+total+(en?' · In view ':' · 視野内 ')+candidates.length+(en?' · 3D shown ':' · 3D表示 ')+visible;
       const suffix=!minutes?'':real?(en?'AIS tracks ':'実航跡 ')+available+
         (pending?(en?' · loading ':' · 順次照会 ')+pending:'')+
-        (candidates.length>available+pending?(en?' · no data ':' · 未取得 ')+(candidates.length-available-pending):''):
+        (count>available+pending?(en?' · no data ':' · 未取得 ')+(count-available-pending):''):
         (en?'Simulated tracks · ':'模擬航跡 · ')+minutes+(en?' min':'分');
       const text=tally+(suffix?'\n'+suffix:'');
       if(counter.textContent!==text)counter.textContent=text;
@@ -510,7 +488,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         if(shift)reflected.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,-shift,canvas.clientWidth,canvas.clientHeight);
         reflected.position.y=-camera.position.y;
         reflected.rotation.set(-camera.rotation.x,camera.rotation.y,0,'YXZ');
-        const hidden=scene.children.filter(o=>o.visible&&(o.userData.isRain||o.userData.isWake||o===route.lines||o===env.water||o===env.skyBox));
+        const hidden=scene.children.filter(o=>o.visible&&(o.userData.isRain||o.userData.isWake||o.userData.isTrack||o===route.lines||o===env.water||o===env.skyBox));
         for(const o of hidden)o.visible=false;
         try{
           renderer.setRenderTarget(target);
@@ -527,6 +505,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       }
     }
     shoals.update(sim,clean);
+    const tracks=updateTracks(sim,near,clean?0:Number(document.getElementById('trackMinutes')?.value??30));
     if(renderer.compat){
       renderer.render(scene,camera,b,near,route,shoals,{
         day,visibility,plan,sun:light.toArray(),seaY:0,time,wind,wave,rain,cloud,
@@ -535,7 +514,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }else renderer.render(scene,camera);
     channelGuide(sim,camera,canvas,en,clean,plan);
     if(!clean) {
-      markers(near,sim,en,bow,offersWestExit(sim.mode));
+      markers(near,sim,en,bow,offersWestExit(sim.mode),tracks);
       if(sim.west)for(const node of locations)node.hidden=true;
     }
   }

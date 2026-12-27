@@ -122,7 +122,7 @@ const coefficients=key=>'vec4('+waves.map(w=>w[key].toFixed(9)).join(',')+')';
 // Four times the RMS elevation of the short-wave bands. Extra energy
 // belongs to longer swell, not ever-steeper ripples beneath a small boat.
 const bandHeight=Math.sqrt(8*waves.reduce((sum,w)=>sum+w.a*w.a,0));
-const swell=`
+export const swell=`
 uniform float time;
 uniform float swellGain;
 uniform vec4 longWave;

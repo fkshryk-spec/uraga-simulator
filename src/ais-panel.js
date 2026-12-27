@@ -5,7 +5,7 @@ import {dist,toYards,RAD} from './simulation.js';
 import {publicEdition} from './edition.js';
 import {shipLabel} from './ship-label.js';
 import {predictCPA,formatCPA} from './cpa.js';
-import {NEAR_METRES,CPA_METRES} from './traffic-labels.js';
+import {NEAR_METRES,CPA_METRES,selectContact,selectedContact} from './traffic-labels.js';
 
 const dash='—';
 const clean=v=>typeof v==='string'?v.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[@ ]+$/,'').trim():'';
@@ -303,7 +303,7 @@ export function setupAIS({getSim,isEnglish}){
     '<div class="aisFind"><input type="search" autocomplete="off" spellcheck="false" id="aisSearch" autofocus>'+
     '<div class="trafficSettings"><label><span id="trafficCaption"></span><select id="trafficLabels"></select></label>'+
     '<label><span id="traceCaption"></span> <select id="trackMinutes"></select></label></div>'+
-    '<div id="aisCount" role="status"></div></div>'+
+    '<button id="clearTrace" type="button" hidden></button><div id="aisCount" role="status"></div></div>'+
     '<div id="aisList"></div></div><div id="aisDetail" tabindex="0"></div></div>'+
     '<div class="aisFoot"></div>';
   document.body.append(dialog);
@@ -314,11 +314,19 @@ export function setupAIS({getSim,isEnglish}){
   const input=$('aisSearch'),list=$('aisList'),detail=$('aisDetail');
   const tr=(ja,en)=>isEnglish()?en:ja;
   let sim,all,results,selected;
-  function select(index,reveal){
+  function pin(id){
+    selectContact(sim,id);
+    const clear=$('clearTrace');
+    clear.hidden=id==null;
+    clear.textContent=tr('航跡の選択を解除','Clear selected track');
+  }
+  $('clearTrace').addEventListener('click',()=>pin(null));
+  function select(index,reveal,explicit=true){
     if(selected>=0)list.children[selected]?.removeAttribute('aria-current');
     selected=index;
     const next=list.children[index];
     if(next){
+      if(explicit)pin(results[index].id);
       next.setAttribute('aria-current','true');
       if(reveal)next.scrollIntoView({block:'nearest'});
     }
@@ -344,7 +352,7 @@ export function setupAIS({getSim,isEnglish}){
     list.replaceChildren(items);
     list.scrollTop=0;
     selected=-1;
-    select(Math.max(0,results.findIndex(r=>r.id===id)),true);
+    select(Math.max(0,results.findIndex(r=>r.id===id)),true,false);
   }
   function open(id){
     if(dialog.open||document.getElementById('aisDetails').disabled)return;
@@ -373,7 +381,7 @@ export function setupAIS({getSim,isEnglish}){
       `Nearby only shows vessels within ${integer(NEAR_METRES)} m and approaching vessels with a CPA of ${CPA_METRES} m or less. Closer vessels take priority when labels overlap.`);
     $('traceCaption').textContent=tr('航跡','Tracks');
     for(const o of $('trackMinutes').options)o.textContent=Number(o.value)?o.value+tr('分',' min'):tr('なし','Off');
-    $('trackMinutes').title=tr('AISは各船の報告時点以前の実航跡を順次取得。破線は架空交通の航跡。','AIS tracks end at the report time. Dashed lines show simulated traffic.');
+    $('trackMinutes').title=tr('選択船とCPAが500 m以内の接近船のみ。実線は報告時点までのAIS、破線は架空交通。','Selected ship and approaching ships with CPA ≤ 500 m. Solid tracks end at the AIS report. Dashed tracks show simulated traffic.');
     input.placeholder=tr('船名・MMSI・仕向地・経路・操船判断','Name, MMSI, destination, route, action');
     input.title=tr('IMO・呼出符号・模擬目的地・調整相手でも検索できます','Also searches IMO, call sign, simulated destination and contacts');
     input.ariaLabel=tr('AIS検索','Search AIS');
@@ -396,7 +404,8 @@ export function setupAIS({getSim,isEnglish}){
       dialog.querySelector('.aisFoot').prepend(credits);
     }
     dialog.showModal();
-    filter(id);
+    pin(id??selectedContact(sim));
+    filter(selectedContact(sim));
   }
   input.addEventListener('input',()=>filter());
   list.addEventListener('click',e=>{
@@ -416,6 +425,7 @@ export function setupAIS({getSim,isEnglish}){
       if(e.target!==input)list.children[selected].focus({preventScroll:true});
     }else if(e.target===input&&e.key==='Enter'){
       e.preventDefault();
+      pin(results[selected].id);
       detail.focus({preventScroll:true});
     }
   });

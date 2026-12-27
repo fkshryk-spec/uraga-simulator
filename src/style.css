@@ -595,6 +595,23 @@ nav #displayToggle{gap:4px}
 #rate>div:first-child{padding-right:22px;min-height:22px}
 #oceanData #simClock{padding-right:19px}
 #chart>.fold{top:auto;bottom:7px;left:7px}
+#chart:not(.folded){--key-height:39px}
+#chart:not(.folded) #map{height:calc(100% - var(--key-height))}
+#chart:not(.folded) .zooms,#chart:not(.folded)>.fold{bottom:calc(5px + var(--key-height))}
+.chartKey{display:grid;height:var(--key-height);grid-template-columns:auto auto;justify-content:space-evenly;align-content:space-evenly;
+  background:#071d2d;border-top:1px solid #244559;font:600 11px/1.25 var(--type);color:#e5f5ff;pointer-events:none}
+.chartKey span{white-space:nowrap;display:flex;align-items:center;gap:6px}
+.chartKey span:before{content:"";display:block;width:18px;height:2px;background:#78ffce}
+.chartKey span:nth-child(2):before{background:#ffda76}
+.chartKey span:nth-child(3):before{background:#60c8ff}
+.chartKey span:nth-child(4):before{background:#ff796b}
+@media(max-width:1280px){.chartKey{font-size:10px}.chartKey span{gap:3px}.chartKey span:before{width:11px}}
+@media(max-width:680px),(max-height:530px){
+  #chart .chartKey{font-size:12px}
+  #chart .chartKey span{gap:6px}
+  #chart .chartKey span:before{width:17px}
+  body:not(.clean) main #chart:not(.folded)>.fold{left:6px;right:auto;top:auto;bottom:calc(5px + var(--key-height))}
+}
 .panel.folded>*:not(.fold){display:none!important}
 .panel.folded:is(#rate,#views,#training,#chart,#dash,#oceanData){height:32px;padding:0;min-width:0;max-width:100%;display:flex;align-items:center;justify-content:center;border-radius:8px}
 .panel.folded:is(#oceanData,#training){width:min(37vw,170px)}

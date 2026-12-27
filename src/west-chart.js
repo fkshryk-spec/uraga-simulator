@@ -1,4 +1,5 @@
 import {bridges,signals,itineraries} from './western.js';
+import {chartTracks} from './track-paths.js';
 import {setoFairways,westMouthArrows,chevron} from './seto-fairways.js';
 import {oysterAreas} from './oysters.js';
 import {etajimaPorts} from './etajima-ports.js';
@@ -172,7 +173,8 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
       }
     }
   }
-  line(sim.trail,'#4fe9f9',2);
+  if(!full)chartTracks(ctx,sim,x,y,w,h);
+  line(sim.trail,'#78ffce',2);
   for(let i=0;i<path.length;i++){
     if(chart&&full&&path.length>60&&i!==nav.i&&i%17!==0)continue;
     const p=path[i];ctx.fillStyle=nav.i===i?'#ffd478':'#d8f8ff';

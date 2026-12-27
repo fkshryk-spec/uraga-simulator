@@ -24,6 +24,7 @@
 #aisSearch{width:100%;padding:10px 11px;border:1px solid #afdaef52;border-radius:8px;background:#061b2b;user-select:text;font-size:13px}
 #aisSearch::placeholder{color:#b6cad3}
 #aisCount{margin-top:8px}
+#clearTrace{float:right;color:#ffda76;font-size:12px;min-height:26px;padding:2px 5px}
 #aisList,#aisDetail{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-color:#4f7587 transparent;scrollbar-width:thin}
 #aisList{padding-bottom:7px}
 #aisPanel .aisRow{display:grid;width:100%;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 5px;

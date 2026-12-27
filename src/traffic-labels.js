@@ -5,6 +5,28 @@ import {dist} from './simulation.js';
 export const NEAR_METRES=1852;
 export const CPA_METRES=500;
 
+// Explicit picks survive closing the details dialog, not a new departure.
+const picks=new WeakMap();
+export const selectedContact=sim=>picks.get(sim);
+export function selectContact(sim,id){
+  if(id==null)picks.delete(sim);
+  else picks.set(sim,String(id));
+}
+
+export function trackContacts(sim,ships){
+  const selected=selectedContact(sim),list=[];
+  for(const ship of ships){
+    if(ship.active===false)continue;
+    if(selected!==undefined&&String(ship.id)===selected){
+      list.unshift(ship); // give a user request the first available AIS slot
+    }else if(!ship.reference){
+      const cpa=predictCPA(sim,ship,reportFor(sim,ship));
+      if(cpa.state==='closing'&&cpa.distance<=CPA_METRES)list.push(ship);
+    }
+  }
+  return list;
+}
+
 // A snapshot stays fixed during the voyage. Avoid searching it for every ship
 // at every frame when evaluating the CPA exception.
 const reportIndex=new WeakMap();

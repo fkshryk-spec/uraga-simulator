@@ -8,6 +8,7 @@ import {westChart} from './west-chart.js';
 import {perimeter} from './limits.js';
 import {depthChart,shoalOverlay} from './depth-chart.js';
 import {ferryPath} from './scheduled.js';
+import {chartTracks} from './track-paths.js';
 
 function setup(canvas){
   const ctx=canvas.getContext('2d'), w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,2);
@@ -113,13 +114,14 @@ export function makeChart(canvas,geo){
       ctx.font='bold 11px "Times New Roman","Yu Mincho",serif';ctx.fillStyle='#ffea8a';
       ctx.fillText('235°',X(yokosukaLine[1].x)+5,Z(yokosukaLine[1].z)-4);
     }
+    chartTracks(ctx,sim,p=>X(p.x),p=>Z(p.z),w,h);
     // Ground track is sampled after current and lateral drift, unlike the
     // yellow heading line. Keep the newest segment attached to the ship.
     ctx.setLineDash([]);ctx.lineJoin='round';ctx.beginPath();
     for(const p of sim.trail)ctx.lineTo(X(p.x),Z(p.z));
     ctx.lineTo(cx,cy);
     ctx.strokeStyle='#031e36';ctx.lineWidth=3.6;ctx.stroke();
-    ctx.strokeStyle='#6ddcff';ctx.lineWidth=1.9;ctx.stroke();
+    ctx.strokeStyle='#78ffce';ctx.lineWidth=1.9;ctx.stroke();
     ctx.restore();
     ctx.strokeStyle='#b0edeb23';ctx.lineWidth=.65;
     ctx.beginPath();

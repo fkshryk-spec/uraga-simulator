@@ -40,7 +40,9 @@ In sailing mode, your browser requests a snapshot from [Open Waters AIS](https:/
 
 [Watch AIS](OBSERVER.md) also displays reports from other providers when their source can be credited.
 
-Under AIS details, choose All, Nearby only (default) or Off for ship labels. Nearby only shows names and speeds for vessels within 1 nautical mile (1,852 m) and for approaching vessels with a predicted closest point of approach (CPA) of 500 m or less. Closer vessels take priority when labels overlap. Hiding labels leaves ships and tracks visible.
+Under AIS details, choose All, Nearby only (default) or Off for ship labels. Nearby only shows names and speeds for vessels within 1 nautical mile (1,852 m) and for approaching vessels with a predicted closest point of approach (CPA) of 500 m or less. Closer vessels take priority when labels overlap.
+
+While sailing, you see tracks for the vessel selected in AIS details and for approaching vessels with a CPA of 500 m or less. Hiding labels leaves the vessels and these tracks visible. The minimap legend identifies your track, other vessels’ tracks, the 10 m depth contour and route boundaries.
 
 Vessel labels show reported speed over ground. The default 30-minute AIS track ends at the report time. Individual tracks load in sequence within the shared request budget. Gaps are left blank. Simulated vessels have their own speed and track. Reports within 1,000 yd of your starting position appear as translucent references without collisions.
 
