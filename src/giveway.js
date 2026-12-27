@@ -2,6 +2,7 @@ import {routes,zone} from './zones.js';
 import {oysterStatus} from './oysters.js';
 import {whistleAt} from './whistle.js';
 import {arrivalFactor,adjustKurushima} from './voyage.js';
+import {safeWater} from './traffic-water.js';
 export const WATCH_RANGE=1000*.9144; // advisory distance in metres, not a legal threshold
 
 // A blast can draw an underway pleasure craft's attention. It does not
@@ -139,7 +140,9 @@ function encounter(a,b,alerted=false){
   const x=b.boat.x-a.boat.x,z=b.boat.z-a.boat.z;
   const d2=x*x+z*z,near=d2<=WATCH_RANGE*WATCH_RANGE+1e-5;
   const lane=!!a.plan&&a.plan.route===b.follows;
-  const joining=b.joining&&a.boat.spec.length<200;
+  const joining=b.joining&&a.boat.spec.length<200||
+    !!a.boat.voyage?.joiningLane&&!b.boat.voyage?.joiningLane&&
+    (b.player||b.boat.voyage?.path[b.boat.voyage.i]?.edge.id===a.boat.voyage.joiningLane);
   const lengths=a.boat.spec.length+b.boat.spec.length;
   const ahead=x*a.ux+z*a.uz,starboard=z*a.ux-x*a.uz;
   const alignment=a.ux*b.ux+a.uz*b.uz;
@@ -204,19 +207,20 @@ function encounter(a,b,alerted=false){
 
 // A temporary starboard leg must fit inside water and the assigned side.
 // Fixed ferry routes do not move sideways.
-function turnRight(a,coast){
+function turnRight(a,sim){
   if(a.plan||a.boat.line)return null;
   const heading=Math.atan2(a.ux,-a.uz)+(a.area.id||a.narrow?16:25)*R;
   for(let i=1;i<=6;i++){
     const d=i*Math.max(35,a.speed*10);
     const p={x:a.boat.x+d*Math.sin(heading),z:a.boat.z-d*Math.cos(heading),heading,spec:a.boat.spec};
-    if(coast?.outside?.(p)||coast?.ground?.(p)||coast?.inland?.(p.x,p.z))return null;
+    if(!safeWater(sim,a.boat,p))return null;
     const at=zone(p);
     if(at.id!==a.area.id||at.id&&at.north!==a.area.north)return null;
   }
   return heading;
 }
-function shoreline(t,coast){
+function shoreline(t,sim){
+  const {coast}=sim;
   if(!coast?.ground||t.line||t.speed<.1)return 1;
   // Follow the short tangent of the present turn; look farther ahead only
   // on a straight leg. Never move a report to a different initial position.
@@ -224,7 +228,7 @@ function shoreline(t,coast){
   const reach=Math.max(32,t.speed*seconds);
   for(const f of [.25,.5,.75,1]){
     const p={x:t.x+t.dx*seconds*f,z:t.z+t.dz*seconds*f,heading:t.heading,spec:t.spec};
-    if(coast.ground(p))return f*reach<Math.max(20,t.speed*7)?0:Math.max(0,f-.3);
+    if(!safeWater(sim,t,p))return f*reach<Math.max(20,t.speed*7)?0:Math.max(0,f-.3);
   }
   return 1;
 }
@@ -246,6 +250,7 @@ export function planTraffic(sim,dt,nowMs){
   const own=contact(sim.own,sim),contacts=[own];
   for(const t of sim.traffic)if(t.active){
     if(sim.west&&t.voyage?.kura)adjustKurushima(t,sim);
+    if(t.voyage?.joiningLane&&!t.voyage.merge)t.voyage.joiningLane=null;
     const b=contact(t,sim);contacts.push(b);
     alertPlayer(sim,own,b);
   }
@@ -267,7 +272,7 @@ export function planTraffic(sim,dt,nowMs){
       const risk=encounter(a,b,b.player && sim.time<t.watchOwnUntil);
       if(!risk||risk.target>target||risk.target===target&&chosen&&risk.projected.seconds>=chosen.projected.seconds)continue;
       if(risk.rule==='head-on'||risk.rule==='emergency'&&risk.target===1){
-        const heading=turnRight(a,sim.coast);
+        const heading=turnRight(a,sim);
         if(heading!=null)t.giveWayHeading=heading;
         else if(risk.rule==='head-on')risk.target=0;
       }
@@ -278,7 +283,7 @@ export function planTraffic(sim,dt,nowMs){
       const wake=3.08666/t.speed;
       if(wake<target){target=wake;rule='wake';chosen=null;}
     }
-    const land=shoreline(t,sim.coast);
+    const land=shoreline(t,sim);
     if(land<target){rule='coast';target=land;chosen=null;}
     if(chosen){
       const b=chosen.b;

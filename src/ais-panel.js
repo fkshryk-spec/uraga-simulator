@@ -73,7 +73,8 @@ function trafficStatus(t,en,tr){
   const route=clean(en&&v?.routeNameEn)||clean(v?.routeName);
   const source=v?.source==='ais'?tr('AIS仕向地を参照','From AIS destination'):
     v?.source==='inferred'?tr('推定','Inferred'):tr('模擬','Simulated');
-  const reason=Object.hasOwn(adjustmentNames,rule)?tr(...adjustmentNames[rule]):
+  const reason=t.routeHeld?tr('経路の推定を保留・船位保持','No route assigned · holding position'):
+    Object.hasOwn(adjustmentNames,rule)?tr(...adjustmentNames[rule]):
     rule?tr('航行調整','Manoeuvring'):factor<.999&&!v?.arrived?tr('速力調整','Speed adjustment'):'';
   const target=rule?(t.giveWayTo==='自船'?tr('自船','Own ship'):clean(t.giveWayTo)):'';
   const cpa=target&&t.closestApproach;
@@ -181,7 +182,7 @@ function renderTraffic(box,m,tr){
         el('span','aisOrigin',m.source+(m.arrived?tr(' · 到達',' · Arrived'):'')));
       voyage.append(head);
     }
-    if(m.route)voyage.append(el('div','aisNote',tr('予定経路　','Planned route · ')+m.route));
+    if(m.route)voyage.append(el('div','aisNote',tr('予定経路（推定）　','Estimated route · ')+m.route));
     box.append(voyage);
   }
   if(!m.reason)return;

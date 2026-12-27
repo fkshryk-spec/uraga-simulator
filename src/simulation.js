@@ -1,5 +1,6 @@
 import {windStep} from './wind-drift.js';
 import {vesselKind,vesselDimensions} from './vessel-kind.js';
+import {safeAdvance} from './traffic-water.js';
 import {stepLock} from './locks.js';
 import tokyoCoast from '../data/coast.json' with {type:'json'};
 import {anchorStep} from './anchor.js';
@@ -358,11 +359,31 @@ export function tick(sim,dt=STEP) {
     if(!t.active) continue;
     if(!validContact(t)){t.active=false;continue;}
     const travelDt=dt*(t.giveWayFactor??1);
-    if(t.line)updateSchedule(t,travelDt);
+    if(t.line){
+      if(!t.routeHeld){
+        const {x,z,heading}=t;
+        updateSchedule(t,travelDt);
+        if((t.x!==x||t.z!==z)&&!safeAdvance(sim,t,0)){
+          // A timetable cannot override a blocked gate or a dry landing.
+          Object.assign(t,{x,z,heading,routeHeld:true,speed:0,dx:0,dz:0});
+        }
+      }
+    }
     else if(t.speed>0) {
+      if(t.zone.limit&&t.speed>LIMIT*KNOT){
+        t.speed=LIMIT*KNOT;
+        t.dx=Math.sin(t.heading)*t.speed;t.dz=-Math.cos(t.heading)*t.speed;
+      }
       const travel=t.speed*travelDt;
+      const beforeHeading=t.heading;
       advanceCourse(t,travel);
-      t.x+=t.dx*travelDt; t.z+=t.dz*travelDt;
+      if(travel>0&&!safeAdvance(sim,t,travel)){
+        t.heading=t.baseHeading=beforeHeading;
+        t.giveWayFactor=0;t.giveWayRule='coast';
+        t.dx=Math.sin(t.heading)*t.speed;t.dz=-Math.cos(t.heading)*t.speed;
+      }else{
+        t.x+=t.dx*travelDt;t.z+=t.dz*travelDt;
+      }
       // The next route edge cannot be closer than the last range minus
       // travel. Resolve every step near an edge so side entries are distinct.
       if((t.zoneBudget=(t.zoneBudget??0)-travel)<=0 || t.zone.crossing) {
@@ -370,7 +391,7 @@ export function tick(sim,dt=STEP) {
         t.zone=zone(t,before);
         t.zoneBudget=Math.min(25,Math.max(0,t.zone.distance-3));
         if(t.throughCandidate && (before.id!==t.zone.id || t.track?.route==='approach'))updateTrack(t,before);
-        if(!t.observed && t.normal>LIMIT){
+        if(t.normal>LIMIT){
           t.speed=(t.zone.limit?LIMIT:t.normal)*KNOT;
           t.dx=Math.sin(t.heading)*t.speed;t.dz=-Math.cos(t.heading)*t.speed;
         }

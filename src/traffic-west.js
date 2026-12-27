@@ -108,6 +108,15 @@ function network(north){
   link('naruton','harimae','鳴門・明石方面',[[134.665,34.342],[134.746,34.441],[134.825,34.547]]);
   link('narutoreturn','kiis','鳴門・紀伊水道方面',[[134.827,33.961]]);
   link('naruton','himeji','鳴門・姫路方面',[[134.636,34.422],[134.693,34.604],[134.68,34.704]]);
+  // Optional routes are derived from the same game guides as the helm.
+  // Keep both directions separate at Naruto and the northern branch.
+  const northShodo=awajiRoutes.harima.points;
+  add('naruton','shodo','播磨灘・小豆島北方',parallel(northShodo,125));
+  lanes.at(-1).terminal={ja:'小豆島北方',en:'North of Shodoshima'};
+  add('shodo','narutos','小豆島北方・播磨灘',parallel(rev(northShodo),125));
+  link('harimaw','narutos','淡路島西岸・鳴門方面',[[134.821,34.548],[134.742,34.443],[134.661,34.344]]);
+  link('kiin','narutosouth','紀伊水道・鳴門方面',[[134.839,33.965]]);
+  link('narutoreturn','kiin','鳴門・友ヶ島方面',[[134.832,33.963]]);
 
   // Bisan East uses the starboard half. Under Seto Ohashi the North route
   // is westbound only, the South route eastbound only. Do not reverse one
@@ -123,6 +132,14 @@ function network(north){
     [133.853,34.383],[133.935,34.405],[134.014,34.421],[134.0596,34.4411],[134.136,34.4306],[134.222,34.3988]],
     [[0,'mushimae'],[4,'mizue'],[9,'ogie'],[11,'bisangatee']],['備讃瀬戸南航路東航','備讃瀬戸南航路東航','備讃瀬戸東航路東航'],'bisan');
   port('takamatsu','高松',[134.055,34.369],[['ogiw','ogie'],['ogie','ogiw']],[[134.077,34.416],[134.074,34.389]]);
+  // Single-direction axes rounded from the opposite-vertex midpoints of
+  // data/seto-fairways.json. Stop at the outer gates, no fictitious berths.
+  add('uko-south','uko-north','宇高東航路・北航',[
+    [133.988574,34.403130],[133.985748,34.427702],[133.973089,34.448154]],'uko','ukoEast');
+  lanes.at(-1).terminal={ja:'宇高東航路北口',en:'Uko East north gate'};
+  add('uko-entrance','uko-exit','宇高西航路・南航',[
+    [133.941283,34.430295],[133.948324,34.404494],[133.983235,34.392240]],'uko','ukoWest');
+  lanes.at(-1).terminal={ja:'宇高西航路南口',en:'Uko West south gate'};
   port('mizushima','水島',[133.766,34.443],[['mizuw','mizuw'],['mizue','mizue']],[[133.798,34.396],[133.793,34.411],[133.782,34.424]],110,'mizushima');
   add('mushimaw','hiuchiw','六島西航',[trunk[20],trunk[21],trunk[22],trunk[23],[133.385,34.171]]);
   add('hiuchie','mushimae','六島東航',[[133.39,34.161],[133.485,34.243],[133.559,34.279],[133.59,34.291],[133.621,34.2928]]);

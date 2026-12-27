@@ -1,6 +1,7 @@
-// Offshore simulation waypoints [longitude, latitude]. Section limits and
-// the actual Uraga/Nakanose tracks are kept separately in zones.js.
-// Port endpoints stop short of breakwaters. No berth or depth assumptions.
+// Estimated offshore simulation waypoints [longitude, latitude]. Section
+// limits and the Uraga/Nakanose axes are kept separately in zones.js.
+// Port endpoints stop short of breakwaters. No actual berth or clearance.
+// https://www.kaiho.mlit.go.jp/03kanku/yokosuka/04_info/Tokewan_kouhou/tokewan_kouhou.pdf#page=2
 const nodes={
   ocean:[139.727,35.037],split:[139.743,35.3028],join:[139.7301,35.3172],
   north:[139.778,35.418],inner:[139.84,35.45],south:[139.700,35.410],
@@ -36,13 +37,20 @@ export const tokyoLanes=[
   lane('fnb','inner','funabashi','葛南沖',[[139.89,35.50],[139.914,35.567]]),
   lane('westS','south','westS','中ノ瀬西方南航'),
   lane('yokOut','yokohama','south','横浜沖南航'),
+  lane('ngiOut','negishi','westS','根岸沖南航',[[139.691,35.386]]),
   lane('kwOut','kawasaki','south','川崎沖南航',[[139.754,35.445]]),
   lane('tyOut','tokyoS','south','東京沖南航',[[139.840,35.550],[139.835,35.530],[139.821,35.514],[139.777,35.456]]),
   lane('eastOut','eastS','south','湾央を西航',[[139.778,35.430],[139.737,35.426]]),
   lane('chbOut','chiba','eastS','千葉沖南航',[[139.935,35.532],[139.883,35.491]]),
+  lane('goiOut','goi','eastS','五井沖出航',[[139.89,35.489],[139.855,35.468]]),
+  lane('aneOut','anesaki','eastS','姉崎沖出航',[[139.889,35.485],[139.857,35.465]]),
+  lane('fnbOut','funabashi','eastS','葛南沖南航',[[139.903,35.57],[139.874,35.5]]),
   lane('kzOut','kisarazu','eastS','木更津沖出航',[[139.834,35.416]]),
   lane('out','westS','out','浦賀北口へ',[[139.701,35.345]]),
+  lane('yosOut','yokosuka','out','横須賀沖・浦賀北口へ',[[139.695,35.327],[139.7,35.332],[139.705,35.3325]]),
   lane('uragaS','out','ocean','浦賀水道南航・E線',[[139.743,35.289],[139.7717,35.254],[139.772,35.212],[139.736,35.098]],'uraga'),
   lane('tate','ocean','tateyama','館山方面',[[139.77,35.015]]),
-  lane('kurihama','ocean','kurihama','久里浜沖',[[139.744,35.098],[139.749,35.159],[139.742,35.190]])
+  lane('kurihama','ocean','kurihama','久里浜沖',[[139.744,35.098],[139.749,35.159],[139.742,35.190]]),
+  lane('kuriOut','kurihama','ocean','久里浜沖南航',[[139.737,35.186],[139.743,35.155],[139.735,35.096]]),
+  lane('tateOut','tateyama','ocean','館山沖西航',[[139.772,35.019]])
 ];
