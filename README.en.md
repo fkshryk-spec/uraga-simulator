@@ -22,14 +22,15 @@ Press **Space** to pause, **V** to hide the panels and **L** to resume from an e
 Each area loads when selected under **Extras · Areas and ships**.
 
 - **Seto Inland Sea** — The chart shows all eight designated routes. At Kurushima, follow the arrows through the middle channel with the current or the west channel against it. Wrong-channel and off-course warnings let you continue. Collision and grounding checks still apply.
-- **Japan** — Approach Chiba, Yokohama or Kawasaki in inner Tokyo Bay. Cross [Irago Suido or Tsugaru Strait](IRAGO-TSUGARU.md). All ships remain selectable on Japanese routes in Extras.
+- **Japan** — Approach Chiba, Yokohama or Kawasaki in inner Tokyo Bay. Cross [Irago Suido or Tsugaru Strait](IRAGO-TSUGARU.md). The 248 m, 161 m and 133 m escorts are available on Japanese routes in Extras.
 - **Overseas** — Choose a civilian ship. Unavailable ships show why they exceed a route's limits. Only the pleasure boat is available on the [Chao Phraya](CHAOPHRAYA.md) to Bangkok. Use the engine controls to get underway.
 - **Panama Canal** — Enter the [Gatún Locks](PANAMA.md) from the Caribbean. The ship moves through the chambers automatically. **Skip** takes you to the exit of that flight. Steer across Gatún Lake, then descend through Pedro Miguel and Miraflores to the Pacific.
 - **More crossings** — [Malacca and Singapore, Dover](MALACCA-DOVER.md), [Bosphorus, Dardanelles and Magellan](TURKEY-MAGELLAN.md). The Bosphorus course ends short of the Black Sea.
 - **Suez Canal** — Head south from Port Said through the Great Bitter Lake toward the Gulf of Suez. Convoy movements and speed warnings are simplified.
 - **Strait of Gibraltar** — Sail west from the Mediterranean toward the Atlantic through the northern traffic lane. The current is simulated. See [international route notes and sources](INTERNATIONAL.md).
 
-- **Free sailing** — Start offshore, on the approach or inside [one of 46 overseas ports or Hirara on Miyako Island](PORTS.md). There is no finish line. Hatching on the chart indicates the limits of the simulation. Entering a restricted area or leaving the chart stops the voyage. These game boundaries do not represent maritime borders.
+- **Harbour approaches** — Explore [New York, Rotterdam, the Singapore Strait and Djibouti](HARBOURS.md). Djibouti also offers a 190 m bulk carrier. Depths and routes include estimates.
+- **Free sailing** — Start offshore, on the approach or inside [one of 47 overseas ports or Hirara on Miyako Island](PORTS.md). There is no finish line. Hatching on the chart indicates the limits of the simulation. Entering a restricted area or leaving the chart stops the voyage. These game boundaries do not represent maritime borders.
 - **Western Black Sea and Strait of Hormuz** — [Civilian shipping scenarios](BLACKSEA-HORMUZ.md) only. This simulation does not reflect current conditions or events. Do not use it for navigation.
 
 ## Scenery and traffic
