@@ -36,7 +36,9 @@ Each area loads when selected under **Extras · Areas and ships**.
 
 Building tiles load as you approach. Distant buildings are simplified or removed. [Project PLATEAU](https://www.mlit.go.jp/plateau/) models cover parts of Chiba, Tokyo, Kawasaki, Yokohama and Yokosuka, plus coastal areas in [22 western municipalities](PLATEAU.md), including Kure, Hiroshima, Takamatsu and Kitakyushu. This release has no PLATEAU coverage for Shimonoseki or Imabari.
 
-On first departure in an area, your browser requests a snapshot from [Open Waters AIS](https://openwaters.io/ais/faq/license/) using data from [AISHub contributors](https://www.aishub.net/). The tab reuses those initial positions. Later movement is simulated. If the request fails, **AIS unavailable · simulated traffic** appears and fictional vessels take over.
+In sailing mode, your browser requests a snapshot from [Open Waters AIS](https://openwaters.io/ais/faq/license/) on first departure in each area. This mode uses only reports attributed to [AISHub contributors](https://www.aishub.net/). The tab reuses those initial positions. Later movement is simulated. If the request fails, **AIS unavailable · simulated traffic** appears and fictional vessels take over.
+
+[Watch AIS](OBSERVER.md) also displays reports from other providers when their source can be credited.
 
 Vessel labels show reported speed over ground. The default 30-minute AIS track ends at the report time. Individual tracks load in sequence within the shared request budget. Gaps are left blank. Simulated vessels have their own speed and track. Reports within 1,000 yd of your starting position appear as translucent references without collisions.
 
