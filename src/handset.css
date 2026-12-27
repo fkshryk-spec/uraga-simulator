@@ -61,9 +61,6 @@
     font:600 clamp(10px,3vw,13px)/1 system-ui,sans-serif;letter-spacing:0;color:#d8f9fc;
   }
   #seaTools button[aria-expanded=true]{background:#7cebd9;color:#08283c}
-  #labels .moreShips{top:auto;right:var(--rail);max-height:46px;max-width:min(37vw,175px)}
-  #labels .moreShips .aim[data-ship-id]{overflow:hidden;text-overflow:ellipsis}
-  #labels .moreShips .aim[data-ship-id] b{max-width:min(16vw,85px)}
   body.chartOnly #seaTools [aria-controls=views]{display:none}
   body:not(.clean) main :is(#chart,#views,#rate):not(.folded){
     position:absolute;grid-area:auto;bottom:calc(100% + 5px);z-index:11;

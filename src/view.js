@@ -17,6 +17,7 @@ import {project} from './coordinates.js';
 import {environment,wake} from './environment.js';
 import {rainfall} from './rain.js';
 import {predictCPA,formatCPA} from './cpa.js';
+import {labelContacts,reserveLabel} from './traffic-labels.js';
 import {speedLabel,sampleSynthetic,traceFor} from './traffic-traces.js';
 import {seaConditions} from './weather.js';
 import {daylight} from './marks.js';
@@ -169,11 +170,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere();
   const labels=[],layer=document.getElementById('labels');
   const traces=document.createElement('canvas'),pen=traces.getContext('2d');
-  const overflow=document.createElement('div');
-  traces.className='traceLayer';overflow.className='moreShips';
+  traces.className='traceLayer';
   const sight=document.createElement('div');
   sight.className='bridgeSight';sight.hidden=true;
-  layer.append(traces,overflow,sight);
+  layer.append(traces,sight);
   function newLabel(){
     const el=document.createElement('button');el.type='button';el.className='aim';
     const name=document.createElement('b'), range=document.createElement('span');
@@ -204,12 +204,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const status=document.getElementById('training').getBoundingClientRect();
     const ocean=document.getElementById('oceanData').getBoundingClientRect();
     // Keep the centre clear for the ship and the bottom strip for touch controls.
-    // Crowded AIS contacts remain available in the scrollable list.
+    // Hidden contacts remain available in AIS details.
     const mobile=w<=680||h<=530;
     const bottom=mobile&&tools?tools.getBoundingClientRect().top:h;
     const ownY=mobile&&!bow&&!distant?(1-new T.Vector3(own.x,0,own.z).project(camera).y)*h/2:null;
-    const inset=mobile?Math.round(h-bottom+5)+'px':'';
-    if(overflow.style.bottom!==inset)overflow.style.bottom=inset;
     const blocked=(x,y)=> (x<status.right+106&&y<status.bottom+68)||(x>ocean.left-106&&y<ocean.bottom+68)
       ||(mobile&&(y>bottom-24||(ownY!==null&&Math.abs(y-ownY)<h*.16+14&&Math.abs(x-w/2)<w*.17+90)));
     const drawn=[];
@@ -248,7 +246,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       }
     });
     const used=[],rects=[],vector=new T.Vector3();
-    const enabled=document.getElementById('trafficLabels')?.checked??true;
+    const mode=document.getElementById('trafficLabels')?.value??'near';
     const minutes=Number(document.getElementById('trackMinutes')?.value??30);
     const ratio=Math.min(2,window.devicePixelRatio||1);
     if(traces.width!==Math.round(w*ratio)||traces.height!==Math.round(h*ratio)){
@@ -279,62 +277,40 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         pen.setLineDash([]);
       }
     }
-    // Offset crowded contacts into free rows, keeping the anchor on each
-    // vessel. Only the extra CPA detail is condensed at busy horizons.
-    function slot(x,y){
-      for(const dx of [0,-197,197]){
-        let a=clamp(Math.round(x+dx),102,w-102);
-        // Leave the centre of the bridge view clear for the channel and
-        // for starting a drag, even when many contacts share the horizon.
-        if(mobile&&bow){
-          const gutter=Math.min(195,Math.max(0,w/2-102));
-          if(Math.abs(a-w/2)<gutter)a=w/2+(a<w/2?-gutter:gutter);
-        }
-        for(let n=0;n<14;n++){
-          const b=Math.round(y-40+Math.ceil(n/2)*25*(n%2?-1:1));
-          if(b<107||b>h*.54||blocked(a,b))continue;
-          const detail=rects.length<2&&w>620;
-          const dh=detail?24:11;
-          if(mobile&&bow&&a+105>w-185&&b+dh>bottom-56)continue;
-          if(rects.some(r=>Math.abs(a-r.x)<195&&Math.abs(b-r.y)<dh+r.dh+2)||
-             drawn.some(r=>Math.abs(a-r.x)<174&&Math.abs(b-r.y)<dh+14))continue;
-          const slot={x:a,y:b,detail,dh};
-          rects.push(slot);used.push(a);
-          return slot;
-        }
-      }
-      return null;
-    }
-    if(enabled)for(const ship of candidates){
-      if(minutes)drawTrace(ship);
+    // Track visibility is independent of names and of the overlap test.
+    if(minutes)for(const ship of candidates)drawTrace(ship);
+    for(const {ship,metres,prediction} of labelContacts(sim,candidates,mode)){
       vector.set(ship.x,ship.spec.length*.105+2,ship.z).applyMatrix4(vp);
       const x=(1+vector.x)*w/2,y=(1-vector.y)*h/2;
-      const anchor=slot(x,y);
+      if(vector.z<0||vector.z>1||x<0||x>w||y<0||y>h)continue;
+      const a=clamp(Math.round(x),108,w-108),b=clamp(Math.round(y)-40,107,Math.round(h*.54));
+      const detail=ship.reference||(shown<2&&w>620);
+      if(blocked(a,b)||(mobile&&bow&&a+105>w-185&&b+25>bottom-56))continue;
+      if(drawn.some(r=>Math.abs(a-r.x)<185&&Math.abs(b-r.y)<(detail?40:27)))continue;
+      if(!reserveLabel(rects,a,b,detail))continue;
+      used.push(a);
       const {el,name,range,forecast}=labels[shown]??=newLabel();
       shown++;
       el.hidden=false;
-      const parent=anchor?layer:overflow;
-      if(el.parentNode!==parent)parent.append(el);
-      if(anchor){
-        el.style.transform='translate('+anchor.x+'px,'+anchor.y+'px) translate(-50%,-50%)';
-        pen.strokeStyle='#d5fbffb3';pen.lineWidth=1;
-        pen.beginPath();pen.moveTo(x,y);pen.lineTo(anchor.x,anchor.y);pen.stroke();
-      }else el.style.transform='';
+      if(el.parentNode!==layer)layer.append(el);
+      el.style.transform='translate('+a+'px,'+b+'px) translate(-50%,-50%)';
+      pen.strokeStyle='#d5fbffb3';pen.lineWidth=1;
+      pen.beginPath();pen.moveTo(x,y);pen.lineTo(a,b);pen.stroke();
       el.dataset.shipId=ship.id;
       el.disabled=!!ship.reference;
       el.dataset.sim=String(!ship.observed);
       if(name.textContent!==ship.name)name.textContent=ship.name;
       const text=(ship.reference?(en?'Ref ':'参考 '):'')+speedLabel(ship,en);
       if(text!==range.textContent)range.textContent=text;
-      const distance=toYards(dist(own,ship)).toLocaleString('en-US')+' yd';
+      const distance=toYards(metres).toLocaleString('en-US')+' yd';
       el.title=ship.name+' · '+text+' · '+distance;
-      forecast.hidden=!anchor?.detail&&!ship.reference;
+      forecast.hidden=!detail;
       if(ship.reference){
         forecast.textContent=en?'Initial fix · no collision':'出航時の船位 · 衝突判定外';
         continue;
       }
       if(!forecast.hidden){
-        const result=predictCPA(sim,ship);
+        const result=prediction??predictCPA(sim,ship);
         const {cpa,tcpa,jst,status}=formatCPA(result,en);
         const valid=result.state==='closing'||result.state==='now';
         const line=valid?'CPA '+cpa+' · TCPA '+tcpa:distance+' · '+status;
@@ -350,7 +326,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       const visible=candidates.filter(t=>groups.get(t.id)?.visible).length;
       const heading=real?(en?'AIS received ':'AIS取得 '):(en?'Simulated ':'架空 ');
       const tally=heading+total+(en?' · In view ':' · 視野内 ')+candidates.length+(en?' · 3D shown ':' · 3D表示 ')+visible;
-      const suffix=!enabled||!minutes?'':real?(en?'AIS tracks ':'実航跡 ')+available+
+      const suffix=!minutes?'':real?(en?'AIS tracks ':'実航跡 ')+available+
         (pending?(en?' · loading ':' · 順次照会 ')+pending:'')+
         (candidates.length>available+pending?(en?' · no data ':' · 未取得 ')+(candidates.length-available-pending):''):
         (en?'Simulated tracks · ':'模擬航跡 · ')+minutes+(en?' min':'分');

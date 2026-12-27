@@ -5,6 +5,7 @@ import {dist,toYards,RAD} from './simulation.js';
 import {publicEdition} from './edition.js';
 import {shipLabel} from './ship-label.js';
 import {predictCPA,formatCPA} from './cpa.js';
+import {NEAR_METRES,CPA_METRES} from './traffic-labels.js';
 
 const dash='—';
 const clean=v=>typeof v==='string'?v.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[@ ]+$/,'').trim():'';
@@ -300,13 +301,15 @@ export function setupAIS({getSim,isEnglish}){
     '<button id="aisClose" type="button">×</button></div>'+
     '<div class="aisGrid"><div class="aisBrowse">'+
     '<div class="aisFind"><input type="search" autocomplete="off" spellcheck="false" id="aisSearch" autofocus>'+
-    '<div class="trafficSettings"><label><input type="checkbox" id="trafficLabels" checked> <span id="trafficCaption"></span></label>'+
+    '<div class="trafficSettings"><label><span id="trafficCaption"></span><select id="trafficLabels"></select></label>'+
     '<label><span id="traceCaption"></span> <select id="trackMinutes"></select></label></div>'+
     '<div id="aisCount" role="status"></div></div>'+
     '<div id="aisList"></div></div><div id="aisDetail" tabindex="0"></div></div>'+
     '<div class="aisFoot"></div>';
   document.body.append(dialog);
   const $=id=>dialog.querySelector('#'+id);
+  const labelModes={all:['全表示','All'],near:['近距離のみ','Nearby only'],off:['非表示','Off']};
+  for(const mode of Object.keys(labelModes))$('trafficLabels').add(new Option('',mode,mode==='near',mode==='near'));
   for(const n of [0,5,15,30,60])$('trackMinutes').add(new Option(String(n),String(n),n===30,n===30));
   const input=$('aisSearch'),list=$('aisList'),detail=$('aisDetail');
   const tr=(ja,en)=>isEnglish()?en:ja;
@@ -364,6 +367,10 @@ export function setupAIS({getSim,isEnglish}){
     }
     $('aisClose').ariaLabel=tr('閉じる','Close');
     $('trafficCaption').textContent=tr('他船ラベル','Ship labels');
+    for(const o of $('trafficLabels').options)o.textContent=tr(...labelModes[o.value]);
+    $('trafficLabels').title=tr(
+      `「近距離のみ」は自船から${integer(NEAR_METRES)} m以内の船と、最接近距離（CPA）が${CPA_METRES} m以内の接近船を表示。重なる場合は近い船を優先します。`,
+      `Nearby only shows vessels within ${integer(NEAR_METRES)} m and approaching vessels with a CPA of ${CPA_METRES} m or less. Closer vessels take priority when labels overlap.`);
     $('traceCaption').textContent=tr('航跡','Tracks');
     for(const o of $('trackMinutes').options)o.textContent=Number(o.value)?o.value+tr('分',' min'):tr('なし','Off');
     $('trackMinutes').title=tr('AISは各船の報告時点以前の実航跡を順次取得。破線は架空交通の航跡。','AIS tracks end at the report time. Dashed lines show simulated traffic.');
