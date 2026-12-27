@@ -281,3 +281,38 @@ body.launchSetup.chartOnly #launchDialog{background:#061d2e url('../data/title-s
   #launchTitle,html[lang=en] #launchTitle{font-size:21px}
   html[lang=en] #launchTitle{font-size:18px}
 }
+
+/* The same viewport anchor is used in the modal arrival scene. */
+body{--home-x:max(12px,env(safe-area-inset-left),var(--edge));--home-y:max(env(safe-area-inset-top),clamp(10px,3.2vh,43px) + 6px)}
+#homePort,#launchDialog #launchHome{
+  position:fixed;top:var(--home-y);left:var(--home-x);z-index:11004;
+  height:42px;min-height:0;padding:0 14px;border:1px solid #95e6d9;border-radius:9px;
+  background:#082b3aef;color:#b3fff0;font:700 14px/1.2 var(--type);white-space:nowrap;
+  box-shadow:0 3px 14px #031a2b38;pointer-events:auto;letter-spacing:0
+}
+#homePort:before,#launchDialog #launchHome:before{content:'←';font:19px/1 system-ui}
+#homePort:hover,#launchDialog #launchHome:hover{background:#185265;color:white}
+body.launching #homePort{display:none}
+#launchDialog .launchDecision{grid-template-columns:1fr;width:min(320px,90vw)}
+header .brand{margin-left:195px}
+html[lang=en] header .brand{margin-left:210px}
+@media(max-width:1370px){
+  header .brand{display:none}
+  header nav{margin-left:auto}
+}
+@media(max-width:950px),(max-height:550px){
+  body{--home-x:max(env(safe-area-inset-left),9px);--home-y:max(env(safe-area-inset-top),11px)}
+  #homePort,#launchDialog #launchHome{padding:0 9px;font-size:12px;gap:4px;height:36px}
+  header .brand{display:none}
+  header nav{margin-left:auto}
+}
+@media(max-width:545px){
+  #homePort,#launchDialog #launchHome{font-size:11px;padding:0 3px;width:108px;white-space:normal}
+  html[lang=en] :is(#homePort,#launchDialog #launchHome){text-wrap:balance}
+  #homePort:before,#launchDialog #launchHome:before{display:none}
+  header nav{gap:0}
+}
+@media(max-width:370px){
+  header nav button,header nav #language,header nav #logOpen{min-width:23px;padding-inline:3px}
+  #homePort,#launchDialog #launchHome{width:98px;font-size:10px}
+}

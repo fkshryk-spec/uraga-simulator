@@ -3,7 +3,6 @@ import {showVesselSources} from './ship-sources.js';
 import {departure,filmLength} from './departure.js';
 import {anchorPanel} from './anchor-panel.js';
 import {tugPanel} from './tug-panel.js';
-import {itineraries,startWest,westInfo,resetWest} from './western.js';
 import {westernMarks,prepareWesternMarks} from './west-marks.js';
 import {createAreaLoader} from './area-loader.js';
 import {drawVoyage} from './west-chart.js';
@@ -222,7 +221,6 @@ function run(){
     syncClock();launch.home();
   }
   clicks('homePort',returnHome);
-  clicks('endHome',returnHome);
   const checkpoints=setupResume({getSim:()=>sim,tr,
     readControls:()=>({orderBase,paused,rate,visualTime,clean}),
     quiet:()=>{keys.clear();horn.cancel();radio.reset();},
