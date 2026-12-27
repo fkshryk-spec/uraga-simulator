@@ -7,6 +7,7 @@ export function commercialQuays(equipment,group,frame,land,coast){
   const ivory=0xe5e0cd,steel=0x526675,blue=0x20678b,orange=0xc65b36,cement=0xbba390;
   const parts=[];
   function attach(item,reach){
+    item.layers.enable(12);
     group.add(item);parts.push({item,reach});
   }
   function yard(p){

@@ -2,7 +2,9 @@ import {openRenderer,releaseRenderer,renderRatio,tryFullRenderer} from './webgl.
 import {makeCompatRenderer} from './compat-view.js';
 import {panBridge,bridgePose,sightLabel} from './bridge-camera.js';
 import * as T from 'three';
-import {makeShore,makeCity} from './city.js';
+import {Group,CanvasTexture,Vector4,ShaderMaterial,MeshLambertMaterial,Object3D,
+  Color,BoxGeometry,CylinderGeometry,InstancedMesh} from 'three';
+import {makeShore,makeCity,cityBlock} from './city.js';
 import {uragaSun} from './uraga-sun.js';
 import {makeYokosukaWalls} from './yokosuka-wall.js';
 import {makeBoundaries} from './route-lines.js';
@@ -14,7 +16,8 @@ import {trafficAppearance} from './vessel-kind.js';
 import {departure} from './departure.js';
 import {makeMikasa} from './mikasa.js';
 import {mikasaSite,memorialPark,prepareMikasaGround} from './mikasa-park.js';
-import {project} from './coordinates.js';
+import {project,unproject} from './coordinates.js';
+import {readPack} from './area-loader.js';
 import {environment,wake} from './environment.js';
 import {uragaWater} from './uraga-sea.js';
 import {rainfall} from './rain.js';
@@ -85,6 +88,33 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const channelGuide=makeChannelGuide();
   const shore=makeShore(scene,terrain);
   const coastSun=uragaSun(scene,env);
+  let portLayer,portFactory,loading=false;
+  function surroundings(sim,overview){
+    // Uraga has its own photo atlas. Stream only outside its inner extent.
+    const {x,z}=camera.position;
+    const wanted=!sim.cover&&!renderer.compat&&(sim.west||z< -13400||z>10800||x< -11500||x>14100);
+    if(!wanted){
+      portLayer?.dispose();portLayer=null;
+      return false;
+    }
+    if(!portFactory){
+      if(!loading&&portFactory!==false){
+        loading=true;
+        readPack(SCENERY_PACK).then(f=>{portFactory=f;}).catch(()=>{portFactory=false;})
+          .finally(()=>{loading=false;});
+      }
+      return loading;
+    }
+    const source=sim.west?scene.userData.coastalLand:env.land;
+    if(!source)return false;
+    if(portLayer?.source!==source){
+      portLayer?.dispose();
+      portLayer=portFactory({Group,CanvasTexture,Vector4,ShaderMaterial,MeshLambertMaterial,Object3D,
+        Color,BoxGeometry,CylinderGeometry,InstancedMesh},
+        {scene,env,source,sim,coast,unproject,project,cityBlock});
+    }
+    return portLayer.update(camera.position,reduced,overview);
+  }
   const yokosukaWalls=makeYokosukaWalls(scene);
   const site={...project(mikasaSite.lon,mikasaSite.lat),heading:mikasaSite.heading*RAD};
   let park,exhibit;
@@ -454,6 +484,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     yokosukaWalls(camera,sim.time,day,offset,!!sim.west,renderer.getPixelRatio());
     horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!!sim.west);
     streaming=western(sim,camera,clean,overview,reduced)||streaming;
+    streaming=surroundings(sim,overview)||streaming;
     streaming=coastSun.update(renderer,camera,!sim.west&&!sim.cover&&!renderer.compat,offset,plan,reduced)||streaming;
     // Place the terminal after the selected port's ground mesh is available.
     const dock=!!sim.west&&dist(b,kurePort)<11000;
@@ -578,6 +609,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     },
     dispose(){
       try{
+        portLayer?.dispose();
         coastSun.dispose();
         rainField.dispose();shoals.dispose();
         for(const m of ghostMaterials.values())m.dispose();

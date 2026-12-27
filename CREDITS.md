@@ -45,6 +45,14 @@ OpenStreetMap 由来の加工データには [Open Database License 1.0](https:/
 - 船体は[海上自衛隊の艦艇紹介](https://www.mod.go.jp/msdf/equipment/ships/)、[東京湾フェリーの船体紹介](https://www.tokyowanferry.com/guide/hull/)、[東海汽船の高速ジェット船紹介](https://www.tokaikisen.co.jp/ourship/jetship/)などを参考にモデル化しました。船種別の参照先は `data/ship-sources.json` に記載しています。
 - 空の明るさは [NOAA の太陽位置計算](https://gml.noaa.gov/grad/solcalc/solareqns.PDF)を参考にしています。汽笛とラッパの模擬信号はブラウザー内で合成します。
 
+## 国内・海外の港の近景
+
+- 国内では[国土地理院・全国最新写真（シームレス）](https://maps.gsi.go.jp/development/ichiran.html)の空中写真を切り抜き、色と陰影を加工しています。横須賀、浦賀、呉、関門では収録済みの画像も使用します。
+- 海外と遠景に [EOxCloudless by EOX IT Services GmbH](https://cloudless.eox.at/) (Contains modified Copernicus Sentinel data 2016, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) を使用。2016年版の色調と海岸線を加工します。撮影後の埋め立てや工事が反映されない場合があります。衛星タイルは再配布せず、表示範囲に応じて配信元から取得します。
+- 国内の建物は[収録済みの建物データ](PLATEAU.md)を優先します。一部の沿岸で国土交通省 Project PLATEAU、Pacific Spatial Solutions、shiwaku による[2023年度全国建築物モデルの加工データ](https://github.com/shiwaku/mlit-plateau-bldg-pmtiles)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）の LOD0 外形と高さを抽出・簡略化しました。高さが欠ける場合は算出値または仮の8 mを用います。
+- 建物・産業用地・港湾の地物は [OpenFreeMap](https://openfreemap.org/) · © [OpenMapTiles](https://openmaptiles.org/) · [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（[ODbL](https://opendatacommons.org/licenses/odbl/1-0/)）。地形の標高は地理院または [Mapzen Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) の既存データです。
+- 建物高、壁面・屋根の色、影、岸壁の形、クレーン・コンテナ列・倉庫・タンクなどの寸法と配置は推定を含みます。商業港の周辺や産業区域で、海岸線の直線部分に沿って生成しています。港湾設備の実在や利用可否を示す資料には使えません。
+
 ## 描画ライブラリ
 
 [Three.js r180](https://github.com/mrdoob/three.js/tree/r180)　Copyright © 2010–2025 three.js authors. [MIT License](THREE-LICENSE.txt) の著作権表示と許諾文を同梱しています。

@@ -12,10 +12,19 @@ const watch=spawnSync(binary,['src/observer.js','--bundle','--format=iife','--mi
 if(watch.status!==0)throw watch.error||Error(watch.stderr);
 const hash=createHash('sha384').update(watch.stdout).digest();
 const observer={file:'areas/observer-'+hash.toString('hex').slice(0,16)+'.js',integrity:'sha384-'+hash.toString('base64')};
+// The coastal detail pack shares the renderer and its geometries. No second
+// copy of three.js or third-party JavaScript is fetched from map providers.
+const coast=spawnSync(binary,['src/port-scenery.js','--bundle','--format=cjs','--minify',
+  '--external:three','--target=es2022'],{encoding:'utf8'});
+if(coast.status!==0)throw coast.error||Error(coast.stderr);
+const js='document.currentScript.areaData=function(T,ctx){const module={exports:{}},require=()=>T;\n'+
+  coast.stdout+'\nreturn module.exports.coastal(ctx)};';
+const digest=createHash('sha384').update(js).digest();
+const scenery={file:'areas/scenery-'+digest.toString('hex').slice(0,16)+'.js',integrity:'sha384-'+digest.toString('base64')};
 const run=bundleWithAreas((areaModule,roofModule)=>{
   const result=spawnSync(binary,['src/main.js','--bundle','--format=iife','--minify','--target=es2022',
     '--define:OBSERVER_PACK='+JSON.stringify(observer),'--alias:#area-data='+areaModule,
-    '--alias:#roof-data='+roofModule,
+    '--define:SCENERY_PACK='+JSON.stringify(scenery),'--alias:#roof-data='+roofModule,
     '--alias:three=./vendor/three.module.min.js','--alias:uraga-traffic=./src/training-traffic.js',
     '--legal-comments=inline'],{encoding:'utf8',maxBuffer:64*1024*1024});
   if(result.status!==0)throw result.error||Error(result.stderr);
@@ -39,6 +48,9 @@ mkdirSync('docs',{recursive:true});
 writeFileSync('docs/index.html',html);
 writeFileSync('docs/.nojekyll','');
 writeFileSync('docs/'+observer.file,watch.stdout);
+writeFileSync('docs/'+scenery.file,js);
+for(const name of readdirSync('docs/areas'))
+  if(/^scenery-[a-f0-9]{16}\.js$/.test(name)&&'areas/'+name!==scenery.file)unlinkSync('docs/areas/'+name);
 for(const name of readdirSync('docs/areas'))
   if(/^observer-[a-f0-9]{16}\.js$/.test(name)&&'areas/'+name!==observer.file)unlinkSync('docs/areas/'+name);
 console.log('docs/index.html',Buffer.byteLength(html),'bytes');

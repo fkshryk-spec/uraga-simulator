@@ -1,4 +1,6 @@
 import {sceneryFeatures} from './watch-vector.js';
+import {portFittings} from './port-fittings.js';
+import {plateau,combineRoofs} from './port-plateau.js';
 import {dx,wrap,clamp,metres,latitude} from './watch-geo.js';
 
 // Stream only local scenery. The two grids (relief + imagery and buildings)
@@ -45,10 +47,11 @@ export function watchLand(T,scene,map,signal){
     });
   }
   function plane(t,shore,image,alt){
-    const ctx=surface(512);
+    const ctx=t.surface=surface(512);
     if(image){ctx.drawImage(image,0,0,512,512);image.close();}
     else{ctx.fillStyle='#718069';ctx.fillRect(0,0,512,512);t.noImage=true;}
     ctx.globalCompositeOperation='destination-out';ctx.fill(shore);
+    ctx.globalCompositeOperation='source-over';
     const tex=new T.CanvasTexture(ctx.canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
     const geo=new T.PlaneGeometry(1,1,64,64);geo.rotateX(-Math.PI/2);
     const pos=geo.attributes.position;
@@ -92,23 +95,85 @@ export function watchLand(T,scene,map,signal){
     geo.computeVertexNormals();
     return new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
   }
+  // Merge detail into the existing relief surface. Never draw two coincident
+  // land meshes. The relief grid owns the water mask at all zoom levels.
+  function blend(t){
+    const parent=tiles.get('12/'+Math.floor(t.i/4)+'/'+Math.floor(t.j/4));
+    if(!parent?.surface||!t.patch)return;
+    const ctx=parent.surface,texture=parent.mesh.material.map;
+    if(ctx.canvas.width===512){
+      const bigger=surface(1024);bigger.drawImage(ctx.canvas,0,0,1024,1024);
+      parent.surface=bigger;
+      const replacement=new T.CanvasTexture(bigger.canvas);
+      replacement.colorSpace=T.SRGBColorSpace;replacement.anisotropy=4;
+      parent.mesh.material.map=replacement;texture.dispose();
+    }
+    const x=t.i%4*256,y=t.j%4*256;
+    parent.surface.globalCompositeOperation='source-atop';
+    parent.surface.drawImage(t.patch,x,y);
+    parent.surface.globalCompositeOperation='source-over';
+    parent.mesh.material.map.needsUpdate=true;
+    t.patch=null;
+  }
+  function closeWaterfront(t,shore,edges,zone,outlines,alt,img){
+    const s=t.span/512,ctx=surface(256),built=new Path2D();
+    if(img){ctx.drawImage(img,0,0,256,256);img.close();}
+    ctx.scale(.5,.5);
+    ctx.fillStyle='rgba(19,30,42,.31)';
+    const shadow=new Path2D();
+    for(const p of outlines){
+      if(p.length<6)continue;
+      const r=Math.min(95,p.height/s);
+      built.moveTo(p[0],p[1]);
+      for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+        const a=p[j],b=p[j+1],x=p[i],y=p[i+1];
+        built.lineTo(x,y);
+        if((x-a)*.85+(y-b)*.53<=0)continue;
+        shadow.moveTo(a,b);shadow.lineTo(x,y);
+        shadow.lineTo(x-.78*r,y+1.25*r);shadow.lineTo(a-.78*r,b+1.25*r);shadow.closePath();
+      }
+      built.closePath();
+    }
+    ctx.fill(shadow);
+    ctx.globalCompositeOperation='destination-out';ctx.fill(shore);
+    if(img)t.patch=ctx.canvas;
+    if(!edges.length)return;
+    const probe=surface(1),inside=(path,x,z)=>probe.isPointInPath(path,x/s,z/s);
+    const dock=portFittings({T,edges:edges.map(e=>e.map(v=>v*s)),detail:false,
+      ground:(x,z)=>.75+Math.max(0,alt(x/t.span,z/t.span)-1.6),
+      contains:(x,z)=>x>=0&&z>=0&&x<t.span&&z<t.span,
+      land:(x,z)=>!inside(shore,x,z),industrial:(x,z)=>inside(zone,x,z),occupied:(x,z)=>inside(built,x,z)});
+    if(!dock.children.length){dock.userData.dispose();return;}
+    t.dock=dock;t.offset=dock.position.clone();dock.visible=false;scene.add(dock);
+  }
   async function build(t){
     const url=endpoint.replace('{z}',t.z).replace('{x}',t.i).replace('{y}',t.j);
     const block=t.z===14;
     const buf=await read(url,t.ctrl);
     if(t.ctrl.signal.aborted||signal.aborted)return;
-    const {shore,outlines}=sceneryFeatures(buf,block);
-    if(block&&!outlines.length)return;
+    const zone=new Path2D(),edges=[];
+    const {shore,outlines}=sceneryFeatures(buf,block,zone,edges);
     // Water-only tiles do not need imagery or height samples.
-    if(!block){
+    if(!block||!outlines.length){
       const c=surface(24);c.scale(24/512,24/512);c.fill(shore);
       const mask=c.getImageData(0,0,24,24).data;
       if(mask.every((b,i)=>i%4!==3||b===255))return;
     }
-    const [alt,img]=await Promise.all([heights(t),block?null:read(imagery+t.z+'/'+t.j+'/'+t.i+'.jpg',t.ctrl,true).catch(()=>null)]);
+    const lat=latitude(t.y),lon=t.x*360-180;
+    const japan=block&&((lat>=30&&lat<=45.7&&lon>=129.2&&lon<=146.1)||(lat>24&&lat<28&&lon>122.6&&lon<130));
+    const photo=imagery+t.z+'/'+t.j+'/'+t.i+'.jpg';
+    const gsi='https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/'+t.z+'/'+t.i+'/'+t.j+'.jpg';
+    const near=!block||t.rank<3;
+    const [alt,img]=await Promise.all([heights(t),near?read(japan?gsi:photo,t.ctrl,true)
+      .catch(()=>japan?read(photo,t.ctrl,true).catch(()=>null):null):null]);
     if(t.ctrl.signal.aborted||signal.aborted){img?.close();return;}
-    t.mesh=block?buildings(t,outlines,alt):plane(t,shore,img,alt);
+    const roofs=japan&&near?combineRoofs(outlines,await plateau(t.i,t.j,t.ctrl.signal).catch(()=>null)):outlines;
+    if(t.ctrl.signal.aborted||signal.aborted){img?.close();return;}
+    if(block&&near)closeWaterfront(t,shore,edges,zone,roofs,alt,img);
+    t.mesh=block?buildings(t,roofs,alt):plane(t,shore,img,alt);
     if(t.mesh){t.mesh.visible=false;scene.add(t.mesh);}
+    if(block)blend(t);
+    else for(const other of tiles.values())if(other.patch)blend(other);
   }
   function pump(){
     while(active<5&&pool.length&&!signal.aborted){
@@ -118,7 +183,11 @@ export function watchLand(T,scene,map,signal){
     }
   }
   function trim(){
-    for(const [key,t] of tiles)if(!t.want){t.ctrl.abort();closeMesh(t.mesh);tiles.delete(key);}
+    for(const [key,t] of tiles)if(!t.want){
+      t.ctrl.abort();closeMesh(t.mesh);
+      if(t.dock){t.dock.removeFromParent();t.dock.userData.dispose();}
+      tiles.delete(key);
+    }
     for(const [key,e] of dem)if(e.used<stamp-8){e.ctrl.abort();dem.delete(key);}
   }
   function sync(cam){
@@ -136,6 +205,11 @@ export function watchLand(T,scene,map,signal){
         const i=(cx+a+n)%n,j=cy+b;
         if(j<0||j>=n)continue;
         const id=z+'/'+i+'/'+j;
+        // Promote a distant row of buildings when the camera reaches it.
+        const existing=tiles.get(id);
+        if(existing&&z===14&&existing.rank>=3&&Math.hypot(a,b)<1.5){
+          existing.ctrl.abort();closeMesh(existing.mesh);tiles.delete(id);
+        }
         if(!tiles.has(id)){
           const t={i,j,z,n,x:(i+.5)/n,y:(j+.5)/n,span:metres(latitude((j+.5)/n))/n,
             ctrl:new AbortController(),rank:Math.hypot(a,b)+(z===14?1.5:0)};
@@ -152,8 +226,13 @@ export function watchLand(T,scene,map,signal){
       if(!t.done)busy++;
       if(t.error)failed=true;
       if(t.noHeight||t.noImage)degraded=true;
-      if(!t.mesh)continue;
       const scale=metric/t.n;
+      if(t.dock){
+        t.dock.visible=true;t.dock.scale.setScalar(scale/t.span);
+        t.dock.position.set(dx(t.x-cam.x)*metric+(t.offset.x/t.span-.5)*scale,0,
+          (t.y-cam.y)*metric+(t.offset.z/t.span-.5)*scale);
+      }
+      if(!t.mesh)continue;
       t.mesh.scale.setScalar(scale);t.mesh.visible=true;
       t.mesh.position.set(dx(t.x-cam.x)*metric,0,(t.y-cam.y)*metric);
     }

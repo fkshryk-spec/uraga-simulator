@@ -119,26 +119,32 @@ export function uragaSun(scene,env){
   function update(renderer,camera,on,offset,plan,reduced){
     const pending=equipment.update(camera.position,offset,on&&!plan,reduced);
     uniforms.uStrength.value=0;
-    if(!on||reduced){if(rt)reset();return pending;}
+    const coast=scene.userData.coastalShadow;
+    if((!on&&!coast)||reduced){if(rt)reset();return pending;}
     const sun=sky.solarDir.value;
     if(plan||sun.y<.025||camera.position.y>1600)return pending;
     const eye=camera.position;
     camera.getWorldDirection(direction);
     let near=6000,front=Infinity,visible=0;
-    for(const part of group.children){
-      if(part.material!==material)continue;
+    for(const part of (coast||group).children){
+      if(!part.isMesh||part.material!==material)continue;
       const r=part.geometry.boundingSphere,p=r.center;
-      const dx=p.x-eye.x,dz=p.z-eye.z,d=Math.hypot(dx,dz);
+      const dx=p.x+part.position.x-eye.x,dz=p.z+part.position.z-eye.z,d=Math.hypot(dx,dz);
       near=Math.min(near,d-r.radius);
       if((dx*direction.x+dz*direction.z)>.61*d)front=Math.min(front,d);
       visible=(Math.imul(visible,31)+part.id)|0;
+    }
+    if(coast){
+      near=0;
+      visible+=scene.userData.coastalStats.version;
+      front=Math.min(850,Math.max(540,front));
     }
     if(near>4400)return pending;
     const range=Math.min(4100,Math.max(220,front===Infinity?390:front,Math.min(900,eye.y*1.9)));
     const step=128;
     center.set(Math.round((eye.x+range*direction.x)/step)*step,26,
                Math.round((eye.z+range*direction.z)/step)*step);
-    const key=[visible,center.x,center.z,Math.round(offset*2),Math.round(sun.x*640),
+    const key=[coast?.id,visible,center.x,center.z,Math.round(offset*2),Math.round(sun.x*640),
       Math.round(sun.y*640),Math.round(sun.z*640),equipment.version].join('/');
     if(!rt){
       const size=renderer.domElement.clientWidth<770?1024:2048;

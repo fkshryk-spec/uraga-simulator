@@ -37,7 +37,9 @@ Each area loads when selected under **Extras · Areas and ships**.
 
 ## Scenery and traffic
 
-Building tiles load as you approach. Distant buildings are simplified or removed. [Project PLATEAU](https://www.mlit.go.jp/plateau/) models cover parts of Chiba, Tokyo, Kawasaki, Yokohama and Yokosuka, plus coastal areas in [22 western municipalities](PLATEAU.md), including Kure, Hiroshima, Takamatsu and Kitakyushu. This release has no PLATEAU coverage for Shimonoseki or Imabari.
+In WebGL 2, coastal scenery loads around the camera. Local building tiles include parts of Tokyo Bay and [22 western municipalities](PLATEAU.md). In Japan the renderer prioritizes GSI aerial photos and local models, with extra PLATEAU outlines where available. Other ports use the 2016 EOxCloudless mosaic and OpenStreetMap buildings. Heights, colours, quays and cargo equipment are partly estimated.
+
+The browser requests visible tiles from GSI, EOX, OpenFreeMap and shi-works.com. The viewer and world sailing also use Mapzen elevation tiles. If detail is unavailable, built-in sailing areas keep their local terrain. See [data credits](CREDITS.md).
 
 In sailing mode, your browser requests a snapshot from [Open Waters AIS](https://openwaters.io/ais/faq/license/) on first departure in each area. This mode uses only reports attributed to [AISHub contributors](https://www.aishub.net/). The tab reuses those initial positions. Later movement is simulated. If the request fails, **AIS unavailable · simulated traffic** appears and fictional vessels take over.
 

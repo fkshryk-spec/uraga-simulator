@@ -1,0 +1,377 @@
+// Licensed basemaps, sampled only around the active camera. No navigation
+// data enters this module and it cannot modify the simulation or its rings.
+import * as T from 'three';
+import {sceneryFeatures} from './watch-vector.js';
+import {nearDocks} from './port-zones.js';
+import {plateau,combineRoofs} from './port-plateau.js';
+import {portFittings} from './port-fittings.js';
+
+const ortho='https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/';
+const eox='https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/';
+const maps='https://tiles.openfreemap.org/planet';
+const deg=Math.PI/180;
+const east=(lon,n)=>(lon+180)*n/360;
+const south=(lat,n)=>(1-Math.asinh(Math.tan(lat*deg))/Math.PI)*.5*n;
+const latitude=(j,n)=>Math.atan(Math.sinh(Math.PI*(1-2*j/n)))/deg;
+const has=(b,x,z)=>x>=b.x&&z>=b.z&&x<b.x+b.w&&z<b.z+b.h;
+function frame(s){
+  const c=document.createElement('canvas');c.width=c.height=s;
+  return c.getContext('2d');
+}
+function atlas(side){
+  const ctx=frame(256*side),texture=new T.CanvasTexture(ctx.canvas);
+  texture.flipY=false;texture.anisotropy=4;
+  return {ctx,side,texture,rect:new T.Vector4(0,0,1,1)};
+}
+const samples=`
+uniform sampler2D coastWide,coastTown,coastClose;
+uniform vec4 wideArea,townArea,closeArea;
+vec4 coastalPhoto(sampler2D image,vec4 rect,vec2 xy) {
+  vec2 st=(xy-rect.xy)/rect.zw;
+  vec2 edge=min(st,1.-st);
+  vec4 pixel=texture2D(image,clamp(st,0.,1.));
+  pixel.a*=smoothstep(0.,.055,min(edge.x,edge.y));
+  return pixel;
+}
+`;
+const paint=`
+  if(n.y>.16){
+    vec4 wide=coastalPhoto(coastWide,wideArea,wp.xz);
+    vec4 town=coastalPhoto(coastTown,townArea,wp.xz);
+    vec4 closeUp=coastalPhoto(coastClose,closeArea,wp.xz);
+    vec3 rgb=mix(mix(wide.rgb,town.rgb,town.a),closeUp.rgb,closeUp.a);
+    float quality=max(max(town.a,closeUp.a),wide.a);
+    float gray=dot(rgb,vec3(.25,.63,.12));
+    // Dark blue offshore pixels must not paint the elevated edge of a quay.
+    float dry=1.-smoothstep(.04,.16,rgb.b-rgb.r)*(1.-smoothstep(.18,.41,gray));
+    vec3 printColor=mix(vec3(gray),rgb,1.07);
+    printColor*=.85+.26*mix(max(sun,0.),.32,overcast)+.16*(crowns.a-.48);
+    printColor+=.085*(nearRock.a-.5)*(1.-smoothstep(75.,680.,d));
+    col=mix(col,clamp(printColor,vec3(.035),vec3(.94)),.95*dry*quality*smoothstep(.16,.59,n.y));
+  }
+`;
+
+function coastMaterial(base,grids){
+  const uniforms={...base.uniforms};
+  for(const [name,area,grid] of [['coastWide','wideArea',grids[0]],['coastTown','townArea',grids[1]],['coastClose','closeArea',grids[2]]]){
+    uniforms[name]={value:grid.texture};
+    uniforms[area]={value:grid.rect};
+  }
+  const marker='vec2 portUV=';
+  return new T.ShaderMaterial({uniforms,side:base.side,fog:true,vertexShader:base.vertexShader,
+    fragmentShader:samples+base.fragmentShader.replace(marker,paint+'\n  '+marker)});
+}
+
+// Split by the centroid in tile coordinates. Tile buffers overlap by design.
+// Positive winding in the screen coordinate system denotes an outer ring.
+export function footprint(p,b){
+  let x=0,z=0,area=0;
+  for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+    x+=p[i];z+=p[i+1];area+=p[j]*p[i+1]-p[i]*p[j+1];
+  }
+  x*=2/p.length;z*=2/p.length;
+  if(!Number.isFinite(x+z)||area<=0||p.length<6||x<0||x>=512||z<0||z>=512)return null;
+  const sx=b.w/512,sz=b.h/512;
+  const row=[p.height,b.x+x*sx,b.z+z*sz];
+  for(let j=0;j<p.length;j+=2)row.push((p[j]-x)*sx*2,(p[j+1]-z)*sz*2);
+  return {row,area:area*sx*sz*.5};
+}
+
+export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}){
+  const local=source===env.land;
+  const geo=sim.west?.geography??coast;
+  const mode=local?'uraga':geo.mode||'west';
+  const japan=['uraga','west','bay','irago','miyako','tsugaru'].includes(mode);
+  const {inland}=sim.coast;
+  const origin=sim.own,{lon,lat}=unproject(origin);
+  const ox=origin.x,oz=origin.z;
+  const kx=1/(unproject({x:ox+1,z:oz}).lon-lon),kz=1/(lat-unproject({x:ox,z:oz+1}).lat);
+  const ll=(x,z)=>[lon+(x-ox)/kx,lat-(z-oz)/kz];
+  const stats=scene.userData.coastalStats={mode,pending:true,bytes:0,images:0,blocks:0,plateau:0,quays:0,cranes:0,tiles:0,errors:0,version:1};
+  const root=scene.userData.coastalShadow=new T.Group();
+  const grids=[atlas(2),atlas(3),atlas(2)];
+  const home=env.land.material,material=coastMaterial(home,grids);
+  const facades=scene.userData.uragaCity.material;
+  const saved=new Map(),cells=new Map(),requests=new Map(),jobs=[];
+  const known=Object.values(sim.west?.route.chart?.equipment??{}).flat().filter(p=>p?.lon).map(p=>project(p.lon,p.lat));
+  const ground=local?(x,z)=>scene.userData.uragaCity.terrainAt()?.(x,z)??2.1:source.ground;
+  const fittings=new T.MeshLambertMaterial();
+  const test=frame(1);
+  let closed=false,loading=0,pattern,prevKey='',prevX=Infinity,prevZ=Infinity;
+  let maxRunning=4,dirty=false,waiting=0,cached;
+  scene.add(root);
+  if(!local)source.detailedAt=(x,z)=>{for(const c of cells.values())if(c.drawn&&has(c.b,x,z))return true;return false;};
+  if(!local)source.equippedAt=(x,z)=>{
+    for(const c of cells.values())if(c.docks?.userData.stats.quays&&has(c.b,x,z))return true;
+    return false;
+  };
+
+  function bounds(i,j,n,side=1){
+    const north=latitude(j,n);
+    return {x:ox+(360*i/n-180-lon)*kx,z:oz+(lat-north)*kz,
+      w:360*side/n*kx,h:(north-latitude(j+side,n))*kz};
+  }
+  function bind(mesh){
+    if(!mesh||mesh.material===material)return;
+    saved.set(mesh,mesh.material);mesh.material=material;
+  }
+  function request(url,signal){
+    return fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(9000)]),credentials:'omit',referrerPolicy:'no-referrer',cache:'force-cache'})
+      .then(async r=>{
+        if(!r.ok)throw Error('Tile '+r.status);
+        const blob=await r.blob();stats.bytes+=blob.size;
+        return blob;
+      });
+  }
+  const abortAll=new AbortController();
+  function address(){
+    return pattern??=request(maps,abortAll.signal).then(b=>b.text()).then(raw=>{
+      const url=JSON.parse(raw).tiles?.find(t=>t.startsWith(maps+'/')&&['{z}','{x}','{y}'].every(s=>t.includes(s)));
+      if(!url)throw Error('Missing vector grid');
+      return url;
+    });
+  }
+  function pump(){
+    while(!closed&&waiting&&loading<maxRunning){
+      let entry;
+      for(const item of requests.values())if(item.ready===false&&!item.started&&(!entry||item.rank<entry.rank))entry=item;
+      if(!entry){waiting=0;break;}
+      const {key,i,j,z,ctrl,vector}=entry;
+      entry.started=true;
+      loading++;waiting--;
+      (async()=>{
+        try{
+          const signal=ctrl.signal;
+          if(vector){
+            const [pm,osm]=await Promise.allSettled([japan?plateau(i,j,signal):null,
+              address().then(url=>request(url.replace('{z}',z).replace('{x}',i).replace('{y}',j),signal)).then(b=>b.arrayBuffer())]);
+            if(pm.value){entry.pm=pm.value;stats.bytes+=pm.value.bytes;}
+            if(osm.status==='fulfilled')entry.buf=osm.value;
+            else if(!signal.aborted)stats.errors++;
+          }else{
+            const url=japan&&z>=14?ortho+z+'/'+i+'/'+j+'.jpg':eox+z+'/'+j+'/'+i+'.jpg';
+            const blob=await request(url,signal).catch(error=>{
+              if(signal.aborted||!japan||z!==14)throw error;
+              return request(eox+z+'/'+j+'/'+i+'.jpg',signal);
+            });
+            entry.img=await createImageBitmap(blob);
+          }
+        }catch(e){
+          if(!ctrl.signal.aborted)stats.errors++;
+        }finally{
+          entry.ready=true;loading--;
+          if(closed||requests.get(key)!==entry)entry.img?.close();
+          else if(vector)jobs.push(entry.job=makeCell(entry));
+          else dirty=true;
+          pump();
+        }
+      })();
+    }
+  }
+  function enqueue(i,j,z,rank,vector=false){
+    const key=(vector?'v':'p')+z+'/'+i+'/'+j;
+    let item=requests.get(key);
+    if(!item){
+      item={i,j,z,key,vector,rank,b:bounds(i,j,2**z),ctrl:new AbortController(),ready:false};
+      requests.set(key,item);waiting++;
+    }
+    item.rank=rank;item.keep=true;
+    return item;
+  }
+  function refresh(){
+    stats.images=0;
+    for(const g of grids){
+      if(!g.items)continue;
+      const {ctx,side,items}=g;
+      ctx.clearRect(0,0,side*256,side*256);
+      for(const e of items)if(e.img){
+        ctx.drawImage(e.img,256*(e.i-g.left),256*(e.j-g.top),256,256);
+        stats.images++;
+      }
+      g.texture.needsUpdate=true;
+    }
+    dirty=false;
+  }
+  function drop(cell){
+    for(const m of cell.list){m.removeFromParent();m.geometry.dispose();}
+    cell.docks?.removeFromParent();cell.docks?.userData.dispose();
+    cells.delete(cell.key);stats.version++;
+  }
+  function schedule(pos,low,plan){
+    if(Math.hypot(pos.x-prevX,pos.z-prevZ)<90&&cached===low+':'+plan)return;
+    prevX=pos.x;prevZ=pos.z;cached=low+':'+plan;
+    const [lng,phi]=ll(prevX,prevZ);
+    const list=grids.map(({side},k)=>{
+      const z=[12,14,15][k],n=2**z;
+      return [z,Math.round(east(lng,n)-side/2),Math.round(south(phi,n)-side/2)];
+    });
+    const key=String(list)+cached;
+    if(key===prevKey)return;
+    prevKey=key;maxRunning=low?2:4;
+    for(const item of requests.values())item.keep=false;
+    for(let k=0;k<grids.length;k++){
+      const g=grids[k],side=g.side,[z,left,top]=list[k];
+      const r=bounds(left,top,2**z,side);
+      g.rect.set(r.x,r.z,r.w,r.h);
+      g.items=[];g.left=left;g.top=top;
+      if(k===2&&(!japan||low||plan))continue;
+      for(let i=left;i<left+side;i++)for(let j=top;j<top+side;j++){
+        const b=bounds(i,j,2**z),dist=Math.hypot(pos.x-b.x-b.w*.5,pos.z-b.z-b.h*.5);
+        // The far grid remains visible through the inner grid as it fills.
+        const rank=dist/2500+(k===0?1.8:k===2?.65:0);
+        if(!touchesLand(b))continue;
+        g.items.push(enqueue(i,j,z,rank));
+        if(k===1&&dist<(low?2400:4700))enqueue(i,j,z,rank+.32,true);
+      }
+    }
+    for(const [id,e] of requests)if(!e.keep){
+      if(!e.started)waiting--;
+      e.job?.return();
+      e.ctrl.abort();e.img?.close();requests.delete(id);
+      if(cells.has(id))drop(cells.get(id));
+    }
+    dirty=true;pump();
+  }
+  function touchesLand(b){
+    const [west,north,east,south]=geo.bounds;
+    if(b.x>east||b.z>south||b.x+b.w<west||b.z+b.h<north)return false;
+    if(inland(b.x+.5*b.w,b.z+.5*b.h))return true;
+    return edgesFor(b,true);
+  }
+  function edgesFor(b,first=false){
+    const edges=[];
+    const blocks=local?[{rings:geo.polygons}]:source.tiles;
+    for(const tile of blocks){
+      if(!local&&(tile.x>b.x+b.w||tile.x+8192<b.x||tile.z>b.z+b.h||tile.z+8192<b.z))continue;
+      for(const ring of tile.rings){
+        let a=ring.at(-1);
+        for(const p of ring){
+          if((local||a[3])&&Math.min(a[0],p[0])<=b.x+b.w&&Math.max(a[0],p[0])>=b.x&&
+             Math.min(a[1],p[1])<=b.z+b.h&&Math.max(a[1],p[1])>=b.z){
+            if(first)return true;
+            edges.push([a[0],a[1],p[0],p[1]]);
+          }
+          a=p;
+        }
+      }
+    }
+    return first?false:edges;
+  }
+
+  function localRoofs(){
+    // Give PLATEAU and the local GSI footprints priority. Their cells are
+    // independent of the Mercator seams, including in the Tokyo Bay charts.
+    return scene.children.flatMap(o=>o.visible?o.userData.roofFootprints?.()??[]:[]);
+  }
+  function* makeCell(e){
+    const {key,b,ctrl}=e;
+    if(ctrl.signal.aborted)return;
+    const zone=new Path2D(),built=new Path2D(),list=[];
+    let outlines=[];
+    if(e.buf){
+      try{({outlines}=sceneryFeatures(e.buf,true,zone));}
+      catch{stats.errors++;}
+      e.buf=null;
+      yield;
+    }
+    if(e.pm){
+      outlines=combineRoofs(outlines,e.pm);e.pm=null;
+    }
+    const cell={key,b,list,count:0,drawn:false,plateau:0};
+    cells.set(key,cell);
+    const old=localRoofs();
+    const within=(x,z)=>has(b,x,z);
+    const u=x=>(x-b.x)*512/b.w,v=z=>(z-b.z)*512/b.h;
+    const fromLocal=(x,z)=>old.some(t=>Math.abs(t.x-x)<t.side/2&&Math.abs(t.z-z)<t.side/2);
+    const edges=edgesFor(b);
+    const detail=Math.hypot(prevX-b.x-b.w/2,prevZ-b.z-b.h/2)<2200&&maxRunning>2;
+    const rows=[];
+    for(let i=0;i<outlines.length;i++){
+      if(i%80===0)yield;
+      const p=outlines[i];
+      const block=footprint(p,b);
+      if(!block)continue;
+      built.moveTo(p[0],p[1]);
+      for(let j=2;j<p.length;j+=2)built.lineTo(p[j],p[j+1]);
+      built.closePath();
+      const {area,row}=block,[h,x,z]=row;
+      if(fromLocal(x,z)||!inland(x,z))continue;
+      if(area<(detail?35:185)&&h<(detail?8:12))continue;
+      if(!detail&&h<9&&area<350)continue;
+      if(!edges.length&&h<12&&area<300)continue;
+      let dry=true;
+      for(let j=3;j<row.length;j+=2){
+        if(!inland(x+row[j]*.5,z+row[j+1]*.5)){dry=false;break;}
+      }
+      if(dry)rows.push({row,score:Math.sqrt(area)*h,pm:p.plateau});
+    }
+    yield;
+    rows.sort((a,b)=>b.score-a.score);
+    const limit=Math.min(rows.length,detail?1050:maxRunning===2?145:330);
+    // City geometry is in local metres to retain centimetre precision at
+    // large false eastings. Keep the same facades as the core channel.
+    const gx=Math.floor(b.x),gz=Math.floor(b.z);
+    const site={ground:(x,z)=>ground(gx+x,gz+z),tanks:new Set()};
+    for(let i=0;i<limit;i+=100){
+      const batch=rows.slice(i,Math.min(i+100,limit)).map(({row,pm})=>{
+        if(pm)cell.plateau++;
+        row[1]-=gx;row[2]-=gz;return row;
+      });
+      const m=cityBlock(batch,facades,site,detail);
+      m.position.set(gx,0,gz);m.layers.enable(12);root.add(m);
+      list.push(m);cell.count+=batch.length;
+      yield;
+    }
+    if(rows.length){cell.drawn=true;stats.version++;}
+    if(edges.length){
+      const industrial=(x,z)=>test.isPointInPath(zone,u(x),v(z))||nearDocks(mode,...ll(x,z));
+      const occupied=(x,z)=>known.some(p=>Math.hypot(x-p.x,z-p.z)<72)||test.isPointInPath(built,u(x),v(z));
+      const docks=portFittings({T,edges,ground,industrial,occupied,contains:within,land:inland,detail,material:fittings});
+      cell.docks=docks;
+      root.add(docks);
+    }
+    stats.version++;
+  }
+  function update(pos,low,plan){
+    root.position.y=local?env.land.position.y:source.root.position.y;
+    if(local)bind(env.land);
+    else{
+      for(const [m,prior] of saved)if(!m.parent){m.material=prior;saved.delete(m);}
+      for(const tile of source.tiles)if(tile.mesh?.visible&&!tile.detailed)bind(tile.mesh);
+    }
+    schedule(pos,low,plan);
+    if(dirty)refresh();
+    const until=performance.now()+(low?1.4:2.8);
+    while(jobs.length&&performance.now()<=until){
+      const job=jobs[0];
+      if(job.next().done)jobs.shift();
+    }
+    const revised=!local&&source.revision!==stats.version;
+    if(!local)source.revision=stats.version;
+    stats.tiles=requests.size;
+    stats.quays=stats.cranes=stats.blocks=stats.plateau=0;
+    for(const c of cells.values()){
+      stats.blocks+=c.count;
+      stats.plateau+=c.plateau;
+      if(c.docks){
+        stats.cranes+=c.docks.userData.stats.cranes;
+        stats.quays+=c.docks.userData.stats.quays;
+      }
+    }
+    return stats.pending=!!(loading||waiting||jobs.length||dirty||revised);
+  }
+  function dispose(){
+    closed=true;abortAll.abort();
+    for(const e of requests.values()){e.ctrl.abort();e.img?.close();}
+    requests.clear();jobs.length=0;
+    for(const c of cells.values())drop(c);
+    for(const g of grids)g.texture.dispose();
+    for(const [mesh,prior] of saved)mesh.material=prior;
+    root.removeFromParent();
+    fittings.dispose();material.dispose();
+    if(!local){delete source.detailedAt;delete source.equippedAt;source.revision=0;}
+    delete scene.userData.coastalShadow;
+    delete scene.userData.coastalStats;
+  }
+  return {source,update,dispose};
+}

@@ -49,7 +49,7 @@ function geometry(buf,k,path,first){
     }
   }
 }
-function readLayer(raw,visit){
+function readLayer(raw,visit,plateau=false){
   const features=[],keys=[],values=[];
   let name,extent=4096;
   fields(raw,(id,v)=>{
@@ -59,7 +59,8 @@ function readLayer(raw,visit){
     else if(id===4)values.push(v);
     else if(id===5)extent=v;
   });
-  if(!['water','waterway','place','transportation','landcover','landuse','building'].includes(name)||!extent)return;
+  if(!extent||(plateau?name!=='PLATEAU_2023_LOD0':
+    !['water','waterway','place','transportation','landcover','landuse','building'].includes(name)))return;
   const cache=new Map();
   for(const f of features){
     let shape,type;
@@ -71,7 +72,8 @@ function readLayer(raw,visit){
       const s={i:0};
       while(s.i<v.length){
         const k=keys[varint(v,s)],j=varint(v,s);
-        if(!['class','rank','name','name:en','name:ja','name:latin','brunnel','render_height'].includes(k)||j>=values.length)continue;
+        if(j>=values.length||(plateau?k!=='measured_height'&&k!=='cal_height_m':
+          !['class','rank','name','name:en','name:ja','name:latin','brunnel','render_height'].includes(k)))continue;
         if(!cache.has(j))cache.set(j,attribute(values[j]));
         props[k]=cache.get(j);
       }
@@ -79,10 +81,15 @@ function readLayer(raw,visit){
     if(shape)visit(name,props,type,(path,first)=>geometry(shape,512/extent,path,first));
   }
 }
+// Decode just the footprint and optional numeric heights. No addresses,
+// building identifiers or other attributes are unpacked or retained.
+export function plateauFeatures(buf,visit){
+  fields(new Uint8Array(buf),(key,v)=>{if(key===3)readLayer(v,visit,true);});
+}
 export const ocean='#123c54';
 // Read only the geometry the perspective renderer needs. Polygon coordinates
 // stay local to a tile to retain precision anywhere on the globe.
-export function sceneryFeatures(buf,blocks){
+export function sceneryFeatures(buf,blocks,industry,edges){
   const shore=new Path2D(),outlines=[];
   let current;
   const recorder={moveTo(x,y){current=[x,y];outlines.push(current);},
@@ -92,6 +99,13 @@ export function sceneryFeatures(buf,blocks){
     readLayer(v,(layer,props,type,put)=>{
       if(type!==3)return;
       if(!blocks){if(layer==='water')put(shore);return;}
+      if(edges&&layer==='water'){
+        put(shore);
+        let u,v,a,b;
+        put({moveTo(x,y){a=u=x;b=v=y;},lineTo(x,y){edges.push([u,v,x,y]);u=x;v=y;},
+          closePath(){edges.push([u,v,a,b]);}});
+      }
+      if(industry&&layer==='landuse'&&['industrial','port','harbour'].includes(props.class))put(industry);
       if(layer!=='building')return;
       const start=outlines.length;
       put(recorder);

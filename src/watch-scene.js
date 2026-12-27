@@ -124,7 +124,9 @@ export function watchScene(T,canvas,makeBoat,map,signal){
     const aim=Math.min(14,range*.03)*cam.up;
     eye.position.set(-Math.sin(a)*range*cam.up,height+aim,Math.cos(a)*range*cam.up);
     eye.rotation.set(-(90-cam.tilt)*rad,-a,0,'YXZ');
-    eye.near=Math.max(.25,range*.00015);eye.updateProjectionMatrix();eye.updateMatrixWorld();
+    // At high altitude reserve enough depth precision to distinguish a
+    // 75 cm quay from the ocean even when seen straight down.
+    eye.near=Math.max(.25,range*.004);eye.updateProjectionMatrix();eye.updateMatrixWorld();
     eye.getWorldDirection(forward);vault.position.copy(eye.position).addScaledVector(forward,63000);
     vault.quaternion.copy(eye.quaternion);
     const haze=1/Math.max(10700,range*2.3);

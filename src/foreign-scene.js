@@ -20,6 +20,7 @@ function frame(at,heading,paint){
   beams.forEach(([mat,c],i)=>{mesh.setMatrixAt(i,mat);mesh.setColorAt(i,c);});
   mesh.position.set(at.x,0,at.z);
   mesh.rotation.y=(90-heading)*Math.PI/180;
+  mesh.layers.enable(12);
   mesh.name=at.name;
   return mesh;
 }
@@ -143,12 +144,32 @@ function waterfront(chart,group,land,coast){
       part.updateMatrix();mesh.setMatrixAt(i,part.matrix);
       mesh.setColorAt(i,new T.Color([0xddd4c4,0xb7b9b9,0xe1dacb,0xc8bdb1,0xaaa9a6][i%5]));
     });
-    group.add(mesh);districts.push({mesh,rows,tall:rows.filter(r=>r.h>=15).length});
+    mesh.layers.enable(12);
+    mesh.computeBoundingSphere();
+    group.add(mesh);districts.push({mesh,rows,tall:rows.filter(r=>r.h>=15).length,
+      matrix:mesh.instanceMatrix.array.slice(),rgb:mesh.instanceColor.array.slice()});
   }
   return ({x,z},low)=>{
-    for(const {mesh,rows,tall} of districts){
+    for(const district of districts){
+      const {mesh,rows,matrix,rgb}=district;
       const range=Math.hypot(rows[0].x-x,rows[0].z-z);
-      mesh.count=range>(low?6500:11000)?0:range>(low?2300:4500)?tall:rows.length;
+      // Streamed footprints replace just the corresponding low-detail
+      // district instances. Restore them on eviction or loss of coverage.
+      if(district.revision!==land.revision){
+        district.revision=land.revision;
+        let n=0,tall=0;
+        for(let i=0;i<rows.length;i++){
+          const r=rows[i];
+          if(land.detailedAt?.(r.x,r.z))continue;
+          mesh.instanceMatrix.array.set(matrix.subarray(i*16,i*16+16),n*16);
+          mesh.instanceColor.array.set(rgb.subarray(i*3,i*3+3),n*3);
+          if(r.h>=15)tall++;
+          n++;
+        }
+        district.count=n;district.tall=tall;
+        mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
+      }
+      mesh.count=range>(low?6500:11000)?0:range>(low?2300:4500)?district.tall:district.count??rows.length;
       mesh.visible=mesh.count>0;
     }
   };
@@ -173,17 +194,19 @@ export function foreignScene(scene,line,suspension){
         suspension({...b,bearing:b.heading,length:b.length??b.span*2,clearance:b.height,tower:b.tower??210}):crossing(b));
       const lit=marks.filter(m=>m.light);
       if(lit.length)addMarks(group,null,lit);
+      const placeholders=[];
       for(const port of ports){
         if(port.landmark==='liberty'){group.add(liberty(port));continue;}
         if(port.landmark==='barrier'){group.add(openBarrier(port));continue;}
         if(port.landmark)continue;
-        const m=terminal(port,sim.coast);if(m)group.add(m);
+        const m=terminal(port,sim.coast);if(m){group.add(m);placeholders.push(m);}
       }
       for(const l of lines)if(!l.channel&&!l.branch)routes.add(line(l.points,l.color,l.dash,l.loop));
       routes.add(line(v.path,0xffffff,true));group.add(routes);scene.add(group);
-      active={path:chart.route,group,routes,land,locks:lockView(group,sim,frame)};
+      active={path:chart.route,group,routes,land,placeholders,locks:lockView(group,sim,frame)};
     }
     const pending=active.land(camera,sim.own,true,plan,0,low);
+    for(const m of active.placeholders)m.visible=!active.land.equippedAt?.(m.position.x,m.position.z);
     if(chart.equipment){
       active.quays??=commercialQuays(chart.equipment,active.group,frame,active.land,sim.coast);
       active.quays(camera.position);

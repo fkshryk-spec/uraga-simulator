@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja" data-edition="public">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src https://ais.openwaters.io https://api.open-meteo.com https://marine-api.open-meteo.com https://archive-api.open-meteo.com https://tiles.openfreemap.org https://tiles.maps.eox.at https://s3.amazonaws.com/elevation-tiles-prod/; object-src 'none'; frame-src 'none'; base-uri 'none'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src https://ais.openwaters.io https://api.open-meteo.com https://marine-api.open-meteo.com https://archive-api.open-meteo.com https://tiles.openfreemap.org https://tiles.maps.eox.at https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/ https://shi-works.com/pmtiles/plateau/PLATEAU_2023_LOD0.pmtiles https://s3.amazonaws.com/elevation-tiles-prod/; object-src 'none'; frame-src 'none'; base-uri 'none'">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b2333">
@@ -339,6 +339,12 @@
  <details><summary data-en="Kii, Seto and Kanmon aids · positions">紀伊・瀬戸内・関門の収録標識と灯質</summary>
  <p data-en="Partial inventory from JCG publications. Most positions have 0.1 minute precision. Simulated flash duration and visibility.">海保の公表資料で確認できた一部の標識です。多くの位置は0.1分単位で、表示桁数は精度を示しません。個々の発光時間や視認距離は模擬です。</p><ul id="westMarks"></ul></details>
  <dl>
+  <dt data-en="Coastal scenery">国内・海外の沿岸景観</dt>
+  <dd><a href="https://github.com/shiwaku/mlit-plateau-bldg-pmtiles" target="_blank" rel="noopener">PLATEAU 2023 LOD0</a> © 国土交通省 Project PLATEAU / Pacific Spatial Solutions / shiwaku · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> <span data-en="Coastal subset with estimated heights.">沿岸部を抽出、高さを一部推定。</span></dd>
+  <dd><a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院・全国最新写真（シームレス）</a>を加工。
+    <a href="https://s2maps.eu/" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).
+    <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · © <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.
+    <span data-en="Imagery is processed for shading. Building heights and colours, quay equipment and its placement are estimates. Missing tiles fall back to the local model.">画像に陰影・色調補正を加えています。建物の高さ・色、岸壁や港湾設備の形状・位置には推定を含みます。配信のない場所は収録済みの地形・建物を使います。</span></dd>
   <dt>↑ ↓　/　W S</dt><dd data-en="Move the throttle through neutral into reverse">機関指示を増減。中立を越えて後進</dd>
   <dt>← →　/　A D</dt><dd data-en="Step rudder left or right. Press X for midships">左右に一段ずつ転舵。Xで舵中央</dd>
   <dt>N</dt><dd data-en="Neutral and coast. Use reverse to brake">中立で惰走。急減速は後進を指示</dd>

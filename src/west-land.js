@@ -253,6 +253,8 @@ export function westLand(scene,geo,material){
       return false;
     }
     tiles??=partition(geo);
+    scene.userData.coastalLand=update;
+    update.tiles=tiles;
     height??=terrainHeight(geo.elevation);
     ground??=buildingGround(tiles);
     if(!geo.mode){
@@ -300,7 +302,9 @@ export function westLand(scene,geo,material){
   }
   // Aids use the same interpolated mesh as buildings once the tile is loaded.
   update.ground=(x,z)=>ground?.(x,z)??2.1;
+  update.root=root;
   update.dispose=()=>{
+    if(scene.userData.coastalLand===update)delete scene.userData.coastalLand;
     root.removeFromParent();
     if(geo.mode)shade.dispose();
     root.traverse(o=>{if(o.geometry)o.geometry.dispose();});

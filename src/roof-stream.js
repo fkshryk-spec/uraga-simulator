@@ -16,6 +16,7 @@ const distance=(p,t)=>Math.hypot(gap(p.x,t.x,t.side),gap(p.z,t.z,t.side));
 
 export function roofStream(kind,group,build){
   const entries=tilesFor(kind).map(meta=>({meta,parts:[],range:Infinity}));
+  group.userData.roofFootprints=()=>entries.filter(e=>e.data).map(e=>e.meta);
   if(kind==='bay')kind='tokyo';
   let x=Infinity,z=Infinity,prevPlan,prevLow,active=false,dirty=false,requests=0;
   let queue=[],waiting=[],version=0;
@@ -100,6 +101,7 @@ export function roofStream(kind,group,build){
     for(let i=0;queue.length&&i<(low?1:3)&&performance.now()<until;i++){
       const part=queue.pop();
       part.mesh=build(part.rows,part.detailed,siteTanks);
+      part.mesh.layers.enable(12);
       group.add(part.mesh);
     }
     return !!(requests||queue.length||waiting.length);
