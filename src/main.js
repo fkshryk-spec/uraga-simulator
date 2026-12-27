@@ -100,7 +100,8 @@ function run(){
   useSample(sim,ais);
   if(publicEdition)sim.traffic=[];
   let waiting=false,captured=null,clean=false,feedClock=-1;
-  const departureFeeds=createDepartureFeeds();
+  const trackRequests=[];
+  const departureFeeds=createDepartureFeeds(undefined,trackRequests);
   let pendingDeparture=null;
   let request={at:fixedEpoch,ids:morningIds,custom:false};
   const named=[...projectedMarks,...PLACES.filter(p=>p.feature)];

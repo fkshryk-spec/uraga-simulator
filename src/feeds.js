@@ -1,4 +1,5 @@
 import {savedWeather} from './preset.js';
+import {createTrackLoader} from './traffic-traces.js';
 import {morningWeather,captureMorning,historyCandidates,trackBudget} from './morning.js';
 import {fetchWeather,fetchWaves,presetWeather,skyText,seaConditions} from './weather.js';
 import {pastWeather} from './past-weather.js';
@@ -81,8 +82,9 @@ async function autoWeather(origin,live,epoch){
     {...saved,precipitation:hourly.precipitation,interval:hourly.interval,hourlyRain:true}:saved;
 }
 
-export function createDepartureFeeds(now=()=>performance.now()){
-  const stations=[],areas=new Map(),tracks=[];
+export function createDepartureFeeds(now=()=>performance.now(),tracks=[]){
+  const stations=[],areas=new Map();
+  const requestTrace=createTrackLoader(now,tracks);
   async function history(reports,area,target,ids){
     const automatic=ids.length===0;
     if(automatic){
@@ -135,7 +137,7 @@ export function createDepartureFeeds(now=()=>performance.now()){
     const water=west?null:once(area.water,time,()=>withinDeadline(2500,s=>
       captureCurrent(live?undefined:start,s)).catch(()=>getCurrent));
     const record=Promise.all([traffic,water]).then(([ais,current])=>
-      ({...ais,water:current,epoch:start,presetTime:!live}));
+      ({...ais,water:current,epoch:start,presetTime:!live,requestTrace}));
     return {start,record,weather};
   };
 }
@@ -169,13 +171,14 @@ export function applyCapture(sim,record){
   const {snapshot,fetched,weather,water}=record;
   // fetchAIS has already checked for an empty/invalid source. A valid snapshot
   // entirely inside the clearance circle must yield zero ships, not a fallback.
-  sim.traffic=readTraffic(snapshot,sim.ships,sim.own,true);
+  const references=[];
+  sim.traffic=readTraffic(snapshot,sim.ships,sim.own,true,references);
   const reports=initialReports(snapshot,sim.traffic,record.requestedIds);
   const epoch=record.epoch??record.target??fetched;
   const maxDelta=record.morning&&sim.traffic.length?
     Math.max(Math.abs(reports.first-epoch),Math.abs(reports.latest-epoch))/1000:null;
   sim.feed={real:!record.morning,morning:!!record.morning,presetTime:!!record.presetTime,
-    automatic:!!record.automatic,
+    automatic:!!record.automatic,requestTrace:record.requestTrace,references,
     truncated:record.truncated,fetched,...reports,
     target:record.target,failures:record.failures,maxDelta,
     weather:!sim.west&&record.morning&&epoch===fixedEpoch?morningWeather(sim.own):weather};

@@ -16,6 +16,7 @@ import {project} from './coordinates.js';
 import {environment,wake} from './environment.js';
 import {rainfall} from './rain.js';
 import {predictCPA,formatCPA} from './cpa.js';
+import {speedLabel,sampleSynthetic,traceFor} from './traffic-traces.js';
 import {seaConditions} from './weather.js';
 import {daylight} from './marks.js';
 import {navigationLights} from './navigation-lights.js';
@@ -118,6 +119,15 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     camera.aspect=w/h; camera.updateProjectionMatrix();
   }
   resize();
+  const ghostMaterials=new Map();
+  function ghost(material){
+    if(!ghostMaterials.has(material)){
+      const copy=material.clone();
+      copy.transparent=true;copy.opacity=.32;copy.depthWrite=false;
+      ghostMaterials.set(material,copy);
+    }
+    return ghostMaterials.get(material);
+  }
   function place(b,id,t,show=true,distance=null){
     const previous=groups.get(id);
     const appearance=distance===null?(b.spec.appearance??b.spec.model):trafficAppearance(b,distance,renderer.compat);
@@ -128,6 +138,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(!groups.has(id)){
       const {model,length,beam}=b.spec;
       const body=makeBoat(appearance,length,beam,b.spec.variant,b.spec.sternMark);
+      body.userData.reference=!!b.reference;
+      if(b.reference)body.traverse(p=>{
+        if(p.material)p.material=Array.isArray(p.material)?p.material.map(ghost):ghost(p.material);
+      });
       if(typeof id==='string' && id.startsWith('own-'))body.traverse(part=>{
         if(part.isMesh&&!part.userData.lettering)part.castShadow=part.receiveShadow=true;
       });
@@ -148,14 +162,19 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       (motion?.roll??Math.sin(t*.91)*.011*scale)+clamp((b.yawRate||0)*-.11,-.11,.11),'YXZ');
   }
 
-  const labels=Array.from({length:2},()=>{
+  const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere();
+  const labels=[],layer=document.getElementById('labels');
+  const traces=document.createElement('canvas'),pen=traces.getContext('2d');
+  const overflow=document.createElement('div');
+  traces.className='traceLayer';overflow.className='moreShips';
+  layer.append(traces,overflow);
+  function newLabel(){
     const el=document.createElement('button');el.type='button';el.className='aim';
     const name=document.createElement('b'), range=document.createElement('span');
     const forecast=document.createElement('small');
     el.append(name,range,forecast);el.hidden=true;
-    document.getElementById('labels').append(el);
     return {el,name,range,forecast};
-  });
+  }
   const exitMarks=[
     {...yokosukaLine[1],ja:'第一海堡 235°線',en:'235° limit',rule:true},
     ...projectedMarks.filter(m=>/浦賀水道航路(中央第[45]|第[57])号灯浮標/.test(m.name)).map(m=>({
@@ -214,26 +233,109 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         el.textContent=(en?p.en:p.ja)+'　'+toYards(dist(p,own)).toLocaleString('en-US')+' yd';
       }
     });
-    const used=[];
-    for(const ship of (plan?[]:candidates)) {
-      const pt=new T.Vector3(ship.x,ship.spec.length*.156+4,ship.z).project(camera);
-      const x=(pt.x+1)*w/2,y=(1-pt.y)*h/2;
-      if(pt.z>1||pt.z<0||x<107||x>w-107||y<Math.max(h<530?116:w<681?195:145,h*.132)||y>h*.58||blocked(x,y)||drawn.some(a=>Math.abs(a.x-x)<171&&Math.abs(a.y-y)<35)||used.some(u=>Math.abs(u-x)<226)) continue;
-      const {el,name,range,forecast}=labels[used.length];
-      el.hidden=false;
-      el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-100%)';
-      el.dataset.shipId=ship.id;
-      name.textContent=ship.name;
-      range.textContent=(ship.line?(ship.speed*(ship.giveWayFactor??1)/KNOT).toFixed(0)+' kt · ':'')+toYards(dist(own,ship)).toLocaleString('en-US')+' yd';
-      const result=predictCPA(sim,ship);
-      const {cpa,tcpa,jst,status}=formatCPA(result,en);
-      const valid=result.state==='closing'||result.state==='now';
-      const line=valid?'CPA '+cpa+'  ·  TCPA '+tcpa:'CPA  —  ·  '+status;
-      if(forecast.textContent!==line)forecast.textContent=line;
-      el.title=valid?(en?'Predicted closest approach · ':'予測最接近 · ')+jst+' · '+cpa:status;
-      used.push(x); if(used.length===(w<680?1:2)) break;
+    const used=[],rects=[],vector=new T.Vector3();
+    const enabled=document.getElementById('trafficLabels')?.checked??true;
+    const minutes=Number(document.getElementById('trackMinutes')?.value??30);
+    const ratio=Math.min(2,window.devicePixelRatio||1);
+    if(traces.width!==Math.round(w*ratio)||traces.height!==Math.round(h*ratio)){
+      traces.width=Math.round(w*ratio);traces.height=Math.round(h*ratio);
     }
-    for(let n=used.length;n<labels.length;n++) labels[n].el.hidden=true;
+    pen.setTransform(ratio,0,0,ratio,0,0);
+    pen.clearRect(0,0,w,h);
+    let pending=0,available=0,shown=0;
+    function drawTrace(ship){
+      const {points,from,status}=traceFor(ship,sim.time,minutes,sim.feed.requestTrace);
+      if(status==='waiting'||status==='loading')pending++;
+      let move=true,segment=false;
+      pen.beginPath();
+      for(const p of points){
+        if(p.time<from)continue;
+        vector.set(p.x,.3,p.z).applyMatrix4(vp);
+        if(vector.z>1||vector.z<0){move=true;continue;}
+        const x=(1+vector.x)*w/2,y=(1-vector.y)*h/2;
+        if(move||p.start)pen.moveTo(x,y);
+        else {pen.lineTo(x,y);segment=true;}
+        move=false;
+      }
+      if(segment){
+        if(ship.observed)available++;
+        pen.setLineDash(ship.observed?[]:[5,4]);
+        pen.strokeStyle='#09273696';pen.lineWidth=3;pen.stroke();
+        pen.strokeStyle=ship.observed?'#6dfce6':'#ffda76';pen.lineWidth=1.7;pen.stroke();
+        pen.setLineDash([]);
+      }
+    }
+    // Offset crowded contacts into free rows, keeping the anchor on each
+    // vessel. Only the extra CPA detail is condensed at busy horizons.
+    function slot(x,y){
+      for(const dx of [0,-197,197]){
+        const a=clamp(Math.round(x+dx),102,w-102);
+        for(let n=0;n<14;n++){
+          const b=Math.round(y-40+Math.ceil(n/2)*25*(n%2?-1:1));
+          if(b<107||b>h*.54||blocked(a,b))continue;
+          const detail=rects.length<2&&w>620;
+          const dh=detail?24:11;
+          if(rects.some(r=>Math.abs(a-r.x)<195&&Math.abs(b-r.y)<dh+r.dh+2)||
+             drawn.some(r=>Math.abs(a-r.x)<174&&Math.abs(b-r.y)<dh+14))continue;
+          const slot={x:a,y:b,detail,dh};
+          rects.push(slot);used.push(a);
+          return slot;
+        }
+      }
+      return null;
+    }
+    if(enabled)for(const ship of candidates){
+      if(minutes)drawTrace(ship);
+      vector.set(ship.x,ship.spec.length*.105+2,ship.z).applyMatrix4(vp);
+      const x=(1+vector.x)*w/2,y=(1-vector.y)*h/2;
+      const anchor=slot(x,y);
+      const {el,name,range,forecast}=labels[shown]??=newLabel();
+      shown++;
+      el.hidden=false;
+      const parent=anchor?layer:overflow;
+      if(el.parentNode!==parent)parent.append(el);
+      if(anchor){
+        el.style.transform='translate('+anchor.x+'px,'+anchor.y+'px) translate(-50%,-50%)';
+        pen.strokeStyle='#d5fbffb3';pen.lineWidth=1;
+        pen.beginPath();pen.moveTo(x,y);pen.lineTo(anchor.x,anchor.y);pen.stroke();
+      }else el.style.transform='';
+      el.dataset.shipId=ship.id;
+      el.disabled=!!ship.reference;
+      el.dataset.sim=String(!ship.observed);
+      if(name.textContent!==ship.name)name.textContent=ship.name;
+      const text=(ship.reference?(en?'Ref ':'参考 '):'')+speedLabel(ship,en);
+      if(text!==range.textContent)range.textContent=text;
+      const distance=toYards(dist(own,ship)).toLocaleString('en-US')+' yd';
+      el.title=ship.name+' · '+text+' · '+distance;
+      forecast.hidden=!anchor?.detail&&!ship.reference;
+      if(ship.reference){
+        forecast.textContent=en?'Initial fix · no collision':'出航時の船位 · 衝突判定外';
+        continue;
+      }
+      if(!forecast.hidden){
+        const result=predictCPA(sim,ship);
+        const {cpa,tcpa,jst,status}=formatCPA(result,en);
+        const valid=result.state==='closing'||result.state==='now';
+        const line=valid?'CPA '+cpa+' · TCPA '+tcpa:distance+' · '+status;
+        if(forecast.textContent!==line)forecast.textContent=line;
+        if(valid)el.title+=' · CPA '+cpa+' · '+jst;
+      }
+    }
+    for(let n=shown;n<labels.length;n++)labels[n].el.hidden=true;
+    const counter=document.getElementById('trafficVisibility');
+    if(counter){
+      const real=sim.feed.real||sim.feed.morning;
+      const total=real?sim.feed.received:sim.traffic.length;
+      const visible=candidates.filter(t=>groups.get(t.id)?.visible).length;
+      const heading=real?(en?'AIS received ':'AIS取得 '):(en?'Simulated ':'架空 ');
+      const tally=heading+total+(en?' · In view ':' · 視野内 ')+candidates.length+(en?' · 3D shown ':' · 3D表示 ')+visible;
+      const suffix=!enabled||!minutes?'':real?(en?'AIS tracks ':'実航跡 ')+available+
+        (pending?(en?' · loading ':' · 順次照会 ')+pending:'')+
+        (candidates.length>available+pending?(en?' · no data ':' · 未取得 ')+(candidates.length-available-pending):''):
+        (en?'Simulated tracks · ':'模擬航跡 · ')+minutes+(en?' min':'分');
+      const text=tally+(suffix?'\n'+suffix:'');
+      if(counter.textContent!==text)counter.textContent=text;
+    }
     shoals.mark(camera,en,blocked,drawn,used,canvas);
   }
 
@@ -293,9 +395,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       const pending=city.userData.stream(b,overview&&!bow,offset,reduced);
       streaming=streaming||pending;
     }
+    const contacts=sim.feed.references?.length?traffic.concat(sim.feed.references):traffic;
     if(lastFleet!==traffic){
       lastFleet=traffic;
-      const present=new Set(traffic.map(t=>t.id));
+      const present=new Set(contacts.map(t=>t.id));
       for(const [key,obj] of groups){
         // Render geometry is shared by all instances of a vessel class.
         if(!present.has(key)&&key!=='own-'+b.spec.model){scene.remove(obj);groups.delete(key);}
@@ -368,11 +471,18 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     drawTugs(sim);
     ownWake(b,film?film.clock-13:sim.time,!parked);
     const near=[];
-    for(const t of traffic) {
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    for(const t of contacts) {
+      if(!t.active)continue;
+      sampleSynthetic(t,sim.time);
       const d=dist(b,t);
-      const show=t.active && d<Math.min(9200,1200+t.spec.length*58);
-      if(show)place(t,t.id,time,true,d);
-      if(show&&d<Math.min(5500,visibility))near.push(t);
+      bounds.center.set(t.x,t.spec.length*.07,t.z);
+      bounds.radius=t.spec.length*.56;
+      if(!plan&&Math.hypot(camera.position.x-t.x,camera.position.z-t.z)>visibility+bounds.radius)continue;
+      if(!frustum.intersectsSphere(bounds))continue;
+      place(t,t.id,time,true,d);
+      near.push(t);
     }
     shipLights(sim,camera,groups,ownId,day,overview&&!bow,renderer.getPixelRatio());
     near.sort((a,c)=>Number(!!c.line)-Number(!!a.line)||dist(a,b)-dist(c,b));
@@ -473,6 +583,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     dispose(){
       try{
         rainField.dispose();shoals.dispose();
+        for(const m of ghostMaterials.values())m.dispose();
         target.dispose();
         sun.shadow.dispose();
         // Some geometry and materials survive across voyages in ship templates.

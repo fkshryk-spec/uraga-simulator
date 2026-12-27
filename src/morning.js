@@ -2,8 +2,8 @@ import {fixedEpoch,project,unproject,timeFmt} from './coordinates.js';
 import {latestAIS,boundsAt,withinDeadline} from './ais.js';
 import wx from '../data/weather-eight.json' with {type:'json'};
 
-// A normal departure never starts individual lookups. Only the explicit
-// history form can select vessels automatically or supply a set of MMSIs.
+// The explicit history form selects departure positions independently of
+// the optional background requests for visible vessels' prior tracks.
 export const morningIds=[];
 export const trackBudget=12;
 const delta=5*60000;
@@ -36,13 +36,7 @@ export function fromTrack(track,feature,target=fixedEpoch,origin){
   const v=feature.properties;
   const properties={name:p.name||v.name,mmsi:feature.id,imo:v.imo,length:v.length,beam:v.beam,
     callsign:v.callsign,flag:v.flag,type:v.type,kind:'vessel',source:'Open Waters · track',seen:p.times[index]};
-  const originSource=Array.isArray(p.source)?p.source[index]:p.source;
-  // A track may attribute the whole interval rather than each position.
-  const credits=track.attribution??p.attribution;
-  const credit=Array.isArray(credits)&&credits.length===1?credits[0]:credits;
-  const singleHub=(credit!=null&&typeof credit==='object'&&Object.keys(credit).length===1&&Object.hasOwn(credit,'aishub'))||
-    typeof credit==='string'&&/^(?:data:\s*)?aishub(?: contributors)?[. ]*$/i.test(credit.trim());
-  if(originSource?String(originSource).toLowerCase()!=='aishub':!singleHub)return null;
+  if(!hubAt(track,index))return null;
   properties.source='aishub';
   if(Array.isArray(p.destination)&&typeof p.destination[index]==='string')properties.destination=p.destination[index];
   // Do not reuse speed, heading, voyage fields or status from a later report.
@@ -51,6 +45,15 @@ export function fromTrack(track,feature,target=fixedEpoch,origin){
   }
   return {type:'Feature',id:feature.id,properties,geometry:{type:'Point',coordinates:[lon,lat]},
     attribution:track.attribution??p.attribution};
+}
+export function hubAt(track,index){
+  const p=track.properties;
+  const source=Array.isArray(p.source)?p.source[index]:p.source;
+  if(source)return String(source).toLowerCase()==='aishub';
+  const credits=track.attribution??p.attribution;
+  const credit=Array.isArray(credits)&&credits.length===1?credits[0]:credits;
+  return (credit!=null&&typeof credit==='object'&&Object.keys(credit).length===1&&Object.hasOwn(credit,'aishub'))||
+    typeof credit==='string'&&/^(?:data:\s*)?aishub(?: contributors)?[. ]*$/i.test(credit.trim());
 }
 async function trackFor(f,target,origin,signal){
   const params=new URLSearchParams({from:iso(target-delta),to:iso(target+delta),interval:'0'});

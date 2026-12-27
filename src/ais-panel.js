@@ -300,11 +300,14 @@ export function setupAIS({getSim,isEnglish}){
     '<button id="aisClose" type="button">×</button></div>'+
     '<div class="aisGrid"><div class="aisBrowse">'+
     '<div class="aisFind"><input type="search" autocomplete="off" spellcheck="false" id="aisSearch" autofocus>'+
+    '<div class="trafficSettings"><label><input type="checkbox" id="trafficLabels" checked> <span id="trafficCaption"></span></label>'+
+    '<label><span id="traceCaption"></span> <select id="trackMinutes"></select></label></div>'+
     '<div id="aisCount" role="status"></div></div>'+
     '<div id="aisList"></div></div><div id="aisDetail" tabindex="0"></div></div>'+
     '<div class="aisFoot"></div>';
   document.body.append(dialog);
   const $=id=>dialog.querySelector('#'+id);
+  for(const n of [0,5,15,30,60])$('trackMinutes').add(new Option(String(n),String(n),n===30,n===30));
   const input=$('aisSearch'),list=$('aisList'),detail=$('aisDetail');
   const tr=(ja,en)=>isEnglish()?en:ja;
   let sim,all,results,selected;
@@ -360,6 +363,10 @@ export function setupAIS({getSim,isEnglish}){
         (truncated?tr(' · 一部のみ',' · partial'):'');
     }
     $('aisClose').ariaLabel=tr('閉じる','Close');
+    $('trafficCaption').textContent=tr('他船ラベル','Ship labels');
+    $('traceCaption').textContent=tr('航跡','Tracks');
+    for(const o of $('trackMinutes').options)o.textContent=Number(o.value)?o.value+tr('分',' min'):tr('なし','Off');
+    $('trackMinutes').title=tr('AISは各船の報告時点以前の実航跡を順次取得。破線は架空交通の航跡。','AIS tracks end at the report time. Dashed lines show simulated traffic.');
     input.placeholder=tr('船名・MMSI・仕向地・経路・操船判断','Name, MMSI, destination, route, action');
     input.title=tr('IMO・呼出符号・模擬目的地・調整相手でも検索できます','Also searches IMO, call sign, simulated destination and contacts');
     input.ariaLabel=tr('AIS検索','Search AIS');
@@ -395,7 +402,7 @@ export function setupAIS({getSim,isEnglish}){
       dialog.close();
       return;
     }
-    if(e.isComposing||e.target===detail||!results.length)return;
+    if(e.isComposing||e.target===detail||e.target.closest('.trafficSettings')||!results.length)return;
     if(e.key==='ArrowUp'||e.key==='ArrowDown'){
       e.preventDefault();
       select(Math.max(0,Math.min(results.length-1,selected+(e.key==='ArrowUp'?-1:1))),true);

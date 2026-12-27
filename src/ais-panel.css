@@ -81,13 +81,27 @@
 .aisFoot{padding:9px 21px;border-top:1px solid var(--line);background:#03152445}
 #labels .aim[data-ship-id]{pointer-events:auto;cursor:pointer}
 #labels .aim[data-ship-id]:hover{color:white;background:#0c5d67}
+.trafficSettings,.trafficSettings label{display:flex;align-items:center;gap:6px}
+.trafficSettings{margin-top:6px;justify-content:space-between;font-size:12px}
+.trafficSettings input{width:16px;height:16px;accent-color:#80eeda}
+.trafficSettings select{padding:3px;color:#e8ffff;background:#143643;border:1px solid var(--line);border-radius:5px}
+#labels .aim[data-ship-id]{margin-top:0;line-height:1.25;font-size:11px;padding:3px 5px;letter-spacing:0}
+#labels .aim[data-ship-id]::after,#labels .aim[data-ship-id]::before,#labels .aim[data-ship-id] small[hidden]{display:none}
+#labels .aim[data-ship-id] b{max-width:89px}
+#labels .aim[data-ship-id] span{margin-left:5px}
+#labels .aim[data-ship-id][data-sim="true"] span{color:#ffdc8b}
+#labels .traceLayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#labels .moreShips{position:absolute;right:1%;top:46%;max-height:21%;overflow:auto;pointer-events:auto;max-width:195px}
+#labels .moreShips .aim[data-ship-id]{position:relative;display:block;width:100%;margin:2px 0}
+#trafficVisibility{font-size:12px;color:#a4eadc;white-space:pre-line}
+#labels .aim[data-ship-id]:disabled{pointer-events:none;opacity:.82;cursor:default}
 @media(max-width:740px){
   #aisPanel{width:97vw;max-width:97vw;height:97dvh;max-height:97dvh;border-radius:12px}
   .aisTop{padding:8px 12px;gap:9px}
   #aisTitle{font-size:16px}
   #aisSummary,#aisCount,.aisFoot{font-size:11px}
   .aisRadar{width:30px;height:30px}
-  .aisGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(120px,min(26dvh,210px)) minmax(0,1fr)}
+  .aisGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(166px,min(32dvh,245px)) minmax(0,1fr)}
   .aisBrowse{border-right:0;border-bottom:1px solid var(--line)}
   .aisFind{padding:8px 11px 4px}
   #aisSearch{padding:8px 10px;font-size:14px}

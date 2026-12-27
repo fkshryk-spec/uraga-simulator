@@ -185,7 +185,7 @@ function contact(id,name,spec,pos,course,knots) {
   return {id,name,spec,...pos,heading,baseHeading:heading,zone:initial,normal,speed:knots*KNOT,
     dx:Math.sin(heading)*knots*KNOT,dz:-Math.cos(heading)*knots*KNOT,active:true,checkIn:0};
 }
-export function readTraffic(snapshot,ships,own,observed=false) {
+export function readTraffic(snapshot,ships,own,observed=false,references=null) {
   const list=[];
   if(!observed&&snapshot.exerciseFleet){
     for(const {id,name,spec,pos,course,knots,exercisePort} of snapshot.exerciseFleet()){
@@ -199,7 +199,8 @@ export function readTraffic(snapshot,ships,own,observed=false) {
   for(const {id,geometry,properties:p} of snapshot.features) {
     if(p?.kind!=='vessel'||geometry?.type!=='Point'||!Array.isArray(geometry.coordinates)||!geometry.coordinates.slice(0,2).every(Number.isFinite))continue;
     const pos=project(...geometry.coordinates);
-    if(!clearAtStart(own,pos)) continue;
+    const reference=!clearAtStart(own,pos);
+    if(reference&&(!observed||!references))continue;
     const spec=trafficModel(p,id);
     if(Number.isFinite(p.draught)&&p.draught>0&&p.draught<=25.5)spec.draft=p.draught;
     const course=[p.cog,p.heading].find(a=>Number.isFinite(a)&&a>=0&&a<360);
@@ -216,9 +217,17 @@ export function readTraffic(snapshot,ships,own,observed=false) {
     if(p.nav_status===6){t.normal=t.speed=t.dx=t.dz=0;}
     t.seen=Date.parse(p.seen);
     if(observed){
-      // AIS is COG/SOG. Never apply the current a second time or clamp SOG to a STW limit.
+      // Keep the measured COG/SOG for labels. Limits on the simulated
+      // motion are applied separately, without adding current twice.
       t.observed=true;t.speed=(p.nav_status===6?0:knots)*KNOT;
+      t.reportedSog=Number.isFinite(p.sog)&&p.sog>=0&&p.sog<102.3?p.sog:null;
       t.dx=Math.sin(t.heading)*t.speed;t.dz=-Math.cos(t.heading)*t.speed;
+    }
+    // Inside the initial clearance circle, preserve the report for the
+    // overlay without adding an obstacle or a fictitious CPA prediction.
+    if(reference){
+      references.push({...t,reference:true,speed:0,dx:0,dz:0});
+      continue;
     }
     initTrafficTrack(t);
     list.push(t);
