@@ -1,11 +1,24 @@
-import {fixedEpoch,unproject,timeFmt} from './coordinates.js';
+import {fixedEpoch,project,unproject,timeFmt} from './coordinates.js';
 import {latestAIS,boundsAt,withinDeadline} from './ais.js';
 import wx from '../data/weather-eight.json' with {type:'json'};
 
-// An empty selection uses the full area snapshot, never a batch of tracks.
+// A normal departure never starts individual lookups. Only the explicit
+// history form can select vessels automatically or supply a set of MMSIs.
 export const morningIds=[];
+export const trackBudget=12;
 const delta=5*60000;
 const iso=ms=>new Date(ms).toISOString().replace('.000Z','Z');
+// Open Waters offers no historical bbox. Use the recent area list only
+// to identify candidate vessels, never to fill in a missing past position.
+export function historyCandidates(snapshot,origin){
+  const candidates=[];
+  for(const {id,geometry} of snapshot.features){
+    if(!/^[1-9][0-9]{8}$/.test(String(id)))continue;
+    const pos=project(...geometry.coordinates);
+    candidates.push({id,distance:Math.hypot(pos.x-origin.x,pos.z-origin.z)});
+  }
+  return candidates.sort((a,b)=>a.distance-b.distance||a.id-b.id).map(c=>c.id);
+}
 export function fromTrack(track,feature,target=fixedEpoch,origin){
   const p=track?.properties,g=track?.geometry;
   if(!g||Number(p?.mmsi)!==feature.id||!Array.isArray(p.times))return null;
@@ -54,13 +67,15 @@ export function morningWeather(own){
 export function historyInput(text){
   if(!text.trim())return morningIds;
   const raw=[...new Set(text.trim().split(/[,、\s]+/))];
-  if(raw.length>12||raw.some(n=>!/^[1-9][0-9]{8}$/.test(n)))throw Error('MMSI');
+  if(raw.length>trackBudget||raw.some(n=>!/^[1-9][0-9]{8}$/.test(n)))throw Error('MMSI');
   return raw.map(Number);
 }
-export async function captureMorning(own,target,ids){
-  if(!Number.isFinite(target)||!ids.length||ids.length>12)throw Error('Invalid history query');
+export async function captureMorning(own,target,ids,lookup){
+  if(!Number.isFinite(target)||!ids.length||(!lookup&&ids.length>trackBudget))throw Error('Invalid history query');
+  lookup??=(_,load)=>load();
   const ships=ids.map(id=>({id,properties:{name:String(id)}}));
-  const tracks=await Promise.allSettled(ships.map(f=>withinDeadline(5000,signal=>trackFor(f,target,own,signal))));
+  const tracks=await Promise.allSettled(ships.map(f=>lookup(f.id,()=>
+    withinDeadline(5000,signal=>trackFor(f,target,own,signal)))));
   const failures=tracks.filter(r=>r.status==='rejected').length;
   if(failures===ships.length)throw Error('No '+timeFmt.format(target).slice(0,5)+' positions or history unavailable');
   const features=tracks.map(r=>r.value).filter(Boolean);

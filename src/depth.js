@@ -4,8 +4,8 @@
 import {dredgedDepth} from './harbor-depth.js';
 import {isDry,passageFloor} from './waterways.js';
 import {tideAt} from './tide.js';
-import grid from '../data/depth.json' with {type:'json'};
-const masked=new Map(grid.grids.map(g=>[g,new Set(g.mixed)]));
+import {depth as grid} from '#area-data';
+const masked=new WeakMap();
 
 // Positive metres down from nominal mean sea level. The four surrounding
 // pixel centres must all be submerged. No interpolation across a dry cell.
@@ -51,6 +51,7 @@ export function gridDepth(point){
     const k=j*g.width+i,values=g.depth;
     // Reject interpolation cells that cross the simulation coastline or
     // lie inland, even when all four coarse GEBCO samples are negative.
+    if(!masked.has(g))masked.set(g,new Set(g.mixed));
     if(masked.get(g).has(k))return null;
     const a=values[k],b=values[k+1],c=values[k+g.width],d=values[k+g.width+1];
     if(!(a>0&&b>0&&c>0&&d>0))return null;

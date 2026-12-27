@@ -7,7 +7,7 @@ import {cityBlock,facade} from './city.js';
 import {kanmonGrid,kanmonHeight,kanmonShader,mapKanmon,nearKanmon} from './kanmon-terrain.js';
 import {kanmonRoofs,kanmonDetails} from './kanmon-city.js';
 import {kureGrid,kureHeight,kureRoofs,nearKure,kureMap,kureShader} from './kure.js';
-import buildings from '../data/west-buildings.json' with {type:'json'};
+import {westBuildings as buildings,kanmonCity,kureCity,kanmonTerrain,kureTerrain} from '#area-data';
 
 function cut(ring,axis,line,left,right,boundaryHeight){
   const n=ring.length;
@@ -199,15 +199,29 @@ function buildingGround(tiles){
 function waterfront(scene,root,ground){
   const material=facade(scene.userData.daylight),blocks=new Map();
   const site={ground,tanks:new Set(buildings.tanks.map(i=>buildings.roofs[i]))};
-  const updateKanmon=kanmonDetails(root,site);
-  for(const row of kureRoofs(kanmonRoofs(buildings))){
-    const [h,x,z]=row,i=Math.floor(x/1300),j=Math.floor(z/1300);
-    const major=h>=10||site.tanks.has(row),id=(i*4096+j)*2+Number(major);
-    if(!blocks.has(id))blocks.set(id,{x:(i+.5)*1300,z:(j+.5)*1300,major,rows:[]});
-    blocks.get(id).rows.push(row);
+  let mojiRows,kureRows,updateKanmon;
+  // Each port replaces some GSI outlines with PLATEAU footprints. A scene
+  // first used in Kii can acquire these records on a later departure.
+  function refresh(){
+    for(const {mesh} of blocks.values())if(mesh){
+      root.remove(mesh);
+      mesh.geometry.dispose();
+    }
+    blocks.clear();
+    mojiRows=kanmonCity.roofs;
+    kureRows=kureCity.roofs;
+    updateKanmon??=kanmonDetails(root,site);
+    for(const row of kureRoofs(kanmonRoofs(buildings))){
+      const [h,x,z]=row,i=Math.floor(x/1300),j=Math.floor(z/1300);
+      const major=h>=10||site.tanks.has(row),id=(i*4096+j)*2+Number(major);
+      if(!blocks.has(id))blocks.set(id,{x:(i+.5)*1300,z:(j+.5)*1300,major,rows:[]});
+      blocks.get(id).rows.push(row);
+    }
   }
+  refresh();
   return (x,z,plan)=>{
-    updateKanmon(x,z,plan);
+    if(mojiRows!==kanmonCity.roofs||kureRows!==kureCity.roofs)refresh();
+    updateKanmon?.(x,z,plan);
     for(const b of blocks.values()){
       const d=Math.hypot(x-b.x,z-b.z);
       const wanted=!plan&&d<(b.major?8200:4900);
@@ -243,10 +257,17 @@ export function westLand(scene,geo,material){
       const d=Math.hypot(Math.max(0,Math.abs(x-tile.x-size/2)-size/2),
         Math.max(0,Math.abs(z-tile.z-size/2)-size/2));
       if(d<=radius){
+        const local=!!kanmonTerrain.samples&&nearKanmon(tile.x,tile.z,size);
+        const atKure=!!kureTerrain.samples&&nearKure(tile.x,tile.z,size);
+        // Replace a cached coarse tile when its port imagery and DEM arrive.
+        if(tile.mesh&&!tile.detailed&&(local||atKure)){
+          root.remove(tile.mesh);
+          tile.mesh.geometry.dispose();
+          tile.mesh=null;
+        }
         if(!tile.mesh){
           const geometry=build(tile,height);
-          const local=nearKanmon(tile.x,tile.z,size);
-          const atKure=nearKure(tile.x,tile.z,size);
+          tile.detailed=local||atKure;
           if(local){
             mapKanmon(geometry);
             photo??=kanmonShader(shade);

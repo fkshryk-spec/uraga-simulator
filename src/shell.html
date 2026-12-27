@@ -61,6 +61,7 @@
 </header>
 <section id="training" class="panel">
  <button id="routeChoice" aria-controls="situation"><svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 17h9a2.7 2.7 0 0 0 0-5.4h-9a2.8 2.8 0 0 1 0-5.6h9"/></svg><span data-en="Area · Route · Ship">海域・航行ルート・自船を選択</span></button>
+ <div id="areaStatus" role="status" hidden></div>
  <select id="situation" aria-label="自船と航行区間を選択" autocomplete="off">
  <optgroup label="東京湾・浦賀水道">
  <option value="anchorPractice" data-en="Container ship · Anchoring · free sailing after goal">コンテナ船　投錨演習・ゴール後の自由操船</option>
@@ -150,8 +151,8 @@
   <div class="timeShortcuts"><button type="button" id="todayEight" data-en="Latest 08:00">直近の朝8時</button><button type="button" id="todayNight" data-en="Latest 20:00">直近の夜8時</button><button type="button" id="previousDay" data-en="Day before">1日前</button><button type="button" id="previousWeek" data-en="Week before">7日前</button></div>
   <label for="pastShips" data-en="MMSI numbers · optional">船を指定する場合のMMSI</label>
   <input autocomplete="off" id="pastShips" placeholder="MMSI, MMSI" maxlength="131">
-  <p data-en="Leave blank to use the initial area snapshot. For individual tracks only, enter up to twelve nine-digit MMSIs separated by commas.">空欄なら初回出航時の海域全体の船位を使います。特定船の航跡を照会する場合は、9桁のMMSIをカンマで区切って入力してください（個別照会のみ毎分12件まで）。</p>
-  <p data-en="Individual tracks use the nearest report within five minutes of the selected time. Coverage varies.">MMSIを入力した場合だけ、指定時刻の前後5分から最も近い船位を照会します。記録に欠測があります。</p>
+  <p data-en="Leave blank to select vessels near the starting point from the first AIS list, or enter nine-digit MMSIs separated by commas. The provider permits 12 individual track requests per minute.">空欄なら初回のAIS一覧から出発地点に近い船を選び、個別に履歴を照会します。特定の船を選ぶには9桁のMMSIをカンマで区切ってください。履歴の照会は毎分12件までです。</p>
+  <p data-en="Only selected vessels with reports within five minutes of the requested time are placed, using the nearest report. If none are available, traffic is simulated.">選んだ船のうち、指定時刻の前後5分に記録がある船だけを、時刻が最も近い船位に配置します。取得できなければ架空交通で開始します。</p>
   <p id="historyError" role="alert"></p>
   <div class="timeActions"><button type="button" id="historyCancel" data-en="Cancel">キャンセル</button><button type="submit" id="historyGo" data-en="Load and start">取得して開始</button></div>
  </form>
@@ -276,7 +277,7 @@
  <p data-en="The exercise infers a crossing on side entry within 15° of perpendicular while making way. This tolerance and exercise boundaries are simulation aids. STW above 13 kt triggers an advisory within the 12 kt zone.">横断は側方から直角±15°以内で入り、同方向へ横切り続ける場合に推定。角度の許容値と暗転はシミュレーション用の設定です。制限は対水12 ktのまま、注意表示はログ速が13 ktを超えたときに点灯します。</p>
  <p data-en="Between Line E and the south gate, through traffic should keep east of A–B when northbound and west when southbound, so far as possible. The Uraga 12 kt zone ends at the gate. Virtual AIS marks are shown on the chart alone.">東京湾口のE線と浦賀水道航路を続けて通る船は、できる限りA–B中心線の東側を北航、西側を南航します。浦賀水道航路の12 kt制限は南口まで。バーチャルAISの1〜3号は海域図にのみ表示します。</p>
  <p data-en="STW is signed speed through water. Blue shows ground course and speed including current. Yellow shows heading. The white pointer is actual rudder, the gold triangle is the steering target including counter-rudder.">ログ速は前進を正、後進を負とする対水速力です。船首方位（HDG）と実際の進行方向（実航跡 COG）は異なる場合があります。実速力（SOG）は潮流込みの対地速力です。海域図では黄色が船首線、水色の実線が航跡、破線矢印がCOGです。舵角指示器の白い針が実舵角、金色の三角が当て舵を含む目標舵角です。ボタンは手動の指令を示します。護衛艦の12 kt時は中央から15°まで約7.5秒、30°まで約13.5秒かかります（1倍速のモデル値）。自動当て舵は回頭が止まる前に復舵を始めるため、目標いっぱいに達しないことがあります。</p>
- <p data-en="At the first departure in each area, the browser fetches recent AIS positions in the background. Reusing the area or changing the time reuses those positions. Only explicit MMSIs request individual tracks. On failure the simulator uses fictional traffic.">海域ごとの初回出航時に、直近30分の船位を一括取得します。同じタブならスタート画面に戻ったり時刻を変えたりしても初回の船位を使います。MMSIを指定したときだけ個別に履歴を照会します。取得失敗時は架空交通を使います。</p>
+ <p data-en="Normal departures reuse recent AIS reports captured at the first departure in each area. History uses separate tracks for selected vessels within five minutes of the chosen time. If unavailable, traffic is simulated.">通常出航では、海域ごとに初回出航時の直近30分の船位を取得し、朝・昼・夕・夜の切り替え後も使います。「過去を指定」では選択した船の履歴を別に照会し、指定時刻の前後5分の報告だけを使います。取得できなければ架空交通で開始します。</p>
  <p data-en="At every start, ships within 1,000 yd of your ship, centre to centre, are omitted for that run. Other ships can approach normally after the start.">開始時とやり直し時に、自船から船体中心間で1,000 yd以内の他船をその回の配置から除きます。開始後、外から接近する船には通常どおり接触判定があります。</p>
  <p data-en="AIS sets initial positions. Subsequent traffic is simulated, including lane following and limited avoidance. Weather uses Open-Meteo estimates at the start point. Clouds, wind speed and visibility affect the view.">AISは初期船位に使用。以後は航路追従と一部の避航を含むシミュレーションで、実際の航跡とは異なります。気象は開始地点のOpen-Meteo推算値で、雲量・風速・視程を描画に反映します。取得できないときは設定風速を使います。</p>
  <p data-en="Estimated surface current including tides from Copernicus Marine via Open-Meteo. Grid about 8 km. No current applied where missing. Daylight is estimated from solar altitude. The lighthouse flashes are hidden during the day. Lighthouse patterns use estimated phase and flash duration. Daini Kaiho shows its temporary white light on Dec 25–26, 2026. No live updates of light notices.">潮汐を含む表層流はCopernicus Marineの約8 km格子の予報を補間した推算値です。範囲外・欠測時は適用しません。太陽高度の近似値により明るさを変え、日中は灯台の閃光を非表示にします。灯台はシミュレーション時間に合わせて明滅し、閃光の幅、群内の間隔と開始位相は近似です。第二海堡は12月25〜26日のシナリオで海保通報の仮灯（白5秒1閃）を表示。その他の日は通常灯質を使用し、復旧情報の自動更新はありません。</p>

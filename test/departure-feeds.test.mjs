@@ -66,7 +66,81 @@ test('pending area snapshot survives three departures; no client cap or repeated
   assert.equal(calls.filter(url=>url.includes('openwaters')).length,1);
 });
 
-test('only named vessels use history; partial results are cached, failed tracks consume quota',async t=>{
+test('explicit past departure with blank MMSI uses the nearest historical report, never the area position',async t=>{
+  const mmsi=1e8+9,tracks=[];
+  const begin=createDepartureFeeds();
+  let areas=0;
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(!url.includes('openwaters'))return {ok:false};
+    if(url.includes('bbox=')){
+      areas++;
+      return reply(collection([vessel(mmsi,[139.74,35.25]),vessel(mmsi+1,[139.74,35.27])]));
+    }
+    const u=new URL(url),id=Number(u.pathname.split('/')[3]);
+    tracks.push(id);
+    const lo=Date.parse(u.searchParams.get('from')),hi=Date.parse(u.searchParams.get('to'));
+    assert.equal(hi-lo,600000);
+    assert.equal(u.searchParams.get('interval'),'0');
+    const at=(lo+hi)/2;
+    const times=(id===mmsi?[90,-3,17]:[-390,301,600]).map(s=>new Date(at+1000*s).toISOString());
+    return reply({geometry:{type:'LineString',coordinates:[[139.70,35.34],[139.76,at===fixedEpoch?35.32:35.39],[139.77,35.4]]},
+      attribution:{aishub:'credit'},properties:{mmsi:id,times,sog:[6,7,8],cog:[15,16,17]}});
+  });
+  const launch=(req,mode='morning')=>begin(own,mode,req,'fair',req.at).record;
+  const normal=await launch(preset);
+  const request={...preset,history:true};
+  const [first,same]=await Promise.all([launch(request),launch(request)]);
+  assert.equal(first.snapshot,same.snapshot);
+  assert.equal(first.automatic,true);
+  assert.equal(first.morning,true);
+  assert.deepEqual(first.requestedIds,[mmsi,mmsi+1]);
+  assert.equal(first.snapshot.features.length,1,'out-of-window report omitted');
+  assert.deepEqual(first.snapshot.features[0].geometry.coordinates,[139.76,35.32]);
+  assert.equal(first.snapshot.features[0].properties.sog,7);
+  const sim=startSim(ships,simulated,makeCoast(coast),'cargo');
+  applyCapture(sim,first);
+  assert.equal(sim.feed.maxDelta,3);
+  assert.equal(sim.feed.automatic,true);
+  assert.equal(sim.feed.requestCount,2);
+  assert.equal(sim.feed.real,false);
+  assert.equal(sim.traffic.length,1);
+  assert.equal(sim.traffic[0].seen,fixedEpoch-3000);
+  const historical=project(139.76,35.32);
+  assert.equal(sim.traffic[0].x,historical.x);
+  assert.equal(sim.traffic[0].z,historical.z);
+  const named=await launch({...request,ids:[mmsi]});
+  assert.equal(named.automatic,false);
+  assert.deepEqual(named.snapshot,first.snapshot);
+  assert.deepEqual(tracks,[mmsi,mmsi+1],'one request for each distinct vessel and time');
+  const changed=await launch({...request,at:fixedEpoch+86400000});
+  assert.deepEqual(changed.snapshot.features[0].geometry.coordinates,[139.76,35.39]);
+  assert.equal((await launch(preset)).snapshot,normal.snapshot);
+  assert.equal((await launch(request,'capture')).snapshot,normal.snapshot);
+  assert.equal(areas,1);
+  assert.equal(tracks.length,4);
+});
+
+test('blank history shares the remaining track budget and never falls back to the live snapshot',async t=>{
+  const begin=createDepartureFeeds();
+  let queries=0;
+  const ids=Array.from({length:18},(_,i)=>1e8+i);
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(!url.includes('openwaters'))return {ok:false};
+    if(url.includes('bbox='))return reply(collection(ids.map((id,i)=>vessel(id,[139.7,35.4-i*.001]))));
+    queries++;
+    return reply({geometry:null});
+  });
+  const launch=(ids,at)=>begin(own,'morning',{at,ids,history:true},'fair',at).record;
+  await assert.rejects(launch(ids.slice(0,3),fixedEpoch),/No usable/);
+  await assert.rejects(launch([],fixedEpoch+3600000),/No usable/);
+  assert.equal(queries,12);
+  await assert.rejects(launch([],fixedEpoch+7200000),AISLimit);
+  assert.equal(queries,12);
+  const normal=await begin(own,'morning',preset,'fair',fixedEpoch).record;
+  assert.equal(normal.snapshot.features.length,18);
+});
+
+test('named history caches partial results and failed tracks consume quota',async t=>{
   let stamp=0,requests=0;
   const start=createDepartureFeeds(()=>stamp);
   t.mock.method(globalThis,'fetch',async url=>{

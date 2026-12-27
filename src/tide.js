@@ -1,6 +1,6 @@
 // JMA astronomical predictions in JST. The zero of the tide table differs
 // between ports. Only the anomaly relative to each port's MSL is blended.
-import data from '../data/tide.json' with {type:'json'};
+import {tide as data} from '#area-data';
 
 const start=Date.parse(data.start),end=Date.parse(data.end);
 const kmPerDegree=Math.PI*6371.0088/180;
@@ -32,7 +32,7 @@ function prepare(s){
   }
   return {name:s.name,lon:s.lon,lat:s.lat,mslCm:s.mslCm,time,value,slope};
 }
-const stations=data.stations.map(prepare);
+const stations=[];
 
 function interpolate({time,value,slope},minute){
   let i=0,j=time.length-1;
@@ -54,6 +54,7 @@ function interpolate({time,value,slope},minute){
 export function tideAt(ms,{lon,lat}={}){
   if(!Number.isFinite(ms)||ms<start||ms>end||!Number.isFinite(lon)||!Number.isFinite(lat))return null;
   const minute=(ms-start)/60000;
+  while(stations.length<data.stations.length)stations.push(prepare(data.stations[stations.length]));
   let nearest=null,distance=radius,total=0,weighted=0;
   for(const s of stations){
     const dy=(lat-s.lat)*kmPerDegree;

@@ -1,8 +1,7 @@
 // Kure harbour landscape. Sources, model limits and licence credits: 呉港.md.
 import * as T from 'three';
 import {project,unproject} from './coordinates.js';
-import city from '../data/kure-city.json' with {type:'json'};
-import dem from '../data/kure-terrain.json' with {type:'json'};
+import {kureCity as city,kureTerrain as dem} from '#area-data';
 
 const [west,south,east,north]=dem.bounds,nw=project(west,north),se=project(east,south);
 const u=x=>(x-nw.x)/(se.x-nw.x);
@@ -19,12 +18,12 @@ export function kureGrid(dx,dz){
   const edge=(x,d)=>Math.floor((x-d)/256)*256+d;
   const w=edge(nw.x,dx),e=edge(se.x,dx)+256,n=edge(nw.z,dz),s=edge(se.z,dz)+256;
   return {
-    cell:(x,z)=>x>w-1&&x<e-1&&z>n-1&&z<s-1,
+    cell:(x,z)=>!!dem.samples&&x>w-1&&x<e-1&&z>n-1&&z<s-1,
     boundary:(x,z)=>Math.min(Math.abs(x-w),Math.abs(x-e),Math.abs(z-n),Math.abs(z-s))<.001
   };
 }
 export function kureHeight(x,z,coarse){
-  if(!nearKure(x,z))return coarse;
+  if(!dem.samples||!nearKure(x,z))return coarse;
   samples??=new DataView(Uint8Array.from(atob(dem.samples),c=>c.charCodeAt(0)).buffer);
   const size=dem.size,a=u(x)*size-.5,b=v(z)*size-.5;
   const i=Math.max(0,Math.min(size-2,Math.floor(a))),j=Math.max(0,Math.min(size-2,Math.floor(b)));
@@ -71,8 +70,9 @@ export function kureShader(base){
   });
 }
 
-const terminal=city.landmarks.terminal.roof;
 export function kureRoofs(rows){
+  if(!city.roofs)return rows;
+  const terminal=city.landmarks.terminal.roof;
   const replaced=new Set(city.replace.map(([x,z])=>x+','+z));
   return rows.filter(([,x,z])=>!replaced.has(x+','+z)).concat(city.roofs.filter(row=>row!==terminal));
 }
@@ -128,7 +128,7 @@ function ferryHall(){
   box(0,9.6,0,38,.55,38,cream);box(0,10.8,0,37,.6,37,bronze);
   box(0,11.8,0,12,2,12,glass,column);
   box(0,12.85,0,12.45,.5,12.45,cream,column);
-  box(0,13,0,12.4,terminal[0]-13,12.4,bronze,dome);
+  box(0,13,0,12.4,city.landmarks.terminal.roof[0]-13,12.4,bronze,dome);
   box(0,17.2,0,1.4,.6,1.4,cream,column);
   box(0,18.4,0,.15,2.6,.15,steel,column);
   return bake();
@@ -196,6 +196,8 @@ function shipyardCrane(){
 }
 
 export function makeKure(scene){
+  if(!city.roofs)return null;
+  const terminal=city.landmarks.terminal.roof;
   const group=new T.Group();
   group.name='呉港 · 中央桟橋と造船の景観';
   const mat=new T.MeshPhongMaterial({vertexColors:true,shininess:11});

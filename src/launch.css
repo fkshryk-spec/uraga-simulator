@@ -103,6 +103,7 @@ html[lang=en] #launchTitle{font-size:clamp(35px,4.8vw,93px);letter-spacing:0}
   min-height:clamp(46px,6.6vh,62px);font:800 18px/1.2 var(--type);border-radius:6px;position:relative;
 }
 #launchDialog .launchPrimary:hover{background:#c5fff0}
+#launchDialog #launchStart:disabled{background:#497282;color:#fff;cursor:progress}
 #launchStart svg{position:absolute;right:20px;width:25px;height:18px;stroke-width:1.4}
 #launchDialog:not(.launchAtGoal) .launchGoalView,#launchDialog.launchAtGoal .launchHomeView{display:none}
 .launchGoalView{

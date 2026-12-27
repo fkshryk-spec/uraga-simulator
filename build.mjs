@@ -1,13 +1,18 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {bundleWithAreas} from './build-areas.mjs';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const read=p=>readFileSync(p,'utf8');
 const binary=process.env.ESBUILD_BINARY_PATH??(process.platform==='win32'?'node_modules/@esbuild/win32-'+process.arch+'/esbuild.exe':'node_modules/.bin/esbuild');
-const run=spawnSync(binary,['src/main.js','--bundle','--format=iife','--minify','--target=es2022',
-  '--alias:three=./vendor/three.module.min.js','--alias:uraga-traffic=./src/training-traffic.js',
-  '--legal-comments=inline'],{encoding:'utf8',maxBuffer:64*1024*1024});
-if(run.status!==0)throw run.error||Error(run.stderr);
+const run=bundleWithAreas(areaModule=>{
+  const result=spawnSync(binary,['src/main.js','--bundle','--format=iife','--minify','--target=es2022',
+    '--alias:#area-data='+areaModule,
+    '--alias:three=./vendor/three.module.min.js','--alias:uraga-traffic=./src/training-traffic.js',
+    '--legal-comments=inline'],{encoding:'utf8',maxBuffer:64*1024*1024});
+  if(result.status!==0)throw result.error||Error(result.stderr);
+  return result;
+});
 const template=read('src/shell.html');
 const css=name=>read('src/'+name+'.css').replace('../data/title-sea.webp',
   'data:image/webp;base64,'+readFileSync('data/title-sea.webp').toString('base64'));

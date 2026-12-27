@@ -1,8 +1,7 @@
 // Playable-water estimates around the simulation's reference tracks.
 // Neither the widths nor the minimum depth are real soundings or clearances.
 import tokyo from '../data/coast.json' with {type:'json'};
-import west from '../data/west-coast.json' with {type:'json'};
-import anchorages from '../data/anchorages.json' with {type:'json'};
+import {westCoast as west,anchorages} from '#area-data';
 import ferry from '../data/ferry.json' with {type:'json'};
 import ships from '../data/ships.json' with {type:'json'};
 import {project} from './coordinates.js';
@@ -46,7 +45,7 @@ export function isDry(point){
   const [w,s,e,n]=west.bounds,[x0,z0,x1,z1]=tokyo.bounds;
   let index;
   if(x>=x0&&x<=x1&&z>=z0&&z<=z1)index=tokyoLand??=landIndex(tokyo);
-  else if(lon>=w&&lon<=e&&lat>=s&&lat<=n)index=westLand??=landIndex(west);
+  else if(west.polygons&&lon>=w&&lon<=e&&lat>=s&&lat<=n)index=westLand??=landIndex(west);
   else return true; // Never invent water outside the supplied coastline.
   const edges=index.get(column(x));
   let dry=false;
@@ -60,7 +59,7 @@ const cell=x=>Math.floor(x/2000);
 const key=(i,j)=>i*65536+j;
 const margin=600; // Extra radius for coarse bathymetry cell queries.
 const epsilon=1e-7; // Include the edge after a project/unproject round trip.
-function buildIndex(){
+function buildIndex(western){
   const bins=new Map(),all=[],seen=new Set();
   function add(a,b,radius){
     if(a.x>b.x||a.x===b.x&&a.z>b.z)[a,b]=[b,a];
@@ -82,27 +81,31 @@ function buildIndex(){
   function line(points){
     for(let i=1;i<points.length;i++)add(points[i-1],points[i],220);
   }
-  for(const route of routes){
-    line(route.axis);
-    // Protect the edges too, including a hull straddling an entry gate.
-    for(let i=0;i<route.ring.length;i++)add(route.ring[i],route.ring.at(i-1),40);
+  if(!western){
+    for(const route of routes){
+      line(route.axis);
+      // Protect the edges too, including a hull straddling an entry gate.
+      for(let i=0;i<route.ring.length;i++)add(route.ring[i],route.ring.at(i-1),40);
+    }
+    line(entrance);
+    line(harumiPath);
   }
-  line(entrance);
-  line(harumiPath);
-  for(const route of [...Object.values(westRoutes),...Object.values(awajiRoutes),
-    ...tokyoLanes,...westernLanes(undefined,'N'),...westernLanes(undefined,'S'),ferry,ships.jetfoil]){
+  const lanes=western?[...Object.values(westRoutes),...Object.values(awajiRoutes),
+    ...westernLanes(undefined,'N'),...westernLanes(undefined,'S')]:[...tokyoLanes,ferry,ships.jetfoil];
+  for(const route of lanes){
     line(route.points.map(xy));
     if(route.westPoints)line(route.westPoints.map(xy));
   }
-  for(const route of etajimaLines)line(route.line);
+  if(western)for(const route of etajimaLines)line(route.line);
   for(const {lon,lat} of anchorages){
+    if((lon<136)!==western)continue;
     const p=project(lon,lat);
     add(p,p,350);
   }
   return {bins,all};
 }
 
-let index;
+let westIndex,tokyoIndex;
 // Geometric proximity deliberately ignores land, so a coarse chart cell
 // with a dry centre can still be subdivided near a narrow entrance.
 export function nearPassage(point,padMeters=0){
@@ -111,7 +114,7 @@ export function nearPassage(point,padMeters=0){
   if(point.lon>139.7&&point.lon<139.9&&point.lat>35.19&&point.lat<35.44){
     for(const r of routes)if(inside({x,z},r.ring))return true;
   }
-  index??=buildIndex();
+  const index=point.lon<136?(westIndex??=buildIndex(true)):(tokyoIndex??=buildIndex(false));
   const list=padMeters>margin?index.all:index.bins.get(key(cell(x),cell(z)));
   if(!list)return false;
   const extra=Math.max(0,padMeters)+epsilon;

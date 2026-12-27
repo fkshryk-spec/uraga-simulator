@@ -4,7 +4,8 @@ import {departure,filmLength} from './departure.js';
 import {anchorPanel} from './anchor-panel.js';
 import {tugPanel} from './tug-panel.js';
 import {itineraries,startWest,westInfo,resetWest} from './western.js';
-import {westernMarks} from './west-marks.js';
+import {westernMarks,prepareWesternMarks} from './west-marks.js';
+import {createAreaLoader} from './area-loader.js';
 import {drawVoyage} from './west-chart.js';
 import {setupHistory,setupHorn} from './bridge.js';
 import {harborLights} from './port-marks.js';
@@ -31,7 +32,7 @@ import {presetWeather} from './weather.js';
 import {presetTime,presetHour,savedWeather} from './preset.js';
 import {waterPanel,sampleLevel} from './water-panel.js';
 import {createLaunch} from './launch.js';
-import {transitFor} from './kanmon-transits.js';
+import {transitFor,prepareKanmonTransits} from './kanmon-transits.js';
 import {channelCourse,courseText,atGoal,continueAfterGoal} from './passage.js';
 
 const $=id=>document.getElementById(id);
@@ -83,7 +84,7 @@ function run(){
   let pendingDeparture=null;
   let request={at:fixedEpoch,ids:morningIds,custom:false};
   const named=[...projectedMarks,...PLACES.filter(p=>p.feature)];
-  for(const m of [...named,...westernMarks,...harborLights]){
+  function listMark(m){
     const row=document.createElement('li');
     const pos=document.createElement('code');
     pos.textContent=positionText(m);
@@ -92,6 +93,22 @@ function run(){
     if(m.rhythm){pos.title+=' · '+m.rhythm+' · '+m.precision;
       row.firstChild.textContent+='  '+m.rhythm;$(harborLights.includes(m)?'marks':'westMarks').appendChild(row);
     }else $('marks').appendChild(row);
+  }
+  for(const m of [...named,...harborLights])listMark(m);
+  const loadArea=createAreaLoader();
+  let bridgeChoice=0;
+  function prepareWesternAids(){
+    prepareWesternMarks();
+    prepareKanmonTransits();
+    if(!$('westMarks').childElementCount)westernMarks.forEach(listMark);
+  }
+  function prepareArea(id){
+    if(!itineraries[id])return null;
+    const task=loadArea(id);
+    if(task)return task.then(prepareWesternAids);
+    // A shared chart may have arrived even if a port download failed.
+    prepareWesternAids();
+    return null;
   }
   const view=createDisplay(terrain,coast,()=>{
     if(!launch.isOpen()&&!sim.ended){
@@ -163,13 +180,13 @@ function run(){
   });
   const horn=setupHorn(()=>sim,tr);
   const historyPanel=setupHistory((at,ids)=>{
-    sky='auto';request={at,ids,custom:true};restart('morning');
+    sky='auto';request={at,ids,custom:true,history:true};restart('morning');
   },tr);
   const radio=setupRadio({getSim:()=>sim,english:()=>en});
   const water=waterPanel(()=>sim,tr,()=>{feedClock=-1;mapDirty=true;});
   const refreshEquipment=()=>{feedClock=-1;mapDirty=true;};
   const anchors=anchorPanel(()=>sim,tr,refreshEquipment),tugs=tugPanel(()=>sim,tr,refreshEquipment);
-  const launch=createLaunch({english:()=>en,prepareDeparture:view.prepareDeparture,
+  const launch=createLaunch({english:()=>en,prepareDeparture:view.prepareDeparture,prepareArea,
     preview:(hour,weather)=>{
       previewEpoch=hour===null?Date.now():presetTime(hour);
       cover.feed.weather=presetWeather(weather,cover.own,previewEpoch)??savedWeather(cover.own,previewEpoch)??presetWeather('fair',cover.own,previewEpoch);
@@ -189,6 +206,8 @@ function run(){
     previewEpoch=null;continueAfterGoal(sim);keys.clear();toggleHold(false);last=performance.now();mapDirty=true;
   }});
   function returnHome(){
+    bridgeChoice++;
+    $('areaStatus').hidden=true;
     // Unsubscribe this voyage immediately. The tab can still reuse its
     // pending area request if the next departure selects the same waters.
     pendingDeparture=null;
@@ -246,7 +265,7 @@ function run(){
     const real=waiting==='capture'||sim.feed.real&&!sim.feed.presetTime;
     const am=sim.feed.presetTime||waiting==='morning';
     pressed('fixedTime',!real&&!am);pressed('realTime',real);pressed('morningTime',am&&!request.custom&&request.at===fixedEpoch);pressed('nightTime',am&&!request.custom&&request.at===presetTime(20));
-    pressed('history',am&&request.custom);
+    pressed('history',am&&!!request.history);
     $('nightTime').title=tr('夜8時のシミュレーション · AISは取得時点の船位','20:00 simulation · AIS at capture');
     $('aisDetails').disabled=!!waiting;
     $('realTime').title=tr('この海域で最初に取得したAISを使用。実時間の気象・表層流は初回のみ取得','Use the area AIS snapshot. Capture current forecasts once per area.');
@@ -265,6 +284,7 @@ function run(){
     target.traffic=[];
     target.epoch=trip.start;
     target.feed.presetTime=mode==='morning';
+    target.feed.historyRequested=mode==='morning'&&!!request.history;
     target.feed.weather=presetWeather(sky,target.own,trip.start)??savedWeather(target.own,trip.start);
     const current=()=>target===sim&&pendingDeparture===trip;
     try{
@@ -275,7 +295,7 @@ function run(){
     }catch(error){
       if(!current()||target.ended)return;
       fallbackTraffic(target,reserve);
-      target.feed.failed=mode==='morning'?'morning':true;
+      target.feed.failed=mode==='morning'&&request.history?'morning':true;
       target.feed.limited=error instanceof AISLimit;
       if(mode==='morning')target.feed.target=trip.start;
     }finally{
@@ -293,6 +313,8 @@ function run(){
     }
   }
   function restart(mode='restart'){
+    bridgeChoice++;
+    $('areaStatus').hidden=true;
     // A new selection can supersede a pending one. It subscribes to the
     // same area request without applying the previous ship's settings.
     pendingDeparture=null;
@@ -301,7 +323,9 @@ function run(){
     if(sim.west||itineraries[id]){
       if(sim.mode!==id||!sim.west)captured=null;
     }
-    if(publicEdition&&(mode==='fixed'||(mode==='restart'&&!captured)))mode='capture';
+    if(publicEdition&&(mode==='fixed'||(mode==='restart'&&!captured))){
+      mode=request.history&&sim.feed?.presetTime?'morning':'capture';
+    }
     if(mode==='morning'&&Number.isInteger(presetHour(request.at))&&presetHour(request.at)>=0&&presetHour(request.at)<=23)chosenEpoch=request.at;
     const departure=mode==='morning'?request.at:mode==='capture'?Date.now():mode==='restart'&&captured?(captured.epoch??captured.target??captured.fetched):chosenEpoch;
     sim=itineraries[id]?startWest(ships,id,$('westShip').value,flow,Number($('westPart').value),departure):startSim(ships,ais,coastIndex,id);
@@ -350,8 +374,29 @@ function run(){
     request={at,ids:morningIds,custom:false};restart('morning');
   });
   if(!publicEdition)clicks('fixedTime',()=>restart('fixed'));
-  clicks('realTime',()=>{sky='auto';restart('capture');});
-  $('situation').onchange=()=>{$('situation').blur();$('westPart').value='0';flow='archive';restart($('situation').value==='encounter'?'fixed':'restart');};
+  clicks('realTime',()=>{sky='auto';request={at:fixedEpoch,ids:morningIds,custom:false};restart('capture');});
+  select.onchange=async()=>{
+    select.blur();
+    const id=select.value,revision=++bridgeChoice,status=$('areaStatus');
+    const task=prepareArea(id);
+    if(task){
+      // The current ship and chart remain a valid pair throughout loading.
+      // A restart or a return to the title cancels this change of voyage.
+      select.value=sim.mode;
+      toggleHold(true);
+      status.hidden=false;
+      status.textContent=tr('海域を読み込み中…','Loading chart…');
+      try{await task;}
+      catch{
+        if(revision===bridgeChoice)status.textContent=tr('読み込み失敗。航路を選び直してください。','Load failed. Select the route again.');
+        return;
+      }
+      if(revision!==bridgeChoice||launch.isOpen()||sim.ended)return;
+      select.value=id;
+    }
+    $('westPart').value='0';flow='archive';
+    restart(id==='encounter'?'fixed':'restart');
+  };
   for(const id of ['westShip','westPart'])$(id).onchange=()=>{$(id).blur();restart('fixed');};
   for(const key of ['archive','N','S'])clicks('flow'+key,()=>{if(flow!==key){flow=key;restart('fixed');}});
   clicks('voyage',()=>{
@@ -853,7 +898,7 @@ function run(){
       renderFeeds(sim,t,tr,wall,waiting,view.defaultWind);
       if(sim.west){
         const {feed:f,current:c,west:v}=sim;
-        if(f.localSample){
+        if(f.localSample&&!f.historyRequested){
           t('aisStatus',waiting?tr('現地のAISを照会中…','Loading local AIS…'):f.failed?tr('取得失敗 · 実時間ではありません','Offline · Not live'):tr('演習 · AIS未取得','Exercise · No AIS'));
           t('aisAge',sim.traffic.some(t=>t.etajima&&t.active)?tr('江田島フェリー・時刻表模擬','Etajima · timetable simulation'):tr('現地の船は実時間取得で配置','Capture to place local traffic'));t('aisDelay','');
         }
@@ -866,7 +911,9 @@ function run(){
       $('oceanData').classList.toggle('aisUnavailable',!!fallbackAIS);
       $('oceanData').classList.toggle('aisLoading',!!waiting);
       if(fallbackAIS){
-        t('aisStatus',sim.feed.limited?tr('AIS照会上限・架空交通','AIS limit · simulated traffic'):tr('AIS取得失敗・架空交通','AIS unavailable · simulated traffic'));
+        t('aisStatus',sim.feed.limited?tr('AIS照会上限・架空交通','AIS limit · simulated traffic'):
+          sim.feed.failed==='morning'?tr('履歴AIS欠測・架空交通','No AIS history · simulated traffic'):
+          tr('AIS取得失敗・架空交通','AIS unavailable · simulated traffic'));
         t('aisAge',sim.traffic.filter(ship=>ship.active).length+tr('隻 · 実時間ではありません',' ships · not live'));
         t('aisDelay','');
         $('aisStatus').classList.add('stale');

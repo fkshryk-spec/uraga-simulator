@@ -282,7 +282,7 @@ function renderRecord(area,sim,r,tr){
     [tr('出典','Source'),feed.morning&&p.source==='Open Waters · track'?'Open Waters AIS / '+tr('航跡履歴・提供元不明','Track · provider unknown'):sourceOf(p),true]
   ]);
   area.append(report);
-  if(feed.morning)area.append(el('div','aisNote',tr('指定したMMSIの報告から前後5分で最も近い船位を使用しました。','Nearest report for the specified MMSI within ±5 min of the requested time.')));
+  if(feed.morning)area.append(el('div','aisNote',tr('指定時刻の前後5分で最も近いAIS報告を使っています。','Nearest AIS report within ±5 min of the requested time.')));
   area.append(details);
   if(p.station&&p.station!==p.source)area.append(el('div','aisNote',tr('受信局 ','Station ')+clean(p.station)));
 }
@@ -344,7 +344,8 @@ export function setupAIS({getSim,isEnglish}){
     all=aisRecords(sim,isEnglish());
     $('aisTitle').textContent=tr('AIS 詳細','AIS details');
     const gaps=all.filter(r=>r.missing).length;
-    $('aisSummary').textContent=sim.feed.localSample?tr('演習中・現地のAISは未取得','Exercise · local AIS not loaded'):sim.feed.morning?historyStamp(sim.feed)+tr(' 履歴・対象船のみ',' · partial tracks')+
+    $('aisSummary').textContent=sim.feed.localSample?tr('演習中・現地のAISは未取得','Exercise · local AIS not loaded'):sim.feed.morning?historyStamp(sim.feed)+
+      (sim.feed.automatic?tr(' 履歴・自動選択した船のみ',' · auto-selected tracks only'):tr(' 履歴・指定船のみ',' · selected tracks only'))+
       (gaps?tr('・欠測 '+gaps+'隻',' · '+gaps+' missing'):''):
       sim.feed.real?tr('取得時点で固定・自動更新なし','Snapshot · no live updates')+
         (sim.feed.presetTime?tr(' · 模擬時刻とは別',' · separate sim clock'):''):
@@ -361,7 +362,8 @@ export function setupAIS({getSim,isEnglish}){
     input.ariaLabel=tr('AIS検索','Search AIS');
     if(publicEdition&&sim.feed.failed){
       $('aisTitle').textContent=tr('交通船の詳細','Traffic details');
-      $('aisSummary').textContent=tr('架空の交通・実AIS不使用','Simulated traffic · No real AIS');
+      $('aisSummary').textContent=(sim.feed.failed==='morning'?historyStamp(sim.feed)+tr(' 履歴取得不可 · ',' · history unavailable · '):'')+
+        tr('架空の交通・実AIS不使用','Simulated traffic · No real AIS');
       input.ariaLabel=tr('交通船を検索','Search traffic');
       input.placeholder=tr('船名・模擬目的地・経路','Name, destination, route');
       input.title=input.placeholder;

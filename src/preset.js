@@ -1,5 +1,5 @@
 import {fixedEpoch,unproject} from './coordinates.js';
-import hourly from '../data/weather-day.json' with {type:'json'};
+import {hourly} from '#area-data';
 const HOUR=3600000;
 export const presetTime=hour=>fixedEpoch+(hour-8)*HOUR;
 export const presetHour=ms=>8+(ms-fixedEpoch)/HOUR;

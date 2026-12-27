@@ -1,5 +1,4 @@
-import grid from '../data/depth.json' with {type:'json'};
-import anchorages from '../data/anchorages.json' with {type:'json'};
+import {depth as grid,anchorages} from '#area-data';
 import {portBoxes} from './harbor-depth.js';
 import {project,unproject} from './coordinates.js';
 import {bowPoint} from './anchor.js';
@@ -8,7 +7,7 @@ import {depthAt} from './depth.js';
 import {isDry,nearPassage} from './waterways.js';
 
 const cache=new Map(),tau=Math.PI*2;
-const marks=anchorages.map(p=>({...project(p.lon,p.lat),code:p.name.split(' ').at(-1)}));
+const marks=[];
 const routes=new WeakMap();
 
 // This is the static 10 m warning. The moving vessel's draft and tide
@@ -223,6 +222,10 @@ export function depthChart(ctx,sim,w,h,m,X,Z,en){
     ctx.strokeText(text,label[0],label[1]+3);ctx.fillText(text,label[0],label[1]+3);
   }
   // Reference centres only. A symbol does not grant clearance to anchor.
+  while(marks.length<anchorages.length){
+    const p=anchorages[marks.length];
+    marks.push({...project(p.lon,p.lat),code:p.name.split(' ').at(-1)});
+  }
   for(const p of marks){
     const x=X(p.x),y=Z(p.z);
     if(x<-8||y<-8||x>w+8||y>h+8)continue;

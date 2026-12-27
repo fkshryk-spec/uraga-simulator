@@ -4,16 +4,16 @@
 // other shore (Shimonoseki) retains GSI polygons and estimated heights.
 // All window patterns, materials and rooftop detailing are illustrative.
 import * as T from 'three';
-import moji from '../data/kanmon-city.json' with {type:'json'};
-import gsi from '../data/west-buildings.json' with {type:'json'};
+import {kanmonCity as moji,westBuildings as gsi} from '#area-data';
 import {project} from './coordinates.js';
 
-const heimat=moji.landmarks.heimat.roof;
 const key=([,x,z])=>x+','+z;
-const overlap=new Set(moji.replace.map(([x,z])=>x+','+z));
 // The station canopy, warehouses, housing etc use the simulator's ordinary
 // facade material. Keep the top of the high-rise for a dedicated model.
 export function kanmonRoofs(buildings){
+  if(!moji.roofs)return buildings.roofs;
+  const heimat=moji.landmarks.heimat.roof;
+  const overlap=new Set(moji.replace.map(([x,z])=>x+','+z));
   return buildings.roofs.filter(row=>!overlap.has(key(row)))
     .concat(moji.roofs.filter(row=>key(row)!==key(heimat)));
 }
@@ -96,7 +96,7 @@ function yume(){
 // https://www.arakawa-yasuaki.com/gallery/Mojiko-Retro-Heimat.html
 function retro(){
   const {box,disc,done}=makeParts();
-  const [height,,,ax,az,bx,bz,cx,cz]=heimat;
+  const [height,,,ax,az,bx,bz,cx,cz]=moji.landmarks.heimat.roof;
   const w=Math.hypot(ax-bx,az-bz)/2,d=Math.hypot(bx-cx,bz-cz)/2;
   box(0,50,0,w,110,d,0x3f535d);
   for(let i=0;i<=30;i++){
@@ -159,6 +159,8 @@ function groundRoof(site,row){
 }
 
 export function kanmonDetails(root,site){
+  if(!moji.roofs)return null;
+  const heimat=moji.landmarks.heimat.roof;
   const yumePt=project(130.92974,33.9498);
   const features=[
     ['海峡ゆめタワー',yumePt.x,yumePt.z,.093,yume,null],

@@ -1,7 +1,7 @@
 // GEBCO_2026 (15 arc seconds), https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa
 // Optional visual estimate only. Never use to authorise anchoring or judge
 // clearance. depthAt retains its strict four-sample and shoreline masks.
-import grid from '../data/depth.json' with {type:'json'};
+import {depth as grid} from '#area-data';
 import {depthAt} from './depth.js';
 import {project} from './coordinates.js';
 

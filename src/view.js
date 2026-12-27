@@ -282,9 +282,6 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const offset=sim.level?.offset??0;
     showMemorial(offset,!sim.west&&dist(b,site)<9500,parked||b.spec.appearance!=='mikasa');
     env.land.position.y=-offset;
-    const dock=!!sim.west&&dist(b,kurePort)<11000;
-    if(!kure&&dock)kure=makeKure(scene);
-    if(kure){kure.visible=dock;kure.position.y=-offset;}
     scene.userData.tideOffset=offset;
     streaming=shore(b,overview&&!bow,offset,reduced,!sim.west);
     if(!city && !sim.west && b.z<-29500)city=makeCity(scene);
@@ -358,6 +355,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     yokosukaWalls(camera,sim.time,day,offset,!!sim.west,renderer.getPixelRatio());
     horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!!sim.west);
     western(sim,camera,clean,overview);
+    // Place the terminal after the selected port's ground mesh is available.
+    const dock=!!sim.west&&dist(b,kurePort)<11000;
+    if(!kure&&dock)kure=makeKure(scene);
+    if(kure){kure.visible=dock;kure.position.y=-offset;}
     scene.userData.updateLights?.(sim.time,camera,sim.epoch+sim.time*1000);
     env.skyBox.visible=!overview||bow;
     if(overview&&!bow&&!renderer.compat)renderer.setClearColor(0x0a1e2c,1);

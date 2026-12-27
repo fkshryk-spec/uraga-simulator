@@ -1,0 +1,73 @@
+import {createHash} from 'node:crypto';
+import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,readdirSync,unlinkSync,rmdirSync} from 'node:fs';
+
+const load=name=>JSON.parse(readFileSync('data/'+name+'.json','utf8'));
+function separate(rows,western){
+  const local=[],other=[];
+  for(const row of rows)(western(row)?other:local).push(row);
+  return [local,other];
+}
+
+// All western passages share a continuous collision coastline and a common
+// bathymetric grid. Port imagery and detailed meshes are independent.
+export function splitAreas(){
+  const {bounds,...westCoast}=load('west-coast');
+  const {grids,...depth}=load('depth'),{stations,...tide}=load('tide');
+  const [tokyoGrid,westGrid]=separate(grids,g=>g.name==='west');
+  const byLongitude=rows=>separate(rows,p=>p.lon<136);
+  const [tokyoStations,westStations]=byLongitude(stations);
+  const [hourly,westHourly]=byLongitude(load('weather-day'));
+  const [anchorages,westAnchors]=byLongitude(load('anchorages'));
+  const initial={
+    depth:{...depth,grids:tokyoGrid},tide:{...tide,stations:tokyoStations},hourly,anchorages,
+    westCoast:{bounds},westMarks:[],kanmonTransits:[],westWeather:[],westBuildings:{}
+  };
+  const packs={west:{
+    westCoast,westBuildings:load('west-buildings'),westWeather:load('west-weather'),
+    westMarks:load('west-marks'),kanmonTransits:load('kanmon-transits'),
+    'depth.grids':westGrid,'tide.stations':westStations,hourly:westHourly,anchorages:westAnchors
+  }};
+  for(const port of ['kanmon','kure']){
+    const {samples,photo,...geometry}=load(port+'-terrain');
+    initial[port+'Terrain']=geometry;
+    initial[port+'City']={};
+    packs[port]={[port+'Terrain']:{samples,photo},[port+'City']:load(port+'-city')};
+  }
+  return {initial,packs};
+}
+
+// A data-only classic script also works when a downloaded docs/ directory
+// is opened via file:. Keep its payload on the requesting element only.
+export function packFile(id,payload){
+  const body='document.currentScript.areaData='+JSON.stringify(payload)+';\n';
+  const hash=createHash('sha384').update(body).digest();
+  return {body,file:id+'-'+hash.toString('hex').slice(0,16)+'.js',integrity:'sha384-'+hash.toString('base64')};
+}
+
+export function bundleWithAreas(bundle){
+  const {initial,packs}=splitAreas();
+  const manifest={},artifacts=new Map();
+  for(const [id,data] of Object.entries(packs)){
+    const {file,integrity,body}=packFile(id,data);
+    manifest[id]={file:'areas/'+file,integrity};
+    artifacts.set(file,body);
+  }
+  const temp=mkdtempSync('.area-build-'),modulePath='./'+temp+'/data.mjs';
+  try{
+    writeFileSync(modulePath,Object.entries({...initial,areaPacks:manifest})
+      .map(([name,value])=>'export const '+name+'='+JSON.stringify(value)+';').join('\n'));
+    const result=bundle(modulePath);
+    mkdirSync('docs/areas',{recursive:true});
+    for(const [file,data] of artifacts){
+      writeFileSync('docs/areas/'+file,data);
+      console.log(file,Buffer.byteLength(data),'bytes');
+    }
+    for(const file of readdirSync('docs/areas')){
+      if(/^(west|kanmon|kure)-[a-f0-9]{16}\.js$/.test(file)&&!artifacts.has(file))unlinkSync('docs/areas/'+file);
+    }
+    return result;
+  }finally{
+    unlinkSync(modulePath);
+    rmdirSync(temp);
+  }
+}

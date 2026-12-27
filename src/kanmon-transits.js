@@ -1,5 +1,5 @@
 import * as T from 'three';
-import inventory from '../data/kanmon-transits.json' with {type:'json'};
+import {kanmonTransits as inventory} from '#area-data';
 import {project} from './coordinates.js';
 import {kanmonHeight} from './kanmon-terrain.js';
 import {daylight} from './marks.js';
@@ -8,11 +8,17 @@ const mark=m=>({...m,...project(m.lon,m.lat)});
 // The chart projection is anisotropic. Use the same projected pair for the
 // bearing comparison, cross-track distance and rendering, with the published
 // true bearing retained separately for the instruments.
-export const kanmonTransits=inventory.map(pair=>{
+function projectTransit(pair){
   const front=mark(pair.front),rear=mark(pair.rear);
   const x=rear.x-front.x,z=rear.z-front.z,d=Math.hypot(x,z);
   return {...pair,front,rear,ux:x/d,uz:z/d};
-});
+}
+
+export const kanmonTransits=[];
+export function prepareKanmonTransits(){
+  for(let i=kanmonTransits.length;i<inventory.length;i++)kanmonTransits.push(projectTransit(inventory[i]));
+}
+prepareKanmonTransits();
 
 // These gates only decide which pair to identify in the HUD. They are not
 // published luminous sectors or navigational limits.

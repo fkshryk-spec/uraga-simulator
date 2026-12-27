@@ -1,4 +1,4 @@
-import anch from '../data/anchorages.json' with {type:'json'};
+import {anchorages as anch} from '#area-data';
 import {unproject,positionText} from './coordinates.js';
 import {anchoringPlan,dropAnchor,weighAnchor,MAX_DEPTH,SHOT} from './anchor.js';
 

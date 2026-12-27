@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0-alpha.1",
   "type": "module",
+  "imports": {
+    "#area-data": "./src/area-data.js"
+  },
   "description": "浦賀水道の操船シミュレーター",
   "engines": {
     "node": ">=24"

@@ -5,7 +5,7 @@
 // adds an opaque image plane above the water, channels or neighbouring ports.
 import * as T from 'three';
 import {project,unproject} from './coordinates.js';
-import relief from '../data/kanmon-terrain.json' with {type:'json'};
+import {kanmonTerrain as relief} from '#area-data';
 
 const {bounds:[w,s,e,n],size,span,north,zoom}=relief;
 const nw=project(w,n),se=project(e,s);
@@ -34,7 +34,7 @@ function values(){
 }
 export function kanmonHeight(x,z,coarse){
   const margin=Math.min(x-nw.x,se.x-x,z-nw.z,se.z-z);
-  if(margin<=0)return coarse;
+  if(margin<=0||!relief.samples)return coarse;
   samples??=values();
   const u=uFor(x)*size-.5,v=vFor(z)*size-.5;
   const i=Math.max(0,Math.min(size-2,Math.floor(u))),j=Math.max(0,Math.min(size-2,Math.floor(v)));
@@ -51,7 +51,7 @@ export function kanmonGrid(dx,dz){
   const west=lower(nw.x,dx),east=lower(se.x,dx)+256;
   const north=lower(nw.z,dz),south=lower(se.z,dz)+256;
   return {
-    cell:(x,z)=>x>west-1&&x<east-1&&z>north-1&&z<south-1,
+    cell:(x,z)=>!!relief.samples&&x>west-1&&x<east-1&&z>north-1&&z<south-1,
     boundary:(x,z)=>Math.min(Math.abs(x-west),Math.abs(x-east),Math.abs(z-north),Math.abs(z-south))<.001
   };
 }

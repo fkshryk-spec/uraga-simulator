@@ -1,7 +1,7 @@
 // One position snapshot per explicit request. All timestamps come from the
 // receiver reports, never from the simulation clock or the download time.
 import {unproject} from './coordinates.js';
-import west from '../data/west-coast.json' with {type:'json'};
+import {westCoast as west} from '#area-data';
 const tokyo=[35,139.6,35.7,140];
 const [w,s,e,n]=west.bounds,western=[s,w,n,e];
 export function boundsAt(origin){

@@ -1,0 +1,16 @@
+// Node's tests use the original sources. The browser build substitutes the
+// same named collections, populated incrementally by build-areas.mjs.
+export {default as westCoast} from '../data/west-coast.json' with {type:'json'};
+export {default as westWeather} from '../data/west-weather.json' with {type:'json'};
+export {default as westBuildings} from '../data/west-buildings.json' with {type:'json'};
+export {default as westMarks} from '../data/west-marks.json' with {type:'json'};
+export {default as kanmonTransits} from '../data/kanmon-transits.json' with {type:'json'};
+export {default as kanmonTerrain} from '../data/kanmon-terrain.json' with {type:'json'};
+export {default as kanmonCity} from '../data/kanmon-city.json' with {type:'json'};
+export {default as kureTerrain} from '../data/kure-terrain.json' with {type:'json'};
+export {default as kureCity} from '../data/kure-city.json' with {type:'json'};
+export {default as depth} from '../data/depth.json' with {type:'json'};
+export {default as tide} from '../data/tide.json' with {type:'json'};
+export {default as hourly} from '../data/weather-day.json' with {type:'json'};
+export {default as anchorages} from '../data/anchorages.json' with {type:'json'};
+export const areaPacks={};

@@ -5,7 +5,7 @@ export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o
 // Share one fleet with the in-voyage selector. Only the primary Uraga menu is restricted.
 const extraShip=o=>o.dataset.extra!==undefined;
 export const launchShips=(items,bonus)=>[...items].filter(o=>bonus||!extraShip(o));
-export function createLaunch({start,continueSailing,english,preview,prepareDeparture}){
+export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea}){
   const byId=id=>document.getElementById(id);
   const tr=(ja,en)=>english()?en:ja;
   const dialog=document.createElement('dialog');
@@ -83,7 +83,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if([...g.children].some(a=>a.value==='kiiOsaka'))return 'kii';
     return 'seto';
   }
-  let region,mode,bonus=false;
+  let region,mode,bonus=false,areaState='',selection=0;
   const secondary=o=>/^(usCarrier|usCruiser|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
   function section(extra){
     bonus=extra;
@@ -108,10 +108,27 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     selected($('Capture'),mode==='capture');
     $('Hint').textContent=live?
       tr('海域ごとに初回出航時のAISを使用します。','Uses the AIS snapshot from the first departure in each area.'):
-      tr('2026年12月25日　船の初期配置は初回出航時のAISを使用','25 Dec 2026 · Traffic uses the first AIS snapshot for this area.');
+      tr('2026/12/25 · 初回取得のAISを使用。履歴は出航後「過去を指定」','25 Dec 2026 · Initial AIS. For history, choose Past time after departure.');
   }
   function parts(){
     options($('Part'),launchParts(byId('westPart').options,$('Route').value),'0');
+  }
+  function loadSelection(){
+    const revision=++selection;
+    const task=prepareArea($('Route').value);
+    const button=$('Start'),label=button.firstElementChild;
+    function status(state){
+      if(revision!==selection)return;
+      areaState=state;
+      button.disabled=state==='loading';
+      button.setAttribute('aria-busy',String(button.disabled));
+      label.textContent=button.disabled?tr('海域を読み込み中…','Loading chart…'):
+        state==='error'?tr('海域を再読み込み','Retry chart download'):
+        bonus?tr('操船開始','Start sailing'):tr('浦賀水道で操船開始','Start in Uraga');
+      if(state==='error')set('Hint','海域を読み込めません。再試行するか別の海域を選んでください。','Cannot load this chart. Retry or select another area.');
+    }
+    status(task?'loading':'');
+    if(task)task.then(()=>status(''),()=>status('error'));
   }
   function routes(key){
     const list=[...source.options].filter(o=>area(o)===region&&(region!=='tokyo'||o.dataset.ship===key&&(bonus||!secondary(o))));
@@ -151,6 +168,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     }
     routes($('Ship').value);
     conditions(mode);
+    loadSelection();
   }
   function show(goal){
     dialog.classList.toggle('launchAtGoal',goal);
@@ -221,10 +239,11 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     choose(state.region);
     $('Ship').value=state.ship;routes(state.ship);$('Part').value=state.part;
     conditions(state.mode);
+    loadSelection();
     $('Language').focus({preventScroll:true});
   };
   $('Ship').onchange=()=>{if(region==='tokyo')routes($('Ship').value);};
-  $('Route').onchange=()=>{remembered.set(region,$('Route').value);parts();conditions(mode);};
+  $('Route').onchange=()=>{remembered.set(region,$('Route').value);parts();conditions(mode);loadSelection();};
   $('Part').onchange=()=>conditions(mode);
   const linkedTime=next=>{$('Weather').value='auto';conditions(next);};
   $('Weather').onchange=()=>conditions(mode);
@@ -241,6 +260,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   $('Form').onsubmit=e=>{
     e.preventDefault();
     if(!dialog.open||dialog.classList.contains('launchAtGoal')||choice.open)return;
+    if(areaState==='error'){conditions(mode);loadSelection();return;}
+    if(areaState==='loading')return;
     if(prepareDeparture())depart();
     else choice.showModal();
   };
