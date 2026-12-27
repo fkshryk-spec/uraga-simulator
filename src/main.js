@@ -891,8 +891,10 @@ function run(){
         t('projectionNote',tr('橋下余裕は未判定','No bridge check'));
       }
       if(sim.driftOff)t('currentStatus',tr('潮流の影響 OFF','Current drift OFF'));
-      if(publicEdition&&sim.feed.failed&&!waiting){
-        t('aisStatus',tr('AIS取得失敗 · 架空交通','AIS unavailable · simulated traffic'));
+      const fallbackAIS=publicEdition&&sim.feed.failed&&!waiting;
+      $('oceanData').classList.toggle('aisUnavailable',!!fallbackAIS);
+      if(fallbackAIS){
+        t('aisStatus',tr('AIS取得失敗・架空交通','AIS unavailable · simulated traffic'));
         t('aisAge',sim.traffic.filter(ship=>ship.active).length+tr('隻 · 実時間ではありません',' ships · not live'));
         t('aisDelay','');
         $('aisStatus').classList.add('stale');

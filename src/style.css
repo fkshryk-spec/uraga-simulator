@@ -214,7 +214,7 @@ dialog#voyageLog{inset:0;margin:auto;height:max-content}
  main{bottom:21px}footer{font-size:8px;bottom:3px}#keys{display:none}
  #metrics{padding:9px 0 7px}#metrics output{margin:1px 0}#metrics b{font-size:26px}
  #chart{height:124px;width:150px}#rate{padding:6px 9px}#rate input{margin:1px 0}
- #presets{display:none!important}aside{width:155px;gap:5px}#views button{height:25px}
+ aside{width:155px;gap:5px}#views button{height:25px}
  #notice{top:54px;font-size:11px;padding:5px}
 }
 @media(max-height:535px) and (max-width:680px){
@@ -258,7 +258,6 @@ dialog#voyageLog{inset:0;margin:auto;height:max-content}
 @media(max-width:860px){#lever{flex-wrap:wrap}#lever button{min-width:14%}#orders{padding:5px}#metrics{padding:7px 0}#presets button{font-size:10px}#chart{height:166px}}
 @media(max-width:680px){#training{top:100px;min-width:0}#training select{padding:6px;font-size:11px}#edgeDist,#zoneName{padding:4px 8px}#notice{top:190px}#chart{height:148px}#dash{width:100%}#lever button{min-width:14%;height:26px}#orders{gap:4px}.strip{gap:2px}.strip button{font-size:10px}#rate #presets{gap:2px}#presets button{height:20px}}
 @media(max-height:650px){#metrics output b{font-size:25px}#metrics{padding:4px 0}#orders{padding:5px}.strip button{height:25px}#chart{height:144px}#training{top:58px}#zoneName,#edgeDist{font-size:11px;padding:2px 8px}#training select{padding:5px}#views{padding:3px}#rate #presets{gap:2px}#presets button{font-size:10px;height:18px}}
-@media(max-height:610px){#rate #presets{display:grid!important}}
 @media(max-height:540px) and (max-width:680px){#metrics section{padding:0 5px}#training{top:50px}#notice{top:116px}#rate #presets{grid-template-columns:repeat(5,1fr)}#rate{padding:5px 3px}#presets button{font-size:9px}}
 #bearing:after{width:2px;height:16px;bottom:-17px;left:calc(50% - 1px);border:none;background:#ff403e;box-shadow:0 0 2px #280600}
 #logLine{display:flex;gap:8px;align-items:center;color:var(--sea);font-size:11px;font-weight:600}
@@ -585,7 +584,7 @@ nav #displayToggle{gap:4px}
 #engineMetric .metric-title{padding-right:12px}
 #views{padding-right:30px}
 #views>.fold{top:50%;transform:translateY(-50%)}
-#rate>div:first-child{padding-right:22px}
+#rate>div:first-child{padding-right:22px;min-height:22px}
 #oceanData #simClock{padding-right:19px}
 #chart>.fold{top:auto;bottom:7px;left:7px}
 .panel.folded>*:not(.fold){display:none!important}
@@ -641,7 +640,7 @@ body.clean:not(.bridgeView) main :is(.fold,#correction){display:none!important}
 #rate #presets{grid-template-columns:repeat(3,minmax(0,1fr)) repeat(2,minmax(0,1.22fr));column-gap:clamp(2px,.28vw,5px)}
 #rate #presets button,#rateLabel,#effectiveRate,#factor{white-space:nowrap}
 #effectiveRate{color:#ffda91;font-variant-numeric:tabular-nums}
-@media(max-width:860px){#rate>div:first-child{gap:3px}#rate svg{display:none}}
+@media(max-width:860px),(max-height:610px){#rate>div:first-child{gap:3px}#rate svg{display:none}}
 @media(max-height:535px) and (max-width:680px){#rate>div:first-child{font-size:9px;gap:2px}#rate #factor{font-size:13px}#rate:not(.folded)>.fold{width:18px;right:2px}}
 #dash #pivotOrders{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1.25fr;align-items:center;text-align:center;font-size:13px;white-space:nowrap}
 #dash #lever.merchant>button{flex:1.35;font-size:clamp(10px,.79vw,14px)}

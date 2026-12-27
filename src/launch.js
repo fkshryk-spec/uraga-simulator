@@ -21,12 +21,14 @@ export function createLaunch({start,continueSailing,english,preview,retryGraphic
           <span></span>
           <button type="button" id="launchLanguage"></button>
         </div>
-        <fieldset><legend id="launchAreaLabel"></legend><div class="launchGroup" id="launchMain"><button type="button" id="launchPrimaryBay"></button><button type="button" id="launchBonus"></button></div><div class="launchGroup" id="launchAreas"></div></fieldset>
-        <div id="launchWest">
-          <label><span id="launchShipLabel"></span><select id="launchShip"></select></label>
-          <label><span id="launchPartLabel"></span><select id="launchPart"></select></label>
+        <div class="launchVessel">
+          <fieldset><legend id="launchAreaLabel"></legend><div class="launchGroup" id="launchMain"><button type="button" id="launchPrimaryBay"></button><button type="button" id="launchBonus"></button></div><div class="launchGroup" id="launchAreas"></div></fieldset>
+          <div id="launchWest">
+            <label><span id="launchShipLabel"></span><select id="launchShip"></select></label>
+            <label><span id="launchPartLabel"></span><select id="launchPart"></select></label>
+          </div>
+          <label><span id="launchRouteLabel"></span><select id="launchRoute"></select></label>
         </div>
-        <label><span id="launchRouteLabel"></span><select id="launchRoute"></select></label>
         <fieldset>
           <legend id="launchConditions"></legend>
           <div class="launchGroup" id="launchTimes">
@@ -48,9 +50,11 @@ export function createLaunch({start,continueSailing,english,preview,retryGraphic
           <div id="launchHint" aria-live="polite"></div>
         </fieldset>
         <div id="launchFallback"><span id="launchOffline"></span><button type="button" id="launchRestore"></button></div>
-        <button type="submit" class="launchPrimary" id="launchStart"><span></span>
-          <svg viewBox="0 0 26 16" aria-hidden="true"><path d="M1 8h23L17 1m7 7-7 7"/></svg></button>
-        <div id="launchCaution"></div>
+        <div class="launchSubmit">
+          <button type="submit" class="launchPrimary" id="launchStart"><span></span>
+            <svg viewBox="0 0 26 16" aria-hidden="true"><path d="M1 8h23L17 1m7 7-7 7"/></svg></button>
+          <div id="launchCaution"></div>
+        </div>
       </form>
     </div>
     <div class="launchGoalView">
