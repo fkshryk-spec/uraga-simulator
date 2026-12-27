@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {bridges,limits,signals} from './western.js';
+import {bridges,signals} from './western.js';
+import {setoFairways,chevron} from './seto-fairways.js';
 import {addMarks} from './marks.js';
 import {westernMarks} from './west-marks.js';
 import {westLand} from './west-land.js';
@@ -56,6 +57,27 @@ function line(points,color,dash,loop=false){
   const mat=dash?new T.LineDashedMaterial({color,dashSize:62,gapSize:38}):new T.LineBasicMaterial({color});
   const obj=new T.Line(geo,mat);obj.computeLineDistances();return obj;
 }
+function addFairways(guidance){
+  const chart=setoFairways();
+  if(!chart)return;
+  for(const route of chart.routes){
+    const group=new T.Group();
+    group.name=route.name;
+    for(const ring of route.rings)group.add(line(ring,0xff6c5b,false,true));
+    if(route.center.length)group.add(line(route.center,0x6de5fc,true));
+    if(route.arrows.length){
+      const vertices=[];
+      for(const marker of route.arrows){
+        const [a,b,c]=chevron(marker,72);
+        for(const p of [a,b,b,c])vertices.push(new T.Vector3(p.x,1.9,p.z));
+      }
+      group.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(vertices),
+        new T.LineBasicMaterial({color:0x6de5fc})));
+    }
+    guidance.add(group);
+  }
+  guidance.add(line(chart.gate,0xffd36a,true),line(chart.divider,0xffd36a,false));
+}
 export function westernScene(scene,env){
   let shape=null,land=null,path=null,updateTransits;
   const ranges=[],tokyo=line(harumiPath,0xffffff,true);
@@ -78,7 +100,7 @@ export function westernScene(scene,env){
         lead.material.transparent=true;lead.material.opacity=.95;
         ranges.push({mark,lead});guidance.add(lead);
       }
-      for(const l of limits)guidance.add(line(l,0xff6c5b,false,true));
+      addFairways(guidance);
       for(const p of signals){
         const tower=new T.Mesh(new T.CylinderGeometry(1.8,2.6,43,8),new T.MeshLambertMaterial({color:0xe6e9ea}));
         tower.position.set(p.x,21,p.z);fixed.add(tower);

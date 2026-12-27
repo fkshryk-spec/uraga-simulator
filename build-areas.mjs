@@ -20,11 +20,11 @@ export function splitAreas(){
   const [anchorages,westAnchors]=byLongitude(load('anchorages'));
   const initial={
     depth:{...depth,grids:tokyoGrid},tide:{...tide,stations:tokyoStations},hourly,anchorages,
-    westCoast:{bounds},westMarks:[],kanmonTransits:[],westWeather:[],westBuildings:{}
+    westCoast:{bounds},westMarks:[],setoSurvey:{},kanmonTransits:[],westWeather:[],westBuildings:{}
   };
   const packs={west:{
     westCoast,westBuildings:load('west-buildings'),westWeather:load('west-weather'),
-    westMarks:load('west-marks'),kanmonTransits:load('kanmon-transits'),
+    westMarks:load('west-marks'),setoSurvey:load('seto-fairways'),kanmonTransits:load('kanmon-transits'),
     'depth.grids':westGrid,'tide.stations':westStations,hourly:westHourly,anchorages:westAnchors
   }};
   for(const port of ['kanmon','kure']){

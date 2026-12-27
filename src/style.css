@@ -14,6 +14,11 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 [hidden]{display:none!important}
 #scene,#shade,#labels,#chartBackup{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #shade,#labels{pointer-events:none}
+.channelGuide{position:absolute;inset:0;overflow:hidden}
+.channelTag{position:absolute;transform:translate(-50%,-100%);background:#062736ec;color:#abfff1;border:1px solid #7eefd6;border-radius:7px;padding:7px 14px;white-space:nowrap;font-weight:700;font-size:clamp(12px,1.1vw,17px);box-shadow:0 3px 15px #001e3460}
+.channelTag.wrong{background:#512907e8;border-color:#ffcc7a;color:#ffe1a6}
+.channelGuide i{position:absolute;left:0;top:0;transform-origin:0 0;filter:drop-shadow(0 2px 2px #083350)}
+.channelGuide i:before{content:'';display:block;position:absolute;left:-20px;top:-10px;width:40px;height:20px;background:linear-gradient(#fff,#6bffe0 48%,#24e3cd);clip-path:polygon(50% 0,100% 65%,100% 100%,50% 48%,0 100%,0 65%)}
 .shoalLabel{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;padding:5px 10px 6px;color:#fff1ea;background:#641e22e8;border:1px solid #ff9287;border-radius:5px;font:700 13px/1.1 var(--type);box-shadow:0 2px 9px #21040855}
 .shoalLabel::after{content:"";position:absolute;left:50%;bottom:-6px;border:6px solid transparent;border-top-color:#ff9387;border-bottom:0;transform:translateX(-50%)}
 body.clean .shoalLabel{display:none}

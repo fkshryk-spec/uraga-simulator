@@ -23,6 +23,7 @@ import {tugView} from './tug-view.js';
 import {makeKure} from './kure.js';
 import {addHorizon} from './horizon.js';
 import {westernScene} from './west-scene.js';
+import {makeChannelGuide} from './channel-guide.js';
 import {clamp,dist,RAD,toYards,PLACES} from './simulation.js';
 
 export function makeView(canvas,terrain,coast,reduced=false,backend='webgl2') {
@@ -72,6 +73,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   let kure;
   const horizon=addHorizon(scene,env);
   const western=westernScene(scene,env);
+  const channelGuide=makeChannelGuide();
   const shore=makeShore(scene,terrain);
   const yokosukaWalls=makeYokosukaWalls(scene);
   const site={...project(mikasaSite.lon,mikasaSite.lat),heading:mikasaSite.heading*RAD};
@@ -412,6 +414,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         fog:scene.fog.color.clone().convertLinearToSRGB().toArray().map(x=>255*x)
       },env.land);
     }else renderer.render(scene,camera);
+    channelGuide(sim,camera,canvas,en,clean,plan);
     if(!clean) {
       markers(near,sim,en,bow,offersWestExit(sim.mode));
       if(sim.west)for(const node of locations)node.hidden=true;

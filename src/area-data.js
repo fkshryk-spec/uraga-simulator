@@ -4,6 +4,7 @@ export {default as westCoast} from '../data/west-coast.json' with {type:'json'};
 export {default as westWeather} from '../data/west-weather.json' with {type:'json'};
 export {default as westBuildings} from '../data/west-buildings.json' with {type:'json'};
 export {default as westMarks} from '../data/west-marks.json' with {type:'json'};
+export {default as setoSurvey} from '../data/seto-fairways.json' with {type:'json'};
 export {default as kanmonTransits} from '../data/kanmon-transits.json' with {type:'json'};
 export {default as kanmonTerrain} from '../data/kanmon-terrain.json' with {type:'json'};
 export {default as kanmonCity} from '../data/kanmon-city.json' with {type:'json'};

@@ -129,12 +129,14 @@ export function westInfo(sim,tr){
     status=tr('来島 ','Kurushima ')+way+'・'+label+'　'+(k.continuing?tr('継続','Stay'):k.against?tr('逆潮','Against'):tr('順潮','With'))+' → '+side;
     if(!v.inKuru)status=tr('来島の現在想定　','Kurushima now · ')+way+' '+label+' → '+side;
     cue=(k.forecast?tr('推算 ','Forecast '):tr('模擬信号 ','Model '))+k.signal+tr('　転流まで ',' · Turn in ')+eta(k.turnIn);
-    if(k.warning){warn=true;cue+='\n'+tr('水道違い　通航方法を確認','Wrong channel · check passage rules');}
+    if(k.warning){warn=true;cue+='\n'+tr('水道違い・航行は続けられます','Wrong channel · sailing continues');}
     else if(k.continuing)cue+='\n'+tr('水道内で転流・同じ水道を継続','Reversal within channel · continue');
     else if(k.speedWarning){warn=true;cue+='\n'+tr('逆潮時の速力不足に注意','Check speed against current');}
     else if(v.inKuru)cue+='\n'+tr('北流　西航は中・東航は西\n南流　西航は西・東航は中','N · west→middle, east→west\nS · west→west, east→middle');
     else cue+='\n'+tr('到着時の流向を再確認','Recheck current on approach');
   }else if(local)cue=local.turnIn===null?tr('次の転流は範囲外','Next turn unknown'):(local.turnForecast?tr('推算　転流まで ','Forecast · Turn in '):tr('模擬　転流まで ','Model · Turn in '))+eta(local.turnIn);
-  if(!k.inRoute&&v.nav.off>900)cue+='\n'+tr('参考線から ','Off track ')+yd(v.nav.off);
+  if(!k.inRoute&&v.nav.off>900&&!sim.freeSailing){
+    warn=true;cue+='\n'+tr('参考線から ','Off track ')+yd(v.nav.off)+tr('・航行継続可',' · advisory');
+  }
   return {status,cue,distance,warn};
 }

@@ -1,4 +1,5 @@
-import {bridges,limits,signals,itineraries} from './western.js';
+import {bridges,signals,itineraries} from './western.js';
+import {setoFairways,westMouthArrows,chevron} from './seto-fairways.js';
 import {oysterAreas} from './oysters.js';
 import {westernMarks} from './west-marks.js';
 import {project} from './coordinates.js';
@@ -54,14 +55,54 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
     line(r.ring,'#f6bc56',1,[3,2],true);ctx.fillStyle='#ffb73950';ctx.fill();
     if(m>.11)label(x(r.ring[0]),y(r.ring[0])-4,en?'Oysters '+r.id:r.name,'#ffde78',10);
   }
-  for(const r of limits)line(r,'#ff7364',1.5,[],true);
-  if(full)for(const [id,row] of Object.entries(itineraries)){
-    if(sim.mode!==id)line(row.points.map(q=>project(...q)),'#bedceb66',1,[3,5]);
+  const chart=v.route.chart;
+  const fairways=!chart&&setoFairways(),occupied=[];
+  function callout(px,py,tx,ty,text,tint,size){
+    if(px<0||px>w||py<0||py>h||ty<12||ty>h-9)return;
+    ctx.font='bold '+size+'px "Times New Roman","Yu Mincho",serif';
+    const half=ctx.measureText(text).width/2+5;
+    tx=Math.min(w-half,Math.max(half,tx));
+    if(!full&&Math.abs(tx-w/2)<half+14&&Math.abs(ty-h/2)<24)return;
+    if(occupied.some(b=>Math.abs(tx-b.tx)<half+b.half&&Math.abs(ty-b.ty)<17))return;
+    occupied.push({tx,ty,half});
+    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(tx,ty-4);ctx.strokeStyle=tint;ctx.lineWidth=.9;ctx.stroke();
+    label(tx,ty,text,tint,size);
+    return true;
+  }
+  if(fairways){
+    const edge=full&&m<.005?.95:1.5;
+    for(const route of fairways.routes){
+      for(const r of route.rings)line(r,'#ff7364',edge,[],true);
+      if(m>.005&&route.center.length)line(route.center,'#6de5fc',1.1,[4,4]);
+    }
+    line(fairways.gate,'#ffd36a',1.5,[4,4]);
+    line(fairways.divider,'#ffd36a',2.2);
+    if(m>.006){
+      for(const p of fairways.divider){
+        ctx.strokeStyle='#ffd36a';ctx.lineWidth=1.6;
+        ctx.beginPath();ctx.moveTo(x(p),y(p)-4);ctx.lineTo(x(p)+4,y(p));
+        ctx.lineTo(x(p),y(p)+4);ctx.lineTo(x(p)-4,y(p));ctx.closePath();ctx.stroke();
+      }
+      const gate=fairways.gate[0],west=fairways.divider[1];
+      label(x(gate)-14,Math.max(20,y(gate)+12),en?'E line':'E線','#ffdf86',11);
+      if(m>.012)label(x(west)+14,y(west)+Math.min(58,22+500*m),en?'Separation':'西口分離線','#ffdf86',11);
+    }
+  }
+  if(full&&!chart)for(const [id,row] of Object.entries(itineraries)){
+    if(!row.chart&&sim.mode!==id)line(row.points.map(q=>project(...q)),'#bedceb66',1,[3,5]);
   }
   for(const b of bridges){
     const angle=b.bearing*Math.PI/180;
     line([-1,1].map(s=>({x:b.x+s*b.length/2*Math.sin(angle),z:b.z-s*b.length/2*Math.cos(angle)})),'#cbb095',2);
-    if((full&&m>.004)||(!full&&(m>.065||!b.name.includes('来島'))))label(x(b),y(b)-7,en?b.en:b.name,'#f4dba9',full?14:10);
+    if((full&&m>.004)||(!full&&(m>.065||!b.name.includes('来島')))){
+      const tag=en?b.en:b.name;
+      if(b.name.includes('来島')||b.name.includes('備讃')||b.name.includes('明石')){
+        const sign=b.name.startsWith('南')||b.name.includes('第三')?1:-1;
+        const side=b.name.includes('来島')?(b.name.includes('第三')?-1:1):0;
+        const stagger=b.name.includes('第一')?1.65:b.name.includes('第二')?.5:1;
+        callout(x(b),y(b),x(b)+side*(full?94:58),y(b)+sign*(full?55:32)*stagger,tag,'#f4dba9',full?13:10);
+      }else label(x(b),y(b)-7,tag,'#f4dba9',full?14:10);
+    }
   }
   if(v.westPath)line(v.path===v.main?v.westPath:v.main,'#728c99',1,[2,4]);
   if(!sim.freeSailing){
@@ -97,7 +138,39 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
     const p=path[i];ctx.fillStyle=nav.i===i?'#ffd478':'#d8f8ff';
     ctx.beginPath();ctx.arc(x(p),y(p),i===nav.i?4:1.6,0,Math.PI*2);ctx.fill();
   }
-  if(!sim.freeSailing)shoalOverlay(ctx,path,own.spec,w,h,a=>(a-cx)*m+w/2,b=>(b-cz)*m+h/2,en,full);
+  if(!chart&&!sim.freeSailing)shoalOverlay(ctx,path,own.spec,w,h,a=>(a-cx)*m+w/2,b=>(b-cz)*m+h/2,en,full);
+  if(fairways&&m>.005){
+    const arrow=(mark,size,color)=>{
+      if(x(mark)<-18||x(mark)>w+18||y(mark)<-18||y(mark)>h+18)return;
+      const points=chevron(mark,size);
+      line(points,'#041d2dab',3.8);line(points,color,1.85);
+    };
+    for(const r of fairways.routes)for(const p of r.arrows)arrow(p,Math.max(66,4/m),'#6de5fc');
+    if(m>.006)for(const p of westMouthArrows(v.tide.flow,fairways.divider))arrow(p,Math.max(92,5/m),'#ffd36a');
+  }
+  if(fairways&&(full||m>.013)){
+    // Attach the name to an actual edge. Once a long route spans the
+    // viewport, move its label to a visible portion of that same edge.
+    const nudges={akashi:-1,bisanEast:-1,ukoEast:-1,ukoWest:1,bisanNorth:-1,bisanSouth:1,mizushima:-1,kurushima:-1};
+    for(const r of fairways.routes){
+      const side=nudges[r.id],ring=r.rings[0];
+      const candidates=[];
+      const text=(en?r.en:r.name)+(r.way?' '+({N:'↑',S:'↓',W:'←',E:'→'})[r.way]:'');
+      for(let i=0;i<ring.length;i++){
+        const p=ring[i],q=ring[(i+1)%ring.length],ax=x(p),ay=y(p),dx=x(q)-ax,dy=y(q)-ay;
+        const t=Math.max(.05,Math.min(.95,((w/2-ax)*dx+(h/2-ay)*dy)/(dx*dx+dy*dy||1)));
+        const px=ax+t*dx,py=ay+t*dy;
+        if(px<0||px>w||py<0||py>h)continue;
+        const score=Math.min(160,Math.hypot(dx,dy))+.3*side*py-.12*Math.abs(px-w/2);
+        candidates.push({px,py,score});
+      }
+      candidates.sort((a,b)=>b.score-a.score);
+      const shifts=full?[32,52,72]:[19,38];
+      const dx=({bisanNorth:-28,bisanSouth:25,ukoWest:-17,ukoEast:15})[r.id]??0;
+      if(candidates.length)shifts.some(d=>candidates.some(({px,py})=>
+        callout(px,py,px+dx,py+side*d,text,'#ffbbae',full&&m>.005?13:11)));
+    }
+  }
   if(m>.005){
     for(const p of westernMarks){
       const a=x(p),b=y(p);
@@ -121,8 +194,12 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
   }
   if(full){
     const names=[[135.37,34.65,'大阪','Osaka'],[135.15,34.68,'神戸','Kobe'],[134.83,34.4,'淡路島','Awaji'],[134.54,34.19,'鳴門','Naruto'],[134.64,34.78,'姫路','Himeji'],[134.3,34.48,'小豆島','Shodoshima'],[134.04,34.32,'高松','Takamatsu'],[133.76,34.49,'水島','Mizushima'],[133.37,34.45,'福山','Fukuyama'],[132.97,34.072,'今治','Imabari'],[132.57,34.254,'呉港','Kure'],[132.47,34.37,'広島','Hiroshima'],[132.71,33.86,'松山','Matsuyama'],[131.56,33.26,'大分','Oita'],[130.95,33.99,'下関','Shimonoseki'],[130.943,33.918,'門司','Moji']];
-    for(const [lon,lat,ja,eng] of names){const p=project(lon,lat);label(x(p),y(p),en?eng:ja,'#edf7f2',14);}
-    label(x(path.at(-1)),y(path.at(-1))+24,v.loop?(en?'Start / Finish':'起終点'):(en?'End':'終点'),'#ffde8d',14);
+    for(const [lon,lat,ja,eng] of names){
+      const p=project(lon,lat),text=en?eng:ja;
+      if(!occupied.some(b=>Math.abs(x(p)-b.tx)<b.half+text.length*(en?4:7)&&Math.abs(y(p)-b.ty)<18))
+        label(x(p),y(p),text,'#edf7f2',14);
+    }
+    if(!sim.freeSailing)label(x(path.at(-1)),y(path.at(-1))+24,v.loop?(en?'Start / Finish':'起終点'):(en?'End':'終点'),'#ffde8d',14);
   }
   for(const t of sim.traffic)if(t.active){ctx.fillStyle=t.spec.jcg?'#86bcff':'#95dace';ctx.fillRect(x(t)-2,y(t)-2,4,4);}
   ctx.save();ctx.translate(x(own),y(own));ctx.rotate(own.heading);
