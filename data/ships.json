@@ -27,8 +27,8 @@
   },
   "escort": {
     "name": "護衛艦150m級",
-    "draft": 5.5,
-    "draftEstimate": true,
+    "draft": 5.3,
+    "draftEstimate": false,
     "draftSource": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/",
     "model": "escort",
     "maxRudder": 30,
@@ -632,8 +632,7 @@
         {
           "condition": "全力試験",
           "displacementTons": 2921,
-          "knots": 40.37,
-          "hp": 75850
+          "knots": 40.37
         },
         {
           "condition": "105%過負荷全力試験",

@@ -84,6 +84,28 @@
       "refs": [
         {
           "title": [
+            "造船所 · 14,000 TEU級の公表諸元",
+            "Shipyard · 14,000 TEU class"
+          ],
+          "url": "https://www.jmuc.co.jp/archives/location/kure/",
+          "scope": [
+            "同規模船の寸法・22.5 kt",
+            "Comparable dimensions and 22.5 kt"
+          ]
+        },
+        {
+          "title": [
+            "英国MAIB 17/2018 · 付属書A・B",
+            "UK MAIB 17/2018 · Annexes A and B"
+          ],
+          "url": "https://assets.publishing.service.gov.uk/media/5bc74aaaed915d0af9f3c8a2/2018_-_17_-_CMA_CGM_Centaurus_Annexes.pdf",
+          "scope": [
+            "別船の水先人カードの港内前進4段を参照",
+            "Four manoeuvring orders from another vessel’s pilot card"
+          ]
+        },
+        {
+          "title": [
             "東京海洋大学 · 機関指示と速力",
             "TUMSAT · Engine Orders and Ship Speed"
           ],
@@ -166,7 +188,7 @@
             "Shipyard TROGIR · NS STREAM（PDF p.15）",
             "Shipyard TROGIR · NS STREAM, p.15"
           ],
-          "url": "https://www.hb.hr/wp-content/uploads/2014/12/tankers.pdf#page=15",
+          "url": "https://hb.hr/wp-content/uploads/2014/12/tankers.pdf#page=15",
           "scope": [
             "幅32.2 m・設計喫水11 m",
             "32.2 m beam and 11 m design draft"
@@ -315,8 +337,8 @@
         "Escort · 150 m"
       ],
       "note": [
-        "全長・幅・速力は海上自衛隊の公表値です。喫水は本作で5.5 mと仮定しました。旋回・停止性能は、米海軍のアーレイ・バーク級駆逐艦に関する公開記事を参考に推定しました。日本の護衛艦の実測値ではありません。操舵機の応答や当て舵は演習用の設定です。",
-        "Length, beam and speed follow JMSDF figures. The model assumes a draft of 5.5 m. Turning and stopping are estimated from published accounts of U.S. Navy Arleigh Burke-class destroyers. These are not Japanese ship trials. Steering response and counter-rudder are simulation settings."
+        "全長・幅・喫水5.3 m・速力は海上自衛隊の公表値です。旋回・停止性能は、米海軍のアーレイ・バーク級駆逐艦に関する公開記事を参考に推定しました。日本の護衛艦の実測値ではありません。操舵機の応答や当て舵は演習用の設定です。",
+        "Length, beam, draft (5.3 m) and speed follow JMSDF figures. Turning and stopping are estimated from published accounts of U.S. Navy Arleigh Burke-class destroyers. These are not Japanese ship trials. Steering response and counter-rudder are simulation settings."
       ],
       "refs": [
         {
@@ -326,8 +348,8 @@
           ],
           "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/",
           "scope": [
-            "全長・幅、基準排水量、主機、30 kt。公表喫水は比較用",
-            "Length, beam, standard displacement, engines and 30 kt. Published draft for comparison only."
+            "全長・幅、基準排水量、主機、30 kt。喫水5.3 m",
+            "Length, beam, standard displacement, engines and 30 kt. Published draft 5.3 m."
           ]
         },
         {
@@ -664,8 +686,8 @@
         "Jetfoil · traffic"
       ],
       "note": [
-        "公表の航海速力を参照。船体寸法は近似で、位置・時刻と航行経路は演習用です。",
-        "Service speed is published. Model dimensions are approximate. Positions, timing and route are simulated."
+        "公表の最大速力を参照。船体寸法は近似で、位置・時刻と航行経路は演習用です。",
+        "Maximum speed is published. Model dimensions are approximate. Positions, timing and route are simulated."
       ],
       "refs": [
         {
@@ -675,8 +697,8 @@
           ],
           "url": "https://www.tokaikisen.co.jp/ourship/jetship/",
           "scope": [
-            "航海速力43 kt、幅8.53 m",
-            "43 kt service speed and 8.53 m beam"
+            "最大速力43 kt、幅8.53 m",
+            "43 kt maximum speed and 8.53 m beam"
           ]
         }
       ]
