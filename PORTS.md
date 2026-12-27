@@ -69,4 +69,3 @@
 - 標高は [Mapzen Terrain Tiles / Skadi](https://registry.opendata.aws/terrain-tiles/) を緯度・経度方向に各4秒間隔で抽出しました。負の値は0 mとしており、海底の深さには使えません。[標高データの帰属表示](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) を参照してください。
 
 Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data from the U.S. National Oceanic and Atmospheric Administration.
-

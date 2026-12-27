@@ -39,4 +39,3 @@
 
 - 地中海から大西洋へ向かう西航船は北側、東航船は南側を通ります。[IMO COLREG.2/Circ.66 附属書1](https://cimrc.shmtu.edu.cn/_upload/article/files/63/dc/35c66be74d12873254dc88a2ef00/e19dfa3e-82bd-401d-99c2-cc5a3227e6f3.pdf#page=3)（2015年6月1日適用）の経緯度を十進度に変換し、幅0.5海里の分離帯2区間、通航路外縁、予防水域2か所のデータを収録しました。操船用の参考線はゲーム用の経路です。
 - [ジブラルタル政府の海況資料](https://www.gibraltar.gov.gi/new/sites/default/files/HMGoG_Documents/Eastside/B.pdf#page=23) と [海峡の潮流を扱った研究](https://os.copernicus.org/articles/22/459/2026/index.html) を参照しました。大西洋から東へ流れる表層水と半日周期の変動を表すため、平均東流1.4 kt、振幅1.8 kt、周期12時間25分の正弦波を仮定しています。強さ・位相はゲーム用の推定で、実際の時刻や海域ごとの観測・予報には対応していません。
-
