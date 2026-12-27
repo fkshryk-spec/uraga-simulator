@@ -2,17 +2,26 @@ import {savedWeather} from './preset.js';
 import {morningWeather,captureMorning,historyCandidates,trackBudget} from './morning.js';
 import {fetchWeather,fetchWaves,presetWeather,skyText,seaConditions} from './weather.js';
 import {pastWeather} from './past-weather.js';
-import {fetchAIS,latestAIS,withinDeadline} from './ais.js';
-import {unproject} from './coordinates.js';
+import {fetchAIS,latestAIS,withinDeadline,boundsAt} from './ais.js';
+import {project,unproject} from './coordinates.js';
 import {readTraffic,setWater,START_CLEARANCE_YD} from './simulation.js';
 import {westernFleet} from './training-traffic.js';
 import {getCurrent,captureCurrent} from './current.js';
 import {fixedEpoch,dateFmt,timeFmt} from './coordinates.js';
 import {KNOT} from './dynamics.js';
 import {prepareVoyages} from './voyage.js';
+import {regions} from './world.js';
 
 const date=ms=>dateFmt.format(ms).slice(5).replace('-','/');
 const stamp=ms=>date(ms)+' '+timeFmt.format(ms);
+const localClocks=new Map();
+function shipClock(epoch,mode){
+  const zone=regions[mode].tz;
+  if(!localClocks.has(zone))localClocks.set(zone,new Intl.DateTimeFormat('en-GB',{
+    timeZone:zone,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}));
+  const p=Object.fromEntries(localClocks.get(zone).formatToParts(epoch).map(({type,value})=>[type,value]));
+  return p.month+'/'+p.day+' '+p.hour+':'+p.minute+':'+p.second;
+}
 const oldest=s=>Math.min(...s.features.filter(f=>f.properties.kind==='vessel').map(f=>Date.parse(f.properties.seen)).filter(Number.isFinite));
 export const minutes=(now,then)=>Math.max(0,Math.floor((now-then)/60000));
 
@@ -73,7 +82,7 @@ async function autoWeather(origin,live,epoch){
 }
 
 export function createDepartureFeeds(now=()=>performance.now()){
-  const stations=[],areas=[new Map(),new Map()],tracks=[];
+  const stations=[],areas=new Map(),tracks=[];
   async function history(reports,area,target,ids){
     const automatic=ids.length===0;
     if(automatic){
@@ -99,13 +108,15 @@ export function createDepartureFeeds(now=()=>performance.now()){
     return {...data,automatic};
   }
   return function departure(own,mode,request,sky,epoch){
-    // One area snapshot for Tokyo and one for the whole western chart.
+    // Cache by the exact chart, including each international passage.
     // Weather is local to the start point and must not split the AIS cache.
-    const west=unproject(own).lon<136;
-    const reports=areas[west?1:0];
-    let area=stations.find(a=>Math.hypot(own.x-a.x,own.z-a.z)<=5000);
+    const west=!!own.chartKey||unproject(own).lon<136;
+    const bounds=boundsAt(own);
+    if(!areas.has(bounds))areas.set(bounds,new Map());
+    const reports=areas.get(bounds);
+    let area=stations.find(a=>a.chartKey===own.chartKey&&Math.hypot(own.x-a.x,own.z-a.z)<=5000);
     if(!area){
-      area={x:own.x,z:own.z,weather:new Map(),water:new Map()};
+      area={x:own.x,z:own.z,chartKey:own.chartKey,weather:new Map(),water:new Map()};
       stations.push(area);
     }
     const live=mode==='capture',ids=live?[]:request.ids;
@@ -115,7 +126,7 @@ export function createDepartureFeeds(now=()=>performance.now()){
     if(!live&&(request.history||ids.length)){
       // Freeze the actual departure point. A weather station can be 5 km
       // away and the player can sail while the vessel list is still loading.
-      const origin={x:own.x,z:own.z};
+      const origin={x:own.x,z:own.z,chartKey:own.chartKey};
       const key=ids.length?'named:'+start+':'+ids.join(','):'nearby:'+start+':'+origin.x+':'+origin.z;
       traffic=once(reports,key,()=>history(reports,origin,start,ids));
     }else traffic=once(reports,'bbox',()=>fetchAIS(area));
@@ -166,7 +177,9 @@ export function renderFeeds(sim,t,tr,now,busy,defaultWind=8){
   const f=sim.feed, w=f.weather;
   const epoch=sim.epoch+sim.time*1000;
   const min=minutes(f.fetched??now,f.latest),max=minutes(f.fetched??now,f.first);
-  t('clockJST',(f.presetTime||f.morning?dateFmt.format(epoch).slice(0,4)+'/':'')+stamp(epoch));
+  const foreign=sim.west?.route?.chart;
+  t('clockJST',foreign?shipClock(epoch,sim.mode):(f.presetTime||f.morning?dateFmt.format(epoch).slice(0,4)+'/':'')+stamp(epoch));
+  t('clockZone',foreign?tr('現地','Local'):'JST');
   const count=tr('取得 '+f.received+'隻 · 配置 '+f.placed+'隻',f.received+' received · '+f.placed+' placed');
   t('aisStatus',busy?(f.historyRequested||f.morning?tr('履歴AIS取得中 · 操船可（1倍速）','Loading AIS history · underway at 1×'):
       tr('AIS取得中 · 操船可（1倍速）','Loading AIS · underway at 1×')):
@@ -183,9 +196,10 @@ export function renderFeeds(sim,t,tr,now,busy,defaultWind=8){
   const c=sim.current;
   const dir=c?.direction==null?'—':deg(c.direction);
   t('projectionNote',busy?'':sim.mode==='encounter'&&!f.real&&!f.morning?tr('大型コンテナ船・巡視船は模擬船','Simulated container ship / JCG'):tr('航路追従・避航は推算','Simulated tracks'));
-  t('currentStatus',busy?'':c?(c.live?tr('表層流予報 ','Forecast '):tr('表層流・保存予報 ','Saved forecast '))+dir+'  '+(c.speed/KNOT).toFixed(2)+' kt':
+  t('currentStatus',busy?'':c?(foreign?tr('推定流 ','Model '):c.live?tr('表層流予報 ','Forecast '):tr('表層流・保存予報 ','Saved forecast '))+dir+'  '+(c.speed/KNOT).toFixed(2)+' kt':
     tr('表層流　予報範囲外・未適用','Current unavailable · not applied'));
-  document.getElementById('currentStatus').title=!busy&&c?c.source+' · '+stamp(c.time)+' JST · '+c.station.lat.toFixed(4)+'°N '+c.station.lon.toFixed(4)+'°E':'';
+  const coords=p=>Math.abs(p.lat).toFixed(4)+(p.lat<0?'°S ':'°N ')+Math.abs(p.lon).toFixed(4)+(p.lon<0?'°W':'°E');
+  document.getElementById('currentStatus').title=!busy&&c?c.source+' · '+stamp(c.time)+' JST · '+coords(c.station):'';
   const kind=w?.preset?(f.weatherMissing?tr('気象欠測・代用','Fallback'):tr('設定','Preset')):w?tr('気象推算 ','Model ')+timeFmt.format(w.time).slice(0,5):'';
   t('weatherStatus',busy?'':w?kind+' · '+(w.preset==='rough'?tr('荒天','Rough'):skyText(w.code,tr))+
     (w.temperature==null?'':' '+w.temperature.toFixed(1)+'°C')+' · '+(w.from==null?'':deg(w.from)+' ')+w.wind.toFixed(1)+' m/s':
@@ -199,7 +213,7 @@ export function renderFeeds(sim,t,tr,now,busy,defaultWind=8){
     extra.title=w?(mmh!=null?tr('降水量は時間換算。','Rate equivalent. ')+(w.preset?'':(w.hourlyRain?'Open-Meteo hourly · ':'')+w.precipitation+' mm / '+w.interval/60+' min. '):tr('降水量は未取得。','Precipitation unavailable. '))+
       tr('画面の視程下限は547 yd。','Minimum display visibility 547 yd. ')+(w.waveTime?'Open-Meteo Marine · '+stamp(w.waveTime)+' JST':w.preset?tr('波高は設定値。','Preset wave height.'):tr('波高は風速から推定。','Wave height estimated from wind.')):'';
   }
-  if(wx)wx.title=w?(w.preset?tr('設定値 · ','Preset · '):'Open-Meteo · ')+stamp(w.time)+' JST · '+w.lat.toFixed(4)+'°N '+w.lon.toFixed(4)+'°E'+
+  if(wx)wx.title=w?(w.preset?tr('設定値 · ','Preset · '):'Open-Meteo · ')+stamp(w.time)+' JST · '+coords(w)+
     tr(' · 風向は吹いてくる方位',' · wind from')+(w.cloud==null?'':tr(' · 雲量 ',' · Cloud ')+w.cloud+'%')+
     (w.visibility==null?'':tr(' · 視程 ',' · Visibility ')+Math.round(w.visibility/.9144).toLocaleString('en-US')+' yd'):'';
 }

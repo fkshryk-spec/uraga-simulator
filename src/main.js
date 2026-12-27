@@ -35,7 +35,7 @@ import {changeHeading,plannedHeading} from './steady.js';
 import {oysterStatus} from './oysters.js';
 import {setupRadio} from './radio-panel.js';
 import {presetWeather} from './weather.js';
-import {presetTime,presetHour,savedWeather} from './preset.js';
+import {presetTime,presetHour,savedWeather,sailingTime} from './preset.js';
 import {waterPanel,sampleLevel} from './water-panel.js';
 import {createLaunch} from './launch.js';
 import {transitFor,prepareKanmonTransits} from './kanmon-transits.js';
@@ -220,7 +220,7 @@ function run(){
     start:(mode,hour,enabled,weather)=>{
     ambience.depart();
     sky=weather;
-    previewEpoch=null;drift=enabled;chosenEpoch=presetTime(hour);
+    previewEpoch=null;drift=enabled;chosenEpoch=sailingTime($('situation').value,hour);
     if(mode==='morning')request={at:chosenEpoch,ids:morningIds,custom:hour!==8&&hour!==20};
     radio.reset();flow='archive';setRate(0);
     for(const [id] of panels){
@@ -291,7 +291,7 @@ function run(){
     $('morningTime').title=tr('朝8時のシミュレーション · AISは取得時点の船位','08:00 simulation · AIS at capture');
     const real=waiting==='capture'||sim.feed.real&&!sim.feed.presetTime;
     const am=sim.feed.presetTime||waiting==='morning';
-    pressed('fixedTime',!real&&!am);pressed('realTime',real);pressed('morningTime',am&&!request.custom&&request.at===fixedEpoch);pressed('nightTime',am&&!request.custom&&request.at===presetTime(20));
+    pressed('fixedTime',!real&&!am);pressed('realTime',real);pressed('morningTime',am&&!request.custom&&request.at===sailingTime(sim.mode,8));pressed('nightTime',am&&!request.custom&&request.at===sailingTime(sim.mode,20));
     pressed('history',am&&!!request.history);
     $('nightTime').title=tr('夜8時のシミュレーション · AISは取得時点の船位','20:00 simulation · AIS at capture');
     $('aisDetails').disabled=!!waiting;
@@ -399,7 +399,7 @@ function run(){
   clicks('leavePark',leavePark);
   clicks('returnPark',returnHome);
   for(const [key,hour] of [['morningTime',8],['nightTime',20]])clicks(key,()=>{
-    sky='auto';const at=presetTime(hour);
+    sky='auto';const at=sailingTime(sim.mode,hour);
 
     request={at,ids:morningIds,custom:false};restart('morning');
   });

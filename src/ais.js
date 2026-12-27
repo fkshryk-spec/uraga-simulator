@@ -1,11 +1,18 @@
 // One position snapshot per explicit request. All timestamps come from the
 // receiver reports, never from the simulation clock or the download time.
 import {unproject} from './coordinates.js';
-import {westCoast as west} from '#area-data';
+import {westCoast as west,world} from '#area-data';
+import {withinDeadline} from './deadline.js';
+export {withinDeadline};
 const tokyo=[35,139.6,35.7,140];
 const [w,s,e,n]=west.bounds,western=[s,w,n,e];
+const boxes=Object.fromEntries(Object.entries(world).map(([id,{bounds:[w,s,e,n]}])=>[id,[s,w,n,e]]));
+const overseas=Object.values(boxes).filter(b=>b!==boxes.bay);
 export function boundsAt(origin){
-  return origin&&unproject(origin).lon<136?western:tokyo;
+  if(!origin)return tokyo;
+  if(boxes[origin.chartKey])return boxes[origin.chartKey];
+  const {lon,lat}=unproject(origin);
+  return overseas.find(([s,w,n,e])=>lon>=w&&lon<=e&&lat>=s&&lat<=n)??(lon<136?western:tokyo);
 }
 const maxAge = 30 * 60 * 1000;
 
@@ -31,24 +38,6 @@ function validReport(feature, now,[s,w,n,e]) {
     Number.isInteger(feature.id) && feature.id > 0 &&
     ['length', 'beam'].every(key => p[key] == null || (Number.isFinite(p[key]) && p[key] >= 0)) &&
     ['heading', 'cog', 'sog'].every(key => p[key] == null || Number.isFinite(p[key]));
-}
-
-// Bound the entire operation, including response body decoding. A late result
-// must never replace the traffic or forecasts after the vessel has departed.
-export async function withinDeadline(ms,load){
-  const controller=new AbortController();
-  let timer;
-  try{
-    const deadline=new Promise((_,reject)=>{
-      timer=setTimeout(()=>{
-        controller.abort();
-        reject(Error('Departure request timed out'));
-      },ms);
-    });
-    return await Promise.race([load(controller.signal),deadline]);
-  }finally{
-    clearTimeout(timer);
-  }
 }
 
 export async function fetchAIS(origin) {
