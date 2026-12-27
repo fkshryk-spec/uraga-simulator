@@ -26,6 +26,12 @@ test('accept a single credited track or exact report credit, reject mixed or abs
   track.properties.source=['other'];
   assert.equal(fromTrack(track,item),null);
 });
+test('the page has unique IDs for voyage tools and the helm controls',()=>{
+  const shell=readFileSync('src/shell.html','utf8');
+  const ids=[...shell.matchAll(/\sid=["']([^"']+)["']/g)].map(m=>m[1]);
+  assert.deepEqual(ids.filter((id,i)=>ids.indexOf(id)!==i),[]);
+  assert.ok(ids.includes('voyageTools')&&ids.includes('deckTools'));
+});
 test('the static site loads an inline script and includes the public notice and credits',()=>{
   const doc=readFileSync('docs/index.html','utf8');
   assert.match(doc,/data-edition="public"/);

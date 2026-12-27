@@ -72,7 +72,7 @@ export function anchorPanel(getSim,tr,refresh){
     <div id="anchorGauges" hidden><div><strong id="anchorPhase" role="status"></strong><button id="anchorWeigh"></button></div>
     <div id="chainBar"><i></i></div><div id="anchorPaid"></div><div id="anchorForce"></div>
     <div id="anchorDrag"></div></div>`;
-  el('deckTools').after(panel);
+  el('voyageTools').after(panel);
   const css=document.createElement('style');
   css.textContent=`
     #anchorTools{padding:4px 9px;font:700 12px/1.42 var(--type);font-variant-numeric:tabular-nums}

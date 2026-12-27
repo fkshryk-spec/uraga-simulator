@@ -18,9 +18,8 @@ const notices={
   stop:['停止指示','STOP'],push:['押します','Pushing'],pull:['引きます','Pulling'],ordered:['指示受付','Acknowledged']
 };
 const css=`
-#deckTools{flex-wrap:wrap}
-#deckTools #tugOpen{color:var(--sea);min-width:35px}
-#deckTools #tugOpen[hidden],#tugMonitor[hidden]{display:none}
+#voyageTools #tugOpen{color:var(--sea);min-width:35px}
+#voyageTools #tugOpen[hidden],#tugMonitor[hidden]{display:none}
 #tugMonitor{display:block;width:100%;background:#082231;color:#a4f4dc;padding:4px 10px;white-space:pre-line;font:600 11px/1.4 var(--type);text-align:left;border:0}
 #tugMonitor[data-level="1"]{color:#ffda8c;background:#372d1d}
 #tugMonitor[data-level="2"]{color:#ffd8cf;background:#682b28}
@@ -44,7 +43,7 @@ const css=`
 `;
 export function tugPanel(getSim,tr,refresh){
   const style=document.createElement('style');style.textContent=css;document.head.append(style);
-  const tools=document.getElementById('deckTools');
+  const tools=document.getElementById('voyageTools');
   const button=document.createElement('button');button.id='tugOpen';button.hidden=true;
   const monitor=document.createElement('button');monitor.id='tugMonitor';monitor.hidden=true;
   tools.append(button);tools.after(monitor);
