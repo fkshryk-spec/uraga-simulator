@@ -46,6 +46,7 @@ function run(){
   const coastIndex=makeCoast(coast);
   let sim=startSim(ships,ais,coastIndex,'cargo');
   const cover=startSim(ships,ais,coastIndex,'cargo');
+  cover.cover=true;
   useSample(cover,ais);cover.traffic=publicEdition?[]:cover.traffic.filter(t=>t.spec.model!=='escort');
   const select=$('situation'),group=select.options[0].parentElement;
   if(ships.asev.selectable===true){

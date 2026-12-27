@@ -5,9 +5,10 @@ import {bundleWithAreas} from './build-areas.mjs';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const read=p=>readFileSync(p,'utf8');
 const binary=process.env.ESBUILD_BINARY_PATH??(process.platform==='win32'?'node_modules/@esbuild/win32-'+process.arch+'/esbuild.exe':'node_modules/.bin/esbuild');
-const run=bundleWithAreas(areaModule=>{
+const run=bundleWithAreas((areaModule,roofModule)=>{
   const result=spawnSync(binary,['src/main.js','--bundle','--format=iife','--minify','--target=es2022',
     '--alias:#area-data='+areaModule,
+    '--alias:#roof-data='+roofModule,
     '--alias:three=./vendor/three.module.min.js','--alias:uraga-traffic=./src/training-traffic.js',
     '--legal-comments=inline'],{encoding:'utf8',maxBuffer:64*1024*1024});
   if(result.status!==0)throw result.error||Error(result.stderr);

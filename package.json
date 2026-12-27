@@ -4,7 +4,8 @@
   "version": "0.1.0-alpha.1",
   "type": "module",
   "imports": {
-    "#area-data": "./src/area-data.js"
+    "#area-data": "./src/area-data.js",
+    "#roof-data": "./src/roof-data.js"
   },
   "description": "浦賀水道の操船シミュレーター",
   "engines": {

@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {roofManifest} from './build-roofs.mjs';
 import {worldNames} from './src/world.js';
 import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,readdirSync,unlinkSync,rmdirSync} from 'node:fs';
 
@@ -24,7 +25,8 @@ export function splitAreas(){
     westCoast:{bounds},westMarks:[],setoSurvey:{},kanmonTransits:[],westWeather:[],westBuildings:{}
   };
   const packs={west:{
-    westCoast,westBuildings:load('west-buildings'),westWeather:load('west-weather'),
+    westCoast,westBuildings:{roofs:load('west-buildings').roofs.filter(([,x,z])=>
+      x===-801178&&z===143561||x===-801492&&z===143809)},westWeather:load('west-weather'),
     westMarks:load('west-marks'),setoSurvey:load('seto-fairways'),kanmonTransits:load('kanmon-transits'),
     'depth.grids':westGrid,'tide.stations':westStations,hourly:westHourly,anchorages:westAnchors
   }};
@@ -32,7 +34,7 @@ export function splitAreas(){
     const {samples,photo,...geometry}=load(port+'-terrain');
     initial[port+'Terrain']=geometry;
     initial[port+'City']={};
-    packs[port]={[port+'Terrain']:{samples,photo},[port+'City']:load(port+'-city')};
+    packs[port]={[port+'Terrain']:{samples,photo},[port+'City']:{landmarks:load(port+'-city').landmarks}};
   }
   initial.world={};
   const files=readdirSync('data');
@@ -61,22 +63,28 @@ export function bundleWithAreas(bundle){
     manifest[id]={file:'areas/'+file,integrity};
     artifacts.set(file,body);
   }
-  const temp=mkdtempSync('.area-build-'),modulePath='./'+temp+'/data.mjs';
+  const tiles=roofManifest(data=>{
+    const {file,integrity,body}=packFile('roof',data);
+    artifacts.set(file,body);
+    return {file:'areas/'+file,integrity};
+  });
+  const temp=mkdtempSync('.area-build-'),modulePath='./'+temp+'/data.mjs',roofModule='./'+temp+'/roofs.mjs';
   try{
+    writeFileSync(roofModule,'const tiles='+JSON.stringify(tiles)+'; export const tilesFor=id=>tiles[id];');
     writeFileSync(modulePath,Object.entries({...initial,areaPacks:manifest})
       .map(([name,value])=>'export const '+name+'='+JSON.stringify(value)+';').join('\n'));
-    const result=bundle(modulePath);
+    const result=bundle(modulePath,roofModule);
     mkdirSync('docs/areas',{recursive:true});
     for(const [file,data] of artifacts){
       writeFileSync('docs/areas/'+file,data);
-      console.log(file,Buffer.byteLength(data),'bytes');
+      if(!file.startsWith('roof-'))console.log(file,Buffer.byteLength(data),'bytes');
     }
     for(const file of readdirSync('docs/areas')){
       if(['west','kanmon','kure','roof',...worldNames].includes(file.split('-')[0])&&/-[a-f0-9]{16}\.js$/.test(file)&&!artifacts.has(file))unlinkSync('docs/areas/'+file);
     }
     return result;
   }finally{
-    unlinkSync(modulePath);
+    unlinkSync(modulePath);unlinkSync(roofModule);
     rmdirSync(temp);
   }
 }

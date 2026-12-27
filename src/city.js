@@ -1,7 +1,7 @@
 import * as T from 'three';
-import city from '../data/buildings.json' with {type:'json'};
+import {roofStream} from './roof-stream.js';
 import coast from '../data/coast.json' with {type:'json'};
-import shoreCity from '../data/coastal-buildings.json' with {type:'json'};
+
 
 // Draw in the same local metre grid and daylight colour space as the coast.
 // uv = metres along a wall, metres from the first storey. Horizontal surfaces
@@ -333,12 +333,12 @@ function* harumiQuay(){
 // Tokyo's near-level reclaimed land permits a cheap fixed-daylight shadow
 // map. Extrude the actual PLATEAU outlines along the scene's sunlight.
 // Sampling only on the terrain avoids painting shadows over open water.
-function* paintShadows(ctx,size){
+function* paintShadows(ctx,size,roofs){
   ctx.scale(size/12288,size/12288);
   ctx.translate(3100,51500);
   ctx.fillStyle='#fff';
   let batch=0;
-  for(const row of city.roofs){
+  for(const row of roofs){
     const dx=row[0]*.78/.89,dz=row[0]/.89;
     let x=row[1]+row.at(-2)*.5,z=row[2]+row.at(-1)*.5;
     ctx.beginPath();
@@ -369,32 +369,17 @@ function* paintShadows(ctx,size){
   tex.needsUpdate=true;
   return tex;
 }
-function* quayShadows(){
+function* quayShadows(roofs){
   const canvas=document.createElement('canvas');
   const size=768;
   canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   if(!ctx)return null;
   try{
-    return yield* paintShadows(ctx,size);
+    return yield* paintShadows(ctx,size,roofs);
   }finally{
     canvas.width=canvas.height=1;
   }
-}
-
-// Bound both the roof count and the cost of complex industrial outlines.
-// Retain the original rings and positions, including roof patches on towers.
-function binRoof(blocks,bins,side,row,layer){
-  const i=Math.floor(row[1]/side),j=Math.floor(row[2]/side);
-  const key=(i*128+j)*3+layer,corners=(row.length-3)/2;
-  let tile=bins.get(key);
-  if(!tile||tile.rows.length>=112||tile.corners+corners>640){
-    tile={x:(i+.5)*side,z:(j+.5)*side,layer,rows:[],corners:0,mesh:null,range:0};
-    bins.set(key,tile);
-    blocks.push(tile);
-  }
-  tile.rows.push(row);
-  tile.corners+=corners;
 }
 
 function removeTile(group,tile){
@@ -403,50 +388,11 @@ function removeTile(group,tile){
   tile.mesh=null;
 }
 
-// Rebuild the pending list on travel or a mode change. Keep a narrow
-// buffer outside each visibility radius so small movements don't thrash.
-function nearby(group,blocks,side,boat,reaches,overview,low,detailChanged){
-  const queue=[];
-  for(const tile of blocks){
-    const dx=Math.max(0,Math.abs(tile.x-boat.x)-side*.5);
-    const dz=Math.max(0,Math.abs(tile.z-boat.z)-side*.5);
-    tile.range=Math.hypot(dx,dz);
-    const reach=reaches[tile.layer];
-    const wanted=group.visible&&tile.range<reach&&(!overview||tile.layer>0);
-    if(tile.mesh){
-      tile.mesh.visible=wanted;
-      if(!group.visible||detailChanged||tile.range>reach+550||(low&&!wanted))removeTile(group,tile);
-    }
-    if(!tile.mesh&&wanted)queue.push(tile);
-  }
-  return queue.sort((a,b)=>b.range-a.range||a.layer-b.layer);
-}
-
-function buildBlocks(group,queue,material,site,low,until){
-  for(let n=low?1:3;n>0&&queue.length&&performance.now()<until;n--){
-    const tile=queue.pop();
-    tile.mesh=cityBlock(tile.rows,material,site,!low);
-    group.add(tile.mesh);
-  }
-}
-
 export function makeCity(scene){
   const group=new T.Group(),material=facade(scene.userData.daylight);
   group.name='東京湾岸・PLATEAU 2020';
-  // Keep the roof arrays shared with the source. Split dense city blocks
-  // further so one trip across the bay does not trigger a full-city upload.
-  const side=1050,blocks=[],bins=new Map();
-  const normal=[3900,7600,13700],reduced=[950,1700,3850];
-  let indexed=0;
-  function indexRows(){
-    const stop=Math.min(indexed+1600,city.roofs.length);
-    for(;indexed<stop;indexed++){
-      const row=city.roofs[indexed];
-      const layer=row[0]<32?0:row[0]<90?1:2;
-      binRoof(blocks,bins,side,row,layer);
-    }
-    if(indexed===city.roofs.length)bins.clear();
-  }
+  const stream=roofStream('tokyo',group,(rows,detailed)=>cityBlock(rows,material,null,detailed));
+  let shadeVersion=-1;
   const shade=scene.userData.quayShade;
   let quay,quayJob,job,shadow,failed=false;
   function releaseShadows(){
@@ -463,17 +409,12 @@ export function makeCity(scene){
     });
     quay=null;
   }
-  let lastX=Infinity,lastZ=Infinity,lastOverview,lastLow,active=false,queue=[];
   group.userData.stream=(boat,overview=false,offset=0,low=false)=>{
     group.position.y=-offset;
-    if(!group.visible&&!active)return false;
-    const until=performance.now()+(low?1:2.5);
-    if(group.visible&&indexed<city.roofs.length){indexRows();return true;}
-    if(active!==group.visible||lastOverview!==overview||lastLow!==low||Math.hypot(boat.x-lastX,boat.z-lastZ)>85){
-      const detailChanged=lastLow!==low;
-      lastX=boat.x;lastZ=boat.z;lastOverview=overview;lastLow=low;active=group.visible;
-      queue=nearby(group,blocks,side,boat,low?reduced:normal,overview,low,detailChanged);
-    }
+    const until=performance.now()+(low?1:2.5),active=group.visible;
+    const pending=stream.update(boat,overview,low,active,until);
+    if(shadeVersion!==stream.version){releaseShadows();shadeVersion=stream.version;}
+    if(pending&&active)return true;
     if(!active||low){releaseQuay();releaseShadows();}
     if(!active)return false;
     const distance=Math.hypot(boat.x-2200,boat.z+44600);
@@ -490,7 +431,7 @@ export function makeCity(scene){
       pendingShadow=cast&&!shadow&&!failed&&typeof document!=='undefined';
       if(pendingShadow&&performance.now()<until){
         try{
-          job??=quayShadows();
+          job??=quayShadows(stream.rows());
           const step=job.next();
           if(step.done){job=null;shadow=step.value;failed=!shadow;shade.value=shadow;}
         }catch{
@@ -504,8 +445,7 @@ export function makeCity(scene){
       const step=quayJob.next();
       if(step.done){quay=step.value;quayJob=null;group.add(quay);return true;}
     }
-    buildBlocks(group,queue,material,null,low,until);
-    return queue.length>0||(near&&!quay)||pendingShadow;
+    return (near&&!quay)||pendingShadow;
   };
   scene.add(group);
   return group;
@@ -550,13 +490,13 @@ function* terrainSampler({positions:p,indices:faces}){
 // Break up the straight, triangulated hill silhouettes at water level.
 // These are visual canopy samples, not a survey of individual trees.
 // Use the height of the actual terrain triangle and omit developed cells.
-function* hillsideCanopy(terrain,daylight={value:1}){
+function* hillsideCanopy(terrain,roofs,daylight={value:1}){
   const {positions:p,indices:f}=terrain;
   const cell=(x,z)=>Math.floor(x/32)*8192+Math.floor(z/32);
   const occupied=new Set();
-  for(let r=0;r<shoreCity.roofs.length;r++){
+  for(let r=0;r<roofs.length;r++){
     if(r&&r%1000===0)yield;
-    const row=shoreCity.roofs[r];
+    const row=roofs[r];
     if(row[1]===-6885&&row[2]===-3903)continue;
     occupied.add(cell(row[1],row[2]));
     for(let i=3;i<row.length;i+=2)occupied.add(cell(row[1]+row[i]/2,row[2]+row[i+1]/2));
@@ -645,34 +585,19 @@ function advance(job,until,limit){
 }
 
 export function makeShore(scene,terrain){
-  const group=new T.Group(),material=facade(scene.userData.daylight),blocks=[];
+  const group=new T.Group(),material=facade(scene.userData.daylight);
   group.name='浦賀・東京湾岸の建物';
   scene.add(group);
-  const side=1200,normal=[4350,8200],reduced=[1250,3850];
-  let site,canopy;
-  function* index(){
-    const ground=yield* terrainSampler(terrain);
-    const bins=new Map(),tanks=new Set(shoreCity.tanks.map(i=>shoreCity.roofs[i]));
-    site={ground,tanks};
-    for(let r=0;r<shoreCity.roofs.length;r++){
-      if(r&&r%1200===0)yield;
-      const row=shoreCity.roofs[r];
-      if(row[1]===-6885&&row[2]===-3903)continue;
-      let area=0;
-      for(let a=3,b=row.length-2;a<row.length;b=a,a+=2){
-        area+=row[b]*row[a+1]-row[b+1]*row[a];
-      }
-      // A signed cross product of the half-metre offsets is 8 times m².
-      const large=row[0]>=11 || area>=8*330 || tanks.has(row);
-      binRoof(blocks,bins,side,row,Number(large));
-    }
-  }
+  let ground,canopy;
+  const stream=roofStream('shore',group,(rows,detailed,tanks)=>
+    cityBlock(rows,material,{ground,tanks},detailed));
+  function* index(){ground=yield* terrainSampler(terrain);}
   function* trees(){
-    canopy=yield* hillsideCanopy(terrain,scene.userData.daylight);
+    canopy=yield* hillsideCanopy(terrain,stream.rows(),scene.userData.daylight);
   }
   let indexJob=index(),treeJob;
   let lastX=Infinity,lastZ=Infinity,lastOverview,lastLow,active=false;
-  let queue=[],treeQueue=[];
+  let treeQueue=[];
   // Returning true asks the cover or paused view for another render pass.
   return function update(boat,overview=false,offset=0,low=false,enabled=true){
     group.position.y=-offset;
@@ -683,10 +608,9 @@ export function makeShore(scene,terrain){
       if(advance(indexJob,until,low?4:10))indexJob=null;
       return true;
     }
+    const pending=stream.update(boat,overview,low,enabled,until);
     if(enabled!==active||overview!==lastOverview||low!==lastLow||Math.hypot(boat.x-lastX,boat.z-lastZ)>60){
-      const detailChanged=lastLow!==low;
       lastX=boat.x;lastZ=boat.z;lastOverview=overview;lastLow=low;active=enabled;
-      queue=nearby(group,blocks,side,boat,low?reduced:normal,overview,low,detailChanged);
       treeQueue=[];
       if(canopy)for(const tile of canopy.tiles.values()){
         tile.range=Math.hypot(tile.x-boat.x,tile.z-boat.z);
@@ -701,8 +625,7 @@ export function makeShore(scene,terrain){
       }
     }
     if(!active)return false;
-    buildBlocks(group,queue,material,site,low,until);
-    if(low||overview||queue.length)return queue.length>0;
+    if(low||overview||pending)return pending;
     // Vegetation is optional. Let nearby buildings render first, then
     // generate only the visible instance buffers, a few tiles per frame.
     if(!canopy){

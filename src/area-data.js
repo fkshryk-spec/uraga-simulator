@@ -2,14 +2,19 @@
 // same named collections, populated incrementally by build-areas.mjs.
 export {default as westCoast} from '../data/west-coast.json' with {type:'json'};
 export {default as westWeather} from '../data/west-weather.json' with {type:'json'};
-export {default as westBuildings} from '../data/west-buildings.json' with {type:'json'};
+import gsi from '../data/west-buildings.json' with {type:'json'};
+// Only the foundations of the two custom landmarks are needed with the terrain.
+export const westBuildings={roofs:gsi.roofs.filter(([,x,z])=>
+  x===-801178&&z===143561||x===-801492&&z===143809)};
 export {default as westMarks} from '../data/west-marks.json' with {type:'json'};
 export {default as setoSurvey} from '../data/seto-fairways.json' with {type:'json'};
 export {default as kanmonTransits} from '../data/kanmon-transits.json' with {type:'json'};
 export {default as kanmonTerrain} from '../data/kanmon-terrain.json' with {type:'json'};
-export {default as kanmonCity} from '../data/kanmon-city.json' with {type:'json'};
+import moji from '../data/kanmon-city.json' with {type:'json'};
+export const kanmonCity={landmarks:moji.landmarks};
 export {default as kureTerrain} from '../data/kure-terrain.json' with {type:'json'};
-export {default as kureCity} from '../data/kure-city.json' with {type:'json'};
+import kure from '../data/kure-city.json' with {type:'json'};
+export const kureCity={landmarks:kure.landmarks};
 export {default as depth} from '../data/depth.json' with {type:'json'};
 export {default as tide} from '../data/tide.json' with {type:'json'};
 export {default as hourly} from '../data/weather-day.json' with {type:'json'};

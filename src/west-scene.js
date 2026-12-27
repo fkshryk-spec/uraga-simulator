@@ -88,7 +88,7 @@ export function westernScene(scene,env){
   root.visible=false;scene.add(root);root.add(guidance);
   const rafts=oysterScene(root);
   const quays=etajimaQuays(root,fixed);
-  return (sim,camera,clean,plan)=>{
+  return (sim,camera,clean,plan,low=false)=>{
     const v=sim.west;
     tokyo.visible=!clean&&!sim.freeSailing&&sim.mode==='harumiRun';
     if(!v){root.visible=false;land?.(camera,sim.own,false,false);return;}
@@ -110,7 +110,7 @@ export function westernScene(scene,env){
     }
     const offset=sim.level?.offset??0;
     root.userData.tideOffset=offset;fixed.position.y=-offset;
-    land(camera,sim.own,true,plan,offset);
+    const pending=land(camera,sim.own,true,plan,offset,low);
     root.userData.updateLights(sim.time,camera,sim.epoch+sim.time*1000);
     updateTransits(sim,camera,clean,land.ground);
     rafts(sim,camera);
@@ -125,5 +125,6 @@ export function westernScene(scene,env){
       path=v.path;shape=line(path,0xffffff,true);guidance.add(shape);
     }
     root.visible=true;guidance.visible=!clean;shape.visible=!sim.freeSailing;
+    return pending;
   };
 }

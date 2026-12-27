@@ -4,10 +4,11 @@
 import * as T from 'three';
 import {project} from './coordinates.js';
 import {cityBlock,facade} from './city.js';
+import {roofStream} from './roof-stream.js';
 import {kanmonGrid,kanmonHeight,kanmonShader,mapKanmon,nearKanmon} from './kanmon-terrain.js';
-import {kanmonRoofs,kanmonDetails} from './kanmon-city.js';
-import {kureGrid,kureHeight,kureRoofs,nearKure,kureMap,kureShader} from './kure.js';
-import {westBuildings as buildings,kanmonCity,kureCity,kanmonTerrain,kureTerrain} from '#area-data';
+import {kanmonDetails} from './kanmon-city.js';
+import {kureGrid,kureHeight,nearKure,kureMap,kureShader} from './kure.js';
+import {kanmonTerrain,kureTerrain} from '#area-data';
 
 function cut(ring,axis,line,left,right,boundaryHeight){
   const n=ring.length;
@@ -106,8 +107,13 @@ function terrainHeight({lon,lat,h}){
 
 // Interpolate the same grid on both sides of each split. Only physical
 // shore segments receive a below-water skirt, never the interior cuts.
-function build(tile,height){
+function build(tile,height,mode){
   const xyz=[],triangles=[],grid=new Map();
+  // Dover's chalk outcrops between the harbour and South Foreland.
+  // Limit the finer mesh and pale rock colour to this stretch of coast.
+  const chalk=mode==='dover';
+  const nw=chalk&&project(1.342,51.163),se=chalk&&project(1.402,51.126);
+  const chalkCoast=(x,z,pad=0)=>chalk&&x>=nw.x-pad&&x<=se.x+pad&&z>=nw.z-pad&&z<=se.z+pad;
   const point=(p)=>{
     const [x,z,edge]=p;
     const key=(x-tile.x)*16384+(z-tile.z);
@@ -122,7 +128,7 @@ function build(tile,height){
     const outline=r.map(p=>new T.Vector2(p[0]-tile.x,p[1]-tile.z));
     for(const [i,j,k] of T.ShapeUtils.triangulateShape(outline,[])){
       const a=ids[i],b=ids[j],c=ids[k];
-      if(r[i][2]&&r[j][2]&&r[k][2]){
+      if(!mode&&r[i][2]&&r[j][2]&&r[k][2]){
         // A small island may contain no grid samples. Preserve its interior.
         const x=(r[i][0]+r[j][0]+r[k][0])/3,z=(r[i][1]+r[j][1]+r[k][1])/3;
         const mid=xyz.length/3;
@@ -139,8 +145,9 @@ function build(tile,height){
   }
   function descend(rings,x,z,w,d,fine=false){
     if(!rings.length)return;
-    if(w===256&&d===256)fine=kanmon.cell(x,z)||kure.cell(x,z);
-    const cell=fine?32:256;
+    if(w===256&&d===256)fine=mode==='gibraltar'?
+      Math.abs(x-463000)<2600&&Math.abs(z+14500)<3900:chalkCoast(x,z,256)||kanmon.cell(x,z)||kure.cell(x,z);
+    const cell=fine?(mode?64:32):256;
     if(w<=cell&&d<=cell){for(const ring of rings)patch(ring);return;}
     const left=[],right=[],axis=w>d?0:1;
     const line=axis?z+d/2:x+w/2;
@@ -156,6 +163,20 @@ function build(tile,height){
   geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   geometry.setIndex(triangles);
   geometry.computeVertexNormals();
+  if(mode){
+    const colors=[],desert=mode==='suez',c=new T.Color();
+    const normals=geometry.getAttribute('normal');
+    for(let i=0;i<xyz.length;i+=3){
+      const x=xyz[i],z=xyz[i+2],y=xyz[i+1],slope=Math.abs(normals.getY(i/3));
+      const bare=slope<.78||y>280||y<3;
+      const white=chalkCoast(x,z)&&slope<.97&&y>=2;
+      c.set(desert?(y<2.15?0xba905e:0xe9c78c):white?0xfffaef:bare?0xb6aa91:0x728958);
+      const grain=Math.sin(.0052*x+.001*z)+Math.cos(.012*z-.003*x)+.45*Math.sin(.061*x-.003*z);
+      c.multiplyScalar(.96+.082*grain);
+      colors.push(c.r,c.g,c.b);
+    }
+    geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  }
   geometry.computeBoundingSphere();
   return geometry;
 }
@@ -193,44 +214,17 @@ function buildingGround(tiles){
   };
 }
 
-// Mapped footprint centres rounded to 1 m, outlines in half-metre offsets.
-// Heights are estimates from class and area, not measured storeys:
-// ordinary 3.5–13 m, sturdy 10–22 m, high-rise 43 m, tanks 4–22 m.
-function waterfront(scene,root,ground){
-  const material=facade(scene.userData.daylight),blocks=new Map();
-  const site={ground,tanks:new Set(buildings.tanks.map(i=>buildings.roofs[i]))};
-  let mojiRows,kureRows,updateKanmon;
-  // Each port replaces some GSI outlines with PLATEAU footprints. A scene
-  // first used in Kii can acquire these records on a later departure.
-  function refresh(){
-    for(const {mesh} of blocks.values())if(mesh){
-      root.remove(mesh);
-      mesh.geometry.dispose();
+function waterfront(scene,root,ground,kind='west'){
+  const material=facade(scene.userData.daylight);
+  const stream=roofStream(kind,root,(rows,detailed,tanks)=>
+    cityBlock(rows,material,{ground,tanks},detailed));
+  let details;
+  return (own,plan,low,on)=>{
+    if(on&&kind==='west'){
+      details??=kanmonDetails(root,{ground});
+      details?.(own.x,own.z,plan);
     }
-    blocks.clear();
-    mojiRows=kanmonCity.roofs;
-    kureRows=kureCity.roofs;
-    updateKanmon??=kanmonDetails(root,site);
-    for(const row of kureRoofs(kanmonRoofs(buildings))){
-      const [h,x,z]=row,i=Math.floor(x/1300),j=Math.floor(z/1300);
-      const major=h>=10||site.tanks.has(row),id=(i*4096+j)*2+Number(major);
-      if(!blocks.has(id))blocks.set(id,{x:(i+.5)*1300,z:(j+.5)*1300,major,rows:[]});
-      blocks.get(id).rows.push(row);
-    }
-  }
-  refresh();
-  return (x,z,plan)=>{
-    if(mojiRows!==kanmonCity.roofs||kureRows!==kureCity.roofs)refresh();
-    updateKanmon?.(x,z,plan);
-    for(const b of blocks.values()){
-      const d=Math.hypot(x-b.x,z-b.z);
-      const wanted=!plan&&d<(b.major?8200:4900);
-      if(wanted&&!b.mesh){
-        b.mesh=cityBlock(b.rows,material,site);
-        root.add(b.mesh);
-      }
-      if(b.mesh)b.mesh.visible=wanted;
-    }
+    return stream.update(own,plan,low,on,performance.now()+(low?1:2.5));
   };
 }
 
@@ -239,18 +233,32 @@ export function westLand(scene,geo,material){
   root.name='Seto Inland Sea · MLIT N03 / GSI DEM';
   root.visible=false;
   scene.add(root);
-  const shade=material??scene.children.find(m=>m.material?.uniforms?.quayShade)?.material??
+  const shade=geo.mode?new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}):
+    material??scene.children.find(m=>m.material?.uniforms?.quayShade)?.material??
     new T.MeshLambertMaterial({color:0x5e7951,side:T.DoubleSide});
   let tiles,height,ports,photo,kurePhoto,ground;
-  function update(camera,own,visible,overview,offset=0){
+  function update(camera,own,visible,overview,offset=0,low=false){
     root.position.y=-offset;
     root.visible=!!visible;
-    if(!visible)return;
+    if(!visible||photo&&!kanmonTerrain.samples||kurePhoto&&!kureTerrain.samples){
+      for(const t of tiles??[])if(t.mesh){
+        root.remove(t.mesh);t.mesh.geometry.dispose();t.mesh=null;
+      }
+      if(photo&&photo!==shade){photo.uniforms.kmImage.value?.dispose();photo.dispose();}
+      if(kurePhoto&&kurePhoto!==shade){kurePhoto.uniforms.kureImage.value?.dispose();kurePhoto.dispose();}
+      tiles=photo=kurePhoto=ground=height=null;
+    }
+    if(!visible){
+      ports?.(own,false,low,false);
+      return false;
+    }
     tiles??=partition(geo);
     height??=terrainHeight(geo.elevation);
     ground??=buildingGround(tiles);
-    scene.userData.kureGround=ground;
-    ports??=waterfront(scene,root,ground);
+    if(!geo.mode){
+      scene.userData.kureGround=ground;
+      ports??=waterfront(scene,root,ground);
+    }else if(geo.mode==='bay')ports??=waterfront(scene,root,ground,'bay');
     const {x,z,y}=camera.position;
     const radius=overview?Math.max(33000,y*1.5):Math.min(80000,Math.max(18500,y*2.3));
     for(const tile of tiles){
@@ -266,7 +274,7 @@ export function westLand(scene,geo,material){
           tile.mesh=null;
         }
         if(!tile.mesh){
-          const geometry=build(tile,height);
+          const geometry=build(tile,height,geo.mode);
           tile.detailed=local||atKure;
           if(local){
             mapKanmon(geometry);
@@ -288,9 +296,15 @@ export function westLand(scene,geo,material){
         }
       }
     }
-    ports(x,z,overview);
+    return ports?.(own,overview,low,true)??false;
   }
   // Aids use the same interpolated mesh as buildings once the tile is loaded.
   update.ground=(x,z)=>ground?.(x,z)??2.1;
+  update.dispose=()=>{
+    root.removeFromParent();
+    if(geo.mode)shade.dispose();
+    root.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+    if(scene.userData.kureGround===ground)delete scene.userData.kureGround;
+  };
   return update;
 }
