@@ -1,6 +1,7 @@
 import {bridges,signals,itineraries} from './western.js';
 import {setoFairways,westMouthArrows,chevron} from './seto-fairways.js';
 import {oysterAreas} from './oysters.js';
+import {etajimaPorts} from './etajima-ports.js';
 import {westernMarks} from './west-marks.js';
 import {project} from './coordinates.js';
 import {kanmonTransits,transitFor} from './kanmon-transits.js';
@@ -8,6 +9,7 @@ import {axisEnd} from './transit-lines.js';
 import {courseText} from './passage.js';
 import {depthChart,routeDepthSections,shoalOverlay} from './depth-chart.js';
 import {perimeter} from './limits.js';
+import {etajimaBoundary,etajimaRoutes,inEtajimaWater} from './etajima-water.js';
 let coast;
 export function westChart(ctx,w,h,sim,en,zoom,full=false){
   if(!coast){
@@ -36,6 +38,15 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
     ctx.beginPath();for(let i=0;i<w+h;i+=13){ctx.moveTo(i,0);ctx.lineTo(i-h,h);}ctx.stroke();
     ctx.fillRect(x0,z0,x1-x0,z1-z0);
   }
+  // Draw under the land fill so the depth assumption never paints dry land.
+  const etajima=!v.route.chart&&m>.0035&&(Object.hasOwn(etajimaRoutes,sim.mode)||
+    etajimaBoundary.some(p=>Math.abs(x(p)-w/2)<w/2+100&&Math.abs(y(p)-h/2)<h/2+100)||inEtajimaWater(cx,cz));
+  if(etajima){
+    ctx.save();ctx.beginPath();
+    for(const p of etajimaBoundary)ctx.lineTo(x(p),y(p));
+    ctx.closePath();ctx.fillStyle='#32d8bb25';ctx.fill();
+    ctx.strokeStyle='#72ffe1';ctx.lineWidth=full?2:1.5;ctx.setLineDash([10,4,2,4]);ctx.stroke();ctx.restore();
+  }
   ctx.save();
   ctx.translate(w/2-cx*m,h/2-cz*m);ctx.scale(m,m);
   ctx.fillStyle='#3e6766';ctx.fill(coast);ctx.lineWidth=.95/m;ctx.strokeStyle='#8cb6a9';ctx.stroke(coast);
@@ -51,9 +62,12 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
     ctx.textAlign='center';ctx.strokeStyle='#061f30';ctx.lineWidth=3;
     ctx.strokeText(t,a,b);ctx.fillStyle=c;ctx.fillText(t,a,b);
   };
-  if(m>.003)for(const r of oysterAreas){
+  let showOysters=false;
+  if(etajima)for(const r of oysterAreas){
+    if(r.ring.every(p=>x(p)<0)||r.ring.every(p=>x(p)>w)||r.ring.every(p=>y(p)<0)||r.ring.every(p=>y(p)>h))continue;
+    showOysters=true;
     line(r.ring,'#f6bc56',1,[3,2],true);ctx.fillStyle='#ffb73950';ctx.fill();
-    if(m>.11)label(x(r.ring[0]),y(r.ring[0])-4,en?'Oysters '+r.id:r.name,'#ffde78',10);
+    if(m>.11)label(x(r.ring[0]),y(r.ring[0])-4,en?'Oysters (est.)':r.name,'#ffde78',10);
   }
   const chart=v.route.chart;
   const fairways=!chart&&setoFairways(),occupied=[];
@@ -200,6 +214,28 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
         label(x(p),y(p),text,'#edf7f2',14);
     }
     if(!sim.freeSailing)label(x(path.at(-1)),y(path.at(-1))+24,v.loop?(en?'Start / Finish':'起終点'):(en?'End':'終点'),'#ffde8d',14);
+  }
+  perimeter(ctx,w,h,v.geography.bounds,sim.coast.closed,a=>x({x:a}),a=>y({z:a}),en);
+  if(etajima){
+    if(m>.010)for(const p of etajimaPorts){
+      const a=x(p),b=y(p);
+      if(a<0||a>w||b<0||b>h)continue;
+      line([p.point(-p.half,0),p.point(p.half,0)],'#fff5b9',3);
+      if(!full&&m<.026)continue;
+      const dir=p.name==='切串吹越'||p.name==='呉中央桟橋'?1:-1;
+      const title=en?p.en:p.name;
+      for(const dy of [-20,25,-36,41])if(callout(a,b,a+dir*(full?59:40),b+dy,title,'#fff4c2',full?13:10))break;
+    }
+    const text=en?'Navigable area · est. depth':'航行可能域・水深推定';
+    ctx.save();
+    ctx.beginPath();ctx.moveTo(12,h-17);ctx.lineTo(43,h-17);
+    ctx.setLineDash([10,4,2,4]);ctx.lineWidth=2;ctx.strokeStyle='#72ffe1';ctx.stroke();
+    ctx.setLineDash([]);label(en?130:110,h-13,text,'#72ffe1',full?13:11);
+    if(showOysters){
+      ctx.fillStyle='#f6bc56';ctx.fillRect(12,h-39,31,7);
+      label(en?108:96,h-31,en?'Oyster rafts (est.)':'かき筏（推定）','#ffde78',full?13:11);
+    }
+    ctx.restore();
   }
   for(const t of sim.traffic)if(t.active){ctx.fillStyle=t.spec.jcg?'#86bcff':'#95dace';ctx.fillRect(x(t)-2,y(t)-2,4,4);}
   ctx.save();ctx.translate(x(own),y(own));ctx.rotate(own.heading);

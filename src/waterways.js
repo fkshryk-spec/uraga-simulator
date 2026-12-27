@@ -12,6 +12,7 @@ import {awajiRoutes} from './awaji.js';
 import {tokyoLanes} from './traffic-tokyo.js';
 import {westernLanes} from './traffic-west.js';
 import {etajimaLines} from './etajima.js';
+import {inEtajimaWater} from './etajima-water.js';
 
 // Index OSM edges by easting for a vertical ray test. Build only the region
 // in use. In particular we don't project the western coast on a Tokyo trip.
@@ -111,6 +112,7 @@ let westIndex,tokyoIndex;
 export function nearPassage(point,padMeters=0){
   if(!Number.isFinite(point?.lon)||!Number.isFinite(point?.lat)||!Number.isFinite(padMeters))return false;
   const {x,z}=project(point.lon,point.lat);
+  if(point.lon>132.4&&point.lon<132.57&&point.lat>34.2&&point.lat<34.36&&inEtajimaWater(x,z))return true;
   if(point.lon>139.7&&point.lon<139.9&&point.lat>35.19&&point.lat<35.44){
     for(const r of routes)if(inside({x,z},r.ring))return true;
   }

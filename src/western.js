@@ -11,6 +11,7 @@ import {makeCoast,setWater,RAD,dist,clamp,toYards} from './simulation.js';
 
 import {westernLanes} from './traffic-west.js';
 import {etajimaTraffic} from './etajima.js';
+import {etajimaRoutes} from './etajima-water.js';
 import {shallowHull} from './safety.js';
 function kanmonRun(ids){
   const lanes=westernLanes();
@@ -105,7 +106,7 @@ export function startWest(ships,mode,ship='escort',flow='archive',part=0,epoch=f
   return sim;
 }
 export function resetWest(sim,failed=false,epoch=fixedEpoch){
-  sim.traffic=['hiroshima','akashiKure','kureKanmon'].includes(sim.mode)
+  sim.traffic=Object.hasOwn(etajimaRoutes,sim.mode)||['hiroshima','akashiKure','kureKanmon'].includes(sim.mode)
     ?etajimaTraffic(sim.own,epoch+1000*sim.time):[];
   sim.feed={real:false,failed,localSample:true,snapshot:{type:'FeatureCollection',features:[]},latest:0,first:0};
   const {lon,lat}=unproject(sim.own);
@@ -121,6 +122,7 @@ export function westInfo(sim,tr){
   const distance=v.arrived?tr('到達圏内に入りました','Arrived'):tr('次の目安 ','Next ')+nav.i+'/'+(v.path.length-1)+' · '+hdg+' · '+yd(nav.distance);
   let status=local?tr(local.name,local.en)+'　'+tr(({N:'北流',S:'南流',W:'西流',E:'東流'})[local.flow]??local.flow,local.flow)+' '+local.knots.toFixed(1)+' kt':name;
   let cue=tr('白破線は練習用の参考線','White dashes · exercise track');
+  if(Object.hasOwn(etajimaRoutes,sim.mode))cue=tr('白破線は港沖までの参考線・水深は推定','Offshore guide · estimated depth');
   let warn=false;
   if(v.inKuru||(!local&&v.westPath&&v.nav.i<=v.path.findLastIndex(p=>unproject(p).lon>=132.87))){
     const side=k.required==='middle'?tr('中水道','Middle'):tr('西水道','West');

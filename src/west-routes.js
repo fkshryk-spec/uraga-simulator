@@ -7,6 +7,7 @@
 // https://www.kaiho.mlit.go.jp/06kanku/safety/kurushima-keiroshitei.html
 // https://www6.kaiho.mlit.go.jp/kanmon/info/tab/marine_guide_2025.pdf#page=19
 import {kurushimaTracks} from './kurushima.js';
+import {etajimaRoutes} from './etajima-water.js';
 const reverse=points=>points.slice().reverse();
 const akashi=[
   [135.132,34.557],[135.089,34.582],[135.0507,34.6045],
@@ -77,7 +78,8 @@ export const westRoutes={
   kurushima:route('来島海峡・西航','Kurushima westbound',naka,nishi),
   kurushimaEast:route('来島海峡・東航','Kurushima eastbound',reverse(naka),reverse(nishi)),
   kanmon:route('関門海峡・西航','Kanmon westbound',kanmon),
-  hiroshima:route('広島湾 → 呉港','Hiroshima Bay to Kure',hiroshima)
+  hiroshima:route('広島湾 → 呉港','Hiroshima Bay to Kure',hiroshima),
+  ...etajimaRoutes
 };
 
 // Visual approximations of suspended spans. Point is the centre of the

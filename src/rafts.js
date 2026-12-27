@@ -27,7 +27,7 @@ export function raftPositions(coast){
         const p=local(u,v);
         if(!inside(p,r)||coast.inland(p.x,p.z))continue;
         if(![-1,1].every(k=>[-1,1].every(h=>inside(local(u+k*12.5,v+h*5),r))))continue;
-        list.push({x:p.x,z:p.z,heading:Math.atan2(ux,-uz),theta,ux,uz,spec,id:area.id,light:!count++});
+        list.push({x:p.x,z:p.z,heading:Math.atan2(ux,-uz),theta,ux,uz,spec,id:area.id,estimated:area.estimated,light:!count++});
       }
     }
   cache.set(coast,list);return list;
@@ -39,7 +39,9 @@ export function touchesRaft(sim,touch){
   if(ix!==sim.raftX||iz!==sim.raftZ){
     sim.raftX=ix;sim.raftZ=iz;
     const d=125+(b.spec.length+b.spec.beam+35)/2;
-    sim.nearRafts=raftPositions(sim.coast).filter(r=>Math.abs(r.x-ix*250-125)<d&&Math.abs(r.z-iz*250-125)<d);
+    // The schematic locations are advisory. Do not fail a voyage or remove
+    // an AIS contact for passing through an invented raft position.
+    sim.nearRafts=raftPositions(sim.coast).filter(r=>!r.estimated&&Math.abs(r.x-ix*250-125)<d&&Math.abs(r.z-iz*250-125)<d);
   }
   for(const r of sim.nearRafts)if(touch(b,r))return true;
   return false;

@@ -4,8 +4,7 @@ import {raftPositions,nearRafts} from './rafts.js';
 import {daylight} from './marks.js';
 
 
-// Illustrative bamboo rafts and warning lights inside concessions only.
-// The published polygons cannot locate a particular raft or lamp today.
+// Schematic bamboo rafts and warning lamps within estimated game zones.
 export function oysterScene(root){
   const rafts=new T.Group();
   root.add(rafts);

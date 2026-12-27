@@ -1,13 +1,26 @@
-// Static locations of mapped aquaculture concessions, not individual floats.
-import data from '../data/oysters.json' with {type:'json'};
+// Fictional examples in Etajima Bay, generated independently on the game
+// coastline. No concession locations or individual raft data. See ETAJIMA.md.
 import {project} from './coordinates.js';
 
-export const oysterAreas=data.areas.map(({id,sheet,points})=>({
-  id,sheet,name:'かき筏 No.'+id,ring:points.map(p=>project(...p))
-}));
+export const oysterAreas=[
+  [132.438,34.2457,240,116,12],
+  [132.4435,34.2317,360,178,-18],
+  [132.4503,34.2423,380,142,-9],
+  [132.4552,34.2301,290,142,-10],
+  [132.4631,34.2425,360,156,22],
+  [132.4749,34.2358,344,174,46],
+  [132.4675,34.2230,302,150,70],
+  [132.4772,34.2260,336,126,84]
+].map(([lon,lat,w,h,deg],i)=>{
+  const {x,z}=project(lon,lat),angle=deg*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+  const ring=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>({
+    x:x+(a*w*c-b*h*s)/2,z:z+(a*w*s+b*h*c)/2
+  }));
+  return {id:i+1,name:'かき筏（推定）',estimated:true,ring};
+});
 
-// These ranges are for the training HUD, independent of any statutory limits.
-const warningRange=300*.9144;
+// Game-only wake warning. No local speed restriction is implied.
+const warningRange=500*.9144;
 const range=2000;
 const bounds=oysterAreas.map(({ring})=>{
   const xs=ring.map(p=>p.x),zs=ring.map(p=>p.z);

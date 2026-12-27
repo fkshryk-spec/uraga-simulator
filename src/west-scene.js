@@ -8,6 +8,7 @@ import {addTransits,kanmonTransits,transitFor} from './kanmon-transits.js';
 import {kanmonBridge} from './kanmon-bridge.js';
 import {harumiPath} from './passage.js';
 import {oysterScene} from './raft-scene.js';
+import {etajimaQuays} from './etajima-quays.js';
 import {axisEnd} from './transit-lines.js';
 
 const deg=Math.PI/180;
@@ -86,6 +87,7 @@ export function westernScene(scene,env){
   root.add(fixed);
   root.visible=false;scene.add(root);root.add(guidance);
   const rafts=oysterScene(root);
+  const quays=etajimaQuays(root,fixed);
   return (sim,camera,clean,plan)=>{
     const v=sim.west;
     tokyo.visible=!clean&&!sim.freeSailing&&sim.mode==='harumiRun';
@@ -112,6 +114,7 @@ export function westernScene(scene,env){
     root.userData.updateLights(sim.time,camera,sim.epoch+sim.time*1000);
     updateTransits(sim,camera,clean,land.ground);
     rafts(sim,camera);
+    quays(sim.own);
     const active=transitFor(sim.own);
     for(const {mark,lead} of ranges){
       lead.visible=mark.id===active?.id||mark.direction===(sim.mode==='kanmonEast'?'east':'west');

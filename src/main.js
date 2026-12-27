@@ -76,7 +76,8 @@ function run(){
   select.append(extraGroup);
   let flow='archive',chosenEpoch=presetTime(12),drift=true,previewEpoch=null,sky='fair';
   for(const [label,ids] of [
-    ['瀬戸内海・関門海峡',['akashiKure','kureKanmon','kurushima','kurushimaEast','kanmon','kanmonEast','hiroshima','bisan']],
+    ['瀬戸内海・関門海峡',['akashiKure','kureKanmon','kurushima','kurushimaEast','kanmon','kanmonEast','hiroshima','bisan',
+      'etajimaIn','etajimaOut','kirikushiUjina','ujinaKirikushi','koyoKure','kureKoyo']],
     ['紀伊水道・大阪湾・淡路島',['kiiOsaka','kiiNaruto','awaji','akashi','naruto','harima','himeji']]
   ]){
     const group=document.createElement('optgroup');group.label='おまけ・'+label;
@@ -845,8 +846,8 @@ function run(){
     if(rafts){
       const fast=rafts.warning&&Math.abs(speed)>6;
       $('raftsCue').classList.toggle('urgent',fast||rafts.inside);
-      t('raftsCue',(en?'Oyster farm':rafts.name)+tr(' 概位 ',' approx. ')+(rafts.inside?tr('区域内','Inside'):toYards(rafts.distance)+' yd')+
-        (rafts.warning?(fast?tr('\n引き波注意・減速してください','\nWake hazard · Reduce speed'):tr('\n引き波と筏の移動に注意','\nCheck wake and rafts')):''));
+      t('raftsCue',(en?'Oyster rafts (est.)':rafts.name)+' '+(rafts.inside?tr('区域内','Inside'):toYards(rafts.distance)+' yd')+
+        (rafts.warning?(fast?tr('\n引き波注意・減速してください','\nWake hazard · Reduce speed'):tr('\n引き波注意・低速で航行','\nKeep slow · Minimise wake')):''));
     }
     const risk=sim.contactAlert;
     $('nearby').hidden=!risk;
@@ -856,13 +857,17 @@ function run(){
       t('zoneName',tr('自由操船','Free sailing')+(z.id?' ／ '+area:''));
       if(sim.west)t('edgeDist',westInfo(sim,tr).status);
     }
-    $('notice').hidden=(!sim.over&&!sim.shallowWarning)||!!sim.ended;
+    $('notice').hidden=(!sim.over&&!sim.shallowWarning&&!rafts?.warning)||!!sim.ended;
     if(sim.shallowWarning){
       $('notice').querySelector('b').textContent=tr('浅瀬注意','Shallow water');
       $('notice').querySelector('span').textContent=sim.over?tr('制限速力 12 kt・減速してください','Reduce speed · Limit 12 kt'):tr('水深と船底余裕を確認','Check depth and clearance');
     }else if(sim.over){
       $('notice').querySelector('b').textContent=tr('速力注意','Speed warning');
       $('notice').querySelector('span').textContent=tr('ログ速 13 kt超　制限 12 kt','STW > 13 kt · Limit 12 kt');
+    }
+    if(rafts?.warning&&!sim.over&&!sim.shallowWarning){
+      $('notice').querySelector('b').textContent=tr('かき筏（推定）','Oyster rafts (est.)');
+      $('notice').querySelector('span').textContent=Math.abs(speed)>6?tr('引き波注意・減速してください','Reduce speed · Minimise wake'):tr('引き波注意・低速で航行','Keep slow · Minimise wake');
     }
     if(!clean)compass($('compass'),deg);
     if(!clean&&!$('chart').classList.contains('folded')&&(sim.time-lastMap>.22 || mapDirty || sim.signal)) {chart.draw(sim,en);lastMap=sim.time;}
