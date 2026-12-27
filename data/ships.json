@@ -81,6 +81,7 @@
     "lowSpeedGain": 0
   },
   "asev": {
+    "selectable": false,
     "name": "ASEV（想定モデル）",
     "draft": 7,
     "draftEstimate": true,
@@ -99,7 +100,7 @@
     "reverseKnots": 15,
     "maxRudder": 30,
     "turnRatio": 3.88,
-    "stopRatio": 3.2,
+    "stopRatio": 3.25063,
     "rudderExponent": 0.65,
     "turnSpeedRefKt": 15,
     "turnSpeedExponent": 0.263,

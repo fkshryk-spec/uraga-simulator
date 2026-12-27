@@ -85,7 +85,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     return 'seto';
   }
   let region,mode,bonus=false,areaState='',selection=0;
-  const secondary=o=>/^(usCarrier|usCruiser|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
+  const secondary=o=>/^(asev|usCarrier|usCruiser|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
   function section(extra){
     bonus=extra;
     $('Areas').hidden=!extra;

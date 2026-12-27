@@ -56,6 +56,12 @@ export function asev({box,loft,tube,hull,quad}) {
     }
   }
   hatches(-52,8.83);
+  // Forecastle step and the raised deck forward of the bridge, visible
+  // in the concept view. Keep the bridge windows clear from the bow.
+  loft(0,[[8.56,-40.2,17.7,10,2,alloy],[11.92,-40.1,16.4,9.2,1.8,trim],
+    [12.25,-40.1,16.1,9,1.7,deck]]);
+  loft(0,[[12.2,-37.3,11.8,6.5,1,alloy],[16.3,-37.3,10.8,6,1,face]]);
+  dome(0,16.35,-38,1.02);
   // Wide, faceted forward house, recessed bridge windows, and overhang.
   loft(0,[[8.5,-21,23.5,44,3.3,alloy],[12.6,-21,22.5,43,3.15,alloy],[12.75,-21,22.3,42.8,3.12,shade]]);
   loft(0,[[12.65,-21.3,21.7,32.1,3.8,shade],[20.8,-21.3,18.6,30,3.6,face],[21.15,-21.3,18.45,29.95,3.6,shade],
@@ -72,7 +78,7 @@ export function asev({box,loft,tube,hull,quad}) {
   loft(0,[[23.3,-19.6,16,19,5.55,alloy],[33.1,-19.6,12.5,15.6,4.6,alloy],[33.4,-19.6,12.8,15.8,4.64,trim]]);
   for(const sx of sides)for(const sz of sides){
     const pt=(x,y,d=.0)=>[sx*(4.73-x*.707-y*.112+d),28.67+y,-19.6+sz*(6.20+x*.707-y*.112+d)];
-    for(const [r,c,offset] of [[3.22,shade,.13],[3.07,0xb9c3cb,.17],[2.9,0x8d9eac,.19]])
+    for(const [r,c,offset] of [[3.22,shade,.13],[3.07,0xd7dfe0,.17],[2.9,0xc0cbd0,.19]])
       quad(c,pt(-r,-r,offset),pt(r,-r,offset),pt(r,r,offset),pt(-r,r,offset));
     dome(5.48*sx,33.42,-19.6+sz*3.4,.96);
   }
@@ -86,6 +92,18 @@ export function asev({box,loft,tube,hull,quad}) {
     }
   }
   drum(0,49,-19,.19,6.4,shade);
+  // Masthead and communications aerials are visual approximations.
+  for(const s of sides){
+    tube(trim,[s*5.9,34.42,-19.4],[s*6.25,38,-19.3],.055);
+    tube(trim,[s*4.3,41.35,-19.6],[s*4.5,45,-19.4],.055);
+    tube(shade,[s*3,44,-19.5],[s*3,34.2,-18.2],.034);
+  }
+  const cloth=(i,j)=>[3+.23*Math.sin(i*.62),43.3-j/7-.18*Math.sin(i*.34),-19.4+i/7];
+  for(let i=0;i<21;i++)for(let j=0;j<14;j++){
+    const x=i-7.5,y=j-6.5;
+    const red=x*x+y*y<9||Math.cos(16*Math.atan2(y,x))>0;
+    quad(red?0xba2333:0xf4f0e7,cloth(i,j),cloth(i+1,j),cloth(i+1,j+1),cloth(i,j+1));
+  }
   for(let i=0;i<4;i++)box(rubber,0,50.6+i*1.3,-19,3.7-i*.64,.16,.43);
   // Stepped exhaust casings, recessed service bays and hangar.
   loft(0,[[8.51,9.65,24,29,2.8,shade],[13.86,9.65,22.25,28,2.1,alloy],[14,9.65,22.4,28.2,2.1,deck]]);
