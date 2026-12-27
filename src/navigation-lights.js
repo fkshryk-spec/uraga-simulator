@@ -1,5 +1,8 @@
 import * as T from 'three';
 import {seaConditions} from './weather.js';
+import {vesselLighting} from './vessel-signals.js';
+import {makeDayShapes} from './day-shapes.js';
+export {vesselLighting};
 
 // Basic underway sectors and nominal ranges. 海上衝突予防法第20〜23条、第30条
 // https://laws.e-gov.go.jp/law/352AC0000000062
@@ -48,35 +51,6 @@ export function navigationAspect(relative){
   };
 }
 
-// A declared AIS status takes precedence over speed. A stopped power vessel
-// may still be underway. Only a scheduled terminal dwell implies mooring.
-export function vesselLighting(b){
-  const l=b.spec.length,status=b.navStatus;
-  const moored=status===5||b.wait>0;
-  const anchor=status===1,grounded=status===6;
-  const makingWay=Math.abs(b.speed??0)*(b.giveWayFactor??1)>.05;
-  const trawl=status===7&&b.spec.fishingMethod==='trawl';
-  const otherFishing=status===7&&b.spec.fishingMethod==='other';
-  const special=status===2||grounded&&l>=12?'RR':
-    status===3?'RWR':status===4?'RRR':trawl?'GW':otherFishing?'RW':'';
-  const underway=!moored&&!anchor&&!grounded&&status!==14;
-  const running=underway&&(![2,3,7].includes(status)||makingWay);
-  const power=running&&status!==2&&status!==7&&status!==8;
-  const tow=power&&(status===11||status===12);
-  return {
-    visible:!moored&&status!==14,
-    anchor:anchor||grounded,
-    deck:!moored&&anchor&&l>=100,
-    special, running,
-    foreCount:!power?0:!tow?1:status===11&&b.spec.towLengthM>200?3:2,
-    aftMast:l>=50&&(power||trawl),
-    towingLight:power&&status===11,
-    mastRange:l>=50?6:l>=20?5:l>=12?3:2,
-    allRange:l>=50?3:2,
-    sideRange:l>=50?3:l>=12?2:1
-  };
-}
-
 // Shared templates use a single Phong material. Give anchored ships an
 // alternate material so its deck-lighting term never leaks to a sister ship.
 // The warm pools are attached to actual faces. They are not navigation lamps.
@@ -113,6 +87,7 @@ export function lightStrength(day,weather){
 // hidden behind land and superstructures. The existing mirror pass also
 // captures the lamps and displaces their reflections with the wave normals.
 export function navigationLights(scene){
+  const dayShapes=makeDayShapes(scene);
   let capacity=0,positions,colors,levels;
   const deckLevel={value:0},deckVariants=new WeakMap(),illuminated=new Map();
   const geometry=new T.BufferGeometry();
@@ -156,10 +131,13 @@ export function navigationLights(scene){
     for(const [mesh,base] of illuminated)mesh.material=base;
     illuminated.clear();
     lights.visible=false;
-    if(!dim||overview)return;
-    if(capacity<8*(sim.traffic.length+1)){
+    dayShapes.begin();
+    if(overview)return;
+    const showShapes=day>=.397;
+    const references=sim.feed?.references??[];
+    if(capacity<8*(sim.traffic.length+references.length+1)){
       if(capacity)geometry.dispose();
-      capacity=8*Math.max(64,sim.traffic.length+1);
+      capacity=8*Math.max(64,sim.traffic.length+references.length+1);
       geometry.setAttribute('position',positions=attribute(3));
       geometry.setAttribute('lampColor',colors=attribute(3));
       geometry.setAttribute('lampStrength',levels=attribute(1));
@@ -174,7 +152,7 @@ export function navigationLights(scene){
       if(!plan.visible)return;
       const distance=range/1852;
       const s=dim*Math.exp(-.32*((scene.fog?.density??0)*range)**2);
-      if(s<.025)return;
+      if(s<.025&&!(showShapes&&plan.shapes&&range<3200))return;
       const model=b.spec.appearance??b.spec.model;
       const [L,B,fore,aft,side,stern]=profile[model]??(model==='container'?profile.cargo:profile.utility);
       const sy=Math.sqrt(beam/B*l/L);
@@ -208,6 +186,13 @@ export function navigationLights(scene){
         Math.min(-.01,fore[0]);
       const aftZ=Math.max(aft?.[0]??.24,foreZ+separation);
       const sideZ=l>=20?Math.max(foreZ,side[0]):side[0];
+      const forward=plan.anchor||!aft||(b.navStatus??b.spec.navStatus)===7;
+      const signalZ=forward?fore[0]:aft[0];
+      const signalY=forward?foreY:aftY;
+      if(showShapes&&plan.shapes&&range<3200&&body){
+        dayShapes.stack(plan.shapes,body,signalZ*l,signalY+(mesh?.position.y??0),range,l);
+      }
+      if(s<.025)return;
       if(plan.anchor){
         if(l<50)lamp(0,foreY,fore[0],white,all);
         else{
@@ -217,9 +202,9 @@ export function navigationLights(scene){
         }
       }
       if(plan.special){
-        const fishing=b.navStatus===7;
-        const z=fishing||!aft?foreZ:aftZ;
-        const base=fishing||!aft?foreY:aftY;
+        // Retain separation between the all-round stack and white masthead.
+        const z=signalZ;
+        const base=signalY;
         for(let j=0;j<plan.special.length;j++){
           const color=plan.special[j];
           lamp(0,base+(plan.special.length-j)*gap,z,color==='W'?white:color==='G'?green:red,all);
@@ -240,6 +225,8 @@ export function navigationLights(scene){
     }
     if(!sim.atPark)vessel(sim.own,ownId);
     for(const t of sim.traffic)if(t.active)vessel(t,t.id);
+    for(const t of references)if(t.active)vessel(t,t.id);
+    dayShapes.end();
     if(!i)return;
     material.uniforms.pixelRatio.value=pixelRatio;
     positions.needsUpdate=colors.needsUpdate=levels.needsUpdate=true;

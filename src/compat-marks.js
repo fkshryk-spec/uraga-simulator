@@ -106,7 +106,9 @@ export function makeSignals(){
       layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
       layer.setAttribute('aria-hidden','true');
       ctx=layer.getContext('2d');
-      document.getElementById('labels').prepend(layer);
+      // Navigation lights and rain belong to the scene even with the HUD off.
+      layer.className='compatSignals';
+      document.getElementById('scene').after(layer);
     }
     if(!ctx)return;
     layer.hidden=false;

@@ -19,7 +19,7 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 body.clean .shoalLabel{display:none}
 #graphicsPanel::backdrop{backdrop-filter:none}
 #chartBackup{background:#0a283d;pointer-events:none}
-body.chartOnly #scene,body.chartOnly #labels{visibility:hidden}
+body.chartOnly #scene,body.chartOnly #labels,body.chartOnly .compatSignals{visibility:hidden}
 body.chartOnly #views{visibility:hidden}
 #graphicsPanel{max-width:400px;pointer-events:auto!important;visibility:visible!important}
 #graphicsPanel>div{display:flex;gap:8px;margin-top:17px}

@@ -15,7 +15,9 @@ export function cleanTraffic(sim,touch,raft){
   const rows=[],bad=new Set(),{coast}=sim;
   for(const t of sim.traffic){
     if(!t.active)continue;
-    if(!validContact(t)||coast.outside(t)||coast.ground(t)||t.navStatus===6){
+    // Aground AIS reports are fixed contacts with their own day/night
+    // signals. Keep them when their reported hull is in the rendered water.
+    if(!validContact(t)||coast.outside(t)||coast.ground(t)){
       t.active=false;continue;
     }
     if(sim.west&&raft){
