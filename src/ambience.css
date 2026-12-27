@@ -1,0 +1,36 @@
+#ambienceOpen[aria-expanded=true]{background:#20445b;color:var(--sea)}
+#ambienceOpen .soundOff,#ambienceOpen.silent .soundOn{display:none}
+#ambienceOpen.silent .soundOff{display:inline}
+#ambiencePanel{
+  position:fixed;z-index:18;width:min(266px,calc(100vw - 16px));
+  padding:12px 16px 14px;background:#082334f7;border-radius:12px;
+  box-shadow:0 8px 26px #02152270;color:#effbff
+}
+#ambiencePanel>div{display:flex;align-items:center;gap:10px;font-weight:700}
+#ambienceValue{color:var(--sea);font-size:16px;font-variant-numeric:tabular-nums}
+#ambienceToggle{
+  margin-left:auto;border:1px solid #547787;background:#193e53;border-radius:6px;
+  min-width:74px;min-height:36px;font-size:13px;padding-inline:8px
+}
+#ambienceToggle[aria-pressed=true]{background:var(--sea);color:#082334}
+#ambienceVolume{
+  display:block;height:38px;
+  --track:linear-gradient(90deg,var(--sea) var(--level),#557484 var(--level))
+}
+#ambienceVolume::-webkit-slider-thumb{height:18px;width:18px;border-radius:50%;margin-top:-7px}
+#ambienceVolume::-moz-range-thumb{height:18px;width:18px;border-radius:50%}
+#ambienceStatus{font-size:12px;color:#bbd5df}
+body:is(.launching,.parked,.clean) #ambiencePanel{display:none}
+@media(max-width:1440px){header nav #logOpen span{display:none}}
+@media(max-width:1320px){header nav :is(#guide,#credits) span{display:none}}
+@media(max-width:970px){header nav button{padding-inline:5px;min-width:29px}}
+@media(max-width:720px){header nav #recoverSea{font-size:11px}}
+@media(max-width:460px){
+  header #displayToggle #toggleText{display:none}
+  header button#displayToggle svg{display:block}
+  header .brand p{display:none}
+  header .brand h1{font-size:16px;letter-spacing:.04em;white-space:nowrap}
+  header .logo{display:none}
+}
+@media(max-width:350px){header .brand h1{font-size:13px}header nav button{padding-inline:3px;min-width:23px}}
+@media(max-width:430px){header:has(#recoverSea:not([hidden])) .brand{display:none}header:has(#recoverSea:not([hidden])){justify-content:flex-end}}

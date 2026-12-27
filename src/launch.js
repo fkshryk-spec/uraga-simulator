@@ -49,6 +49,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
           </select></label>
           <div id="launchToggles">
             <label><input id="launchCurrent" type="checkbox" checked><b id="launchCurrentLabel"></b></label>
+            <label><input id="launchSound" type="checkbox" checked><b id="launchSoundLabel"></b></label>
           </div>
           <div id="launchHint" aria-live="polite"></div>
         </fieldset>
@@ -209,6 +210,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     [...$('Weather').options].forEach((o,i)=>o.textContent=tr(...skies[i]));
     set('CurrentLabel','潮流を適用','Current drift');
     set('Capture','実時間取得','Capture now');
+    set('SoundLabel','環境音','Ambient sound');
     set('Caution','α版　推定値を含みます　実航海には使用不可','Alpha · Includes estimates · Not for navigation');
     $('Start').firstElementChild.textContent=tr('操船開始','Start sailing');
     const current=source.selectedOptions[0]||source.options[0];

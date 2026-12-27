@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/ais-panel.css">
 <link rel="stylesheet" href="/src/launch.css">
 <link rel="stylesheet" href="/src/radio-panel.css">
+<link rel="stylesheet" href="/src/ambience.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:fixed" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -51,6 +52,9 @@
  <nav>
   <button id="displayToggle" aria-pressed="false" aria-keyshortcuts="V" title="非表示（V）"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.3"/><path id="eyeSlash" d="M3 3L21 21"/></svg><span id="toggleText">非表示</span></button>
   <button id="hold" title="一時停止（Space）"><svg><use id="holdIcon" href="#pause"/></svg></button>
+  <button id="ambienceOpen" aria-label="環境音" aria-controls="ambiencePanel" aria-expanded="false">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l6-5v16l-6-5H2z"/><path class="soundOn" d="M16 9a4.2 4.2 0 0 1 0 6M19 6a8.5 8.5 0 0 1 0 12"/><path class="soundOff" d="m16 9 6 6m0-6-6 6"/></svg>
+  </button>
   <button id="recoverSea" hidden data-en="Retry 3D">3D復旧</button>
   <button id="logOpen" title="記録から再開 (L)" aria-label="記録から再開" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span data-en="Log">記録</span></button>
   <button id="restart" title="最初から（R）"><svg><use href="#reset"/></svg></button>
@@ -59,6 +63,13 @@
   <button id="language" title="English">EN</button>
  </nav>
 </header>
+<section id="ambiencePanel" class="panel" aria-labelledby="ambienceLabel" hidden>
+ <div><label id="ambienceLabel" for="ambienceVolume">環境音</label>
+  <output id="ambienceValue" for="ambienceVolume">22%</output>
+  <button id="ambienceToggle" aria-pressed="false">消音</button></div>
+ <input type="range" id="ambienceVolume" min="0" max="100" step="1" value="22">
+ <p id="ambienceStatus"></p>
+</section>
 <section id="training" class="panel">
  <button id="routeChoice" aria-controls="situation"><svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 17h9a2.7 2.7 0 0 0 0-5.4h-9a2.8 2.8 0 0 1 0-5.6h9"/></svg><span data-en="Area · Route · Ship">海域・航行ルート・自船を選択</span></button>
  <div id="areaStatus" role="status" hidden></div>
@@ -294,6 +305,7 @@
   <dt>← →　/　A D</dt><dd data-en="Step rudder left or right. Press X for midships">左右に一段ずつ転舵。Xで舵中央</dd>
   <dt>N</dt><dd data-en="Neutral and coast. Use reverse to brake">中立で惰走。急減速は後進を指示</dd>
   <dt>B / Shift+B</dt><dd data-en="Short / prolonged whistle">汽笛の短音 ／ 長音</dd>
+  <dt data-en="Ambient sound">環境音</dt><dd data-en="Use the speaker button to adjust or mute waves, rain, wind and engine sounds. Whistles and bugle calls are separate.">上部のスピーカーで波・雨・風・機関音の音量を調節できます。消音中も汽笛とラッパは鳴ります。</dd>
   <dt>L</dt><dd data-en="Select a saved minute from the last 30 minutes. Resume paused at 1×. Branching drops later entries. Restarting or closing clears the log.">再開時刻を選びます。シミュレーション時間で1分ごとに、直近30分の状態をメモリ内に記録します。選んだ時点から再開するとそれ以降の記録を消し、1倍速で一時停止します。新規出航、最初からのやり直し、ページを閉じる操作で記録は消えます。</dd>
   <dt data-en="Rudder">手動舵角</dt><dd data-en="Merchant vessels use Port five / Starboard five up to twenty-five. MID means Midships. Hard-a-port / Hard-a-starboard commands full rudder, 35° in this model. The numeric 30° button is supplemental.">民間大型船は PORT が左舵、STBD が右舵です。5°は Port five ／ Starboard five、MID は Midships、いっぱいは Hard-a-port ／ Hard-a-starboard（本作では35°）です。30°は本作で追加した数値指定です。</dd>
   <dt data-en="Auto HDG">自動変針</dt><dd data-en="Pick a change of 1–10°. Repeated presses step from the ordered heading. The helmsman applies counter-rudder and holds that heading until cancelled or overridden.">現在の船首方位から変える角度（1〜10°）を選び、目標方位を押します。続けて押すと、直前の目標方位から指定角ずつ加減します。操舵員が当て舵を取り、目標針路を保ちます。解除または手動の舵指示で終了します。</dd>

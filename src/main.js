@@ -8,6 +8,7 @@ import {westernMarks,prepareWesternMarks} from './west-marks.js';
 import {createAreaLoader} from './area-loader.js';
 import {drawVoyage} from './west-chart.js';
 import {setupHistory,setupHorn} from './bridge.js';
+import {setupAmbience} from './ambient-controls.js';
 import {harborLights} from './port-marks.js';
 import {setupResume} from './resume.js';
 import {setupAIS} from './ais-panel.js';
@@ -193,6 +194,7 @@ function run(){
       view.center();view.orbit(-95,9);view.zoom(.94);mapDirty=true;
     },
     start:(mode,hour,enabled,weather)=>{
+    ambience.depart();
     sky=weather;
     previewEpoch=null;drift=enabled;chosenEpoch=presetTime(hour);
     if(mode==='morning')request={at:chosenEpoch,ids:morningIds,custom:hour!==8&&hour!==20};
@@ -205,7 +207,9 @@ function run(){
   },continueSailing:()=>{
     previewEpoch=null;continueAfterGoal(sim);keys.clear();toggleHold(false);last=performance.now();mapDirty=true;
   }});
+  const ambience=setupAmbience(tr);
   function returnHome(){
+    ambience.home();
     bridgeChoice++;
     $('areaStatus').hidden=true;
     // Unsubscribe this voyage immediately. The tab can still reuse its
@@ -336,6 +340,8 @@ function run(){
     sim.filmClock=0;sim.filmStart=null;
     $('parkIntro').hidden=!sim.atPark;
     if(sim.atPark){
+      ambience.close();
+      ambience.update(sim,false,view);
       readyBugle();
       $('parkIntro').style.setProperty('--veil','0');
       $('filmBar').style.width='0%';
@@ -408,6 +414,7 @@ function run(){
   clicks('voyageClose',()=>$('voyagePanel').close());
   $('voyagePanel').addEventListener('close',()=>{last=performance.now();mapDirty=true;});
   function setClean(hide){
+    if(hide)ambience.close();
     clean=hide;
     document.body.classList.toggle('clean',clean);
     pressed('displayToggle',clean);
@@ -439,6 +446,7 @@ function run(){
   clicks('bow',()=>setBow(true)); clicks('overhead',()=>setBow(false));
   clicks('language',()=>{
     en=!en;document.documentElement.lang=en?'en':'ja';
+    ambience.labels();
     for(const el of deck) el.textContent=el.dataset[en?'en':'ja'];
     t('language',tr('EN','JA'));
     $('language').title=tr('English','日本語');
@@ -839,13 +847,14 @@ function run(){
     if(!clean&&!$('chart').classList.contains('folded')&&(sim.time-lastMap>.22 || mapDirty || sim.signal)) {chart.draw(sim,en);lastMap=sim.time;}
     if(atGoal(sim)&&!checkpoints.isOpen()){
       if(!launch.isOpen()){
+        ambience.close();
         horn.cancel();keys.clear();setClean(false);
         launch.goal($('situation').selectedOptions[0].textContent);
       }
       return;
     }
     if(sim.ended) {
-      if($('ending').hidden){horn.cancel();radio.reset();}
+      if($('ending').hidden){ambience.close();horn.cancel();radio.reset();}
       if(clean)setClean(false);
       const reasons={entered:tr('航路外コースで航路に進入しました','Stay-outside exercise · Entered route'),
         departed:tr('指定の浦賀水道航路を外れました','Left the assigned route'),
@@ -883,6 +892,7 @@ function run(){
       leavePark();
     }
     const running=!paused&&!hasModal()&&!sim.ended;
+    ambience.update(sim,running,view);
     if(running) {
       const previousTime=sim.time;
       // Helm and engine remain responsive while traffic loads. Do not skip
