@@ -1,4 +1,5 @@
 import {windStep} from './wind-drift.js';
+import {merchantReport,merchantAppearance} from './merchant-port.js';
 import {vesselKind,vesselDimensions} from './vessel-kind.js';
 import {safeAdvance} from './traffic-water.js';
 import {stepLock} from './locks.js';
@@ -192,6 +193,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
   const list=[];
   if(!observed&&snapshot.exerciseFleet){
     for(const {id,name,spec,pos,course,knots,exercisePort} of snapshot.exerciseFleet()){
+      if(own?.chartKey==='djibouti'&&(!['cargo','tanker'].includes(spec.model)||spec.jcg))continue;
       if(!clearAtStart(own,pos))continue;
       const t=contact(id,name,spec,pos,course,knots);
       t.exercise=true;t.exercisePort=exercisePort;
@@ -204,7 +206,10 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
     const pos=project(...geometry.coordinates);
     const reference=!clearAtStart(own,pos);
     if(reference&&(!observed||!references))continue;
-    const spec=trafficModel(p,id);
+    const merchant=own?.chartKey==='djibouti';
+    if(merchant&&!merchantReport(p))continue;
+    const spec=trafficModel(merchant?{...p,type:Number(p.type??p.ship_type)}:p,id);
+    if(merchant)merchantAppearance(p,spec);
     if(Number.isFinite(p.draught)&&p.draught>0&&p.draught<=25.5)spec.draft=p.draught;
     const course=[p.cog,p.heading].find(a=>Number.isFinite(a)&&a>=0&&a<360);
     const stationary=p.nav_status===1 || p.nav_status===5 || course==null;
@@ -237,7 +242,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
   }
   // Additional prototypes can opt in to one placement via ships.json alone.
   for(const [id,spec] of Object.entries(ships)) {
-    if(observed || !spec.spawn) continue;
+    if(observed || !spec.spawn || own?.chartKey==='djibouti') continue;
     const {lon,lat,course,knots}=spec.spawn;
     const pos=project(lon,lat);
     if(clearAtStart(own,pos)) list.push(contact(id,spec.name,spec,pos,course,clamp(knots,0,spec.maxKnots)));

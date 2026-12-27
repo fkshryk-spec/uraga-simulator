@@ -1,6 +1,7 @@
 // Integration check for the free-sailing port packs. The pilot operates rudder
 // commands only. No position resets, disabled collisions or generated AIS files.
 import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
 import {startWest} from './src/western.js';
 import {portNames,portAreas} from './src/ports.js';
 import ships from './data/ships.json' with {type:'json'};
@@ -40,24 +41,31 @@ function pilot(points){
     if(helm!==boat.helm)commandHelm(boat,helm);
   };
 }
-function navigate(id,part){
-  const sim=startWest(ships,id,'container','archive',part);
+export function navigate(id,part,observe,ship='container'){
+  const sim=startWest(ships,id,ship,'archive',part);
   fallbackTraffic(sim,[]);
   const {path}=sim.west,b=sim.own,finish=path.at(-1),steer=pilot(path);
-  assert.equal(b.spec.length,200);
+  assert.equal(b.spec.length,ship==='container'?200:ships[ship].length);
   assert.ok(sim.freeSailing&&sim.traffic.length>0);
+  const length=path.slice(1).reduce((metres,p,i)=>metres+Math.hypot(p.x-path[i].x,p.z-path[i].z),0);
+  // Size the timeout for extended approaches. The speed command is unchanged.
+  const deadline=Math.max(10500,2*length/b.speed);
+  observe?.(sim);
   let distance=Infinity;
-  while(!sim.ended&&sim.time<10500&&distance>160){
+  while(!sim.ended&&sim.time<deadline&&distance>160){
     steer(b,sim.current);
     for(let i=0;i<20&&!sim.ended;i++)tick(sim,.1);
     distance=Math.hypot(b.x-finish.x,b.z-finish.z);
+    observe?.(sim);
   }
   assert.ok(!sim.ended&&!sim.west.arrived&&!atGoal(sim)&&distance<=160,
     [id,part,sim.ended,distance].join(' / '));
   return {seconds:Math.round(sim.time),distance:+distance.toFixed(2)};
 }
-const ids=process.argv.slice(2);
-for(const id of ids.length?ids:portNames.filter(id=>portAreas[id].commercial)){
-  const inbound=navigate(id,0),outbound=navigate(id,2);
-  console.log(JSON.stringify({id,inbound,outbound}));
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const ids=process.argv.slice(2);
+  for(const id of ids.length?ids:portNames.filter(id=>portAreas[id].commercial)){
+    const inbound=navigate(id,0),outbound=navigate(id,2);
+    console.log(JSON.stringify({id,inbound,outbound}));
+  }
 }

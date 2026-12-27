@@ -12,6 +12,7 @@ import {fixedEpoch,dateFmt,timeFmt} from './coordinates.js';
 import {KNOT} from './dynamics.js';
 import {prepareVoyages} from './voyage.js';
 import {regions} from './world.js';
+import {merchantReport} from './merchant-port.js';
 
 const date=ms=>dateFmt.format(ms).slice(5).replace('-','/');
 const stamp=ms=>date(ms)+' '+timeFmt.format(ms);
@@ -145,7 +146,7 @@ export function createDepartureFeeds(now=()=>performance.now(),tracks=[]){
 // The fallback starts after a brief background lookup. Recheck the clearance
 // circle against the ship's current position, even for scheduled vessels.
 export function fallbackTraffic(sim,reserve){
-  const all=reserve.filter(t=>Math.hypot(t.x-sim.own.x,t.z-sim.own.z)>START_CLEARANCE_YD*.9144+1e-6);
+  const all=sim.mode==='djibouti'?[]:reserve.filter(t=>Math.hypot(t.x-sim.own.x,t.z-sim.own.z)>START_CLEARANCE_YD*.9144+1e-6);
   if(sim.west){
     const fleet=westernFleet(sim,all);
     all.push(...readTraffic({features:[],exerciseFleet:()=>fleet},{},sim.own));
@@ -168,7 +169,14 @@ export function fallbackTraffic(sim,reserve){
 
 // Replay always materializes new ship states, never references from a previous run.
 export function applyCapture(sim,record){
-  const {snapshot,fetched,weather,water}=record;
+  const {fetched,weather,water}=record;
+  let snapshot=record.snapshot;
+  if(sim.mode==='djibouti'){
+    // Historical and cached feeds must follow the same rule as departures.
+    const features=snapshot.features.filter(f=>f.properties?.kind==='vessel'&&merchantReport(f.properties));
+    if(!features.length)throw Error('No merchant reports in this area');
+    snapshot={...snapshot,features};
+  }
   // fetchAIS has already checked for an empty/invalid source. A valid snapshot
   // entirely inside the clearance circle must yield zero ships, not a fallback.
   const references=[];

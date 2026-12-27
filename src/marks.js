@@ -69,9 +69,10 @@ function shape(){
   return {tier,gallery,finish};
 }
 
-function channelMark(color,fixed){
+function channelMark(color,fixed,regionA){
   const {tier,gallery,finish}=shape();
-  const head=topmark(color),centre=head==='sphere',paint=color==='green'?green:red;
+  const head=topmark(regionA?({red:'green',green:'red'}[color]??color):color);
+  const centre=head==='sphere',paint=color==='green'?green:color==='yellow'?0xfac53b:color==='white'?white:red;
   const pattern=centre?i=>Math.floor(i/2)%2?white:red:paint;
   const y=fixed?9:centre?6.1:5;
   if(fixed){
@@ -174,7 +175,7 @@ function installSignals(scene,lamps){
   points.name='Lighthouse signals';
   points.visible=false;
   scene.add(points);
-  const colors={white:[1,.87,.55],green:[.008,1,.14],red:[1,.009,.003]};
+  const colors={white:[1,.87,.55],green:[.008,1,.14],red:[1,.009,.003],yellow:[1,.69,.033]};
   scene.userData.updateLights=(seconds,camera,epoch)=>{
     const day=daylight(epoch,camera.position);
     const offset=scene.userData.tideOffset??0;
@@ -218,7 +219,9 @@ export function addMarks(scene,land,inventory=marks){
   for(const m of inventory){
     if(m.type==='virtual')continue;
     const {x,z}=project(m.lon,m.lat), coastal=m.type==='lighthouse';
-    const key=coastal?m.name:m.type+'-'+m.color;
+    // Cull distant buoy groups on long port approaches without culling their lights.
+    const cell=m.type==='buoy'&&m.focusHeight?':'+Math.floor(x/2100)+':'+Math.floor(z/2100):'';
+    const key=coastal?m.name:m.type+'-'+m.color+cell;
     let y=0;
     if(coastal){
       const ray=new T.Raycaster(new T.Vector3(x,1000,z),down);
@@ -228,15 +231,27 @@ export function addMarks(scene,land,inventory=marks){
     if(!buckets.has(key))buckets.set(key,[]);
     buckets.get(key).push({m,x,y,z});
   }
+  const profiles=new Map();
   for(const [key,rows] of buckets){
     const {m}=rows[0];
-    const geometry=m.type==='lighthouse'?tower(m.name):channelMark(m.color,m.type==='beacon');
+    const profile=key.split(':')[0];
+    if(!profiles.has(profile))profiles.set(profile,m.type==='lighthouse'?tower(m.name):channelMark(m.color,m.type==='beacon',m.regionA));
+    const geometry=profiles.get(profile);
+    // A distant buoy can occupy less than a pixel. The software renderer
+    // uses this silhouette and keeps the same, independent signal lamp.
+    if(m.focusHeight&&!geometry.userData.silhouette){
+      const {tier,finish}=shape(),y=geometry.userData.lamp.height;
+      const paint=m.color==='green'?green:m.color==='red'?red:white;
+      tier(paint,-1,y,m.type==='lighthouse'?2.7:1.9,.8,5);
+      geometry.userData.silhouette=finish();
+    }
     const mesh=new T.InstancedMesh(geometry,material,rows.length);
     mesh.name=key;
     rows.forEach(({x,y,z,m},i)=>{
-      mesh.setMatrixAt(i,new T.Matrix4().makeTranslation(x,y,z));
       const lamp=geometry.userData.lamp;
-      if(lamp&&m.light)lamps.push({x,y:y+lamp.height,z,radius:lamp.radius,light:m.light,fixed:m.type!=='buoy'});
+      const sy=m.focusHeight&&lamp?m.focusHeight/lamp.height:1;
+      mesh.setMatrixAt(i,new T.Matrix4().makeScale(1,sy,1).setPosition(x,y,z));
+      if(lamp&&m.light)lamps.push({x,y:y+lamp.height*sy,z,radius:lamp.radius,light:m.light,fixed:m.type!=='buoy'});
     });
     if(m.type!=='buoy')(scene.userData.fixedMarks??=[]).push(mesh);
     scene.add(mesh);

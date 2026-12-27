@@ -162,6 +162,29 @@
         }
       ]
     },
+    "bulk190": {
+      "name": [
+        "ばら積み船190m級",
+        "Bulk carrier · 190 m"
+      ],
+      "note": [
+        "ジブチ港専用。航海速力14.3 ktをゲーム内の上限に設定。操縦応答と中間・後進の各段はタンカー180m級からの推定。水面上高35 m、船橋位置、甲板機器の寸法も推定です。",
+        "Djibouti only. Service speed of 14.3 kt is the game cap. Handling and intermediate and astern engine orders are estimates based on the 180 m tanker. Air draft (35 m), bridge location and deck equipment dimensions are estimated."
+      ],
+      "refs": [
+        {
+          "title": [
+            "日本船舶輸出組合『Latest Ships Built in Japan』第51項",
+            "JSEA · Latest Ships Built in Japan, entry 51"
+          ],
+          "url": "https://www.jsea.or.jp/wp_2022/wp-content/themes/nihon_senpaku/img/publications/sameij_2024/by-builder/Oshima%20Shipbuilding.pdf#page=26",
+          "scope": [
+            "全長189.99 m、型幅32.26 m、型深さ18.54 m、型喫水13.048 m、載貨重量58,351 t、航海速力14.3 kt、5船倉の一般配置図",
+            "189.99 m overall, 32.26 m moulded beam, 18.54 m depth, 13.048 m draft, 58,351 t deadweight, 14.3 kt service speed and five-hold arrangement"
+          ]
+        }
+      ]
+    },
     "tanker": {
       "name": [
         "タンカー 180 m級",

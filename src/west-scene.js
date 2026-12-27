@@ -81,7 +81,7 @@ function addFairways(guidance){
   guidance.add(line(chart.gate,0xffd36a,true),line(chart.divider,0xffd36a,false));
 }
 export function westernScene(scene,env){
-  const overseas=foreignScene(scene,line);
+  const overseas=foreignScene(scene,line,suspension);
   let shape=null,land=null,path=null,updateTransits;
   const ranges=[],tokyo=line(harumiPath,0xffffff,true);
   tokyo.visible=false;scene.add(tokyo);

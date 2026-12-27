@@ -331,7 +331,10 @@ export function makeRasterizer(){
         for(let i=0;i<part.count;i++){
           part.getMatrixAt(i,instance);
           world.multiplyMatrices(part.matrixWorld,instance);
-          mesh(part.geometry,world,part.material,part.instanceColor?.array,i,options.land);
+          const g=part.geometry,far=g.userData.silhouette;
+          const small=far&&
+            (world.elements[12]-camera.position.x)**2+(world.elements[14]-camera.position.z)**2>(1.7*focalY)**2;
+          mesh(small?far:g,world,part.material,part.instanceColor?.array,i,options.land);
         }
       }else mesh(part.geometry,part.matrixWorld,part.material,null,0,options.land);
     }

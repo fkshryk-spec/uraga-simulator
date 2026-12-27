@@ -4,10 +4,11 @@ import ships from '../data/ships.json' with {type:'json'};
 
 // Maximum envelope in this game. Air drafts are estimates for the simulated
 // civilian models, not the particulars of individual ships.
-const heights={container:48,container364:66,tanker:37,vlcc:57,ropax:22,pleasure:3.5,liner1912:52};
+const heights={container:48,container364:66,tanker:37,vlcc:57,ropax:22,pleasure:3.5,liner1912:52,bulk190:35};
 export const envelopes={
   // Gameplay clearance class for the short, sampled inshore approaches.
   ...Object.fromEntries(portNames.filter(k=>k!=='miyako').map(k=>[k,{length:220,beam:33,draft:14,air:50}])),
+  singaporeStrait:{length:220,beam:33,draft:14,air:50},
   suez:{length:400,beam:77.5,draft:20.1,air:68},
   panama:{length:294.13,beam:32.31,draft:12.04,air:57.91},
   bosporus:{air:58},blacksea:{air:58},dardanelles:{air:70},
@@ -18,6 +19,7 @@ export function operatingDraft(mode,id){
   return mode==='panama'&&id==='container'?12:ships[id]?.draft;
 }
 export function excluded(mode,id,en=false){
+  if(id==='bulk190'&&mode!=='djibouti')return en?'Djibouti only':'ジブチ港限定';
   if(!foreign(mode))return '';
   if(regions[mode].commercial&&(!Object.hasOwn(heights,id)||id==='pleasure'))
     return en?'Merchant ships only':'商船のみ選択できます';

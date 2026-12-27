@@ -8,6 +8,7 @@ import {excluded,operatingDraft} from '../src/passage-rules.js';
 import {regions} from '../src/world.js';
 import {presetTime} from '../src/preset.js';
 import {indicated} from '../src/orders.js';
+import {sourceLedger} from '../src/ship-sources.js';
 import {advanceFrame,situations} from '../src/simulation.js';
 
 // Exercise the same options that the bridge and departure screen share.
@@ -32,6 +33,25 @@ test('all playable ships appear in extras while the primary Uraga menu stays unc
   assert.equal(extras.length,playable.size);
   assert.deepEqual(new Set(extras.map(o=>o.value)),playable);
   assert.ok(extras.every(o=>o.text&&o.dataset.en));
+});
+
+test('the geared bulk carrier is offered only at Djibouti, with its own source entry',()=>{
+  const id='bulk190',spec=ships[id];
+  assert.equal(sourceLedger.vessels[id].name[0],spec.name);
+  assert.equal(sourceLedger.vessels[id].refs[0].url,spec.draftSource);
+  assert.equal(spec.appearance,id);
+  assert.ok(spec.length<200&&spec.beam<=32.3);
+  assert.ok(!launchShips(fleet,false,'djibouti').some(o=>o.value===id));
+  for(const route of Object.keys(itineraries)){
+    const offered=launchShips(fleet,true,route).filter(o=>o.value===id);
+    assert.equal(offered.length,route==='djibouti'?1:0,route);
+    assert.equal(!excluded(route,id),route==='djibouti',route);
+  }
+  const sim=startWest(ships,'djibouti',id);
+  assert.equal(sim.own.spec,spec);
+  assert.equal(sim.freeSailing,true);
+  advanceFrame(sim,1);
+  assert.equal(sim.ended,null);
 });
 
 test('each ship can start at every selectable western waypoint and current branch',()=>{

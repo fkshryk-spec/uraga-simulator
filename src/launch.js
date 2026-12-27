@@ -3,10 +3,12 @@
 import {publicEdition} from './edition.js';
 import {limitNote,restrictSelect} from './passage-rules.js';
 import {regions} from './world.js';
+import {portStart} from './ports.js';
 export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o.dataset.route===route);
-// Share one fleet with the in-voyage selector. Only the primary Uraga menu is restricted.
+// Port-specific ships are omitted entirely outside their own chart.
 const extraShip=o=>o.dataset.extra!==undefined;
-export const launchShips=(items,bonus)=>[...items].filter(o=>bonus||!extraShip(o));
+export const launchShips=(items,bonus,route)=>[...items].filter(o=>
+  (bonus||!extraShip(o))&&(!o.dataset.route||bonus&&o.dataset.route===route));
 export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea,observe}){
   const byId=id=>document.getElementById(id);
   const tr=(ja,en)=>english()?en:ja;
@@ -126,10 +128,12 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const id=$('Route').value;
     options($('Part'),launchParts(byId('westPart').options,id),'0');
     if(regions[id]?.port){
-      const titles=english()?['Offshore','Approach','In port']:['港外から','港口付近','港内から'];
-      for(const o of $('Part').options)o.textContent=titles[+o.value];
+      for(const o of $('Part').options)if(+o.value<3)o.textContent=portStart(id,+o.value,english());
     }
-    if(region!=='tokyo')restrictSelect($('Ship'),id,english());
+    if(region!=='tokyo'){
+      populateShips($('Ship').value,id);
+      restrictSelect($('Ship'),id,english());
+    }
     const note=limitNote(id,english());
     const warning=['hormuz','blacksea'].includes(id)?tr('シミュレーターであり、実航海には使用不可。現実の情勢を反映していません。','Simulation only. Not for navigation. Current events are not modelled.'):'';
     $('Restrictions').textContent=[note,warning].filter(Boolean).join('　');
@@ -172,6 +176,15 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       }
     }
   }
+  function populateShips(id,route){
+    const ship=launchShips(byId('westShip').options,bonus,route);
+    options($('Ship'),ship,id);
+    if(bonus){
+      const group=document.createElement('optgroup');group.label=tr('おまけ・歴史船／大型艦','Extras · Historic and large ships');
+      for(const [i,o] of [...$('Ship').options].entries())if(extraShip(ship[i]))group.append(o);
+      $('Ship').append(group);if(ship.some(o=>o.value===id))$('Ship').value=id;
+    }
+  }
   function choose(next){
     region=next;
     for(const b of $('Areas').children)selected(b,b.dataset.area===next);
@@ -179,14 +192,9 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     $('Part').parentNode.hidden=!west;
     $('West').style.gridTemplateColumns=west?'':'1fr';
     set('RouteLabel',region==='ports'?'港を選ぶ':'航行コース',region==='ports'?'Port':'Route');
-    const ship=launchShips(byId('westShip').options,bonus);
-    const last=[...source.options].find(o=>o.value===remembered.get(region));
-    const id=west?$('Ship').value:last?.dataset.ship??'container';
-    options($('Ship'),ship,id);
-    if(bonus){
-      const group=document.createElement('optgroup');group.label=tr('おまけ・歴史船／大型艦','Extras · Historic and large ships');
-      for(const [i,o] of [...$('Ship').options].entries())if(extraShip(ship[i]))group.append(o);
-      $('Ship').append(group);if(ship.some(o=>o.value===id))$('Ship').value=id;
+    if(!west){
+      const last=[...source.options].find(o=>o.value===remembered.get(region));
+      populateShips(last?.dataset.ship??'container');
     }
     routes($('Ship').value);
     conditions(mode);

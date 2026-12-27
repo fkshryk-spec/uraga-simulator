@@ -32,6 +32,7 @@ import {useSample,createDepartureFeeds,AISLimit,fallbackTraffic,applyCapture,ren
 import {positionText,unproject,fixedEpoch} from './coordinates.js';
 import {projectedMarks,fromYokosukaLine,centre,offersWestExit} from './zones.js';
 import {PLACES,situations,merchantRoutes,advanceFrame,RAD,clamp,makeCoast,startSim,toYards,formatCOG} from './simulation.js';
+import {portStart} from './ports.js';
 import {orders,wheelOrder,engineResponse,commandSpeed,commandPivot,commandHelm,indicated,TRIMS,trimmedSpeed} from './orders.js';
 import {KNOT,fastHelm,merchantGear,rudderRange} from './dynamics.js';
 import {createDisplay} from './display.js';
@@ -355,10 +356,11 @@ function run(){
     const v=sim.west;
     document.body.classList.toggle('western',!!v);
     $('westOptions').hidden=!v;
+    for(const option of $('westShip').querySelectorAll('[data-route]'))option.hidden=option.dataset.route!==sim.mode;
     restrictSelect($('westShip'),sim.mode,en);
     $('westShip').title=limitNote(sim.mode,en);
     for(const o of $('westPart').options)if(+o.value<3)o.textContent=regions[sim.mode]?.port?
-      (en?['Offshore','Approach','In port']:['港外から','港口付近','港内から'])[+o.value]:en?o.dataset.en:o.dataset.ja;
+      portStart(sim.mode,+o.value,en):en?o.dataset.en:o.dataset.ja;
     for(const option of $('westPart').querySelectorAll('[data-route]'))option.hidden=option.disabled=option.dataset.route!==sim.mode;
     $('tideChoice').hidden=!v?.westPath;
     pressed('flowarchive',flow==='archive');pressed('flowN',flow==='N');pressed('flowS',flow==='S');
@@ -512,6 +514,9 @@ function run(){
   for(const key of ['archive','N','S'])clicks('flow'+key,()=>{if(flow!==key){flow=key;restart('fixed');}});
   clicks('voyage',()=>{
     if(!sim.west)return;
+    const note=$('voyagePanel').querySelector('p'),chart=sim.west.route.chart;
+    if(chart?.deepWater)note.textContent=tr('白破線は選択航路、水色は対向、紫は深喫水船用、黄緑は横断。斜線はエリア外。各経路は推定。実航海には使用不可。','White · selected. Cyan · opposing. Purple · deep-water. Lime · crossing. Hatching · outside. Estimated routes. Not for navigation.');
+    else note.textContent=chart?.fairways?tr('白破線は選択中の参考航路、水色は対向航路。斜線はエリア外。水深は推定です。実航海には使用不可。','White dashes · selected route. Cyan · opposing traffic. Hatching · outside area. Estimated depths. Not for navigation.'):tr(note.dataset.ja,note.dataset.en);
     keys.clear();$('voyagePanel').showModal();
     t('voyageTitle',tr(sim.west.route.name,sim.west.route.en));
     drawVoyage($('voyageMap'),sim,en);

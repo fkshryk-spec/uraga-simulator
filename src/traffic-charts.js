@@ -14,7 +14,7 @@ const aliases={
   klang:'MYPKG',singapore:'SGSIN',jakarta:'IDJKT',surabaya:'IDSUB',makassar:'IDMAK',
   mumbai:'INBOM',chennai:'INMAA',kolkata:'INCCU',mundra:'INMUN',sydney:'AUSYD',melbourne:'AUMEL',
   brisbane:'AUBNE',fremantle:'AUFRE',porthedland:'AUPHE',miyako:'HIRARA',
-  newyork:'USNYC',losangeles:'USLAX',longbeach:'USLGB',houston:'USHOU',
+  newyork:'USNYC',losangeles:'USLAX',longbeach:'USLGB',houston:'USHOU',djibouti:'DJJIB SGTD DCT DORALEH',
   neworleans:'USMSY',seattle:'USSEA',sanfrancisco:'USSFO',miami:'USMIA',
   rotterdam:'NLRTM',hamburg:'DEHAM',antwerp:'BEANR ANTWERPEN',lehavre:'FRLEH',
   felixstowe:'GBFXT',genoa:'ITGOA GENOVA',barcelona:'ESBCN',piraeus:'GRPIR PIRAEUS',
@@ -31,7 +31,11 @@ function hints(p,key){
 export function chartGoal(lanes,value){
   const key=norm(String(value??'').split(/>|→|\bTO\s+/i).at(-1));
   if(!key)return null;
-  return lanes.find(l=>l.aliases?.some(a=>key===a||a.length>=4&&key.startsWith(a)))?.to??null;
+  const matches=l=>l.aliases?.some(a=>key===a||a.length>=4&&key.startsWith(a));
+  // Keep the default entrance first in the graph, but prefer a named
+  // terminal over the shorter port-wide prefixes "Doraleh" and "Djibouti".
+  const branch=lanes[0]?.route==='djibouti'&&lanes.find(l=>l.to!=='djibouti'&&matches(l));
+  return (branch||lanes.find(matches))?.to??null;
 }
 
 const packed=new WeakMap();
@@ -57,6 +61,34 @@ export function chartLanes(sim){
   const area=regions[id],isPort=area.port||area.pack==='bay';
   const entrance={ja:'海域出口',en:'Chart exit'};
   const lanes=[];
+  // Dedicated in/out tracks are already offset or separated in the data.
+  // Keep branches independent: a destination can never create a shortcut.
+  if(data.fairways){
+    const passages=[data,...(data.extraRoutes??[])];
+    for(const passage of passages){
+      const key=passage.id??id;
+      const [ja,en]=passage===data?area.label:[passage.name,passage.en];
+      for(const out of [false,true]){
+        const transit=passage.exits?.[out?1:0];
+        if(transit){
+          lanes.push({id:key+(out?' west':' east'),route:id,from:key+(out?'-east':'-west'),
+            to:key+(out?'-west-exit':'-east-exit'),terminal:{ja:transit.name,en:transit.en},
+            name:ja+(out?'・西航':'・東航'),points:out?passage.opposite:passage.route,
+            aliases:transit.aliases.map(norm)});
+          continue;
+        }
+        const terminal=out?entrance:{ja,en};
+        lanes.push({id:key+(out?' out':' in'),route:id,from:key+(out?'-port':'-sea'),
+          to:out?key+'-exit':key,terminal,name:ja+(out?'・出港':'・入港'),
+          points:out?passage.opposite:passage.route,
+          aliases:out?[]:[...hints({name:ja,en},key),...(passage.aliases??[]).map(norm)]});
+      }
+    }
+    for(const e of data.crossings??[])lanes.push({...e,route:id,from:e.id+'-start',to:e.id+'-end',
+      terminal:{ja:e.name,en:e.en},aliases:(e.aliases??[]).map(norm)});
+    packed.set(data.route,lanes);
+    return lanes;
+  }
   for(const [i,base] of crossings(route).entries()){
     const points=area.port?starboard(base.points,sim.coast):base.points;
     const port=isPort&&i===0;

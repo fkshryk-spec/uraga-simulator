@@ -112,19 +112,41 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
   }
   if(chart){
     const features=foreignFeatures(chart);
-    for(const l of sim.freeSailing?[]:features.lines){
-      line(l.points,'#'+l.color.toString(16),1.4,l.dash?[5,4]:[],l.loop);
+    for(const l of sim.freeSailing&&!chart.fairways?[]:features.lines){
+      if(l.channel&&m<.017)continue;
+      line(l.points,'#'+l.color.toString(16),l.deep?4:1.4,l.dash?[5,4]:[],l.loop);
       if(l.fill){ctx.fillStyle='#ff77994d';ctx.fill();}
     }
+    if(chart.fairways){
+      line(path,'#f9f8e8',full?2:1.7,[7,5]);
+      if(v.other)line(v.other,'#7acedd',1.4,[4,5]);
+    }
     for(const p of [...features.ports,...features.marks]){
+      if(p.light){
+        const X=x(p),Y=y(p);
+        if(X<0||X>w||Y<0||Y>h)continue;
+        ctx.fillStyle=({green:'#68efbb',red:'#ff8173',yellow:'#ffda76'})[p.light.tint]??'#fcf6db';
+        ctx.beginPath();ctx.arc(X,Y,p.type==='buoy'?2.4:3.5,0,2*Math.PI);ctx.fill();
+        if(p.type==='buoy'&&m<.115||m<.010||!full&&m<.055)continue;
+      }
       ctx.fillStyle='#91d6db';ctx.fillRect(x(p)-2,y(p)-2,4,4);
+      if(sim.mode==='djibouti'&&full&&p.landmark==='label'){
+        const [dx,dy]=({'Doraleh Container Terminal':[58,-58],'Doraleh Multipurpose Port':[-66,-82],'Oil terminal':[-50,-30],'Djibouti Old Port':[67,-19]})[p.en]??[0,-18];
+        const title=en?p.en:p.name,size=12;
+        ctx.font='bold '+size+'px "Times New Roman","Yu Mincho",serif';
+        const pad=ctx.measureText(title).width/2+5;
+        const [left,,right]=v.geography.bounds;
+        const tx=Math.max(x({x:left})+pad,Math.min(x({x:right})-pad,x(p)+dx));
+        callout(x(p),y(p),tx,y(p)+dy,title,'#fff3d0',size);
+        continue;
+      }
       const shift=sim.mode==='suez'&&full?(p.lon<32.4?-76:76):0;
       callout(x(p),y(p),x(p)+shift,y(p)-18,en?p.en:p.name,'#fff3d0',full?14:10);
     }
     for(const b of features.bridges){
       const a=b.heading*Math.PI/180;
       line([-1,1].map(s=>({x:b.x+s*b.span/2*Math.sin(a),z:b.z-s*b.span/2*Math.cos(a)})),'#fcd889',2);
-      if(b.kind==='cable'||!full&&m>.05)callout(x(b),y(b),x(b)+(full?124:0),y(b)-14,en?b.en:b.name,'#fcd889',full?14:10);
+      if(b.kind==='cable'||!full&&m>.05||full&&chart.fairways)callout(x(b),y(b),x(b)+(full?Math.min(124,w*.09):0),y(b)-14,en?b.en:b.name,'#fcd889',full?14:10);
     }
     if(!sim.freeSailing)line(path,'#fff',full?2:1.6,[7,4]);
   }

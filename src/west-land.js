@@ -164,7 +164,7 @@ function build(tile,height,mode){
   geometry.setIndex(triangles);
   geometry.computeVertexNormals();
   if(mode){
-    const colors=[],desert=mode==='suez',c=new T.Color();
+    const colors=[],desert=mode==='suez'||mode==='djibouti',c=new T.Color();
     const normals=geometry.getAttribute('normal');
     for(let i=0;i<xyz.length;i+=3){
       const x=xyz[i],z=xyz[i+2],y=xyz[i+1],slope=Math.abs(normals.getY(i/3));

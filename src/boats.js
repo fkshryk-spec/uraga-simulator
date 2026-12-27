@@ -7,6 +7,8 @@ import { escort } from './escort.js';
 import {patrolLarge,patrolSmall} from './coastguard.js';
 import { asev } from './asev.js';
 import { containerShip } from './container.js';
+import {bulkCarrier} from './bulk190.js';
+import {vehicleCarrier} from './vehicle-carrier.js';
 import { oceanLiner } from './ocean-liner.js';
 import {vesselKinds} from './vessel-kind.js';
 import {makeCarrier} from './us-carrier.js';
@@ -588,6 +590,10 @@ const models = new Map([
   ['cargo', [200, 32, g => containerShip(g)]],
   ['cargoFar', [200, 32, g => containerShip(g,true)]],
   ...vesselKinds.map(kind=>['traffic-'+kind,[100,16,g=>trafficSilhouette(g,kind)]]),
+  ['bulk190',[189.99,32.26,bulkCarrier]],
+  ['traffic-bulk',[189.99,32.26,g=>bulkCarrier(g,true)]],
+  ['vehicleCarrier',[180,30,vehicleCarrier]],
+  ['traffic-vehicle',[180,30,g=>vehicleCarrier(g,true)]],
   ['generalCargo',[180,29,g=>merchant(g,false)]],
   ['tug',[30,11,harbourTug]],
   ['container364', [364, 51, g => containerShip(g,false,true)]],

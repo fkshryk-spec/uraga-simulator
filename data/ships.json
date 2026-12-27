@@ -330,6 +330,59 @@
     "lowSpeedGain": 0.45,
     "rudderOrders": "merchant"
   },
+  "bulk190": {
+    "name": "ばら積み船190m級",
+    "model": "container",
+    "appearance": "bulk190",
+    "color": "#284151",
+    "length": 189.99,
+    "beam": 32.26,
+    "depth": 18.54,
+    "draft": 13.048,
+    "draftEstimate": false,
+    "draftSource": "https://www.jsea.or.jp/wp_2022/wp-content/themes/nihon_senpaku/img/publications/sameij_2024/by-builder/Oshima%20Shipbuilding.pdf#page=26",
+    "deadweightTons": 58351,
+    "propulsion": "direct-diesel",
+    "serviceKnots": 14.3,
+    "bridgeView": [
+      -56.1,
+      23.6,
+      6.5
+    ],
+    "maxKnots": 14.3,
+    "reverseKnots": 7,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        5,
+        7,
+        10,
+        12,
+        14.3
+      ],
+      "astern": [
+        2,
+        3.5,
+        5,
+        7
+      ],
+      "steerageKt": 4
+    },
+    "turnRatio": 3.5,
+    "rudderExponent": 0.52,
+    "stopRatio": 9,
+    "thrustLag": 85,
+    "shiftDelay": 65,
+    "yawLag": 16,
+    "rudderRate": 2.6,
+    "followLag": 0.5,
+    "flowLag": 0.12,
+    "aheadGain": 1.45,
+    "asternGain": 1.9,
+    "washout": 0.25,
+    "lowSpeedGain": 0,
+    "rudderOrders": "merchant"
+  },
   "tanker": {
     "name": "タンカー180m級",
     "model": "tanker",

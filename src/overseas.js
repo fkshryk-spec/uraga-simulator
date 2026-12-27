@@ -1,5 +1,7 @@
-import {project} from './coordinates.js';
+import {project,unproject} from './coordinates.js';
+import {inBoundary} from './passage-rules.js';
 import {regions} from './world.js';
+import {safeWater} from './traffic-water.js';
 
 const compiled=new WeakMap();
 export function crossings(route){
@@ -16,13 +18,50 @@ export function crossings(route){
   return compiled.get(data.route);
 }
 
+// A staggered merchant convoy on the reciprocal reference line. The boats
+// are purely fictional and are never merged into a successful AIS snapshot.
+function merchantConvoy(sim){
+  const {path,other,route:{chart}}=sim.west;
+  const fleet=[],models=[
+    ['Container','cargo','container',200,32,12],
+    ['Bulk','cargo','bulk190',189.99,32.26,13.048],
+    ['Tanker','tanker','tanker',177,29,10],
+    ['Vehicles','cargo','vehicleCarrier',180,30,8.6]
+  ];
+  const same=points=>points.length===path.length&&points.every((p,i)=>{
+    const q=project(...p);return Math.hypot(q.x-path[i].x,q.z-path[i].z)<.1;
+  });
+  const leg=[chart,...chart.extraRoutes].find(l=>same(l.route)||same(l.opposite));
+  const exercisePort=(leg.id??sim.mode)+(same(leg.route)?'-exit':'');
+  const total=[0];
+  for(let i=1;i<other.length;i++)total.push(total.at(-1)+Math.hypot(other[i].x-other[i-1].x,other[i].z-other[i-1].z));
+  for(const [j,[label,model,appearance,length,beam,draft]] of models.entries()){
+    const spec={model,appearance,length,beam,draft};
+    for(let shift=0;shift<2000;shift+=250){
+      const at=total.at(-1)*(.09+.21*j)+shift;
+      const i=total.findIndex(m=>m>=at);
+      if(i<1)break;
+      const a=other[i-1],b=other[i],dx=b.x-a.x,dz=b.z-a.z;
+      const u=(at-total[i-1])/(total[i]-total[i-1]),heading=Math.atan2(dx,-dz);
+      const pos={x:a.x+u*dx,z:a.z+u*dz};
+      if(!safeWater(sim,{spec,heading},pos,5)||Math.hypot(pos.x-sim.own.x,pos.z-sim.own.z)<1250||
+        fleet.some(f=>Math.hypot(pos.x-f.pos.x,pos.z-f.pos.z)<1100))continue;
+      fleet.push({id:'sim-merchant-'+j,name:'SIM '+label,spec,pos,course:(heading*180/Math.PI+360)%360,
+        knots:6,exercisePort});
+      break;
+    }
+  }
+  return fleet;
+}
+
 // Follow the simulated convoy in single file. Only the parallel canal and
 // the lake carry an opposing track. No meeting in a single-lane reach.
 export function foreignFleet(sim){
+  if(sim.mode==='djibouti')return merchantConvoy(sim);
   const fleet=[],canal=sim.mode==='suez',river=sim.mode==='chaophraya',locks=sim.mode==='panama';
   if(regions[sim.mode].port){
-    const path=sim.west.path;
-    // A co-directional harbour workboat heads for the same entrance/exit.
+    const path=sim.west.route.chart.fairways?sim.west.other:sim.west.path;
+    // Use the return lane where available, so a workboat never parks at the player's endpoint.
     // Keep the remaining fictional fleet at anchor off the channel.
     let distance=0;
     for(let i=1;i<path.length;i++){
@@ -32,17 +71,44 @@ export function foreignFleet(sim){
       if(distance<1750||length<60)continue;
       const u=Math.max(.17,Math.min(.8,1-(distance-1750)/length));
       const heading=Math.atan2(dx,-dz),spec={length:40,beam:9,model:'utility'};
-      const pos={x:a.x+dx*u-38*dz/length,z:a.z+dz*u+38*dx/length};
+      const shift=sim.west.route.chart.fairways?0:38;
+      const pos={x:a.x+dx*u-shift*dz/length,z:a.z+dz*u+shift*dx/length};
       if(Math.hypot(pos.x-sim.own.x,pos.z-sim.own.z)<1200||sim.coast.outside(pos)||
         sim.coast.inland(pos.x,pos.z)||sim.coast.ground({...pos,spec,heading}))continue;
       fleet.push({id:'sim-harbor',name:'SIM H01',pos,spec,course:(heading*180/Math.PI+360)%360,knots:8});
       break;
+    }
+    for(const lane of sim.west.route.chart.crossings??[]){
+      const [a,b]=lane.points.slice(0,2).map(mapPoint);
+      const dx=b.x-a.x,dz=b.z-a.z,heading=Math.atan2(dx,-dz);
+      const u=Math.min(.5,350/Math.hypot(dx,dz)),spec={length:45,beam:10,model:'passenger'};
+      const pos={x:a.x+u*dx,z:a.z+u*dz};
+      if(sim.coast.outside(pos)||sim.coast.ground({...pos,spec,heading})||
+        Math.hypot(pos.x-sim.own.x,pos.z-sim.own.z)<900)continue;
+      fleet.push({id:'sim-'+lane.id,name:'SIM X'+fleet.length,pos,spec,exercisePort:lane.id+'-end',
+        course:(heading*180/Math.PI+360)%360,knots:11});
     }
     for(let i=1;i<path.length&&fleet.length<8;i++){
       const a=path[i-1],b=path[i],heading=Math.atan2(b.x-a.x,a.z-b.z);
       for(const offset of [580,-520,1250,-1020]){
         const pos={x:b.x+offset*Math.cos(heading),z:b.z+offset*Math.sin(heading)};
         const spec={length:84,beam:15,model:'cargo'};
+        const chart=sim.west.route.chart;
+        if(chart.fairways){
+          const ll=unproject(pos);
+          if(chart.channels?.some(r=>inBoundary(ll,r)))continue;
+          // No anchored fixtures on either route or across a junction.
+          if([chart,...(chart.extraRoutes??[])].some(r=>[r.route,r.opposite].some(seq=>{
+            let a=project(...seq[0]);
+            for(let i=1;i<seq.length;i++){
+              const b=project(...seq[i]),dx=b.x-a.x,dz=b.z-a.z;
+              const u=Math.max(0,Math.min(1,((pos.x-a.x)*dx+(pos.z-a.z)*dz)/(dx*dx+dz*dz||1)));
+              if(Math.hypot(a.x+u*dx-pos.x,a.z+u*dz-pos.z)<300)return true;
+              a=b;
+            }
+            return false;
+          })))continue;
+        }
         if(sim.coast.outside(pos)||sim.coast.ground({...pos,spec,heading})||
           Math.hypot(pos.x-sim.own.x,pos.z-sim.own.z)<1250||
           fleet.some(t=>Math.hypot(t.pos.x-pos.x,t.pos.z-pos.z)<710))continue;
@@ -87,7 +153,15 @@ export function foreignFeatures(chart){
   const [w]=chart.bounds;
   if(w>-7&&w< -5)marks.push({...project(-5.345,36.132),name:'ジブラルタルの岩山',en:'Rock of Gibraltar'});
   if(w>31&&w<33)marks.push({...project(32.403,30.34),name:'大苦湖',en:'Great Bitter Lake'});
-  const lines=chart.opposite?.length&&!chart.port?[{points:chart.opposite.map(mapPoint),color:0x7acedd,dash:true}]:[];
+  const lines=chart.opposite?.length&&!chart.port&&!chart.fairways?[{points:chart.opposite.map(mapPoint),color:0x7acedd,dash:true}]:[];
+  if(chart.fairways){
+    for(const c of chart.crossings??[])lines.push({points:c.points.map(mapPoint),color:0xb2e18c,dash:true,branch:true});
+    for(const p of chart.deepWater??[])lines.push({points:p.map(mapPoint),color:0xdca1ff,deep:true});
+    for(const p of chart.extraRoutes??[]){
+      for(const points of [p.route,p.opposite])lines.push({points:points.map(mapPoint),color:0x80d7cc,dash:true,branch:true});
+    }
+    for(const points of chart.channels??[])lines.push({points:points.map(mapPoint),color:0x648d9d,loop:true,channel:true});
+  }
   if(chart.tss){
     const t=chart.tss;
     for(const seq of [...(t.north??[]),...(t.south??[])])lines.push({points:seq.map(mapPoint),color:0xff986b});

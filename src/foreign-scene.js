@@ -3,6 +3,8 @@ import {lockView} from './lock-view.js';
 import {westLand} from './west-land.js';
 import {project} from './coordinates.js';
 import {foreignFeatures} from './overseas.js';
+import {addMarks} from './marks.js';
+import {commercialQuays} from './commercial-quays.js';
 
 function frame(at,heading,paint){
   const beams=[],up=new T.Vector3(0,1,0),part=new T.Object3D();
@@ -21,9 +23,41 @@ function frame(at,heading,paint){
   mesh.name=at.name;
   return mesh;
 }
+// The two gates stay in their shore recesses. No span over the navigable water.
+function openBarrier(at){
+  return frame(at,90,beam=>{
+    const white=0xe8e6dc,steel=0x87989e;
+    const rel=([lon,lat],y)=>{const p=project(lon,lat);return [p.x-at.x,y,p.z-at.z];};
+    for(const {pivot,arc} of at.openGates){
+      const pin=rel(pivot,10);
+      beam(rel(pivot,0),rel(pivot,18),14,14,steel);
+      for(let i=1;i<arc.length;i++)beam(rel(arc[i-1],at.height/2),rel(arc[i],at.height/2),at.height,at.height,white);
+      const rail=(end,t,y)=>[pin[0]+(end[0]-pin[0])*t,y,pin[2]+(end[2]-pin[2])*t];
+      for(const end of [rel(arc[0],10),rel(arc.at(-1),10)]){
+        for(const y of [5,16])beam(rail(end,0,y),rail(end,1,y),2.2,2.2,white);
+        for(let j=0;j<16;j++)beam(rail(end,j/16,j%2?16:5),rail(end,(j+1)/16,j%2?5:16),1.5,1.5,white);
+      }
+    }
+  });
+}
 function crossing(b){
   return frame(b,b.heading,beam=>{
     const ivory=0xe2d8c4,gray=0x767e7b,steel=0x73888a;
+    if(b.structure==='arch'){
+      const x=b.span/2,y=b.height+2;
+      beam([-x*2.3,y,0],[x*2.3,y,0],4,21,gray);
+      for(const side of [-1,1]){
+        beam([side*x,-3,0],[side*x,y,0],8,25,ivory);
+        const p=i=>[x*(i/16-1),11+131*(1-(i/16-1)**2),side*12];
+        for(let i=0;i<32;i++){
+          const a=p(i),u=p(i+1),v=[a[0],a[1]+9,a[2]],w=[u[0],u[1]+9,u[2]];
+          beam(a,u,3,3,steel);beam(v,w,3,3,steel);
+          beam(i%2?a:v,i%2?w:u,1.4,1.4,steel);
+          if(a[1]>y)beam(a,[a[0],y,a[2]],.72,.72,gray);
+        }
+      }
+      return;
+    }
     for(const sign of [-1,1]){
       const x=sign*b.span/2;
       if(b.kind==='beam'||b.kind==='cable'){
@@ -73,6 +107,21 @@ function terminal(port,coast){
     }
   });
 }
+// Approximate skyline silhouette; all geometry is generated locally.
+function liberty(p){
+  return frame(p,52,beam=>{
+    const stone=0xbcae94,bronze=0x6baf9c;
+    const block=(y,h,w,d,c)=>beam([0,y,0],[0,h,0],w,d,c);
+    block(-2,14,44,42,0x897c69);block(14,21,32,30,stone);
+    block(21,41,22,21,stone);block(41,47,26,26,0xcabfa6);
+    block(47,53,14,11,bronze);block(53,66,11,10,bronze);block(66,73,13,8,bronze);
+    block(73,80,5,5,bronze);block(78,79,7,7,0x599482);
+    for(let i=-3;i<=3;i++)beam([0,78,0],[i*2.5,85-Math.abs(i)*1.9,0],.48,.48,bronze);
+    beam([5,71,0],[9,87,-2],3.4,3.4,bronze);beam([9,85,-2],[9,91,-2],1.4,1.4,bronze);
+    beam([9,89,-2],[9,91,-2],4,4,bronze);beam([9,91,-2],[9,93,-2],2,2,0xf3bf56);
+    beam([-5,71,0],[-8,65,-3],3,3,bronze);beam([-6,64,-4],[-8,71,-4],4,1.3,bronze);
+  });
+}
 function waterfront(chart,group,land,coast){
   const cells=new Map(),part=new T.Object3D();
   for(const [lon,lat,w,d,h,bearing] of chart.buildings??[]){
@@ -104,13 +153,14 @@ function waterfront(chart,group,land,coast){
     }
   };
 }
-export function foreignScene(scene,line){
+export function foreignScene(scene,line,suspension){
   let active;
   return (sim,camera,clean,plan,low)=>{
     const v=sim.west,chart=v?.route.chart;
     if(active&&active.path!==chart?.route){
       active.group.removeFromParent();
       active.group.traverse(o=>{
+        o.geometry?.userData.silhouette?.dispose();
         o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose();
       });
       active.land(camera,sim.own,false,false);active.land.dispose();active=null;
@@ -118,20 +168,31 @@ export function foreignScene(scene,line){
     if(!chart)return;
     if(!active){
       const group=new T.Group(),routes=new T.Group(),land=westLand(scene,v.geography);
-      const {bridges,ports,lines}=foreignFeatures(chart);
-      for(const b of bridges)group.add(crossing(b));
+      const {bridges,ports,lines,marks}=foreignFeatures(chart);
+      for(const b of bridges)group.add(b.structure==='suspension'?
+        suspension({...b,bearing:b.heading,length:b.length??b.span*2,clearance:b.height,tower:b.tower??210}):crossing(b));
+      const lit=marks.filter(m=>m.light);
+      if(lit.length)addMarks(group,null,lit);
       for(const port of ports){
+        if(port.landmark==='liberty'){group.add(liberty(port));continue;}
+        if(port.landmark==='barrier'){group.add(openBarrier(port));continue;}
+        if(port.landmark)continue;
         const m=terminal(port,sim.coast);if(m)group.add(m);
       }
-      for(const l of lines)routes.add(line(l.points,l.color,l.dash,l.loop));
+      for(const l of lines)if(!l.channel&&!l.branch)routes.add(line(l.points,l.color,l.dash,l.loop));
       routes.add(line(v.path,0xffffff,true));group.add(routes);scene.add(group);
       active={path:chart.route,group,routes,land,locks:lockView(group,sim,frame)};
     }
     const pending=active.land(camera,sim.own,true,plan,0,low);
+    if(chart.equipment){
+      active.quays??=commercialQuays(chart.equipment,active.group,frame,active.land,sim.coast);
+      active.quays(camera.position);
+    }
     active.buildings??=waterfront(chart,active.group,active.land,sim.coast);
     active.buildings(sim.own,low);
     active.locks?.(v,sim.own);
-    active.group.visible=true;active.routes.visible=!clean&&!sim.freeSailing;
+    active.group.userData.updateLights?.(sim.time,camera,sim.epoch+sim.time*1000);
+    active.group.visible=true;active.routes.visible=!clean&&(!sim.freeSailing||!!chart.showLanes);
     return pending;
   };
 }

@@ -37,12 +37,14 @@ test('chart projections cover all waterway profiles including southern latitudes
   }
 });
 test('free-sailing ports use local AIS, reversible clear entrances and no finish screen',()=>{
-  assert.equal(portNames.length,47);
+  assert.equal(portNames.length,48);
   for(const id of portNames){
     const a=startWest(ships,id,'container'),b=startWest(ships,id,'container','archive',2);
     const [w,s,e,n]=itineraries[id].chart.bounds;
     assert.deepEqual(boundsAt(a.own),[s,w,n,e]);
-    assert.deepEqual(a.west.path.slice().reverse(),b.west.path);
+    const chart=itineraries[id].chart;
+    const out=chart.fairways?chart.opposite.map(p=>project(...p)):a.west.path.slice().reverse();
+    assert.deepEqual(out,b.west.path);
     for(const sim of [a,b]){
       assert.ok(sim.freeSailing&&!sim.coast.ground(sim.own),id);
       assert.ok(sim.west.path.every(p=>!sim.coast.outside(p)),id);

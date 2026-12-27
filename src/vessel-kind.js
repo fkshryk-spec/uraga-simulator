@@ -45,6 +45,10 @@ export function vesselDimensions(ship){
 // distance, including low-power devices using the same meshes via Canvas.
 export function trafficAppearance(ship,distance,compat=false){
   const {spec}=ship;
+  if(spec.appearance==='bulk190'||spec.appearance==='vehicleCarrier'){
+    if(distance<=(compat?1600:3200))return spec.appearance;
+    return spec.appearance==='bulk190'?'traffic-bulk':'traffic-vehicle';
+  }
   const kind=vesselKind(ship);
   if(distance>(compat?1600:3200))return 'traffic-'+kind;
   if(kind==='cargo')return 'generalCargo';

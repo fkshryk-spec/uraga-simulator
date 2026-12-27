@@ -3,6 +3,7 @@
 import {unproject} from './coordinates.js';
 import {westCoast as west,world} from '#area-data';
 import {withinDeadline} from './deadline.js';
+import {merchantReport} from './merchant-port.js';
 export {withinDeadline};
 const tokyo=[35,139.6,35.7,140];
 const [w,s,e,n]=west.bounds,western=[s,w,n,e];
@@ -10,6 +11,11 @@ const boxes=Object.fromEntries(Object.entries(world).map(([id,{bounds:[w,s,e,n]}
 const overseas=Object.values(boxes).filter(b=>b!==boxes.bay);
 export function boundsAt(origin){
   if(!origin)return tokyo;
+  // Keep the same cache key when the user leaves and reloads the port pack.
+  if(origin.chartKey==='singaporeStrait'&&!boxes.singaporeStrait){
+    const [w,s,e,n]=world.singapore.routes.singaporeStrait.bounds;
+    boxes.singaporeStrait=[s,w,n,e];
+  }
   if(boxes[origin.chartKey])return boxes[origin.chartKey];
   const {lon,lat}=unproject(origin);
   return overseas.find(([s,w,n,e])=>lon>=w&&lon<=e&&lat>=s&&lat<=n)??(lon<136?western:tokyo);
@@ -60,7 +66,7 @@ export async function fetchAIS(origin) {
       const previous=unique.get(f.id);
       if(!previous||Date.parse(f.properties.seen)>Date.parse(previous.properties.seen))unique.set(f.id,f);
     }
-    const features = [...unique.values()];
+    const features = [...unique.values()].filter(f=>origin?.chartKey!=='djibouti'||merchantReport(f.properties));
     if (!features.length) throw new Error('No recent vessel reports in this area');
     const snapshot = {...data, features};
     return {snapshot, fetched:now, time:latestAIS(snapshot),

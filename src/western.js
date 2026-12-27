@@ -140,12 +140,18 @@ export function startWest(ships,mode,ship=regions[mode]&&!regions[mode].domestic
   if(reason)throw new RangeError(reason);
   const route=itineraries[mode],{geography,index}=route.chart?chartCoast(route.chart,mode):westCoast();
   const travel=mode==='kurushimaEast'?'east':'west';
-  const main=route.points.map(point),westPath=route.westPoints?.map(point);
   const free=regions[mode]?.port===true;
-  if(free&&part===2)main.reverse();
+  const lanes=free&&route.chart.fairways;
+  const branchIndex=mode==='newyork'?({9:0,10:0})[part]:mode==='djibouti'?({11:0,12:0,13:1,14:1})[part]:undefined;
+  const alternate=lanes?route.chart.extraRoutes?.[branchIndex]:null;
+  const leg=alternate??route.chart;
+  const outbound=free&&(part===2||alternate&&[10,12,14].includes(part));
+  const main=(lanes?(outbound?leg.opposite:leg.route):route.points).map(point),westPath=route.westPoints?.map(point);
+  if(!lanes&&outbound)main.reverse();
   const branch=westPath&&kurushima({lon:route.points[0][0],lat:route.points[0][1],heading:0,travel,flow,epoch}).required;
   const path=branch==='west'?westPath:main;
-  let j=free&&part===2?0:startAt(mode,path,part);
+  let j=outbound?0:startAt(mode,path,part);
+  if(lanes&&part===1&&Number.isInteger(leg.approach))j=leg.approach;
   // Long hulls overlap the coarse shoal mask in Kure. In Naka Suido
   // the mask crosses the first few seconds of the route, so start all
   // classes at the following waypoint without changing channels.
@@ -158,13 +164,13 @@ export function startWest(ships,mode,ship=regions[mode]&&!regions[mode].domestic
     mode==='bosporus'||mode==='dardanelles'||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
   const knots=ship==='pleasure'?0:free?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
   const own=setCruise(createBoat(ships[ship],pos.x,pos.z,heading),knots);
-  if(route.chart)own.chartKey=regions[mode].pack??mode;
+  if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;
   const sim={ships,coast:index,own,traffic:[],mode,trip:{},trail:[{...pos}],time:0,frameRemainder:0,
     zone:{id:null,limit:false,distance:0},over:false,ended:null,
     west:{route,main,westPath,path,travel,flow,geography,loop:mode==='awaji',started:false,arrived:false}};
   sim.freeSailing=free;
   sim.west.water=(ms,x,z)=>currents(sim,ms,x,z);
-  if(route.chart?.opposite?.length)sim.west.other=route.chart.opposite.map(point);
+  if(route.chart?.opposite?.length)sim.west.other=(lanes?(outbound?leg.route:leg.opposite):route.chart.opposite).map(point);
   if(mode==='panama'){
     sim.draft=operatingDraft(mode,ship);
     prepareLocks(sim.west,j);

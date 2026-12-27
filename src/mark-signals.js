@@ -10,7 +10,11 @@ function inArc(deg,[from,to]){
 const notice=Date.parse('2026-12-18T17:45:00+09:00'),through=Date.parse('2026-12-27T00:00:00+09:00');
 export function signalAt(light,seconds,bearing,epoch){
   if(light.arc&&!inArc(bearing,light.arc))return null;
-  if(light.intervals){const t=seconds%light.period;const hit=light.intervals.find(([a,b])=>t>=a&&t<b);return hit?(hit[2]??light.tint):null;}
+  if(light.intervals){
+    const t=seconds%light.period,hit=light.intervals.find(([a,b])=>t>=a&&t<b);
+    if(!hit)return null;
+    return light.sectorRed&&inArc(bearing,light.sectorRed)?'red':hit[2]??light.tint;
+  }
   const phase=seconds%light.period;
   const i=phase<.5 ? 0 : phase>=1.5&&phase<2 ? 1 :
     phase>=light.period/2&&phase<light.period/2+.5 ? 2 : -1;

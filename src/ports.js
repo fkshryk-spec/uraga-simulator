@@ -16,7 +16,8 @@ const commercialPorts=[
   ['felixstowe','フェリクストウ港','Felixstowe',1.302,51.936,0,'Europe/London'],
   ['genoa','ジェノヴァ港','Genoa',8.896,44.388,1,'Europe/Rome'],
   ['barcelona','バルセロナ港','Barcelona',2.17,41.342,1,'Europe/Madrid'],
-  ['piraeus','ピレウス港','Piraeus',23.586,37.941,2,'Europe/Athens']
+  ['piraeus','ピレウス港','Piraeus',23.586,37.941,2,'Europe/Athens'],
+  ['djibouti','ジブチ港','Djibouti',43.15,11.65,3,'Africa/Djibouti']
 ];
 // Keep original projection IDs stable. Selection order is independent of X offsets.
 const list=[
@@ -63,7 +64,22 @@ export const portAreas=Object.fromEntries(portNames.map(id=>{
   const plane=['klang','singapore','longbeach'].includes(id)?{}:{
     lon,lat,x:4100000+40000*i,kx:Math.round(111320*Math.cos(lat*Math.PI/180)),kz:110900,span:id==='losangeles'?.18:.117,latSpan:id==='losangeles'?.135:.117
   };
+  if(id==='newyork')Object.assign(plane,{span:.255,latSpan:.21});
+  if(id==='rotterdam')Object.assign(plane,{x:6500000,span:.94,latSpan:.14});
+  if(id==='djibouti')Object.assign(plane,{x:6700000,span:.21,latSpan:.115});
   const tz=zone??{3:'Europe/Istanbul',5.5:'Asia/Kolkata',7:'Asia/Bangkok',8:'Asia/Singapore',9:'Asia/Tokyo',
     10:'Australia/Brisbane',11:'Australia/Sydney'}[utc];
   return [id,{...plane,domestic:local,port:true,commercial:!!zone,label,route:direction,direction,utc,tz}];
 }));
+
+const approaches={
+  djibouti:[['タジュラ湾 → コンテナ港','Gulf of Tadjoura → Container terminal'],['ドゥラレ港口付近','Doraleh approach'],['コンテナ港から出港','From the container terminal']],
+  singaporeStrait:[['西口から東航','Eastbound from the west'],['フィリップ水道付近から東航','Eastbound near Phillip Channel'],['東口から西航','Westbound from the east']],
+  rotterdam:[['ユーロフールから市街地手前へ','Eurogeul to city approaches'],['マースラント防潮堰手前','Maeslant barrier approach'],['新水路から北海へ','Nieuwe Waterweg to North Sea']],
+  newyork:[['アンブローズ水路 → アッパー湾','Ambrose → Upper Bay'],['ナローズ付近','The Narrows'],['アッパー湾から出港','From Upper Bay']]
+};
+export function portStart(id,i,en){
+  const custom=approaches[id]?.[i];
+  if(custom)return custom[en?1:0];
+  return (en?['Offshore','Approach','In port']:['港外から','港口付近','港内から'])[i];
+}
