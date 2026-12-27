@@ -221,6 +221,59 @@
     "lowSpeedGain": 0,
     "rudderOrders": "merchant"
   },
+  "liner1912": {
+    "name": "1912年 大型客船",
+    "model": "passenger",
+    "appearance": "liner1912",
+    "length": 269.1,
+    "beam": 28.2,
+    "draft": 10.5,
+    "draftEstimate": false,
+    "displacementTons": 52310,
+    "propulsion": "steam-reciprocating-and-turbine",
+    "powerHp": 46000,
+    "shafts": 3,
+    "serviceKnots": 21,
+    "maxKnots": 23,
+    "reverseKnots": 10,
+    "rudderOrders": "merchant",
+    "maxRudder": 35,
+    "rudderRate": 2.35,
+    "rudderExponent": 0.65,
+    "telegraph": {
+      "ahead": [
+        4,
+        7,
+        10,
+        14,
+        21,
+        23
+      ],
+      "astern": [
+        2,
+        4,
+        7,
+        10
+      ],
+      "steerageKt": 3.5
+    },
+    "turnRatio": 4.36,
+    "stopRatio": 3.5,
+    "thrustLag": 10,
+    "shiftDelay": 8,
+    "yawLag": 15,
+    "followLag": 0.5,
+    "flowLag": 0.11,
+    "aheadGain": 2.30185,
+    "asternGain": 0.40353,
+    "washout": 0,
+    "lowSpeedGain": 0,
+    "bridgeView": [
+      79.2,
+      21.25,
+      9.3
+    ]
+  },
   "ropax": {
     "name": "カーフェリー79m級",
     "model": "passenger",

@@ -3,6 +3,7 @@ import { escort } from './escort.js';
 import {patrolLarge,patrolSmall} from './coastguard.js';
 import { asev } from './asev.js';
 import { containerShip } from './container.js';
+import { oceanLiner } from './ocean-liner.js';
 import {makeCarrier} from './us-carrier.js';
 import {makeCruiser} from './us-cruiser.js';
 import { makeMikasa } from './mikasa.js';
@@ -501,6 +502,7 @@ const models = new Map([
   ['container364Far', [364, 51, g => containerShip(g,true,true)]],
   ['tanker', [180, 29, g => merchant(g, true)]],
   ['passenger', [90, 18, ferry]],
+  ['liner1912', [269.1,28.2,oceanLiner]],
   ['ferry', [79, 18, g => bayFerry(g, false)]],
   ['shirahama', [79.1, 18, g => bayFerry(g, true)]],
   ['jetfoil', [27.4, 8.5, jetfoil]],

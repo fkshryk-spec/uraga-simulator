@@ -253,6 +253,62 @@
         }
       ]
     },
+    "liner1912": {
+      "name": [
+        "1912年 大型客船",
+        "1912 Ocean Liner"
+      ],
+      "note": [
+        "全長269.1 m・幅28.2 m・満載喫水約10.5 m。3軸、46,000 hp、排水量表記52,310 tons。航海21 kt、推定上限23 kt。20 ktからの停止距離850 ydを参考に、停止時間は仮定の195秒で調整。旋回・機関段階・船体細部は推定です。",
+        "269.1 × 28.2 m, loaded draft about 10.5 m. Three shafts, 46,000 hp and 52,310 tons displacement as reported. Service 21 kt, estimated maximum 23 kt. Model calibrated to 850 yd from 20 kt with an assumed 195 s. Turning, engine presets and fittings are estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "英国王立博物館グリニッジ · 船体諸元",
+            "Royal Museums Greenwich · Fact sheet"
+          ],
+          "url": "https://www.rmg.co.uk/collections/research-guides/research-guide-d1-rms-titanic-fact-sheet",
+          "scope": [
+            "全長・幅・速力。最大速力は推定範囲の下端",
+            "Length, beam, speed. Lower end of estimated maximum."
+          ]
+        },
+        {
+          "title": [
+            "英国調査報告 · 船体と機関",
+            "British inquiry · Hull and machinery"
+          ],
+          "url": "https://titanicinquiry.org/BOTInq/BOTReport/botRepTitanic.php",
+          "scope": [
+            "満載喫水・主機構成",
+            "Loaded draft and engine configuration"
+          ]
+        },
+        {
+          "title": [
+            "研究団体の諸元表",
+            "Historical society · Particulars"
+          ],
+          "url": "https://titanicinternationalsociety.org/wp-content/uploads/2020/02/titanic-fact-sheet.pdf",
+          "scope": [
+            "排水量表記・出力",
+            "Displacement as listed and power"
+          ]
+        },
+        {
+          "title": [
+            "ウスターシャー博物館 · 試運転資料",
+            "Museums Worcestershire · Sea trials"
+          ],
+          "url": "https://www.museumsworcestershire.org.uk/wp-content/uploads/2021/05/8.-Sea-Trials.pdf",
+          "scope": [
+            "20 ktからの停止距離",
+            "Stopping distance from 20 kt"
+          ]
+        }
+      ]
+    },
     "escort": {
       "name": [
         "護衛艦 150 m級",
