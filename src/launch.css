@@ -69,8 +69,33 @@ html[lang=en] #launchTitle{font-size:clamp(35px,4.8vw,93px);letter-spacing:0}
 @media(max-width:550px){#waterReadings{grid-template-columns:1fr 1fr}#waterPanel{padding:12px;font-size:12px}#waterDetails{padding:2px 1px}#waterDetails b{font-size:8px}#launchDialog #launchTimes button{font-size:11px}#launchTime{font-size:13px}}
 #launchTimes{grid-template-columns:repeat(4,1fr) 1.35fr;gap:5px}
 #launchClockBar,#launchToggles{display:flex;align-items:center;gap:12px;margin-top:9px}
-#launchTime{font-size:15px;color:#aaf3e6;min-width:80px}
-#launchHour{flex:1;min-width:0;accent-color:#94eedd;height:20px;cursor:pointer}
+#launchClockBar{display:grid;grid-template-columns:minmax(126px,1fr) auto minmax(48px,14%) auto minmax(48px,14%) auto;gap:5px;font-variant-numeric:tabular-nums}
+#launchTime,#launchDay{font-size:13px;color:var(--launchSea);text-align:center}
+#launchDay{min-width:24px;margin-right:5px}
+#launchDay.weekend{color:#ffda92}
+#launchDialog #launchClockBar select,#launchDate{
+  box-sizing:border-box;min-width:0;width:100%;height:36px;min-height:34px;
+  font:600 15px var(--type);padding:3px 7px;letter-spacing:0;color:var(--launchWhite);
+  background-color:#d0f5ff0a;border:1px solid var(--launchLine);border-radius:6px;
+}
+#launchDialog #launchClockBar select{padding-right:18px;text-align:center;
+  background-position:calc(100% - 10px) 53%,calc(100% - 5px) 53%;background-size:5px 5px}
+#launchDate::-webkit-calendar-picker-indicator{margin:0;cursor:pointer}
+#launchDialog #launchToggles{flex-wrap:wrap;gap:6px 14px}
+#launchDialog #launchToggles label[hidden],#launchTrafficGuide[hidden],#launchSources[hidden]{display:none}
+#launchTrafficGuide{margin-top:8px;padding:7px 10px;background:#79c6c70e;border-left:2px solid #77d8c3;
+  color:#d5e8ed;line-height:1.6;font-size:12px}
+#launchTrafficGuide>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#launchGuideTitle{font-size:13px;color:var(--launchSea)}
+#launchSources{color:#a1f4e1;text-decoration:underline;text-underline-offset:3px}
+#launchSources:hover{color:white}
+@media(max-width:550px),(max-height:530px){
+  #launchDialog #launchClockBar{gap:3px}
+  #launchDialog #launchClockBar select,#launchDate{padding-left:3px;font-size:13px;height:32px;min-height:30px}
+  #launchDay{margin:0;min-width:15px}
+  #launchTime,#launchTrafficGuide,#launchDialog #launchToggles label{font-size:11px}
+  #launchTrafficGuide{padding:5px 6px}
+}
 #launchDialog #launchToggles label{display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer;letter-spacing:.02em}
 #launchToggles input{accent-color:#8af4df;margin:0;inline-size:16px;block-size:16px}
 #launchToggles input:disabled+b{opacity:.5}

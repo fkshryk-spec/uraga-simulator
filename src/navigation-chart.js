@@ -301,8 +301,11 @@ export function navigationChart(api){
       if(session.shallowWarning)msg.push(t('⚠ 浅水注意','⚠ Shallow water'));
       if(contactAlert)msg.push(t('⚠ 他船接近','⚠ Traffic alert'));
     }
-    $('.ncExtra').textContent=msg.join('\n');
     const target=layers.traffic?bridgeContact(session,hits.map(h=>h.ship)):null;
+    if(target?.ship.gear)msg.push(target.ship.gear.kind==='drift'?
+      t('模擬流刺し網 · 南北600m（推定）','Drift net · 600 m N–S (est.)'):
+      t('模擬込網 · 幅200m（推定）','Set net · 200 m wide (est.)'));
+    $('.ncExtra').textContent=msg.join('\n');
     $('.ncTarget').hidden=!layers.traffic;
     button('deselect').hidden=!target?.selected;
     put('target',target?(target.selected?t('選択  ','Pinned  '):t('自動  ','Auto  '))+

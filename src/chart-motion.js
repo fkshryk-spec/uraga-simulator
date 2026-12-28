@@ -130,6 +130,23 @@ function drawTrails(ctx,sim,frame,hits){
   }
 }
 
+// Training overlays follow their model boat, never an AIS-reported net.
+// A thin dotted span stays to scale and is omitted when smaller than a target.
+function drawFishingGear(ctx,{x,y,ship},{m,mini,colors}){
+  const {length,bearing,kind}=ship.gear;
+  const half=length*m/2;
+  if(half<(mini?5:8))return;
+  const angle=bearing*Math.PI/180,dx=Math.sin(angle)*half,dy=-Math.cos(angle)*half;
+  ctx.beginPath();ctx.moveTo(x-dx,y-dy);ctx.lineTo(x+dx,y+dy);
+  stroke(ctx,colors.danger,mini?1:1.6,[3,3],colors.halo);
+  ctx.setLineDash([]);
+  for(const sign of [-1,1]){
+    ctx.beginPath();ctx.arc(x+sign*dx,y+sign*dy,mini?2:3,0,2*Math.PI);
+    ctx.fillStyle=kind==='komase'?'#e49827':sign===1?'#d53740':'#148658';
+    ctx.fill();stroke(ctx,colors.muted,1);
+  }
+}
+
 export function drawChartMotion(ctx,sim,frame){
   const {w,h,traffic,trails,selected}=frame,hits=[];
   if(traffic)for(const ship of sim.traffic){
@@ -140,6 +157,7 @@ export function drawChartMotion(ctx,sim,frame){
   ctx.save();
   ctx.lineJoin='round';ctx.lineCap='round';
   if(trails)drawTrails(ctx,sim,frame,hits);
+  for(const hit of hits)if(hit.ship.gear)drawFishingGear(ctx,hit,frame);
   for(const hit of hits)if(hit.ship!==selected)drawTarget(ctx,sim,hit,frame);
   const pick=selected&&hits.find(hit=>hit.ship===selected);
   if(pick)drawTarget(ctx,sim,pick,frame);

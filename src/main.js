@@ -42,7 +42,7 @@ import {preflight,kanmonRoute} from './pilotage.js';
 import {publicEdition} from './edition.js';
 import {skipLock} from './locks.js';
 import {availableSpace} from './limits.js';
-import {useSample,createDepartureFeeds,AISLimit,fallbackTraffic,applyCapture,renderFeeds} from './feeds.js';
+import {useSample,createDepartureFeeds,AISLimit,fallbackTraffic,applyCapture,applyTraining,renderFeeds} from './feeds.js';
 import {positionText,project,unproject,fixedEpoch} from './coordinates.js';
 import {projectedMarks,fromYokosukaLine,centre,offersWestExit} from './zones.js';
 import {PLACES,situations,merchantRoutes,advanceFrame,RAD,clamp,makeCoast,startSim,formatCOG} from './simulation.js';
@@ -57,7 +57,9 @@ import {setupRadio} from './radio-panel.js';
 import {presetWeather,seaConditions} from './weather.js';
 import {bisanLaunch,bisanInfo,bisanRoute,inBisanArea} from './bisan-rules.js';
 import {bisanStarts} from './bisan-ports.js';
-import {presetTime,presetHour,savedWeather,sailingTime} from './preset.js';
+import {presetTime,savedWeather} from './preset.js';
+import {departureInstant,departureParts} from './departure-clock.js';
+import {hasCalendarTraffic} from './traffic-calendar.js';
 import {waterPanel,sampleLevel} from './water-panel.js';
 import {entryEstimate} from './harbour-space.js';
 import {rulesFor} from './regulatory-audit.js';
@@ -336,25 +338,25 @@ function run(){
     return preflight(id,{...ship,height:estimatedAir(key),estimatedHeight:true},night,en,epoch,observerSun);
   }
   const launch=createLaunch({english:()=>en,prepareDeparture:view.prepareDeparture,prepareArea,observe,
-    checkPassage:(id,key,h,weather,part)=>{
-      const epoch=h===null?Date.now():sailingTime(id,h),result=pilotCheck(id,key,epoch,part);
+    checkPassage:(id,key,at,weather,part)=>{
+      const epoch=at??Date.now(),result=pilotCheck(id,key,epoch,part);
       if(!bisanRoute(id))return result;
       const p=project(133.95,34.41),night=observerSun(epoch,p)<.5;
       const w=presetWeather(weather,p,epoch)??savedWeather(p,epoch);
       const advisory=bisanLaunch(id,ships[key],{night,visibility:w&&seaConditions(w).visibility},en);
       return {...result,message:[result?.message,advisory].filter(Boolean).join('　')};
     },
-    preview:(hour,weather,shipKey)=>{
+    preview:(at,weather,shipKey)=>{
       cover.own.spec=ships[shipKey]??ships.container;
-      previewEpoch=hour===null?Date.now():presetTime(hour);
+      previewEpoch=at??Date.now();
       cover.feed.weather=presetWeather(weather,cover.own,previewEpoch)??savedWeather(cover.own,previewEpoch)??presetWeather('fair',cover.own,previewEpoch);
       view.center();view.orbit(-95,9);view.zoom(.94);mapDirty=true;
     },
-    start:(mode,hour,enabled,weather)=>{
+    start:(mode,at,enabled,weather,simulated)=>{
     ambience.depart();
     sky=weather;
-    previewEpoch=null;drift=enabled;chosenEpoch=sailingTime($('situation').value,hour);
-    if(mode==='morning')request={at:chosenEpoch,ids:morningIds,custom:hour!==8&&hour!==20};
+    previewEpoch=null;drift=enabled;chosenEpoch=at??Date.now();
+    request={at:chosenEpoch,ids:morningIds,calendar:mode==='morning',simulated};
     radio.reset();flow='archive';setRate(0);
     if(narrowWindow.matches){
       $('dash').classList.remove('showEngine');
@@ -447,12 +449,14 @@ function run(){
     const title=regions[sim.mode]?.shortLabel??regions[sim.mode]?.label;
     t('regionName',v?.route.chart?title[0]:v?(kanmon?'関門海峡':kii?'紀伊水道':'瀬戸内海'):'浦賀水道');
     t('regionEn',v?.route.chart?title[1].toUpperCase():v?(kanmon?'KANMON STRAIT':kii?'KII CHANNEL':'SETO INLAND SEA'):'URAGA CHANNEL');
-    $('morningTime').title=tr('朝8時のシミュレーション · AISは取得時点の船位','08:00 simulation · AIS at capture');
+    $('morningTime').title=tr('出航日の朝8時に変更','Switch to 08:00 on the departure date');
     const real=waiting==='capture'||sim.feed.real&&!sim.feed.presetTime;
     const am=sim.feed.presetTime||waiting==='morning';
-    pressed('fixedTime',!real&&!am);pressed('realTime',real);pressed('morningTime',am&&!request.custom&&request.at===sailingTime(sim.mode,8));pressed('nightTime',am&&!request.custom&&request.at===sailingTime(sim.mode,20));
+    const c=departureParts(sim.mode,sim.epoch);
+    pressed('fixedTime',!real&&!am);pressed('realTime',real);
+    for(const [key,h] of [['morningTime',8],['nightTime',20]])pressed(key,am&&!request.history&&c.hour===h&&c.minute===0);
     pressed('history',am&&!!request.history);
-    $('nightTime').title=tr('夜8時のシミュレーション · AISは取得時点の船位','20:00 simulation · AIS at capture');
+    $('nightTime').title=tr('出航日の夜8時に変更','Switch to 20:00 on the departure date');
     $('aisDetails').disabled=!!waiting;
     $('realTime').title=tr('この海域で最初に取得したAISを使用。実時間の気象・表層流は初回のみ取得','Use the area AIS snapshot. Capture current forecasts once per area.');
 
@@ -470,14 +474,15 @@ function run(){
     target.traffic=[];
     target.epoch=trip.start;
     target.feed.presetTime=mode==='morning';
+    target.feed.simulated=mode==='morning'&&!!request.simulated;
     target.feed.historyRequested=mode==='morning'&&!!request.history;
     target.feed.weather=presetWeather(sky,target.own,trip.start)??savedWeather(target.own,trip.start);
     const current=()=>target===sim&&pendingDeparture===trip;
     try{
       const record=await trip.record;
       if(!current()||target.ended)return;
-      applyCapture(target,record);
-      captured=record;
+      if(record.simulated)applyTraining(target,record,reserve);
+      else{applyCapture(target,record);captured=record;}
     }catch(error){
       if(!current()||target.ended)return;
       fallbackTraffic(target,reserve);
@@ -505,7 +510,7 @@ function run(){
     const id=$('situation').value;
     const changed=(sim.west||itineraries[id])&&(sim.mode!==id||!sim.west);
     if(publicEdition&&(mode==='fixed'||(mode==='restart'&&(changed||!captured)))){
-      mode=request.history&&sim.feed?.presetTime?'morning':'capture';
+      mode=request.calendar||request.history&&sim.feed?.presetTime?'morning':'capture';
     }
     const departure=mode==='morning'?request.at:mode==='capture'?Date.now():mode==='restart'&&!changed&&captured?(captured.epoch??captured.target??captured.fetched):chosenEpoch;
     restrictSelect($('westShip'),id,en);
@@ -524,7 +529,10 @@ function run(){
     pendingDeparture=null;
     checkpoints.clear();routeSignals.cancel();horn.cancel();radio.reset();
     if(changed)captured=null;
-    if(mode==='morning'&&Number.isInteger(presetHour(request.at))&&presetHour(request.at)>=0&&presetHour(request.at)<=23)chosenEpoch=request.at;
+    if(mode==='morning'){
+      chosenEpoch=request.at;
+      if(!hasCalendarTraffic(id))request.simulated=false;
+    }
     sim=itineraries[id]?startWest(ships,id,$('westShip').value,flow,Number($('westPart').value),departure,Number($('launchGroupSpeed').value)||12):startSim(ships,ais,coastIndex,id);
     applyPilotBoarding(sim,sim.west?Number(acceptedPart):0,rulesFor(id).fields.boarding);
     keepCharts(id);
@@ -577,9 +585,9 @@ function run(){
   clicks('leavePark',leavePark);
   clicks('returnPark',returnHome);
   for(const [key,hour] of [['morningTime',8],['nightTime',20]])clicks(key,()=>{
-    sky='auto';const at=sailingTime(sim.mode,hour);
-
-    request={at,ids:morningIds,custom:false};restart('morning');
+    const {date}=departureParts(sim.mode,sim.epoch);
+    sky='auto';const at=departureInstant(sim.mode,date,hour,0);
+    request={at,ids:morningIds,calendar:true,simulated:!!sim.feed.simulated};restart('morning');
   });
   if(!publicEdition)clicks('fixedTime',()=>restart('fixed'));
   clicks('realTime',()=>{sky='auto';request={at:fixedEpoch,ids:morningIds,custom:false};restart('capture');});
@@ -1303,7 +1311,16 @@ function run(){
         t('aisDelay','');
         $('aisStatus').classList.add('stale');
       }
-      $('aisAttribution').hidden=!!sim.feed.localSample||!!(publicEdition&&(waiting||sim.feed.failed));
+      if(sim.feed.simulated){
+        t('aisStatus',tr('日時別の模擬交通','Scheduled exercise traffic'));
+        t('aisAge',waiting?tr('準備中…','Preparing…'):sim.traffic.filter(s=>s.active).length+tr('隻 · 実AIS不使用',' vessels · no live AIS'));
+        t('aisDelay','');
+      }
+      if(bisanRoute(sim.mode)&&!waiting){
+        const count=sim.traffic.filter(s=>s.seasonalBoat&&s.active).length;
+        if(count)t('projectionNote',tr('模擬小型船の補完 '+count+'隻 · 橋下余裕は未判定',count+' extra simulated boats · no bridge check'));
+      }
+      $('aisAttribution').hidden=!!sim.feed.localSample||!!sim.feed.simulated||!!(publicEdition&&(waiting||sim.feed.failed));
       sampleLevel(sim,t,tr);
       if(sim.anchor?.override)t('weatherStatus',tr('演習風 ','Exercise wind ')+sim.anchor.from+'° '+sim.anchor.wind.toFixed(1)+' m/s');
       else if(view.windOverride!=null)t('weatherStatus',tr('風速指定 ','Wind override ')+view.windOverride.toFixed(1)+' m/s');

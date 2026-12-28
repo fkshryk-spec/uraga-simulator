@@ -111,10 +111,12 @@ export function aisRecords(sim,english=false){
     const active=!!ship?.active;
     const state=missing?tr('履歴欠測','No history'):ship?.fishingRun?tr('模擬操業','Simulated fishing'):ship?.line?tr('定期便モデル','Scheduled'):!feature?tr('追加船','Scenario'):
       p.kind==='aton'||p.kind==='base'?kindName(p,tr):tr('AIS推算','AIS replay');
-    const label=active&&publicEdition&&sim.feed.failed&&!ship.line?tr('架空船','Simulated'):active||missing?state:ship?tr('表示終了','Inactive'):tr('未配置','Not placed');
+    const label=active&&!ship.line&&(ship.seasonalBoat||publicEdition&&(sim.feed.failed||sim.feed.simulated))?tr('架空船','Simulated'):active||missing?state:ship?tr('表示終了','Inactive'):tr('未配置','Not placed');
     const seen=Date.parse(p.seen);
     const offsetSeconds=sim.feed?.morning&&Number.isFinite(seen)?Math.round((seen-historyTarget(sim.feed))/1000):null;
-    const type=ship?.fishingRun?tr(...kinds[30]):ship?.spec?.jcg?tr('海保 ','JCG ')+(ship.spec.model==='patrolSmall'?tr('巡視艇','Patrol craft'):tr('巡視船','Patrol vessel')):kindName(p,tr);
+    const model=feature?null:ship?.spec?.model;
+    const type=model==='fishing'?tr(...kinds[30]):model==='pleasure'?tr('プレジャーボート','Pleasure craft'):
+      ship?.spec?.jcg?tr('海保 ','JCG ')+(ship.spec.model==='patrolSmall'?tr('巡視艇','Patrol craft'):tr('巡視船','Patrol vessel')):kindName(p,tr);
     const reported=position(feature);
     const mmsi=mmsiOf(p,id);
     const name=clean(shipLabel(ship?.name||p.name,id))||mmsi;
@@ -251,7 +253,10 @@ function renderRecord(area,sim,r,tr){
     area.append(el('div','aisMuted',tr('シミュレーション上の船位はありません。','No current position in the simulation.')));
   }
   const feed=sim.feed;
-  if(publicEdition&&sim.feed.failed){
+  if(ship?.gear)area.append(el('div','aisMuted',ship.gear.kind==='komase'?
+    tr('イカナゴ込網 · 幅約200m（配置は推定）','Sand lance set net · ~200 m wide (simulated)'):
+    tr('流刺し網 · 南北約600m（配置・長さは推定）','Drift net · ~600 m N–S (estimated length and placement)')));
+  if(ship?.seasonalBoat||publicEdition&&(sim.feed.failed||sim.feed.simulated)){
     if(ship?.spec)area.append(fields([
       [tr('全長','Length'),metres(ship.spec.length)],[tr('幅','Beam'),metres(ship.spec.beam)]
     ]));
@@ -388,7 +393,7 @@ export function setupAIS({getSim,isEnglish}){
     input.placeholder=tr('船名・MMSI・仕向地・経路・操船判断','Name, MMSI, destination, route, action');
     input.title=tr('IMO・呼出符号・模擬目的地・調整相手でも検索できます','Also searches IMO, call sign, simulated destination and contacts');
     input.ariaLabel=tr('AIS検索','Search AIS');
-    if(publicEdition&&sim.feed.failed){
+    if(publicEdition&&(sim.feed.failed||sim.feed.simulated)){
       $('aisTitle').textContent=tr('交通船の詳細','Traffic details');
       $('aisSummary').textContent=(sim.feed.failed==='morning'?historyStamp(sim.feed)+tr(' 履歴取得不可 · ',' · history unavailable · '):'')+
         tr('架空の交通・実AIS不使用','Simulated traffic · No real AIS');
@@ -400,7 +405,7 @@ export function setupAIS({getSim,isEnglish}){
     input.autofocus=!matchMedia('(pointer: coarse)').matches;
     input.value='';
     dialog.querySelector('.aisFoot').textContent=tr('シミュレーション専用。実航海には使用不可　／　— は情報なし','Simulation only. Not for navigation.   —  Unavailable');
-    if(!sim.feed.localSample&&(!publicEdition||!sim.feed.failed)){
+    if(!sim.feed.localSample&&!sim.feed.simulated&&(!publicEdition||!sim.feed.failed)){
       const credits=document.getElementById('aisAttribution').cloneNode(true);
       credits.removeAttribute('id');
       credits.hidden=false;

@@ -14,6 +14,7 @@ import {fixedEpoch,dateFmt,timeFmt} from './coordinates.js';
 import {KNOT} from './dynamics.js';
 import {prepareVoyages} from './voyage.js';
 import {addFishing} from './seto-fishing.js';
+import {scheduleTraffic} from './traffic-calendar.js';
 import {regions} from './world.js';
 import {trafficFilter,trafficOrigin,civilianContact,cubaChart} from './merchant-port.js';
 
@@ -129,7 +130,8 @@ export function createDepartureFeeds(now=()=>performance.now(),tracks=[]){
     const start=live?(area.liveStart??=epoch):request.at;
     const time=live?'live':start;
     let traffic;
-    if(!live&&(request.history||ids.length)){
+    if(!live&&request.simulated&&!request.history)traffic=Promise.resolve({simulated:true});
+    else if(!live&&(request.history||ids.length)){
       // Freeze the actual departure point. A weather station can be 5 km
       // away and the player can sail while the vessel list is still loading.
       const origin={x:own.x,z:own.z,chartKey:own.chartKey};
@@ -174,13 +176,14 @@ export function fallbackTraffic(sim,reserve){
   if(sim.mode==='aden'&&!reserve.length)reserve=sim.traffic;
   const origin=trafficOrigin(sim),foreign=trafficFilter(origin.chartKey);
   const all=origin.chartKey==='djibouti'||cubaChart(origin.chartKey)?[]:reserve.filter(t=>
-    !t.fishingRun&&(!foreign||civilianContact(t))&&Math.hypot(t.x-sim.own.x,t.z-sim.own.z)>START_CLEARANCE_YD*METRES_PER_YARD+1e-6);
+    !t.fishingRun&&!t.seasonalBoat&&(!foreign||civilianContact(t))&&Math.hypot(t.x-sim.own.x,t.z-sim.own.z)>START_CLEARANCE_YD*METRES_PER_YARD+1e-6);
   if(sim.west){
     const fleet=westernFleet(sim,all);
     all.push(...readTraffic({features:[],exerciseFleet:()=>fleet},{},origin));
   }
   sim.traffic=all;
   addFishing(sim);
+  scheduleTraffic(sim);
   prepareVoyages(sim);
   // From Port Said the opposing ships would otherwise leave the parallel
   // section hours before the player arrives. Stage only synthetic traffic.
@@ -197,6 +200,12 @@ export function fallbackTraffic(sim,reserve){
 
 
 // Replay always materializes new ship states, never references from a previous run.
+export function applyTraining(sim,record,reserve){
+  sim.feed={real:false,simulated:true,presetTime:true,received:0,placed:0,snapshot:{features:[]}};
+  setWater(sim,record.epoch,sim.west?.water??((_,x,z)=>record.water(record.epoch,x,z)));
+  fallbackTraffic(sim,reserve);
+}
+
 export function applyCapture(sim,record){
   const {fetched,weather,water}=record;
   let snapshot=record.snapshot;

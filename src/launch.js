@@ -7,6 +7,9 @@ import {limitNote,restrictSelect,civilianOnly,cubaNotice,excluded,hiddenShip} fr
 import {regions} from './world.js';
 import {portStart} from './ports.js';
 import {bisanStarts} from './bisan-ports.js';
+import {bisanRoute} from './bisan-rules.js';
+import {departureParts,departureInstant} from './departure-clock.js';
+import {hasCalendarTraffic} from './traffic-calendar.js';
 export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o.dataset.route===route);
 // Port-specific ships are omitted entirely outside their own chart.
 const extraShip=o=>o.dataset.extra!==undefined;
@@ -56,8 +59,11 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
             <button type="button" id="launchNight"></button>
             <button type="button" id="launchCapture"></button>
           </div>
-          <div id="launchClockBar"><output id="launchTime" for="launchHour"></output>
-            <input type="range" id="launchHour" min="0" max="23" step="1" value="12" aria-label="JST">
+          <div id="launchClockBar">
+            <input type="date" id="launchDate" value="2026-12-25" min="1900-01-01" max="2099-12-31" required>
+            <output id="launchDay" for="launchDate"></output>
+            <select id="launchHour"></select><span>:</span><select id="launchMinute"></select>
+            <output id="launchTime" for="launchDate launchHour launchMinute"></output>
           </div>
           <label id="launchSky"><span id="launchSkyLabel"></span><select id="launchWeather">
             <option value="fair"></option><option value="auto"></option><option value="rain"></option><option value="fog"></option><option value="rough"></option>
@@ -65,8 +71,13 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
           <div id="launchToggles">
             <label><input id="launchCurrent" type="checkbox" checked><b id="launchCurrentLabel"></b></label>
             <label><input id="launchSound" type="checkbox" checked><b id="launchSoundLabel"></b></label>
+            <label id="launchTrafficOption" hidden><input id="launchSimulated" type="checkbox"><b id="launchSimulatedLabel"></b></label>
           </div>
           <div id="launchHint" aria-live="polite"></div>
+          <div id="launchTrafficGuide" hidden>
+            <div><b id="launchGuideTitle"></b><a id="launchSources" href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/BISAN-FISHING.md" target="_blank" rel="noopener noreferrer"></a></div>
+            <div id="launchFishHours"></div><div id="launchRush"></div>
+          </div>
         </fieldset>
         <div class="launchSubmit">
           <button type="submit" class="launchPrimary" id="launchStart"><span></span>
@@ -87,6 +98,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   const $=id=>byId('launch'+id);
   const set=(id,ja,en)=>{$(id).textContent=tr(ja,en);};
   const source=byId('situation');
+  for(const [id,count,initial] of [['Hour',24,12],['Minute',60,0]]){
+    for(let i=0;i<count;i++)$(id).add(new Option(String(i).padStart(2,'0'),i));
+    $(id).value=initial;
+  }
   const selected=(button,value)=>button.setAttribute('aria-pressed',String(value));
   const names={
     tokyo:['東京湾・追加船','Tokyo Bay · Extra ships'],kanmon:['関門海峡','Kanmon Strait'],
@@ -121,15 +136,52 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     el.replaceChildren(...items.map(o=>new Option((english()?o.dataset.en:o.dataset.ja)||o.textContent,o.value)));
     if(items.some(o=>o.value===value))el.value=value;
   }
+  function instant(){
+    return mode==='capture'?null:departureInstant($('Route').value,$('Date').value,+$('Hour').value,+$('Minute').value);
+  }
+  const simulated=()=>!$('TrafficOption').hidden&&$('Simulated').checked;
+  function trafficGuide(id,live){
+    const bisan=bisanRoute(id),akashi=['akashi','awaji'].includes(id);
+    const supported=hasCalendarTraffic(id);
+    $('TrafficOption').hidden=!supported||live;
+    $('TrafficGuide').hidden=!bonus||!(bisan||akashi||region==='tokyo'&&supported);
+    $('Sources').hidden=!bisan;
+    set('Sources','根拠資料：GitHub','Sources · GitHub');
+    set('GuideTitle','混雑の目安（模擬・推定）','Traffic patterns · simulated estimates');
+    if(bisan){
+      set('FishHours','春の朝はイカナゴ込網。4〜11月は北航路西口などで流刺し網（長い場合は18時〜日の出）。',
+        'Spring mornings · set nets. Apr–Nov · drift nets near the western exit of the North Route, sometimes 18:00–sunrise.');
+      set('Rush','平日5時台・17時台は商船、夏の土日12〜16時は小型船。',
+        'Fishing at dawn · weekday rush · summer weekends 12–16 small craft');
+    }else{
+      if(akashi)set('FishHours','明石海峡　東航 4〜7時 ／ 西航 12〜19時','Akashi · east 04–07 · west 12–19');
+      else set('FishHours','浦賀水道　北航 5〜6時 ／ 南航 17〜18時','Uraga · north 05–06 · south 17–18');
+      set('Rush','夜明け〜正午は漁船、夏の土日12〜16時は小型船','Fishing dawn–noon · small craft on summer weekends 12–16');
+    }
+  }
   function conditions(next){
     mode=next;
-    const hour=+$('Hour').value, live=mode==='capture';
-    for(const [key,h] of [['Fixed',8],['Noon',12],['Dusk',16],['Night',20]])selected($(key),!live&&hour===h);
-    const hours=regions[$('Route').value]?.utc;
-    const zone=hours===9.5?'ACST (UTC+09:30)':hours==null?'JST':'UTC'+(hours<0?'':'+')+hours;
-    $('Time').textContent=live?tr('現在時刻','Now'):String(hour).padStart(2,'0')+':00 '+zone;
-    $('Hour').setAttribute('aria-label',zone);
-    preview?.(live?null:hour,$('Weather').value,$('Ship').value);
+    const id=$('Route').value,live=mode==='capture';
+    if(live){
+      const now=departureParts(id,Date.now());
+      $('Date').value=now.date;$('Hour').value=now.hour;$('Minute').value=now.minute;
+    }
+    const hour=+$('Hour').value,minute=+$('Minute').value,at=instant();
+    for(const [key,h] of [['Fixed',8],['Noon',12],['Dusk',16],['Night',20]])selected($(key),!live&&!minute&&hour===h);
+    const day=new Date($('Date').value+'T00:00Z').getUTCDay();
+    $('Day').textContent=tr('日月火水木金土'.split(''),['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])[day]??'';
+    $('Day').classList.toggle('weekend',day===0||day===6);
+    const zone=regions[id]?.tz??'Asia/Tokyo';
+    $('Time').textContent=zone==='UTC'?'UTC':zone==='Asia/Tokyo'?'JST':tr('現地','Local');
+    $('Time').title=zone;
+    const convoy=id==='aden'&&+$('Part').value<2;
+    $('Hour').disabled=$('Minute').disabled=convoy;
+    trafficGuide(id,live);
+    if(!live&&(!Number.isFinite(at)||!$('Date').validity.valid)){
+      set('Hint','有効な現地の日付・時刻を指定してください。','Choose a valid date and local time.');
+      return;
+    }
+    preview?.(at,$('Weather').value,$('Ship').value);
     selected($('Capture'),mode==='capture');
     if(regions[$('Route').value]?.long){
       $('Hint').textContent=tr('架空交通・参考線は推定です。','Synthetic traffic · estimated routes.');
@@ -138,22 +190,25 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
         set('GroupLabel','船団速力・集合時刻','Convoy speed · meeting time');
         $('GroupSpeed').replaceChildren(...[10,12,14,16,18].map(k=>{
           const t=groupDeparture(part,k),stamp=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')+' UTC';
-          if(part<2&&k===+speed)$('Time').textContent=stamp;
+          if(part<2&&k===+speed){
+            $('Hour').value=Math.floor(t/60);$('Minute').value=t%60;
+          }
           return new Option(k+' kt'+(part>=2?'':' · '+stamp),k);
         }));
         $('GroupSpeed').value=speed;
       }
       return;
     }
-    $('Hint').textContent=live?
-      tr('海域ごとに初回出航時のAISを使用します。','Uses the AIS snapshot from the first departure in each area.'):
-      tr('2026/12/25 · 初回取得のAISを使用。履歴は出航後「過去を指定」','25 Dec 2026 · Initial AIS. For history, choose Past time after departure.');
+    $('Hint').textContent=simulated()?tr('指定日時に応じた架空交通です。実際のAISは使いません。','Simulated fleet for this date and time. No live AIS.'):
+      bisanRoute(id)?tr('AISは初回取得の船位。指定日時に応じて模擬の小型船を補います。','Initial AIS snapshot plus simulated small boats for this date and time.'):
+      tr('AISは初回取得の船位です。履歴は出航後「過去を指定」。','Initial AIS snapshot. For history, select Past time after departure.');
   }
   function check(){
     const id=$('Route').value;
-    const result=checkPassage?.(id,$('Ship').value,mode==='capture'?null:+$('Hour').value,$('Weather').value,+$('Part').value);
+    const at=instant(),invalid=at!==null&&(!Number.isFinite(at)||!$('Date').validity.valid);
+    const result=invalid?null:checkPassage?.(id,$('Ship').value,at,$('Weather').value,+$('Part').value);
     rulesButton($('Audit'),id,english(),()=>result);
-    const box=$('Restrictions'),button=$('Start'),blocked=!!result?.blocked||
+    const box=$('Restrictions'),button=$('Start'),blocked=invalid||!!result?.blocked||
       (region!=='tokyo'&&(!$('Ship').value||!!excluded(id,$('Ship').value)));
     box.textContent=[box.dataset.note,result?.message].filter(Boolean).join('　');
     box.hidden=!box.textContent;
@@ -300,6 +355,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const skies=[['晴れ・微風','Clear · light breeze'],['出航時刻の気象を反映','Weather at departure'],['雨','Rain'],['霧','Fog'],['荒天','Rough seas']];
     [...$('Weather').options].forEach((o,i)=>o.textContent=tr(...skies[i]));
     set('CurrentLabel','潮流を適用','Current drift');
+    set('SimulatedLabel','日時別の模擬交通','Simulated traffic');
+    $('Date').ariaLabel=tr('出航日','Departure date');
+    $('Hour').ariaLabel=tr('出航時刻・時','Hour');
+    $('Minute').ariaLabel=tr('出航時刻・分','Minute');
     set('Capture','実時間取得','Capture now');
     set('SoundLabel','環境音','Ambient sound');
     set('Caution','α版　推定値を含みます　実航海には使用不可','Alpha · Includes estimates · Not for navigation');
@@ -341,15 +400,16 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   $('GroupSpeed').onchange=()=>conditions(mode);
   const linkedTime=next=>{$('Weather').value='auto';conditions(next);check();};
   $('Weather').onchange=()=>{conditions(mode);check();};
-  for(const [key,h] of [['Fixed',8],['Noon',12],['Dusk',16],['Night',20]])$(key).onclick=()=>{$('Hour').value=h;linkedTime('fixed');};
-  $('Hour').oninput=()=>linkedTime('fixed');
+  for(const [key,h] of [['Fixed',8],['Noon',12],['Dusk',16],['Night',20]])$(key).onclick=()=>{$('Hour').value=h;$('Minute').value=0;linkedTime('fixed');};
+  for(const id of ['Date','Hour','Minute'])$(id).oninput=()=>{conditions('fixed');check();};
+  $('Simulated').onchange=()=>conditions(mode);
   $('Capture').onclick=()=>linkedTime('capture');
   function depart(){
     if(check())return;
     source.value=$('Route').value;
     if(region!=='tokyo')byId('westShip').value=$('Ship').value;
     byId('westPart').value=$('Part').value;
-    close();start(mode==='capture'?'capture':'morning',+$('Hour').value,$('Current').checked,$('Weather').value);
+    close();start(mode==='capture'?'capture':'morning',instant(),$('Current').checked,$('Weather').value,simulated());
   }
   const choice=$('Chart');
   $('Form').onsubmit=e=>{
