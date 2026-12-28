@@ -4,7 +4,11 @@ import {prepareOffshore,initOffshore,offshoreZone,offshoreInfo,seedPassage,group
 import {savedWeather} from './preset.js';
 import {westWeather as weather,westCoast as raw,world} from '#area-data';
 import {regions,sailingRegions} from './world.js';
-import {closedAreas} from './limits.js';
+import {floridaCurrent} from './cuba-current.js';
+import {courseOf,plotTravel} from './guide-path.js';
+import {closedAreas,availableSpace} from './limits.js';
+import {cubaStage} from './cuba-stages.js';
+import {hazardNear} from './cuba-coast.js';
 import {portRule,approachNote} from './australia-port.js';
 import {prepareLocks} from './locks.js';
 import {excluded,operatingDraft,flowAlong,limitText,inBoundary} from './passage-rules.js';
@@ -35,7 +39,11 @@ export const itineraries={...westRoutes,...awajiRoutes,
     const {label,route,pack}=regions[id];
     const data=world[pack??id];
     return [id,{id,name:label[0]+'　'+route[0],en:label[1]+' · '+route[1],
-      get chart(){return pack&&data.routes?{...data,...data.routes[id]}:data;},get points(){return this.chart.route;}}];
+      get chart(){
+        if(pack==='cuba')return {...data,...(id==='mariel'?data.mariel:null),key:pack,fairways:true};
+        if(id==='cubaLoop')return {...data,key:id};
+        return pack&&data.routes?{...data,...data.routes[id]}:data;
+      },get points(){return this.chart.route;}}];
   })),
   kanmon:{...westRoutes.kanmon,points:westbound},
   kanmonEast:{name:'関門海峡・東航',en:'Kanmon eastbound',points:eastbound},
@@ -55,6 +63,7 @@ function chartCoast(chart,mode){
     const toMap=([lon,lat])=>{const p=toLocal(lon,lat);return [p.x,p.z];};
     const [w,s,e,n]=chart.bounds;
     const geography={toLocal,closed:chart.toLocal?[]:closedAreas(mode,chart.bounds,project),polygons:regions[mode].pack==='bay'?tokyoCoast.polygons:chart.polygons.map(r=>r.map(toMap)),bounds:[...toMap([w,n]),...toMap([e,s])],elevation:chart.elevation,mode:regions[mode].pack??mode};
+    if(chart.hazards)geography.hazards=chart.hazards;
     foreignCoasts.set(chart.polygons,{geography,index:makeCoast(geography)});
   }
   return foreignCoasts.get(chart.polygons);
@@ -88,7 +97,15 @@ function currents(sim,ms,x,z){
   if(v.route.chart){
     v.tide={inRoute:false};
     v.nav=passage(own,v.path);
-    if(!sim.freeSailing&&!regions[sim.mode].port&&v.nav.i===v.path.length-1&&v.nav.distance<220)v.arrived=true;
+    if(v.loop){
+      // A closed course shares the same last and first waypoint. Require
+      // passage through successive quadrants before accepting a return.
+      const fraction=(v.nav.i-1)/(v.path.length-1);
+      if(fraction>=v.quarter/4&&fraction<(v.quarter+1)/4)v.quarter++;
+      v.started=v.quarter>3;
+    }
+    if(!sim.freeSailing&&!regions[sim.mode].port&&(!v.loop||v.started)&&
+      (v.loop||v.nav.i===v.path.length-1)&&dist(own,v.path.at(-1))<220)v.arrived=true;
     const i=v.nav.i,a=v.path[i-1],b=v.path[i];
     const along=course(a,b);
     v.wrongLane=false;
@@ -115,6 +132,11 @@ function currents(sim,ms,x,z){
     if(sim.mode==='blacksea'){
       sim.zone.limit=pos.lat<=41.2257;
       v.speedLimit=sim.zone.limit?10:null;
+    }
+    if(sim.mode==='cubaLoop')v.nav.bearing=courseOf(own,b);
+    if(v.route.chart.key==='cuba'){
+      v.nav.bearing=courseOf(own,b);
+      return floridaCurrent(pos,ms);
     }
     const currentMode=sim.ocean?offshoreZone(sim):sim.mode;
     const kt=flowAlong(currentMode,sim.time,pos.lon,pos.lat);
@@ -160,6 +182,8 @@ export function malaccaRule7(chart,pos,heading){
     (Math.sin(heading)<0?zones.westbound:zones.eastbound).some(inside);
 }
 export function startAt(mode,path,part){
+  if(mode==='havana'&&part===24)return path.length-5;
+  if(mode==='mariel'&&part===25)return path.length-2;
   if(mode==='sunda'&&part===21)return 2;
   if(mode==='sunda'&&part===23)return 4;
   if(mode==='malacca'&&part===1)return Math.max(0,path.findIndex(p=>unproject(p).lon>=102.78));
@@ -198,22 +222,24 @@ export function startWest(ships,mode,ship=regions[mode]&&!regions[mode].domestic
     route={...route,points:branch,westPoints:branch};
   }
   const free=regions[mode]?.port===true||!!regions[mode]?.free;
-  const lanes=free&&route.chart.fairways;
+  const stage=mode==='cubaLoop'?cubaStage(route.chart,part):null;
+  const cuba=regions[mode]?.pack==='cuba';
+  const lanes=(free||cuba)&&route.chart.fairways;
   const branchIndex=mode==='newyork'?({9:0,10:0})[part]:mode==='djibouti'?({11:0,12:0,13:1,14:1})[part]:undefined;
   const alternate=lanes?route.chart.extraRoutes?.[branchIndex]:null;
   const leg=alternate??route.chart;
   // A berth departure is a separate, cold start parallel to the quay.
   // The first outbound guide point is in the turning basin ahead.
   const berth=((mode==='aomori'&&part===15)||(mode==='hakodate'&&part===16))&&route.chart.berth;
-  const outbound=free&&!offshore&&(!!berth||part===2||alternate&&[10,12,14].includes(part));
-  const main=(lanes?(outbound?leg.opposite:leg.route):route.points).map(offshore?p=>route.chart.toLocal(...p):point),westPath=route.westPoints?.map(point);
+  const outbound=(free||cuba)&&!offshore&&(!!berth||part===2||alternate&&[10,12,14].includes(part));
+  const main=(stage?.points??(lanes?(outbound?leg.opposite:leg.route):route.points)).map(offshore?p=>route.chart.toLocal(...p):point),westPath=route.westPoints?.map(point);
   if(!lanes&&outbound){
     if(regions[mode].pack==='bay'&&leg.opposite?.length)main.splice(0,main.length,...leg.opposite.map(point));
     else main.reverse();
   }
   const branch=westPath&&kurushima({lon:route.points[0][0],lat:route.points[0][1],heading:0,travel,flow,epoch}).required;
   const path=branch==='west'?westPath:main;
-  let j=offshore?prepareOffshore(mode,path,part,route.chart):outbound?0:startAt(mode,path,part);
+  let j=offshore?prepareOffshore(mode,path,part,route.chart):outbound||stage?0:startAt(mode,path,part);
   if(lanes&&part===1&&Number.isInteger(leg.approach))j=leg.approach;
   // Long hulls overlap the coarse shoal mask in Kure. In Naka Suido
   // the mask crosses the first few seconds of the route, so start all
@@ -222,7 +248,7 @@ export function startWest(ships,mode,ship=regions[mode]&&!regions[mode].domestic
     if(shallowHull({...path[j],heading:course(path[j],path[j+1])*RAD,spec:ships[ship]}))j++;
   }
   if(mode==='akashiKure'&&part===1&&path===main)j++;
-  const pos=berth?project(berth.lon,berth.lat):path[j],heading=(berth?berth.heading:course(pos,path[j+1]))*RAD;
+  const pos=berth?project(berth.lon,berth.lat):path[j],heading=(berth?berth.heading:(cuba||stage?courseOf:course)(pos,path[j+1]))*RAD;
   // A long stern at the last reference point can overlap a quay on an
   // outbound start. Move just far enough along the same initial leg, never
   // cross a bend, move the route itself, or alter the manoeuvring model.
@@ -253,7 +279,12 @@ export function startWest(ships,mode,ship=regions[mode]&&!regions[mode].domestic
     zone:{id:null,limit:false,distance:0},over:false,ended:null,
     west:{route,main,westPath,path,travel,flow,hashihama,geography,loop:mode==='awaji',started:false,arrived:false}};
   sim.freeSailing=free;
-  if(offshore){initOffshore(sim,part);sim.ocean.groupKnots=groupKnots;}
+  if(stage)Object.assign(sim.west,{loop:stage.loop,quarter:1,part});
+  if(cuba||stage){
+    sim.west.fromCuba=!!outbound;
+    sim.west.plotTravel=(boat,x,z)=>plotTravel(regions.cuba,boat,x,z);
+  }
+  if(offshore||stage){initOffshore(sim,part);sim.ocean.groupKnots=groupKnots;}
   sim.west.water=(ms,x,z)=>currents(sim,ms,x,z);
   if(route.chart?.opposite?.length)sim.west.other=(!lanes&&outbound&&regions[mode].pack==='bay'?leg.route:lanes?(outbound?leg.route:leg.opposite):route.chart.opposite).map(point);
   if(mode==='panama'){
@@ -289,7 +320,13 @@ export function westInfo(sim,tr){
     const canal=['suez','panama','chaophraya'].includes(sim.mode);
     const nearby=v.route.chart.bridges?.find(b=>dist(sim.own,(v.route.chart.toLocal??project)(b.lon,b.lat))<(sim.mode==='chaophraya'?850:2600));
     status=tr(...regions[sim.mode].direction)+(v.speedLimit?' · '+limitText(sim.ocean?.zone??sim.mode,v.speedLimit)+(v.limitSOG?' SOG':' STW'):'');
-    if(nearby)cue=tr(nearby.name,nearby.en)+' · '+tr('桁下 約','Clearance ~')+nearby.height+' m';
+    if(sim.mode==='cubaLoop'){
+      status=tr(...regions.cubaLoop.starts[v.part]);
+      cue=tr('白破線は模擬コース・礁は概略・浅瀬は推定','Exercise track · reefs approximate, shoals estimated');
+    }else if(v.route.chart.key==='cuba'){
+      status=tr(...regions[sim.mode].starts[v.fromCuba?2:0]);
+      cue=tr('白破線は民間船の模擬コース・海流は推定','Civilian exercise track in white · modelled current');
+    }else if(nearby)cue=tr(nearby.name,nearby.en)+' · '+tr('桁下 約','Clearance ~')+nearby.height+' m';
     else if(sim.mode==='panama')cue=(v.nextLock===1?tr('ガトゥン湖','Gatún Lake'):v.nextLock===2?tr('ミラフローレス湖','Miraflores Lake'):tr('パナマ運河','Panama Canal'))+tr(' · 水位 ',' · Level ')+v.waterLevel.toFixed(1)+' m';
     else if(sim.mode==='suez')cue=tr('対向船団は大苦湖・複線部を使用','Convoys pass in the lake / parallel channel');
     else if(sim.mode==='gibraltar')cue=tr('西航は北側の通航路　東航は南側','Westbound north · Eastbound south');
@@ -309,6 +346,19 @@ export function westInfo(sim,tr){
       cue=channelMessage(v.channelRule,tr);
     }else if(v.wrongLane)cue=tr('対向側に接近・白破線を確認','Near opposing lane · check white dashes');
     if(warn&&!sim.freeSailing)cue+='\n'+tr('参考線から ','Off track ')+formatDistance(nav.off);
+    if(sim.mode==='cubaLoop'){
+      const edge=availableSpace(sim.own,v.geography.bounds);
+      const hazard=hazardNear(v.route.chart,sim.own,1852);
+      if(edge<3704||hazard){
+        warn=true;
+        cue=edge<0?tr('航行エリア外','Outside chart'):edge<3704?tr('航行エリア端に接近','Chart edge near'):
+          hazard.type==='reef'?tr('礁・サンゴ礁に接近（概略）','Reef nearby (approx.)'):tr('浅瀬に接近（推定）','Shoal nearby (est.)');
+      }
+    }
+    if(v.route.chart.avoidance?.some(r=>inBoundary(unproject(sim.own),r))){
+      cue=tr('船舶回避区域内・タンク船と登録長50m超は原則航行禁止','ATBA · tank vessels and vessels over 50 m registered length generally prohibited');
+      warn=true;
+    }
     return {status,cue,distance,warn};
   }
   if(v.inKuru||(!local&&v.westPath&&v.nav.i<=v.path.findLastIndex(p=>unproject(p).lon>=132.87))){

@@ -123,12 +123,13 @@ export function foreignFleet(sim){
   // Cross-strait ferries have their own routes, independent of the two
   // traffic lanes. Spacing is illustrative and only used without AIS.
   const main=crossings(sim.west.route);
+  const florida=sim.west.route.chart.key==='cuba'||sim.mode==='cubaLoop';
   const tracks=[...main,...(sim.west.route.chart.crossings??[])];
   for(const [side,lane] of tracks.entries()){
     const ferry=side>=main.length;
     const line=lane.points.map(q=>(sim.west.route.chart.toLocal??project)(...q));
-    const spacing=ferry?8700:sim.ocean?150000:canal?3900:river?1700:sim.mode==='magellan'?28000:sim.mode==='malacca'?5250:5100;
-    let next=sim.ocean?13000:side?1350:2250;
+    const spacing=ferry?8700:sim.ocean?150000:florida?32000:canal?3900:river?1700:sim.mode==='magellan'?28000:sim.mode==='malacca'?5250:5100;
+    let next=sim.ocean?13000:florida?2600:side?1350:2250;
     for(let i=1;i<line.length;i++){
       const a=line[i-1],b=line[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
       const heading=Math.atan2(dx,-dz);
@@ -139,6 +140,7 @@ export function foreignFleet(sim){
         const spec=ferry?{model:'passenger',length:sim.mode==='sunda'?108:45,beam:sim.mode==='sunda'?18:10}:river?{model:'pleasure',length:11,beam:3}:
           {length:120+(i%3)*24,beam:22+(i%3)*3,model:i%3?'cargo':'tanker'};
         if(Math.hypot(pos.x-sim.own.x,pos.z-sim.own.z)<1750||sim.coast.ground({...pos,spec,heading}))continue;
+        if(florida&&(!safeWater(sim,{spec,heading},pos,5)||fleet.some(f=>Math.hypot(f.pos.x-pos.x,f.pos.z-pos.z)<1100)))continue;
         if(ferry&&(sim.coast.outside(pos)||fleet.some(f=>Math.hypot(f.pos.x-pos.x,f.pos.z-pos.z)<850)))continue;
         const id='sim-'+sim.mode+'-'+(fleet.length+1);
         fleet.push({id,name:'SIM '+lane.id+' '+(fleet.length+1),spec,pos,course:(360+heading*180/Math.PI)%360,
@@ -162,7 +164,7 @@ export function foreignFeatures(chart){
   const [w]=chart.bounds;
   if(w>-7&&w< -5)marks.push({...project(-5.345,36.132),name:'ジブラルタルの岩山',en:'Rock of Gibraltar'});
   if(w>31&&w<33)marks.push({...project(32.403,30.34),name:'大苦湖',en:'Great Bitter Lake'});
-  const lines=chart.opposite?.length&&!chart.port&&!chart.fairways?[{points:chart.opposite.map(mapPoint),color:0x7acedd,dash:true}]:[];
+  const lines=chart.opposite?.length&&!chart.port&&!chart.fairways&&chart.key!=='cubaLoop'?[{points:chart.opposite.map(mapPoint),color:0x7acedd,dash:true}]:[];
   if(chart.fairways||chart.crossings?.length||chart.deepWater?.length){
     for(const c of chart.crossings??[])lines.push({points:c.points.map(mapPoint),color:0xb2e18c,dash:true,branch:true});
     for(const p of chart.deepWater??[])lines.push({points:p.map(mapPoint),color:0xdca1ff,deep:true});

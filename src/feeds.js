@@ -14,7 +14,7 @@ import {fixedEpoch,dateFmt,timeFmt} from './coordinates.js';
 import {KNOT} from './dynamics.js';
 import {prepareVoyages} from './voyage.js';
 import {regions} from './world.js';
-import {merchantReport} from './merchant-port.js';
+import {trafficFilter,civilianContact,cubaChart} from './merchant-port.js';
 
 const date=ms=>dateFmt.format(ms).slice(5).replace('-','/');
 const stamp=ms=>date(ms)+' '+timeFmt.format(ms);
@@ -171,7 +171,9 @@ export function sailConvoy(sim){
 
 export function fallbackTraffic(sim,reserve){
   if(sim.mode==='aden'&&!reserve.length)reserve=sim.traffic;
-  const all=sim.mode==='djibouti'?[]:reserve.filter(t=>Math.hypot(t.x-sim.own.x,t.z-sim.own.z)>START_CLEARANCE_YD*METRES_PER_YARD+1e-6);
+  const foreign=trafficFilter(sim.own.chartKey);
+  const all=sim.mode==='djibouti'||cubaChart(sim.own.chartKey)?[]:reserve.filter(t=>
+    (!foreign||civilianContact(t))&&Math.hypot(t.x-sim.own.x,t.z-sim.own.z)>START_CLEARANCE_YD*METRES_PER_YARD+1e-6);
   if(sim.west){
     const fleet=westernFleet(sim,all);
     all.push(...readTraffic({features:[],exerciseFleet:()=>fleet},{},sim.own));
@@ -196,22 +198,34 @@ export function fallbackTraffic(sim,reserve){
 export function applyCapture(sim,record){
   const {fetched,weather,water}=record;
   let snapshot=record.snapshot;
-  if(sim.mode==='djibouti'){
+  const florida=cubaChart(sim.own.chartKey);
+  const allow=trafficFilter(sim.own.chartKey);
+  let requestedIds=record.requestedIds;
+  if(allow){
     // Historical and cached feeds must follow the same rule as departures.
-    const features=snapshot.features.filter(f=>f.properties?.kind==='vessel'&&merchantReport(f.properties));
+    const omitted=new Set();
+    const features=snapshot.features.filter(f=>{
+      if(f.properties?.kind!=='vessel')return false;
+      if(allow(f.properties))return true;
+      omitted.add(String(f.id));
+      return false;
+    });
     if(!features.length)throw Error('No merchant reports in this area');
+    requestedIds=requestedIds?.filter(id=>!omitted.has(String(id)));
     snapshot={...snapshot,features};
   }
   // fetchAIS has already checked for an empty/invalid source. A valid snapshot
   // entirely inside the clearance circle must yield zero ships, not a fallback.
   const references=[];
   sim.traffic=readTraffic(snapshot,sim.ships,sim.own,true,references);
-  const reports=initialReports(snapshot,sim.traffic,record.requestedIds);
+  const reports=initialReports(snapshot,sim.traffic,requestedIds);
   const epoch=record.epoch??record.target??fetched;
   const maxDelta=record.morning&&sim.traffic.length?
     Math.max(Math.abs(reports.first-epoch),Math.abs(reports.latest-epoch))/1000:null;
   sim.feed={real:!record.morning,morning:!!record.morning,presetTime:!!record.presetTime,
-    automatic:!!record.automatic,requestTrace:record.requestTrace,references,
+    // This exercise only uses a single departure fix. Do not request
+    // individual histories when a contact is picked or comes into view.
+    automatic:!!record.automatic,requestTrace:florida?undefined:record.requestTrace,references,
     truncated:record.truncated,fetched,...reports,
     target:record.target,failures:record.failures,maxDelta,
     weather:!sim.west&&record.morning&&epoch===fixedEpoch?morningWeather(sim.own):weather};

@@ -108,11 +108,14 @@ export function makeChart(canvas,geo){
       line(path,'#fffde9');line(path,'#ff4846',null,[5,5]);
     }
     line(eLine,'#67ffef',null,[6,3]);
-    if(guide&&(guide.path===sim.trip?.pilotLeg||guide.path===routes[1].axis))
+    // Preserve surveyed dividers in red/white. The exercise track can
+    // diverge slightly from them to keep a whole-degree reference.
+    if(guide&&(guide.supplementary||guide.axis))
       line(guide.path,'#8ff3e1',null,[5,4]);
-    if(sim.mode==='harumiRun'){
-      line(harumiPath,'#ffffff',null,[7,4]);
-      shoalOverlay(ctx,harumiPath,own.spec,w,h,X,Z,en);
+    else if(sim.mode==='harumiRun'){
+      const track=guide?.path??harumiPath;
+      line(track,'#ffffff',null,[7,4]);
+      shoalOverlay(ctx,track,own.spec,w,h,X,Z,en);
     }
     if(sim.airChart)drawFlights(ctx,sim,p=>X(p.x),p=>Z(p.z));
     if(sim.traffic.some(t=>t.line))line(ferryPath,'#ffdb96',null,[2,4]);

@@ -1,19 +1,13 @@
 import harumi from '../data/harumi-passage.json' with {type:'json'};
-import {project,unproject} from './coordinates.js';
+import {project} from './coordinates.js';
 import {centre,routes,entrance,entranceInfo,offersWestExit} from './zones.js';
 import {distanceUnit,formatDistance} from './distance.js';
 import {nauticalMiles} from './units.js';
+import {integerPath,referenceDegree} from './guide-path.js';
+export {courseOf} from './guide-path.js';
 export const harumiPath=harumi.map(p=>project(...p));
 const RAD=Math.PI/180;
 const southCentre=centre.slice().reverse(),southEntrance=entrance.slice().reverse();
-// Geodetic reference direction on a short segment, distinct from the
-// ship's heading, COG and bearing from an off-track position to the waypoint.
-export function courseOf(a,b){
-  const p=unproject(a),q=unproject(b);
-  const lat=(p.lat+q.lat)*.5*RAD,e2=.00669437999;
-  const scale=Math.cos(lat)*(1-e2*Math.sin(lat)**2)/(1-e2);
-  return (Math.atan2((q.lon-p.lon)*scale,q.lat-p.lat)/RAD+360)%360;
-}
 export function courseText(d){
   // Whole degrees for the course to steer. Keep the surveyed marks and
   // cross-track geometry exact, including when 359.5° rounds through north.
@@ -55,14 +49,21 @@ export function courseGuide(sim){
     path=sim.mode==='inbound'?entrance:southEntrance;
   }
   if(!path||path.length<2)return null;
+  const source=path;
+  // In Uraga the surveyed buoy axis is also the lane judgement boundary.
+  // Round only the reported bearing, never shift that boundary.
+  // Both Cuba packs are pre-fitted to whole degrees. Fitting twice can
+  // displace the departure by centimetres across the preceding waypoint.
+  if(source!==centre&&source!==southCentre&&v?.route?.chart?.key!=='cuba'&&sim.mode!=='cubaLoop')path=integerPath(source);
+  if(path.length<2)return null;
   const index=nearestLeg(b,path),a=path[index-1],end=path[index];
   const dx=end.x-a.x,dz=end.z-a.z,len=Math.hypot(dx,dz);
   if(!len)return null;
   // Local X east, Z south. Positive = starboard of the directed line,
   // never a helm instruction or a range to the next waypoint.
   const offset=(dx*(b.z-a.z)-dz*(b.x-a.x))/len;
-  const supplementary=path===sim.trip?.pilotLeg||path===routes[1].axis||path===entrance||path===southEntrance;
-  return {path,index,current:courseOf(a,end),offset,axis,supplementary};
+  const supplementary=source===sim.trip?.pilotLeg||source===routes[1].axis||source===entrance||source===southEntrance;
+  return {source,path,index,current:referenceDegree(a,end),offset,axis,supplementary};
 }
 export function offsetText(offset,en,unit=distanceUnit()){
   const m=Math.abs(offset);
@@ -81,8 +82,8 @@ export function channelCourse(sim){
     const end=path[k],dx=end.x-path[k-1].x,dz=end.z-path[k-1].z;
     const length=Math.hypot(dx,dz);
     if(length)turnDistance+=k===i?Math.max(0,((end.x-b.x)*dx+(end.z-b.z)*dz)/length):length;
-    const d=courseOf(path[k],path[k+1]);
-    if(Math.abs(Math.sin((d-current)*RAD/2))>.009){next=d;break;}
+    const d=referenceDegree(path[k],path[k+1]);
+    if(d!==current){next=d;break;}
   }
   return {...guide,next,turnDistance:next==null?null:turnDistance};
 }

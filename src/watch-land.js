@@ -2,6 +2,7 @@ import {sceneryFeatures} from './watch-vector.js';
 import {portFittings} from './port-fittings.js';
 import {plateau,combineRoofs} from './port-plateau.js';
 import {dx,wrap,clamp,metres,latitude} from './watch-geo.js';
+import {inCuba,cubaTerrainOnly} from './watch-cuba.js';
 
 // Stream only local scenery. The two grids (relief + imagery and buildings)
 // have independent visibility and eviction distances. No ships or URLs persist.
@@ -50,8 +51,15 @@ export function watchLand(T,scene,map,signal){
     const ctx=t.surface=surface(512);
     if(image){ctx.drawImage(image,0,0,512,512);image.close();}
     else{ctx.fillStyle='#718069';ctx.fillRect(0,0,512,512);t.noImage=true;}
-    ctx.globalCompositeOperation='destination-out';ctx.fill(shore);
-    ctx.globalCompositeOperation='source-over';
+    ctx.save();
+    if(shore){
+      ctx.globalCompositeOperation='destination-out';ctx.fill(shore);
+    }else{
+      ctx.globalCompositeOperation='destination-in';
+      ctx.setTransform(t.n*512/1e6,0,0,t.n*512/1e6,-t.i*512,-t.j*512);
+      ctx.fill(map.cuba().path(),'evenodd');
+    }
+    ctx.restore();
     const tex=new T.CanvasTexture(ctx.canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
     const geo=new T.PlaneGeometry(1,1,64,64);geo.rotateX(-Math.PI/2);
     const pos=geo.attributes.position;
@@ -147,24 +155,28 @@ export function watchLand(T,scene,map,signal){
     t.dock=dock;t.offset=dock.position.clone();dock.visible=false;scene.add(dock);
   }
   async function build(t){
-    const url=endpoint.replace('{z}',t.z).replace('{x}',t.i).replace('{y}',t.j);
     const block=t.z===14;
-    const buf=await read(url,t.ctrl);
+    const lat=latitude(t.y),lon=t.x*360-180;
+    const terrainOnly=cubaTerrainOnly(lon,lat);
+    if(block&&terrainOnly)return;
+    const local=inCuba(lon,lat)&&map.cuba();
+    const url=endpoint?.replace('{z}',t.z).replace('{x}',t.i).replace('{y}',t.j);
+    const buf=url?await read(url,t.ctrl).catch(err=>{if(!local)throw err;return null;}):null;
     if(t.ctrl.signal.aborted||signal.aborted)return;
+    if(!buf&&(!local||block))return;
     const zone=new Path2D(),edges=[];
-    const {shore,outlines}=sceneryFeatures(buf,block,zone,edges);
+    const {shore,outlines}=buf?sceneryFeatures(buf,block,zone,edges):{shore:null,outlines:[]};
     // Water-only tiles do not need imagery or height samples.
-    if(!block||!outlines.length){
+    if(shore&&(!block||!outlines.length)){
       const c=surface(24);c.scale(24/512,24/512);c.fill(shore);
       const mask=c.getImageData(0,0,24,24).data;
       if(mask.every((b,i)=>i%4!==3||b===255))return;
     }
-    const lat=latitude(t.y),lon=t.x*360-180;
     const japan=block&&((lat>=30&&lat<=45.7&&lon>=129.2&&lon<=146.1)||(lat>24&&lat<28&&lon>122.6&&lon<130));
     const photo=imagery+t.z+'/'+t.j+'/'+t.i+'.jpg';
     const gsi='https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/'+t.z+'/'+t.i+'/'+t.j+'.jpg';
     const near=!block||t.rank<3;
-    const [alt,img]=await Promise.all([heights(t),near?read(japan?gsi:photo,t.ctrl,true)
+    const [alt,img]=await Promise.all([heights(t),near&&!terrainOnly?read(japan?gsi:photo,t.ctrl,true)
       .catch(()=>japan?read(photo,t.ctrl,true).catch(()=>null):null):null]);
     if(t.ctrl.signal.aborted||signal.aborted){img?.close();return;}
     const roofs=japan&&near?combineRoofs(outlines,await plateau(t.i,t.j,t.ctrl.signal).catch(()=>null)):outlines;
@@ -192,7 +204,7 @@ export function watchLand(T,scene,map,signal){
   }
   function sync(cam){
     endpoint=map.source();
-    if(!endpoint)return;
+    if(!endpoint&&!(map.cuba()&&map.failure()&&inCuba(cam.x*360-180,latitude(cam.y))))return;
     const cap=cam.width<700?1:2;
     const levels=cam.zoom>12.6?[[12,1],[14,cap]]:[[12,cam.zoom<11.8?2:1]];
     const key=[Math.floor(wrap(cam.x)*16384),Math.floor(cam.y*16384),JSON.stringify(levels)].join(':');

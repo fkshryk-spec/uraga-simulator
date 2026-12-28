@@ -7,9 +7,9 @@ import {kurushimaTracks} from './kurushima.js';
 const branches=Object.fromEntries(Object.entries(kurushimaTracks).map(([k,p])=>
   [k,p.map(q=>project(...q))]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function guideTrack(v){
+export function guideTrack(v,guide){
   if(!v?.inKuru||v.tide.noGuide||v.tide.warning)return null;
-  if(v.westPath)return v.path;
+  if(v.westPath)return guide?.path??v.path;
   const p=branches[v.tide.required];
   return v.travel==='east'?p:p.slice().reverse();
 }
@@ -46,14 +46,14 @@ export function makeChannelGuide(){
     });
     document.getElementById('labels').append(host);
   }
-  return function guide(sim,camera,canvas,en,clean,plan){
+  return function guide(sim,camera,canvas,en,clean,plan,course){
     const v=sim.west;
     if(!v?.inKuru||v.tide.handoff||clean||sim.freeSailing||sim.hideRoutes){
       if(host)host.hidden=true;
       return;
     }
     if(!host)init();
-    const k=v.tide,track=guideTrack(v),pick=track&&ahead(sim.own,track);
+    const k=v.tide,track=guideTrack(v,course),pick=track&&ahead(sim.own,track);
     const w=canvas.clientWidth,h=canvas.clientHeight;
     const screen=p=>{
       if(!p)return null;
@@ -62,7 +62,7 @@ export function makeChannelGuide(){
       return {x:(q.x+1)*w/2,y:(1-q.y)*h/2};
     };
     const goal=pick&&pick(plan?3400:1460);
-    host.hidden=!k.warning&&!goal&&!pick(240);
+    host.hidden=!k.warning&&!goal&&!pick?.(240);
     if(host.hidden)return;
     const tr=(ja,eng)=>en?eng:ja;
     const water=k.required==='middle'?tr('中水道','Middle'):tr('西水道','West');

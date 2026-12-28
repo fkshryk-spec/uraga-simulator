@@ -1,6 +1,7 @@
 // Licensed basemaps, sampled only around the active camera. No navigation
 // data enters this module and it cannot modify the simulation or its rings.
 import * as T from 'three';
+import {cubaScenery} from './cuba-scenery.js';
 import {sceneryFeatures} from './watch-vector.js';
 import {nearDocks,nearUkoBerth} from './port-zones.js';
 import {plateau,combineRoofs} from './port-plateau.js';
@@ -85,7 +86,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
   const {inland}=sim.coast;
   // Black Sea ports have a screened civil footprint layer. Use broad
   // terrain only near restricted islands and avoid reintroducing details.
-  const overviewOnly=mode==='blackFree'||mode==='iwoto'||mode==='minamitori';
+  const overviewOnly=mode==='blackFree'||mode==='iwoto'||mode==='minamitori'||mode==='cubaLoop';
   const origin=sim.own,{lon,lat}=unproject(origin);
   const ox=origin.x,oz=origin.z;
   const kx=1/(unproject({x:ox+1,z:oz}).lon-lon),kz=1/(lat-unproject({x:ox,z:oz+1}).lat);
@@ -105,6 +106,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
   const saved=new Map(),cells=new Map(),requests=new Map(),jobs=[];
   const known=Object.values(sim.west?.route.chart?.equipment??{}).flat().filter(p=>p?.lon).map(p=>project(p.lon,p.lat));
   const ground=local?(x,z)=>scene.userData.uragaCity.terrainAt()?.(x,z)??2.1:source.ground;
+  const cuba=mode==='cuba'||mode==='cubaLoop'?cubaScenery({T,root,project,ground,inland,mode:sim.mode,env}):null;
   const fittings=new T.MeshLambertMaterial();
   const test=frame(1);
   let closed=false,loading=0,pattern,prevKey='',prevX=Infinity,prevZ=Infinity;
@@ -320,7 +322,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
       for(let j=2;j<p.length;j+=2)built.lineTo(p[j],p[j+1]);
       built.closePath();
       const {area,row}=block,[h,x,z]=row;
-      if(fromLocal(x,z)||!inland(x,z))continue;
+      if(cuba?.occupied(x,z)||fromLocal(x,z)||!inland(x,z))continue;
       if(area<(detail?35:185)&&h<(detail?8:12))continue;
       if(!detail&&h<9&&area<350)continue;
       if(!edges.length&&h<12&&area<300)continue;
@@ -350,7 +352,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
     if(rows.length){cell.drawn=true;stats.version++;}
     if(edges.length){
       const industrial=(x,z)=>test.isPointInPath(zone,u(x),v(z))||nearDocks(mode,...ll(x,z));
-      const occupied=(x,z)=>scene.userData.bayFittings?.(x,z)||known.some(p=>Math.hypot(x-p.x,z-p.z)<72)||test.isPointInPath(built,u(x),v(z));
+      const occupied=(x,z)=>cuba?.occupied(x,z)||scene.userData.bayFittings?.(x,z)||known.some(p=>Math.hypot(x-p.x,z-p.z)<72)||test.isPointInPath(built,u(x),v(z));
       const docks=portFittings({T,edges,ground,industrial,occupied,contains:within,land:inland,detail,material:fittings,tidal:!!orthoPack,ferry});
       cell.docks=docks;
       root.add(docks);
@@ -358,6 +360,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
     stats.version++;
   }
   function update(pos,low,plan){
+    cuba?.update(pos,low,plan,sim.time);
     root.position.y=local?env.land.position.y:source.root.position.y;
     if(local)bind(env.land);
     else{
@@ -386,6 +389,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
     return stats.pending=!!(loading||waiting||jobs.length||dirty||revised||grids[0].decoding);
   }
   function dispose(){
+    cuba?.dispose();
     closed=true;abortAll.abort();
     for(const e of requests.values()){e.ctrl.abort();e.img?.close();}
     requests.clear();jobs.length=0;

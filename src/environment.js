@@ -323,6 +323,10 @@ void main() {
 #else
   vec3 deep=mix(vec3(.025,.158,.241),vec3(.073,.328,.374),crestLight);
   deep=mix(deep,vec3(.145,.39,.377),littoral*littoral*(.54+.25*gust.a));
+#ifdef CUBA_SHELF
+  vec2 banks=texture2D(cubaBanks,geo+(gust.xy-.5)*.00021,1.1).rg;
+  deep=mix(deep,mix(vec3(.053,.43,.46),vec3(.18,.55,.493),banks.r),min(.78,banks.g*.64+banks.r*.78));
+#endif
 #endif
   deep*=.9+.2*gust.b;
   deep=mix(deep,vec3(.118,.239,.261),.43*rough*rough+.24*overcast);

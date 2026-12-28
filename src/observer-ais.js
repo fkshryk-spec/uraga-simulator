@@ -1,6 +1,8 @@
 import {withinDeadline} from './deadline.js';
 import {shipLabel} from './ship-label.js';
 import {vesselDimensions} from './vessel-kind.js';
+import {merchantReport} from './merchant-port.js';
+import {inCuba,cubaClear} from './watch-cuba.js';
 
 // Only a viewport snapshot is requested. No polling, local storage, or AIS exports.
 // https://openwaters.io/api/ais/ · https://openwaters.io/ais/faq/license/
@@ -29,6 +31,7 @@ function shipReport(feature,boxes,now){
   if(!Number.isInteger(id)||id<=0||id>999999999||!Number.isFinite(seen)||
     seen>now+60000||seen<now-age||!Number.isFinite(lon)||!Number.isFinite(lat)||
     !boxes.some(([s,w,n,e])=>lat>=s&&lat<=n&&lon>=w&&lon<=e))return;
+  if(inCuba(lon,lat)&&!merchantReport(p,true))return;
   const type=Number.isInteger(p.type)&&p.type>=0&&p.type<=99?p.type:0;
   const length=Number.isFinite(p.length)&&p.length>0&&p.length<=1022?p.length:null;
   const beam=Number.isFinite(p.beam)&&p.beam>0&&p.beam<=126?p.beam:null;
@@ -52,14 +55,22 @@ const fleet=[
 ];
 function synthetic(w,s,width,n,at,isWater){
   const water=[],unknown=[];
-  for(let i=0;i<144&&water.length<fleet.length;i++){
-    const r=.31*Math.sqrt((i%12+.5)/12),a=i*2.4;
+  const cuba=inCuba(w+width/2,(s+n)/2);
+  for(let i=0;i<(cuba?288:144)&&water.length<fleet.length;i++){
+    const r=(cuba?.47:.31)*Math.sqrt((i%12+.5)/12),a=i*2.4;
     const lon=wrap(w+width*(.5+r*Math.cos(a))),lat=s+(n-s)*(.5+r*Math.sin(a));
     const wet=isWater?.(lon,lat);
+    // In Cuba never place an unclassified vessel, or guess at water while
+    // the island shoreline is unavailable.
+    if(inCuba(lon,lat)){
+      const [,length,beam,,course]=fleet[water.length];
+      if(wet!==true||!cubaClear(isWater,lon,lat,length,beam,course))continue;
+    }
     if(wet!==false)(wet?water:unknown).push({lon,lat});
   }
   return water.concat(unknown).slice(0,fleet.length).map((pt,i)=>{
-    const [type,length,beam,sog,cog]=fleet[i];
+    const [code,length,beam,sog,cog]=fleet[i];
+    const type=code===0&&inCuba(pt.lon,pt.lat)?37:code;
     return {...pt,id:'sim-'+(i+1),name:'SIM '+String(i+1).padStart(2,'0'),
       type,length,beam,sog,cog,heading:cog,destination:'',observed:false,seen:at,source:'sim'};
   });

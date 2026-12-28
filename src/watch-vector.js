@@ -115,10 +115,11 @@ export function sceneryFeatures(buf,blocks,industry,edges){
   });
   return {shore,outlines};
 }
-export function vectorTile(buf,z){
+export function vectorTile(buf,z,terrainOnly=false){
   const paths={},places=[],buildings=[];
   const path=name=>paths[name]??=new Path2D();
   function feature(layer,p,type,put){
+    if(terrainOnly&&!['water','waterway','landcover'].includes(layer))return;
     const c=p.class;
     if(layer==='place'){
       if(!['city','town','village','suburb','neighbourhood','island','country','state'].includes(c)||!p.name)return;

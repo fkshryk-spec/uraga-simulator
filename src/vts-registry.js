@@ -75,7 +75,7 @@ add('blacksea','VTMIS Constanța','black','コンスタンツァの12 NM圏。VT
 add('magellan','DIRECTEMAR','Mag','国際安全通信VHF 16・70の聴守。個別通報線は未確認','Safety watch on VHF 16 / 70. Reporting gates unverified.');
 add('chaophraya','Bangkok VTS','Bangka','管制局の名称を確認。個別通報線は未確認','Station identified. Reporting gates unverified.');
 add('aden','UKMTO','Arabian','アデン湾の任意通報制度。演習のみ','Gulf of Aden voluntary reporting scheme. Exercise only.');
-add('hormuz miami djibouti cebu','—','','通報基準・港内信号は資料未確認','Reporting requirements and port signals unverified.');
+add('hormuz miami djibouti cebu cuba havana mariel cubaLoop','—','','通報基準・港内信号は資料未確認','Reporting requirements and port signals unverified.');
 
 const vmrs=['動力船40 m以上等。進入時に位置通報。対象局ではAIS代替あり','Power-driven vessels from 40 m, etc. Entry position report. AIS substitution at specified centers.'];
 for(const [id,station] of [

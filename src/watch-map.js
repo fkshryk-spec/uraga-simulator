@@ -1,5 +1,6 @@
 import {tilesFor,mercator,longitude,latitude,wrap} from './watch-geo.js';
 import {vectorTile,ocean} from './watch-vector.js';
+import {cubaCoast,cubaTerrainOnly,nearCuba} from './watch-cuba.js';
 
 // Tokyo Bay's existing game shoreline doubles as the network-free local chart.
 function localCoast(coast){
@@ -15,19 +16,23 @@ function localCoast(coast){
   return path;
 }
 const source='https://tiles.openfreemap.org';
-export function watchMap(signal,coast,dirty){
+export function watchMap(signal,coast,dirty,loadCuba){
   const tiles=new Map();
   let local,wanted=[],active=0,url,failed=false,cam;
   const picker=document.createElement('canvas').getContext('2d');
   const onBay=(lon,lat)=>lon>=139.6&&lon<=140&&lat>=35&&lat<=35.7;
+  let cuba,cubaReady;
   function water(lon,lat){
+    const localWet=cuba?.water(lon,lat);
+    if(localWet===false)return false;
     const p=mercator(lon,lat);
     const n=wanted[0]?.n;
     if(n){
       const a=wrap(p.x)*n,b=p.y*n;
       const d=tiles.get(wanted[0].z+'/'+Math.floor(a)+'/'+Math.floor(b))?.data;
-      if(d)return d.wet(a%1,b%1);
+      if(d&&(localWet==null||wanted[0].z>=10))return d.wet(a%1,b%1);
     }
+    if(localWet!=null)return localWet;
     if(onBay(lon,lat)){
       local??=localCoast(coast);
       return !picker.isPointInPath(local,p.x*1e6,p.y*1e6);
@@ -55,7 +60,8 @@ export function watchMap(signal,coast,dirty){
     try{
       const [z,x,y]=entry.key.split('/');
       const buf=await get(url.replace('{z}',z).replace('{x}',x).replace('{y}',y),entry.ctrl);
-      if(!entry.ctrl.signal.aborted)entry.data=vectorTile(buf,+z);
+      const n=2**z;
+      if(!entry.ctrl.signal.aborted)entry.data=vectorTile(buf,+z,+z>=10&&cubaTerrainOnly(longitude((+x+.5)/n),latitude((+y+.5)/n)));
     }catch{entry.error=true;}
     finally{active--;if(!signal.aborted){dirty();pump();}}
   }
@@ -70,6 +76,11 @@ export function watchMap(signal,coast,dirty){
   }
   function sync(view){
     cam=view;wanted=tilesFor(cam);
+    if(loadCuba&&nearCuba(view.bounds)){
+      cubaReady??=loadCuba().then(polygons=>{
+        if(!signal.aborted){cuba=cubaCoast(polygons);dirty();}
+      }).catch(()=>{});
+    }
     const keep=new Set(wanted.map(t=>t.key));
     for(const [k,e] of tiles)if(!keep.has(k)){tiles.delete(k);e.ctrl.abort();}
     pump();
@@ -88,12 +99,14 @@ export function watchMap(signal,coast,dirty){
       if(!e?.data){
         missing++;
         if(e?.error)errors++;
-        if(view.bounds[0]<140&&view.bounds[2]>139.6&&view.bounds[1]<35.7&&view.bounds[3]>35){
-          local??=localCoast(coast);ctx.save();
+        const bay=view.bounds[0]<140&&view.bounds[2]>139.6&&view.bounds[1]<35.7&&view.bounds[3]>35;
+        const path=bay?(local??=localCoast(coast)):cuba&&nearCuba(view.bounds)?cuba.path():null;
+        if(path){
+          ctx.save();
           ctx.beginPath();ctx.rect(left,top,size,size);ctx.clip();
           ctx.translate(-x*scale,-y*scale);ctx.scale(scale/1e6,scale/1e6);
-          ctx.fillStyle='#536f71';ctx.fill(local);
-          ctx.strokeStyle='#9bc6bd';ctx.lineWidth=1e6/scale;ctx.stroke(local);ctx.restore();
+          ctx.fillStyle='#536f71';ctx.fill(path);
+          ctx.strokeStyle='#9bc6bd';ctx.lineWidth=1e6/scale;ctx.stroke(path);ctx.restore();
         }
         continue;
       }
@@ -129,11 +142,12 @@ export function watchMap(signal,coast,dirty){
     }
     ctx.restore();
     const bay=onBay(longitude(x),latitude(y));
-    return errors||failed?(bay?'bay':'offline'):missing?'loading':'';
+    return errors||failed?(bay||cuba&&nearCuba(view.bounds)?'bay':'offline'):missing?'loading':'';
   }
   signal.addEventListener('abort',()=>{init.abort();for(const e of tiles.values())e.ctrl.abort();tiles.clear();},{once:true});
   start();
-  return {sync,draw,water,source:()=>url,failure:()=>failed,retry(){
+  return {sync,draw,water,cubaReady:()=>cubaReady,cuba:()=>cuba,source:()=>url,failure:()=>failed,retry(){
+    if(!cuba)cubaReady=null;
     for(const [key,e] of tiles)if(e.error)tiles.delete(key);
     if(failed){failed=false;start();}else pump();
   }};

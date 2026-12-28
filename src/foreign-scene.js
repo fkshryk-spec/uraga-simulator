@@ -129,24 +129,28 @@ function liberty(p){
 }
 function waterfront(chart,group,land,coast){
   const cells=new Map(),part=new T.Object3D();
+  const stone=[0xddd4c4,0xb7b9b9,0xe1dacb,0xc8bdb1,0xaaa9a6];
+  // Approximate sun-faded plaster near Havana, distinct from industrial quays.
+  const plaster=[0xe4cab2,0xc5d1c9,0xe1dacb,0xdcb99e,0xc9b9ac,0xb5c9d3,0xe3d0a9];
   for(const [lon,lat,w,d,h,bearing] of chart.buildings??[]){
     const {x,z}=(chart.toLocal??project)(lon,lat);
     if(!coast.inland(x,z))continue;
     const key=Math.floor(x/1200)+','+Math.floor(z/1200);
     if(!cells.has(key))cells.set(key,[]);
-    cells.get(key).push({x,z,w,d,h,bearing});
+    const palette=(chart.key==='cuba'||chart.key==='cubaLoop')&&lat<23.3&&lon>-82.5&&w*d<1500?plaster:stone;
+    cells.get(key).push({x,z,w,d,h,bearing,palette});
   }
   const districts=[];
   for(const rows of cells.values()){
     // Taller silhouettes are drawn first, so distant districts need only one reduced draw.
     rows.sort((a,b)=>b.h-a.h);
     const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),rows.length);
-    rows.forEach(({x,z,w,d,h,bearing},i)=>{
+    rows.forEach(({x,z,w,d,h,bearing,palette},i)=>{
       part.position.set(x,land.ground(x,z)+h/2-.4,z);
       part.scale.set(w,h+.8,d);
       part.rotation.y=(90-bearing)*Math.PI/180;
       part.updateMatrix();mesh.setMatrixAt(i,part.matrix);
-      mesh.setColorAt(i,portPaint(new T.Color([0xddd4c4,0xb7b9b9,0xe1dacb,0xc8bdb1,0xaaa9a6][i%5])));
+      mesh.setColorAt(i,portPaint(new T.Color(palette[i%palette.length])));
     });
     mesh.layers.enable(12);
     mesh.computeBoundingSphere();
@@ -179,18 +183,11 @@ function waterfront(chart,group,land,coast){
   };
 }
 export function foreignScene(scene,line,suspension){
-  let active,bayPath,bayLine;
+  let active;
   return (sim,camera,clean,plan,low)=>{
     // Tokyo shares the main scene, including its height field, bridges and roof tiles.
     const v=sim.west,bay=v?.geography.mode==='bay',chart=bay?null:v?.route.chart;
-    const path=bay?v.path:null;
-    if(bayPath!==path){
-      if(bayLine){bayLine.removeFromParent();bayLine.geometry.dispose();bayLine.material.dispose();bayLine=null;}
-      if(path){bayLine=line(path,0xffffff,true);scene.add(bayLine);}
-      bayPath=path;
-    }
-    if(bayLine)bayLine.visible=!clean&&!sim.hideRoutes&&!sim.freeSailing;
-    if(active&&active.path!==chart?.route){
+    if(active&&(active.path!==chart?.route||active.fromCuba!==v?.fromCuba)){
       active.group.removeFromParent();
       active.group.traverse(o=>{
         o.geometry?.userData.silhouette?.dispose();
@@ -216,9 +213,11 @@ export function foreignScene(scene,line,suspension){
         const m=terminal(port,sim.coast);if(m){group.add(m);placeholders.push(m);}
       }
       for(const l of lines)routes.add(line(l.points,l.color,l.dash,l.loop));
-      routes.add(line(v.path,0xffffff,true));group.add(routes);scene.add(group);
+      if(chart.key==='cuba'&&v.other)routes.add(line(v.other,0x7acedd,true));
+      // The shared scene draws the player's course, including any pilot leg.
+      group.add(routes);scene.add(group);
       const blackTerminals=sim.mode==='blackFree'?addBlackTerminals(T,group,chart,sim.coast,land):null;
-      active={blackTerminals,path:chart.route,group,shore,routes,land,placeholders,locks:lockView(group,sim,frame)};
+      active={blackTerminals,path:chart.route,fromCuba:v.fromCuba,group,shore,routes,land,placeholders,locks:lockView(group,sim,frame)};
     }
     // The water plane, buoys and vessel stay at y=0. A constant freeboard
     // allowance keeps the estimated land mesh above spring high water.

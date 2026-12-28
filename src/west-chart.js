@@ -1,4 +1,5 @@
 import {drawFlights} from './air-chart.js';
+import {drawBanks} from './cuba-coast.js';
 import {bridges,signals,itineraries} from './western.js';
 import {chartTracks} from './track-paths.js';
 import {distanceScale} from './distance.js';
@@ -44,7 +45,10 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
       coast.closePath();
     }
   }
-  const {own,west:v}=sim,{path,nav}=v;
+  const {own,west:v}=sim,guide=courseGuide(sim);
+  // Keep source waypoint numbers and the next target intact. The fitted
+  // reference can have extra bends which are not new navigation marks.
+  const path=guide?.path??v.path,waypoints=guide?.source??v.path,next=v.nav.i;
   let cx=own.x,cz=own.z,m=h/18000*2**zoom;
   if(full){
     const xs=path.map(a=>a.x),zs=path.map(a=>a.z);
@@ -77,6 +81,11 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
     ctx.strokeStyle='#72ffe1';ctx.lineWidth=full?2:1.5;ctx.setLineDash([10,4,2,4]);ctx.stroke();ctx.restore();
   }
   const reportLabels=v.route.chart?drawReports(ctx,sim,x,y,w,h,line,full,en):null;
+  if(v.route.chart?.hazards)drawBanks(ctx,v.route.chart.hazards,x,y,w,h,full,en);
+  for(const ring of v.route.chart?.avoidance??[]){
+    line(ring.map(q=>project(...q)),'#f4af65',1.1,[5,3],true);
+    ctx.fillStyle='#ef96384d';ctx.fill();
+  }
   ctx.save();
   ctx.translate(w/2-cx*m,h/2-cz*m);ctx.scale(m,m);
   ctx.fillStyle='#3e6766';ctx.fill(coast);ctx.lineWidth=.95/m;ctx.strokeStyle='#8cb6a9';ctx.stroke(coast);
@@ -168,6 +177,14 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
         continue;
       }
       ctx.fillStyle='#91d6db';ctx.fillRect(x(p)-2,y(p)-2,4,4);
+      if(full&&sim.mode==='cubaLoop'){
+        const [dx,dy]=({'ハバナ港':[15,-41],'マリエル港':[-65,23],'青年島':[0,45],
+          'ヌエバ・ヘローナ沖':[-70,-15],'シエンフエゴス湾':[-24,36],
+          'サンティアゴ・デ・クーバ湾':[10,43],'ピコ・トゥルキーノ':[-50,28],
+          'バラデロ砂州':[32,-32]})[p.name]??[0,-19];
+        callout(x(p),y(p),x(p)+dx,y(p)+dy,en?p.en:p.name,'#fff3d0',14);
+        continue;
+      }
       if(sim.mode==='djibouti'&&full&&p.landmark==='label'){
         const [dx,dy]=({'Doraleh Container Terminal':[58,-58],'Doraleh Multipurpose Port':[-66,-82],'Oil terminal':[-50,-30],'Djibouti Old Port':[67,-19]})[p.en]??[0,-18];
         const title=en?p.en:p.name,size=12;
@@ -242,10 +259,12 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
   }
   if(!full)chartTracks(ctx,sim,x,y,w,h);
   line(sim.trail,'#78ffce',2);
-  for(let i=0;!v.tide.noGuide&&i<path.length;i++){
-    if(chart&&full&&path.length>60&&i!==nav.i&&i%17!==0)continue;
-    const p=path[i];ctx.fillStyle=nav.i===i?'#ffd478':'#d8f8ff';
-    ctx.beginPath();ctx.arc(x(p),y(p),i===nav.i?4:1.6,0,Math.PI*2);ctx.fill();
+  for(let i=0;!v.tide.noGuide&&i<waypoints.length;i++){
+    if(chart&&full&&waypoints.length>60&&i!==next&&i%17!==0)continue;
+    const p=waypoints[i],px=x(p),py=y(p);
+    if(px< -4||px>w+4||py< -4||py>h+4)continue;
+    ctx.fillStyle=next===i?'#ffd478':'#d8f8ff';
+    ctx.beginPath();ctx.arc(px,py,i===next?4:1.6,0,Math.PI*2);ctx.fill();
   }
   if(!chart&&!sim.freeSailing&&!v.tide.noGuide)shoalOverlay(ctx,path,own.spec,w,h,a=>(a-cx)*m+w/2,b=>(b-cz)*m+h/2,en,full);
   if(fairways&&m>.005){
@@ -340,7 +359,7 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
       if(!occupied.some(b=>Math.abs(x(p)-b.tx)<b.half+text.length*(en?4:7)&&Math.abs(y(p)-b.ty)<18))
         label(x(p),y(p),text,'#edf7f2',14);
     }
-    if(!sim.freeSailing&&!v.tide.noGuide)label(x(path.at(-1)),y(path.at(-1))+24,v.loop?(en?'Start / Finish':'起終点'):(en?'End':'終点'),'#ffde8d',14);
+    if(!sim.freeSailing&&!v.tide.noGuide)label(x(waypoints.at(-1)),y(waypoints.at(-1))+24,v.loop?(en?'Start / Finish':'起終点'):(en?'End':'終点'),'#ffde8d',14);
   }
   if(v.vectors&&v.westPath){
     ctx.save();
@@ -392,7 +411,7 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
   for(const t of sim.traffic)if(t.active){ctx.fillStyle=t.spec.jcg?'#86bcff':'#95dace';ctx.fillRect(x(t)-2,y(t)-2,4,4);}
   if(sim.airChart)drawFlights(ctx,sim,x,y);
   const marks=v.geography.mode==='bay'?bayChartAids:chart?foreignFeatures(chart).marks:westernMarks;
-  courseLabels(ctx,sim,courseGuide(sim),{w,h,x,y,marks,occupied,full,sections});
+  courseLabels(ctx,sim,guide,{w,h,x,y,marks,occupied,full,sections});
   lightLabels(ctx,marks,w,h,m,x,y,en,full,occupied);
   ctx.save();ctx.translate(x(own),y(own));ctx.rotate(own.heading);
   ctx.fillStyle='#ffcf69';ctx.strokeStyle='#132e3b';ctx.lineWidth=1.8;

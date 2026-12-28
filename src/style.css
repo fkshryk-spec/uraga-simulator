@@ -715,6 +715,9 @@ body.clean:not(.bridgeView) main :is(.fold,#correction){display:none!important}
 #voyagePanel p{font-size:13px;margin:8px 0 0}
 body.western #exitCue{white-space:pre-line;line-height:1.4}
 body.western #training:not(.folded){width:min(298px,31vw)}
+#cubaNotice{margin:4px 9px;padding:5px 7px;background:#0c3042;border-left:2px solid #85e4d5;color:#edf8ff;font-size:clamp(11px,.78vw,13px);line-height:1.45}
+#cubaShips{cursor:pointer;color:#92ecde;font-weight:700}
+#cubaCargo{margin-top:4px}
 body.western #situation{text-overflow:ellipsis}
 body.western #regionName{white-space:nowrap}
 @media(max-width:700px),(max-height:530px){

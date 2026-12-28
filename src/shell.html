@@ -150,6 +150,8 @@
  <select id="westPart" aria-label="開始地点">
  <option value="0" data-en="Start">始点から</option><option value="1" data-en="Midway">途中から</option>
  <option value="23" data-route="sunda" data-en="Western pilot station" hidden disabled>西側水先人乗船地点から</option>
+ <option value="24" data-route="havana" data-en="Havana entrance · El Morro" hidden disabled>ハバナ入港・モロ要塞沖から</option>
+ <option value="25" data-route="mariel" data-en="Mariel entrance · container terminal approach" hidden disabled>マリエル入港・ターミナル手前から</option>
  <option value="21" data-route="sunda" data-en="Off Krakatau" hidden disabled>クラカタウ沖から</option>
  <option value="22" data-route="malacca" data-en="Phillip Channel" hidden disabled>フィリップ水道から</option>
  <option value="19" data-route="kurushima" data-en="Exit to Hashihama" hidden disabled>西水道から小島・波止浜間へ</option>
@@ -179,6 +181,7 @@
  <div id="zoneName"></div><div id="edgeDist"></div>
  <div id="legGuide" hidden></div><div id="leadLine" hidden></div>
  <div id="exitCue" hidden></div>
+ <details id="cubaNotice" hidden><summary id="cubaShips"></summary><div id="cubaCargo"></div></details>
  <div id="tideChoice" hidden><span data-en="Kurushima">来島</span><button id="flowarchive" data-en="Forecast">時刻連動</button><button id="flowN">北流</button><button id="flowS">南流</button></div>
  <div id="position" aria-label="緯度・経度"></div><div id="turnStatus"></div><div id="nearby" hidden></div><div id="raftsCue" hidden></div>
  <div id="voyageTools"><button id="radioOpen" data-en="VHF radio">国際VHF</button></div>
@@ -315,7 +318,7 @@
   <section class="panel" id="rate">
    <div><svg><use href="#clock"/></svg><span id="rateLabel" data-en="Time scale">時間倍率</span><span id="effectiveRate" hidden></span><strong id="factor">1×</strong></div>
    <input type="range" id="pace" min="0" max="9" step="1" value="0" aria-label="時間倍率" aria-valuetext="1×">
-   <div id="presets"><button data-rate="1">1×</button><button data-rate="2">2×</button><button data-rate="3">3×</button><button data-rate="5">5×</button><button data-rate="10">10×</button><button data-rate="20">20×</button><button data-rate="30">30×</button><button data-rate="60">60×</button><button data-rate="100">100×</button><button data-rate="200">200×</button><button id="trackPilot" hidden aria-pressed="false" style="grid-column:span 3" data-ja="航路追従" data-en="Track pilot">航路追従</button><button data-rate="1000" id="oceanRate" style="grid-column:span 2" hidden>1000×</button></div>
+   <div id="presets"><button data-rate="1">1×</button><button data-rate="2">2×</button><button data-rate="3">3×</button><button data-rate="5">5×</button><button data-rate="10">10×</button><button data-rate="20">20×</button><button data-rate="30">30×</button><button data-rate="60">60×</button><button data-rate="100">100×</button><button data-rate="200">200×</button><button id="trackPilot" hidden aria-pressed="false" style="grid-column:span 3" data-ja="航路追従" data-en="Track pilot">航路追従</button><button data-rate="1000" id="oceanRate" hidden>1000×</button><button data-rate="2000" id="oceanRate2" hidden>2000×</button></div>
   </section>
  </aside>
 </main>
@@ -353,6 +356,25 @@
  <div class="title"><h2 data-en="Notes and sources">ご利用上の注意・出典</h2><button id="closeCredits" title="閉じる"><svg><use href="#close"/></svg></button></div>
  <p data-en="Simulation only · Not for navigation" id="disclaimer">シミュレーション専用。実航海には使用不可</p>
  <section id="vesselSources"></section>
+ <p><b data-en="Straits of Florida · Cuba">フロリダ海峡・キューバ</b>　
+ <a href="https://www.govinfo.gov/content/pkg/CFR-2025-title31-vol3/xhtml/CFR-2025-title31-vol3-sec515-207.html" target="_blank" rel="noopener">31 CFR §515.207</a> /
+ <a href="https://www.govinfo.gov/content/pkg/CFR-2025-title31-vol3/xhtml/CFR-2025-title31-vol3-sec515-550.html" target="_blank" rel="noopener">§515.550</a> /
+ <a href="https://ofac.treasury.gov/faqs/779" target="_blank" rel="noopener">US Treasury · OFAC</a> /
+ <a href="https://www.govinfo.gov/content/pkg/CFR-2025-title33-vol2/xhtml/CFR-2025-title33-vol2-part167.html" target="_blank" rel="noopener">33 CFR Part 167</a> /
+ <a href="https://nauticalcharts.noaa.gov/publications/coast-pilot/files/cp4/CPB4_C10_WEB.pdf" target="_blank" rel="noopener">NOAA · Coast Pilot 4, Ch. 10</a> /
+ <a href="https://floridakeys.noaa.gov/zones/area-to-be-avoided.html" target="_blank" rel="noopener">NOAA · Florida Keys ATBA</a> /
+ <a href="https://www.atlanticarea.uscg.mil/Portals/7/CGD-SE%20MSIB%2001-26_Voyages%20to%20Cuba.pdf" target="_blank" rel="noopener">USCG · Voyages to Cuba</a> /
+ <a href="https://faolex.fao.org/docs/pdf/cub79900.pdf#page=2" target="_blank" rel="noopener">La Habana · 03/08</a> /
+ <a href="https://api-gaceta.eltoque.com/files/goc-2025-ex86.pdf#page=11" target="_blank" rel="noopener">Mariel · 98/2025</a> /
+ <span data-en="Cuba circuit · fictional route. Shoals are generalized from 15″ ETOPO cells down to 10 m. Reef polygons from OSM include unclassified reefs. Some light characteristics, appearance and height are estimated.">キューバ一周は架空のコース。浅瀬は水深10mまでの15秒格子から推定。OSMの礁には種別不明のものを含みます。灯質・外観・高さは一部推定。</span>
+ <a href="https://doi.org/10.25921/fd45-gt74" target="_blank" rel="noopener">NOAA NCEI · ETOPO 2022</a> / USGS SRTM /
+ <span data-en="Civilian simulation. Routes, current distribution, heights and harbour scenery are estimates. No scheduled service or contemporary conditions implied.">民間船の模擬コースです。実在の定期便や現況を示しません。経路、海流分布、資料のない建物高・外観、港湾設備は推定です。</span>
+ <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a> / <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain Tiles · USGS / NOAA</a> /
+ <a href="https://cloudless.eox.at/" target="_blank" rel="noopener">EOxCloudless 2016 by EOX IT Services GmbH</a> (modified Copernicus Sentinel data, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) /
+ <a href="https://nauticalcharts.noaa.gov/publications/coast-pilot/files/cp5/CPB5_C03_WEB.pdf#page=9" target="_blank" rel="noopener">NOAA US Coast Pilot 5, Ch. 3</a> /
+ <a href="https://whc.unesco.org/en/list/204/" target="_blank" rel="noopener">UNESCO · Old Havana</a> /
+ <a href="https://openjicareport.jica.go.jp/pdf/1000050716_02.pdf#page=59" target="_blank" rel="noopener">JICA · Mariel</a> /
+ <a href="https://www.porteverglades.net/cargo/facilities/" target="_blank" rel="noopener">Port Everglades</a></p>
  <p><a href="https://github.com/astronexus/HYG-Database/blob/main/hyg/README.md" target="_blank" rel="noopener">HYG v4.1 © David Nash / Astronexus</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>
  <span data-en="Star catalogue only. Selected magnitude ≤6 stars, converted and quantized coordinates. Lunar position and phase are approximate. Skyglow and the Milky Way are illustrative.">星表データのみ。6等までの恒星を抽出し座標を換算・量子化。月の位置・月相は略算、地点別の光害と天の川の明暗は推定です。</span>
  <a href="https://aa.usno.navy.mil/faq/GAST" target="_blank" rel="noopener">USNO</a> · <a href="https://ntrs.nasa.gov/api/citations/19890004071/downloads/19890004071.pdf#page=90" target="_blank" rel="noopener">NASA</a></p>

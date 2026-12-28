@@ -3,12 +3,12 @@ import {bayMarks} from './bay-aids.js';
 import {westernMarks} from './west-marks.js';
 import {foreignFeatures} from './overseas.js';
 import {courseOf,courseText} from './passage.js';
-import {courseBadge,visiblePart} from './course-chart.js';
+import {courseBadge,courseHeight,visiblePart} from './course-chart.js';
 
 // Clip in camera space first. The active leg often starts behind the bridge,
 // and a projected point behind the eye would put a label on the wrong side.
-function legOnScreen(a,b,camera,w,h,clearance){
-  const eye=p=>new Vector3(p.x,.35,p.z).applyMatrix4(camera.matrixWorldInverse);
+function legOnScreen(a,b,camera,w,h,clearance,height,active){
+  const eye=p=>new Vector3(p.x,height,p.z).applyMatrix4(camera.matrixWorldInverse);
   const p=eye(a),q=eye(b);
   const near=-Math.max(camera.near,clearance),far=-Math.min(camera.far,5050*(1+camera.position.y*.0011));
   if(Math.min(p.z,q.z)>=near||Math.max(p.z,q.z)<=far)return;
@@ -17,11 +17,11 @@ function legOnScreen(a,b,camera,w,h,clearance){
     if(v.z!==z)v.lerp(end,(z-v.z)/(end.z-v.z));
   }
   p.applyMatrix4(camera.projectionMatrix);q.applyMatrix4(camera.projectionMatrix);
-  return visiblePart(p,q,v=>(1+v.x)*w/2,v=>(1-v.y)*h/2,w,h);
+  return visiblePart(p,q,v=>(1+v.x)*w/2,v=>(1-v.y)*h/2,w,h,active ? .75 : 4);
 }
 
 export function sceneCourses(ctx,sim,guide,camera,ships,{w,h,bow,plan,drawn,rects,panels,bottom}){
-  const {path,index,current}=guide,v=sim.west;
+  const {path,index,current}=guide,v=sim.west,activeText=courseText(current);
   const marks=!v||v.geography.mode==='bay'?bayMarks:v.route.chart?foreignFeatures(v.route.chart).marks:westernMarks;
   const avoid=[],placed=[],p=new Vector3(),own=sim.own;
   // On the bridge the deck occludes the sea immediately below the camera.
@@ -62,12 +62,11 @@ export function sceneCourses(ctx,sim,guide,camera,ships,{w,h,bow,plan,drawn,rect
   ctx.font='bold '+(w<680?12:13)+'px system-ui,sans-serif';ctx.lineWidth=1;ctx.setLineDash([]);
   function place(i){
     const active=i===index,a=path[i-1],b=path[i];
-    const point=legOnScreen(a,b,camera,w,h,clearance);
+    const point=legOnScreen(a,b,camera,w,h,clearance,courseHeight(guide),active);
     if(!point)return;
-    const deg=active?current:courseOf(a,b);
-    if(!active&&Math.abs(Math.sin((current-deg)*Math.PI/360))<.0087)return;
-    if(placed.some(d=>Math.abs(Math.sin((d.deg-deg)*Math.PI/360))<.0087))return;
-    const text=courseText(deg),half=Math.ceil(ctx.measureText(text).width/2)+6;
+    const text=active?activeText:courseText(courseOf(a,b));
+    if((!active&&activeText===text)||placed.some(d=>d.text===text))return;
+    const half=Math.ceil(ctx.measureText(text).width/2)+6;
     // A short plan-view leg may be almost entirely under an AIS label.
     // Only the leader of the active leg may start under its edge.
     const gaps=plan?[15,47,78,107]:[15,40];
@@ -75,12 +74,13 @@ export function sceneCourses(ctx,sim,guide,camera,ships,{w,h,bow,plan,drawn,rect
       const [x,y]=point(f);
       const crowded=covered(x,y,1,1);
       if(crowded&&!(active&&plan&&gap===gaps.at(-1)))continue;
-      for(const dy of [-13,13,0])for(const side of [1,-1]){
+      const offsets=crowded?[-13,13,0,-35,35,-54,54]:[-13,13,0];
+      for(const dy of offsets)for(const side of [1,-1]){
         const tx=Math.round(x+side*(half+gap)),ty=Math.round(y+dy);
         if(covered(tx,ty,half,12)||placed.some(d=>Math.hypot(tx-d.tx,ty-d.ty)<110))continue;
-        if(crowded&&covered(x+side*24,y,1,1))continue;
+        if(crowded&&covered((x+tx)/2,(y+ty)/2,1,1))continue;
         courseBadge(ctx,text,active,x,y,tx,ty,half,11);
-        placed.push({tx,ty,deg});
+        placed.push({tx,ty,text});
         return;
       }
     }

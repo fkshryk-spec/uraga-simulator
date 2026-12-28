@@ -9,6 +9,7 @@ import {foreignScene} from './foreign-scene.js';
 import {addTransits,kanmonTransits,transitFor} from './kanmon-transits.js';
 import {kanmonBridge} from './kanmon-bridge.js';
 import {harumiPath} from './passage.js';
+import {courseHeight} from './course-chart.js';
 import {oysterScene} from './raft-scene.js';
 import {etajimaQuays} from './etajima-quays.js';
 import {axisEnd} from './transit-lines.js';
@@ -83,12 +84,11 @@ function addFairways(guidance){
 }
 export function westernScene(scene,env){
   const overseas=foreignScene(scene,line,suspension);
-  let shape=null,land=null,path=null,updateTransits,updateBisan;
-  const ranges=[],tokyo=line(harumiPath,0xffffff,true);
-  tokyo.visible=false;scene.add(tokyo);
-  // Short approach tracks are distinct from the red/white fairway divider.
-  // Use the same depth-tested line as the rest of the route, beneath ships.
-  let approach,approachPath;
+  let land=null,updateTransits,updateBisan;
+  const ranges=[];
+  // One depth-tested course for all charts. Physical fairway dividers,
+  // marks and opposing traffic lanes live in their own layers.
+  let trace,tracePath;
   const root=new T.Group(),guidance=new T.Group(),fixed=new T.Group();
   root.add(fixed);
   root.visible=false;scene.add(root);root.add(guidance);
@@ -96,15 +96,21 @@ export function westernScene(scene,env){
   const quays=etajimaQuays(root,fixed);
   return (sim,camera,clean,plan,low=false,guide=null)=>{
     const v=sim.west;
-    const extra=guide?.supplementary?guide.path:null;
-    if(extra!==approachPath){
-      if(approach){scene.remove(approach);approach.geometry.dispose();approach.material.dispose();}
-      approachPath=extra;
-      approach=extra?line(extra,0x8ff3e1,true):null;
-      if(approach){approach.position.y=-1.55;scene.add(approach);}
+    // Continuing after the finish keeps the original orientation line,
+    // without a reference heading. Bay free sailing has no course overlay.
+    const freePath=sim.freeSailing&&v?.geography.mode!=='bay'&&!v?.tide?.noGuide
+      ?v?.path??(sim.mode==='harumiRun'?harumiPath:null):null;
+    const path=clean||sim.hideRoutes?null:guide?.path??freePath;
+    if(path!==tracePath){
+      if(trace){scene.remove(trace);trace.geometry.dispose();trace.material.dispose();}
+      tracePath=path;
+      const highlight=guide?.supplementary||guide?.axis;
+      trace=path?line(path,highlight?0x8ff3e1:0xffffff,true):null;
+      if(trace){
+        trace.position.y=courseHeight(guide)-1.9;
+        scene.add(trace);
+      }
     }
-    if(approach)approach.visible=!clean&&!sim.hideRoutes;
-    tokyo.visible=!clean&&!sim.hideRoutes&&sim.mode==='harumiRun';
     const pendingWorld=overseas(sim,camera,clean,plan,low);
     if(!v||v.route.chart){
       root.visible=false;
@@ -146,11 +152,7 @@ export function westernScene(scene,env){
       lead.visible=mark.id===active?.id||mark.direction===(sim.mode==='kanmonEast'?'east':'west');
       lead.material.opacity=mark.id===active?.id?1:.66;
     }
-    if(path!==v.path){
-      if(shape){guidance.remove(shape);shape.geometry.dispose();shape.material.dispose();}
-      path=v.path;shape=line(path,0xffffff,true);guidance.add(shape);
-    }
-    root.visible=true;guidance.visible=!clean&&!sim.hideRoutes;shape.visible=!v.tide.noGuide;
+    root.visible=true;guidance.visible=!clean&&!sim.hideRoutes;
     return pending;
   };
 }

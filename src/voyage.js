@@ -130,7 +130,8 @@ export function arrivalFactor(t){
   const stopAt=Math.max(55,t.spec.length*.65);
   // A through vessel leaves the exercise at the seaward end of the
   // shipping lane. It must not anchor in the path of all following ships.
-  const exit=['ocean','kii','kanmon','malacca-exit-0','malacca-exit-1','sunda-exit-0','sunda-exit-1'].includes(v.id);
+  const exit=['ocean','kii','kanmon','malacca-exit-0','malacca-exit-1','sunda-exit-0','sunda-exit-1'].includes(v.id)
+    ||['havana','mariel','cubaLoop'].includes(v.edges?.[0]?.route);
   if(v.remaining<=stopAt){v.arrived=true;if(exit)t.active=false;return 0;}
   if(exit)return 1;
   return clamp(Math.sqrt((v.remaining-stopAt)/Math.max(330,4*t.spec.length)),.07,1);

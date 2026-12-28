@@ -2,6 +2,7 @@ import css from './observer.css';
 import {airAtlas} from './air-globe.js';
 import {observerAIS,observerSource} from './observer-ais.js';
 import {watchMap} from './watch-map.js';
+import {cubaStops,cubaFit,cubaBounds,nearCuba,inCuba,cubaClear} from './watch-cuba.js';
 import {camera,clamp,mercator,latitude,longitude,wrap,metres,motion,trackPoints} from './watch-geo.js';
 import {prepareHull,visibleHulls,pickHull,drawHulls,drawNames,drawTrack,labels,colors} from './watch-vessels.js';
 import {watchScene} from './watch-scene.js';
@@ -37,7 +38,8 @@ const stops=[
  ['パナマ運河','Panama',-79.583,8.97,12.85],
  ['マゼラン海峡','Magellan',-70.877,-53.16,11.9],
  ['シドニー','Sydney',151.228,-33.848,13.7],
- ['世界地図','World map',139.75,35.25,2.35]
+ ['世界地図','World map',139.75,35.25,2.35],
+ ...cubaStops
 ];
 const deg=a=>a==null?'—':String(Math.round(a)%360).padStart(3,'0')+'°';
 const stamp=time=>new Date(time).toISOString().slice(11,19);
@@ -114,7 +116,8 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   let rate=1,paused=false,seconds=0,at=Date.now(),last=performance.now(),raf=0;
   let ships=[],query,debounce,tilesTimer,trackQuery,trackTimer,loading=false;
   let mapStatus='',res=1,notes=new Set(),result=null;
-  const map=watchMap(signal,coast,()=>redraw=true);
+  const map=watchMap(signal,coast,()=>redraw=true,T?.cubaShore);
+  let panorama=false;
   let scene,flat=false,zoomGoal,autoTilt=true,mode3=false,transition=null,anchor;
   try{scene=watchScene(T,canvas,makeBoat,map,signal);}catch{flat=true;}
   const pilot=sailing?worldControls(root,el,tr,spec,startHere):null;
@@ -150,6 +153,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   }
   function resize(){
     res=Math.min(2,devicePixelRatio||1);
+    if(panorama)pose.zoom=cubaFit(canvas.clientWidth,canvas.clientHeight);
     canvas.width=base.width=Math.round(canvas.clientWidth*res);
     canvas.height=base.height=Math.round(canvas.clientHeight*res);
     ctx.setTransform(res,0,0,res,0,0);bg.setTransform(res,0,0,res,0,0);
@@ -197,8 +201,12 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
       const p=motion(s,seconds);
       if(s.stopped==null){
         if((s.checked??-1)<seconds&&s.sog>0&&seconds>0){
-          s.checked=seconds+2;
-          if(map.water(longitude(wrap(p.x)),latitude(p.y))===false)s.stopped=seconds;
+          const lon=longitude(wrap(p.x)),lat=latitude(p.y),cuban=inCuba(lon,lat);
+          s.checked=seconds+(cuban?0:2);
+          const wet=cuban&&!s.observed
+            ?cubaClear(map.water,lon,lat,s.length,s.beam,s.cog,longitude(wrap(s.x)),latitude(s.y))
+            :map.water(lon,lat);
+          if(wet===false)s.stopped=seconds;
         }
         if(s.stopped==null)Object.assign(s,p);
       }
@@ -277,7 +285,11 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     const ctrl=query=new AbortController(),area=cam;
     // World sailing uses one departure snapshot irrespective of camera zoom.
     const start=pilot?.own,span=start?4200/metres(latitude(start.y)):0;
-    const bounds=start?[longitude(start.x-span),latitude(start.y+span),longitude(start.x+span),latitude(start.y-span)]:area.bounds;
+    const bounds=start?[longitude(start.x-span),latitude(start.y+span),longitude(start.x+span),latitude(start.y-span)]:cubaBounds(area.bounds);
+    if(nearCuba(bounds)&&map.cubaReady()){
+      await Promise.race([map.cubaReady(),new Promise(resolve=>setTimeout(resolve,3000))]);
+      if(ctrl.signal.aborted||signal.aborted)return;
+    }
     const r=await observerAIS(bounds,ctrl.signal,map.water).catch(()=>null);
     if(!r||ctrl.signal.aborted||signal.aborted)return;
     loading=false;
@@ -312,8 +324,9 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   function moveTo(lon,lat,zoom,stop=-1){
     pilot?.reset();transition=null;zoomGoal=null;autoTilt=true;flat=false;
     choose(null);ships=[];hits=[];result=null;seconds=0;paused=false;at=Date.now();controls();
-    const z=zoom<6?zoom:Math.max(zoom,14.35);
-    pose={...mercator(lon,lat),zoom:z,bearing:0,tilt:scene?pitch(z):zoom<6?0:43};
+    panorama=zoom===null;
+    const z=panorama?cubaFit(canvas.clientWidth,canvas.clientHeight):zoom<6?zoom:Math.max(zoom,14.35);
+    pose={...mercator(lon,lat),zoom:z,bearing:0,tilt:scene?pitch(z):panorama||zoom<6?0:43};
     el('Place').value=String(stop);
     el('Find').replaceChildren(new Option(tr('一覧','List'),''));
     view();map.sync(cam);queue(220);
@@ -359,6 +372,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     chosen=s;followToggle(false);el('Info').hidden=!s;
     el('Find').value=s?String(s.id):'';
     if(!s)return;
+    panorama=false;
     el('Help').hidden=true;
     text('Name',s.name);
     const status=({1:['錨泊','At anchor'],2:['運転不自由','Not under command'],3:['操縦性能制限','Restricted manoeuvrability'],4:['喫水制限','Constrained by draught'],5:['係留','Moored'],6:['乗揚','Aground'],7:['漁ろう中','Fishing'],8:['帆走中','Sailing']})[s.navStatus];
@@ -408,6 +422,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   el('Hide').onclick=()=>more(false);
   el('Goto').onsubmit=e=>{e.preventDefault();moveTo(+el('Lon').value,+el('Lat').value,12.7);more(false);};
   function moved(){
+    panorama=false;
     el('Help').hidden=true;
     if(!follow)el('Place').value='-1';
     view();queue();
@@ -420,6 +435,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     return cam.ground(i,j);
   }
   function zoom(by,i=cam.width/2,j=cam.height/2){
+    panorama=false;
     transition=null;el('Help').hidden=true;
     anchor={i,j,p:ground(i,j)};
     zoomGoal=clamp((zoomGoal??pose.zoom)+by,Math.max(1,Math.log2(cam.width/512)+.1),18.8);

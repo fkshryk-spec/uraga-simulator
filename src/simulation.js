@@ -2,7 +2,7 @@ import {checkKurushima} from './kurushima-traffic.js';
 import {monitorPassage,releasePassage} from './passage-control.js';
 import {oceanStep,riverGate} from './passage-ocean.js';
 import {windStep} from './wind-drift.js';
-import {merchantReport,merchantAppearance} from './merchant-port.js';
+import {trafficFilter,civilianContact,cubaChart,merchantAppearance} from './merchant-port.js';
 import {vesselKind,vesselDimensions} from './vessel-kind.js';
 import {safeAdvance} from './traffic-water.js';
 import {stepLock} from './locks.js';
@@ -200,9 +200,11 @@ function contact(id,name,spec,pos,course,knots) {
 }
 export function readTraffic(snapshot,ships,own,observed=false,references=null) {
   const list=[];
+  const allow=trafficFilter(own?.chartKey),merchant=cubaChart(own?.chartKey)||own?.chartKey==='djibouti';
   if(!observed&&snapshot.exerciseFleet){
     for(const {id,name,spec,pos,course,knots,exercisePort} of snapshot.exerciseFleet()){
-      if(own?.chartKey==='djibouti'&&(!['cargo','tanker'].includes(spec.model)||spec.jcg))continue;
+      if(allow&&!civilianContact({name,spec}))continue;
+      if(merchant&&!['cargo','tanker'].includes(spec.model))continue;
       if(!clearAtStart(own,pos))continue;
       const t=contact(id,name,spec,pos,course,knots);
       t.exercise=true;t.exercisePort=exercisePort;
@@ -215,8 +217,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
     const pos=project(...geometry.coordinates);
     const reference=!clearAtStart(own,pos);
     if(reference&&(!observed||!references))continue;
-    const merchant=own?.chartKey==='djibouti';
-    if(merchant&&!merchantReport(p))continue;
+    if(allow&&!allow(p))continue;
     const spec=trafficModel(merchant?{...p,type:Number(p.type??p.ship_type)}:p,id);
     if(merchant)merchantAppearance(p,spec);
     if(Number.isFinite(p.draught)&&p.draught>0&&p.draught<=25.5)spec.draft=p.draught;
@@ -251,7 +252,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
   }
   // Additional prototypes can opt in to one placement via ships.json alone.
   for(const [id,spec] of Object.entries(ships)) {
-    if(observed || !spec.spawn || own?.chartKey==='djibouti') continue;
+    if(observed || !spec.spawn || allow) continue;
     const {lon,lat,course,knots}=spec.spawn;
     const pos=project(lon,lat);
     if(clearAtStart(own,pos)) list.push(contact(id,spec.name,spec,pos,course,clamp(knots,0,spec.maxKnots)));
@@ -314,7 +315,7 @@ export function advanceFrame(sim,wallSeconds,rate=1,log=null){
   if(sim.ended || !(wallSeconds>0) || !(rate>0))return 0;
   // Keep the lock sequence visible even on a fast passage.
   if(sim.west?.lock)rate=1;
-  if(rate===1000&&!sim.ocean?.fast)rate=1;
+  if(rate>=1000&&!sim.ocean?.fast)rate=1;
   const total=sim.frameRemainder+wallSeconds*rate/STEP;
   const count=Math.floor(total+1e-9);
   if(!Number.isSafeInteger(count))return 0;
@@ -324,7 +325,7 @@ export function advanceFrame(sim,wallSeconds,rate=1,log=null){
     tick(sim);
     if(log&&sim.time>=log.due&&!sim.ended)log.save(sim);
     done++;
-    if(rate>1&&sim.west?.lock||rate===1000&&!sim.ocean.fast)break;
+    if((rate>1&&sim.west?.lock)||(rate>=1000&&!sim.ocean.fast))break;
   }
   if(sim.ended)sim.frameRemainder=0;
   return done;
@@ -346,8 +347,8 @@ export function tick(sim,dt=STEP) {
   }
   const oldX=own.x,oldZ=own.z;
   const guided=sim.west?.locks&&stepLock(sim,dt);
-  if(!sim.anchor&&!guided){
   if(sim.ocean)oceanStep(sim);
+  if(!sim.anchor&&!guided){
   if(own.steady)stepHeading(own,dt);
   beginTurn(own);
   const waveDrag=windStep(own,sim.feed?.weather,dt);
@@ -370,6 +371,7 @@ export function tick(sim,dt=STEP) {
   const vx=guided?Math.sin(own.heading)*own.speed:(own.x-oldX)/dt;
   const vz=guided?-Math.cos(own.heading)*own.speed:(own.z-oldZ)/dt;
   groundMotion(sim,vx,vz);
+  if(!sim.anchor)sim.west?.plotTravel?.(own,oldX,oldZ);
   recordTrack(sim);
   const previous=sim.zone;
   if(!sim.west||sim.west.geography?.mode==='bay'){

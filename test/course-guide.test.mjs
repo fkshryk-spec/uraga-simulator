@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {centre,entrance,routes} from '../src/zones.js';
+import {centre,entrance,routes,zone} from '../src/zones.js';
 import {courseGuide,channelCourse,courseText,offsetText} from '../src/passage.js';
+import {integerPath,courseOf} from '../src/guide-path.js';
 
 function ship(a,b,metres){
   const x=b.x-a.x,z=b.z-a.z,k=metres/Math.hypot(x,z);
@@ -19,11 +20,28 @@ test('Uraga: each buoy interval has a true course, reversed for the reciprocal p
     assert.equal(courseText(south.current),reciprocal[i]);
     const diff=angle=>Math.abs(((angle-parseInt(courseText(angle),10)+540)%360)-180);
     assert.ok(diff(north.current)<.31&&diff(south.current)<.31);
+    assert.ok(diff(courseOf(centre[i],centre[i+1]))<.31);
+    assert.equal(north.path,centre);
+    assert.deepEqual(south.path,centre.toReversed());
     assert.equal(offsetText(north.offset,false,'nm'),'右 0.03 NM');
     assert.equal(offsetText(south.offset,false,'nm'),'左 0.03 NM');
     own.heading+=Math.PI;
     assert.equal(courseGuide(sim).current,north.current);
     assert.equal(courseGuide(sim).offset,north.offset);
+  }
+});
+
+test('Uraga No. 1: the indicated side always agrees with the lane decision',()=>{
+  const old=integerPath(centre)[0];
+  assert.ok(Math.abs(centre[0].x-old.x-25.28)<.01);
+  for(const dx of [10,40]){
+    const own={x:old.x+dx,z:old.z-15,speed:6,heading:0};
+    const z=zone(own),guide=courseGuide({own,mode:'cargo',zone:z});
+    assert.equal(z.id,'uraga');
+    assert.equal(z.wrong,dx===10);
+    assert.equal(guide.offset<0,z.wrong);
+    own.heading=Math.PI;
+    assert.equal(courseGuide({own,mode:'south',zone:z}).offset<0,zone(own).wrong);
   }
 });
 
@@ -39,10 +57,10 @@ test('Outgoing leg at a waypoint, independent of which side of the divider the v
 
 test('Pilot approach, fairway and onward route use the displayed path. No phantom free-sailing course',()=>{
   const sim={zone:{id:'uraga'},own:centre[0],mode:'cargo',trip:{pilotApproach:true,pilotLeg:entrance}};
-  assert.equal(courseGuide(sim).path,entrance);
+  assert.equal(courseGuide(sim).source,entrance);
   sim.trip.pilotApproach=false;
-  assert.equal(courseGuide(sim).path,centre);
-  assert.equal(courseGuide({...sim,zone:{id:'nakanose'}}).path,routes[1].axis);
+  assert.equal(courseGuide(sim).source,centre);
+  assert.equal(courseGuide({...sim,zone:{id:'nakanose'}}).source,routes[1].axis);
   for(const props of [{mode:'free'},{freeSailing:true},{cover:true},{west:{path:centre,tide:{noGuide:true}}},{west:{path:[]}}])
     assert.equal(channelCourse({...sim,...props}),null);
 });

@@ -1,4 +1,5 @@
 import {offshore} from './offshore.js';
+import {cubaStarts} from './cuba-stages.js';
 // Coast packs are local planes. Offsets separate the charts for spatial
 // queries without applying the projection of Tokyo Bay at foreign latitudes.
 // Offsets from UTC are for the preset date in December only.
@@ -17,6 +18,10 @@ export const regions={
     direction:['東航','Eastbound'],tz:'Asia/Singapore',utc:8,lon:102.7,lat:2,x:1100000,kx:111250,kz:110575,span:2.12},
   sunda:{label:['スンダ海峡','Sunda Strait'],route:['インド洋 → ジャワ海','Indian Ocean to Java Sea'],
     direction:['北東航','Northeast'],tz:'Asia/Jakarta',utc:7,lon:105.72,lat:-6.05,x:7000000,kx:110705,kz:110587,span:.735,latSpan:.69},
+  cuba:{label:['フロリダ海峡・キューバ','Straits of Florida · Cuba'],tz:'America/Havana',utc:-5,
+    lon:-79.5,lat:24.595,x:7696522,kx:101300,kz:110770,span:6.15,latSpan:5.55},
+  cubaLoop:{label:['キューバ一周','Around Cuba'],route:['全周・区間航行','Full circle or stages'],
+    direction:['時計回り','Clockwise'],starts:cubaStarts,tz:'America/Havana',utc:-5,civilOnly:true},
   dover:{label:['ドーバー海峡','Dover Strait'],route:['英仏海峡 → 北海','English Channel to North Sea'],
     direction:['北東航','Northeast'],tz:'Europe/London',utc:0,lon:1.61,lat:51,x:1490000,kx:70200,kz:111250,latSpan:.65},
   panama:{label:['パナマ運河','Panama Canal'],route:['大西洋 → 太平洋（閘門経由）','Atlantic to Pacific via locks'],
@@ -38,6 +43,19 @@ export const regions={
 // The Black Sea and the Bosphorus share a plane at the mouth.
 regions.bosporus.span=1.59;regions.bosporus.latSpan=3.28;
 export const worldNames=Object.keys(regions);
+// The Florida ports and the strait share a single continuous projection.
+// Miami's original harbour exercise keeps its own chart, rules and AIS box.
+for(const key of ['x','lat','lon','kx','kz','span','latSpan'])regions.miami[key]=regions.cuba[key];
+for(const [id,a,b] of [
+  ['havana',['マイアミ','Miami'],['ハバナ','Havana']],
+  ['mariel',['ポート・エバーグレーズ','Port Everglades'],['マリエル','Mariel']]
+]){
+  const route=a.map((name,i)=>name+' → '+b[i]),reverse=b.map((name,i)=>name+' → '+a[i]);
+  regions[id]={label:a.map((name,i)=>name+' ↔ '+b[i]),route:['民間船','Civilian vessels'],
+    direction:route,pack:'cuba',tz:'America/Havana',utc:-5,
+    shortLabel:[b[0]+'航路',id==='havana'?'Miami ↔ Havana':'Everglades ↔ Mariel'],
+    starts:[route,['海峡からキューバへ','Mid-passage to Cuba'],reverse]};
+}
 export const bayRoutes={
   bayTokyo:['浦賀水道 → 東京港','Uraga to Tokyo'],
   bayFunabashi:['浦賀水道 → 船橋沖','Uraga to Funabashi'],
@@ -50,7 +68,7 @@ for(const [id,route] of Object.entries(bayRoutes))regions[id]={...regions.bay,ro
 // another departure in that same on-demand pack, with separate AIS bounds.
 regions.singaporeStrait={...regions.singapore,pack:'singapore',label:['シンガポール海峡','Singapore Strait']};
 regions.maizuruEast={...regions.maizuru,pack:'maizuru',label:['舞鶴港・東港','Maizuru East']};
-export const sailingRegions=worldNames.flatMap(id=>id==='bay'?Object.keys(bayRoutes):id==='singapore'?[id,'singaporeStrait']:id==='maizuru'?[id,'maizuruEast']:[id]);
+export const sailingRegions=worldNames.flatMap(id=>id==='cuba'?['havana','mariel']:id==='bay'?Object.keys(bayRoutes):id==='singapore'?[id,'singaporeStrait']:id==='maizuru'?[id,'maizuruEast']:[id]);
 export function planeAt(lon,lat){
   return planes.find(p=>Math.abs(lon-p.lon)<(p.span??1.1)&&Math.abs(lat-p.lat)<(p.latSpan??(p.domestic ? .72 : 1.5)));
 }

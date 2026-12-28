@@ -24,6 +24,14 @@ const bayVts=field(baySource,'東京湾海上交通センター。入湾時の�
 const port=(name,pilot=tokyo,vts=bayVts)=>({name,pilot,vts});
 const control=(site,name)=>field('https://www6.kaiho.mlit.go.jp/tokyowan/control_'+site+'.html',name+'の港内管制信号。現示は演習用。');
 const local={
+  havana:{
+    pilot:field('https://faolex.fao.org/docs/pdf/cub79900.pdf#page=2','ハバナ港の外国商船は原則水先。免除あり。モロ灯台の北1〜3海里が乗船海域で、固定点は未確認。'),
+    speed:field('https://www.cibercuba.com/s/gacetaoficial/pdf/goc-2024-o65.pdf#page=4','出入港は操船できる安全な最低速力。ハバナ港一律6 ktは未確認。'),
+    extra:'米国の許可・適用除外等を前提とする模擬航路。フロリダキーズ船舶回避区域を避けて設定。ハバナの信号所連絡・曳船の一律条件は未確認。'},
+  mariel:{
+    pilot:field('https://api-gaceta.eltoque.com/files/goc-2025-ex86.pdf#page=18','マリエル港決議98/2025第25・26・30条。入出港等は原則水先。全長200mちょうどの乗船距離は未確認。'),
+    extra:'2014年規則は2025年決議で廃止。米国の許可・適用除外等を前提とする模擬航路。フロリダキーズ船舶回避区域を避けて設定。'},
+  cubaLoop:{extra:'沿岸・沖合とも周回用の模擬コースです。島全域の通航条件は未確認です。'},
   bayTokyo:port('東京港',tokyo,control('tokyo','東京区')),
   bayFunabashi:port('千葉港・船橋方面',tokyo,control('chiba','千葉港')),
   chiba:port('千葉港',tokyo,control('chiba','千葉港')),

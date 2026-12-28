@@ -18,6 +18,7 @@ const aliases={
   brisbane:'AUBNE',fremantle:'AUFRE',porthedland:'AUPHE',miyako:'HIRARA',
   newyork:'USNYC',losangeles:'USLAX',longbeach:'USLGB',houston:'USHOU',djibouti:'DJJIB SGTD DCT DORALEH',
   neworleans:'USMSY',seattle:'USSEA',sanfrancisco:'USSFO',miami:'USMIA',
+  havana:'CUHAV LAHABANA HABANA',mariel:'CUMAR',everglades:'USPEF',
   rotterdam:'NLRTM',hamburg:'DEHAM',antwerp:'BEANR ANTWERPEN',lehavre:'FRLEH',
   felixstowe:'GBFXT',genoa:'ITGOA GENOVA',barcelona:'ESBCN',piraeus:'GRPIR PIRAEUS',
   chiba:'JPCHB',yokohama:'JPYOK',kawasaki:'JPKWS',constanta:'ROCND',suez:'EGSUZ',portsaid:'EGPSD',
@@ -63,6 +64,20 @@ export function chartLanes(sim){
   const area=regions[id],isPort=area.port||area.pack==='bay';
   const entrance={ja:'海域出口',en:'Chart exit'};
   const lanes=[];
+  if(data.key==='cuba'){
+    // Both ends are terminals, not an open-ocean exit. Never link two
+    // different crossings merely because they use the same coastal map.
+    const terminals=id==='havana'?
+      [['havana','ハバナ港','Havana'],['miami','マイアミ港','Miami']]:
+      [['mariel','マリエル港','Mariel'],['everglades','ポート・エバーグレーズ','Port Everglades']];
+    for(const [i,base] of crossings(route).entries()){
+      const [to,ja,en]=terminals[i];
+      lanes.push({...base,route:id,to,terminal:{ja,en},name:terminals[1-i][1]+' → '+ja,
+        aliases:hints({name:ja,en},to)});
+    }
+    packed.set(data.route,lanes);
+    return lanes;
+  }
   if(data.toLocal){
     const tracks=[data.route, id==='aden'?(sim.ocean.part===1?data.original:data.alternate):data.route.toReversed()];
     return tracks.map((points,i)=>({points,id:id+' '+(i+1),name:area.label[0]+(i?'・復路':'・往路'),from:id+'-'+i,to:'ocean',route:id,toLocal:data.toLocal,terminal:entrance,aliases:[]}));

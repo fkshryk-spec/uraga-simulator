@@ -13,6 +13,17 @@ export const envelopes={
   redSea:{length:400,beam:254.25*.3048}
 };
 export const foreign=id=>!!regions[id]&&!regions[id].domestic;
+export const cubaRoute=mode=>mode==='cubaLoop'||regions[mode]?.pack==='cuba';
+export function cubaNotice(mode,en=false){
+  if(!cubaRoute(mode))return null;
+  return en?{
+    ships:'No warships on this Cuba route. Civilian vessels only.',
+    cargo:'Direct US voyages assume authorized or exempt cargo. Vessels trading in Cuba generally cannot enter a US port to load or unload freight for 180 days after leaving Cuba.'
+  }:{
+    ships:'このキューバ航路に軍艦は入れません。民間船だけが通ります。',
+    cargo:'米国との直航は米国の許可・適用除外等の条件を満たした貨物を想定しています。キューバで取引した船は、出港後原則180日間、荷役目的で米国に入港できません。'
+  };
+}
 export function operatingDraft(mode,id){
   return mode==='panama'&&id==='container'?12:ships[id]?.draft;
 }
@@ -43,6 +54,7 @@ export function restrictSelect(select,mode,en){
   const old=select.value;
   for(const o of select.options){
     const reason=excluded(mode,o.value,en);
+    if(!o.dataset.route)o.hidden=cubaRoute(mode)&&!!reason;
     o.textContent=o.textContent.replace(/ 〔.*〕$/,'');
     o.dataset.reason=reason?' 〔'+reason+'〕':'';
     o.disabled=!!reason;o.title=reason;

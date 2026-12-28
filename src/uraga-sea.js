@@ -100,6 +100,9 @@ export function uragaWater(scene,env,coast){
 }
 
 export const baySea=`
+#ifdef CUBA_SHELF
+uniform sampler2D cubaBanks;
+#endif
 #ifdef URAGA_WATER
 uniform sampler2D bayIndex,bayLines,bayBank;
 uniform vec4 bayFrame;

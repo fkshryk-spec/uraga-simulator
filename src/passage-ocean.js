@@ -1,6 +1,9 @@
 import {riverCheck} from './black-rivers.js';
 import {KNOT} from './dynamics.js';
-import {unproject} from './coordinates.js';
+import {project,unproject} from './coordinates.js';
+import {courseOf} from './guide-path.js';
+import {hazardNear} from './cuba-coast.js';
+import {availableSpace} from './limits.js';
 import {gridDepth} from './depth.js';
 
 const nm=1852;
@@ -72,7 +75,10 @@ function steer(sim){
   if(!nav)return;
   const a=path[nav.i-1],q=path[nav.i],dx=q.x-a.x,dz=q.z-a.z,len=Math.hypot(dx,dz);
   const t=Math.max(0,Math.min(1,((b.x-a.x)*dx+(b.z-a.z)*dz)/(len*len)+Math.max(430,b.speed*100)/len));
-  const target=(Math.atan2(a.x+dx*t-b.x,b.z-a.z-dz*t)*degrees+360)%360;
+  const aim={x:a.x+dx*t,z:a.z+dz*t};
+  // Cuba uses a constant chart scale for geography, but plots vessel travel
+  // on the local WGS84 scale. Use true bearing for the same physical course.
+  const target=sim.mode==='cubaLoop'?courseOf(b,aim):(Math.atan2(aim.x-b.x,b.z-aim.z)*degrees+360)%360;
   b.steady={target,holding:false,ocean:true};
 }
 function check(sim){
@@ -80,7 +86,7 @@ function check(sim){
   const hit={};o.shore=nearestShore(west.geography,b,hit);
   // Daylight bridge sighting thresholds for this scene. Visibility affects
   // the cue, never the minimum safety guard in darkness or poor weather.
-  o.island=west.geography.elevation.grids.find(g=>{
+  o.island=west.geography.elevation?.grids?.find(g=>{
     if(!g.island||!Number.isFinite(hit.x))return false;
     const {lon,lat}=unproject(hit);
     return lon>=g.lon[0]-.002&&lon<=g.lon.at(-1)+.002&&lat<=g.lat[0]+.002&&lat>=g.lat.at(-1)-.002;
@@ -91,8 +97,14 @@ function check(sim){
   if(sim.shallowWarning)return ['浅瀬に接近','Shoal ahead'];
   if(sim.traffic.some(t=>t.active&&dist(t,b)<3*nm))return ['他船に接近','Traffic nearby'];
   if(o.shore<=o.range)return sim.feed?.weather?.visibility<o.shore?['陸岸に接近・視程注意','Land near · low visibility']:['陸が見えた','Land ahead'];
-  if(west.route.chart.ports.some(q=>dist(west.geography.toLocal(q.lon,q.lat),b)<5*nm))return ['港に接近','Port ahead'];
-  if(west.nav.off>nm||dist(b,west.path.at(-1))<nm)return ['参考線または終点を確認','Check route or destination'];
+  const chart=west.route.chart,local=west.geography.toLocal??project;
+  if(chart.ports?.some(q=>dist(local(q.lon,q.lat),b)<5*nm))return ['港に接近','Port ahead'];
+  if(sim.mode==='cubaLoop'){
+    if(hazardNear(chart,b,2*nm))return ['浅瀬・サンゴ礁に接近','Shoal or reef ahead'];
+    if(availableSpace(b,west.geography.bounds)<2*nm)return ['航行エリア端に接近','Chart edge near'];
+  }
+  const nearFinish=(!west.loop||west.started)&&dist(b,west.path.at(-1))<nm;
+  if(west.nav.off>nm||nearFinish)return ['参考線または終点を確認','Check route or destination'];
   for(const d of [0,500,1000,1500,2000]){
     const z=gridDepth(unproject({x:b.x+d*Math.sin(b.heading),z:b.z-d*Math.cos(b.heading)}));
     if(z!=null&&z<b.spec.draft+1)return ['浅瀬に接近','Shoal ahead'];
@@ -104,12 +116,12 @@ function reduce(sim,message){
   setPilot(sim,false);
   return false;
 }
-export function engageFast(sim){
-  if(!sim.ocean)return false;
+export function engageFast(sim,rate=1000){
+  if(!sim.ocean||![1000,2000].includes(rate))return false;
   setPilot(sim,true);
   const msg=check(sim);
-  if(msg)return reduce(sim,msg[0]==='陸が見えた'?['沿岸のため1000倍は使えません','Offshore only']:msg);
-  Object.assign(sim.ocean,{fast:true,scan:sim.time,note:null});
+  if(msg)return reduce(sim,msg[0]==='陸が見えた'?['沿岸のため'+rate+'倍は使えません','Offshore only']:msg);
+  Object.assign(sim.ocean,{fast:true,rate,scan:sim.time,note:null});
   return true;
 }
 export function riverGate(sim,x,z){
@@ -123,7 +135,7 @@ export function riverGate(sim,x,z){
 export function oceanStep(sim){
   const o=sim.ocean;
   if(!o.pilot)return;
-  if(o.fast&&(!sim.own.steady?.ocean||sim.time>=o.scan)){
+  if(o.fast&&(sim.anchor||sim.own.throttle<0||sim.shallowWarning||!sim.own.steady?.ocean||sim.time>=o.scan)){
     const msg=check(sim);if(msg)return reduce(sim,msg);
     o.scan=sim.time+2;
   }
@@ -159,7 +171,7 @@ export function seedPassage(sim){
 export function offshoreInfo(sim,tr){
   const o=sim.ocean;
   if(o.note&&sim.time<o.until)return tr(...o.note)+' · 1×';
-  if(o.fast)return tr('外洋・航路追従中','Ocean pilot')+' · 1000×';
+  if(o.fast)return tr('外洋・航路追従中','Ocean pilot')+' · '+o.rate+'×';
   if(o.group){
     if(o.part>=17&&unproject(sim.own).lon<45)return tr('IRTC合流・集合 ','IRTC rendezvous ')+o.group;
     if(sim.time<30)return tr('MSCHOA 登録・模擬通報 ','MSCHOA simulated report ')+o.group;

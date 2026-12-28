@@ -36,7 +36,7 @@ import coast from '../data/coast.json' with {type:'json'};
 import terrain from '../data/terrain.json' with {type:'json'};
 import ships from '../data/ships.json' with {type:'json'};
 import ais from 'uraga-traffic';
-import {limitText,limitNote,restrictSelect,estimatedAir} from './passage-rules.js';
+import {limitText,limitNote,restrictSelect,estimatedAir,cubaNotice} from './passage-rules.js';
 import {preflight,kanmonRoute} from './pilotage.js';
 import {publicEdition} from './edition.js';
 import {skipLock} from './locks.js';
@@ -121,6 +121,13 @@ function run(){
     $('situation').append(group);
   }
   $('situation').value=sim.mode;
+  for(const [id,[ja,en]] of Object.entries(regions.cubaLoop.starts).sort(([a],[b])=>(b>=62)-(a>=62))){
+    if(+id<3)continue;
+    const o=new Option(ja,id);
+    Object.assign(o.dataset,{route:'cubaLoop',ja,en});
+    o.hidden=o.disabled=true;
+    $('westPart').append(o);
+  }
   useSample(sim,ais);
   if(publicEdition)sim.traffic=[];
   let waiting=false,captured=null,clean=false,feedClock=-1;
@@ -410,6 +417,14 @@ function run(){
     for(const option of $('westShip').querySelectorAll('[data-route]'))option.hidden=option.dataset.route!==sim.mode;
     restrictSelect($('westShip'),sim.mode,en);
     $('westShip').title=limitNote(sim.mode,en);
+    const notice=cubaNotice(sim.mode,en),box=$('cubaNotice');
+    box.hidden=!notice;
+    if(notice){
+      if(box.dataset.route!==sim.mode)box.open=true;
+      t('cubaShips',notice.ships);
+      t('cubaCargo',notice.cargo);
+    }
+    box.dataset.route=sim.mode;
     const starts=regions[sim.mode]?.starts??bisanStarts[sim.mode];
     for(const o of $('westPart').options)if(+o.value<3)o.textContent=starts?tr(...starts[+o.value]):regions[sim.mode]?.port?
       portStart(sim.mode,+o.value,en):en?o.dataset.en:o.dataset.ja;
@@ -420,8 +435,9 @@ function run(){
     $('fixedTime').hidden=$('fixedTime').disabled=publicEdition;
     t('fixedTime',v?tr('演習','Exercise'):tr('添付例','Sample'));
     const kanmon=sim.mode.startsWith('kanmon'),kii=['kiiOsaka','kiiNaruto','awaji','naruto'].includes(sim.mode);
-    t('regionName',v?.route.chart?regions[sim.mode].label[0]:v?(kanmon?'関門海峡':kii?'紀伊水道':'瀬戸内海'):'浦賀水道');
-    t('regionEn',v?.route.chart?regions[sim.mode].label[1].toUpperCase():v?(kanmon?'KANMON STRAIT':kii?'KII CHANNEL':'SETO INLAND SEA'):'URAGA CHANNEL');
+    const title=regions[sim.mode]?.shortLabel??regions[sim.mode]?.label;
+    t('regionName',v?.route.chart?title[0]:v?(kanmon?'関門海峡':kii?'紀伊水道':'瀬戸内海'):'浦賀水道');
+    t('regionEn',v?.route.chart?title[1].toUpperCase():v?(kanmon?'KANMON STRAIT':kii?'KII CHANNEL':'SETO INLAND SEA'):'URAGA CHANNEL');
     $('morningTime').title=tr('朝8時のシミュレーション · AISは取得時点の船位','08:00 simulation · AIS at capture');
     const real=waiting==='capture'||sim.feed.real&&!sim.feed.presetTime;
     const am=sim.feed.presetTime||waiting==='morning';
@@ -520,8 +536,10 @@ function run(){
     sim.driftOff=!drift;
     if(sim.west&&!drift)resetWest(sim,false,sim.epoch);
     visualTime=0;lastMap=-1;last=performance.now();
-    waiting=!sim.ocean&&(mode==='capture'||mode==='morning')?mode:false;
-    if(sim.ocean){captured=null;fallbackTraffic(sim,sim.traffic);}
+    // Long-range steering is also available on the AIS-enabled Cuba chart.
+    const syntheticOnly=regions[id]?.long;
+    waiting=!syntheticOnly&&(mode==='capture'||mode==='morning')?mode:false;
+    if(syntheticOnly){captured=null;fallbackTraffic(sim,sim.traffic);}
     if(mode!=='restart')captured=null;
     if(!sim.west)useSample(sim,ais,false,departure);
     if(captured){
@@ -533,9 +551,9 @@ function run(){
     $('ending').hidden=true;$('notice').hidden=true;orderBase=indicated(sim.own);sim.own.routeSpeed=orderBase===routeKnots()&&merchantGear(sim.own.spec);panel();toggleHold(false);setBow(false);syncClock();setClean(false);
     startFlights(sim);
     if(!waiting)checkpoints.begin();
-    $('oceanRate').hidden=!sim.ocean;
+    for(const btn of oceanRates)btn.hidden=!sim.ocean;
     $('trackPilot').hidden=!sim.ocean;
-    pace.max=presets.length-(sim.ocean?1:2);
+    pace.max=presets.length-1-(sim.ocean?0:oceanRates.length);
     setRate(0);chartChange(-4);
     if(id==='tugPractice')view.orbit(300,72);
     if(['kurofune','shimakaze','yukikaze','hibiki'].includes(id))view.orbit(-185,8);
@@ -584,15 +602,17 @@ function run(){
     const note=$('voyagePanel').querySelector('p'),chart=sim.west.route.chart;
     if(chart?.deepWater)note.textContent=tr('白破線は選択航路、水色は対向、紫は深喫水船用、黄緑は横断。斜線はエリア外。各経路は推定。実航海には使用不可。','White · selected. Cyan · opposing. Purple · deep-water. Lime · crossing. Hatching · outside. Estimated routes. Not for navigation.');
     else note.textContent=chart?.fairways?tr('白破線は選択中の参考航路、水色は対向航路。斜線はエリア外。水深は推定です。実航海には使用不可。','White dashes · selected route. Cyan · opposing traffic. Hatching · outside area. Estimated depths. Not for navigation.'):tr(note.dataset.ja,note.dataset.en);
-    if(sim.ocean)note.textContent=tr('斜線はエリア外。白破線は推定参考線。実航海には使用不可。','Hatching outside limits. Estimated track. Not for navigation.');
+    if(regions[sim.mode]?.long)note.textContent=tr('斜線はエリア外。白破線は推定参考線。実航海には使用不可。','Hatching outside limits. Estimated track. Not for navigation.');
     if(sim.mode==='blackFree')note.textContent=tr('黒海・アゾフ海　自由航行。斜線はエリア外、白破線は推定参考線。現実の情勢を反映していません。','Black Sea & Sea of Azov · Free sailing. Hatched area outside bounds. Simulation only.');
     if(chart?.ortho)note.textContent=tr('白破線は練習用の参考航路、斜線はエリア外。標識位置は一部推定。実航海には使用不可。','White dashes show the practice route. Hatching marks the area outside. Some positions are estimated. Not for navigation.');
+    if(chart?.avoidance)note.textContent=tr('橙はフロリダキーズ船舶回避区域。白と水色は模擬往復コースで、法定分離通航帯を示すものではありません。実航海には使用不可。','Amber · Florida Keys Areas To Be Avoided. White and cyan · simulated tracks, no TSS implied. Not for navigation.');
+    if(sim.mode==='cubaLoop')note.textContent=tr('白破線は選択区間。水色は浅瀬の推定範囲、橙は礁の概略。未収録の浅瀬・礁もあります。実航海には使用不可。','White · selected track. Turquoise · estimated shoals. Amber · approximate reefs. Incomplete coverage. Not for navigation.');
     if(sim.west.geography?.mode==='bay')note.textContent=tr('赤線は航路境界、紫は京浜港の錨地（概略）、橙は検疫区域、白破線は練習経路。実航海には使用不可。','Red · fairway boundaries. Violet · Keihin anchorages. Amber · quarantine. White dashes · training track. Not for navigation.');
     if(bisanRoute(sim.mode))note.textContent=tr('水色破線は推定中央線、白破線は練習経路。標識を選ぶと灯質などを表示します。実航海には使用不可。','Cyan dashes · estimated centre lines. White dashes · exercise track. Select an aid for details. Not for navigation.');
     $('tideVectors').hidden=!sim.west.westPath;
     tideCaption();
     keys.clear();$('voyagePanel').showModal();
-    t('voyageTitle',tr(sim.west.route.name,sim.west.route.en));
+    t('voyageTitle',sim.mode==='cubaLoop'?tr(...regions.cubaLoop.starts[sim.west.part]):tr(sim.west.route.name,sim.west.route.en));
     drawVoyage($('voyageMap'),sim,en);
   });
   function tideCaption(){
@@ -667,8 +687,9 @@ function run(){
     mapDirty=true;
   });
   const presets=[...$('presets').querySelectorAll('[data-rate]')];
+  const oceanRates=presets.filter(el=>Number(el.dataset.rate)>=1000);
   const pace=$('pace');
-  pace.max=presets.length-2;
+  pace.max=presets.length-1-oceanRates.length;
   $('trackPilot').onclick=()=>{if(sim.ocean){setPilot(sim,!sim.ocean.pilot);if(!sim.ocean.pilot)setRate(0);}};
   // The selected rate remains the target. Compare actual simulated time with
   // uncapped active wall time so slow frames do not silently overstate it.
@@ -686,8 +707,9 @@ function run(){
     rateWall=rateAdvanced=0;
   }
   function setRate(index) {
-    if(Number(presets[index].dataset.rate)===1000&&!engageFast(sim))index=0;
-    if(sim.ocean&&Number(presets[index].dataset.rate)!==1000)sim.ocean.fast=false;
+    const requested=Number(presets[index].dataset.rate);
+    if(requested>=1000&&!engageFast(sim,requested))index=0;
+    if(sim.ocean&&requested<1000)sim.ocean.fast=false;
     rate=Number(presets[index].dataset.rate);
     observeRate(0,0);
     t('factor',rate+'×');$('factor').style.color=rate===3?'#ffa1c1':'';
@@ -1025,13 +1047,13 @@ function run(){
     const helmText=v=>merchantGear(b.spec)?wheelOrder(v):v?(v<0?tr('取舵','P'):tr('面舵','S'))+Math.abs(v)+'°':tr('中央','MID');
     const canChange=!b.pivot&&speed>=1 && b.throttle>=0;
     const shift=Number($('shiftAngle').value);
-    const dest=delta=>String(plannedHeading(b,delta)).padStart(3,'0')+'°';
+    const dest=delta=>courseText(plannedHeading(b,delta));
     t('toPort',tr('左 ','P ')+shift+'° → '+dest(-shift));
     t('toStarboard',tr('右 ','S ')+shift+'° → '+dest(shift));
     $('toPort').disabled=$('toStarboard').disabled=!canChange||!!sim.anchor;
     $('correction').classList.toggle('engaged',!!b.steady);
     $('cancelAim').disabled=!b.steady;
-    const target=b.steady?String(b.steady.target).padStart(3,'0')+'°':'';
+    const target=b.steady?courseText(b.steady.target):'';
     $('activeTarget').hidden=!b.steady;
     t('activeTarget',b.steady?tr('目標 ','SET ')+target:'');
     t('aimStatus',b.steady?(b.steady.holding?tr('保針 ','HOLD '):tr('目標 ','HDG '))+target:
@@ -1094,7 +1116,7 @@ function run(){
     pilotHUD(sim,guideLeg,en,s=>entryEstimate(s.mode,s.own.spec,s.west?.route.chart,+acceptedPart,s.epoch,en));
     $('legMetric').hidden=$('legGuide').hidden=!guideLeg;
     if(guideLeg){
-      const ref=guideLeg.axis?tr('航路中央線','Channel centreline'):tr('コース線','Course line');
+      const ref=guideLeg.axis?tr('航路基準線','Channel guide'):tr('コース線','Course line');
       t('legCourse',courseText(guideLeg.current));
       t('legOffset',offsetText(guideLeg.offset,en));
       $('legMetric').title=ref+tr('の真方位と、進行方向に見た自船の左右の偏位',' · true course and side of track in the direction of travel');
@@ -1220,7 +1242,7 @@ function run(){
       const activeRate=waiting?1:rate;
       advanceFrame(sim,dt,activeRate,waiting?null:checkpoints.log);
       if(sim.mode==='redSea')sailConvoy(sim);
-      if(rate===1000&&!sim.ocean?.fast)setRate(0);
+      if(rate>=1000&&!sim.ocean?.fast)setRate(0);
       if(rate>=60&&!sim.ended)observeRate(activeSeconds,sim.time-previousTime);
       visualTime+=dt*Math.min(2.5,Math.sqrt(activeRate));
     }else if(rateWall||!$('effectiveRate').hidden)observeRate(0,0);
@@ -1238,7 +1260,8 @@ function run(){
         t('currentStatus',c?.speed>.002?source+' '+String(Math.round(c.direction)%360).padStart(3,'0')+'° '+(c.speed/KNOT).toFixed(2)+' kt':tr('局地潮流なし・範囲外または転流','No local flow applied'));
         t('projectionNote',tr('橋下余裕は未判定','No bridge check'));
       }
-      if(sim.ocean){t('aisAge',tr('架空交通・参考線は推定','Synthetic traffic · estimated track'));t('projectionNote',tr('水深資料は一部のみ・実航海不可','Partial soundings · not for navigation'));}
+      if(regions[sim.mode]?.long)t('aisAge',tr('架空交通・参考線は推定','Synthetic traffic · estimated track'));
+      if(sim.ocean)t('projectionNote',tr('水深資料は一部のみ・実航海不可','Partial soundings · not for navigation'));
       if(sim.driftOff)t('currentStatus',tr('潮流の影響 OFF','Current drift OFF'));
       const fallbackAIS=publicEdition&&sim.feed.failed&&!waiting;
       $('oceanData').classList.toggle('aisUnavailable',!!fallbackAIS);

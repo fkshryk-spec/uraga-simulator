@@ -22,6 +22,7 @@ import {project,unproject} from './coordinates.js';
 import {readPack} from './area-loader.js';
 import {environment,wake} from './environment.js';
 import {uragaWater} from './uraga-sea.js';
+import {shelfWater} from './cuba-coast.js';
 import {rainfall} from './rain.js';
 import {predictCPA,formatCPA} from './cpa.js';
 import {labelContacts,reserveLabel} from './traffic-labels.js';
@@ -123,6 +124,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   prepareMikasaGround(terrain);
   const env=environment(scene,terrain,coast),defaultWind=env.wind;
   const bayWater=uragaWater(scene,env,coast);
+  const shelf=shelfWater(T,env.water);
   const drawTugs=tugView(scene),kurePort=project(132.5564,34.24067);
   let kure;
   const horizon=addHorizon(scene,env);
@@ -477,6 +479,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     route.lines.visible=!clean&&(!sim.west||sim.west.geography?.mode==='bay')&&!sim.hideRoutes;
     env.land.visible=inBay;
     bayWater(inBay&&!renderer.compat);
+    shelf(renderer.compat?null:sim.west?.geography);
     env.uniforms.extent.value.fromArray(sim.west?.geography.bounds??coast.bounds);
     const h=b.heading,escort=b.spec.model==='escort',civil=isMerchant(b.spec);
     // Keep the sea, floating marks, hulls and eye in a sea-relative frame.
@@ -643,7 +646,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         fog:scene.fog.color.clone().convertLinearToSRGB().toArray().map(x=>255*x)
       },env.land);
     }else renderer.render(scene,camera);
-    channelGuide(sim,camera,canvas,en,clean,plan);
+    channelGuide(sim,camera,canvas,en,clean,plan,guide);
     if(!clean) {
       markers(near,sim,en,bow,offersWestExit(sim.mode),tracks,guide);
       if(sim.west)for(const node of locations)node.hidden=true;

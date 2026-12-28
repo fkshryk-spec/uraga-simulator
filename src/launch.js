@@ -3,7 +3,7 @@ import {groupDeparture} from './passage-ocean.js';
 // Keep selection local until the user starts. A route change on the active
 // bridge normally restarts the simulation, so no synthetic change events.
 import {publicEdition} from './edition.js';
-import {limitNote,restrictSelect} from './passage-rules.js';
+import {limitNote,restrictSelect,cubaRoute,cubaNotice,excluded} from './passage-rules.js';
 import {regions} from './world.js';
 import {portStart} from './ports.js';
 import {bisanStarts} from './bisan-ports.js';
@@ -11,7 +11,8 @@ export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o
 // Port-specific ships are omitted entirely outside their own chart.
 const extraShip=o=>o.dataset.extra!==undefined;
 export const launchShips=(items,bonus,route)=>[...items].filter(o=>
-  (bonus||!extraShip(o))&&(!o.dataset.route||bonus&&o.dataset.route===route));
+  (bonus||!extraShip(o))&&(!o.dataset.route||bonus&&o.dataset.route===route)&&
+  (!cubaRoute(route)||!excluded(route,o.value)));
 export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea,observe,checkPassage}){
   const byId=id=>document.getElementById(id);
   const tr=(ja,en)=>english()?en:ja;
@@ -182,10 +183,14 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       // The standard 13 m laden container ship is too deep for this approach.
       if(['cairns','honiara'].includes(id)&&$('Ship').value==='container')$('Ship').value='ropax';
     }
-    const note=limitNote(id,english());
+    const notice=cubaNotice(id,english());
+    const note=notice?.ships??limitNote(id,english());
     $('Convoy').hidden=id!=='aden';
     const warning=['iwoto','minamitori'].includes(id)?tr('一般の立ち入りは制限されています。沖合までのコースです。','Restricted access · offshore only.'):['hormuz','blacksea','blackFree','redSea','aden'].includes(id)?tr('シミュレーターであり、実航海には使用不可。現実の情勢を反映していません。','Simulation only. Not for navigation. Current events are not modelled.'):'';
-    $('Restrictions').dataset.note=[note,warning].filter(Boolean).join('　');
+    const cuba=notice?notice.cargo+tr('（31 CFR §515.207、例外 §515.550）',' (31 CFR §515.207, exceptions §515.550)')+
+      (id==='cubaLoop'?'':tr('経路・海流は推定です。',' Route and current estimated.')):'';
+    const island=id==='cubaLoop'?tr('高速航行は開始地点で「沖合一周」を選択。外洋では航路追従で1000倍・2000倍、陸岸や他船に近づくと1倍に戻ります。礁は概略、浅瀬・コースは推定です。','Select an offshore loop for 1000× or 2000× track pilot. It returns to 1× near land or traffic. Reefs approximate, shoals and tracks estimated.'):'';
+    $('Restrictions').dataset.note=[note,warning,cuba,island].filter(Boolean).join('　');
     check();
   }
   function loadSelection(){
@@ -230,7 +235,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   function populateShips(id,route){
     const ship=launchShips(byId('westShip').options,bonus,route);
     options($('Ship'),ship,id);
-    if(bonus){
+    if(bonus&&!cubaRoute(route)){
       const group=document.createElement('optgroup');group.label=tr('おまけ・歴史船／大型艦','Extras · Historic and large ships');
       for(const [i,o] of [...$('Ship').options].entries())if(extraShip(ship[i]))group.append(o);
       $('Ship').append(group);if(ship.some(o=>o.value===id))$('Ship').value=id;
