@@ -7,6 +7,7 @@ export function modelFigures(id, en=false){
   if(!s)return '';
   const parts=[(en?'Model':'演習設定')+'  '+s.length+' × '+s.beam+' m'];
   if(s.draft)parts.push((en?'Draft ':'喫水 ')+s.draft+' m');
+  if(id==='cape290')parts.push(s.holdCount+(en?' holds':'船倉')+' · '+s.deadweightTons.toLocaleString('en-US')+' DWT');
   parts.push((en?'Cap ':'上限 ')+s.maxKnots+' kt');
   if(id==='lng')parts.push((en?'Moss tanks × ':'モス型球形タンク × ')+s.tankCount+' · '+s.cargoCapacityM3.toLocaleString('en-US')+' m³');
   return parts.join('　·　');

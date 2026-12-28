@@ -128,6 +128,7 @@
  <option value="container" data-en="200 m container">コンテナ船200m級</option>
  <option value="container364" data-en="364 m container ship">コンテナ船364m級</option>
  <option value="lng" data-en="LNG carrier">LNG船</option>
+ <option value="cape290" data-en="Capesize bulker · 292 m">ケープサイズ級バルカー 292m</option>
  <option value="bulk190" data-route="djibouti" data-en="190 m bulk carrier" hidden disabled>ばら積み船190m級</option>
  <option value="ropax" data-en="79 m car ferry">フェリー79m級</option>
  <option value="ferry144" data-en="144 m ferry">フェリー144m級</option>
@@ -229,7 +230,7 @@
  <h2 data-en="Whistle audibility">汽笛の聞こえる範囲</h2>
  <p id="hornSummary"></p>
  <p data-en="Annex III gives forward estimates in still air and average background noise, about a 90% chance of hearing a signal. Actual range depends on noise, wind and direction.">国際海上衝突予防規則の附属書第三にある、無風・平均的な船橋騒音で正船首方向に約90%の確率で聞こえる距離が目安です。風や周囲の騒音で変わります。</p>
- <p data-en="The chart shows the sound front and estimated reach. Use AIS details to preview another ship’s whistle from your position. Modelled sound only. B sounds a short blast, Shift+B a prolonged blast.">自船が鳴らすと、海域図に発音地点からの推定範囲と音の広がりを表示します。AIS詳細で相手船を選ぶと、自船から聞こえる汽笛を試せます。距離と向きに応じた推算です。Bで短音1秒、Shift+Bで長音4.2秒。音は倍率によらず実時間で鳴ります。大型の自船の汽笛を聞いた航行中の小型プレジャーボートは、接近リスクを早めに確認します。汽笛で必ず相手が避けるわけではなく、航法上の優先関係は変わりません。</p>
+ <p data-en="The chart shows the sound front and estimated reach. Use AIS details to preview another ship’s whistle from your position. Modelled sound only. B sounds a short blast, Shift+B a prolonged blast. Simulated fishing boats in Akashi and Bisan check for risk earlier on hearing the whistle. This does not give you priority.">自船が鳴らすと、海域図に発音地点からの推定範囲と音の広がりを表示します。AIS詳細で相手船を選ぶと、自船から聞こえる汽笛を試せます。距離と向きに応じた推算です。Bで短音1秒、Shift+Bで長音4.2秒。音は倍率によらず実時間で鳴ります。大型の自船の汽笛を聞いた航行中の小型プレジャーボートは、接近リスクを早めに確認します。明石海峡・備讃瀬戸の模擬漁船も、汽笛が届くと移動中の接近に早めに注意します。汽笛で必ず相手が避けるわけではなく、航法上の優先関係は変わりません。</p>
  <button id="hornClose" data-en="Close">閉じる</button>
 </dialog>
 <div id="notice" role="status" hidden><svg><use href="#warning"/></svg><b></b><span></span></div>
@@ -239,7 +240,10 @@
  <section id="chart" class="panel">
   <canvas id="map" aria-label="海域図"></canvas>
   <button type="button" id="navMapOpen" title="航海図を開く (G)" data-en="Chart ↗">海図 ↗</button>
-  <button id="routeOverlay" type="button" aria-pressed="true" title="3Dの航路線を切替 / Toggle 3D routes" data-en="3D routes">3D航路線</button>
+  <div class="seaLines">
+   <button id="routeOverlay" type="button" aria-pressed="true" title="3Dの航路線を切替 / Toggle 3D routes" data-en="3D routes">3D航路線</button>
+   <button id="ownMotion" type="button" aria-pressed="true" title="3Dの自船航跡・黄の船首線・水色の対地針路（3分）を切替 / Own track, heading and 3 min COG vector" data-en="Track">実航跡</button>
+  </div>
   <div class="chartKey">
    <span data-en="Own track">自船航跡</span><span data-en="Other tracks">他船航跡</span>
    <span data-en="10 m contour">10m等深線</span><span data-en="Route limit">航路境界</span>
@@ -460,6 +464,7 @@
  <p data-en="The exercise infers a crossing on side entry within 15° of perpendicular while making way. This tolerance and exercise boundaries are simulation aids. STW above 12 kt triggers an advisory in the fairway except during crossings.">横断は側方から直角±15°以内で入り、同方向へ横切り続ける場合に推定。角度の許容値と暗転はシミュレーション用の設定です。航路内では横断時を除き、対水速力が12 ktを超えると警告します。</p>
  <p data-en="Between Line E and the south gate, through traffic should keep east of A–B when northbound and west when southbound, so far as possible. The Uraga 12 kt zone ends at the gate. Virtual AIS marks are shown on the chart alone.">東京湾口のE線と浦賀水道航路を続けて通る船は、できる限りA–B中心線の東側を北航、西側を南航します。浦賀水道航路の12 kt制限は南口まで。バーチャルAISの1〜3号は海域図にのみ表示します。</p>
  <p data-en="STW is signed speed through water. Blue shows ground course and speed including current. Yellow shows heading. The white pointer is actual rudder, the gold triangle is the steering target including counter-rudder.">ログ速は前進を正、後進を負とする対水速力です。船首方位（HDG）と実際の進行方向（対地針路 COG）は異なる場合があります。実速力（SOG）は潮流込みの対地速力です。海域図では黄色が船首線、水色の実線が航跡、破線矢印がCOGです。舵角指示器の白い針が実舵角、金色の三角が当て舵を含む目標舵角です。ボタンは手動の指令を示します。護衛艦の12 kt時は中央から15°まで約7.5秒、30°まで約13.5秒かかります（1倍速のモデル値）。自動当て舵は回頭が止まる前に復舵を始めるため、目標いっぱいに達しないことがあります。</p>
+ <p data-en="In 3D, Track toggles your recent track (mint, up to 2 NM), heading (solid amber) and ground vector (dashed cyan). The arrow shows where you would be in 3 minutes at your current COG and SOG. Chart controls are independent.">ミニマップの「実航跡」で、3Dの自船航跡（緑、直近2海里まで）、船首線（黄の実線）、対地針路（水色の破線）を切り替えます。矢印の先は今のCOG・SOGを保った場合の3分後の位置です。海図の表示は変わりません。</p>
  <p data-en="Normal departures reuse recent AIS reports captured at the first departure in each area. History uses separate tracks for selected vessels within five minutes of the chosen time. If unavailable, traffic is simulated.">通常出航では、海域ごとに初回出航時の直近30分の船位を取得し、朝・昼・夕・夜の切り替え後も使います。「過去を指定」では選択した船の履歴を別に照会し、指定時刻の前後5分の報告だけを使います。取得できなければ架空交通で開始します。</p>
  <p data-distances data-en="At every start, ships within {guard} of your ship, centre to centre, are omitted for that run. Other ships can approach normally after the start.">開始時とやり直し時に、自船から船体中心間で{guard}以内の他船をその回の配置から除きます。開始後、外から接近する船には通常どおり接触判定があります。</p>
  <p data-en="AIS sets initial positions. Subsequent traffic is simulated, including lane following and limited avoidance. Weather uses Open-Meteo estimates at the start point. Clouds, wind speed and visibility affect the view.">AISは初期船位に使用。以後は航路追従と一部の避航を含むシミュレーションで、実際の航跡とは異なります。気象は開始地点のOpen-Meteo推算値で、雲量・風速・視程を描画に反映します。取得できないときは設定風速を使います。</p>

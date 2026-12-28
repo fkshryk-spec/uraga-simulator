@@ -497,6 +497,65 @@
     "lowSpeedGain": 0,
     "rudderOrders": "merchant"
   },
+  "cape290": {
+    "name": "ケープサイズ級バルカー 292m",
+    "model": "container",
+    "appearance": "cape290",
+    "color": "#2d465d",
+    "length": 292,
+    "beam": 45,
+    "depth": 24.7,
+    "draft": 18.2,
+    "draftEstimate": false,
+    "draftSource": "https://www.khi.co.jp/pressrelease/detail/c3100301-1.html",
+    "gt": 92977,
+    "deadweightTons": 182534,
+    "holdCount": 9,
+    "passenger": false,
+    "propulsion": "direct-diesel",
+    "powerKW": 17780,
+    "ratedRpm": 87,
+    "serviceKnots": 15.3,
+    "maxKnots": 15.3,
+    "bridgeView": [
+      -92,
+      31.4,
+      6.2
+    ],
+    "reverseKnots": 6.5,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        5.5,
+        7.5,
+        10,
+        12.5,
+        15.3
+      ],
+      "astern": [
+        1.5,
+        3,
+        4.5,
+        6.5
+      ],
+      "steerageKt": 5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.28142,
+    "rudderExponent": 0.469,
+    "stopRatio": 13.37154,
+    "thrustLag": 256.21884,
+    "shiftDelay": 148.78794,
+    "yawLag": 25.47168,
+    "rudderRate": 2.52714,
+    "followLag": 0.5,
+    "flowLag": 0.11271,
+    "aheadGain": 1.77787,
+    "asternGain": 1.50365,
+    "washout": 0.06785,
+    "lowSpeedGain": 0,
+    "rudderOrders": "merchant"
+  },
   "lng": {
     "name": "LNG船",
     "model": "tanker",

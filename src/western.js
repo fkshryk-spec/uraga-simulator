@@ -27,6 +27,7 @@ import {westernLanes} from './traffic-west.js';
 import {etajimaTraffic} from './etajima.js';
 import {etajimaRoutes} from './etajima-water.js';
 import {bisanPorts,okayamaChannel} from './bisan-ports.js';
+import {addFishing} from './seto-fishing.js';
 import {shallowHull} from './safety.js';
 function kanmonRun(ids){
   const lanes=westernLanes();
@@ -303,6 +304,7 @@ export function resetWest(sim,failed=false,epoch=fixedEpoch){
   const {lon,lat}=unproject(sim.own);
   sim.feed.weather=epoch!==fixedEpoch?savedWeather(sim.own,epoch):weather.find(p=>Math.abs(p.lon-lon)<.00001&&Math.abs(p.lat-lat)<.00001);
   setWater(sim,epoch,sim.west.water);
+  addFishing(sim);
   if(sim.ocean)seedPassage(sim);
 }
 export function westInfo(sim,tr){

@@ -13,6 +13,7 @@ import {getCurrent,captureCurrent} from './current.js';
 import {fixedEpoch,dateFmt,timeFmt} from './coordinates.js';
 import {KNOT} from './dynamics.js';
 import {prepareVoyages} from './voyage.js';
+import {addFishing} from './seto-fishing.js';
 import {regions} from './world.js';
 import {trafficFilter,trafficOrigin,civilianContact,cubaChart} from './merchant-port.js';
 
@@ -173,12 +174,13 @@ export function fallbackTraffic(sim,reserve){
   if(sim.mode==='aden'&&!reserve.length)reserve=sim.traffic;
   const origin=trafficOrigin(sim),foreign=trafficFilter(origin.chartKey);
   const all=origin.chartKey==='djibouti'||cubaChart(origin.chartKey)?[]:reserve.filter(t=>
-    (!foreign||civilianContact(t))&&Math.hypot(t.x-sim.own.x,t.z-sim.own.z)>START_CLEARANCE_YD*METRES_PER_YARD+1e-6);
+    !t.fishingRun&&(!foreign||civilianContact(t))&&Math.hypot(t.x-sim.own.x,t.z-sim.own.z)>START_CLEARANCE_YD*METRES_PER_YARD+1e-6);
   if(sim.west){
     const fleet=westernFleet(sim,all);
     all.push(...readTraffic({features:[],exerciseFleet:()=>fleet},{},origin));
   }
   sim.traffic=all;
+  addFishing(sim);
   prepareVoyages(sim);
   // From Port Said the opposing ships would otherwise leave the parallel
   // section hours before the player arrives. Stage only synthetic traffic.
@@ -230,6 +232,7 @@ export function applyCapture(sim,record){
     target:record.target,failures:record.failures,maxDelta,
     weather:!sim.west&&record.morning&&epoch===fixedEpoch?morningWeather(sim.own):weather};
   setWater(sim,epoch,sim.west?.water??((_,x,z)=>water(epoch,x,z)));
+  addFishing(sim);
   prepareVoyages(sim);
 }
 
@@ -256,7 +259,7 @@ export function renderFeeds(sim,t,tr,now,busy,defaultWind=8){
     f.real?tr('取得時の遅れ ','Age at capture ')+min+'–'+max+tr(' 分 · 更新なし',' min · frozen'):'');
   const c=sim.current;
   const dir=c?.direction==null?'—':deg(c.direction);
-  t('projectionNote',busy?'':sim.mode==='encounter'&&!f.real&&!f.morning?tr('大型コンテナ船・巡視船は模擬船','Simulated container ship / JCG'):tr('航路追従・避航は推算','Simulated tracks'));
+  t('projectionNote',busy?'':sim.traffic.some(t=>t.fishingRun)?tr('操業漁船は模擬・避航は推算','Simulated fishing and avoidance'):sim.mode==='encounter'&&!f.real&&!f.morning?tr('大型コンテナ船・巡視船は模擬船','Simulated container ship / JCG'):tr('航路追従・避航は推算','Simulated tracks'));
   t('currentStatus',busy?'':c?(foreign?tr('推定流 ','Model '):c.live?tr('表層流予報 ','Forecast '):tr('表層流・保存予報 ','Saved forecast '))+dir+'  '+(c.speed/KNOT).toFixed(2)+' kt':
     tr('表層流　予報範囲外・未適用','Current unavailable · not applied'));
   const coords=p=>Math.abs(p.lat).toFixed(4)+(p.lat<0?'°S ':'°N ')+Math.abs(p.lon).toFixed(4)+(p.lon<0?'°W':'°E');

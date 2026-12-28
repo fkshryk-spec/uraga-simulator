@@ -6,23 +6,24 @@ import {arrivalFactor,adjustKurushima} from './voyage.js';
 import {safeWater} from './traffic-water.js';
 export const WATCH_RANGE=1000*METRES_PER_YARD; // advisory distance in metres, not a legal threshold
 
-// A blast can draw an underway pleasure craft's attention. It does not
+// A blast can draw a pleasure craft or exercise fishing boat's attention. It does not
 // grant priority or command a manoeuvre. Propagation uses the same wall
 // clock as the audible blast and chart wavefront, even at high time scales.
 export function signalTraffic(sim,nowMs=performance.now()){
-  let reach=0,small=0;
+  let reach=0,small=0,fishing=0;
   for(const t of sim.traffic){
     if(!t.active)continue;
     const sound=whistleAt(sim.own,t);
     if(!sound.audible)continue;
     reach++;
-    if(sim.own.spec.length<50 || t.spec.model!=='pleasure' ||
+    if(!t.fishingRun&&(sim.own.spec.length<50 || t.spec.model!=='pleasure' ||
        (t.aisType!=null && t.aisType!==37) || t.spec.length>=20 ||
-       t.line || t.wait>0 || t.speed*(t.giveWayFactor??1)<.1)continue;
+       t.line || t.wait>0 || t.speed*(t.giveWayFactor??1)<.1))continue;
     t.hornArrivalMs=Math.min(t.hornArrivalMs??Infinity,nowMs+1000*sound.delay);
-    small++;
+    if(t.fishingRun)fishing++;
+    else small++;
   }
-  return {reach,small};
+  return {reach,small,fishing};
 }
 
 const R=Math.PI/180, aft=-Math.sin(22.5*R);
@@ -237,7 +238,9 @@ function alertPlayer(sim,own,other){
   const x=other.boat.x-own.boat.x,z=other.boat.z-own.boat.z;
   if(x*x+z*z>WATCH_RANGE*WATCH_RANGE+1e-5)return;
   const cpa=closest(x,z,other.vx-own.vx,other.vz-own.vz);
-  if(cpa.seconds<=0||cpa.seconds>400||cpa.distance>.75*(own.boat.spec.length+other.boat.spec.length)+65)return;
+  // Leave a wider berth for fishing gear. This is an exercise prompt only.
+  const gear=other.boat.fishingRun&&cpa.range<460&&cpa.seconds>0;
+  if(!gear&&(cpa.seconds<=0||cpa.seconds>400||cpa.distance>.75*(own.boat.spec.length+other.boat.spec.length)+65))return;
   if(sim.contactAlert?.seconds<=cpa.seconds)return;
   const role=encounter(own,other);
   sim.contactAlert={...cpa,id:other.boat.id,name:other.boat.name,rule:role?.rule??'stand-on'};
@@ -259,11 +262,11 @@ export function planTraffic(sim,dt,nowMs){
   for(let i=1;i<contacts.length;i++){
     const a=contacts[i],t=a.boat,plan=a.plan;
     t.giveWayTo=null;t.closestApproach=null;
-    if(a.speed<.1){t.giveWayRule=null;continue;}
     if(t.hornArrivalMs!=null && (nowMs??performance.now())>=t.hornArrivalMs){
       t.watchOwnUntil=sim.time+180;
       delete t.hornArrivalMs;
     }
+    if(a.speed<.1){t.giveWayRule=null;continue;}
     t.crossingPlan=plan;
     t.giveWayHeading=plan?.heading??null;
     let target=arrivalFactor(t),rule=target<1?'arrival':null,chosen=null;

@@ -7,7 +7,9 @@ import { escort } from './escort.js';
 import {patrolLarge,patrolSmall} from './coastguard.js';
 import { asev } from './asev.js';
 import { containerShip } from './container.js';
+import {coastalMerchant} from './coastal-merchant.js';
 import {bulkCarrier} from './bulk190.js';
+import {capeBulker} from './cape290.js';
 import {civilFerry} from './civil-ferries.js';
 import {matteEnamel,finishHull} from './paint.js';
 import {vehicleCarrier} from './vehicle-carrier.js';
@@ -534,7 +536,19 @@ function workboat(g, fishing) {
   if (fishing) {
     for (const s of sides) box(0xe2a448,s*2.21,3.96,8,.28,4.68,.35);
     box(0xe2a448,0,6.26,8,5.37,.35,.35);
-    box(0x458285,0,2.24,7,3.1,1.1,4.2);
+    // Work deck, net roller, floats and a braced stern gantry.
+    const {tube}=g;
+    box(0x316a66,0,2.08,6.7,3.2,.81,3.3);
+    tube(0x447e70,[-1.64,2.91,7.58],[1.64,2.91,7.58],.64,10);
+    tube(steel,[-2.08,2.29,11.51],[2.08,2.29,11.51],.24,8);
+    for (const s of sides) {
+      tube(0xe0a345,[s*2.21,2,5],[s*2.21,5.35,8],.105,6);
+      tube(trim,[s*1.63,2.9,7.58],[s*1.81,2.9,7.58],.8,10);
+      tube(steel,[s*1.82,2.38,11.34],[s*1.06,6.18,8],.046,5);
+      tube(trim,[s*2.87,1.46,-3.8],[s*2.87,1.1,7.4],.13,6);
+      for(const z of [5.2,6.25,7.3,8.35,9.4])
+        tube(0xe98c36,[s*2.61,1.94,z],[s*2.61,2.39,z],.27,7);
+    }
   } else {
     box(steel,0,2.065,7.74,4,.79,5.05);
     box(cabin,0,2.68,-8.21,2,.77,2.02);
@@ -633,8 +647,13 @@ const civilModels=new Map([
   ['pleasure', [10, 3.1, cruiser]],
   ['cargo', [200, 32, g => containerShip(g)]],
   ['cargoFar', [200, 32, g => containerShip(g,true)]],
+  ['jpFeeder',[200,32,g=>containerShip(g,false,false,true)]],
+  ['jpFeederFar',[200,32,g=>containerShip(g,true,false,true)]],
+  ...['jpTanker','jpCoaster','jpGrab'].flatMap(type=>[true,false].map(near=>
+    [type+(near?'':'Mid'),[180,29,g=>coastalMerchant(g,type,near)]])),
   ...vesselKinds.map(kind=>['traffic-'+kind,[100,16,g=>trafficSilhouette(g,kind)]]),
   ['bulk190',[189.99,32.26,bulkCarrier]],
+  ['cape290',[292,45,capeBulker]],
   ['traffic-bulk',[189.99,32.26,g=>bulkCarrier(g,true)]],
   ['vehicleCarrier',[180,30,vehicleCarrier]],
   ['traffic-vehicle',[180,30,g=>vehicleCarrier(g,true)]],

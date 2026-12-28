@@ -253,6 +253,40 @@
         }
       ]
     },
+    "cape290": {
+      "name": [
+        "ケープサイズ級バルカー 292m",
+        "Capesize bulker · 292 m"
+      ],
+      "note": [
+        "夏期満載を想定し、航海速力を演習上限としました。旋回・停止・機関応答は、ばら積み船190m級とVLCC 330m級の設定を全長比で線形補間した推定です。9船倉の配置・艤装・船橋視点・水面上高・錨泊装備は同規模の外航船からの推定です。",
+        "Summer load draft with speed capped at service speed. Turning, stopping and engine response are estimated by length interpolation between the 190 m bulker and 330 m VLCC models. Hold layout, fittings, bridge view, air draft and anchoring equipment are estimates for this size of ship."
+      ],
+      "refs": [
+        {
+          "title": [
+            "川崎造船 2010年3月1日 引渡資料・主要目",
+            "Kawasaki, vessel delivery and principal particulars, 1 March 2010"
+          ],
+          "url": "https://www.khi.co.jp/pressrelease/detail/c3100301-1.html",
+          "scope": [
+            "主要寸法、夏期満載喫水、総トン数、載貨重量、主機定格、航海速力",
+            "Dimensions, summer load draft, gross tonnage, deadweight, main engine rating and service speed"
+          ]
+        },
+        {
+          "title": [
+            "今治造船 2024年10月15日 大型ばら積み運搬船の引渡資料",
+            "Imabari Shipbuilding, bulk carrier delivery, 15 October 2024"
+          ],
+          "url": "https://www.imazo.co.jp/news/241015/",
+          "scope": [
+            "同規模の別船の船倉数・ハッチ数（9船倉・9ハッチ）",
+            "Nine holds and hatches on a separate bulker of similar dimensions"
+          ]
+        }
+      ]
+    },
     "lng": {
       "name": ["LNG船", "LNG carrier"],
       "note": [

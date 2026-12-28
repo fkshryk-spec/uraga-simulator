@@ -1,7 +1,7 @@
 // Generic gearless container ships, 200 x 32 m and 364 x 51 m.
-export function containerShip({quad,box,hull,loft,tube},far=false,large=false){
+export function containerShip({quad,box,hull,loft,tube},far=false,large=false,coastal=false){
   const slate=0x466278,charcoal=0x263845,silver=0xb9c7cb;
-  const steel=0x71818a,navy=large?slate:0x19384d,boot=0x172832,red=0x9a402f,deck=0x65776f;
+  const steel=0x71818a,navy=large?slate:coastal?0x254a51:0x19384d,boot=0x172832,red=0x9a402f,deck=coastal?0x388172:0x65776f;
   const enamel=0xf1f0e5,shaded=0xb6c2c2,deep=0x142a36,glass=0x234455,orange=0xea6b22;
   const sides=[-1,1];
   const line=(a,b,r=.058,c=enamel,n=5)=>tube(c,a,b,r,n);
@@ -169,9 +169,25 @@ export function containerShip({quad,box,hull,loft,tube},far=false,large=false){
     box(glass,14.21*s,17.95,63.2,.17,.44,2.89);
   }
   // Paired exhaust uptakes and radar mast.
-  loft(0,[[26.2,67.22,8.1,5.73,.86,enamel],[31.31,67.31,7.22,5.42,.8,enamel],
-    [34.67,67.68,6.82,5.15,.68,red],[35.26,67.8,6.7,5.12,.66,enamel],[36.54,68,6.54,4.7,.64,boot]]);
-  for(const s of sides)mast(1.51*s,36.5,68,1.05,1,boot);
+  if(coastal){
+    // Raked casing, dark uptake cap and a braced signal mast. No operator marks.
+    loft(0,[[26.2,67,8.9,5.64,1.11,enamel],[31.42,67,8.81,5.65,1.11,enamel],
+      [35.74,67.83,8.32,4.45,1.02,0xbd8340],[37,68.04,8.13,4.24,1,boot]]);
+    for(const s of sides){
+      mast(1.9*s,36.98,68,1.3,1.07,boot);
+      line([3.69*s,31.66,62.95],[0,39.96,60],.18);
+      if(!far){
+        for(let j=0;j<4;j++)box(steel,4.46*s,29.1+j*.5,67,.15,.24,2.96);
+        for(const y of [27.76,28.31])line([10.21*s,y,65.7],[14.25*s,y,64.93],.075);
+        box(shaded,13.66*s,31.95,61.52,1.73,.49,2.66);
+        for(let j=0;j<8;j++)box(enamel,1.69*s,31.94,56.3+j*1.24,.18,.44,.18);
+      }
+    }
+  }else{
+    loft(0,[[26.2,67.22,8.1,5.73,.86,enamel],[31.31,67.31,7.22,5.42,.8,enamel],
+      [34.67,67.68,6.82,5.15,.68,red],[35.26,67.8,6.7,5.12,.66,enamel],[36.54,68,6.54,4.7,.64,boot]]);
+    for(const s of sides)mast(1.51*s,36.5,68,1.05,1,boot);
+  }
   mast(0,31.7,60,11,.29);
   for(const y of [34.5,37.52,40.7]){
     box(enamel,0,y,60,43.5-y,.19,.69);

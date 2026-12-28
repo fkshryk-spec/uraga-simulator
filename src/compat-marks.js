@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {trackInk} from './own-motion.js';
 
 const tints=[[251,64,49],[255,175,74],[255,40,35],[80,255,242],[255,69,56],
   [255,214,52],[41,255,147],[248,254,242],[255,42,49]];
@@ -74,6 +75,13 @@ export function drawSeaLines({data,width:w,height:h},camera,own,route,shoals,lin
       q.fromBufferAttribute(pos,i).applyMatrix4(layer.matrixWorld);
       if(track)stroke(p.x,p.y,p.z,q.x,q.y,q.z,rgb,.55,.59);
       else edge(p.x,p.y,p.z,q.x,q.y,q.z,layer.material.isLineDashedMaterial?-1:0,rgb);
+    }
+  }
+  if(style.motion){
+    const {vertices:v,count}=style.motion;
+    for(let i=0;i<count*5;i+=5){
+      const k=v[i+4];
+      stroke(v[i],0,v[i+1],v[i+2],0,v[i+3],trackInk[k],k===2?1.35:1,k===0?.73:.91);
     }
   }
   if(!shoals.root.visible)return;

@@ -60,9 +60,10 @@ export function setupHorn(getSim,tr){
     if(played){
       const {spec,x,z,heading}=sim.own;
       sim.signal={spec,x,z,heading,start:performance.now(),duration};
-      const {reach,small}=signalTraffic(sim,sim.signal.start);
+      const {reach,small,fishing}=signalTraffic(sim,sim.signal.start);
       feedback.textContent=(long?tr('長音','Long'):tr('短音','Short'))+tr(' · 推定範囲内 ',' · Within range ')+reach+tr('隻',' vessels')+
-        (small?tr('（航行中の小型艇',' (moving pleasure craft ')+small+tr('隻）',')'):'');
+        (small?tr('（航行中の小型艇',' (moving pleasure craft ')+small+tr('隻）',')'):'')+
+        (fishing?tr('（操業漁船',' (fishing boats ')+fishing+tr('隻）',')'):'');
       $(long?'hornLong':'hornShort').classList.add('playing');
     }else feedback.textContent=tr('音声を再生できません','Audio unavailable');
     feedback.hidden=false;

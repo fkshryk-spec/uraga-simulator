@@ -1,9 +1,10 @@
 import {regions} from './world.js';
+import {fitLabel,fitReasons,waterDimensions} from './harbour-dimensions.js';
 import ships from '../data/ships.json' with {type:'json'};
 
 // Maximum envelope in this game. Air drafts are estimates for the simulated
 // civilian models, not the particulars of individual ships.
-const heights={container:48,container364:66,lng:56,tanker:37,vlcc:57,ropax:22,ferry144:32,ferry224:41,pleasure:3.5,liner1912:52,bulk190:35};
+const heights={container:48,container364:66,lng:56,cape290:46,tanker:37,vlcc:57,ropax:22,ferry144:32,ferry224:41,pleasure:3.5,liner1912:52,bulk190:35};
 export const estimatedAir=id=>heights[id];
 // Published regular-transit dimensions only. Estimated air drafts must
 // not disqualify a vessel. The Panamax voyage uses the original locks.
@@ -36,6 +37,14 @@ export function operatingDraft(mode,id){
 }
 export function excluded(mode,id,en=false){
   if(id==='bulk190'&&mode!=='djibouti')return en?'Djibouti only':'ジブチ港限定';
+  // This bulker has a single, fully loaded condition. Filter against
+  // published approach dimensions before an area chart has been loaded.
+  // The departure check still measures local geometry and tidal clearance.
+  if(id==='cape290'&&waterDimensions[mode]){
+    const space=mode==='cairns'?{...waterDimensions[mode],depth:9}:waterDimensions[mode];
+    const reasons=fitReasons(ships[id],space,en);
+    if(reasons.length)return fitLabel(en)+' · '+reasons.join(' / ')+(en?' (reference depth, no tide)':'（基準水深・潮位補正なし）');
+  }
   if(!civilianOnly(mode))return '';
   if(regions[mode].commercial&&(!Object.hasOwn(heights,id)||id==='pleasure'))
     return en?'Merchant ships only':'商船のみ選択できます';

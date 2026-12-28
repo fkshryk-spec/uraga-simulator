@@ -21,6 +21,7 @@ const table={
   // LNG: linear LOA interpolation of the two exercise tanker gear sets.
   // Side windage includes the exposed domes; these are exercise estimates.
   lng:[14119,102,12,15.1,1480,6150,113000],
+  cape290:[14290,103,12,7.8,840,3200,206000],
   tanker:[6600,70,11,7,390,1790,52000],vlcc:[16900,114,13,10,990,4700,320000],
   usCruiser:[4500,60,11,7,250,1700,9754],usCarrier:[22500,115,13,13,1920,7750,100000],
   yukikaze:[1850,42,9,4,120,760,2500],hibiki:[1600,40,9,4,115,700,2200],

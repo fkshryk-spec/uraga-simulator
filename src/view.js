@@ -15,6 +15,8 @@ import {projectedMarks,yokosukaLine,firstFort,offersWestExit} from './zones.js';
 import {KNOT,isMerchant} from './dynamics.js';
 import {makeBoat} from './boats.js';
 import {trafficAppearance} from './vessel-kind.js';
+import {coastalAppearance} from './coastal-merchant.js';
+import {foreign} from './passage-rules.js';
 import {departure} from './departure.js';
 import {makeMikasa} from './mikasa.js';
 import {mikasaSite,memorialPark,prepareMikasaGround} from './mikasa-park.js';
@@ -26,7 +28,7 @@ import {shelfWater} from './cuba-coast.js';
 import {rainfall} from './rain.js';
 import {predictCPA,formatCPA} from './cpa.js';
 import {labelContacts,reserveLabel} from './traffic-labels.js';
-import {seaTracks} from './sea-tracks.js';
+import {seaTracks,ownSeaTracks} from './sea-tracks.js';
 import {speedLabel,sampleSynthetic} from './traffic-traces.js';
 import {seaConditions} from './weather.js';
 import {daylight} from './marks.js';
@@ -233,9 +235,11 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     return ghostMaterials.get(material);
   }
-  function place(b,id,t,show=true,distance=null){
+  function place(b,id,t,domestic,distance=null){
     const previous=groups.get(id);
-    const appearance=distance===null?(b.spec.appearance??b.spec.model):trafficAppearance(b,distance,renderer.compat);
+    const base=distance===null?(b.spec.appearance??b.spec.model):trafficAppearance(b,distance,renderer.compat);
+    const appearance=domestic?coastalAppearance(base,b.spec.length,distance===null?null:id,
+      distance===null||distance<(renderer.compat?460:1100)):base;
     if(previous && (previous.userData.appearance!==appearance||previous.userData.length!==b.spec.length||
         previous.userData.beam!==b.spec.beam||previous.userData.reference!==!!b.reference)){
       scene.remove(previous);groups.delete(id);
@@ -255,8 +259,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       groups.set(id,body); scene.add(body);
     }
     const body=groups.get(id);
-    body.visible=show;
-    if(!show) return;
+    body.visible=true;
     body.userData.setLift?.(Math.abs(b.speed)*(b.giveWayFactor??1)/KNOT);
     body.userData.turnPaddles?.(b.speed,t);
     body.userData.setAnchored?.(b.navStatus===1||b.navStatus===5);
@@ -321,6 +324,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const locator=document.createElement('div');locator.className='locator';
   document.getElementById('labels').append(locator);
   const updateTracks=seaTracks(scene,env.uniforms);
+  const updateOwnTrack=ownSeaTracks(scene,env.uniforms);
   function markers(candidates,sim,en,bow,yoko,{minutes,pending,available,count},guide) {
     const own=sim.own;
     const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -385,7 +389,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     labelled=[];
     let shown=0;
     for(const {ship,metres,prediction} of labelContacts(sim,candidates,mode)){
-      vector.set(ship.x,ship.spec.length*.105+2,ship.z).applyMatrix4(vp);
+      // Anchor above the fishing lights / day cones, not halfway up the
+      // wheelhouse. A fixed pixel gap alone hides the mast at close range.
+      if(ship.spec.model==='fishing'&&ship.navStatus===7){
+        const {length,beam}=ship.spec,forward=.058*length;
+        const top=9.96*Math.sqrt(beam/6*length/24)+2*(length<20?1.1:2.1)+1;
+        vector.set(ship.x+forward*Math.sin(ship.heading),top,ship.z-forward*Math.cos(ship.heading));
+      }else vector.set(ship.x,ship.spec.length*.105+2,ship.z);
+      vector.applyMatrix4(vp);
       const x=(1+vector.x)*w/2,y=(1-vector.y)*h/2;
       if(vector.z<0||vector.z>1||x<0||x>w||y<0||y>h)continue;
       const a=clamp(Math.round(x),108,w-108),b=clamp(Math.round(y)-40,107,Math.round(h*.54));
@@ -523,7 +534,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     for(const body of groups.values())body.visible=false;
     const ownId='own-'+b.spec.model;
-    if(!parked)place(b,ownId,time);
+    const domestic=!foreign(sim.mode)&&!foreign(sim.own.chartKey);
+    if(!parked)place(b,ownId,time,domestic);
     const direction=bow&&!film&&!clean?sightLabel(look,en):'';
     if(sight.textContent!==direction){sight.textContent=direction;sight.hidden=!direction;}
     if(film){
@@ -619,7 +631,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       bounds.radius=t.spec.length*.56;
       if(!plan&&Math.hypot(camera.position.x-t.x,camera.position.z-t.z)>visibility+bounds.radius)continue;
       if(!frustum.intersectsSphere(bounds))continue;
-      place(poseAt(t,sim),t.id,time,true,d);
+      place(poseAt(t,sim),t.id,time,domestic,d);
       near.push(t);
     }
     inSight=near;
@@ -676,9 +688,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     shoals.update(sim,clean);
     const tracks=updateTracks(sim,near,clean?0:Number(document.getElementById('trackMinutes')?.value??30));
+    const motion=updateOwnTrack(sim,b,camera,canvas,clean);
     if(renderer.compat){
       renderer.render(scene,camera,b,near,route,shoals,{
-        day,visibility,plan,sun:light.toArray(),seaY:0,time,wind,wave,rain,cloud,
+        motion,day,visibility,plan,sun:light.toArray(),seaY:0,time,wind,wave,rain,cloud,
         fog:scene.fog.color.clone().convertLinearToSRGB().toArray().map(x=>255*x)
       },env.land);
     }else renderer.render(scene,camera);

@@ -703,6 +703,11 @@ function run(){
     pressed('routeOverlay',!sim.hideRoutes);
     mapDirty=true;
   });
+  clicks('ownMotion',()=>{
+    sim.hideOwnMotion=!sim.hideOwnMotion;
+    pressed('ownMotion',!sim.hideOwnMotion);
+    mapDirty=true;
+  });
   const presets=[...$('presets').querySelectorAll('[data-rate]')];
   const oceanRates=presets.filter(el=>Number(el.dataset.rate)>=1000);
   const pace=$('pace');
@@ -1095,6 +1100,7 @@ function run(){
     const z=sim.zone;
     t('speedLimit',z.limit?tr('制限 12 kt','12 kt'):z.crossing?tr('横断中','Crossing'):tr('航路外','Outside'));
     pressed('routeOverlay',!sim.hideRoutes);
+    pressed('ownMotion',!sim.hideOwnMotion);
     const area=z.id==='uraga'?tr('浦賀水道航路','Uraga'):z.id==='nakanose'?tr('中ノ瀬航路','Nakanose'):tr('航路外','Outside routes');
     t('zoneName',area+(z.crossing?tr(' ／ 横断・要避航',' · Crossing'):z.id?z.wrong?tr(' ／ 逆航注意',' · Wrong way'):z.north?tr(' ／ 北航',' · North'):tr(' ／ 南航',' · South'):sim.mode==='outside'?tr(' ／ 進入で終了',' · Stay clear'):sim.mode==='harumi'?tr(' ／ 晴海ふ頭',' · Harumi'):''));
     $('zoneName').classList.toggle('wrong',!!z.wrong);

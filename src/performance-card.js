@@ -86,7 +86,9 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
     result?measure(result.metres)+' / '+result.seconds.toFixed(1)+tr(' 秒',' s'):'—');
   const helm=rudderRange(p)+'°'+(p.model==='escort'?tr('（20 kt以上は20°）',' (20° at 20 kt or above)'):'');
   const direction=tr('未反映（舵中央・静水では回頭なし）','Not modelled · no swing in still water at midships');
-  const note=p.appearance==='lng'?tr(
+  const note=p.appearance==='cape290'?tr(
+    '夏期満載を想定し、航海速力を演習上限に採用。旋回・停止・機関応答は、ばら積み船190m級とVLCC 330m級から全長に応じて補間した推定です。プロペラの回転方向は未確認です。',
+    'Summer load draft with speed capped at service speed. Handling is estimated by length interpolation between the 190 m bulker and 330 m VLCC. Propeller handedness is unverified.'):p.appearance==='lng'?tr(
     '満載時を想定し、航海速力を演習上限に採用。操船性能はタンカー180m級とVLCC 330m級の設定から全長に応じて補間した推定です。軸数と回転方向は未確認です。',
     'Loaded condition with speed capped at service speed. Handling is estimated by length interpolation between the 180 m and 330 m tanker models. Shaft count and propeller handedness are unverified.'):p.propulsion==='direct-diesel'?tr(
     '右回りの固定ピッチ単軸船では一般に後進時に船尾が左舷へ振れ、船首が右に回ります。この船型の回転方向と横力は未確認です。',

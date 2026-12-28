@@ -109,12 +109,12 @@ export function aisRecords(sim,english=false){
   for(const [id,{ship,feature,missing=false}] of joined){
     const p=feature?.properties??{};
     const active=!!ship?.active;
-    const state=missing?tr('履歴欠測','No history'):ship?.line?tr('定期便モデル','Scheduled'):!feature?tr('追加船','Scenario'):
+    const state=missing?tr('履歴欠測','No history'):ship?.fishingRun?tr('模擬操業','Simulated fishing'):ship?.line?tr('定期便モデル','Scheduled'):!feature?tr('追加船','Scenario'):
       p.kind==='aton'||p.kind==='base'?kindName(p,tr):tr('AIS推算','AIS replay');
     const label=active&&publicEdition&&sim.feed.failed&&!ship.line?tr('架空船','Simulated'):active||missing?state:ship?tr('表示終了','Inactive'):tr('未配置','Not placed');
     const seen=Date.parse(p.seen);
     const offsetSeconds=sim.feed?.morning&&Number.isFinite(seen)?Math.round((seen-historyTarget(sim.feed))/1000):null;
-    const type=ship?.spec?.jcg?tr('海保 ','JCG ')+(ship.spec.model==='patrolSmall'?tr('巡視艇','Patrol craft'):tr('巡視船','Patrol vessel')):kindName(p,tr);
+    const type=ship?.fishingRun?tr(...kinds[30]):ship?.spec?.jcg?tr('海保 ','JCG ')+(ship.spec.model==='patrolSmall'?tr('巡視艇','Patrol craft'):tr('巡視船','Patrol vessel')):kindName(p,tr);
     const reported=position(feature);
     const mmsi=mmsiOf(p,id);
     const name=clean(shipLabel(ship?.name||p.name,id))||mmsi;
@@ -228,7 +228,8 @@ function renderRecord(area,sim,r,tr){
       box.append(el('div','aisNote',tr('漁法不明のため灯火は非トロール船と仮定。','Gear unknown. Non-trawling lights assumed.')));
     if(ship.exercise)box.append(el('div','aisNote',tr('演習用の仮想船です。実際の配置ではありません。','Exercise contact only. No reported position.')));
     else if(ship.spec?.jcg)box.append(el('div','aisNote',tr('AISの識別情報から海保と推定。船体は汎用モデルです。','JCG inferred from AIS identity. Generic patrol model.')));
-    if(ship.line)box.append(el('div','aisNote',tr('定期航路のモデルで運航。AIS報告の船位は使用していません。','Scheduled model. Positions are independent of the AIS report.')));
+    if(ship.fishingRun)box.append(el('div','aisNote',tr('操業位置と動きは練習用の想定です。','Exercise fishing grounds and movements.')));
+    else if(ship.line)box.append(el('div','aisNote',tr('定期航路のモデルで運航。AIS報告の船位は使用していません。','Scheduled model. Positions are independent of the AIS report.')));
     else if(ship.track&&!r.motion.route)box.append(el('div','aisNote',tr('航路に沿って針路を推算','Simulated track follows the route')));
     area.append(box);
     const sound=whistleAt(ship,sim.own);

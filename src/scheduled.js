@@ -2,6 +2,7 @@ import ferry from '../data/ferry.json' with {type:'json'};
 import {project} from './zones.js';
 import {KNOT} from './dynamics.js';
 import {stepEtajima} from './etajima.js';
+import {stepFishing} from './seto-fishing.js';
 import {publicEdition} from './edition.js';
 // The real identifiers are only used to deduplicate the private snapshot.
 const ferryIds=[['sim-ferry-a','SIM F01'],['sim-ferry-b','SIM F02']];
@@ -43,6 +44,7 @@ export function passengerTraffic(ships,mode){
   return list;
 }
 export function updateSchedule(t,dt){
+  if(t.fishingRun)return stepFishing(t,dt);
   if(t.etajima)return stepEtajima(t,dt);
   const ferry=t.spec.model==='ferry',end=t.line.at(-1).d;
   if(t.wait>0){t.wait-=dt;t.speed=0;return;}

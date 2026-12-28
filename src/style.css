@@ -54,9 +54,15 @@ nav button{height:34px;min-width:37px;padding:0 9px;border-radius:7px;font-size:
 main{bottom:39px;align-items:flex-end;gap:18px}
 #chart{width:var(--side);height:clamp(179px,15.8vw,263px);position:relative;border-color:#a4d0da85}
 #map{width:100%;height:100%;display:block;cursor:zoom-in}
-#chart #routeOverlay{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(4px + var(--key-height,39px));border:1px solid #79c7c8aa;background:#0a2339de;color:#d9edf7;border-radius:6px;white-space:nowrap;padding:5px 8px;font:600 11px/1.2 var(--type)}
-#chart #routeOverlay[aria-pressed=true]{color:#a9ffef;border-color:#69ebd8;background:#0d424ade}
-#chart.folded #routeOverlay{display:none}
+#chart .seaLines{position:absolute;left:34px;right:40px;bottom:calc(4px + var(--key-height,39px));display:flex;gap:4px;justify-content:center}
+#chart .seaLines button{border:1px solid #79c7c8aa;background:#0a2339ed;color:#d9edf7;border-radius:6px;white-space:nowrap;padding:5px min(.4vw,7px);font:600 11px/1.2 var(--type)}
+#chart .seaLines button[aria-pressed=true]{color:#a9ffef;border-color:#69ebd8;background:#0d424aed}
+#chart.folded .seaLines,.chartOnly #chart .seaLines{display:none}
+@media(max-width:680px),(max-height:530px){
+  #chart .seaLines button{min-height:32px;padding-inline:8px}
+}
+body:has(#ownMotion[aria-pressed=true]) #courseMetric output{color:#ffda87}
+body:has(#ownMotion[aria-pressed=true]) #groundMetric #cog{color:#68e6ff}
 #aidPanel{position:fixed;inset:0;margin:auto;width:min(456px,94vw);height:max-content;max-height:90dvh;padding:15px;background:#071f31fa;color:#e6f4fd;overflow:auto;user-select:text}
 #aidPanel::backdrop{background:#001520aa}
 #aidPanel>div{display:flex;align-items:center;justify-content:space-between;gap:12px;font:bold 17px/1.4 var(--type)}

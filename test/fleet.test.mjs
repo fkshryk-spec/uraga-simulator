@@ -4,7 +4,10 @@ import {readFileSync} from 'node:fs';
 import ships from '../data/ships.json' with {type:'json'};
 import {launchShips,launchParts} from '../src/launch.js';
 import {itineraries,startWest} from '../src/western.js';
-import {excluded,operatingDraft} from '../src/passage-rules.js';
+import {excluded,operatingDraft,restrictSelect} from '../src/passage-rules.js';
+import {performanceCard,performanceTrials} from '../src/performance-card.js';
+import {pilotBoarding} from '../src/pilot-boarding.js';
+import {rulesFor} from '../src/regulatory-audit.js';
 import {regions} from '../src/world.js';
 import {presetTime} from '../src/preset.js';
 import {indicated} from '../src/orders.js';
@@ -26,7 +29,7 @@ function options(id){
 const fleet=options('westShip'),parts=options('westPart');
 test('all playable ships appear in extras while the primary Uraga menu leads with civilian options',()=>{
   const primary=launchShips(fleet,false).map(o=>o.value);
-  assert.deepEqual(primary,['container','container364','lng','ropax','ferry144','ferry224','tanker','vlcc','pleasure','escort']);
+  assert.deepEqual(primary,['container','container364','lng','cape290','ropax','ferry144','ferry224','tanker','vlcc','pleasure','escort']);
   const playable=new Set(Object.values(situations).map(([id])=>id));
   playable.delete('asev');
   const extras=launchShips(fleet,true);
@@ -48,6 +51,45 @@ test('LNG | one civilian four-tank carrier, sourced particulars and interpolated
   for(const param of ['turnRatio','stopRatio','thrustLag','shiftDelay','rudderRate'])
     assert.ok(Math.abs(lng[param]-(tanker[param]+(vlcc[param]-tanker[param])*ratio))<.001,param);
   for(const id of ['lng','lng-south','lng-inbound','lng-outbound'])assert.equal(situations[id][0],'lng');
+});
+
+test('Capesize | loaded dimensions and slower response than the existing geared bulker',()=>{
+  const {cape290:p,bulk190:b,vlcc:v}=ships;
+  assert.deepEqual([p.length,p.beam,p.draft,p.holdCount,p.serviceKnots],[292,45,18.2,9,15.3]);
+  const record=sourceLedger.vessels.cape290;
+  assert.equal(record.refs[0].url,p.draftSource);
+  assert.match(record.refs[1].scope[0],/9船倉/);
+  assert.match(performanceCard(p),/補間した推定/);
+  assert.equal(p.handlingEstimate,true);
+  const fraction=(p.length-b.length)/(v.length-b.length);
+  for(const k of ['turnRatio','stopRatio','thrustLag','shiftDelay','yawLag','rudderRate'])
+    assert.ok(Math.abs(p[k]-b[k]-(v[k]-b[k])*fraction)<.00001,k);
+  const trial=performanceTrials(p),smaller=performanceTrials(b);
+  assert.ok(trial.turn.tactical>smaller.turn.tactical);
+  assert.ok(trial.stop12.metres>smaller.stop12.metres);
+  assert.ok(p.thrustLag>b.thrustLag&&p.shiftDelay>b.shiftDelay);
+  for(const id of ['cape290','cape290-south','cape290-inbound','cape290-outbound']){
+    assert.equal(situations[id][0],'cape290');
+    assert.equal(rulesFor(id).id,'uraga');
+  }
+  assert.deepEqual(pilotBoarding('cape290'),pilotBoarding('cargo'));
+});
+
+test('Capesize | non-fit approaches are disabled in the vessel menu and cannot be started directly',()=>{
+  const option={value:'cape290',dataset:{},textContent:ships.cape290.name};
+  const menu={value:'cape290',options:[option]};
+  for(const mode of ['oarai','aomori','niigata','maizuruEast','cairns','honiara','chaophraya']){
+    menu.value='cape290';
+    restrictSelect(menu,mode,false);
+    assert.ok(option.disabled,mode);
+    assert.match(option.title,/推定.*喫水18.2 m/);
+    assert.notEqual(menu.value,'cape290');
+    assert.throws(()=>startWest(ships,mode,'cape290'),RangeError,mode);
+  }
+  restrictSelect(menu,'longbeach',true);
+  assert.equal(option.disabled,false);
+  assert.equal(option.textContent,ships.cape290.name);
+  assert.match(excluded('panama','cape290'),/喫水/);
 });
 
 test('the geared bulk carrier is offered only at Djibouti, with its own source entry',()=>{

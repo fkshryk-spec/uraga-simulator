@@ -1,5 +1,6 @@
 import {watchLand} from './watch-land.js';
-import {dx,metres,latitude,clamp,rad} from './watch-geo.js';
+import {dx,metres,latitude,longitude,clamp,rad} from './watch-geo.js';
+import {coastalAppearance,nearJapaneseCoast} from './coastal-merchant.js';
 
 // The earth stays in double-precision Mercator. The graphics origin is the
 // camera's target so even a workboat near the date line has metre precision.
@@ -152,7 +153,10 @@ export function watchScene(T,canvas,makeBoat,map,signal){
         const beam=w*plane/depth;
         hits.push({ship:s,x:px,y:py,u:u1-u0,v:v1-v0,beam,length:l*plane/depth,exact,range:depth,up:beam*.92*cam.up});
       }
-      const kind=player||exact>48?(detailed[s.kind]||'utility'):'traffic-'+s.kind;
+      const detailedHull=player||exact>48;
+      const base=detailedHull?(detailed[s.kind]||'utility'):'traffic-'+s.kind;
+      const kind=detailedHull&&nearJapaneseCoast(longitude(s.x),latitude(s.y))
+        ?coastalAppearance(base,s.length,player?null:s.id,player||exact>115):base;
       const b=batch(kind),scale=b.base;
       item(b,x,z,h,w/16*scale.x,Math.sqrt(l*w/1600)*scale.y,l/100*scale.z);
       if(s.sog>1.2&&s.stopped==null&&![1,5,6].includes(s.navStatus)){
