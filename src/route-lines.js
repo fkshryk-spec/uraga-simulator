@@ -1,3 +1,4 @@
+import {bayPassages} from './bay-rules.js';
 import * as T from 'three';
 import {routes,centre,eLine,entrance,yokosukaLine,westExit} from './zones.js';
 
@@ -13,7 +14,7 @@ export function makeBoundaries(scene){
     }
     indices.push(k,k+1,k+2,k+2,k+1,k+3);
   }
-  for(const r of routes){
+  for(const r of [...routes,...bayPassages]){
     r.ring.forEach((p,i)=>{
       if(i===r.shared&&r.id==='nakanose')return;
       edge(p,r.ring[(i+1)%r.ring.length],r.gates.includes(i)||i===r.shared?1:0);

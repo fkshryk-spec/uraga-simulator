@@ -1,3 +1,4 @@
+import {KNOT} from './units.js';
 // Orthographic camera in normalized Web Mercator coordinates. Wrap x only.
 export const rad=Math.PI/180;
 export const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
@@ -42,7 +43,7 @@ export function tilesFor(cam){
 
 export function motion(ship,seconds){
   if([1,5,6].includes(ship.navStatus)||ship.observed&&ship.reportedCog==null)return ship.origin;
-  const s=ship.sog*1852/3600*seconds/metres(ship.lat),a=ship.cog*rad;
+  const s=ship.sog*KNOT*seconds/metres(ship.lat),a=ship.cog*rad;
   return {x:ship.origin.x+Math.sin(a)*s,y:ship.origin.y-Math.cos(a)*s};
 }
 export function trackPoints(track,ship,credit){

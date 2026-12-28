@@ -1,10 +1,14 @@
+import {inBayLane} from './bay-rules.js';
 import {KNOT} from './dynamics.js';
+import {METRES_PER_YARD} from './units.js';
 import {unproject} from './coordinates.js';
 import {soundings} from './depth.js';
 import {zone} from './zones.js';
 import {oysterStatus} from './oysters.js';
+import {inBisanArea,inBisanLane} from './bisan-geometry.js';
 
 export const SHOT=27.5, MAX_DEPTH=40;
+export const ANCHOR_CLEARANCE=100*METRES_PER_YARD;
 const rad=Math.PI/180,gravity=9.80665*(1-1025/7850);
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -14,6 +18,9 @@ const table={
   pleasure:[22,10,3,1.2,6,15,5],escort:[3540,54,10,6,190,1410,5550],
   cargo:[7800,78,11,9,840,4420,48000],container364:[17800,111,13,14,1800,9500,170000],
   liner1912:[8000,85,12,10,650,5100,52310],
+  // LNG: linear LOA interpolation of the two exercise tanker gear sets.
+  // Side windage includes the exposed domes; these are exercise estimates.
+  lng:[14119,102,12,15.1,1480,6150,113000],
   tanker:[6600,70,11,7,390,1790,52000],vlcc:[16900,114,13,10,990,4700,320000],
   usCruiser:[4500,60,11,7,250,1700,9754],usCarrier:[22500,115,13,13,1920,7750,100000],
   yukikaze:[1850,42,9,4,120,760,2500],hibiki:[1600,40,9,4,115,700,2200],
@@ -33,6 +40,9 @@ export function initialShots(depth,p){
 export function bowPoint(b){
   return {x:b.x+Math.sin(b.heading)*.46*b.spec.length,z:b.z-Math.cos(b.heading)*.46*b.spec.length,heading:b.heading,speed:b.speed};
 }
+export function canCheckAnchor(sim){
+  return !!(sim&&(sim.freeSailing||sim.west&&(sim.anchor||inBisanArea(sim.own))));
+}
 export function anchoringPlan(sim,opts={}){
   const b=sim.own,p=b.spec,g=gear(p),point=bowPoint(b);
   const depth=soundings(unproject(point),sim.epoch+1000*sim.time,sim.draft??p.draft).depth;
@@ -44,20 +54,20 @@ export function anchoringPlan(sim,opts={}){
     const r=gap(ship,point)-ship.spec.length/2;
     if(r<nearest){nearest=r;other=ship.name;}
   }
-  const off=!sim.freeSailing||sim.ended?'locked':
+  const off=!canCheckAnchor(sim)||sim.ended?'locked':
     sim.tugs?.boats?.length?'tug':
-    sim.zone?.id||zone(point).id||sim.west?.tide?.inRoute?'lane':
+    sim.zone?.id||zone(point).id||sim.west?.tide?.inRoute||inBisanLane(b)||inBisanLane(point)||inBayLane(b)||inBayLane(point)?'lane':
     oysterStatus(point)?.warning?'farm':
     !Number.isFinite(depth)?'unknown':depth>=MAX_DEPTH?'deep':depth<=(sim.draft??p.draft??0)?'shallow':
-    b.throttle||b.pivot||sim.sog>1||Math.abs(b.speed)>1.5*KNOT?'stop':
-    length<=g.height+depth?'short':nearest<=radius+100*.9144?'traffic':null;
+    b.throttle||b.pivot||(sim.groundSpeed??sim.sog*KNOT)>KNOT||Math.abs(b.speed)>1.5*KNOT?'stop':
+    length<=g.height+depth?'short':nearest<=radius+ANCHOR_CLEARANCE?'traffic':null;
   let shore=false,channel=false;
   if(!off){
     for(let j=0;j<72;j++){
       for(let r=radius;r>0;r-=35){
         const x=point.x+r*Math.sin(j*5*rad),z=point.z+r*Math.cos(j*5*rad);
         if(sim.coast?.outside({x,z})||sim.coast?.inland(x,z)){shore=true;break;}
-        if(zone({x,z,heading:0,speed:0}).id){channel=true;break;}
+        if(zone({x,z,heading:0,speed:0}).id||inBisanLane({x,z})||inBayLane({x,z})){channel=true;break;}
       }
       if(shore||channel)break;
     }

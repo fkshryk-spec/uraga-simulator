@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {bridges,signals} from './western.js';
 import {setoFairways,chevron} from './seto-fairways.js';
+import {addBisanSignals} from './bisan-scene.js';
 import {addMarks} from './marks.js';
 import {westernMarks} from './west-marks.js';
 import {westLand} from './west-land.js';
@@ -82,7 +83,7 @@ function addFairways(guidance){
 }
 export function westernScene(scene,env){
   const overseas=foreignScene(scene,line,suspension);
-  let shape=null,land=null,path=null,updateTransits;
+  let shape=null,land=null,path=null,updateTransits,updateBisan;
   const ranges=[],tokyo=line(harumiPath,0xffffff,true);
   tokyo.visible=false;scene.add(tokyo);
   const root=new T.Group(),guidance=new T.Group(),fixed=new T.Group();
@@ -92,7 +93,7 @@ export function westernScene(scene,env){
   const quays=etajimaQuays(root,fixed);
   return (sim,camera,clean,plan,low=false)=>{
     const v=sim.west;
-    tokyo.visible=!clean&&!sim.freeSailing&&sim.mode==='harumiRun';
+    tokyo.visible=!clean&&!sim.hideRoutes&&sim.mode==='harumiRun';
     const pendingWorld=overseas(sim,camera,clean,plan,low);
     if(!v||v.route.chart){
       root.visible=false;
@@ -115,6 +116,7 @@ export function westernScene(scene,env){
         ranges.push({mark,lead});guidance.add(lead);
       }
       addFairways(guidance);
+      updateBisan=addBisanSignals(fixed,guidance,line);
       for(const p of signals){
         const tower=new T.Mesh(new T.CylinderGeometry(1.8,2.6,43,8),new T.MeshLambertMaterial({color:0xe6e9ea}));
         tower.position.set(p.x,21,p.z);fixed.add(tower);
@@ -123,8 +125,9 @@ export function westernScene(scene,env){
     const offset=sim.level?.offset??0;
     root.userData.tideOffset=offset;fixed.position.y=-offset;
     const pending=land(camera,sim.own,true,plan,offset,low);
-    root.userData.updateLights(sim.time,camera,sim.epoch+sim.time*1000);
+    root.userData.updateLights(sim.time,camera,sim.epoch+sim.time*1000,sim.feed?.weather);
     updateTransits(sim,camera,clean,land.ground);
+    updateBisan(sim,camera,land.ground);
     rafts(sim,camera);
     quays(sim.own);
     const active=transitFor(sim.own);
@@ -136,7 +139,7 @@ export function westernScene(scene,env){
       if(shape){guidance.remove(shape);shape.geometry.dispose();shape.material.dispose();}
       path=v.path;shape=line(path,0xffffff,true);guidance.add(shape);
     }
-    root.visible=true;guidance.visible=!clean;shape.visible=!sim.freeSailing;
+    root.visible=true;guidance.visible=!clean&&!sim.hideRoutes;shape.visible=!v.tide.noGuide;
     return pending;
   };
 }

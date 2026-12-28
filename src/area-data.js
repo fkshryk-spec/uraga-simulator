@@ -6,7 +6,9 @@ import gsi from '../data/west-buildings.json' with {type:'json'};
 // Only the foundations of the two custom landmarks are needed with the terrain.
 export const westBuildings={roofs:gsi.roofs.filter(([,x,z])=>
   x===-801178&&z===143561||x===-801492&&z===143809)};
-export {default as westMarks} from '../data/west-marks.json' with {type:'json'};
+import westBase from '../data/west-marks.json' with {type:'json'};
+import survey from '../data/light-survey.json' with {type:'json'};
+export const westMarks=[...westBase,...survey.west];
 export {default as setoSurvey} from '../data/seto-fairways.json' with {type:'json'};
 export {default as kanmonTransits} from '../data/kanmon-transits.json' with {type:'json'};
 export {default as kanmonTerrain} from '../data/kanmon-terrain.json' with {type:'json'};
@@ -24,3 +26,5 @@ import {readFileSync,existsSync} from 'node:fs';
 import {worldNames} from './world.js';
 const path=id=>new URL('../data/'+id+'.json',import.meta.url);
 export const world=Object.fromEntries(worldNames.filter(id=>existsSync(path(id))).map(id=>[id,JSON.parse(readFileSync(path(id),'utf8'))]));
+
+for(const [id,chart] of Object.entries(world))if(survey[id]?.length)chart.survey=survey[id];

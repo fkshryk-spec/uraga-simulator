@@ -1,3 +1,5 @@
+import {bayLandmarks} from './bay-landmarks.js';
+import {aircraftScene} from './air-scene.js';
 import {openRenderer,releaseRenderer,renderRatio,tryFullRenderer} from './webgl.js';
 import {makeCompatRenderer} from './compat-view.js';
 import {panBridge,bridgePose,sightLabel} from './bridge-camera.js';
@@ -27,13 +29,15 @@ import {seaTracks} from './sea-tracks.js';
 import {speedLabel,sampleSynthetic} from './traffic-traces.js';
 import {seaConditions} from './weather.js';
 import {daylight} from './marks.js';
+import {drawRouteFlags} from './route-flags.js';
 import {navigationLights} from './navigation-lights.js';
 import {tugView} from './tug-view.js';
 import {makeKure} from './kure.js';
 import {addHorizon} from './horizon.js';
 import {westernScene} from './west-scene.js';
 import {makeChannelGuide} from './channel-guide.js';
-import {clamp,dist,RAD,toYards,PLACES} from './simulation.js';
+import {clamp,dist,RAD,PLACES} from './simulation.js';
+import {formatDistance} from './distance.js';
 
 export function makeView(canvas,terrain,coast,reduced=false,backend='webgl2') {
   canvas.dataset.renderer=backend;
@@ -55,6 +59,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const tools=document.getElementById('seaTools');
   let streaming=false;
   const scene=new T.Scene();
+  const drawAircraft=aircraftScene(T,scene,canvas);
+  const bayScenery=bayLandmarks(scene);
   const rainField=rainfall(scene),weatherTint=new T.Color();
   const camera=new T.PerspectiveCamera(47,1,.12,32000);
   scene.fog=new T.FogExp2(0xb4d2e3,.00020);
@@ -107,7 +113,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       }
       return loading;
     }
-    const source=sim.west?scene.userData.coastalLand:env.land;
+    const source=sim.west&&sim.west.geography.mode!=='bay'?scene.userData.coastalLand:env.land;
     if(!source)return false;
     if(portLayer?.source!==source){
       portLayer?.dispose();
@@ -280,7 +286,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         drawn.push({x,y});
         el.style.color=p.rule?'#ffdf67':p.color==='green'?'#75ffb0':'';
         el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-100%)';
-        el.textContent=(en?p.en:p.ja)+'　'+toYards(dist(p,own)).toLocaleString('en-US')+' yd';
+        el.textContent=(en?p.en:p.ja)+'　'+formatDistance(dist(p,own));
       }
     });
     const used=[],rects=[],vector=new T.Vector3();
@@ -316,7 +322,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       if(name.textContent!==ship.name)name.textContent=ship.name;
       const text=(ship.reference?(en?'Ref ':'参考 '):'')+speedLabel(ship,en);
       if(text!==range.textContent)range.textContent=text;
-      const distance=toYards(metres).toLocaleString('en-US')+' yd';
+      const distance=formatDistance(metres);
       el.title=ship.name+' · '+text+' · '+distance;
       forecast.hidden=!detail;
       if(ship.reference){
@@ -362,6 +368,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const from=sim.anchor?.override?sim.anchor.from:wx?.from;
     const wind=env.setWind(forced??wx?.wind??defaultWind,forced==null&&wx?wave:null,from);
     const plan=overview&&!bow;
+    const inBay=!sim.west||sim.west.geography.mode==='bay';
     const wet=clamp(Math.sqrt(rain/18),0,1);
     const mist=1-T.MathUtils.smoothstep(visibility,500,8500);
     const veil=plan?0:Math.max(mist,wet*.64);
@@ -370,6 +377,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const light=env.uniforms.solarDir.value;
     const day=daylight(sim.epoch+sim.time*1000,b,light);
     env.setDaylight(day);
+    env.updateSky(sim.epoch+sim.time*1000,unproject(b));
     scene.fog.color.lerpColors(nightFog,sunlitFog,day*day);
     // Sea and sky use display RGB. Standard materials use the linear fog colour.
     const air=env.uniforms.weatherFog.value;
@@ -391,21 +399,21 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     sun.position.set(b.x+light.x*290,Math.max(.055,light.y)*290,b.z+light.z*290);
     sun.target.position.set(b.x,0,b.z);
     if(!renderer.compat)renderer.shadowMap.needsUpdate=bow||!overview;
-    route.lines.visible=!clean&&!sim.west;
-    env.land.visible=!sim.west;
-    bayWater(!sim.west&&!renderer.compat);
+    route.lines.visible=!clean&&(!sim.west||sim.west.geography?.mode==='bay')&&!sim.hideRoutes;
+    env.land.visible=inBay;
+    bayWater(inBay&&!renderer.compat);
     env.uniforms.extent.value.fromArray(sim.west?.geography.bounds??coast.bounds);
     const h=b.heading,escort=b.spec.model==='escort',civil=isMerchant(b.spec);
     // Keep the sea, floating marks, hulls and eye in a sea-relative frame.
     const offset=sim.level?.offset??0;
-    showMemorial(offset,!sim.west&&dist(b,site)<9500,parked||b.spec.appearance!=='mikasa');
+    showMemorial(offset,inBay&&dist(b,site)<9500,parked||b.spec.appearance!=='mikasa');
     env.land.position.y=-offset;
     scene.userData.tideOffset=offset;
-    streaming=shore(b,overview&&!bow,offset,reduced,!sim.west&&!sim.cover);
-    streaming=env.surface.update(!sim.west&&!sim.cover&&!renderer.compat,reduced||canvas.clientWidth<820)||streaming;
-    if(!city && !sim.west && b.z<-29500)city=makeCity(scene);
+    streaming=shore(b,overview&&!bow,offset,reduced,inBay&&!sim.cover);
+    streaming=env.surface.update(inBay&&!sim.cover&&!renderer.compat,reduced||canvas.clientWidth<820,b.z< -11600)||streaming;
+    if(!city && inBay && b.z<-29500)city=makeCity(scene);
     if(city){
-      city.visible=!sim.west&&b.z<-27600;
+      city.visible=inBay&&b.z<-27600;
       const pending=city.userData.stream(b,overview&&!bow,offset,reduced);
       streaming=streaming||pending;
     }
@@ -466,7 +474,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     camera.far=overview?100000:40000;
     camera.near=bow ? .075 : Math.max(.26,zoom*.26);
     const hasRange=wx?.visibility!=null||rain>0||mist>0;
-    const haze=plan||!hasRange ? .00020 : clamp(1.73/visibility,.000145,.0035);
+    const haze=plan||!hasRange ? .00014 : clamp(1.68/visibility,.000052,.0035);
+    const dusk=Math.max(0,1-Math.abs(day-.52)*2.3)*(1-veil);
+    scene.fog.color.lerp(new T.Color(0xffbb89),dusk*.34);
     scene.fog.density=haze/(1+camera.position.y*.00135);
     const compact=canvas.clientHeight<530,portrait=camera.aspect<.84;
     // The compact toolbar leaves more room below the ship than the open controls.
@@ -484,16 +494,17 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     camera.updateProjectionMatrix();
     env.update(camera,b,time);
     rainField.update(camera,time,rain,wind,from,day,plan,reduced);
-    yokosukaWalls(camera,sim.time,day,offset,!!sim.west,renderer.getPixelRatio());
-    horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!!sim.west);
+    yokosukaWalls(camera,sim.time,day,offset,!inBay,renderer.getPixelRatio());
+    horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!inBay);
     streaming=western(sim,camera,clean,overview,reduced)||streaming;
+    bayScenery(sim,camera,day,offset,plan,reduced||renderer.compat);
     streaming=surroundings(sim,overview)||streaming;
-    streaming=coastSun.update(renderer,camera,!sim.west&&!sim.cover&&!renderer.compat,offset,plan,reduced)||streaming;
+    streaming=coastSun.update(renderer,camera,inBay&&!sim.cover&&!renderer.compat,offset,plan,reduced)||streaming;
     // Place the terminal after the selected port's ground mesh is available.
     const dock=!!sim.west&&dist(b,kurePort)<11000;
     if(!kure&&dock)kure=makeKure(scene);
     if(kure){kure.visible=dock;kure.position.y=-offset;}
-    scene.userData.updateLights?.(sim.time,camera,sim.epoch+sim.time*1000);
+    scene.userData.updateLights?.(sim.time,camera,sim.epoch+sim.time*1000,sim.feed?.weather);
     env.skyBox.visible=!overview||bow;
     if(overview&&!bow&&!renderer.compat)renderer.setClearColor(0x0a1e2c,1);
     drawTugs(sim);
@@ -501,6 +512,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const near=[];
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    drawAircraft(sim,camera,day,visibility,plan);
     for(const t of contacts) {
       if(!t.active)continue;
       sampleSynthetic(t,sim.time);
@@ -512,6 +524,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       place(t,t.id,time,true,d);
       near.push(t);
     }
+    drawRouteFlags(T,sim,groups,day,bow,near);
     shipLights(sim,camera,groups,ownId,day,overview&&!bow,renderer.getPixelRatio());
     near.sort((a,c)=>Number(!!c.line)-Number(!!a.line)||dist(a,b)-dist(c,b));
     let k=0;

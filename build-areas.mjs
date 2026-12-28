@@ -24,10 +24,11 @@ export function splitAreas(){
     depth:{...depth,grids:tokyoGrid},tide:{...tide,stations:tokyoStations},hourly,anchorages,
     westCoast:{bounds},westMarks:[],setoSurvey:{},kanmonTransits:[],westWeather:[],westBuildings:{}
   };
+  const survey=load('light-survey');
   const packs={west:{
     westCoast,westBuildings:{roofs:load('west-buildings').roofs.filter(([,x,z])=>
       x===-801178&&z===143561||x===-801492&&z===143809)},westWeather:load('west-weather'),
-    westMarks:load('west-marks'),setoSurvey:load('seto-fairways'),kanmonTransits:load('kanmon-transits'),
+    westMarks:[...load('west-marks'),...survey.west],setoSurvey:load('seto-fairways'),kanmonTransits:load('kanmon-transits'),
     'depth.grids':westGrid,'tide.stations':westStations,hourly:westHourly,anchorages:westAnchors
   }};
   for(const port of ['kanmon','kure']){
@@ -41,6 +42,7 @@ export function splitAreas(){
   for(const id of worldNames){
     if(!files.includes(id+'.json'))continue;
     const {bounds,...chart}=load(id);
+    if(survey[id]?.length)chart.survey=survey[id];
     initial.world[id]={bounds};
     packs[id]={['world.'+id]:chart};
   }
@@ -67,6 +69,9 @@ export function bundleWithAreas(bundle){
   const ortho=packFile('uragaphoto',load('uraga-photo'));
   manifest.uragaphoto={file:'areas/'+ortho.file,integrity:ortho.integrity};
   artifacts.set(ortho.file,ortho.body);
+  const inner=packFile('bayphoto',load('bay-photo'));
+  manifest.bayphoto={file:'areas/'+inner.file,integrity:inner.integrity};
+  artifacts.set(inner.file,inner.body);
   const tiles=roofManifest(data=>{
     const {file,integrity,body}=packFile('roof',data);
     artifacts.set(file,body);
@@ -84,7 +89,7 @@ export function bundleWithAreas(bundle){
       if(!file.startsWith('roof-'))console.log(file,Buffer.byteLength(data),'bytes');
     }
     for(const file of readdirSync('docs/areas')){
-      if(['west','kanmon','kure','roof','uragaphoto',...worldNames].includes(file.split('-')[0])&&/-[a-f0-9]{16}\.js$/.test(file)&&!artifacts.has(file))unlinkSync('docs/areas/'+file);
+      if(['west','kanmon','kure','roof','uragaphoto','bayphoto',...worldNames].includes(file.split('-')[0])&&/-[a-f0-9]{16}\.js$/.test(file)&&!artifacts.has(file))unlinkSync('docs/areas/'+file);
     }
     return result;
   }finally{

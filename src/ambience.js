@@ -33,7 +33,7 @@ export function ambientState(sim,defaultWind=8,windOverride=null){
   // Bearing from which the wind blows; COG includes current, sway and sternway.
   const from=anchor?.from??wx?.from;
   const course=Number.isFinite(sim.cog)?sim.cog*rad:b.heading;
-  const speed=Number.isFinite(sim.sog)?sim.sog*KNOT:b.speed;
+  const speed=sim.groundSpeed??(Number.isFinite(sim.sog)?sim.sog*KNOT:b.speed);
   const relative=Number.isFinite(from)?
     Math.hypot(speed+wind*Math.cos(from*rad-course),wind*Math.sin(from*rad-course)):
     Math.hypot(speed,wind);
@@ -106,6 +106,7 @@ export function createAmbience(ctx){
     const g=gain(0);g.connect(master);return g;
   }
   const sea=channel(),rain=channel(),wind=channel(),engine=channel();
+  let fog=null;
   const swell=gain(.72),crest=gain(.5);
   const swellRate=modulate(swell.gain,.22,.42);
   const crestRate=modulate(crest.gain,.31,.28);
@@ -147,6 +148,17 @@ export function createAmbience(ctx){
       targets.set(param,value);
     };
     target(master.gain,clamp(level),.045);
+    if(s.fog&&!fog){
+      const voice=oscillator(s.fog.frequency);
+      voice.type='triangle';
+      const level=channel();
+      voice.connect(level);
+      fog={voice,level};
+    }
+    if(fog){
+      if(s.fog)target(fog.voice.frequency,s.fog.frequency,.025);
+      target(fog.level.gain,.115*(s.fog?.gain??0),.04);
+    }
     target(sea.gain,s.wash);
     target(wash.frequency,600+200*s.wave);
     target(swellRate,1/s.period);target(crestRate,1.23/s.period);

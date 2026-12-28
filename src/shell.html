@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja" data-edition="public">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src https://ais.openwaters.io https://api.open-meteo.com https://marine-api.open-meteo.com https://archive-api.open-meteo.com https://tiles.openfreemap.org https://tiles.maps.eox.at https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/ https://shi-works.com/pmtiles/plateau/PLATEAU_2023_LOD0.pmtiles https://s3.amazonaws.com/elevation-tiles-prod/; object-src 'none'; frame-src 'none'; base-uri 'none'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src https://ais.openwaters.io 'self' https://api.adsb.lol https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/tokyo-air-feed/ https://api.open-meteo.com https://marine-api.open-meteo.com https://archive-api.open-meteo.com https://tiles.openfreemap.org https://tiles.maps.eox.at https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/ https://shi-works.com/pmtiles/plateau/PLATEAU_2023_LOD0.pmtiles https://s3.amazonaws.com/elevation-tiles-prod/; object-src 'none'; frame-src 'none'; base-uri 'none'">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b2333">
@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/src/radio-panel.css">
 <link rel="stylesheet" href="/src/ambience.css">
 <link rel="stylesheet" href="/src/handset.css">
+<link rel="stylesheet" href="/src/bridge-readout.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:fixed" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -28,6 +29,7 @@
   <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
  </defs>
 </svg>
+<output hidden id="airPick" style="position:fixed;pointer-events:none;background:#062433e8;padding:6px 10px;border-radius:7px;color:white;z-index:12"></output>
 <canvas id="scene" aria-label="浦賀水道 3D"></canvas>
 <button id="homePort" type="button" data-version="__VERSION__" data-en="Back to start">スタート画面に戻る</button>
 <div id="edgeWarning" role="status" hidden></div>
@@ -115,6 +117,7 @@
  <select id="westShip" aria-label="自船">
  <option value="container" data-en="200 m container">コンテナ船200m級</option>
  <option value="container364" data-en="364 m container ship">コンテナ船364m級</option>
+ <option value="lng" data-en="LNG carrier">LNG船</option>
  <option value="bulk190" data-route="djibouti" data-en="190 m bulk carrier" hidden disabled>ばら積み船190m級</option>
  <option value="ropax" data-en="79 m car ferry">フェリー79m級</option>
  <option value="ferry144" data-en="144 m ferry">フェリー144m級</option>
@@ -137,6 +140,13 @@
  </select>
  <select id="westPart" aria-label="開始地点">
  <option value="0" data-en="Start">始点から</option><option value="1" data-en="Midway">途中から</option>
+ <option value="23" data-route="sunda" data-en="Western pilot station" hidden disabled>西側水先人乗船地点から</option>
+ <option value="21" data-route="sunda" data-en="Off Krakatau" hidden disabled>クラカタウ沖から</option>
+ <option value="22" data-route="malacca" data-en="Phillip Channel" hidden disabled>フィリップ水道から</option>
+ <option value="19" data-route="kurushima" data-en="Exit to Hashihama" hidden disabled>西水道から小島・波止浜間へ</option>
+ <option value="20" data-route="kurushimaEast" data-en="Enter from Hashihama" hidden disabled>小島・波止浜間から西水道へ</option>
+ <option value="17" data-route="aden" data-en="From Djibouti" hidden disabled>ジブチ港発</option>
+ <option value="18" data-route="aden" data-en="From Bab el-Mandeb" hidden disabled>バブ・エル・マンデブ発</option>
  <option value="3" data-route="akashiKure" data-en="After Kurushima" hidden disabled>来島通過後</option>
  <option value="7" data-route="panama" data-en="Approach to Gatun Locks" hidden disabled>ガトゥン閘門手前</option>
  <option value="8" data-route="panama" data-en="Gatun Lake" hidden disabled>ガトゥン湖</option>
@@ -156,7 +166,7 @@
  <button id="voyage" data-en="Map">全図</button>
  </div>
  <div id="paused" hidden data-en="Paused · Space to resume">一時停止中　Space で再開</div>
- <div id="zoneName"></div><div id="edgeDist"></div>
+ <button type="button" id="portAudit"></button><div id="zoneName"></div><div id="edgeDist"></div>
  <div id="legGuide" hidden></div><div id="leadLine" hidden></div>
  <div id="exitCue" hidden></div>
  <div id="tideChoice" hidden><span data-en="Kurushima">来島</span><button id="flowarchive" data-en="Forecast">時刻連動</button><button id="flowN">北流</button><button id="flowS">南流</button></div>
@@ -175,8 +185,12 @@
  <div id="aisStatus"></div><div id="aisAge"></div><div id="aisDelay"></div>
  <div id="trafficVisibility"></div>
  <div id="aisAttribution" class="aisAttribution"><a href="https://openwaters.io/ais/faq/license/" target="_blank" rel="noopener noreferrer">Open Waters AIS</a> · <a href="https://www.aishub.net/" target="_blank" rel="noopener noreferrer">Data: AISHub contributors</a></div>
- <div id="currentStatus"></div><button id="waterDetails"><span id="tideStatus"></span><b>UKC ›</b></button><div id="weatherStatus"></div><div id="seaState"></div><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="weatherCredit">Open-Meteo</a><button id="aisDetails" data-en="AIS info">AIS 詳細</button><div id="projectionNote" data-en="Simulated tracks · lane guidance">以後は航路追従を含む推算</div>
+ <div id="currentStatus"></div><button id="waterDetails"><span id="tideStatus"></span><b>UKC ›</b></button><div id="weatherStatus"></div><div id="seaState"></div><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="weatherCredit">Open-Meteo</a><button id="aisDetails" data-en="AIS info">AIS 詳細</button><div id="airInfo"></div><label id="airOption"><input type="checkbox" id="airChart"> <span data-en="Aircraft on chart">海図に航空機</span></label><div id="projectionNote" data-en="Simulated tracks · lane guidance">以後は航路追従を含む推算</div>
 </section>
+<dialog id="aidPanel" class="panel" aria-labelledby="aidName">
+ <div><strong id="aidName"></strong><button id="aidClose" type="button" data-en="Close">閉じる</button></div>
+ <dl id="aidDetails"></dl>
+</dialog>
 <dialog id="voyagePanel" class="panel">
  <div><strong id="voyageTitle"></strong><button id="tideVectors" hidden aria-pressed="false"></button><button id="voyageClose" data-en="Close">閉じる</button></div>
  <canvas id="voyageMap"></canvas>
@@ -209,6 +223,7 @@
  <div id="seaTools" role="group"></div>
  <section id="chart" class="panel">
   <canvas id="map" aria-label="海域図"></canvas>
+  <button id="routeOverlay" type="button" aria-pressed="true" title="3Dの航路線を切替 / Toggle 3D routes" data-en="3D routes">3D航路線</button>
   <div class="chartKey">
    <span data-en="Own track">自船航跡</span><span data-en="Other tracks">他船航跡</span>
    <span data-en="10 m contour">10m等深線</span><span data-en="Route limit">航路境界</span>
@@ -222,18 +237,18 @@
   </div>
   <div id="metrics">
    <section id="speedMetric">
-    <div class="metric-title"><span data-en="STW · LOG">対水速力</span><small class="limit" id="speedLimit">制限 12 kt</small></div>
+    <div class="metric-title"><span data-en="STW · LOG">対水速力 STW</span><small class="limit" id="speedLimit">制限 12 kt</small></div>
     <output><b id="speed">12.0</b><i>kt</i></output>
     <div id="logLine"><span data-en="LOG">ログ速</span><div id="spdBar"><div id="fill"></div></div></div>
    </section>
    <section id="courseMetric">
-    <div class="metric-title"><span data-en="Heading">船首方位</span></div>
+    <div class="metric-title"><span data-en="Heading">船首方位 HDG</span></div>
     <output><b id="course">000</b><i>°</i></output>
     <div class="hint">HDG · <span id="cardinal"></span></div><small id="activeTarget" hidden></small>
    </section>
    <section id="groundMetric">
-    <div><span><span data-en="">実航跡 </span>COG</span><strong id="cog">000.0°</strong></div>
-    <div><span><span data-en="">実速力 </span>SOG</span><strong id="sog">12.0 kt</strong></div>
+    <div><span><span data-en="">対地針路 </span>COG</span><strong id="cog">000.0°</strong></div>
+    <div><span><span data-en="">対地速力 </span>SOG</span><strong id="sog">12.0 kt</strong></div>
    </section>
    <section id="helmMetric">
     <div class="metric-title"><span data-en="Actual rudder">実舵角</span><small id="rudRate"></small></div>
@@ -245,6 +260,14 @@
     <output><b id="power">12</b><i id="powerUnit">kt</i></output>
     <div class="hint" id="engineAction"></div><div id="steamDial" hidden><span></span></div>
    </section>
+  </div>
+  <div id="bridgeReadout">
+   <span title="ROT · 回頭角速度"><small>ROT</small><b id="bridgeRot">—</b></span>
+   <button id="bridgeTarget" type="button" aria-haspopup="dialog"><small id="targetMode">自動</small><b id="targetName">—</b></button>
+   <span><small data-en="Range">距離</small><b id="bridgeRange">—</b></span>
+   <span><small>CPA</small><b id="bridgeCPA">—</b></span>
+   <span><small>TCPA</small><b id="bridgeTCPA">—</b></span>
+   <button id="instrumentOpen" type="button" aria-haspopup="dialog" aria-controls="instrumentPanel"><b id="unitBadge">NM</b><span data-en="Units &amp; card">単位・性能表</span></button>
   </div>
   <div id="rudderGauge" role="meter" aria-label="舵角指示器" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="0">
    <span class="port" data-en="PORT">左舷</span>
@@ -279,16 +302,45 @@
   <section class="panel" id="rate">
    <div><svg><use href="#clock"/></svg><span id="rateLabel" data-en="Time scale">時間倍率</span><span id="effectiveRate" hidden></span><strong id="factor">1×</strong></div>
    <input type="range" id="pace" min="0" max="9" step="1" value="0" aria-label="時間倍率" aria-valuetext="1×">
-   <div id="presets"><button data-rate="1">1×</button><button data-rate="2">2×</button><button data-rate="3">3×</button><button data-rate="5">5×</button><button data-rate="10">10×</button><button data-rate="20">20×</button><button data-rate="30">30×</button><button data-rate="60">60×</button><button data-rate="100">100×</button><button data-rate="200">200×</button></div>
+   <div id="presets"><button data-rate="1">1×</button><button data-rate="2">2×</button><button data-rate="3">3×</button><button data-rate="5">5×</button><button data-rate="10">10×</button><button data-rate="20">20×</button><button data-rate="30">30×</button><button data-rate="60">60×</button><button data-rate="100">100×</button><button data-rate="200">200×</button><button id="trackPilot" hidden aria-pressed="false" style="grid-column:span 3" data-ja="航路追従" data-en="Track pilot">航路追従</button><button data-rate="1000" id="oceanRate" style="grid-column:span 2" hidden>1000×</button></div>
   </section>
  </aside>
 </main>
+<dialog class="panel" id="instrumentPanel" aria-labelledby="instrumentTitle">
+ <div class="instrument-head"><h2 id="instrumentTitle" data-en="Bridge instruments">船橋計器</h2>
+  <button id="instrumentClose" type="button" data-en="Close">閉じる</button>
+ </div>
+ <div class="instrument-choice">
+  <label for="distanceUnits" data-en="Distance">距離単位</label>
+  <select id="distanceUnits">
+   <option value="nm" data-en="Nautical miles · NM">海里（NM）</option>
+   <option value="yd" data-en="Yards · yd">ヤード（yd）</option>
+   <option value="m" data-en="Metres · m">メートル（m）</option>
+   <option value="auto" data-en="Auto · by vessel">自動（船種別）</option>
+  </select>
+ </div>
+ <p id="sessionUnits" hidden data-en="Storage is unavailable. This setting lasts until you reload.">保存できないため、再読み込みまでの設定です。</p>
+ <p data-en="All vessels start in NM by default. Auto uses NM for civilian vessels and yd for escorts. NM switches to metres below 0.10 NM. Depth, draft and UKC stay in metres.">初期設定は全船とも海里です。自動を選ぶと、民間船は海里、護衛艦はヤードで表示します。海里表示では0.10 NM未満をメートルに切り替えます。水深・喫水・船底余裕は常にメートルです。</p>
+ <div id="shipPerformance"></div>
+ <p data-en="ROT is rate of turn in degrees per minute (P port, S starboard). CPA and TCPA (min:sec) assume constant ground velocities. No prediction when opening, stationary relative to you or missing data.">ROTは毎分の回頭角度です（Pは左、Sは右）。CPAは現在の対地速度が続いた場合の最接近距離、TCPAはそこまでの時間（分：秒）です。離反中・相対停止・欠測時は「—」を表示します。</p>
+ <p data-en="Pick a vessel in AIS details. Auto prioritises the active warning, then the closest approaching ship, then the nearest contact.">対象船はAIS詳細から選べます。自動では接近警告中の船、最も近い接近船、最寄りの船の順で表示します。</p>
+ <p>1 NM = 1,852 m　·　1 yd = 0.9144 m　·　1 kt = 1 NM/h</p>
+</dialog>
 <dialog id="creditPanel" class="panel">
  <div class="title"><h2 data-en="Notes and sources">ご利用上の注意・出典</h2><button id="closeCredits" title="閉じる"><svg><use href="#close"/></svg></button></div>
  <p data-en="Simulation only · Not for navigation" id="disclaimer">シミュレーション専用。実航海には使用不可</p>
  <section id="vesselSources"></section>
+ <p><a href="https://github.com/astronexus/HYG-Database/blob/main/hyg/README.md" target="_blank" rel="noopener">HYG v4.1 © David Nash / Astronexus</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>
+ <span data-en="Star catalogue only. Selected magnitude ≤6 stars, converted and quantized coordinates. Lunar position and phase are approximate. Skyglow and the Milky Way are illustrative.">星表データのみ。6等までの恒星を抽出し座標を換算・量子化。月の位置・月相は略算、地点別の光害と天の川の明暗は推定です。</span>
+ <a href="https://aa.usno.navy.mil/faq/GAST" target="_blank" rel="noopener">USNO</a> · <a href="https://ntrs.nasa.gov/api/citations/19890004071/downloads/19890004071.pdf#page=90" target="_blank" rel="noopener">NASA</a></p>
  <p><a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/JAPAN-PORTS.md" target="_blank" rel="noopener" data-en="Japanese ports · harbour plans and source notes">日本の港・港図と参考資料</a>
- <span data-en="Berth positions, tracks, heights and port equipment are modelled estimates. Local traffic control and entry procedures are not simulated.">岸壁発着位置・参考線・建物高・設備配置は推定です。港ごとの管制や入出港手続きは再現していません。</span></p>
+ <span data-en="Berth positions, tracks, heights and port equipment are estimates. Local controls and entry procedures are incomplete.">岸壁発着位置・参考線・建物高・設備配置は推定です。港ごとの管制や入出港手続きには省略があります。</span></p>
+ <p><strong data-en="Okayama Sound and Mizushima port">岡山水道・水島港</strong>　
+ <a href="https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/103/103-2023-06.pdf#page=14" target="_blank" rel="noopener">海保 瀬戸内海水路誌追補 pp.226, 235, 238</a> ·
+ <a href="https://laws.e-gov.go.jp/law/323M40000800029" target="_blank" rel="noopener">港則法施行規則 別表第二</a> ·
+ <a href="https://www1.kaiho.mlit.go.jp/KAN6/tuho/bkn/2024/2402.pdf#page=2" target="_blank" rel="noopener">六管区水路通報 6年10項</a>・<a href="https://www1.kaiho.mlit.go.jp/KAN6/tuho/bkn/2021/2147.pdf#page=2" target="_blank" rel="noopener">3年510項</a> ·
+ <a href="https://www1.kaiho.mlit.go.jp/shoshi/toudai/%282024%291-02txt.pdf" target="_blank" rel="noopener">灯台表 4254</a>
+ <span data-en="Estimated exercise tracks, depths and anchoring circles. Mizushima inner buoys 1–5, 7 and 8 are approximate. Only No. 1 has a verified light pattern.">白破線・水深・演習錨地は推定。水島港港内航路の灯浮標は第1〜5・7・8号の概位を表示し、灯質を確認できた第1号のみ点灯します。</span></p>
  <p><strong data-en="Darwin and Cairns · partial port rules">ダーウィン・ケアンズ港の航法（一部）</strong>
  <a href="https://darwinport.com.au/sites/default/files/uploads/2026/PN013%20-%20Vessel%20Speed%20Limits%20in%20Port%20of%20Darwin.pdf" target="_blank" rel="noopener">Darwin PN013 pp.3–4</a> ·
  <a href="https://darwinport.com.au/sites/default/files/uploads/2026/Darwin%20Port%20Handbook%202026_3.pdf#page=14" target="_blank" rel="noopener">2026 Port Handbook pp.14–15</a> ·
@@ -310,7 +362,7 @@
  
  <p data-en="Sailing mode uses only reports that Open Waters AIS attributes to AISHub. Watch AIS also shows reports from other providers when their source can be credited.">操船モードでは、Open Waters AISのうちAISHub由来と確認できる報告だけを使います。AIS観賞モードでは、出典を表示できる他の提供元の報告も使います。</p>
  <p data-en="AIS positions, details and tracks are fetched directly and held only in memory. If the departure lookup fails, simulated traffic takes over.">実AISは同梱せず、船位・詳細・航跡のデータはメモリ内だけで扱います。出航時の取得に失敗した場合は架空交通に切り替えます。</p>
- <p data-en="In AIS details, choose All, Nearby only (default) or Off for ship labels. Nearby includes ships within 1 NM and approaching ships with a predicted CPA of 500 m or less. The nearer ship takes priority when labels overlap. Track duration is independent.">「AIS詳細」で他船ラベルを全表示・近距離のみ・非表示に切り替えられます。初期設定では1海里以内の船と、予測最接近距離（CPA）が500 m以内の接近船に表示します。重なるときは近い船を優先します。航跡の表示時間は別に選べます。</p>
+ <p data-distances data-en="In AIS details, choose All, Nearby only (default) or Off for ship labels. Nearby includes ships within {near} and approaching ships with a predicted CPA of {halfKm} or less. The nearer ship takes priority when labels overlap. Track duration is independent.">「AIS詳細」で他船ラベルを全表示・近距離のみ・非表示に切り替えられます。初期設定では{near}以内の船と、予測最接近距離（CPA）が{halfKm}以内の接近船に表示します。重なるときは近い船を優先します。航跡の表示時間は別に選べます。</p>
  <p data-en="AIS speed and solid tracks refer to the report time, not the simulation clock. Tracks load progressively within API limits. Missing tracks remain blank. Dashed tracks show simulated vessels. Translucent vessels show reference fixes inside the initial clearance zone and cannot collide.">AIS速力は報告時の対地速力です。実線はその時点までの実航跡で、出航後の模擬船位とは離れる場合があります。取得上限を守り順次照会し、欠測は補いません。破線は架空船の模擬航跡です。半透明の船は出航時に自船に近い参考船位で、衝突判定の対象外です。</p>
  <p><a href="https://openwaters.io/ais/faq/license/" target="_blank" rel="noopener noreferrer">Open Waters AIS</a> · <a href="https://www.aishub.net/" target="_blank" rel="noopener noreferrer">Data: AISHub contributors</a> · <a href="https://www.aishub.net/terms" target="_blank" rel="noopener noreferrer">Terms</a> · <a href="https://aisstream.io/" target="_blank" rel="noopener noreferrer">aisstream.io</a><br>Contains information from the <a href="https://openwaters.io/ais/" target="_blank" rel="noopener noreferrer">Open Waters AIS volunteer database</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">Open Database License (ODbL) 1.0</a>.</p>
  
@@ -322,6 +374,15 @@
  <p><a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener">国土交通省 Project PLATEAU</a> · 横須賀市、横浜市、川崎市、東京都23区、<a href="https://www.geospatial.jp/ckan/dataset/plateau-12100-chiba-shi-2024" target="_blank" rel="noopener">千葉市</a>の建物データを加工。<a href="https://github.com/indigo-lab/plateau-lod2-mvt" target="_blank" rel="noopener">indigo-lab / plateau-lod2-mvt</a> · <a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">CC BY 4.0</a>。国土地理院の建物・海岸地形を加工。外装、樹木や一部の高さは推定。</p>
  <p><strong data-en="Uraga Channel · waterfront">浦賀水道の建物と岸壁</strong>　<a href="https://github.com/shiwaku/plateau-lod1-bldg-pmtiles" target="_blank" rel="noopener">MLIT Project PLATEAU / shiwaku</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL 1.0</a>　<span data-en="Building outlines, shorelines and crane locations were simplified. GSI aerial imagery informs roof colours. Added building heights, retaining walls, quays and equipment details are estimates.">建物外形、海岸線、クレーン位置を加工。屋根の色は国土地理院の空中写真を参考にしました。追加建物の高さ、擁壁、岸壁の位置や設備の形状は推定です。</span> <a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/URAGA-SCENERY.md" target="_blank" rel="noopener" data-en="Sources and processing">出典と加工方法</a></p>
  <p>黒海・ホルムズ海峡を含む全海域はシミュレーターであり、実航海には使用不可。現実の情勢を反映していません。境界・進入不可の表示はゲーム用です。Simulated waters only. Not for navigation. Current events are not modelled.</p>
+ <p><strong data-en="Black Sea and Sea of Azov">黒海・アゾフ海</strong>　
+ <a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth · Public domain</a> ·
+ <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a> ·
+ <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL 1.0</a>　
+ <span data-en="Coasts, riverbanks, buildings and quays are simplified. Equipment at 22 ports is illustrative. River fit is estimated from published capacities, not a legal limit. Special permissions, tug assistance and tides are omitted.">海岸線・河岸・建物・岸壁を加工。22港の荷役設備や上屋は推定です。河川の入港可否は公表資料をもとにした物理的な推定です。法規の判定ではなく、特別許可・曳船や潮位による調整は含みません。</span>
+ <a href="https://www.uspa.gov.ua/wp-content/uploads/2022/09/izmail-postanovy.pdf#page=93" target="_blank" rel="noopener" data-en="Izmail capacity">イズマイール港</a> ·
+ <a href="https://mtu.gov.ua/files/правила%2009.08.22.pdf#page=11" target="_blank" rel="noopener" data-en="Channel length and beam limits">南ブーフ・ドニプロ水路の船型</a> ·
+ <a href="https://mtu.gov.ua/files/Пояснювальна%20записка%20ДП%20АМПУ%20до%20ФП%202022%20частина%202.pdf#page=41" target="_blank" rel="noopener" data-en="Mykolaiv draft">ムィコラーイウの喫水</a> ·
+ <a href="https://khoda.gov.ua/storage/app/sites/49/diialnist/ekonomichnyi-rozvytok/stratehiia-rozvytku-oblasti/stratehiia-rozvytku-khersonskoi-oblasti-na-period-2021-2027-rokiv.pdf#page=52" target="_blank" rel="noopener" data-en="Kherson draft">ヘルソンの喫水</a></p>
  <p><a href="https://www6.kaiho.mlit.go.jp/tokyowan/info/pdf/20250701_tokyowantebiki_jp.pdf#page=32" target="_blank" rel="noopener">海上保安庁 東京湾海上交通センター 利用の手引き</a> · 横須賀方面の航路航行義務区間</p>
 
  <p data-en="The historical departure call is an original simulated bugle signal. Historical performance includes estimates.">三笠の出港用意は独自に合成した模擬ラッパ信号です。歴史船の機関応答・停止・旋回には推定が含まれます。</p>
@@ -339,11 +400,11 @@
  <p data-en="Red edges enclose Uraga and Nakanose. Amber dashes mark gates and the shared edge. Red and white mark the Uraga centre and A–B. The cyan dashes mark Line E.">赤線は浦賀水道・中ノ瀬航路の両端、橙破線は出入口と共通境界、赤白線は浦賀水道航路中央の目安と南側のA–B線、水色の破線はE線です。</p>
  <p data-en="Keep right in Uraga. Northbound only in Nakanose. Both routes have a 12 kt through-water limit except when crossing. Cross promptly and as perpendicularly as possible, giving way to traffic following the route.">浦賀水道航路は中央より右側、中ノ瀬航路は北航のみ。両航路とも横断時を除き対水12 kt以下。横断はできる限り直角に、速やかに。衝突のおそれがあるときは航路に沿う船を避けます。</p>
  <p data-en="A 10 m boat may use the route. The stay-outside exercise ends on entry. Escort and container exercises assume a prescribed voyage for ships of 50 m or more. Keep right while following the route. Northbound exercises also allow the Yokosuka departure below.">10 m艇は航路航行義務の対象外で、進入も可能です。「航路外コース」に限り進入で終了します。護衛艦とコンテナ船は50 m以上で指定区間を通る航海を想定し、航路に沿う間は進行方向の右側を航行します。北航中は下記の横須賀向け離脱も選べます。</p>
- <p data-en="The exercise infers a crossing on side entry within 15° of perpendicular while making way. This tolerance and exercise boundaries are simulation aids. STW above 13 kt triggers an advisory within the 12 kt zone.">横断は側方から直角±15°以内で入り、同方向へ横切り続ける場合に推定。角度の許容値と暗転はシミュレーション用の設定です。制限は対水12 ktのまま、注意表示はログ速が13 ktを超えたときに点灯します。</p>
+ <p data-en="The exercise infers a crossing on side entry within 15° of perpendicular while making way. This tolerance and exercise boundaries are simulation aids. STW above 12 kt triggers an advisory in the fairway except during crossings.">横断は側方から直角±15°以内で入り、同方向へ横切り続ける場合に推定。角度の許容値と暗転はシミュレーション用の設定です。航路内では横断時を除き、対水速力が12 ktを超えると警告します。</p>
  <p data-en="Between Line E and the south gate, through traffic should keep east of A–B when northbound and west when southbound, so far as possible. The Uraga 12 kt zone ends at the gate. Virtual AIS marks are shown on the chart alone.">東京湾口のE線と浦賀水道航路を続けて通る船は、できる限りA–B中心線の東側を北航、西側を南航します。浦賀水道航路の12 kt制限は南口まで。バーチャルAISの1〜3号は海域図にのみ表示します。</p>
- <p data-en="STW is signed speed through water. Blue shows ground course and speed including current. Yellow shows heading. The white pointer is actual rudder, the gold triangle is the steering target including counter-rudder.">ログ速は前進を正、後進を負とする対水速力です。船首方位（HDG）と実際の進行方向（実航跡 COG）は異なる場合があります。実速力（SOG）は潮流込みの対地速力です。海域図では黄色が船首線、水色の実線が航跡、破線矢印がCOGです。舵角指示器の白い針が実舵角、金色の三角が当て舵を含む目標舵角です。ボタンは手動の指令を示します。護衛艦の12 kt時は中央から15°まで約7.5秒、30°まで約13.5秒かかります（1倍速のモデル値）。自動当て舵は回頭が止まる前に復舵を始めるため、目標いっぱいに達しないことがあります。</p>
+ <p data-en="STW is signed speed through water. Blue shows ground course and speed including current. Yellow shows heading. The white pointer is actual rudder, the gold triangle is the steering target including counter-rudder.">ログ速は前進を正、後進を負とする対水速力です。船首方位（HDG）と実際の進行方向（対地針路 COG）は異なる場合があります。実速力（SOG）は潮流込みの対地速力です。海域図では黄色が船首線、水色の実線が航跡、破線矢印がCOGです。舵角指示器の白い針が実舵角、金色の三角が当て舵を含む目標舵角です。ボタンは手動の指令を示します。護衛艦の12 kt時は中央から15°まで約7.5秒、30°まで約13.5秒かかります（1倍速のモデル値）。自動当て舵は回頭が止まる前に復舵を始めるため、目標いっぱいに達しないことがあります。</p>
  <p data-en="Normal departures reuse recent AIS reports captured at the first departure in each area. History uses separate tracks for selected vessels within five minutes of the chosen time. If unavailable, traffic is simulated.">通常出航では、海域ごとに初回出航時の直近30分の船位を取得し、朝・昼・夕・夜の切り替え後も使います。「過去を指定」では選択した船の履歴を別に照会し、指定時刻の前後5分の報告だけを使います。取得できなければ架空交通で開始します。</p>
- <p data-en="At every start, ships within 1,000 yd of your ship, centre to centre, are omitted for that run. Other ships can approach normally after the start.">開始時とやり直し時に、自船から船体中心間で1,000 yd以内の他船をその回の配置から除きます。開始後、外から接近する船には通常どおり接触判定があります。</p>
+ <p data-distances data-en="At every start, ships within {guard} of your ship, centre to centre, are omitted for that run. Other ships can approach normally after the start.">開始時とやり直し時に、自船から船体中心間で{guard}以内の他船をその回の配置から除きます。開始後、外から接近する船には通常どおり接触判定があります。</p>
  <p data-en="AIS sets initial positions. Subsequent traffic is simulated, including lane following and limited avoidance. Weather uses Open-Meteo estimates at the start point. Clouds, wind speed and visibility affect the view.">AISは初期船位に使用。以後は航路追従と一部の避航を含むシミュレーションで、実際の航跡とは異なります。気象は開始地点のOpen-Meteo推算値で、雲量・風速・視程を描画に反映します。取得できないときは設定風速を使います。</p>
  <p data-en="Estimated surface current including tides from Copernicus Marine via Open-Meteo. Grid about 8 km. No current applied where missing. Daylight is estimated from solar altitude. The lighthouse flashes are hidden during the day. Lighthouse patterns use estimated phase and flash duration. Daini Kaiho shows its temporary white light on Dec 25–26, 2026. No live updates of light notices.">潮汐を含む表層流はCopernicus Marineの約8 km格子の予報を補間した推算値です。範囲外・欠測時は適用しません。太陽高度の近似値により明るさを変え、日中は灯台の閃光を非表示にします。灯台はシミュレーション時間に合わせて明滅し、閃光の幅、群内の間隔と開始位相は近似です。第二海堡は12月25〜26日のシナリオで海保通報の仮灯（白5秒1閃）を表示。その他の日は通常灯質を使用し、復旧情報の自動更新はありません。</p>
  <p data-en="The 150 m escort is a simulation model. Bridge eye heights and manoeuvring characteristics are estimates.">護衛艦150m級は外観の参考に実艦の標記を使用。艦橋視点の眼高と運動特性は推定です。舵角上限は左右30°です。後進しただけでは終了しません。</p>
@@ -353,9 +414,20 @@
  <p data-en="When applicable, display first substitute over P by day from abeam of Kannon Saki to leaving the route. This exercise does not transmit an AIS destination.">該当船の昼間の行先信号は、観音埼灯台に並航した時から航路外に出るまで、第一代表旗の下にP旗です。画面内の表示だけで、AISによる行先の送信は行いません。</p>
  <p data-en="Tokyo Bay marks use published positions. Model dimensions, flash widths and phase are estimates. Estimated patterns are marked est.">東京湾の灯標・灯浮標は公表位置を使用。寸法・閃光幅・位相は推定です。灯質の推定は一覧に明記しています。<a href="https://www1.kaiho.mlit.go.jp/KAN3/tuho/2007/pdffile/200729.pdf#page=5" target="_blank" rel="noopener">三管区水路通報</a>・<a href="https://www.lighthouse-japan.com/kanagawa/uragasuidokourodai1gotofuhyo/uragasuidokourodai1gotofuhyo.html" target="_blank" rel="noopener">日本の灯台</a></p>
  <details><summary data-en="Lights, marks and landmarks · Positions and characteristics">灯台・標識・陸標の座標と灯質</summary><ul id="marks"></ul></details>
+ <p>来島海峡　<a href="https://www6.kaiho.mlit.go.jp/kurushima/info/tab/riyou/riyou.pdf#page=5" target="_blank" rel="noopener">来島海峡海上交通センター 利用の手引き（2025年7月、3〜4頁）</a>・<a href="https://www6.kaiho.mlit.go.jp/kurushima/info/tab/guide/guide_j/kouhou.htm" target="_blank" rel="noopener">海上交通安全法20条</a>・施行規則5条の2、9条。追越し禁止は漁ろう従事・許可工事等、著しく遅い船舶等を除く。転流時の個別管制指示は模擬しません。水道外では周囲を確認し、できる限り速やかに新しい指定側へ。西口のa線を通る場合はb線を横切らない。経路線は演習用推定。</p>
+ <p>東京湾　錨地は横浜海上保安部「錨地参考図」、検疫区域は厚生省告示第299号。湾奥の地表は地理院タイル（全国最新写真）を加工。倉庫・タンクは© OpenStreetMap contributors。高さ未登録は用途と面積による推定。航路標識は海上保安庁 灯台表・水路通報、東京都港湾局 東京港港勢、NGA Pub.112、© OpenStreetMap contributors。港湾設備の個別位置、閃光幅、一部の灯高・光達距離は推定。</p>
  <p>瀬戸内海の8航路　<a href="https://laws.e-gov.go.jp/law/348CO0000000005/" target="_blank" rel="noopener">海上交通安全法施行令 別表第二</a>と<a href="https://laws.e-gov.go.jp/law/340CO0000000219/" target="_blank" rel="noopener">港則法施行令 別表第一</a>の基準点・方位・距離を加工。大槌島・小瀬居島の島頂は<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院の標高タイル</a>から推定。境界は近似、中央線は作図上の目安です。<a href="https://www6.kaiho.mlit.go.jp/bisan/info/tab/kouhou.htm" target="_blank" rel="noopener">備讃瀬戸の通航方法</a>・<a href="https://www.kaiho.mlit.go.jp/06kanku/safety/kurushima-keiroshitei.html" target="_blank" rel="noopener">来島海峡航路西口の経路指定</a>。</p>
+ <p>備讃瀬戸・水島の航法　<a href="https://www6.kaiho.mlit.go.jp/bisan/info/tab/kouhou.htm" target="_blank" rel="noopener">海上保安庁 通航ガイド 第2・3章</a>、
+ <a href="https://www6.kaiho.mlit.go.jp/bisan/info/tab/tebik_pdf/tebiki_j202301_1_honbun.pdf" target="_blank" rel="noopener">利用の手引き V・VIII</a>、
+ <a href="https://laws.e-gov.go.jp/law/348M50000800009" target="_blank" rel="noopener">海上交通安全法施行規則 3・4・7条</a>、
+ <a href="https://laws.e-gov.go.jp/law/323M40000800029" target="_blank" rel="noopener">港則法施行規則 別表第二・第四</a>。管制の現示と通報は演習用。※は港長の指示がある場合を除きます。図中の≈は推定です。</p>
+ <p>米国の補足標識　<a href="https://navcen.uscg.gov/weekly-light-lists" target="_blank" rel="noopener">USCG Light List Vol. 1, 3, 4, 6</a>。灯質・位置・光達距離の記載を加工。海域図で標識を選ぶと詳細を確認できます。外観・閃光幅・霧信号の聴こえ方は一部推定です。</p>
  <details><summary data-en="Kii, Seto and Kanmon aids · positions">紀伊・瀬戸内・関門の収録標識と灯質</summary>
- <p data-en="Partial inventory from JCG publications. Most positions have 0.1 minute precision. Simulated flash duration and visibility.">海保の公表資料で確認できた一部の標識です。多くの位置は0.1分単位で、表示桁数は精度を示しません。個々の発光時間や視認距離は模擬です。</p><ul id="westMarks"></ul></details>
+ <p data-en="Partial inventory from JCG publications. Most positions have 0.1 minute precision. Simulated flash duration and visibility.">海保の公表資料で確認できた一部の標識です。多くの位置は0.1分単位で、表示桁数は精度を示しません。個々の発光時間や視認距離は模擬です。</p><p>外洋・黒海と標識　国土地理院「標高タイル」を加工、Natural Earth（Public Domain）、© OpenStreetMap contributors（ODbL 1.0）、Mapzen Terrain Tiles（原典ごとの利用条件）。灯火は NGA List of Lights（list.lighting 整理版）、USCG Light Lists、OSM。ハイフォンのハーナム運河は VMSA HPG-38-2020・VINAMARINE を参照。灯高と塔高は別。灯器の形状・群内の間隔・参考線・建物高・色は推定。シミュレーターであり現実の情勢を反映していません。実航海には使用不可。硫黄島・南鳥島は一般の立ち入り制限あり。</p>
+<p>東京湾の港内航路　港則法施行規則 別表第二・第四、海上保安庁 進路信号表6〜9頁。港内は安全な速力、交通管制は模擬。</p>
+<p>航空機　<a href="https://www.adsb.lol/docs/open-data/api/" target="_blank" rel="noopener">ADS-B © adsb.lol contributors</a>（<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>）東京湾は約10分間隔の民間機データを加工し、取得時刻からの経過分を表示。その他は出航時の初期位置。経路・姿勢・灯火・脚・フラップは推定。取得不能・期限切れは架空機。滑走路は <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a>（Public Domain）。</p>
+ <p>外洋演習　<a href="https://wwwcdn.imo.org/localresources/en/OurWork/Security/Documents/SN.1-Circ.281.pdf#page=3" target="_blank" rel="noopener">IMO 航路図</a>・<a href="https://mscio.eu/irtc/group-transits/" target="_blank" rel="noopener">船団集合時刻</a>・<a href="https://www.suezcanal.gov.eg/English/Navigation/Pages/NavigationSystem.aspx" target="_blank" rel="noopener">スエズ運河庁</a>・<a href="https://kiyiemniyeti.gov.tr/strait_traffic" target="_blank" rel="noopener">トルコ沿岸安全総局</a>。船団の間隔、通報と待機は模擬。ボスポラスの管制時刻は架空です。</p>
+<ul id="westMarks"></ul></details>
  <dl>
   <dt data-en="Coastal scenery">国内・海外の沿岸景観</dt>
   <dd><a href="https://github.com/shiwaku/mlit-plateau-bldg-pmtiles" target="_blank" rel="noopener">PLATEAU 2023 LOD0</a> © 国土交通省 Project PLATEAU / Pacific Spatial Solutions / shiwaku · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> <span data-en="Coastal subset with estimated heights.">沿岸部を抽出、高さを一部推定。</span></dd>
@@ -371,7 +443,7 @@
   <dt>L</dt><dd data-en="Select a saved minute from the last 30 minutes. Resume paused at 1×. Branching drops later entries. Restarting or closing clears the log.">再開時刻を選びます。シミュレーション時間で1分ごとに、直近30分の状態をメモリ内に記録します。選んだ時点から再開するとそれ以降の記録を消し、1倍速で一時停止します。新規出航、最初からのやり直し、ページを閉じる操作で記録は消えます。</dd>
   <dt data-en="Rudder">手動舵角</dt><dd data-en="Merchant vessels use Port five / Starboard five up to twenty-five. MID means Midships. Hard-a-port / Hard-a-starboard commands full rudder, 35° in this model. The numeric 30° button is supplemental.">民間大型船は PORT が左舵、STBD が右舵です。5°は Port five ／ Starboard five、MID は Midships、いっぱいは Hard-a-port ／ Hard-a-starboard（本作では35°）です。30°は本作で追加した数値指定です。</dd>
   <dt data-en="Auto HDG">自動変針</dt><dd data-en="Pick a change of 1–10°. Repeated presses step from the ordered heading. The helmsman applies counter-rudder and holds that heading until cancelled or overridden.">現在の船首方位から変える角度（1〜10°）を選び、目標方位を押します。続けて押すと、直前の目標方位から指定角ずつ加減します。操舵員が当て舵を取り、目標針路を保ちます。解除または手動の舵指示で終了します。</dd>
-  <dt data-en="Weather">天候</dt><dd data-en="Select a departure time to load its weather, then optionally override it. Precipitation is shown as an hourly rate. Visibility has a lower bound of 547 yd. Leeway, wave drag and missing wave heights are simulated.">時刻を選ぶとその時点の気象を使用します。天候欄で晴れ・微風、雨、霧、荒天に変更できます。降水量は時間換算で、画面の視程下限は547 ydです。風による横流れ、小型艇の波抵抗、欠測時の波高は簡易計算です。</dd>
+  <dt data-en="Weather">天候</dt><dd data-distances data-en="Select a departure time to load its weather, then optionally override it. Precipitation is shown as an hourly rate. Visibility has a lower bound of {halfKm}. Leeway, wave drag and missing wave heights are simulated.">時刻を選ぶとその時点の気象を使用します。天候欄で晴れ・微風、雨、霧、荒天に変更できます。降水量は時間換算で、画面の視程下限は{halfKm}です。風による横流れ、小型艇の波抵抗、欠測時の波高は簡易計算です。</dd>
   <dt data-en="Shallow water">浅瀬</dt><dd data-en="The red curtain marks the 10 m contour for reference. V hides it. A warning appears below 10 m or with less than 1 m clearance. Sailing ends just before depth falls below draft. Missing data do not imply safe passage.">赤いカーテンは10 m等深線の目安です。Vで表示を切り替えます。水深10 m未満または船底余裕1 m未満で注意を表示し、水深が喫水を下回る手前で終了します。欠測は安全を意味しません。横須賀の港内補助線は全長200 m以下の船に表示します。</dd>
   <dt data-en="West chart">西日本の海域図</dt><dd data-en="White dashes show exercise tracks. Orange marks shallow sections and purple marks missing depth data.">白破線は練習用の参考線です。船体の判定点が浅水にかかる区間は橙、水深に欠測がある区間は紫で示します。</dd>
   <dt data-en="Seto fairways">瀬戸内海の航路</dt><dd data-en="Coral outlines show eight fairways. Cyan dashes indicate approximate midlines and cyan arrows show one-way routes. At the west entrance of Kurushima, the gold arrows are for through traffic crossing the dashed E line. Stay on the indicated side of the solid gold line.">朱色は8航路の境界、水色の破線は中央の目安、矢印は一方通航の向きです。来島海峡の西口で黄の破線（E線）を横切る通過船は、海域図で自船の進行方向と同じ黄矢印を確認し、黄の実線のその側を通ります。</dd>
@@ -379,10 +451,10 @@
   <dt data-en="VHF">国際VHF</dt><dd data-en="Subtitles show simulated bridge-to-bridge exchanges and Tokyo MARTIS traffic in the Uraga Channel. Open VHF for the log. No radio transmissions.">他船同士の交信や、浦賀水道での他船と東京マーチスのやりとりが字幕で流れます。外国船との交信には日本語訳が付きます。「国際VHF」で履歴と受信設定を開けます。交信は演出です。</dd>
   <dt data-en="Etajima Bay">江田島湾</dt><dd data-en="Ports from Etajima City, GSI building outlines and MLIT shorelines. Quays and heights estimated. Oyster rafts, lamps and wake warnings are illustrative. No real farm locations.">江田島市の港湾・航路資料、国土地理院の最適化ベクトルタイル、国土数値情報の海岸線を加工。岸壁・高さは推定。かき筏と灯火は模擬配置で、減速案内もゲーム内の目安です。実際の筏位置・漁業権区域は収録していません。</dd>
   <dt data-en="Leg course">区間針路</dt><dd data-en="Reference true bearing of the selected leg, without current correction. Gold lines in Kanmon show alignments of the front and rear lights.">参考針路は航路軸・白破線の現在区間の真方位です。潮流補正前の値です。関門の金線は前灯と後灯を結ぶ重視線。左右の距離は自船の線からのずれです。白線と金線は一致しない区間もあります。</dd>
-  <dt data-en="Traffic">他船</dt><dd data-en="At 1,000 yd monitor closing speed and CPA. Check reported and inferred destinations in AIS details.">1,000 ydは接近監視の目安です。相手の針路・速力と最接近距離から避航を判断します。自船の操舵・機関は自動で変更しません。AIS詳細で報告された仕向地と模擬行先を比較できます。</dd>
+  <dt data-en="Traffic">他船</dt><dd data-distances data-en="At {guard} monitor closing speed and CPA. Check reported and inferred destinations in AIS details.">{guard}は接近監視の目安です。相手の針路・速力と最接近距離から避航を判断します。自船の操舵・機関は自動で変更しません。AIS詳細で報告された仕向地と模擬行先を比較できます。</dd>
   <dt data-en="Seto Inland Sea">瀬戸内海</dt><dd data-en="Choose a route and ship. The arrows at Kurushima follow the simulated tide. A different channel or a deviation from the guide triggers an advisory only. Land, shoals and traffic still matter. No overhead clearance tests.">「全図」で全行程を表示。白破線は手動操船用の参考線です。来島の水色の矢印は、潮流に応じて通る水道を示します。別の水道への進入や参考線からの離脱は注意表示にとどめます。陸地・浅瀬・他船などの危険判定は有効です。橋桁との接触は判定しません。</dd>
   <dt data-en="Kanmon / Hayatomo">関門・早鞆瀬戸</dt><dd data-en="No overtaking in the Hayatomo fairway between the west edge of Kanmon Bridge and the 130° line from Hinoyamashita. Elsewhere in Kanmon, passing is conditional on keeping clear without requiring other ships to manoeuvre, and on signalling. Against the current in Hayatomo, the powered-vessel rule adds 4 kt and the pilot standard adds 5 kt.">関門橋西端から火ノ山下潮流信号所の真方位130°線までの関門航路内は追越し禁止です。その他の関門航路での追越しには、他船の動作を必要とせず安全に避けられることと所定の信号が必要です。早鞆瀬戸で逆潮時、汽船の最低速力は潮流＋4kt、水先標準は＋5ktです。</dd>
- <dt data-en="Kurushima">来島海峡</dt><dd data-en="In the direction of the current, use the middle channel. Against the current, use the west channel. A reversal during passage is handled separately. Model signal only.">通過船の原則は順中逆西。北流は西航が中水道、東航が西水道。南流は西航が西水道、東航が中水道です。水道の通航中に転流した場合の継続を区別します。表示はシミュレーション用で、個別の航法指示や例外は対象外です。「時刻連動」では2026年12月25～27日の海保公表推算を補間。期間外は模擬、北流・南流ボタンは各流向の最強時からの演習です。</dd>
+ <dt data-en="Kurushima">来島海峡</dt><dd data-en="In the direction of the current, use the middle channel. Against the current, use the west channel. Keep to the Oshima side with the current and the Shikoku side against it. With an adverse current, maintain STW of at least current speed plus 4 kt. If the current reverses within a channel you may continue through that channel. At other times check traffic before changing sides. The Kojima–Hashihama exception is available in the starting point menu. Model signals only.">通過船の原則は順中逆西。北流は西航が中水道、東航が西水道。南流は西航が西水道、東航が中水道です。順潮は大島・大下島側、逆潮は四国側を通り、逆潮時は対水速力で潮流速＋4 kt以上。中・西水道内で転流したときは同じ水道を継続できます。水道外では周囲に注意し、できる限り速やかに指定側へ。対向側への直行案内は保留します。小島・波止浜間との出入は開始地点で選択できます。順潮でも西水道を使え、他船の四国側を通ります。個別の管制指示は対象外です。「時刻連動」では2026年12月25～27日の海保公表推算を補間。期間外は模擬、北流・南流ボタンは各流向の最強時からの演習です。</dd>
   <dt data-en="Pivot">その場回頭</dt><dd data-en="150 m escort only. Select the at-rest route or order STOP and wait for |STW| ≤3 kt. Turn port or starboard with opposing thrust. Both stop cuts the order, but rotation subsides gradually and the ship drifts with the current. A normal engine order also ends split thrust. This is an estimated model.">護衛艦150m級の停止発進を選ぶか、機関「停止」を指示。ログ速が前後進とも3 kt以内で「左回頭」「右回頭」を使えます。左右の軸に逆向きの推力をかけ、舵は中央を指示します。「両舷停止」で推力を落としても回頭はしばらく続き、潮流でも流されます。通常の機関指示でも解除。速力条件と性能はシミュレーターの設定です。</dd>
   <dt>V</dt><dd data-en="Toggle instruments and guides. The aerial view keeps the helm and rudder gauge.">計器・船名・補助線の表示切替。俯瞰で隠すと舵ボタンと舵角計が残ります。</dd>
   <dt>C</dt><dd data-en="Switch between Aerial and Bridge views">俯瞰と船橋を切り替えます。</dd>

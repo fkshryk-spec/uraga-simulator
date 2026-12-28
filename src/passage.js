@@ -29,7 +29,9 @@ export function nearestLeg(p,path){
 export function channelCourse(sim){
   const {own:b,zone:z,west:v}=sim;
   let path;
-  if(v&&!sim.freeSailing)path=v.path;
+  if(v?.tide?.noGuide)return null;
+  if(sim.trip?.pilotApproach)path=sim.trip.pilotLeg;
+  else if(v&&!sim.freeSailing)path=v.path;
   else if(sim.mode==='harumiRun'&&!sim.freeSailing)path=harumiPath;
   else if(z.id==='uraga')path=z.north?centre:reverse(centre);
   else if(z.id==='nakanose')path=routes[1].axis;

@@ -1,6 +1,7 @@
+import {METRES_PER_NM as NM} from './units.js';
 // COLREG Annex III §1, forward reference ranges in still air. All world
 // coordinates are metres, with +x east, +z south and heading clockwise.
-const NM=1852, SOUND_SPEED=343, SAMPLE_RATE=24000;
+const SOUND_SPEED=343, SAMPLE_RATE=24000;
 // 海上衝突予防法第32条. Allow for attack and release above the 4 s floor.
 export const LONG_BLAST=4.2;
 export function whistleRange(ship){

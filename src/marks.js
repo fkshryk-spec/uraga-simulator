@@ -1,5 +1,8 @@
+import {towerPaint,towerDimensions,aidVisible} from './aid-profile.js';
+import {seaConditions} from './weather.js';
 import * as T from 'three';
-import marks from '../data/marks.json' with {type:'json'};
+import {bayMarks} from './bay-aids.js';
+import {METRES_PER_NM} from './units.js';
 import {project,unproject} from './coordinates.js';
 import {signalAt,topmark} from './mark-signals.js';
 
@@ -69,7 +72,7 @@ function shape(){
   return {tier,gallery,finish};
 }
 
-function channelMark(color,fixed,regionA,tidal){
+function channelMark(color,fixed,regionA,tidal,southCardinal=false){
   const {tier,gallery,finish}=shape();
   const head=topmark(regionA?({red:'green',green:'red'}[color]??color):color);
   const centre=head==='sphere',paint=color==='green'?green:color==='yellow'?0xfac53b:color==='white'?white:red;
@@ -78,7 +81,10 @@ function channelMark(color,fixed,regionA,tidal){
   if(fixed){
     tier(0x85888a,tidal?-20:-1.6,1.9,2.09,1.84);
     tier(dark,1.91,2.34,1.81,1.81);
-    tier(paint,2.28,y,1.27,.9);
+    if(southCardinal){
+      tier(paint,2.28,5.6,1.27,1.1);
+      tier(dark,5.6,y,1.1,.9);
+    }else tier(centre?pattern:paint,2.28,y,1.27,.9);
   }else{
     const r=centre?2.73:1.94;
     tier(dark,-1.6,.12,r*.69,r);
@@ -90,7 +96,10 @@ function channelMark(color,fixed,regionA,tidal){
   tier(dark,y,y+.68,.5,.5);
   tier(centre?0xffe7aa:paint,y+.68,y+1.24,.39,.39);
   tier(steel,y+1.24,y+1.93,.11,.11,6);
-  if(centre){
+  if(southCardinal){
+    tier(dark,y+1.83,y+3.04,.03,.67);
+    tier(dark,y+3.16,y+4.37,.03,.67);
+  }else if(centre){
     // Spherical red topmark for safe water, cone/cylinder for lateral marks.
     for(let i=0;i<6;i++){
       const a=(i-3)*Math.PI/6,b=a+Math.PI/6;
@@ -104,8 +113,29 @@ function channelMark(color,fixed,regionA,tidal){
   return geometry;
 }
 
-function tower(name){
+function tower(name,m){
   const {tier,gallery,finish}=shape();
+  if(m.tower){
+    const {n,base,accent,band,lattice}=towerPaint(m);
+    const shaft=lattice?1.38:1.94;
+    tier(0xa8a69d,-2.4,.8,shaft+1,shaft+.65,n);
+    for(let i=0;i<5;i++){
+      const color=band&&i%2?accent:base;
+      const lo=.8+1.69*i,hi=lo+1.69;
+      if(lattice){
+        for(const x of [-1,1])for(const z of [-1,1])tier(color,lo,hi,.13,.13,5,x,z);
+        tier(color,hi-.19,hi,1.68,1.68,4);
+      }else tier(color,lo,hi,shaft-.126*i,shaft-.126*(i+1),n);
+    }
+    gallery(base,9.32,2.18);
+    tier(base,9.25,10.4,1.35,1.22,10);
+    tier(0x283f50,10.4,12.68,1.19,1.19,10);
+    tier(base,12.68,14.12,1.47,.29,10);
+    tier(steel,14.12,14.81,.07,.07,5);
+    const geometry=finish();
+    geometry.userData.lamp={height:11.585,radius:1.4};
+    return geometry;
+  }
   const ashika=name==='海獺島灯台',kannon=name==='観音埼灯台';
   const y=kannon?13.9:ashika?9.8:name==='剱埼灯台'?12.25:9.25;
   const r=kannon?3.38:ashika?2.13:2.74, n=kannon?8:16;
@@ -175,9 +205,14 @@ function installSignals(scene,lamps){
   points.name='Lighthouse signals';
   points.visible=false;
   scene.add(points);
-  const colors={white:[1,.87,.55],green:[.008,1,.14],red:[1,.009,.003],yellow:[1,.69,.033]};
-  scene.userData.updateLights=(seconds,camera,epoch)=>{
+  const colors={white:[1,.87,.55],green:[.008,1,.14],red:[1,.009,.003],yellow:[1,.69,.033],blue:[.02,.18,1],orange:[1,.22,.01]};
+  scene.userData.updateLights=(seconds,camera,epoch,weather)=>{
     const day=daylight(epoch,camera.position);
+    const visibility=weather?seaConditions(weather).visibility:Infinity;
+    const eye=camera.position;
+    for(const {mesh,x,z,reach} of scene.userData.aidModels??[]){
+      mesh.visible=Math.hypot(x-eye.x,z-eye.z)<=Math.min(reach+eye.y*4,visibility);
+    }
     const offset=scene.userData.tideOffset??0;
     if(scene.userData.appliedTide!==offset){
       for(const m of scene.userData.fixedMarks??[])m.position.y=-offset;
@@ -195,13 +230,17 @@ function installSignals(scene,lamps){
       return;
     }
     let visible=false;
-    const eye=camera.position;
     lamps.forEach(({x,z,light},i)=>{
       const east=x-eye.x,north=eye.z-z;
       const bearing=(Math.atan2(east,north)*180/Math.PI+360)%360;
-      const signal=Math.hypot(east,north)<=light.rangeNm*1852&&signalAt(light,seconds,bearing,epoch);
-      if(signal){
+      const distance=Math.hypot(east,north);
+      const signal=aidVisible(light,distance,visibility)&&signalAt(light,seconds,bearing,epoch,distance/METRES_PER_NM);
+      if(signal&&colors[signal]){
         paint.setXYZ(i,...colors[signal]);
+        if(light.fixedRangeNm&&seconds%light.period>=light.intervals[0][1]){
+          const [r,g,b]=colors[signal];
+          paint.setXYZ(i,r*.24,g*.24,b*.24);
+        }
         visible=true;
       }else paint.setXYZ(i,0,0,0);
     });
@@ -210,22 +249,37 @@ function installSignals(scene,lamps){
   };
 }
 
+// Light lists also class some land towers as beacons. Scaling their posts
+// to focal height would turn a headland into a hundred-metre column.
+const isTower=m=>m.type==='lighthouse'||m.bayAid&&m.type==='leading'||m.type==='beacon'&&!m.southCardinal&&
+  (m.towerHeight>0||m.focusHeight>30||/tower|skelet|lattice/i.test(m.tower??''));
+
 // Install physical aids once and return the label height above Kannonzaki.
-export function addMarks(scene,land,inventory=marks,tidal=false){
+export function addMarks(scene,land,inventory=bayMarks,tidal=false){
   const baseY={'観音埼灯台':31.64,'剱埼灯台':26.45,'第二海堡灯台':9.25,'海獺島灯台':0};
   const buckets=new Map(), lamps=[], down=new T.Vector3(0,-1,0);
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   let lightY;
   for(const m of inventory){
     if(m.type==='virtual')continue;
-    const {x,z}=project(m.lon,m.lat), coastal=m.type==='lighthouse';
+    const {x,z}=Number.isFinite(m.x)&&Number.isFinite(m.z)?m:project(m.lon,m.lat);
+    if(m.fixture){
+      lamps.push({x,y:m.focusHeight,z,radius:1.1,light:m.light,fixed:true});
+      continue;
+    }
+    const coastal=isTower(m);
     // Cull distant buoy groups on long port approaches without culling their lights.
-    const cell=m.type==='buoy'&&m.focusHeight?':'+Math.floor(x/2100)+':'+Math.floor(z/2100):'';
-    const key=coastal?m.name:m.type+'-'+m.color+cell;
+    const cell=(m.type==='buoy'&&m.focusHeight)||m.bayAid?':'+Math.floor(x/2100)+':'+Math.floor(z/2100):'';
+    const profile=coastal?(m.tower?'tower-'+Object.values(towerPaint(m)).join('-'):m.name):m.southCardinal?'southCardinal':m.type+'-'+m.color;
+    const key=coastal?profile+':'+Math.floor(x/3000)+':'+Math.floor(z/3000):profile+cell;
     let y=0;
-    if(coastal){
+    if(coastal&&m.bayAid){
+      // These records carry heights above mean sea level, including
+      // the rear lights above a slope. Avoid raycasting the entire bay.
+      y=Math.max(0,m.focusHeight-(m.towerHeight??m.focusHeight));
+    }else if(coastal){
       const ray=new T.Raycaster(new T.Vector3(x,1000,z),down);
-      y=land?ray.intersectObject(land,false)[0]?.point.y??0:m.baseHeight??baseY[m.name]??0;
+      y=land?ray.intersectObject(land,false)[0]?.point.y??0:m.baseHeight??baseY[m.name]??towerDimensions(m).y;
       if(m.name==='観音埼灯台')lightY=y+19.46;
     }
     if(!buckets.has(key))buckets.set(key,[]);
@@ -235,25 +289,31 @@ export function addMarks(scene,land,inventory=marks,tidal=false){
   for(const [key,rows] of buckets){
     const {m}=rows[0];
     const profile=key.split(':')[0];
-    if(!profiles.has(profile))profiles.set(profile,m.type==='lighthouse'?tower(m.name):channelMark(m.color,m.type==='beacon',m.regionA,tidal));
+    if(!profiles.has(profile))profiles.set(profile,isTower(m)?tower(m.name,m):channelMark(m.color,m.type!=='buoy',m.regionA,tidal,m.southCardinal));
     const geometry=profiles.get(profile);
     // A distant buoy can occupy less than a pixel. The software renderer
     // uses this silhouette and keeps the same, independent signal lamp.
     if(m.focusHeight&&!geometry.userData.silhouette){
       const {tier,finish}=shape(),y=geometry.userData.lamp.height;
       const paint=m.color==='green'?green:m.color==='red'?red:white;
-      tier(paint,tidal&&m.type==='beacon'?-20:-1,y,m.type==='lighthouse'?2.7:1.9,.8,5);
+      tier(paint,tidal&&m.type==='beacon'&&!isTower(m)?-20:-1,y,isTower(m)?2.7:1.9,.8,5);
       geometry.userData.silhouette=finish();
     }
     const mesh=new T.InstancedMesh(geometry,material,rows.length);
     mesh.name=key;
     rows.forEach(({x,y,z,m},i)=>{
       const lamp=geometry.userData.lamp;
-      const sy=m.focusHeight&&lamp?m.focusHeight/lamp.height:1;
+      const sy=m.bayAid?(m.focusHeight-y)/lamp.height:isTower(m)?towerDimensions(m,lamp.height).scale:
+        m.focusHeight&&lamp?m.focusHeight/lamp.height:1;
       mesh.setMatrixAt(i,new T.Matrix4().makeScale(1,sy,1).setPosition(x,y,z));
-      if(lamp&&m.light)lamps.push({x,y:y+lamp.height*sy,z,radius:lamp.radius,light:m.light,fixed:m.type!=='buoy'});
+      if(lamp&&m.light)lamps.push({x,y:m.focusHeight??(y+lamp.height*sy),z,radius:lamp.radius,light:m.light,fixed:m.type!=='buoy'});
     });
     if(m.type!=='buoy')(scene.userData.fixedMarks??=[]).push(mesh);
+    if(isTower(m)||m.bayAid){
+      const {x,z}=rows[0];
+      const reach=5000+Math.max(...rows.map(p=>Math.hypot(p.x-x,p.z-z)));
+      (scene.userData.aidModels??=[]).push({x,z,mesh,reach});
+    }
     scene.add(mesh);
   }
   installSignals(scene,lamps);

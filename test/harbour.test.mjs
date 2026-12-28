@@ -16,8 +16,8 @@ import {merchantReport} from '../src/merchant-port.js';
 
 test('Djibouti is an optional, bounded merchant-only port with three reciprocal passages',()=>{
   assert.deepEqual(routePacks('djibouti'),['djibouti']);
-  for(const id of ['bulk190','container','tanker'])assert.equal(excluded('djibouti',id),'');
-  for(const id of ['escort','escort133','usCarrier','container364','vlcc','pleasure'])assert.ok(excluded('djibouti',id));
+  for(const id of ['bulk190','container','tanker','container364','vlcc'])assert.equal(excluded('djibouti',id),'');
+  for(const id of ['escort','escort133','usCarrier','pleasure'])assert.ok(excluded('djibouti',id));
   assert.ok(excluded('newyork','bulk190'));
   const lanes=chartLanes(startWest(ships,'djibouti','container'));
   assert.equal(chartGoal(lanes,'DJ JIB'),'djibouti');
@@ -50,7 +50,8 @@ test('Djibouti keeps only merchant reports across fresh and cached snapshots',()
 test('Djibouti buoys are afloat and the commercial cranes, tanks and silos are ashore',()=>{
   const sim=startWest(ships,'djibouti'),chart=sim.west.route.chart;
   const {cranes,tanks,silos}=chart.equipment,marks=foreignFeatures(chart).marks;
-  assert.equal(marks.length,17);
+  assert.equal(chart.marks.length,17);
+  assert.equal(marks.length,17+chart.survey.length);
   const buoys=marks.filter(m=>m.type==='buoy');
   assert.equal(buoys.length,9);
   assert.ok(buoys.every(p=>!sim.coast.inland(p.x,p.z)));

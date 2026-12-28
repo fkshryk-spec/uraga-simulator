@@ -1,5 +1,5 @@
 {
-  "recorded": "2026-12-26",
+  "recorded": "2026-12-28",
   "notice": [
     "船の諸元はインターネットで公開された資料を参考にしています。操縦性能には推定値と演習用の調整を含みます。",
     "Vessel specifications draw on publicly accessible online sources. Handling includes estimates and simulation adjustments."
@@ -249,6 +249,23 @@
           "scope": [
             "全長189.99 m、型幅32.26 m、型深さ18.54 m、型喫水13.048 m、載貨重量58,351 t、航海速力14.3 kt、5船倉の一般配置図",
             "189.99 m overall, 32.26 m moulded beam, 18.54 m depth, 13.048 m draft, 58,351 t deadweight, 14.3 kt service speed and five-hold arrangement"
+          ]
+        }
+      ]
+    },
+    "lng": {
+      "name": ["LNG船", "LNG carrier"],
+      "note": [
+        "満載を想定。航海速力約19.5 ktを演習の上限に採用。操船性能はタンカー180m級とVLCC 330m級の設定を全長比で補間した推定です。タンク外装、船橋位置、水面上高56 mも推定です。",
+        "Loaded condition. The exercise caps speed at the published service speed of about 19.5 kt. Handling is estimated by length interpolation between the 180 m and 330 m tanker models. Tank covers, bridge position and 56 m air draft are estimates."
+      ],
+      "refs": [
+        {
+          "title": ["造船所の引渡資料（2004年4月）", "Shipyard delivery report · April 2004"],
+          "url": "https://www.khi.co.jp/pressrelease/detail/c3040413-1.html",
+          "scope": [
+            "第2・3節。全長289.50 m、型幅49.00 m、型深さ27.00 m、満載型喫水11.90 m。総トン数118,219、載貨重量77,351 t。モス型独立球形タンク4基の合計容積145,494 m³（−163 ℃、充填率98.5%）。蒸気タービン1基、連続最大出力26,900 kW、80 rpm、航海速力約19.5 kt。",
+            "Sections 2–3. Length overall 289.50 m, moulded beam 49.00 m, depth 27.00 m, loaded draft 11.90 m. GT 118,219, deadweight 77,351 t. Four independent Moss spheres with a total capacity of 145,494 m³ at −163 °C and 98.5% fill. One steam turbine rated at 26,900 kW and 80 rpm. Service speed about 19.5 kt."
           ]
         }
       ]

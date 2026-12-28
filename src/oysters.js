@@ -1,3 +1,4 @@
+import {METRES_PER_YARD} from './units.js';
 // Fictional examples in Etajima Bay, generated independently on the game
 // coastline. No concession locations or individual raft data. See ETAJIMA.md.
 import {project} from './coordinates.js';
@@ -20,7 +21,7 @@ export const oysterAreas=[
 });
 
 // Game-only wake warning. No local speed restriction is implied.
-const warningRange=500*.9144;
+const warningRange=500*METRES_PER_YARD;
 const range=2000;
 const bounds=oysterAreas.map(({ring})=>{
   const xs=ring.map(p=>p.x),zs=ring.map(p=>p.z);

@@ -58,6 +58,7 @@ function merchantConvoy(sim){
 // the lake carry an opposing track. No meeting in a single-lane reach.
 export function foreignFleet(sim){
   if(sim.mode==='djibouti')return merchantConvoy(sim);
+  if(sim.mode==='aden'&&sim.traffic?.length)return []; // Group vessels already seeded at their selected speed.
   const fleet=[],canal=sim.mode==='suez',river=sim.mode==='chaophraya',locks=sim.mode==='panama';
   if(regions[sim.mode].port){
     const path=sim.west.route.chart.fairways?sim.west.other:sim.west.path;
@@ -119,22 +120,29 @@ export function foreignFleet(sim){
     }
     return fleet;
   }
-  for(const [side,lane] of crossings(sim.west.route).entries()){
-    const line=lane.points.map(q=>project(...q));
-    const spacing=canal?3900:river?1700:sim.mode==='magellan'?28000:sim.mode==='malacca'?12500:5100;
-    let next=side?1350:2250;
+  // Cross-strait ferries have their own routes, independent of the two
+  // traffic lanes. Spacing is illustrative and only used without AIS.
+  const main=crossings(sim.west.route);
+  const tracks=[...main,...(sim.west.route.chart.crossings??[])];
+  for(const [side,lane] of tracks.entries()){
+    const ferry=side>=main.length;
+    const line=lane.points.map(q=>(sim.west.route.chart.toLocal??project)(...q));
+    const spacing=ferry?8700:sim.ocean?150000:canal?3900:river?1700:sim.mode==='magellan'?28000:sim.mode==='malacca'?5250:5100;
+    let next=sim.ocean?13000:side?1350:2250;
     for(let i=1;i<line.length;i++){
       const a=line[i-1],b=line[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
       const heading=Math.atan2(dx,-dz);
       for(;next<len;next+=spacing){
         const pos={x:a.x+next*dx/len,z:a.z+next*dz/len};
         if(locks&&!side&&lane.points[i][1]>8.91)continue;
-        const spec=river?{model:'pleasure',length:11,beam:3}:
+        if(sim.ocean&&Math.hypot(pos.x-sim.own.x,pos.z-sim.own.z)>80000)continue;
+        const spec=ferry?{model:'passenger',length:sim.mode==='sunda'?108:45,beam:sim.mode==='sunda'?18:10}:river?{model:'pleasure',length:11,beam:3}:
           {length:120+(i%3)*24,beam:22+(i%3)*3,model:i%3?'cargo':'tanker'};
         if(Math.hypot(pos.x-sim.own.x,pos.z-sim.own.z)<1750||sim.coast.ground({...pos,spec,heading}))continue;
+        if(ferry&&(sim.coast.outside(pos)||fleet.some(f=>Math.hypot(f.pos.x-pos.x,f.pos.z-pos.z)<850)))continue;
         const id='sim-'+sim.mode+'-'+(fleet.length+1);
         fleet.push({id,name:'SIM '+lane.id+' '+(fleet.length+1),spec,pos,course:(360+heading*180/Math.PI)%360,
-          knots:canal?8.6:river?9:locks?8:sim.west.limitSOG&&sim.mode!=='malacca'?10:side?13:['malacca','magellan','dover'].includes(sim.mode)?14:12});
+          ...(ferry?{exercisePort:lane.id+'-end'}:{}),knots:ferry?11:canal?8.6:river?9:locks?8:sim.west.limitSOG&&sim.mode!=='malacca'?10:side?13:['malacca','magellan','dover'].includes(sim.mode)?14:12});
       }
       next-=len;
     }
@@ -146,15 +154,16 @@ const mapPoint=([lon,lat])=>project(lon,lat);
 const layers=new WeakMap();
 export function foreignFeatures(chart){
   if(layers.has(chart.route))return layers.get(chart.route);
-  const locate=p=>({...p,...project(p.lon,p.lat)});
+  const toLocal=chart.toLocal??project,mapPoint=q=>toLocal(...q);
+  const locate=p=>({...p,...toLocal(p.lon,p.lat)});
   const ports=(chart.ports??[]).map(locate);
   const bridges=(chart.bridges??[]).map(locate);
-  const marks=[...(chart.marks??[]),...(chart.locks??[])].map(locate);
+  const marks=[...(chart.marks??[]),...(chart.survey??[]),...(chart.locks??[])].map(locate);
   const [w]=chart.bounds;
   if(w>-7&&w< -5)marks.push({...project(-5.345,36.132),name:'ジブラルタルの岩山',en:'Rock of Gibraltar'});
   if(w>31&&w<33)marks.push({...project(32.403,30.34),name:'大苦湖',en:'Great Bitter Lake'});
   const lines=chart.opposite?.length&&!chart.port&&!chart.fairways?[{points:chart.opposite.map(mapPoint),color:0x7acedd,dash:true}]:[];
-  if(chart.fairways){
+  if(chart.fairways||chart.crossings?.length||chart.deepWater?.length){
     for(const c of chart.crossings??[])lines.push({points:c.points.map(mapPoint),color:0xb2e18c,dash:true,branch:true});
     for(const p of chart.deepWater??[])lines.push({points:p.map(mapPoint),color:0xdca1ff,deep:true});
     for(const p of chart.extraRoutes??[]){
@@ -162,6 +171,7 @@ export function foreignFeatures(chart){
     }
     for(const points of chart.channels??[])lines.push({points:points.map(mapPoint),color:0x648d9d,loop:true,channel:true});
   }
+  for(const seq of chart.irtc??[])lines.push({points:seq.map(mapPoint),color:0xffb24a});
   if(chart.tss){
     const t=chart.tss;
     for(const seq of [...(t.north??[]),...(t.south??[])])lines.push({points:seq.map(mapPoint),color:0xff986b});
@@ -178,7 +188,7 @@ export function foreignFeatures(chart){
       lines.push({points:[...shift(1),...shift(-1).reverse()],color:0xff7799,loop:true,fill:true});
     }
   }
-  const result={ports,marks,bridges,lines};
+  const result={ports,marks,bridges,lines,shoals:(chart.shoals??[]).map(locate)};
   layers.set(chart.route,result);
   return result;
 }

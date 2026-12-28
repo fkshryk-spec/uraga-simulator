@@ -1,3 +1,4 @@
+import {METRES_PER_YARD} from './units.js';
 // Public departure times, JST, normal service. The tracks and the assignment
 // of individual hulls to departures are illustrative. See フェリー.md.
 import {project} from './coordinates.js';
@@ -75,7 +76,7 @@ export function stepEtajima(t,dt){
   t.heading=h+(dir<0?Math.PI:0);
   t.dx=t.speed*Math.sin(t.heading);t.dz=-t.speed*Math.cos(t.heading);
 }
-export function etajimaTraffic(own,epoch,clearance=914.4){
+export function etajimaTraffic(own,epoch,clearance=1000*METRES_PER_YARD){
   return etajimaLines.flatMap((line,i)=>{
     const {id,ports,length,beam}=line;
     const spec={name:ports.join('・')+'フェリー',model:'ferry',variant:i%2,length,beam,maxKnots:13};

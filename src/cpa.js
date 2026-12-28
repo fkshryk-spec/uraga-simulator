@@ -1,16 +1,16 @@
 import {dateFmt,timeFmt} from './coordinates.js';
 import {KNOT} from './dynamics.js';
-import {toYards} from './simulation.js';
+import {formatDistance} from './distance.js';
 
 // x points east, z south. Ground vectors already include drift. Never
 // substitute the bow heading, engine order or speed through the water.
 function vector(b){
   if(Number.isFinite(b?.dx)&&Number.isFinite(b?.dz))return [b.dx,b.dz];
-  const {sog,cog}=b??{};
-  if(sog===0)return [0,0];
-  if(!(Number.isFinite(sog)&&sog>0&&sog<102.3&&Number.isFinite(cog)&&cog>=0&&cog<360))return null;
+  const speed=b?.groundSpeed??(Number.isFinite(b?.sog)?b.sog*KNOT:null),cog=b?.cog;
+  if(speed===0)return [0,0];
+  if(!(Number.isFinite(speed)&&speed>0&&speed<102.3*KNOT&&Number.isFinite(cog)&&cog>=0&&cog<360))return null;
   const h=cog*Math.PI/180;
-  return [sog*KNOT*Math.sin(h),-sog*KNOT*Math.cos(h)];
+  return [speed*Math.sin(h),-speed*Math.cos(h)];
 }
 
 const unavailable=state=>({state,distance:null,seconds:null,at:null});
@@ -56,7 +56,7 @@ export function formatCPA(result,en=false){
   const {state,distance,seconds,at,now}=result;
   const status=labels[state][en?1:0];
   if(seconds==null)return {status,cpa:'—',tcpa:'—',jst:'—'};
-  const cpa=toYards(distance).toLocaleString('en-US')+' yd';
+  const cpa=formatDistance(distance);
   const s=Math.round(seconds);
   const tcpa=pad(Math.floor(s/60))+(en?'m ':'分')+pad(s%60)+(en?'s':'秒');
   let jst='—';

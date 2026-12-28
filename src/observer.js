@@ -1,4 +1,5 @@
 import css from './observer.css';
+import {airAtlas} from './air-globe.js';
 import {observerAIS,observerSource} from './observer-ais.js';
 import {watchMap} from './watch-map.js';
 import {camera,clamp,mercator,latitude,longitude,wrap,metres,motion,trackPoints} from './watch-geo.js';
@@ -42,7 +43,7 @@ const deg=a=>a==null?'—':String(Math.round(a)%360).padStart(3,'0')+'°';
 const stamp=time=>new Date(time).toISOString().slice(11,19);
 const times=[1,5,20,60];
 
-function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat,sailing,spec}){
+function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat,sailing,spec,distanceScale}){
   const aids=prepareMarks(marks);
   const tr=(ja,eng)=>en?eng:ja;
   const root=document.createElement('div');
@@ -52,6 +53,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   <div id="obsArea" class="glass row"><b>${sailing?tr('世界航行','World sailing'):tr('AIS 観賞','AIS viewer')}</b>
    <select id="obsPlace" aria-label="${tr('海域','Area')}"></select>
    <button id="obsMove">${tr('移動','Go to')}</button><button id="obsRefresh" title="${tr('この範囲でAISを再取得','Refresh visible AIS')}">↻</button>
+   ${sailing?'':'<button id="obsAirRoutes">'+tr('世界空路','Air routes')+'</button>'}
   </div>
   <section id="obsInfo" class="glass" hidden>
     <div class="row"><h2 id="obsName"></h2><button id="obsClose" class="push" aria-label="${tr('選択解除','Deselect')}">×</button></div>
@@ -104,6 +106,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   </div>`;
   const style=document.createElement('style');style.textContent=css;root.append(style);document.body.append(root);
   const el=id=>root.querySelector('#obs'+id);
+  const atlas=sailing?null:airAtlas(root,tr,signal);
   const text=(id,value)=>{const t=el(id);if(t.textContent!==value)t.textContent=value;};
   const canvas=el('Canvas'),ctx=canvas.getContext('2d');
   const base=document.createElement('canvas'),bg=base.getContext('2d',{alpha:false});
@@ -157,12 +160,12 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     el('N').style.transform='rotate('+(-cam.bearing)+'deg)';
     text('Tilt',scene?use3D()?'2D':'3D':pose.tilt?'2D':tr('傾斜','Tilt'));
     text('MapStatus',({loading:tr('地図を読み込み中…','Loading map…'),bay:tr('地図未取得 · 収録海岸線','Offline · local coast'),offline:tr('地図を取得できません','Map unavailable')})[mapStatus]||'');
-    const mp=metres(latitude(cam.y))/cam.scale,unit=10**Math.floor(Math.log10(mp*110));
-    const size=[5,2,1].find(n=>unit*n<=mp*110)*unit;
-    el('Scale').innerHTML='<i style="width:'+size/mp+'px"></i>'+(size>=1000?size/1000+' km':size+' m');
+    const mp=metres(latitude(cam.y))/cam.scale,scale=distanceScale(mp*110);
+    el('Scale').innerHTML='<i style="width:'+scale.metres/mp+'px"></i>'+scale.label;
   }
   function frame(now){
     if(signal.aborted)return;
+    if(atlas?.tick(now)){last=now;raf=requestAnimationFrame(frame);return;}
     const dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
     if(pilot?.own)pilot.update(paused?0:dt*rate);
     if(transition){
@@ -468,6 +471,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   };
   canvas.onlostpointercapture=canvas.onpointercancel=e=>{pointers.delete(e.pointerId);gesture=null;};
   window.addEventListener('keydown',e=>{
+    if(atlas?.visible){if(e.code==='Escape')atlas.escape();return;}
     if(e.code==='Escape'){if(!el('More').hidden)more(false);else if(chosen)choose(null);else home();return;}
     if(/^(SELECT|INPUT|BUTTON)$/.test(e.target.tagName))return;
     const d={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[e.code];

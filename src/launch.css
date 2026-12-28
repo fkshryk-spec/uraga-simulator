@@ -226,6 +226,7 @@ body.launchSetup.chartOnly #launchDialog{background:#061d2e url('../data/title-s
 }
 #oceanData.folded.aisLoading>#aisStatus{color:#8efce0;border-color:#8efce044}
 
+#launchConvoy[hidden]{display:none!important}
 .launchVessel,.launchSubmit{display:contents}
 /* Keep the primary action in view when extra route choices need scrolling. */
 @media(max-width:780px) and (orientation:portrait),(max-height:520px) and (orientation:landscape){
@@ -423,3 +424,30 @@ body.watching>:not(#observer,#homePort,#watchLoading,style,script){visibility:hi
   #releaseLink{top:4px;right:55%}
   .launchSection{left:auto;right:3vw}
 }
+
+.auditRoute{min-width:0;display:grid;gap:4px}
+.auditRoute>div{display:flex;align-items:center;justify-content:space-between;color:#b8d3db;font-size:13px}
+#launchAudit,#portAudit{font:600 12px/1.5 var(--type);color:#a2efdf;background:#143744;border:1px solid #62b8ac70;border-radius:5px;padding:2px 9px;letter-spacing:.025em}
+:is(#launchAudit,#portAudit)[data-review="未確認"]{color:#ffcf96;background:#472f27;border-color:#ac734c}
+#launchAudit:hover,#portAudit:hover{border-color:currentColor}
+#portAudit{margin:4px 10px 0;display:block;max-width:95%}
+#training.folded #portAudit{display:none}
+.portReview{color:#edf8fa;background:#0c2534;width:min(94vw,580px);max-height:84dvh;margin:auto;border:1px solid #477284;border-radius:12px;padding:0 22px 18px;overflow:auto;font:500 14px/1.6 var(--type);overscroll-behavior:contain}
+.portReview::backdrop{background:#020e18ae}
+dialog.portReview header{position:sticky;inset:0 auto auto;z-index:1;width:100%;background:#0c2534;display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid #47616e;font-size:16px;pointer-events:auto}
+.portReview button{padding:6px 14px;background:#224b60;border:1px solid #426575;border-radius:6px;color:white}
+.portReview h2{font-size:21px;display:inline-block;margin:16px 14px 9px 0}
+.portReview section{padding:9px 0;border-top:1px solid #88aabb40}
+.portReview section div{display:flex;gap:8px;align-items:center}
+.portReview b{flex:1}
+.portReview section:has(small){display:flex;justify-content:space-between}
+.portReview section span,.portReview section small{font-size:12px}
+.portReview section span,.portReview a{color:#85e9d9}
+.portReview strong,.portReview small,.portReview p.difficult{color:#ffd193}
+.portReview p{margin:4px 0;color:#c4d6de;overflow-wrap:anywhere}
+.pilotCaption:not([hidden]){position:fixed;z-index:5;left:50%;transform:translateX(-50%);top:clamp(85px,12.5vh,146px);pointer-events:none;max-width:min(32vw,487px);width:max-content;border:1px solid #a1dac94a;border-radius:9px;padding:7px 12px 8px;color:#fff;background:#061f2fe8;box-shadow:0 2px 14px #071e3130;font:600 13px/1.55 var(--type);text-align:center;text-wrap:balance}
+.pilotCaption b{display:block;font-size:12px;color:#9cefe1}
+.pilotCaption b:before{content:"";display:inline-block;vertical-align:-1px;width:16px;height:11px;margin-right:7px;background:linear-gradient(90deg,white 50%,#e12936 50%)}
+body:is(.clean,.watching,.launching,.parked) .pilotCaption,body:has(#notice:not([hidden]),#edgeWarning:not([hidden])) .pilotCaption{display:none}
+@media(max-width:850px),(max-height:540px){.pilotCaption:not([hidden]){font-size:11px;top:65px;max-width:48vw;line-height:1.35;padding:3px 6px}.pilotCaption b{font-size:10px}}
+@media(orientation:portrait) and (max-width:780px){.pilotCaption:not([hidden]){max-width:90vw;top:100px}}

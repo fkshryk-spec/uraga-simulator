@@ -4,7 +4,7 @@
 
 [Watch AIS](OBSERVER.md) lets you zoom from overhead to a close view and follow a ship. **World sailing** is a separate free run with a 200 m container ship. Depths, navigation rules and port details are unverified in this mode. It has no grounding, speed limit or collision checks. [Uraga scenery](URAGA-SCENERY.md) combines aerial imagery, elevation and coastal buildings.
 
-The [16 US and European ports](PORT-TRIALS.md) are merchant-only, with size limits for free sailing. [Ship particulars](FLEET.md) distinguish published data from model assumptions.
+The [16 US and European ports](PORT-TRIALS.md) are open to merchant vessels only. [Ship particulars](FLEET.md) distinguish published data from model assumptions.
 
 Take a 200 m container ship north through the Uraga Channel into Tokyo Bay. Watch the buoys from the bridge, check the chart and allow time for the ship to turn.
 
@@ -19,13 +19,19 @@ Take a 200 m container ship north through the Uraga Channel into Tokyo Bay. Watc
 
 Press **Space** to pause, **V** to hide the panels and **L** to resume from an earlier point. Reloading or closing the tab clears the log. Use the speaker button for ambient sound. If 3D fails, continue on the chart.
 
+## Port rules and pilotage
+
+Open the rules indicator to see the sources for speed limits, compulsory pilotage, traffic schemes and VTS, ship dimensions and under-keel clearance, and pilot boarding positions. Unverified items may still carry restrictions in real life. A separate [physical fit estimate](PORTS.md#入港の可否と水先人) can prevent departure if the vessel lacks depth, channel width or turning room. There is no single size limit for all overseas ports.
+
+Eligible inbound voyages start with a pilot aboard when the boarding ground is within the simulation area. Flag H is displayed. Captions suggest a course, speed and when to consider tugs. You retain control of the helm and engine.
+
 ## Extras
 
 Each area loads when selected under **Extras · Areas and ships**.
 
 - **Seto Inland Sea** — The chart shows all eight designated routes. At Kurushima, follow the arrows through the middle channel with the current or the west channel against it. Wrong-channel and off-course warnings let you continue. Collision and grounding checks still apply.
 - **Japan** — Approach Chiba, Yokohama or Kawasaki in inner Tokyo Bay. Cross [Irago Suido or Tsugaru Strait](IRAGO-TSUGARU.md). The 248 m, 161 m and 133 m escorts are available on Japanese routes in Extras.
-- **Overseas** — Choose a civilian ship. Unavailable ships show why they exceed a route's limits. Only the pleasure boat is available on the [Chao Phraya](CHAOPHRAYA.md) to Bangkok. Use the engine controls to get underway.
+- **Overseas** — Choose a civilian ship. The game explains why a ship is unavailable. A pleasure boat is recommended on the [Chao Phraya](CHAOPHRAYA.md) to Bangkok. Use the engine controls to get underway.
 - **Panama Canal** — Enter the [Gatún Locks](PANAMA.md) from the Caribbean. The ship moves through the chambers automatically. **Skip** takes you to the exit of that flight. Steer across Gatún Lake, then descend through Pedro Miguel and Miraflores to the Pacific.
 - **More crossings** — [Malacca and Singapore, Dover](MALACCA-DOVER.md), [Bosphorus, Dardanelles and Magellan](TURKEY-MAGELLAN.md). The Bosphorus course ends short of the Black Sea.
 - **Suez Canal** — Head south from Port Said through the Great Bitter Lake toward the Gulf of Suez. Convoy movements and speed warnings are simplified.

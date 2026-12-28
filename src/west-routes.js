@@ -8,6 +8,7 @@
 // https://www6.kaiho.mlit.go.jp/kanmon/info/tab/marine_guide_2025.pdf#page=19
 import {kurushimaTracks} from './kurushima.js';
 import {etajimaRoutes} from './etajima-water.js';
+import {bisanPorts} from './bisan-ports.js';
 const reverse=points=>points.slice().reverse();
 const akashi=[
   [135.132,34.557],[135.089,34.582],[135.0507,34.6045],
@@ -28,8 +29,8 @@ const hiuchi=[
 ];
 // Stay north of the two western AIS marks when coming from Naka Suido,
 // south of them when coming from Nishi Suido. No segment cuts the B line.
-const naka=reverse(kurushimaTracks.middle).concat([[132.894,34.161],[132.87,34.155]]);
-const nishi=reverse(kurushimaTracks.west).concat([[132.895,34.152],[132.87,34.15]]);
+const naka=reverse(kurushimaTracks.middle).concat([[132.894,34.1603],[132.87,34.155]]);
+const nishi=reverse(kurushimaTracks.west).concat([[132.894,34.1528],[132.87,34.15]]);
 const aki=[
   [132.805,34.105],[132.745,34.091],[132.648,34.071],
   [132.591,34.05],[132.562,34.038],[132.493,34.025],[132.472,34.027],
@@ -79,7 +80,8 @@ export const westRoutes={
   kurushimaEast:route('来島海峡・東航','Kurushima eastbound',reverse(naka),reverse(nishi)),
   kanmon:route('関門海峡・西航','Kanmon westbound',kanmon),
   hiroshima:route('広島湾 → 呉港','Hiroshima Bay to Kure',hiroshima),
-  ...etajimaRoutes
+  ...etajimaRoutes,
+  ...bisanPorts
 };
 
 // Visual approximations of suspended spans. Point is the centre of the

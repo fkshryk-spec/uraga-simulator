@@ -23,8 +23,8 @@
 
 ## トルコ
 
-- [トルコ海峡海上交通規則の英訳・附属書1.2～1.4](https://www.bodursanmarine.com/wp-content/uploads/2024/09/maritime-traffic-regulation-for-turkish-strait.pdf#page=20)に掲載された経緯度から、両海峡の通航路外縁、分離線、ダーダネルス南口の分離帯を描きました。前後の接続部を含む操船用参考線はゲーム用の推定です。
-- [同規則14条](https://www.bodursanmarine.com/wp-content/uploads/2024/09/maritime-traffic-regulation-for-turkish-strait.pdf#page=6)の対地速力10 ktを警告の基準にしました。[33条](https://www.bodursanmarine.com/wp-content/uploads/2024/09/maritime-traffic-regulation-for-turkish-strait.pdf#page=11)には、ボスポラスで水面上高58 m以上、ダーダネルスで70 m以上の通過制限があります。保針のための速力の例外、随伴船の手配、管制による入峡制限は再現していません。
+- [トルコ海峡海上交通規則](https://www.mevzuat.gov.tr/anasayfa/MevzuatFihristDetayIframe?MevzuatNo=1426&MevzuatTertip=5&MevzuatTur=21)の附属書をもとに、両海峡の通航路外縁、分離線、ダーダネルス南口の分離帯を描きました。前後の接続部を含む操船用参考線はゲーム用の推定です。
+- 同規則第14条の対地速力10 ktを警告の基準にしました。保針のための例外、随伴船の手配、管制による入峡制限は再現していません。[トルコ運輸省の適用指針](https://denizcilik.uab.gov.tr/media/denizcilik/rf0f5d1u/antetli-tbdtyuy-ve-tum-ekleri-07-10-2025.pdf#page=4)に水面上高に応じた事前手続きがあります。ゲームでは推定船高を使った出航制限は設けていません。
 - 橋の中央支間と高さの参考値は南から順に、[7月15日殉教者の橋、ファーティフ・スルタン・メフメト橋](https://www.kgm.gov.tr/SiteCollectionDocuments/KGMdocuments/Bolgeler/17Bolge/FatihSultanMehmetTarihce.pdf#page=2)が1,074 m・64 mと1,090 m・64 m、[ヤウズ・スルタン・セリム橋](https://www.kgm.gov.tr/SiteCollectionDocuments/KGMdocuments/Projeler/ABProjeleri/5-ICA%20SHMS%20Presentation%20Rev%2006.pdf#page=4)が1,408 m・64 mです。[1915チャナッカレ橋](https://www.1915canakkale.com/cmsfiles/Galleries/6796/non-techical-summary-nts.pdf#page=9)は中央支間2,023 m、高さ70 mで、資料上の航行用の幅は1,600 mです。橋脚、ケーブルなどの形状は簡略化しています。
 - [ボスポラスの水交換](https://www.mdpi.com/2073-4441/16/16/2335)と[ダーダネルスの二層流](https://link.springer.com/article/10.1007/s10236-024-01604-z)を参考に、各コースの進行方向と逆に流れる表層流を設定しました。平均1.65 kt・振幅0.55 ktと平均1.15 kt・振幅0.45 ktはゲーム用の推定です。
 

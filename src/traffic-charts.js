@@ -13,6 +13,7 @@ const aliases={
   qingdao:'CNTAO',tianjin:'CNTSN',manila:'PHMNL',cebu:'PHCEB',haiphong:'VNHPH',hcmc:'VNSGN SAIGON',
   klang:'MYPKG',singapore:'SGSIN',jakarta:'IDJKT',surabaya:'IDSUB',makassar:'IDMAK',
   mumbai:'INBOM',chennai:'INMAA',kolkata:'INCCU',mundra:'INMUN',sydney:'AUSYD',melbourne:'AUMEL',
+  portmoresby:'PGPOM MOTUKEA',honiara:'SBHIR',suva:'FJSUV',
   darwin:'AUDRW',cairns:'AUCNS',
   brisbane:'AUBNE',fremantle:'AUFRE',porthedland:'AUPHE',miyako:'HIRARA',
   newyork:'USNYC',losangeles:'USLAX',longbeach:'USLGB',houston:'USHOU',djibouti:'DJJIB SGTD DCT DORALEH',
@@ -62,6 +63,10 @@ export function chartLanes(sim){
   const area=regions[id],isPort=area.port||area.pack==='bay';
   const entrance={ja:'海域出口',en:'Chart exit'};
   const lanes=[];
+  if(data.toLocal){
+    const tracks=[data.route, id==='aden'?(sim.ocean.part===1?data.original:data.alternate):data.route.toReversed()];
+    return tracks.map((points,i)=>({points,id:id+' '+(i+1),name:area.label[0]+(i?'・復路':'・往路'),from:id+'-'+i,to:'ocean',route:id,toLocal:data.toLocal,terminal:entrance,aliases:[]}));
+  }
   // Dedicated in/out tracks are already offset or separated in the data.
   // Keep branches independent: a destination can never create a shortcut.
   if(data.fairways){
@@ -105,6 +110,7 @@ export function chartLanes(sim){
     // draw a shortcut across a headland or invent a surveyed berth line.
     const guides=network(lanes.slice()).edges;
     for(const [i,guide] of guides.entries())for(const [j,port] of (data.ports??[]).entries()){
+      if(port.elevation!=null)continue;
       const pos=project(port.lon,port.lat);
       let best;
       for(const [k,l] of guide.legs.entries()){
@@ -120,6 +126,8 @@ export function chartLanes(sim){
         name:guide.name+'・'+name,points,route:id,terminal:{ja:name,en},
         aliases:hints(port),branch:true,main:guide.id});
     }
+    for(const e of data.crossings??[])lanes.push({...e,route:id,from:e.id+'-start',to:e.id+'-end',
+      terminal:{ja:e.name,en:e.en??e.name},aliases:(e.aliases??[]).map(norm)});
   }
   packed.set(data.route,lanes);
   return lanes;

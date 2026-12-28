@@ -67,8 +67,14 @@ const homeHarbours=[
   ['sendai','仙台塩釜港・仙台区','Sendai-Shiogama · Sendai',141.065,38.247,9],
   ['oarai','大洗港','Oarai',140.620,36.277,9]
 ];
-export const portNames=[...commercialPorts,...list.slice(0,-commercialPorts.length),...northernAustralia,...homeHarbours].map(r=>r[0]);
-list.push(...northernAustralia,...homeHarbours);
+// Append to preserve the projection origins used by saved voyages.
+const southPacific=[
+  ['portmoresby','ポートモレスビー港・パプアニューギニア','Port Moresby · Papua New Guinea',147.13,-9.48,10,'Pacific/Port_Moresby'],
+  ['honiara','ホニアラ港・ガダルカナル島（ソロモン諸島）','Honiara · Guadalcanal, Solomon Islands',159.96,-9.39,11,'Pacific/Guadalcanal'],
+  ['suva','スバ港・フィジー','Suva · Fiji',178.405,-18.15,12,'Pacific/Fiji']
+];
+export const portNames=[...commercialPorts,...list.slice(0,-commercialPorts.length),...northernAustralia,...homeHarbours,...southPacific].map(r=>r[0]);
+list.push(...northernAustralia,...homeHarbours,...southPacific);
 export const portAreas=Object.fromEntries(portNames.map(id=>{
   const i=list.findIndex(p=>p[0]===id);
   const [,ja,en,lon,lat,utc,zone]=list[i];
@@ -84,10 +90,13 @@ export const portAreas=Object.fromEntries(portNames.map(id=>{
   if(id==='djibouti')Object.assign(plane,{x:6700000,span:.21,latSpan:.115});
   const tz=zone??{3:'Europe/Istanbul',5.5:'Asia/Kolkata',7:'Asia/Bangkok',8:'Asia/Singapore',9:'Asia/Tokyo',
     9.5:'Australia/Darwin',10:'Australia/Brisbane',11:'Australia/Sydney'}[utc];
-  return [id,{...plane,domestic:local,homePort,port:true,commercial:!!zone,label,route:direction,direction,utc,tz}];
+  return [id,{...plane,domestic:local,homePort,port:true,commercial:commercialPorts.some(r=>r[0]===id),label,route:direction,direction,utc,tz}];
 }));
 
 const approaches={
+  portmoresby:[['パプア湾側からモツケアへ','Approach to Motukea'],['港口付近','Approach'],['モツケア沖から出港','From Motukea']],
+  honiara:[['ポイントクルーズ沖へ','Approach to Point Cruz'],['港口付近','Approach'],['ホニアラ沖から出港','From Honiara']],
+  suva:[['礁の切れ目からキングス埠頭沖へ','Reef passage to Kings Wharf'],['港口付近','Approach'],['スバ港から出港','From Suva']],
   aomori:[['陸奥湾から沖館へ','Mutsu Bay to Okidate'],['港口付近','Approach'],['港内から函館方面へ','Depart towards Hakodate']],
   hakodate:[['津軽海峡から港町へ','Strait to Minatocho'],['港口付近','Approach'],['港内から青森方面へ','Depart towards Aomori']],
   maizuruEast:[['舞鶴湾から東港へ','Bay to East Port'],['湾内から','Inside bay'],['東港から小樽方面へ出港','East Port · depart towards Otaru']],

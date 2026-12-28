@@ -1,3 +1,4 @@
+import {METRES_PER_NM} from './units.js';
 // Read-only fictional CH 13 traffic. No radio I/O or manoeuvring commands.
 // https://www6.kaiho.mlit.go.jp/tokyowan/info/pdf/20250701_tokyowantebiki_jp.pdf
 import {inside,uraga} from './zones.js';
@@ -27,7 +28,7 @@ function contact(t,own){
   const name=String(t.name??'').trim();
   if(!name||name===String(t.id)||/^(?:[0-9 ]+|unknown|n\/a|不明|船名不明)$/i.test(name))return;
   const range=Math.hypot(t.x-own.x,t.z-own.z);
-  if(!(range<=18520))return;
+  if(!(range<=10*METRES_PER_NM))return;
   const factor=t.giveWayFactor??1;
   const vx=(t.dx??Math.sin(t.heading)*t.speed)*factor,vz=(t.dz??-Math.cos(t.heading)*t.speed)*factor;
   const speed=Math.hypot(vx,vz);

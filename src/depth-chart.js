@@ -1,3 +1,4 @@
+import {drawBayChart} from './bay-rules-chart.js';
 import {depth as grid,anchorages} from '#area-data';
 import {portBoxes} from './harbor-depth.js';
 import {project,unproject} from './coordinates.js';
@@ -195,8 +196,10 @@ function anchorIcon(ctx,x,y,color,size){
 }
 
 export function depthChart(ctx,sim,w,h,m,X,Z,en){
-  if(sim.west?.route?.chart)return; // No bathymetry or anchorage survey in the overseas packs.
-  const g=grid.grids.find(d=>d.name===(sim.west?'west':'tokyo'));
+  const bayPack=sim.west?.geography?.mode==='bay';
+  if(!sim.west||bayPack)drawBayChart(ctx,w,h,m,X,Z,en,bayPack,anchorIcon);
+  if(sim.west?.route?.chart&&!bayPack)return; // No local depth grid for overseas packs.
+  const g=grid.grids.find(d=>d.name===(sim.west&&!bayPack?'west':'tokyo'));
   if(!g)return;
   ctx.save();ctx.setLineDash([]);ctx.lineCap='round';ctx.beginPath();
   const ox=X(sim.own.x),oy=Z(sim.own.z);
@@ -226,9 +229,10 @@ export function depthChart(ctx,sim,w,h,m,X,Z,en){
   // Reference centres only. A symbol does not grant clearance to anchor.
   while(marks.length<anchorages.length){
     const p=anchorages[marks.length];
-    marks.push({...project(p.lon,p.lat),code:p.name.split(' ').at(-1)});
+    marks.push({...project(p.lon,p.lat),code:p.name.split(' ').at(-1),keihin:p.name.startsWith('京浜港 ')});
   }
   for(const p of marks){
+    if(p.keihin)continue; // Replaced by the full anchorage outlines above.
     const x=X(p.x),y=Z(p.z);
     if(x<-8||y<-8||x>w+8||y>h+8)continue;
     anchorIcon(ctx,x,y,'#e3bbff',m<.007?.65:1);

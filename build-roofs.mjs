@@ -58,6 +58,7 @@ export function compileRoofs(kind){
   }else{
     rings=load('coast').polygons;
     sources=[load(kind==='tokyo'?'buildings':kind==='shore-osm'?'uraga-osm':'coastal-buildings')];
+    if(kind==='shore')sources.unshift(load('chiba-buildings'),load('bay-warehouses'));
     skip.add('-6885,-3903');
   }
   const land=landTest(rings),tiles=new Map(),seen=new Set();

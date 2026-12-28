@@ -1,7 +1,8 @@
 import {whistleAt,soundHorn,stopHorns} from './whistle.js';
 import {dateFmt,timeFmt,positionText,project,fixedEpoch} from './coordinates.js';
 import {KNOT} from './dynamics.js';
-import {dist,toYards,RAD} from './simulation.js';
+import {dist,RAD} from './simulation.js';
+import {formatDistance} from './distance.js';
 import {publicEdition} from './edition.js';
 import {shipLabel} from './ship-label.js';
 import {predictCPA,formatCPA} from './cpa.js';
@@ -60,7 +61,6 @@ const adjustmentNames={
   emergency:['衝突回避','Emergency avoidance'],coast:['陸岸への接近','Shore proximity'],
   wake:['かき筏・引き波注意','Reduce wake near rafts'],narrow:['狭水道','Narrow channel'],harbour:['港口付近','Harbour entrance'],arrival:['目的地への接近','Approaching destination']
 };
-const distanceText=m=>Number.isFinite(m)&&m>=0?integer(toYards(m))+' yd':dash;
 function timeToClosest(seconds,tr){
   if(!Number.isFinite(seconds)||seconds<0)return dash;
   const sec=Math.round(seconds),min=Math.floor(sec/60);
@@ -83,7 +83,7 @@ function trafficStatus(t,en,tr){
   return {
     destination,route,source,arrived:!!v?.arrived,reason,target,
     speed:knots(t.speed*factor/KNOT),
-    range:distanceText(cpa?.range),cpa:distanceText(cpa?.distance),tcpa:timeToClosest(cpa?.seconds,tr)
+    range:formatDistance(cpa?.range),cpa:formatDistance(cpa?.distance),tcpa:timeToClosest(cpa?.seconds,tr)
   };
 }
 
@@ -120,14 +120,14 @@ export function aisRecords(sim,english=false){
     const name=clean(shipLabel(ship?.name||p.name,id))||mmsi;
     const range=active?dist(sim.own,ship):Infinity;
     const bearing=active&&range>.001?course(Math.atan2(ship.x-sim.own.x,sim.own.z-ship.z)):dash;
-    const yards=distanceText(range);
+    const rangeText=formatDistance(range);
     const destinationRaw=clean(p.destination)||clean(ship?.destinationRaw);
     const motion=trafficStatus(ship,english,tr);
     const key=[id,mmsi,name,clean(shipLabel(p.name,id)),type,ship?.spec?.jcg?'海保 JCG 巡視':'',String(p.imo??''),clean(p.callsign),destinationRaw,label,state,
       motion?.destination,motion?.route,motion?.reason,motion?.target,motion?.destination&&motion.source,
       motion?.arrived&&tr('到達','Arrived')].filter(Boolean).map(searchKey).join('|');
     const prediction=active?predictCPA(sim,ship,p):null;
-    list.push({id,name,mmsi,p,feature,ship,active,state,label,type,reported,bearing,range,yards,key,missing,offsetSeconds,destinationRaw,motion,prediction});
+    list.push({id,name,mmsi,p,feature,ship,active,state,label,type,reported,bearing,range,rangeText,key,missing,offsetSeconds,destinationRaw,motion,prediction});
   }
   return list.sort((a,b)=>a.range-b.range||a.name.localeCompare(b.name,'ja'));
 }
@@ -211,7 +211,7 @@ function renderRecord(area,sim,r,tr){
     area.append(el('div','aisEmpty',tr('一致する情報がありません','No matching records')));
     return;
   }
-  const {ship,feature,p,active,mmsi,label,name,type,yards,bearing,reported}=r;
+  const {ship,feature,p,active,mmsi,label,name,type,rangeText,bearing,reported}=r;
   area.append(el('div','aisSubtitle',label+'   /   '+(mmsi===dash?'ID '+r.id:'MMSI '+mmsi)),el('h3','aisName',name));
   if(active){
     const box=el('div','aisReplay');
@@ -219,7 +219,7 @@ function renderRecord(area,sim,r,tr){
     title.append(el('b','',tr('シミュレーション推算','Simulated position')),
       el('span','',timeFmt.format(sim.epoch+1000*sim.time)+' JST'));
     const range=el('div','aisDistance');
-    range.append(el('span','',tr('自船から','From own ship')),el('strong','',yards),el('span','',tr('真方位','True bearing')),el('strong','',bearing));
+    range.append(el('span','',tr('自船から','From own ship')),el('strong','',rangeText),el('span','',tr('真方位','True bearing')),el('strong','',bearing));
     const position=el('div','aisProjected');
     position.append(el('span','',pointText(ship)),el('span','',tr('針路 ','Course ')+course(ship.heading)+'  /  '+tr('模擬速力 ','Sim. speed ')+r.motion.speed));
     box.append(title,range,forecast(r.prediction,tr),position);
@@ -233,7 +233,7 @@ function renderRecord(area,sim,r,tr){
     area.append(box);
     const sound=whistleAt(ship,sim.own);
     const test=el('div','aisHorn'),preview=el('button','listenHorn',tr('汽笛を試聴','Hear whistle'));
-    const description=tr('自船方向の推定範囲 ','Est. range ')+integer(toYards(sound.range))+' yd';
+    const description=tr('自船方向の推定範囲 ','Est. range ')+formatDistance(sound.range);
     const status=el('span','',description+(sound.audible?tr(' · 到達まで ',' · delay ')+sound.delay.toFixed(1)+tr('秒',' s'):tr(' · 範囲外',' · out of range')));
     preview.type='button';preview.disabled=!sound.audible;
     preview.onclick=()=>{
@@ -342,7 +342,7 @@ export function setupAIS({getSim,isEnglish}){
       button.type='button';
       button.dataset.shipId=r.id;
       const meta=r.mmsi===dash?r.id:r.mmsi;
-      button.append(el('b','',r.name),el('strong','',r.yards),el('small','',meta+'  ·  '+r.label),el('small','',r.bearing));
+      button.append(el('b','',r.name),el('strong','',r.rangeText),el('small','',meta+'  ·  '+r.label),el('small','',r.bearing));
       const m=r.motion;
       if(m?.destination||m?.reason){
         const destination=m.destination?(m.arrived?tr('到達 ','Arrived '):'→ ')+m.destination:'';
@@ -377,12 +377,13 @@ export function setupAIS({getSim,isEnglish}){
     $('aisClose').ariaLabel=tr('閉じる','Close');
     $('trafficCaption').textContent=tr('他船ラベル','Ship labels');
     for(const o of $('trafficLabels').options)o.textContent=tr(...labelModes[o.value]);
+    const near=formatDistance(NEAR_METRES),cpa=formatDistance(CPA_METRES);
     $('trafficLabels').title=tr(
-      `「近距離のみ」は自船から${integer(NEAR_METRES)} m以内の船と、最接近距離（CPA）が${CPA_METRES} m以内の接近船を表示。重なる場合は近い船を優先します。`,
-      `Nearby only shows vessels within ${integer(NEAR_METRES)} m and approaching vessels with a CPA of ${CPA_METRES} m or less. Closer vessels take priority when labels overlap.`);
+      `「近距離のみ」は自船から${near}以内の船と、最接近距離（CPA）が${cpa}以内の接近船を表示。重なる場合は近い船を優先します。`,
+      `Nearby only shows vessels within ${near} and approaching vessels with a CPA of ${cpa} or less. Closer vessels take priority when labels overlap.`);
     $('traceCaption').textContent=tr('航跡','Tracks');
     for(const o of $('trackMinutes').options)o.textContent=Number(o.value)?o.value+tr('分',' min'):tr('なし','Off');
-    $('trackMinutes').title=tr('選択船とCPAが500 m以内の接近船のみ。実線は報告時点までのAIS、破線は架空交通。','Selected ship and approaching ships with CPA ≤ 500 m. Solid tracks end at the AIS report. Dashed tracks show simulated traffic.');
+    $('trackMinutes').title=tr(`選択船とCPAが${cpa}以内の接近船のみ。実線は報告時点までのAIS、破線は架空交通。`,`Selected ship and approaching ships with CPA ≤ ${cpa}. Solid tracks end at the AIS report. Dashed tracks show simulated traffic.`);
     input.placeholder=tr('船名・MMSI・仕向地・経路・操船判断','Name, MMSI, destination, route, action');
     input.title=tr('IMO・呼出符号・模擬目的地・調整相手でも検索できます','Also searches IMO, call sign, simulated destination and contacts');
     input.ariaLabel=tr('AIS検索','Search AIS');
@@ -447,5 +448,6 @@ export function setupAIS({getSim,isEnglish}){
     const target=e.target.closest('.aim[data-ship-id]');
     if(target)open(target.dataset.shipId);
   });
+  dialog.openFor=open;
   return dialog;
 }

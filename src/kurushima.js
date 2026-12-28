@@ -1,3 +1,4 @@
+import {KNOT} from './units.js';
 // 来島海峡・シミュレーション用。緯度経度は [経度, 緯度]、方位は真北から時計回り。
 // 海上交通安全法施行令 別表第二 来島海峡航路
 // https://laws.e-gov.go.jp/law/348CO0000000005/
@@ -63,6 +64,30 @@ const {outer,inner}=kurushimaLimits;
 // Cross sections between the nearest banks of the two channel mouths.
 const midGate=[inner[0],outer[10],outer[11],outer[12],inner[2],inner[1]];
 const westGate=[inner[0],outer[4],outer[3],outer[2],inner[4],inner[5],inner[6]];
+// 施行規則5条の2。今治信号所046° と津島潮流信号所208°の間で、航路内のみ。
+export const overtakingCuts=[[origin(5,25,59,16),46],[origin(9,7,59,30),208]];
+// Clip each statutory ray to the two edges of the fairway. The chart
+// and the test for a vessel inside the reach share the same rays.
+export const noPassLines=overtakingCuts.map(([[x,y],az])=>{
+  const u=Math.sin(az*rad),v=Math.cos(az*rad),hits=[];
+  for(let i=0;i<outer.length;i++){
+    const p=outer[i],q=outer[(i+1)%outer.length];
+    const a=(p[0]-x)*eastM,b=(p[1]-y)*northM,c=(q[0]-p[0])*eastM,d=(q[1]-p[1])*northM;
+    const det=u*d-v*c,t=(a*d-b*c)/det,k=(a*v-b*u)/det;
+    if(t>=0&&k>=0&&k<=1)hits.push([x+t*u/eastM,y+t*v/northM]);
+  }
+  return hits;
+});
+export function insideRoute(lon,lat){return inside(lon,lat,outer)&&!inside(lon,lat,inner);}
+export function noPass(lon,lat){
+  return insideRoute(lon,lat)&&overtakingCuts.every(([[x,y],az])=>
+    Math.sin(az*rad)*(lat-y)*northM-Math.cos(az*rad)*(lon-x)*eastM>=0);
+}
+// 小島・波止浜間との出入に限る演習線。通過船の四国側を通り、西口へは接続しない。
+export const hashihamaExit=[
+  [133.0376,34.0866],[133.0206,34.0842],[132.989,34.106],[132.985,34.1103],
+  [132.9821,34.1171],[132.9802,34.1191],[132.977,34.1202],[132.974,34.1204]
+];
 function channelAt(lon,lat){
   if(inside(lon,lat,midGate))return 'middle';
   if(inside(lon,lat,westGate))return 'west';
@@ -148,8 +173,7 @@ function tide(seconds,preset){
   return {flow:north?'N':'S',amplitude,turnIn,trend,slack:Math.min(elapsed,turnIn)<=1200};
 }
 
-// Maritime Traffic Safety Act Art. 20, through traffic only. Excludes
-// special orders of VTS and the Kojima–Hashihama local passage exception.
+// 海上交通安全法20条。転流時の個別の管制指示は生成しない。
 // https://www6.kaiho.mlit.go.jp/kurushima/info/tab/guide/guide_j/kouhou.htm
 // Pass the previous return value's entry on each step of the same transit.
 // flow is the starting preset, seconds always run from scenario start.
@@ -169,17 +193,17 @@ export function tideYaw(lon,lat,heading,length,flow,seconds,epoch){
   const east=Math.sin(heading),north=Math.cos(heading);
   return gradientRate(length,s=>{
     const k=kurushima({lon:lon+east*s/eastM,lat:lat+north*s/northM,heading:heading/rad,flow,seconds,epoch});
-    return k.knots*(1852/3600)*Math.sin(k.bearing*rad-heading);
+    return k.knots*KNOT*Math.sin(k.bearing*rad-heading);
   });
 }
-export function kurushima({lon,lat,heading,travel='east',flow='N',seconds=0,entry=null,stw,epoch}){
+export function kurushima({lon,lat,heading,travel='east',flow='N',seconds=0,entry=null,stw,epoch,hashihama=false}){
   // Absolute timestamp includes elapsed time. Training presets keep their
   // own simulation clock even if an absolute timestamp is also available.
   if(flow==='archive'&&Number.isFinite(epoch))seconds=(epoch-archiveStart)/1000-8*3600;
   const signal=tide(seconds,flow);
   const against=(travel==='east')===(signal.flow==='N');
-  const normal=against?'west':'middle';
-  const inRoute=inside(lon,lat,outer)&&!inside(lon,lat,inner);
+  const normal=against||hashihama?'west':'middle';
+  const inRoute=insideRoute(lon,lat);
   const channel=inRoute?channelAt(lon,lat):null;
   if(!channel)entry=null;
   else if(entry?.channel!==channel||entry.travel!==travel){
@@ -207,6 +231,6 @@ export function kurushima({lon,lat,heading,travel='east',flow='N',seconds=0,entr
     flow:signal.flow,turnIn:signal.turnIn,trend:signal.trend,signalKnots,forecast:!!signal.forecast,
     signal:[signal.flow,signal.slack?'×':Math.round(signalKnots),signal.turnIn<=3600?'↓̲':signal.trend].join(' '),
     localFlow:local.flow,knots,bearing,inRoute,required,channel,entry,continuing,
-    against,aim,warning,speedWarning
+    against,aim,warning,speedWarning,minKnots:against&&inRoute?knots+4:null,hashihama,noPassing:inRoute&&noPass(lon,lat)
   };
 }

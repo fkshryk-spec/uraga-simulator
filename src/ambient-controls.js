@@ -1,5 +1,9 @@
 import {ambientState,createAmbience} from './ambience.js';
 import {signalContext} from './whistle.js';
+import {fogSound} from './fog-signals.js';
+import {foreignFeatures} from './overseas.js';
+import {projectedMarks} from './zones.js';
+import {westernMarks} from './west-marks.js';
 
 export function setupAmbience(tr){
   const $=id=>document.getElementById(id);
@@ -93,7 +97,13 @@ export function setupAmbience(tr){
       next=ctx.currentTime+.1;
       try{
         mix??=createAmbience(ctx);
-        mix.update(ambientState(sim,view.defaultWind,view.windOverride),Number(volume.value)/100);
+        const sounds=ambientState(sim,view.defaultWind,view.windOverride);
+        const w=sim.feed?.weather,chart=sim.west?.route?.chart;
+        if(w){
+          const marks=chart?foreignFeatures(chart).marks:sim.west?westernMarks:projectedMarks;
+          sounds.fog=fogSound(marks,sim.own,sim.time,w.visibility,w.code);
+        }
+        mix.update(sounds,Number(volume.value)/100);
       }catch{
         quiet();failed=true;labels();
       }

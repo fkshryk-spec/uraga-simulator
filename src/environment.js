@@ -1,3 +1,4 @@
+import {setupSky,skyBodies} from './night-sky.js';
 import * as T from 'three';
 import yoko from '../data/yokosuka-photo.json' with {type:'json'};
 import {uragaSurface} from './uraga-surface.js';
@@ -195,6 +196,9 @@ vec3 skyLight(vec3 base,float rise,float cloud,float overcast){
 }`;
 const sky=`
 ${atmosphere}
+uniform vec3 sunVector,galPole,galCentre;
+uniform float moonRadius,moonPhase,glow,galaxy;
+uniform vec3 moonDir;
 uniform float cloudCover;
 varying vec3 wp;
 uniform sampler2D tex;
@@ -240,6 +244,7 @@ void main() {
   col=mix(col,vapour,opacity*.91);
   col=mix(col,vec3(.62,.702,.75)*(.93+.135*lit),overcast*.76);
   col=skyLight(col,rise,opacity,overcast);
+  ${skyBodies}
   float horizonVeil=exp(-rise*8.9)*daylight*(1.-veil)*(1.-.93*overcast);
   float warm=1.-smoothstep(.0,.39,solarDir.y);
   vec3 haze=mix(vec3(.761,.847,.914),vec3(1.,.88-.115*warm,.714-.157*warm),(.17+.83*warm)*pow(sun,4.));
@@ -476,6 +481,7 @@ export function environment(scene,terrain,coast) {
   const param=raw?.trim()?Number(raw):NaN;
   let windSpeed=Number.isFinite(param)&&param>=0?clamp(param,0,30):8;
   const uniforms={
+    moonDir:{value:new T.Vector3()},
     tex:{value:makeSurfaceTexture()},spectral:{value:waveTile()},shore:{value:shoreTint(coast)},
     time:{value:0},hull:{value:new T.Vector4()},
     hullSize:{value:new T.Vector2(3.1,10)},mirror:{value:null},mirrorOn:{value:0},
@@ -489,6 +495,7 @@ export function environment(scene,terrain,coast) {
   const skyBox=new T.Mesh(new T.SphereGeometry(28100,32,20),
     new T.ShaderMaterial({vertexShader:vertex,fragmentShader:sky,uniforms,side:T.BackSide,depthWrite:false}));
   skyBox.renderOrder=-10;
+  const updateSky=setupSky(skyBox,uniforms);
   // Keep dense geometry in the first few wave periods, then increase cell
   // size smoothly all the way to the horizon. Distances are in metres.
   const sheet=new T.PlaneGeometry(2,2,206,206);
@@ -547,7 +554,7 @@ export function environment(scene,terrain,coast) {
   function setDaylight(day){
     return uniforms.daylight.value=Number.isFinite(day)?clamp(day,0,1):1;
   }
-  return {uniforms,lightY,skyBox,water,land,surface,motion,setWind,setDaylight,windOverride:Number.isFinite(param)&&param>=0?windSpeed:null,get wind(){return windSpeed;},
+  return {uniforms,updateSky,lightY,skyBox,water,land,surface,motion,setWind,setDaylight,windOverride:Number.isFinite(param)&&param>=0?windSpeed:null,get wind(){return windSpeed;},
     update(camera,b,time) {
     skyBox.position.copy(camera.position);
     // Keep the fine grid at the hull in chase view, even for the 150 m escort.

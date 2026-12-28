@@ -1,11 +1,10 @@
 import {whistleRange,soundHorn,stopHorns,LONG_BLAST} from './whistle.js';
 import {signalTraffic} from './giveway.js';
-import {toYards} from './simulation.js';
+import {formatDistance} from './distance.js';
 import {dateFmt,timeFmt} from './coordinates.js';
 import {historyInput} from './morning.js';
 
 const $=id=>document.getElementById(id);
-const yd=m=>toYards(m).toLocaleString('en-US')+' yd';
 export const jstInput=ms=>dateFmt.format(ms)+'T'+timeFmt.format(ms).slice(0,5);
 export function parseJST(text){
   const stamp=Date.parse(text+':00+09:00');
@@ -72,8 +71,9 @@ export function setupHorn(getSim,tr){
   for(const id of ['hornShort','hornLong'])$(id).onclick=()=>{$(id).blur();play(id==='hornLong');};
   $('hornInfo').onclick=()=>{
     const own=getSim().own;
-    $('hornSummary').textContent=tr('自船・正船首方向 約 ','Own whistle · forward ≈ ')+yd(whistleRange(own))+'\n'+
-      tr('真横 約 ','Beam ≈ ')+yd(whistleRange(own)*.75)+tr('　船尾 約 ',' · Astern ≈ ')+yd(whistleRange(own)*.5)+
+    const reach=whistleRange(own);
+    $('hornSummary').textContent=tr('自船・正船首方向 約 ','Own whistle · forward ≈ ')+formatDistance(reach)+'\n'+
+      tr('真横 約 ','Beam ≈ ')+formatDistance(reach*.75)+tr('　船尾 約 ',' · Astern ≈ ')+formatDistance(reach*.5)+
       tr('（方向補正は推算）',' (estimated)');
     $('hornPanel').showModal();
   };

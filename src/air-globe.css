@@ -1,0 +1,71 @@
+#observer #obsAirRoutes{white-space:nowrap;color:var(--ice)}
+#airAtlas{position:absolute;z-index:20;inset:0;overflow:hidden;color:#f1fafb;background:radial-gradient(ellipse at 62% 45%,#102f47,#041523 70%);font-size:14px;line-height:1.45}
+#airAtlas [hidden],#airAtlas[hidden]{display:none!important}
+#observer #airCanvas{outline-offset:-4px}
+#airTop{position:absolute;top:var(--home-y);right:var(--home-x);display:flex;align-items:center;gap:7px}
+#airTop strong{margin-right:12px;color:#8ce7de;letter-spacing:.08em}
+#observer #airBack{color:#09344c;background:#9eeddc;font-weight:bold}
+#observer #airSidebar{left:var(--home-x);top:50%;width:min(306px,30vw);transform:translateY(-50%);padding:21px;display:grid;gap:14px;background:#0b2434e8}
+#airSidebar label{font-size:12px;color:#aed2dc}
+#observer #airSidebar select{display:block;width:100%;max-width:none;margin-top:5px;font-size:14px;color:white}
+#airWind{display:flex;gap:9px}
+#airWind label{flex:1;min-width:0}
+#airLegs{display:grid;gap:7px}
+#observer #airLegs button{display:flex;align-items:center;gap:9px;justify-content:space-between;background:#0a1f30;border-color:transparent;color:#ebfaf8;padding:8px}
+#observer #airLegs button[aria-pressed=true]{border-color:currentColor}
+#observer #airLegs button:first-child{color:#5df2d4}
+#observer #airLegs button:last-child{color:#ffcc78}
+#airLegs small{white-space:nowrap;color:#d4e6e9;font-weight:400}
+#airSummary{font-size:13px;color:#bfdbdd}
+#airSummary strong{display:block;font-size:16px;color:white;margin-bottom:4px}
+#airFooter{position:absolute;bottom:var(--bottom);left:var(--home-x);color:#add0d9;font-size:12px}
+#observer #airPlaybar{display:flex;align-items:center;justify-content:center;gap:12px;bottom:calc(var(--bottom) + 6px);left:calc(50% + 155px);transform:translateX(-50%);max-width:90vw;width:min(54vw,650px)}
+#observer #airProgress{flex:1;min-width:32px;padding:0;accent-color:#72e6cc;cursor:pointer}
+#airDistance{white-space:nowrap}
+#observer #airSources{top:calc(var(--home-y) + 55px);right:var(--home-x);padding:18px;line-height:1.7;width:min(430px,94vw);max-height:70dvh;overflow:auto}
+#airSources a{display:inline-block;color:var(--ice);text-decoration:underline;margin:7px 12px 0 0}
+@media(max-width:950px),(max-height:650px){
+  #airAtlas{font-size:12px}
+  #observer #airSidebar{width:238px;gap:9px;padding:10px}
+  #observer #airSidebar select{font-size:12px}
+  #airSummary{font-size:11px}
+  #airSummary strong{font-size:13px}
+  #observer #airPlaybar{left:calc(50% + 114px);gap:7px;padding:5px}
+  #airFooter{font-size:10px}
+  #airTop strong{display:none}
+}
+@media(max-height:490px) and (min-width:681px){
+  #observer #airSidebar{top:calc(var(--home-y) + 44px);transform:none;max-height:calc(100dvh - 92px);overflow:auto}
+  #observer #airSidebar label{font-size:10px}
+  #observer #airSidebar select{padding:3px;min-height:28px;margin-top:2px}
+  #observer #airLegs button{padding:4px;min-height:28px}
+  #airLegs{gap:4px}
+  #airSummary{line-height:1.2}
+  #observer #airPlaybar{bottom:5px}
+}
+@media(max-width:680px){
+  #observer #airSidebar{left:var(--home-x);right:var(--home-x);width:auto;top:calc(var(--home-y) + 47px);padding:8px;transform:none;grid-template-columns:1fr 1fr;gap:6px 8px;max-height:34dvh;overflow:auto}
+  #observer #airSidebar select{font-size:11px;min-height:30px;padding:3px;margin-top:2px}
+  #airSidebar label{min-width:0;font-size:10px}
+  #airWind{gap:4px}
+  #airLegs{grid-template-columns:1fr 1fr;gap:6px;grid-column:1/-1}
+  #observer #airLegs button{padding:4px 6px;font-size:11px;white-space:nowrap;gap:2px;flex-wrap:wrap}
+  #airSummary{grid-column:1/-1}
+  #airSummary strong{font-size:12px;display:inline;margin-right:6px}
+  #observer #airPlaybar{left:50%;width:96vw;max-width:96vw;bottom:calc(var(--bottom) + 35px)}
+  #observer #airTop button,#observer #airPlaybar button{padding:3px 7px;white-space:nowrap}
+}
+@media(max-width:1040px) and (min-width:721px){
+  #observer #obsArea{gap:4px;font-size:12px}
+  #observer #obsArea select{max-width:109px}
+  #observer #obsArea button{padding-inline:5px}
+}
+@media(max-width:640px){
+  #observer #obsArea{left:calc(var(--home-x) + 128px);right:var(--home-x)}
+  #observer #obsArea select{min-width:0;flex:1}
+  #observer #obsArea button{padding-inline:4px}
+}
+@media(max-width:390px){
+  #observer #obsArea{left:calc(var(--home-x) + 110px)}
+  #observer #obsArea button{padding-inline:3px;font-size:11px}
+}

@@ -2,7 +2,7 @@
 // data enters this module and it cannot modify the simulation or its rings.
 import * as T from 'three';
 import {sceneryFeatures} from './watch-vector.js';
-import {nearDocks} from './port-zones.js';
+import {nearDocks,nearUkoBerth} from './port-zones.js';
 import {plateau,combineRoofs} from './port-plateau.js';
 import {portFittings} from './port-fittings.js';
 
@@ -57,7 +57,7 @@ function coastMaterial(base,grids){
     uniforms[name]={value:grid.texture};
     uniforms[area]={value:grid.rect};
   }
-  const marker='vec2 portUV=';
+  const marker='float air=d*fogDensity;';
   return new T.ShaderMaterial({uniforms,side:base.side,fog:true,vertexShader:base.vertexShader,
     fragmentShader:samples+base.fragmentShader.replace(marker,paint+'\n  '+marker)});
 }
@@ -81,8 +81,11 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
   const local=source===env.land;
   const geo=sim.west?.geography??coast;
   const mode=local?'uraga':geo.mode||'west';
-  const japan=['uraga','west','bay','irago','miyako','tsugaru','aomori','hakodate','niigata','maizuru','maizuruEast','sendai','oarai'].includes(mode);
+  const japan=['uraga','west','bay','irago','miyako','tsugaru','aomori','hakodate','niigata','maizuru','maizuruEast','sendai','oarai','tsushimaRun','sadoRun','izuRun','ogasawara','iwoto','minamitori'].includes(mode);
   const {inland}=sim.coast;
+  // Black Sea ports have a screened civil footprint layer. Use broad
+  // terrain only near restricted islands and avoid reintroducing details.
+  const overviewOnly=mode==='blackFree'||mode==='iwoto'||mode==='minamitori';
   const origin=sim.own,{lon,lat}=unproject(origin);
   const ox=origin.x,oz=origin.z;
   const kx=1/(unproject({x:ox+1,z:oz}).lon-lon),kz=1/(lat-unproject({x:ox,z:oz+1}).lat);
@@ -94,7 +97,8 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
   const chart=sim.west?.route.chart;
   const orthoPack=chart?.ortho;
   const ferryEdges=chart?.ferryQuays&&chart.wharfEdges.map(([a,b])=>project((a[0]+b[0])/2,(a[1]+b[1])/2));
-  const ferry=ferryEdges?(x,z)=>ferryEdges.some(p=>Math.hypot(x-p.x,z-p.z)<410):null;
+  const ferry=ferryEdges?(x,z)=>ferryEdges.some(p=>Math.hypot(x-p.x,z-p.z)<410):
+    mode==='west'?(x,z)=>nearUkoBerth(...ll(x,z)):null;
   const grids=[atlas(orthoPack?6:2),atlas(3),atlas(2)];
   const home=env.land.material,material=coastMaterial(home,grids);
   const facades=scene.userData.uragaCity.material;
@@ -235,6 +239,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
       g.rect.set(r.x,r.z,r.w,r.h);
       g.items=[];g.left=left;g.top=top;
       if(k===2&&(!japan||low||plan))continue;
+      if(k>0&&overviewOnly&&(mode==='blackFree'||phi<26||lng>150))continue;
       for(let i=left;i<left+side;i++)for(let j=top;j<top+side;j++){
         const b=bounds(i,j,2**z),dist=Math.hypot(pos.x-b.x-b.w*.5,pos.z-b.z-b.h*.5);
         // The far grid remains visible through the inner grid as it fills.
@@ -345,7 +350,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
     if(rows.length){cell.drawn=true;stats.version++;}
     if(edges.length){
       const industrial=(x,z)=>test.isPointInPath(zone,u(x),v(z))||nearDocks(mode,...ll(x,z));
-      const occupied=(x,z)=>known.some(p=>Math.hypot(x-p.x,z-p.z)<72)||test.isPointInPath(built,u(x),v(z));
+      const occupied=(x,z)=>scene.userData.bayFittings?.(x,z)||known.some(p=>Math.hypot(x-p.x,z-p.z)<72)||test.isPointInPath(built,u(x),v(z));
       const docks=portFittings({T,edges,ground,industrial,occupied,contains:within,land:inland,detail,material:fittings,tidal:!!orthoPack,ferry});
       cell.docks=docks;
       root.add(docks);

@@ -2,6 +2,7 @@
 // 2026-08-24 総則1・2・9、II 1–8、注1–3。標準超過の事前承諾はシナリオの対象外。
 // http://www.kanmon-pilot.jp/pdf/hyojyunnew.pdf#page=5
 // 船型だけで総トン数・積荷・適用除外を補完しない。未設定値は判定対象外。
+import {gasPassage,largeGasCarrier} from './lng-rules.js';
 export const kanmonRoute=id=>['kanmon','kanmonEast','kureKanmon'].includes(id);
 export function pilotStandard({length,draft,gt,night,dangerous,passenger,pcc,height,estimatedHeight,tide}){
   const known=Number.isFinite(gt)&&gt>0;
@@ -16,11 +17,13 @@ export function pilotStandard({length,draft,gt,night,dangerous,passenger,pcc,hei
     nightGT:!!(night&&known&&nightLimit&&gt>=nightLimit),
     maxCurrent:night&&known&&passenger&&gt>=60000?3:large||draft>=10?5:null};
 }
-export function preflight(id,ship,night,en=false){
+export function preflight(id,ship,night,en=false,epoch,daylight){
   const tr=(j,e)=>en?e:j, stops=[],notes=[];
   const none={blocked:false,message:''};
   if(!ship)return none;
   if(!kanmonRoute(id)){
+    const gas=gasPassage(id,ship,en,epoch,daylight);
+    if(gas)return gas;
     // 来島海峡海上交通センター「航路通報手続き」運航計画上の留意事項（全長別 1,2）
     // https://www6.kaiho.mlit.go.jp/kurushima/info/tab/guide/guide_e/1/page1.html
     // https://www6.kaiho.mlit.go.jp/kurushima/info/tab/guide/guide_e/2/page1.html
@@ -30,6 +33,7 @@ export function preflight(id,ship,night,en=false){
 
   }
   const r=pilotStandard({...ship,night});
+  if(largeGasCarrier(ship))notes.push(tr('LNG積載・危険物積載専用船、通峡は原則強制水先','Loaded LNG carrier · compulsory pilotage normally applies for transit'));
   if(r.tooLong)stops.push(tr('全長','Length ')+ship.length+'m > '+r.maxLength+'m');
   if(r.tooDeep)stops.push(tr('喫水','Draft ')+ship.draft+'m > 11.40m');
   if(r.tooTall)stops.push(tr('水面上高61m超','Air draft over 61m'));

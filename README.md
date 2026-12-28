@@ -55,7 +55,7 @@ Steer a 200 m container ship north through the Uraga Channel. This alpha uses AI
 「おまけ」を開いただけでは西日本のデータを取得しません。海域や航路を選ぶと、紀伊水道・瀬戸内海・関門海峡で共有する海岸線・水深・潮位などを読み込みます。長距離航路で海岸線が途切れないよう、連続した海域として扱います。呉・関門の詳細地形、航空写真、市街地は該当航路を選んだときに追加します。別の海域へ移ると不要な地形を解放します。出航時のAISは同じタブ内で海域ごとに再利用します。
 
 - 日本国内の「おまけ」では護衛艦248m級・161m級・133m級も選べます。[伊良湖水道・津軽海峡](IRAGO-TSUGARU.md)と[東京湾奥の千葉・横浜・川崎](PLATEAU.md)を追加しました。東京湾奥の到達点は港沖です。
-- [海外](INTERNATIONAL.md)は民間船のみです。選べない船には理由を表示します。チャオプラヤー川はプレジャーボートでバンコクまで遡ります。
+- [海外](INTERNATIONAL.md)は民間船のみです。選べない船には理由を表示します。チャオプラヤー川をバンコクまで遡るにはプレジャーボートがおすすめです。
 - パナマ運河では、閘門に進入すると自動で水位が変わります。「スキップ」でその閘門群の出口へ進めます。ガトゥン湖では自分で操船します。
 - 建物は[PLATEAUなどの公開データ](PLATEAU.md)を加工し、近くのタイルから表示します。
 
@@ -71,11 +71,40 @@ WebGL 2 では、船の周辺に[沿岸の写真・建物・港湾設備](CREDIT
 
 [フェリー144m級と224m級](FLEET.md)は外観を独自にデザインし、操船には推定値を使っています。船の諸元はゲーム内の「出典」で確認できます。
 
+## 法規の確認状況と水先人
+
+画面の法規表示を開くと、速力制限、水先強制、通航方式・VTS、船型・喫水・船底余裕（UKC）、水先人乗船位置の5項目について、確認した範囲と出典を読めます。港・海域ごとの表示は「法規確認済み」「法規は部分確認」「法規未確認」の3段階です。未確認の項目に実際の制限がある場合もあります。
+
+「推定：この船型は入港困難」と出た場合は、[水深・水路幅・回頭余地を使った試算](PORTS.md#入港の可否と水先人)で選んだ船が収まらず、出航できません。法規の確認状況とは別に判定します。
+
+対象の商船で入航するとき、利用できる乗船地点が収録範囲内にあれば、そこから水先人乗船済みで始まります。国際信号旗のH旗を掲げ、針路・速力・タグボートについて演習用の助言を字幕で表示します。舵と機関の操作は引き続きプレイヤーが行います。
+
 ## 港と海域の境界
 
-「おまけ」の「海外の港・自由航行」から[海外49港](PORTS.md)とシンガポール海峡を選べます。米国8港・欧州8港とジブチ港は商船専用です。宮古島の平良港は国内の独立した項目です。港内または沖合から始められ、到達目標はありません。[ダーウィン港・ケアンズ港](AUSTRALIA.md)には港別の条件があります。ほかの海外港では全長220m・幅33m・喫水14m・水面上高50mをゲーム用の目安としています。海図上の斜線部はエリア外または進入不可で、進入時に中断します。シンガポールと深圳の一部に設けた進入不可の範囲もゲーム内の設定です。実際の領海線や入港許可の判定には使えません。
+「おまけ」の「海外の港・自由航行」から[海外49港](PORTS.md)とシンガポール海峡を選べます。米国8港・欧州8港とジブチ港は商船専用です。宮古島の平良港は国内の独立した項目です。港内または沖合から始められ、到達目標はありません。[ダーウィン港・ケアンズ港](AUSTRALIA.md)には港別の条件があります。海外港に共通の船型上限は設けていません。海図上の斜線部はエリア外または進入不可で、進入時に中断します。シンガポールと深圳の一部に設けた進入不可の範囲もゲーム内の設定です。実際の領海線や入港許可の判定には使えません。
 
 [黒海西部とホルムズ海峡](BLACKSEA-HORMUZ.md)も含め、この作品はシミュレーターです。現実の情勢を反映していません。実航海には使用不可。
+
+### 島と外洋
+
+おまけから対馬、佐渡、伊豆諸島、小笠原、硫黄島沖、南鳥島沖を選べます。沿岸は手動、外洋で「1000×」を選ぶと参考線を自動追従します。陸岸や他船への接近時は等倍に戻ります。参考線・視認距離は演習設定です。全域の海底や障害物は収録していません。硫黄島・南鳥島の一般立ち入りは制限されています。
+
+- [国土地理院の標高タイル](https://maps.gsi.go.jp/development/demtile.html)から海岸線と起伏を作成し、[地理院タイルの利用条件](https://maps.gsi.go.jp/help/use.html)に従い出典・加工を表示しています。港の建物と桟橋は [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（加工データは ODbL 1.0）。建物高・屋根・色は推定です。広域には Natural Earth と Mapzen Terrain Tiles を使用。オンラインの衛星画像は [EOxCloudless by EOX IT Services GmbH](https://cloudless.eox.at/)（Contains modified Copernicus Sentinel data 2016、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）を切り出し・再投影します。
+- 標識の追加データには [NGA List of Lights](https://msi.nga.mil/Publications/NGALOL) の[整理版](https://list.lighting/)、[USCG Light Lists](https://navcen.uscg.gov/weekly-light-lists)、OSMを使っています。記載のない灯質は点灯させず、群内の明暗や塔の細部は推定しています。全標識や現行の運用を保証しません。ハイフォンのハーナム運河灯標は、[VMSA HPG-38-2020の位置](https://vmsa.vn/thong-bao-hang-hai-247/hai-phong-253/ve-tam-hieu-luc-ban-ngay-cua-he-thong-bao-hieu-hang-hai-cac-doan-lach-huyen-kenh-ha-nam-bach-dang-song-cam-vat-cach-luong-hang-hai-hai-phong-8591-2.html)と[VINAMARINEの灯質](https://enc.vinamarine.gov.vn/ChiTietTuyenLuong.aspx?ID=1)を使用。光達距離・点灯時間・外観は表示用の推定です。
+- [アデン湾IRTC](https://wwwcdn.imo.org/localresources/en/OurWork/Security/Documents/SN.1-Circ.281.pdf#page=3)の[船団時刻](https://mscio.eu/irtc/group-transits/)、[スエズ運河の北航](https://www.suezcanal.gov.eg/English/Navigation/Pages/NavigationSystem.aspx)、[トルコ海峡の方向別運用](https://kiyiemniyeti.gov.tr/strait_traffic)を参考にしています。ボスポラスの切り替え時刻は架空です。外洋の新コースは架空交通で、運航や当局への通報を行いません。
+- [航空機の取得と推定経路](AIR-TRAFFIC.md)　ADS-B © adsb.lol contributors（ODbL 1.0）、OurAirports（パブリックドメイン）。東京湾では取得時刻からの経過を表示します。データが使えない場合は架空機に切り替えます。
+
+### 黒海・アゾフ海の自由航行
+
+広域の海岸線は [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/)（パブリックドメイン）、標高は [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（原典ごとの利用条件）を加工しました。港周辺の海岸線、河川、建物、岸壁には [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) のデータを使い、加工した地図データを [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) で提供します。22港のクレーン、コンテナ、桟橋の上屋などは岸壁・建物の位置を参考にした推定です。
+
+3河川の入口では、次の港の受入能力と水路の資料から、ゲーム内の船型上限を設定しています。進入を判定する境界は概略です。特別許可、曳船、潮位による個別調整は再現していません。
+
+| 方面 | 全長 | 幅 | 喫水 | 参照した資料 |
+|---|---:|---:|---:|---|
+| ドナウ川デルタ・イズマイール | 150 m | 30 m | 7 m | [ウクライナ海港庁のイズマイール港規程、貨客船の受入能力](https://www.uspa.gov.ua/wp-content/uploads/2022/09/izmail-postanovy.pdf#page=93) |
+| 南ブーフ川・ムィコラーイウ | 230 m | 32.5 m | 10.3 m | [ブーフ・ドニプロ河口水路の全長・幅](https://mtu.gov.ua/files/правила%2009.08.22.pdf#page=11)と[ウクライナ海港庁の2022年計画資料に記載の喫水](https://mtu.gov.ua/files/Пояснювальна%20записка%20ДП%20АМПУ%20до%20ФП%202022%20частина%202.pdf#page=41) |
+| ドニプロ川・ヘルソン | 200 m | 32.5 m | 7.6 m | [ヘルソン海上水路の全長・幅](https://mtu.gov.ua/files/правила%2009.08.22.pdf#page=11)と[ヘルソン州開発戦略に記載の受入喫水](https://khoda.gov.ua/storage/app/sites/49/diialnist/ekonomichnyi-rozvytok/stratehiia-rozvytku-oblasti/stratehiia-rozvytku-khersonskoi-oblasti-na-period-2021-2027-rokiv.pdf#page=52) |
 
 ## 出航時のデータ
 
@@ -121,3 +150,15 @@ Copyright (c) 2026 Uraga Simulator
 
 - [出典とデータごとの利用条件](CREDITS.md)
 - [Three.js の著作権表示とMITライセンス](THREE-LICENSE.txt)
+
+### 東京湾と来島海峡
+
+[湾岸の地形・港・灯火](TOKYO-BAY-LANDMARKS.md) ／ [港別の航法と進路信号](docs/tokyo-bay-rules.md) ／ [民間航空機と推定空路](AIR-TRAFFIC.md)
+
+東京湾奥の地表は[地理院タイル・全国最新写真と標高タイル](https://maps.gsi.go.jp/development/ichiran.html)を加工。千葉側の海岸線と倉庫などの建物は[© OpenStreetMap contributors（ODbL）](https://www.openstreetmap.org/copyright)。未登録の建物高と岸壁設備の配置は推定です。
+
+来島海峡の通過船は[海上交通安全法20条](https://www6.kaiho.mlit.go.jp/kurushima/info/tab/guide/guide_j/kouhou.htm)、[順中逆西](https://www6.kaiho.mlit.go.jp/kurushima/info/tab/guide/guide_j/jyunchu.htm)、[来島海峡海上交通センター 利用の手引き 2025年7月・3〜4頁](https://www6.kaiho.mlit.go.jp/kurushima/info/tab/riyou/riyou.pdf#page=5)、[施行規則5条の2・9条](https://laws.e-gov.go.jp/law/348M50000800009)を参照。西口の指定は[第六管区海上保安本部の経路図](https://www.kaiho.mlit.go.jp/06kanku/safety/kurushima-keiroshitei/japanese.pdf)。線の形状は演習用の推定です。実際の管制、緊急時の判断や全ての例外を扱いません。実航海には使えません。
+
+### 星空の出典
+
+恒星は [HYG v4.1 © David Nash / Astronexus](https://github.com/astronexus/HYG-Database/blob/main/hyg/README.md) のうち太陽を除く6等までの5,070星を抽出し、座標を度に換算・量子化しました。[加工した星表データ](src/star-catalog.js)には [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) が適用されます。恒星時は[米海軍天文台](https://aa.usno.navy.mil/faq/GAST)、月は[NASA掲載の略算式](https://ntrs.nasa.gov/api/citations/19890004071/downloads/19890004071.pdf#page=90)を参照しました。光害・薄明の見え方や天の川の濃淡は演出用の推定です。

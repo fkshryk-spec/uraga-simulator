@@ -54,6 +54,17 @@ nav button{height:34px;min-width:37px;padding:0 9px;border-radius:7px;font-size:
 main{bottom:39px;align-items:flex-end;gap:18px}
 #chart{width:var(--side);height:clamp(179px,15.8vw,263px);position:relative;border-color:#a4d0da85}
 #map{width:100%;height:100%;display:block;cursor:zoom-in}
+#chart #routeOverlay{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(4px + var(--key-height,39px));border:1px solid #79c7c8aa;background:#0a2339de;color:#d9edf7;border-radius:6px;white-space:nowrap;padding:5px 8px;font:600 11px/1.2 var(--type)}
+#chart #routeOverlay[aria-pressed=true]{color:#a9ffef;border-color:#69ebd8;background:#0d424ade}
+#chart.folded #routeOverlay{display:none}
+#aidPanel{position:fixed;inset:0;margin:auto;width:min(456px,94vw);height:max-content;max-height:90dvh;padding:15px;background:#071f31fa;color:#e6f4fd;overflow:auto;user-select:text}
+#aidPanel::backdrop{background:#001520aa}
+#aidPanel>div{display:flex;align-items:center;justify-content:space-between;gap:12px;font:bold 17px/1.4 var(--type)}
+#aidClose{padding:7px 12px;border:1px solid #7393a5;background:#274b60;color:#fff;border-radius:6px;white-space:nowrap}
+#aidDetails{display:grid;grid-template-columns:auto 1fr;margin:12px 0 0;font:600 13px/1.55 var(--type)}
+#aidDetails>*{border-top:1px solid #59879460;margin:0;padding:6px 4px;overflow-wrap:anywhere}
+#aidDetails>dt{color:#91ecdb;padding-right:14px}
+#voyageMap{cursor:help}
 .zooms{position:absolute;right:8px;bottom:8px;background:#071827c9;border:1px solid #9dc6d956;border-radius:7px;overflow:hidden}
 .zooms button{height:27px;width:28px;display:block;font:18px/1 var(--type)}
 .zooms button+button{border-top:1px solid #afc6d14f}
@@ -887,3 +898,11 @@ body.clean main #dash #deckTools{display:none!important}
 
 .weatherCredit{font-size:11px;color:inherit;display:inline-block;margin-top:3px}
 #areaStatus{background:#183f50;color:#9ef7e5;padding:5px 12px;font-size:13px}
+
+#airInfo,#airOption{display:block;font-size:12px;line-height:1.5;color:#a4d8e7}
+#airOption input{accent-color:#80ead8;vertical-align:middle}
+#oceanRate,#trackPilot{font-variant-numeric:tabular-nums}
+#oceanRate[hidden],#trackPilot[hidden]{display:none}
+#trackPilot[aria-pressed=true]{color:#092c3e;background:#86efdd}
+
+body.watching #dash,body:has(#airPick:not([hidden])) #dash {display:none!important}

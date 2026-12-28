@@ -1,4 +1,11 @@
+import {bayInfo} from './bay-rules.js';
+import {releasePassage,waitText} from './passage-control.js';
+import {sailConvoy} from './feeds.js';
+import {startFlights,airStatus} from './air-traffic.js';
+import {setPilot,engageFast} from './passage-ocean.js';
 import {readyBugle,soundBugle,silenceBugle} from './bugle.js';
+import {formatDistance,distanceScale,useDistanceFor} from './distance.js';
+import {setupBridgeReadout} from './bridge-readout.js';
 import {showVesselSources} from './ship-sources.js';
 import {departure,filmLength} from './departure.js';
 import {anchorPanel} from './anchor-panel.js';
@@ -15,7 +22,9 @@ import {watchKit} from './watch-kit.js';
 import tokyoShore from '../data/coast.json' with {type:'json'};
 import watchMarks from '../data/marks.json' with {type:'json'};
 import {daylight as observerSun} from './marks.js';
+import {setupRouteSignals} from './route-signals.js';
 import {drawVoyage} from './west-chart.js';
+import {chartLight,openLight} from './light-chart.js';
 import {setupHistory,setupHorn} from './bridge.js';
 import {setupAmbience} from './ambient-controls.js';
 import {harborLights} from './port-marks.js';
@@ -32,9 +41,9 @@ import {publicEdition} from './edition.js';
 import {skipLock} from './locks.js';
 import {availableSpace} from './limits.js';
 import {useSample,createDepartureFeeds,AISLimit,fallbackTraffic,applyCapture,renderFeeds} from './feeds.js';
-import {positionText,unproject,fixedEpoch} from './coordinates.js';
+import {positionText,project,unproject,fixedEpoch} from './coordinates.js';
 import {projectedMarks,fromYokosukaLine,centre,offersWestExit} from './zones.js';
-import {PLACES,situations,merchantRoutes,advanceFrame,RAD,clamp,makeCoast,startSim,toYards,formatCOG} from './simulation.js';
+import {PLACES,situations,merchantRoutes,advanceFrame,RAD,clamp,makeCoast,startSim,formatCOG} from './simulation.js';
 import {portStart} from './ports.js';
 import {orders,wheelOrder,engineResponse,commandSpeed,commandPivot,commandHelm,indicated,TRIMS,trimmedSpeed} from './orders.js';
 import {KNOT,fastHelm,merchantGear,rudderRange} from './dynamics.js';
@@ -43,10 +52,15 @@ import {compass, makeChart} from './instruments.js';
 import {changeHeading,plannedHeading} from './steady.js';
 import {oysterStatus} from './oysters.js';
 import {setupRadio} from './radio-panel.js';
-import {presetWeather} from './weather.js';
+import {presetWeather,seaConditions} from './weather.js';
+import {bisanLaunch,bisanInfo,bisanRoute,inBisanArea} from './bisan-rules.js';
+import {bisanStarts} from './bisan-ports.js';
 import {presetTime,presetHour,savedWeather,sailingTime} from './preset.js';
 import {waterPanel,sampleLevel} from './water-panel.js';
-import {australiaCheck} from './australia-port.js';
+import {entryEstimate} from './harbour-space.js';
+import {rulesFor} from './regulatory-audit.js';
+import {applyPilotBoarding} from './pilot-boarding.js';
+import {pilotPanel} from './pilot-display.js';
 import {createLaunch} from './launch.js';
 import {transitFor,prepareKanmonTransits} from './kanmon-transits.js';
 import {channelCourse,courseText,atGoal,continueAfterGoal} from './passage.js';
@@ -94,6 +108,7 @@ function run(){
     ['日本の水道・港',sailingRegions.filter(id=>itineraries[id]&&regions[id].domestic)],
     ['世界の水路',sailingRegions.filter(id=>itineraries[id]&&!regions[id].domestic)],
     ['瀬戸内海・関門海峡',['akashiKure','kureKanmon','kurushima','kurushimaEast','kanmon','kanmonEast','hiroshima','bisan',
+      'mizushima','tamashima','okayama','uno','takamatsu',
       'etajimaIn','etajimaOut','kirikushiUjina','ujinaKirikushi','koyoKure','kureKoyo']],
     ['紀伊水道・大阪湾・淡路島',['kiiOsaka','kiiNaruto','awaji','akashi','naruto','harima','himeji']]
   ]){
@@ -122,6 +137,9 @@ function run(){
     if(m.light?.character)row.firstChild.textContent+='  '+m.light.character+(m.light.estimated?'（灯質推定 / est.）':'');
     if(m.rhythm){pos.title+=' · '+m.rhythm+' · '+m.precision;
       row.firstChild.textContent+='  '+m.rhythm;$(harborLights.includes(m)?'marks':'westMarks').appendChild(row);
+    }else if(westernMarks.includes(m)){
+      row.firstChild.textContent+='  '+chartLight(m,en)+' · '+(m.source??'');
+      $('westMarks').appendChild(row);
     }else $('marks').appendChild(row);
   }
   for(const m of [...named,...harborLights])listMark(m);
@@ -240,6 +258,11 @@ function run(){
     try{select.showPicker();}catch{select.click();}
   };
   const t=(id,v)=>{const el=$(id);if(el.textContent!==String(v)) el.textContent=v;};
+  const positionCall=document.createElement('output');
+  positionCall.setAttribute('role','status');
+  positionCall.style.cssText='position:fixed;top:max(74px,12dvh);left:50%;transform:translateX(-50%);max-width:90vw;z-index:12;border:1px solid #7ee7db;border-radius:8px;padding:8px 14px;background:#082635ed;color:#bafbf3;font:600 14px/1.5 var(--type);text-align:center;pointer-events:none';
+  positionCall.hidden=true;
+  document.body.append(positionCall);
   const clicks=(id,fn)=>$(id).addEventListener('click',()=>{$(id).blur();fn();});
   const pressed=(id,yes)=>$(id).setAttribute('aria-pressed',yes);
   const deck=[...document.querySelectorAll('[data-en]')];
@@ -259,6 +282,9 @@ function run(){
   const radio=setupRadio({getSim:()=>sim,english:()=>en});
   const water=waterPanel(()=>sim,tr,()=>{feedClock=-1;mapDirty=true;});
   const refreshEquipment=()=>{feedClock=-1;mapDirty=true;};
+  const routeSignals=setupRouteSignals({getSim:()=>sim,tr,refresh:refreshEquipment});
+  const readout=setupBridgeReadout({$,t,tr,getSim:()=>sim,isEnglish:()=>en,
+    openContact:id=>aisPanel.openFor(id),refresh:refreshEquipment});
   const anchors=anchorPanel(()=>sim,tr,refreshEquipment),tugs=tugPanel(()=>sim,tr,refreshEquipment);
   let observing=null,watchModule=null;
   async function observe(sailing=false){
@@ -272,7 +298,8 @@ function run(){
     try{
       const open=await (watchModule??=readPack(OBSERVER_PACK));
       if(observing!==controller)return;
-      open({signal:controller.signal,en,trackRequests,coast:tokyoShore,home:returnHome,marks:watchMarks,daylight:observerSun,
+      useDistanceFor(ships.container);
+      open({signal:controller.signal,en,trackRequests,distanceScale,coast:tokyoShore,home:returnHome,marks:watchMarks,daylight:observerSun,
         sailing,T:watchKit,makeBoat:watchBoat,spec:ships.container});
       loading.remove();
     }catch(error){
@@ -286,17 +313,28 @@ function run(){
       loading.append(retry);
     }
   }
-  function pilotCheck(id,key,epoch){
+  const pilotHUD=pilotPanel();
+  function pilotCheck(id,key,epoch,part){
+    // In Tokyo Bay the scenario selects the own ship before the secondary picker updates.
+    key=situations[id]?.[0]??key;
     const ship=ships[key];
     if(!ship)return preflight(id,null,false,en);
-    if(id==='darwin'||id==='cairns')return australiaCheck(id,ship,epoch,en);
+    if(regions[id]?.port||id==='chaophraya')return entryEstimate(id,ship,itineraries[id]?.chart,part,epoch,en);
     const point=kanmonRoute(id)?{lon:130.9593,lat:33.9614}:null;
     const night=!!point&&observerSun(epoch,point)<.5;
-    return preflight(id,{...ship,height:estimatedAir(key),estimatedHeight:true},night,en);
+    return preflight(id,{...ship,height:estimatedAir(key),estimatedHeight:true},night,en,epoch,observerSun);
   }
   const launch=createLaunch({english:()=>en,prepareDeparture:view.prepareDeparture,prepareArea,observe,
-    checkPassage:(id,key,h)=>pilotCheck(id,key,h===null?Date.now():sailingTime(id,h)),
-    preview:(hour,weather)=>{
+    checkPassage:(id,key,h,weather,part)=>{
+      const epoch=h===null?Date.now():sailingTime(id,h),result=pilotCheck(id,key,epoch,part);
+      if(!bisanRoute(id))return result;
+      const p=project(133.95,34.41),night=observerSun(epoch,p)<.5;
+      const w=presetWeather(weather,p,epoch)??savedWeather(p,epoch);
+      const advisory=bisanLaunch(id,ships[key],{night,visibility:w&&seaConditions(w).visibility},en);
+      return {...result,message:[result?.message,advisory].filter(Boolean).join('　')};
+    },
+    preview:(hour,weather,shipKey)=>{
+      cover.own.spec=ships[shipKey]??ships.container;
       previewEpoch=hour===null?Date.now():presetTime(hour);
       cover.feed.weather=presetWeather(weather,cover.own,previewEpoch)??savedWeather(cover.own,previewEpoch)??presetWeather('fair',cover.own,previewEpoch);
       view.center();view.orbit(-95,9);view.zoom(.94);mapDirty=true;
@@ -320,6 +358,7 @@ function run(){
   }});
   const ambience=setupAmbience(tr);
   function returnHome(){
+    $('airPick').hidden=true;
     observing?.abort();observing=null;
     document.body.classList.remove('watching');
     ambience.home();
@@ -330,14 +369,14 @@ function run(){
     pendingDeparture=null;
     if(sim.atPark)leavePark();
     waiting=false;
-    keys.clear();horn.cancel();radio.reset();
+    keys.clear();routeSignals.cancel();horn.cancel();radio.reset();
     $('ending').hidden=true;
     syncClock();launch.home();
   }
   clicks('homePort',returnHome);
   const checkpoints=setupResume({getSim:()=>sim,tr,
     readControls:()=>({orderBase,paused,rate,visualTime,clean}),
-    quiet:()=>{keys.clear();horn.cancel();radio.reset();},
+    quiet:()=>{keys.clear();routeSignals.cancel();horn.cancel();radio.reset();},
     paint:ui=>{
       orderBase=ui.orderBase;visualTime=ui.visualTime;
       last=performance.now();lastMap=-1;feedClock=-1;
@@ -345,8 +384,8 @@ function run(){
       toggleHold(true);$('hold').blur();
     }
   });
-  const hasModal=()=>$('graphicsPanel').open||checkpoints.isOpen()||sim.atPark||anchors.dialog.open||tugs.dialog.open||launch.isOpen()||$('voyagePanel').open||manual.open||aisPanel.open||historyPanel.open||water.open||$('hornPanel').open||$('creditPanel').open;
-  for(const dialog of [water,anchors.dialog,tugs.dialog,historyPanel,$('hornPanel')])dialog.addEventListener('close',()=>{keys.clear();last=performance.now();});
+  const hasModal=()=>$('aidPanel').open||$('instrumentPanel').open||$('graphicsPanel').open||checkpoints.isOpen()||sim.atPark||anchors.dialog.open||tugs.dialog.open||launch.isOpen()||$('voyagePanel').open||manual.open||aisPanel.open||historyPanel.open||water.open||$('hornPanel').open||$('creditPanel').open;
+  for(const dialog of [$('instrumentPanel'),water,anchors.dialog,tugs.dialog,historyPanel,$('hornPanel')])dialog.addEventListener('close',()=>{keys.clear();last=performance.now();});
   function toggleHold(on){
     paused=on; keys.clear();
     $('holdIcon').setAttribute('href',on?'#play':'#pause');
@@ -373,7 +412,8 @@ function run(){
     for(const option of $('westShip').querySelectorAll('[data-route]'))option.hidden=option.dataset.route!==sim.mode;
     restrictSelect($('westShip'),sim.mode,en);
     $('westShip').title=limitNote(sim.mode,en);
-    for(const o of $('westPart').options)if(+o.value<3)o.textContent=regions[sim.mode]?.port?
+    const starts=regions[sim.mode]?.starts??bisanStarts[sim.mode];
+    for(const o of $('westPart').options)if(+o.value<3)o.textContent=starts?tr(...starts[+o.value]):regions[sim.mode]?.port?
       portStart(sim.mode,+o.value,en):en?o.dataset.en:o.dataset.ja;
     for(const option of $('westPart').querySelectorAll('[data-route]'))option.hidden=option.disabled=option.dataset.route!==sim.mode;
     $('tideChoice').hidden=!v?.westPath;
@@ -445,7 +485,7 @@ function run(){
     }
     const departure=mode==='morning'?request.at:mode==='capture'?Date.now():mode==='restart'&&!changed&&captured?(captured.epoch??captured.target??captured.fetched):chosenEpoch;
     restrictSelect($('westShip'),id,en);
-    const pilot=pilotCheck(id,$('westShip').value,departure);
+    const pilot=pilotCheck(id,$('westShip').value,departure,+$('westPart').value);
     if(pilot.blocked){
       $('situation').value=sim.mode;
       $('westShip').value=Object.keys(ships).find(k=>ships[k]===sim.own.spec)??situations[sim.mode]?.[0];
@@ -458,15 +498,16 @@ function run(){
     acceptedPart=$('westPart').value;
     $('areaStatus').hidden=true;
     pendingDeparture=null;
-    checkpoints.clear();horn.cancel();radio.reset();
+    checkpoints.clear();routeSignals.cancel();horn.cancel();radio.reset();
     if(changed)captured=null;
     if(mode==='morning'&&Number.isInteger(presetHour(request.at))&&presetHour(request.at)>=0&&presetHour(request.at)<=23)chosenEpoch=request.at;
-    sim=itineraries[id]?startWest(ships,id,$('westShip').value,flow,Number($('westPart').value),departure):startSim(ships,ais,coastIndex,id);
+    sim=itineraries[id]?startWest(ships,id,$('westShip').value,flow,Number($('westPart').value),departure,Number($('launchGroupSpeed').value)||12):startSim(ships,ais,coastIndex,id);
+    applyPilotBoarding(sim,sim.west?Number(acceptedPart):0,rulesFor(id).fields.boarding);
     keepCharts(id);
     if(!sim.west)$('westShip').value=situations[id][0];
     silenceBugle();
     sim.atPark=id==='mikasa';
-    sim.freeSailing=!!regions[id]?.port||['anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(id);
+    sim.freeSailing=!!regions[id]?.free||!!regions[id]?.port||['anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(id);
     sim.filmClock=0;sim.filmStart=null;
     $('parkIntro').hidden=!sim.atPark;
     if(sim.atPark){
@@ -479,9 +520,10 @@ function run(){
     }
     document.body.classList.toggle('parked',sim.atPark);
     sim.driftOff=!drift;
-    if(sim.west&&!drift)resetWest(sim,false,departure);
+    if(sim.west&&!drift)resetWest(sim,false,sim.epoch);
     visualTime=0;lastMap=-1;last=performance.now();
-    waiting=(mode==='capture'||mode==='morning')?mode:false;
+    waiting=!sim.ocean&&(mode==='capture'||mode==='morning')?mode:false;
+    if(sim.ocean){captured=null;fallbackTraffic(sim,sim.traffic);}
     if(mode!=='restart')captured=null;
     if(!sim.west)useSample(sim,ais,false,departure);
     if(captured){
@@ -491,8 +533,12 @@ function run(){
     if(waiting)sampleNow(sim,mode);
     else chooseWeather(sim,captured?captured.weather:presetWeather(sky,sim.own,sim.epoch)??sim.feed.weather);
     $('ending').hidden=true;$('notice').hidden=true;orderBase=indicated(sim.own);sim.own.routeSpeed=orderBase===routeKnots()&&merchantGear(sim.own.spec);panel();toggleHold(false);setBow(false);syncClock();setClean(false);
+    startFlights(sim);
     if(!waiting)checkpoints.begin();
-    chartChange(-4);
+    $('oceanRate').hidden=!sim.ocean;
+    $('trackPilot').hidden=!sim.ocean;
+    pace.max=presets.length-(sim.ocean?1:2);
+    setRate(0);chartChange(-4);
     if(id==='tugPractice')view.orbit(300,72);
     if(['kurofune','shimakaze','yukikaze','hibiki'].includes(id))view.orbit(-185,8);
   }
@@ -540,7 +586,11 @@ function run(){
     const note=$('voyagePanel').querySelector('p'),chart=sim.west.route.chart;
     if(chart?.deepWater)note.textContent=tr('白破線は選択航路、水色は対向、紫は深喫水船用、黄緑は横断。斜線はエリア外。各経路は推定。実航海には使用不可。','White · selected. Cyan · opposing. Purple · deep-water. Lime · crossing. Hatching · outside. Estimated routes. Not for navigation.');
     else note.textContent=chart?.fairways?tr('白破線は選択中の参考航路、水色は対向航路。斜線はエリア外。水深は推定です。実航海には使用不可。','White dashes · selected route. Cyan · opposing traffic. Hatching · outside area. Estimated depths. Not for navigation.'):tr(note.dataset.ja,note.dataset.en);
+    if(sim.ocean)note.textContent=tr('斜線はエリア外。白破線は推定参考線。実航海には使用不可。','Hatching outside limits. Estimated track. Not for navigation.');
+    if(sim.mode==='blackFree')note.textContent=tr('黒海・アゾフ海　自由航行。斜線はエリア外、白破線は推定参考線。現実の情勢を反映していません。','Black Sea & Sea of Azov · Free sailing. Hatched area outside bounds. Simulation only.');
     if(chart?.ortho)note.textContent=tr('白破線は練習用の参考航路、斜線はエリア外。標識位置は一部推定。実航海には使用不可。','White dashes show the practice route. Hatching marks the area outside. Some positions are estimated. Not for navigation.');
+    if(sim.west.geography?.mode==='bay')note.textContent=tr('赤線は航路境界、紫は京浜港の錨地（概略）、橙は検疫区域、白破線は練習経路。実航海には使用不可。','Red · fairway boundaries. Violet · Keihin anchorages. Amber · quarantine. White dashes · training track. Not for navigation.');
+    if(bisanRoute(sim.mode))note.textContent=tr('水色破線は推定中央線、白破線は練習経路。標識を選ぶと灯質などを表示します。実航海には使用不可。','Cyan dashes · estimated centre lines. White dashes · exercise track. Select an aid for details. Not for navigation.');
     $('tideVectors').hidden=!sim.west.westPath;
     tideCaption();
     keys.clear();$('voyagePanel').showModal();
@@ -608,11 +658,20 @@ function run(){
     const zoom=chart.change(delta);$('in').disabled=zoom===4;$('out').disabled=zoom===0;mapDirty=true;
   }
   clicks('in',()=>chartChange(1));clicks('out',()=>chartChange(-1));
-  $('map').addEventListener('click',wideView);
-  $('map').title='海域全体を俯瞰 / Zoom out (M)';
+  $('map').addEventListener('click',event=>{if(!openLight(event,en))wideView();});
+  $('map').title='標識を選んで詳細・他の場所で俯瞰 / Select a light or zoom out (M)';
+  $('voyageMap').addEventListener('click',event=>openLight(event,en));
+  clicks('aidClose',()=>$('aidPanel').close());
+  $('aidPanel').addEventListener('close',()=>{last=performance.now();keys.clear();mapDirty=true;});
+  clicks('routeOverlay',()=>{
+    sim.hideRoutes=!sim.hideRoutes;
+    pressed('routeOverlay',!sim.hideRoutes);
+    mapDirty=true;
+  });
   const presets=[...$('presets').querySelectorAll('[data-rate]')];
   const pace=$('pace');
-  pace.max=presets.length-1;
+  pace.max=presets.length-2;
+  $('trackPilot').onclick=()=>{if(sim.ocean){setPilot(sim,!sim.ocean.pilot);if(!sim.ocean.pilot)setRate(0);}};
   // The selected rate remains the target. Compare actual simulated time with
   // uncapped active wall time so slow frames do not silently overstate it.
   let rateWall=0,rateAdvanced=0;
@@ -629,10 +688,12 @@ function run(){
     rateWall=rateAdvanced=0;
   }
   function setRate(index) {
+    if(Number(presets[index].dataset.rate)===1000&&!engageFast(sim))index=0;
+    if(sim.ocean&&Number(presets[index].dataset.rate)!==1000)sim.ocean.fast=false;
     rate=Number(presets[index].dataset.rate);
     observeRate(0,0);
     t('factor',rate+'×');$('factor').style.color=rate===3?'#ffa1c1':'';
-    const percent=100*index/(presets.length-1);
+    const percent=100*index/Number(pace.max);
     pace.value=index;
     pace.setAttribute('aria-valuetext',rate+'×');
     pace.style.setProperty('--track','linear-gradient(to right,#78efda '+percent+'%,#557484 '+percent+'%)');
@@ -698,6 +759,7 @@ function run(){
   let highSpeed=false;
   function routeKnots(){return sim.west?.speedLimit?Math.floor(sim.west.speedLimit*10)/10:12;}
   function panel(){
+    readout.reset();
     highSpeed=fastHelm(sim.own.spec,sim.own.speed);
     const o=orders(sim.own.spec,sim.own.speed/KNOT);
     for(const id of ['steer','lever','trim'])$(id).replaceChildren();
@@ -845,8 +907,8 @@ function run(){
   const navKeys={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',
     KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down'};
   window.addEventListener('keydown',e=>{
-    if(observing)return;
-    if(checkpoints.isOpen()||$('graphicsPanel').open)return;
+    if(observing||document.querySelector('dialog.portReview[open]'))return;
+    if(checkpoints.isOpen()||$('graphicsPanel').open||$('instrumentPanel').open)return;
     if(sim.atPark){
       if(['Escape','Space','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat)leavePark();}
       return;
@@ -871,7 +933,7 @@ function run(){
     }
     if(e.repeat) return;
     if(k==='Space'){e.preventDefault();toggleHold(!paused);}
-    if(k==='KeyB'){e.preventDefault();horn.play(e.shiftKey);}
+    if(k==='KeyB'){e.preventDefault();routeSignals.cancel();horn.play(e.shiftKey);}
     if(k==='KeyV'){setClean(!clean);}
     if(k==='KeyC') setBow(!bow);
     if(k==='KeyM') wideView();
@@ -885,15 +947,24 @@ function run(){
     last=performance.now();if(document.hidden)silenceBugle(); if(document.hidden&&!sim.ended)toggleHold(true);
   });
   window.addEventListener('resize',()=>{view.resize();if($('voyagePanel').open)drawVoyage($('voyageMap'),sim,en);mapDirty=true;});
-  clicks('lockSkip',()=>{if(skipLock(sim))mapDirty=true;});
+  clicks('lockSkip',()=>{if(releasePassage(sim)||skipLock(sim))mapDirty=true;});
   function hud(){
+    if(sim.ocean)pressed('trackPilot',!!sim.ocean.pilot);
+    sim.airChart=$('airChart').checked;
+    const air=airStatus(sim,tr);
+    if($('airInfo').textContent!==air)t('airInfo',air);
+    routeSignals.update(observerSun(sim.epoch+sim.time*1000,sim.own));
     const edge=availableSpace(sim.own,sim.coast.bounds,sim.coast.closed);
     $('edgeWarning').hidden=sim.ended||edge>Math.max(550,sim.own.spec.length*4);
-    if(!$('edgeWarning').hidden)t('edgeWarning',tr('エリア境界まで ','Area limit in ')+toYards(Math.max(0,edge)).toLocaleString('en-US')+' yd');
+    if(!$('edgeWarning').hidden)t('edgeWarning',tr('エリア境界まで ','Area limit in ')+formatDistance(Math.max(0,edge)));
     const state=sim.west?.lock;
-    $('lockTransit').hidden=!state;
-    $('dash').inert=!!state;
-    if(state){
+    const passageWait=sim.ocean?.wait;
+    $('lockTransit').hidden=!state&&!passageWait;
+    $('dash').inert=!!state||!!passageWait;
+    if(passageWait){
+      const [title,clock]=waitText(sim,tr);
+      t('lockName',title);t('lockLevel',clock);
+    }else if(state){
       const l=sim.west.locks[state.index];
       t('lockName',tr(l.name,l.en)+' · '+(state.step+1)+' / '+l.steps);
       t('lockLevel',tr('自動通過中　水位 ','In transit · Level ')+sim.west.waterLevel.toFixed(1)+' → '+l.to+' m');
@@ -907,6 +978,7 @@ function run(){
     t('speed',(Math.abs(speed)<.05?0:speed).toFixed(1));
     t('cog',formatCOG(sim.cog));
     t('sog',sim.sog.toFixed(1)+' kt');
+    readout.update();
     t('position',positionText(b));
     const point=unproject(b);
     $('position').title=point.lat.toFixed(7)+', '+point.lon.toFixed(7);
@@ -968,11 +1040,12 @@ function run(){
     }
     const z=sim.zone;
     t('speedLimit',z.limit?tr('制限 12 kt','12 kt'):z.crossing?tr('横断中','Crossing'):tr('航路外','Outside'));
+    pressed('routeOverlay',!sim.hideRoutes);
     const area=z.id==='uraga'?tr('浦賀水道航路','Uraga'):z.id==='nakanose'?tr('中ノ瀬航路','Nakanose'):tr('航路外','Outside routes');
     t('zoneName',area+(z.crossing?tr(' ／ 横断・要避航',' · Crossing'):z.id?z.wrong?tr(' ／ 逆航注意',' · Wrong way'):z.north?tr(' ／ 北航',' · North'):tr(' ／ 南航',' · South'):sim.mode==='outside'?tr(' ／ 進入で終了',' · Stay clear'):sim.mode==='harumi'?tr(' ／ 晴海ふ頭',' · Harumi'):''));
     $('zoneName').classList.toggle('wrong',!!z.wrong);
-    t('edgeDist',(z.limit?tr('対水 12 kt　','STW 12 kt · '):'')+tr('航路端 ','Edge ')+toYards(z.distance).toLocaleString('en-US')+' yd');
-    const yoko=offersWestExit(sim.mode)&&(sim.mode!=='inbound'||sim.trip.entered);
+    t('edgeDist',(z.limit?tr('対水 12 kt　','STW 12 kt · '):'')+tr('航路端 ','Edge ')+formatDistance(z.distance));
+    const yoko=!sim.trip.pilotApproach&&offersWestExit(sim.mode)&&(sim.mode!=='inbound'||sim.trip.entered);
     $('exitCue').hidden=!yoko;
     if(yoko){
       const past=fromYokosukaLine(b), done=sim.trip.yokoExit;
@@ -982,7 +1055,7 @@ function run(){
       $('zoneName').classList.toggle('wrong',past<0&&z.wrong);
       $('exitCue').classList.toggle('past',done||past>=0);
       t('exitCue',done?tr('横須賀方面の破線は演習用推定 · 港内規則は対象外','Dashed line estimated · port rules not modelled'):
-        (past<0?tr('第一海堡235°線まで ','235° line in ')+toYards(-past).toLocaleString('en-US')+' yd'+tr(' · 離脱不可',' · Stay in'):
+        (past<0?tr('第一海堡235°線まで ','235° line in ')+formatDistance(-past)+tr(' · 離脱不可',' · Stay in'):
         tr('235°線通過 · 南航船に注意','Beyond 235° · Give way'))+'\n'+tr('横須賀へは西側の緑線 · 第5号が目印','Yokosuka · Green west edge by No. 5')+
         (sign?'\n'+tr('昼間信号　第一代表旗 ＋ P旗','Day · 1st substitute over P'):''));
     }
@@ -992,7 +1065,7 @@ function run(){
       const leg=north?tr('北航・東側','North · east'):tr('南航・西側','South · west');
       t('zoneName',q.fromE>0?tr('東京湾口 ／ E線手前','Bay entrance · Before E'):tr('東京湾口 ／ ','Bay entrance · ')+leg);
       $('zoneName').classList.toggle('wrong',sim.trip.advisory);
-      t('edgeDist',tr('E線 ','E ')+toYards(Math.abs(q.fromE)).toLocaleString('en-US')+' yd  '+(q.section?'A–B '+(q.east?tr('東','E'):tr('西','W'))+toYards(Math.abs(q.fromAB))+' yd':''));
+      t('edgeDist',tr('E線 ','E ')+formatDistance(Math.abs(q.fromE))+'  '+(q.section?'A–B '+(q.east?tr('東','E'):tr('西','W'))+formatDistance(Math.abs(q.fromAB)):''));
       if(sim.trip.advisory)t('zoneName',tr('できる限りA–B線の','Keep ')+(north?tr('東側へ','east of A–B'):tr('西側へ','west of A–B')));
     }
     if(speed<-.05 && z.id && z.wrong){
@@ -1008,34 +1081,52 @@ function run(){
       t('speedLimit',sim.west.speedLimit?limitText(sim.mode,sim.west.speedLimit)+(sim.west.limitSOG?' SOG':' STW'):sim.west.tide.inRoute?tr('来島','Kurushima'):tr('演習','SIM'));
     }
     const guideLeg=channelCourse(sim);
+    pilotHUD(sim,guideLeg,en,s=>entryEstimate(s.mode,s.own.spec,s.west?.route.chart,+acceptedPart,s.epoch,en));
     $('legGuide').hidden=!guideLeg;
     if(guideLeg)t('legGuide',tr('参考針路 ','Leg ')+courseText(guideLeg.current)+' T'+(guideLeg.next==null?'':tr('　次 ','  Next ')+courseText(guideLeg.next)));
     const alignment=sim.west&&transitFor(sim.own);
     $('leadLine').hidden=!alignment;
-    if(alignment)t('leadLine',(en?alignment.id:alignment.name)+' '+courseText(alignment.bearing)+' T　'+(Math.abs(alignment.offset)<5?tr('線上','On line'):(alignment.offset>0?tr('右 ','R '):tr('左 ','L '))+toYards(Math.abs(alignment.offset))+' yd'));
+    if(alignment)t('leadLine',(en?alignment.id:alignment.name)+' '+courseText(alignment.bearing)+' T　'+(Math.abs(alignment.offset)<5?tr('線上','On line'):(alignment.offset>0?tr('右 ','R '):tr('左 ','L '))+formatDistance(Math.abs(alignment.offset))));
     const rafts=sim.west&&oysterStatus(b);
     $('raftsCue').hidden=!rafts;
     if(rafts){
       const fast=rafts.warning&&Math.abs(speed)>6;
       $('raftsCue').classList.toggle('urgent',fast||rafts.inside);
-      t('raftsCue',(en?'Oyster rafts (est.)':rafts.name)+' '+(rafts.inside?tr('区域内','Inside'):toYards(rafts.distance)+' yd')+
+      t('raftsCue',(en?'Oyster rafts (est.)':rafts.name)+' '+(rafts.inside?tr('区域内','Inside'):formatDistance(rafts.distance))+
         (rafts.warning?(fast?tr('\n引き波注意・減速してください','\nWake hazard · Reduce speed'):tr('\n引き波注意・低速で航行','\nKeep slow · Minimise wake')):''));
     }
     const risk=sim.contactAlert;
     $('nearby').hidden=!risk;
-    if(risk)t('nearby',tr('接近 ','Closing ')+risk.name+' · '+toYards(risk.range)+' yd\nCPA '+toYards(risk.distance)+' yd / '+Math.ceil(risk.seconds)+' s');
+    if(risk)t('nearby',tr('接近 ','Closing ')+risk.name+' · '+formatDistance(risk.range)+'\nCPA '+formatDistance(risk.distance)+' / '+Math.ceil(risk.seconds)+' s');
     if(sim.freeSailing){
       $('exitCue').hidden=!sim.west?.portRule;
       t('zoneName',tr('自由操船','Free sailing')+(z.id?' ／ '+area:''));
-      if(sim.west)t('edgeDist',regions[sim.mode]?.port?tr('エリア境界まで ','Area limit in ')+toYards(Math.max(0,edge)).toLocaleString('en-US')+' yd':westInfo(sim,tr).status);
+      if(sim.west)t('edgeDist',regions[sim.mode]?.port?tr('エリア境界まで ','Area limit in ')+formatDistance(Math.max(0,edge)):westInfo(sim,tr).status);
     }
+    const localVts=bayInfo(sim,en)||sim.west&&inBisanArea(b)&&bisanInfo(sim,en,observerSun(sim.epoch+sim.time*1000,b)<.5);
+    if(localVts){
+      const {name,status,signal,warning}=localVts;
+      if(localVts.bay){
+        t('speedLimit',localVts.limited?'12 kt STW':z.crossing?tr('横断中','Crossing'):tr('安全な速力','Safe speed'));
+        t('edgeDist',tr('航路端 ','Edge ')+formatDistance(localVts.distance));
+        $('zoneName').classList.toggle('wrong',!!warning);
+      }
+      if(name)t('zoneName',[name,status].filter(Boolean).join(' · '));
+      if(warning||signal){
+        $('exitCue').hidden=false;
+        $('exitCue').classList.toggle('past',!warning);
+        t('exitCue',[warning,signal].filter(Boolean).join('\n'));
+      }
+    }
+    positionCall.hidden=!localVts?.report||!!sim.ended||launch.isOpen();
+    if(!positionCall.hidden&&positionCall.textContent!==localVts.report)positionCall.textContent=localVts.report;
     $('notice').hidden=(!sim.over&&!sim.shallowWarning&&!rafts?.warning)||!!sim.ended;
     if(sim.shallowWarning){
       $('notice').querySelector('b').textContent=tr('浅瀬注意','Shallow water');
       $('notice').querySelector('span').textContent=sim.over?tr('制限速力 12 kt・減速してください','Reduce speed · Limit 12 kt'):tr('水深と船底余裕を確認','Check depth and clearance');
     }else if(sim.over){
       $('notice').querySelector('b').textContent=tr('速力注意','Speed warning');
-      $('notice').querySelector('span').textContent=sim.west?.speedLimit?tr('減速してください · ','Slow down · ')+limitText(sim.mode,sim.west.speedLimit)+(sim.west.limitSOG?' SOG':' STW'):tr('ログ速 13 kt超　制限 12 kt','STW > 13 kt · Limit 12 kt');
+      $('notice').querySelector('span').textContent=sim.west?.speedLimit?tr('減速してください · ','Slow down · ')+limitText(sim.mode,sim.west.speedLimit)+(sim.west.limitSOG?' SOG':' STW'):tr('対水12 kt超・減速してください','STW > 12 kt · Slow down');
     }
     if(rafts?.warning&&!sim.over&&!sim.shallowWarning){
       $('notice').querySelector('b').textContent=tr('かき筏（推定）','Oyster rafts (est.)');
@@ -1046,13 +1137,13 @@ function run(){
     if(atGoal(sim)&&!checkpoints.isOpen()){
       if(!launch.isOpen()){
         ambience.close();
-        horn.cancel();keys.clear();setClean(false);
+        routeSignals.cancel();horn.cancel();keys.clear();setClean(false);
         launch.goal($('situation').selectedOptions[0].textContent);
       }
       return;
     }
     if(sim.ended) {
-      if($('ending').hidden){ambience.close();horn.cancel();radio.reset();}
+      if($('ending').hidden){ambience.close();routeSignals.cancel();horn.cancel();radio.reset();}
       if(clean)setClean(false);
       const reasons={entered:tr('航路外コースで航路に進入しました','Stay-outside exercise · Entered route'),
         departed:tr('指定の浦賀水道航路を外れました','Left the assigned route'),
@@ -1099,6 +1190,8 @@ function run(){
       // minutes at high acceleration, or log an empty traffic snapshot.
       const activeRate=waiting?1:rate;
       advanceFrame(sim,dt,activeRate,waiting?null:checkpoints.log);
+      if(sim.mode==='redSea')sailConvoy(sim);
+      if(rate===1000&&!sim.ocean?.fast)setRate(0);
       if(rate>=60&&!sim.ended)observeRate(activeSeconds,sim.time-previousTime);
       visualTime+=dt*Math.min(2.5,Math.sqrt(activeRate));
     }else if(rateWall||!$('effectiveRate').hidden)observeRate(0,0);
@@ -1116,6 +1209,7 @@ function run(){
         t('currentStatus',c?.speed>.002?source+' '+String(Math.round(c.direction)%360).padStart(3,'0')+'° '+(c.speed/KNOT).toFixed(2)+' kt':tr('局地潮流なし・範囲外または転流','No local flow applied'));
         t('projectionNote',tr('橋下余裕は未判定','No bridge check'));
       }
+      if(sim.ocean){t('aisAge',tr('架空交通・参考線は推定','Synthetic traffic · estimated track'));t('projectionNote',tr('水深資料は一部のみ・実航海不可','Partial soundings · not for navigation'));}
       if(sim.driftOff)t('currentStatus',tr('潮流の影響 OFF','Current drift OFF'));
       const fallbackAIS=publicEdition&&sim.feed.failed&&!waiting;
       $('oceanData').classList.toggle('aisUnavailable',!!fallbackAIS);

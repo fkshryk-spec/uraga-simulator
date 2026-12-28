@@ -4,7 +4,7 @@ const R=Math.PI/180, deg=(d,m,s)=>d+m/60+s/3600;
 import marks from '../data/marks.json' with {type:'json'};
 import {project} from './coordinates.js';
 export {project};
-function offset([lon,lat],bearing,length){
+export function offset([lon,lat],bearing,length){
   const w=Math.sqrt(1-.00669437999*Math.sin(lat*R)**2);
   return [lon+Math.sin(bearing*R)*length*w/(6378137*R*Math.cos(lat*R)),
     lat+Math.cos(bearing*R)*length*w**3/(6335439.327*R)];
@@ -81,7 +81,7 @@ export const centre=projectedMarks.filter(m=>m.name.startsWith('浦賀水道航�
 const axisN=[mid(nakanose[2],nakanose[3]),mid(nakanose[1],nakanose[4]),mid(nakanose[0],nakanose[5])];
 export const routes=[{id:'uraga',ring:uraga,axis:centre,gates:[3,6],shared:0},
   {id:'nakanose',ring:nakanose,axis:axisN,gates:[5],shared:2}];
-function closest(p,line,closed){
+export function closest(p,line,closed){
   let best=Infinity,index=0,angle=0,side=0;
   for(let i=0;i<line.length-(closed?0:1);++i){
     const a=line[i],b=line[(i+1)%line.length];
@@ -120,6 +120,14 @@ export function zone(p,previous){
   return {id:null,limit:false,wrong:false,crossing:false,...nearest};
 }
 export function trainingResult(mode,previous,current,p,trip){
+  // Boarded inbound exercises now begin south of the Uraga gate. The
+  // separate E-line exercise still checks its original offshore crossing.
+  if(trip.pilotApproach){
+    trip.position=entranceInfo(p);
+    if(!current.id)return trip.position.southOfGate?null:'missedGate';
+    if(current.id!=='uraga'||current.index!==3)return 'missedGate';
+    trip.pilotApproach=false;
+  }
   if(mode==='yokosuka')return routeToYokosuka(previous,current,p,trip);
   if(mode==='outside' && current.id)return 'entered';
   // Section 25: flag an off-side passage on a through voyage. There is no

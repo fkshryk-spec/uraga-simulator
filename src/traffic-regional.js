@@ -97,7 +97,12 @@ export function adjustKurushima(t,sim){
   const k=v.edges.findIndex(e=>e.route==='kurushima');
   if(k<idx||k<0)return;
   const {lon,lat}=unproject(t);
-  if(k===idx&&kurushima({lon,lat}).channel)return;
+  // Finish an occupied passage and clear the western separator before
+  // accepting a new network. A nearest-leg jump can cross oncoming traffic.
+  if(k===idx){
+    const here=kurushima({lon,lat});
+    if(here.channel||here.inRoute||lon>=132.869&&lon<=132.92)return;
+  }
   const edges=v.edges.map(e=>active.edges.find(n=>n.id===e.id)??e);
   const path=buildPath(edges.slice(idx));
   let i=0;

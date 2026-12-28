@@ -1,8 +1,9 @@
+import {METRES_PER_NM} from './units.js';
 import {predictCPA} from './cpa.js';
 import {dist} from './simulation.js';
 
 // Display settings only. These distances do not affect vessel movement or warnings.
-export const NEAR_METRES=1852;
+export const NEAR_METRES=METRES_PER_NM;
 export const CPA_METRES=500;
 
 // Explicit picks survive closing the details dialog, not a new departure.
@@ -30,7 +31,7 @@ export function trackContacts(sim,ships){
 // A snapshot stays fixed during the voyage. Avoid searching it for every ship
 // at every frame when evaluating the CPA exception.
 const reportIndex=new WeakMap();
-function reportFor(sim,ship){
+export function reportFor(sim,ship){
   const rows=sim.feed?.snapshot?.features;
   if(!ship.observed||!rows)return;
   if(!reportIndex.has(rows))reportIndex.set(rows,new Map(rows.map(r=>[String(r.id),r.properties])));

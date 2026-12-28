@@ -1,9 +1,10 @@
+import {METRES_PER_YARD} from './units.js';
 import {routes,zone} from './zones.js';
 import {oysterStatus} from './oysters.js';
 import {whistleAt} from './whistle.js';
 import {arrivalFactor,adjustKurushima} from './voyage.js';
 import {safeWater} from './traffic-water.js';
-export const WATCH_RANGE=1000*.9144; // advisory distance in metres, not a legal threshold
+export const WATCH_RANGE=1000*METRES_PER_YARD; // advisory distance in metres, not a legal threshold
 
 // A blast can draw an underway pleasure craft's attention. It does not
 // grant priority or command a manoeuvre. Propagation uses the same wall

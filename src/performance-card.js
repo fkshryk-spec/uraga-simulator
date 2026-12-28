@@ -1,0 +1,113 @@
+import ships from '../data/ships.json' with {type:'json'};
+import {createBoat, setCruise, stepBoat, rudderRange, trialHelm} from './dynamics.js';
+import {commandHelm, commandSpeed, settleHelm} from './orders.js';
+import {STEP} from './simulation.js';
+import {sourceLedger} from './ship-sources.js';
+
+// Open-water comparisons only. Run a fresh boat for each trial. No live
+// helm, environment, time compression, anchor, tug or traffic is involved.
+const cache=new WeakMap();
+const limit=Math.ceil(3600/STEP);
+function stopTrial(spec,knots){
+  const b=setCruise(createBoat(spec),knots);
+  commandSpeed(b,-spec.reverseKnots);
+  let track=0;
+  for(let i=0;i<limit;i++){
+    const {x,z,speed}=b;
+    stepBoat(b,STEP);
+    const segment=Math.hypot(b.x-x,b.z-z);
+    if(b.speed<=0){
+      const part=speed/(speed-b.speed);
+      return {metres:track+segment*part,seconds:(i+part)*STEP};
+    }
+    track+=segment;
+  }
+  return null;
+}
+function turnTrial(spec){
+  const b=setCruise(createBoat(spec),12);
+  const angle=trialHelm(spec);
+  commandHelm(b,angle);
+  let advance,transfer;
+  // At 000° the original course is along -z and starboard is +x.
+  for(let i=0;i<limit;i++){
+    const {heading,x,z}=b;
+    stepBoat(b,STEP);
+    settleHelm(b);
+    if(heading<Math.PI/2 && b.heading>=Math.PI/2){
+      const part=(Math.PI/2-heading)/(b.heading-heading);
+      advance=-(z+part*(b.z-z));
+      transfer=x+part*(b.x-x);
+    }
+    if(b.heading>=Math.PI){
+      const part=(Math.PI-heading)/(b.heading-heading);
+      return {angle,advance,transfer,tactical:x+part*(b.x-x)};
+    }
+  }
+  return null;
+}
+export function performanceTrials(spec){
+  if(!spec?.reverseKnots)return null; // traffic-only contact
+  if(!cache.has(spec)){
+    const stop12=stopTrial(spec,12);
+    cache.set(spec,{turn:turnTrial(spec),stop12,
+      stopMax:spec.maxKnots===12?stop12:stopTrial(spec,spec.maxKnots)});
+  }
+  return cache.get(spec);
+}
+
+function propulsor(p,tr){
+  if(p.appearance==='lng')return tr('蒸気タービン1基・推力1系統','One steam turbine · one thrust channel');
+  if(p.appearance==='ferry144')return tr('等価2軸（参考船は1軸・可変ピッチ）','Twin equivalent (reference ship: single CPP)');
+  if(p.appearance==='ferry224')return tr('等価2軸（参考船は反転式ポッド併用）','Twin equivalent (reference ship: CRP pod)');
+  if(p.propulsion==='direct-diesel')return tr('ディーゼル直結・推力1系統','Direct diesel · one thrust channel');
+  if(p.propulsion==='outboard')return tr('船外機','Outboard');
+  if(p.propulsion==='steam-sidewheel')return tr('蒸気外輪','Steam paddle wheels');
+  if(p.shafts===3)return tr('3軸（推力は一括）','Three shafts · combined thrust');
+  if(p.twinShaft)return p.propulsion?.includes('cpp')?tr('2軸・可変ピッチ想定','Twin CPP assumed'):tr('2軸','Twin shafts');
+  if(p.appearance==='usCruiser')return tr('2軸相当・推力一括','Two shafts · combined thrust');
+  if(p.appearance==='usCarrier')return tr('4軸相当・推力一括','Four shafts · combined thrust');
+  return tr('推力一括','Combined thrust');
+}
+
+// Text and labels come from the local fleet register only. The caller
+// supplies its distance preference (a formatter taking metres).
+export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' m'){
+  const spec=typeof ship==='string'?ships[ship]:ship?.spec??ship;
+  const id=Object.keys(ships).find(k=>ships[k]===spec||ships[k].name===spec?.name);
+  const p=ships[id],data=performanceTrials(p);
+  if(!data)return '';
+  const tr=(ja,english)=>en?english:ja;
+  const name=sourceLedger.vessels[id]?.name[en?1:0]??p.name;
+  const {turn,stop12,stopMax}=data;
+  const row=(label,value)=>'<tr><th scope="row">'+label+'</th><td>'+value+'</td></tr>';
+  const measure=metres=>Number.isFinite(metres)?formatDistance(metres):'—';
+  const stop=(speed,result)=>row(tr('停止距離・時間','Stop')+' · '+speed+' kt',
+    result?measure(result.metres)+' / '+result.seconds.toFixed(1)+tr(' 秒',' s'):'—');
+  const helm=rudderRange(p)+'°'+(p.model==='escort'?tr('（20 kt以上は20°）',' (20° at 20 kt or above)'):'');
+  const direction=tr('未反映（舵中央・静水では回頭なし）','Not modelled · no swing in still water at midships');
+  const note=p.appearance==='lng'?tr(
+    '満載時を想定し、航海速力を演習上限に採用。操船性能はタンカー180m級とVLCC 330m級の設定から全長に応じて補間した推定です。軸数と回転方向は未確認です。',
+    'Loaded condition with speed capped at service speed. Handling is estimated by length interpolation between the 180 m and 330 m tanker models. Shaft count and propeller handedness are unverified.'):p.propulsion==='direct-diesel'?tr(
+    '右回りの固定ピッチ単軸船では一般に後進時に船尾が左舷へ振れ、船首が右に回ります。この船型の回転方向と横力は未確認です。',
+    'A single right-handed fixed-pitch propeller generally swings the stern to port and bow to starboard in reverse. Handedness and force are unverified for this model.'):'';
+  return '<section class="performance-card"><h3>'+name+'</h3><p>'+
+    tr('静水でのシミュレーション推定値。実航海には使用不可。','Estimates from still-water simulations. Not for navigation.')+
+    '</p><table><tbody>'+
+    row(tr('全長 × 幅 / 基準喫水','Length × beam / nominal draft'),p.length+' × '+p.beam+' m / '+p.draft+' m')+
+    row(tr('推進方式（演習）','Propulsion model'),propulsor(p,tr))+
+    row(tr('最大舵角 / 転舵速度上限','Helm limit / peak rate'),helm+' / '+p.rudderRate+tr('°/秒','°/s'))+
+    row(tr('前進 / 後進上限','Ahead / astern limits'),p.maxKnots+' / '+p.reverseKnots+' kt')+
+    row(tr('推力時定数 / 反転待ち','Thrust lag / reversing delay'),p.thrustLag+' / '+p.shiftDelay+tr(' 秒',' s'))+
+    row(tr('進出距離 / 横距（90°）','Advance / transfer (90°)'),measure(turn?.advance)+' / '+measure(turn?.transfer))+
+    row(tr('戦術旋回径（180°）','Tactical diameter (180°)'),measure(turn?.tactical))+
+    stop(12,stop12)+(p.maxKnots===12?'':stop(p.maxKnots,stopMax))+
+    row(tr('後進時の横圧力','Prop walk astern'),direction)+
+    '</tbody></table><p>'+tr(
+      '旋回は対水12 ktから右舵'+trialHelm(p)+'°。停止は舵中央で最大後進を指示し、前進速力がゼロになるまでの航跡長と時間です。',
+      'Turn at 12 kt through water with '+trialHelm(p)+'° starboard helm. Stops show track reach and time from full astern order at midships to zero headway.')+
+    '</p>'+(note?'<p>'+note+'</p>':'')+'<p>'+tr(
+      '無風・無波・無流。通常航行の風圧による横流れを除外。浅水による操縦性の変化と船体沈下は未反映。資料は「出典」の「船舶の諸元と出典」に掲載。',
+      'No wind, waves or current. Trials exclude wind drift. Shallow-water handling and squat are not modelled. See Sources › Vessel specifications and sources.')+
+    '</p></section>';
+}

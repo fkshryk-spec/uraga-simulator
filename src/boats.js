@@ -10,6 +10,7 @@ import { containerShip } from './container.js';
 import {bulkCarrier} from './bulk190.js';
 import {civilFerry} from './civil-ferries.js';
 import {vehicleCarrier} from './vehicle-carrier.js';
+import {lngCarrier} from './lng-carrier.js';
 import { oceanLiner } from './ocean-liner.js';
 import {vesselKinds} from './vessel-kind.js';
 import {makeCarrier} from './us-carrier.js';
@@ -43,6 +44,13 @@ const sides = [-1, 1];
 
 function builder() {
   const positions = [], colors = [];
+  const curved = [];
+  // Keep the smooth tank shells in the same draw call as the hard-edged fittings.
+  function sphereSkin(x,y,z,draw){
+    const start=positions.length;
+    draw();
+    curved.push({start,end:positions.length,x,y,z});
+  }
   const color = new THREE.Color();
   function tri(tint, a, b, c) {
     positions.push(...a, ...b, ...c);
@@ -106,8 +114,8 @@ function builder() {
     cap(tint, hi);
   }
   // Stations run fore to aft. Rake pulls the submerged part of the stem back.
-  function hull(stations, bands, deck) {
-    const at = ([z, b, h, rake = 0], [y, w], s) => [s*b*w, h*y, z+rake*(1-y)];
+  function hull(stations, bands, deck, keel=-Infinity) {
+    const at = ([z, b, h, rake = 0], [y, w], s) => [s*b*w, Math.max(keel,h*y), z+rake*(1-y)];
     for (let i = 1; i < bands.length; ++i) {
       const a = bands[i-1], b = bands[i], tint = b[2];
       for (const s of sides) {
@@ -132,11 +140,19 @@ function builder() {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     geometry.computeVertexNormals();
+    for(const {start,end,x,y,z} of curved){
+      const n=geometry.attributes.normal.array;
+      for(let i=start;i<end;i+=3){
+        const a=positions[i]-x,b=positions[i+1]-y,c=positions[i+2]-z;
+        const r=Math.hypot(a,b,c);
+        n[i]=a/r;n[i+1]=b/r;n[i+2]=c/r;
+      }
+    }
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     return geometry;
   }
-  return { tri, quad, box, loft, tube, hull, build };
+  return { tri, quad, box, loft, tube, hull, sphereSkin, build };
 }
 
 function cruiser({ tri, quad, box, loft, tube, hull }) {
@@ -622,6 +638,7 @@ const models = new Map([
   ['container364', [364, 51, g => containerShip(g,false,true)]],
   ['container364Far', [364, 51, g => containerShip(g,true,true)]],
   ['tanker', [180, 29, g => merchant(g, true)]],
+  ['lng', [289.5,49,lngCarrier]],
   ['passenger', [90, 18, ferry]],
   ['liner1912', [269.1,28.2,oceanLiner]],
   ['ferry', [79, 18, g => bayFerry(g, false)]],

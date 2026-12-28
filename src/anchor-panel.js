@@ -1,9 +1,11 @@
 import {anchorages as anch} from '#area-data';
 import {unproject,positionText} from './coordinates.js';
-import {anchoringPlan,dropAnchor,weighAnchor,MAX_DEPTH,SHOT} from './anchor.js';
+import {anchoringPlan,canCheckAnchor,dropAnchor,weighAnchor,MAX_DEPTH,SHOT,ANCHOR_CLEARANCE} from './anchor.js';
+import {bisanAnchorages} from './bisan-ports.js';
+import {inBisanArea} from './bisan-geometry.js';
+import {formatDistance} from './distance.js';
 
 const deg=n=>String((Math.round(n)%360+360)%360).padStart(3,'0')+'°';
-const yd=n=>Number.isFinite(n)?Math.round(Math.max(0,n)/.9144).toLocaleString('en-US')+' yd':'—';
 const m=n=>Number.isFinite(n)?n.toFixed(1)+' m':'—';
 const kN=n=>Number.isFinite(n)?(n/1e3).toFixed(n<10000?1:0)+' kN':'—';
 const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.4"/><path d="M12 6.5V22M7 10H17M2.5 14Q3 21 12 22Q21 21 21.5 14M2.5 14L6 16M21.5 14L18 16"/></svg>';
@@ -13,7 +15,10 @@ const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r
 function closest(point){
   const {lon,lat}=unproject(point),r=Math.PI/180,a=lat*r;
   let best;
-  for(const ref of anch){
+  const local=inBisanArea(point)?bisanAnchorages.map(a=>({...a,nameEn:a.en,
+    description:'推定の演習錨地・半径'+a.radius+'m。振れ回り圏を確認してください。',
+    descriptionEn:'Estimated practice anchorage · radius '+a.radius+' m. Check swing clearance.'})):anch;
+  for(const ref of local){
     const b=ref.lat*r,d=(ref.lon-lon)*r;
     const y=Math.sin(d)*Math.cos(b),x=Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(d);
     const dist=6371000*Math.atan2(Math.hypot(x,y),Math.sin(a)*Math.sin(b)+Math.cos(a)*Math.cos(b)*Math.cos(d));
@@ -32,7 +37,10 @@ const reasons={
   tug:['タグを離してから投錨してください','Dismiss tugs before anchoring'],
   stop:['機関停止、対地1 kt以下、対水1.5 kt以下で投錨できます','Stop engines and reduce SOG to 1 kt or less and STW to 1.5 kt or less'],
   short:['錨鎖が海底に届きません。節数を増やしてください','Too little chain to reach the bottom. Increase the number of shots.'],
-  traffic:['振れ回り圏と他船の間に100 ydを超える余裕が必要です','Allow more than 100 yd between the swing circle and other vessels'],
+  get traffic(){
+    const limit=formatDistance(ANCHOR_CLEARANCE);
+    return [`振れ回り圏と他船の間に${limit}を超える余裕が必要です`,`Allow more than ${limit} between the swing circle and other vessels`];
+  },
   shore:['振れ回り圏が陸地または海域の境界と重なります','The swing circle crosses land or the edge of the model']
 };
 const phases={
@@ -131,7 +139,7 @@ export function anchorPanel(getSim,tr,refresh){
   let current,editing=null;
   function show(){
     const sim=getSim();
-    if(!sim?.freeSailing||sim.ended||dialog.open)return;
+    if(!canCheckAnchor(sim)||sim.ended||dialog.open)return;
     const a=sim.anchor,check=anchoringPlan(sim,a??{}),g=check.g;
     editing=sim;
     const w=sim.feed?.weather,known=Number.isFinite(w?.wind)&&Number.isFinite(w?.from);
@@ -144,7 +152,7 @@ export function anchorPanel(getSim,tr,refresh){
       <div class="anSection anStats">
         <div><small>${tr('概算水深','Est. depth')}</small><b>${m(a?.depth??check.depth)}</b></div>
         <div><small>${tr('振れ回り半径','Swing radius')}</small><b id="anRadius"></b></div>
-        <div><small>${tr('最寄り他船','Nearest vessel')}</small><b>${yd(check.nearest)}</b></div>
+        <div><small>${tr('最寄り他船','Nearest vessel')}</small><b>${formatDistance(Math.max(0,check.nearest))}</b></div>
       </div>
       <small id="anOther"></small>
       <div id="anReady" role="status"></div>
@@ -166,7 +174,7 @@ export function anchorPanel(getSim,tr,refresh){
     if(ref){
       const {name,description,nameEn}=ref.ref;
       const english=nameEn??name.replace('京浜港 ','Keihin ').replace('徳山下松港 ','Tokuyama-Kudamatsu ');
-      put('anRef',tr(name,english)+'　'+deg(ref.brg)+' · '+yd(ref.dist));
+      put('anRef',tr(name,english)+'　'+deg(ref.brg)+' · '+formatDistance(ref.dist));
       put('anDescription',tr(description,englishReference(ref.ref)));
     }else el('anReference').hidden=true;
     put('anOther',check.other??'');
@@ -177,7 +185,7 @@ export function anchorPanel(getSim,tr,refresh){
       const p=a??anchoringPlan(sim,{shots:+shots.value});
       const kg=a?.kg??g.kg*(type.value==='ac14'?.75:1);
       put('anMass',tr('錨 ','Anchor ')+kg.toLocaleString('en-US')+' kg · Ø'+g.mm+' mm');
-      put('anRadius',yd(p.radius));
+      put('anRadius',formatDistance(p.radius));
       put('anStandard',p.standard?tr('節数の目安 ','Estimate ')+p.standard+tr('節  ／  最大',' shots · max ')+g.max+tr('節',''):'');
       put('anBed',a?tr('海底の錨鎖 ','On bed ')+m(a.bed):tr('錨鎖長 ','Chain ')+m(p.length));
       const issue=reasons[p.block];
@@ -213,8 +221,8 @@ export function anchorPanel(getSim,tr,refresh){
   weigh.onclick=()=>{if(weighAnchor(getSim())){update();refresh();}};
   function update(){
     const sim=getSim(),a=sim?.anchor;
-    if(dialog.open&&(editing!==sim||sim?.ended||!sim?.freeSailing))dialog.close();
-    const hidden=!sim?.freeSailing||!!sim.ended;
+    if(dialog.open&&(editing!==sim||sim?.ended||!canCheckAnchor(sim)))dialog.close();
+    const hidden=!canCheckAnchor(sim)||!!sim.ended;
     if(panel.hidden!==hidden)panel.hidden=hidden;
     if(hidden)return;
     const language=tr('ja','en');
@@ -231,7 +239,7 @@ export function anchorPanel(getSim,tr,refresh){
     put('anchorPhase',tr(...phases[a.drag&&!lifting?'drag':a.phase]));
     put('anchorPaid',tr('錨鎖 ','Chain ')+m(a.paid)+' / '+m(a.length));
     put('anchorForce',tr('張力 ','Tension ')+kN(a.tension)+' · '+tr('把駐力 ','Hold ')+kN(a.holding));
-    put('anchorDrag',a.drag||a.dragged>.05?tr('錨の移動 ','Anchor offset ')+yd(a.dragged):'');
+    put('anchorDrag',a.drag||a.dragged>.05?tr('錨の移動 ','Anchor offset ')+formatDistance(a.dragged):'');
     const progress=Math.round(100*a.paid/a.length)+'%';
     const fill=el('chainBar').firstChild;
     if(fill.style.width!==progress)fill.style.width=progress;

@@ -48,6 +48,7 @@ export function presetWeather(name,origin,time){
   return Object.freeze({preset:name,time,...unproject(origin),code,wind,from,cloud,visibility,precipitation,interval:3600,wave});
 }
 
+export const MIN_VISIBILITY=500;
 export function seaConditions(w){
   const c=w?.code,wind=w?.wind??8;
   const fog=c===45||c===48;
@@ -56,7 +57,7 @@ export function seaConditions(w){
   // Saved weather has WMO codes but no rain totals. Keep visual estimates distinct.
   const proxy=c>=95?12:c>=80&&c<=82?[2,6,14][c-80]:c>=61&&c<=67?(c===61?1:c===63?4:10):c>=51&&c<=57?.5:0;
   const rain=snow?0:Math.min(30,Math.max(0,mmh??proxy));
-  const visibility=Math.max(500,Math.min(w?.visibility??15000,fog?950:Infinity,rain?15500/(1+.52*rain):Infinity,snow?3000:Infinity));
+  const visibility=Math.max(MIN_VISIBILITY,Math.min(w?.visibility??15000,fog?950:Infinity,rain?15500/(1+.52*rain):Infinity,snow?3000:Infinity));
   const wave=w?.wave??Math.min(4,.05+.011*wind*wind);
   return {rain,mmh,visibility,wave};
 }

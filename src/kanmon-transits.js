@@ -1,3 +1,4 @@
+import {METRES_PER_NM} from './units.js';
 import * as T from 'three';
 import {kanmonTransits as inventory} from '#area-data';
 import {project} from './coordinates.js';
@@ -155,7 +156,7 @@ export function addTransits(root){
         const mesh=tower(y-base,pair.id,m===pair.rear,towers);
         mesh.position.set(x,y,z);mesh.rotation.y=Math.atan2(-pair.ux,-pair.uz);
         mesh.name=m.name;group.add(mesh);lamps.push(mesh);
-        positions.push(x,y,z);directions.push(-pair.ux,-pair.uz);ranges.push(1852*m.rangeNm);
+        positions.push(x,y,z);directions.push(-pair.ux,-pair.uz);ranges.push(METRES_PER_NM*m.rangeNm);
       }
     }
     geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));

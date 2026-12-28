@@ -1,7 +1,9 @@
 import {savedWeather} from './preset.js';
 import {createTrackLoader} from './traffic-traces.js';
 import {morningWeather,captureMorning,historyCandidates,trackBudget} from './morning.js';
-import {fetchWeather,fetchWaves,presetWeather,skyText,seaConditions} from './weather.js';
+import {fetchWeather,fetchWaves,presetWeather,skyText,seaConditions,MIN_VISIBILITY} from './weather.js';
+import {METRES_PER_YARD} from './units.js';
+import {formatDistance} from './distance.js';
 import {pastWeather} from './past-weather.js';
 import {fetchAIS,latestAIS,withinDeadline,boundsAt} from './ais.js';
 import {project,unproject} from './coordinates.js';
@@ -145,8 +147,31 @@ export function createDepartureFeeds(now=()=>performance.now(),tracks=[]){
 
 // The fallback starts after a brief background lookup. Recheck the clearance
 // circle against the ship's current position, even for scheduled vessels.
+export function sailConvoy(sim){
+  const o=sim.ocean;
+  if(sim.mode!=='redSea'||o.suez!=='open'||o.convoy)return;
+  o.convoy=true;
+  const path=sim.west.path;
+  const items=[];
+  for(const n of [2500,5100]){
+    let left=n;
+    for(let i=sim.west.route.chart.zones.suez[0];i<path.length-1;i++){
+      const a=path[i],b=path[i+1],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
+      if(left>d||!d){left-=d;continue;}
+      const pos={x:a.x+dx*left/d,z:a.z+dz*left/d};
+      if(sim.traffic.some(t=>t.active&&Math.hypot(t.x-pos.x,t.z-pos.z)<1000))break;
+      items.push({id:'convoy-'+n,name:'SIM Suez '+(1+items.length),spec:sim.ships.container,
+        pos,knots:8.6,course:(Math.atan2(dx,-dz)*180/Math.PI+360)%360});
+      break;
+    }
+  }
+  sim.traffic.push(...readTraffic({features:[],exerciseFleet:()=>items},{},sim.own));
+  prepareVoyages(sim);
+}
+
 export function fallbackTraffic(sim,reserve){
-  const all=sim.mode==='djibouti'?[]:reserve.filter(t=>Math.hypot(t.x-sim.own.x,t.z-sim.own.z)>START_CLEARANCE_YD*.9144+1e-6);
+  if(sim.mode==='aden'&&!reserve.length)reserve=sim.traffic;
+  const all=sim.mode==='djibouti'?[]:reserve.filter(t=>Math.hypot(t.x-sim.own.x,t.z-sim.own.z)>START_CLEARANCE_YD*METRES_PER_YARD+1e-6);
   if(sim.west){
     const fleet=westernFleet(sim,all);
     all.push(...readTraffic({features:[],exerciseFleet:()=>fleet},{},sim.own));
@@ -231,11 +256,11 @@ export function renderFeeds(sim,t,tr,now,busy,defaultWind=8){
   if(extra){
     const {wave,visibility,mmh,rain}=seaConditions(w);
     const precip=mmh!=null?mmh.toFixed(1)+' mm/h':rain?tr('雨量推定','Rain est.'):tr('降水量不明','Rain n/a');
-    extra.textContent=busy||!w?'':tr('視程 ','Vis ')+Math.round(visibility/.9144).toLocaleString('en-US')+' yd · '+precip+' · '+(w.wave==null?tr('推定波 ','Est. '):tr('波 ','Wave '))+wave.toFixed(1)+' m';
+    extra.textContent=busy||!w?'':tr('視程 ','Vis ')+formatDistance(visibility)+' · '+precip+' · '+(w.wave==null?tr('推定波 ','Est. '):tr('波 ','Wave '))+wave.toFixed(1)+' m';
     extra.title=w?(mmh!=null?tr('降水量は時間換算。','Rate equivalent. ')+(w.preset?'':(w.hourlyRain?'Open-Meteo hourly · ':'')+w.precipitation+' mm / '+w.interval/60+' min. '):tr('降水量は未取得。','Precipitation unavailable. '))+
-      tr('画面の視程下限は547 yd。','Minimum display visibility 547 yd. ')+(w.waveTime?'Open-Meteo Marine · '+stamp(w.waveTime)+' JST':w.preset?tr('波高は設定値。','Preset wave height.'):tr('波高は風速から推定。','Wave height estimated from wind.')):'';
+      tr('画面の視程下限は','Minimum display visibility ')+formatDistance(MIN_VISIBILITY)+tr('。','. ')+(w.waveTime?'Open-Meteo Marine · '+stamp(w.waveTime)+' JST':w.preset?tr('波高は設定値。','Preset wave height.'):tr('波高は風速から推定。','Wave height estimated from wind.')):'';
   }
   if(wx)wx.title=w?(w.preset?tr('設定値 · ','Preset · '):'Open-Meteo · ')+stamp(w.time)+' JST · '+coords(w)+
     tr(' · 風向は吹いてくる方位',' · wind from')+(w.cloud==null?'':tr(' · 雲量 ',' · Cloud ')+w.cloud+'%')+
-    (w.visibility==null?'':tr(' · 視程 ',' · Visibility ')+Math.round(w.visibility/.9144).toLocaleString('en-US')+' yd'):'';
+    (w.visibility==null?'':tr(' · 視程 ',' · Visibility ')+formatDistance(w.visibility)):'';
 }

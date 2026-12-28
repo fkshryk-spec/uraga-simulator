@@ -82,8 +82,12 @@ function partition(geo){
 
 // GSI DEM pixel centres on a Web Mercator tile grid. The projected northing
 // step varies by latitude. Search each axis once per sampled vertex.
-function terrainHeight({lon,lat,h}){
-  const xs=lon.map(a=>project(a,lat[0]).x),zs=lat.map(b=>project(lon[0],b).z);
+function terrainHeight({lon,lat,h,grids},projectPoint=project){
+  if(grids){
+    const tiles=grids.map(g=>({a:projectPoint(g.lon[0],g.lat[0]),b:projectPoint(g.lon.at(-1),g.lat.at(-1)),sample:terrainHeight(g,projectPoint)}));
+    return (x,z,bank)=>tiles.find(t=>t.a.x<=x&&t.a.z<=z&&x<=t.b.x&&z<=t.b.z)?.sample(x,z,bank)??2.1;
+  }
+  const xs=lon.map(a=>projectPoint(a,lat[0]).x),zs=lat.map(b=>projectPoint(lon[0],b).z);
   const width=xs.length;
   const cell=(axis,x)=>{
     let lo=0,hi=axis.length-1;
@@ -148,7 +152,7 @@ function build(tile,height,mode){
     if(!rings.length)return;
     if(w===256&&d===256)fine=mode==='gibraltar'?
       Math.abs(x-463000)<2600&&Math.abs(z+14500)<3900:chalkCoast(x,z,256)||kanmon.cell(x,z)||kure.cell(x,z);
-    const cell=fine?(mode?64:32):256;
+    const cell=['izuRun','iwoto','ogasawara','minamitori'].includes(mode)?128:fine?(mode?64:32):256;
     if(w<=cell&&d<=cell){for(const ring of rings)patch(ring);return;}
     const left=[],right=[],axis=w>d?0:1;
     const line=axis?z+d/2:x+w/2;
@@ -165,7 +169,7 @@ function build(tile,height,mode){
   geometry.setIndex(triangles);
   geometry.computeVertexNormals();
   if(mode){
-    const colors=[],desert=mode==='suez'||mode==='djibouti',c=new T.Color();
+    const colors=[],desert=mode==='suez'||mode==='djibouti'||mode==='aden'||mode==='redSea'&&tile.z>4450000,c=new T.Color();
     const normals=geometry.getAttribute('normal');
     for(let i=0;i<xyz.length;i+=3){
       const x=xyz[i],z=xyz[i+2],y=xyz[i+1],slope=Math.abs(normals.getY(i/3));
@@ -256,14 +260,14 @@ export function westLand(scene,geo,material){
     tiles??=partition(geo);
     scene.userData.coastalLand=update;
     update.tiles=tiles;
-    height??=terrainHeight(geo.elevation);
+    height??=terrainHeight(geo.elevation,geo.toLocal);
     ground??=buildingGround(tiles);
     if(!geo.mode){
       scene.userData.kureGround=ground;
       ports??=waterfront(scene,root,ground);
     }else if(geo.mode==='bay')ports??=waterfront(scene,root,ground,'bay');
     const {x,z,y}=camera.position;
-    const radius=overview?Math.max(33000,y*1.5):Math.min(80000,Math.max(18500,y*2.3));
+    const radius=overview?Math.max(33000,y*1.5):Math.min(80000,Math.max(geo.elevation?.grids?34000:18500,y*2.3));
     for(const tile of tiles){
       const d=Math.hypot(Math.max(0,Math.abs(x-tile.x-size/2)-size/2),
         Math.max(0,Math.abs(z-tile.z-size/2)-size/2));

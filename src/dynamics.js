@@ -1,5 +1,6 @@
 // SI units. Heading is clockwise from north, +x east and +z south.
-export const KNOT = 1852 / 3600;
+import {KNOT} from './units.js';
+export {KNOT};
 // Existing yaw, resistance and turning-circle trials use 30° as their scale.
 export const MAX_RUDDER = 30;
 export const merchantGear=p=>p.rudderOrders==='merchant'&&isMerchant(p)&&!p.steam&&p.appearance!=='kurofune';

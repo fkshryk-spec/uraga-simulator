@@ -26,13 +26,28 @@ function options(id){
 const fleet=options('westShip'),parts=options('westPart');
 test('all playable ships appear in extras while the primary Uraga menu leads with civilian options',()=>{
   const primary=launchShips(fleet,false).map(o=>o.value);
-  assert.deepEqual(primary,['container','container364','ropax','ferry144','ferry224','tanker','vlcc','pleasure','escort']);
+  assert.deepEqual(primary,['container','container364','lng','ropax','ferry144','ferry224','tanker','vlcc','pleasure','escort']);
   const playable=new Set(Object.values(situations).map(([id])=>id));
   playable.delete('asev');
   const extras=launchShips(fleet,true);
   assert.equal(extras.length,playable.size);
   assert.deepEqual(new Set(extras.map(o=>o.value)),playable);
   assert.ok(extras.every(o=>o.text&&o.dataset.en));
+});
+
+test('LNG | one civilian four-tank carrier, sourced particulars and interpolated handling on all Uraga starts',()=>{
+  const {lng,tanker,vlcc}=ships;
+  assert.equal(fleet.filter(o=>o.text==='LNG船').length,1);
+  assert.equal(lng.appearance,'lng');
+  assert.deepEqual([lng.length,lng.beam,lng.draft,lng.tankCount,lng.serviceKnots],[289.5,49,11.9,4,19.5]);
+  const record=sourceLedger.vessels.lng;
+  assert.equal(record.refs[0].url,lng.draftSource);
+  assert.match(record.note[0],/推定/);
+  assert.equal(lng.handlingEstimate,true);
+  const ratio=(lng.length-tanker.length)/(vlcc.length-tanker.length);
+  for(const param of ['turnRatio','stopRatio','thrustLag','shiftDelay','rudderRate'])
+    assert.ok(Math.abs(lng[param]-(tanker[param]+(vlcc[param]-tanker[param])*ratio))<.001,param);
+  for(const id of ['lng','lng-south','lng-inbound','lng-outbound'])assert.equal(situations[id][0],'lng');
 });
 
 test('the geared bulk carrier is offered only at Djibouti, with its own source entry',()=>{
@@ -67,8 +82,8 @@ test('each ship can start at every selectable western waypoint and current branc
           const sim=startWest(ships,mode,id,flow,Number(part),presetTime(12));
           assert.equal(sim.own.spec,ships[id],label);
           const canalSpeed=ships[id].model==='tanker'&&ships[id].draft>44*.3048?7.5:8.6;
-          const strait=['bosporus','dardanelles'].includes(mode)||mode==='blacksea'&&part==='0';
-          assert.equal(indicated(sim.own),id==='pleasure'||['15','16'].includes(part)?0:regions[mode]?.port?6:id==='kurofune'?8:mode==='suez'?canalSpeed:mode==='panama'?8.5:strait?10:12,label);
+          const strait=['bosporus','dardanelles'].includes(mode)||mode==='blacksea'&&part==='0'||mode==='redSea'&&part==='2';
+          assert.equal(indicated(sim.own),id==='pleasure'||['15','16'].includes(part)?0:regions[mode]?.port?6:id==='kurofune'?8:mode==='suez'||mode==='redSea'&&part==='1'?canalSpeed:mode==='panama'?8.5:strait?10:12,label);
           advanceFrame(sim,1);
           assert.equal(sim.ended,null,label);
           assert.ok(sim.time>0&&Number.isFinite(sim.own.x+sim.own.z+sim.own.speed),label);

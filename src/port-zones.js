@@ -71,15 +71,31 @@ const docks={
   sendai:[141.020,38.2680,1300,141.0068,38.2734,500,141.0314,38.268,800],
   oarai:[140.5751,36.3087,650,140.572,36.3049,400],
   darwin:[130.88135,-12.4904,590,130.885,-12.493,220],
+  portmoresby:[147.1135,-9.4281,650],
+  honiara:[159.9599,-9.4269,370],
+  suva:[178.4245,-18.1328,540,178.4265,-18.125,360],
+  sunda:[105.99555,-5.93078,580,105.75486,-5.86920,550,106.1134,-5.95887,650],
   cairns:[145.77967,-16.9314,250,145.7794,-16.9383,260],
   west:[135.1247,34.2138,1000,135.2277,34.6311,1000,135.3475,34.6187,1000,135.3731,34.525,1000,134.681,34.7574,1000,134.0584,34.3641,1000,133.7581,34.4429,1000,133.4343,34.4284,1000,133.2797,33.9892,1000,133.0326,34.055,1000,132.4505,34.343,1000,132.6573,33.904,1000,131.795,33.977,1000,131.2454,33.9202,1000]
 };
+// Anchored to MLIT N03 shore edges in data/west-coast.json. These are
+// estimated scenery search radii, never navigational limits.
+const ukoBerths=[133.9500,34.4905,410,134.0518,34.3524,420];
+docks.west.push(...ukoBerths,
+  133.9788,34.6001,580, // Okayama
+  133.7512,34.4877,760,133.7399,34.4822,970, // Mizushima
+  133.6752,34.4875,830); // Tamashima
 docks.maizuruEast=docks.maizuru;
 docks.singaporeStrait=docks.singapore;
 docks.chiba=docks.kawasaki=docks.yokohama=docks.bay;
 
 export function nearDocks(mode,lon,lat){
-  const row=docks[mode];
+  return near(docks[mode],lon,lat);
+}
+export function nearUkoBerth(lon,lat){
+  return near(ukoBerths,lon,lat);
+}
+function near(row,lon,lat){
   if(!row)return false;
   for(let i=0;i<row.length;i+=3){
     const dy=(lat-row[i+1])*110900,r=row[i+2];

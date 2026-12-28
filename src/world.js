@@ -1,3 +1,4 @@
+import {offshore} from './offshore.js';
 // Coast packs are local planes. Offsets separate the charts for spatial
 // queries without applying the projection of Tokyo Bay at foreign latitudes.
 // Offsets from UTC are for the preset date in December only.
@@ -5,15 +6,17 @@ import {portAreas} from './ports.js';
 export const regions={
   irago:{domestic:true,label:['伊良湖水道','Irago Suido'],route:['太平洋 → 伊勢湾口','Pacific to Ise Bay'],
     direction:['北航','Northbound'],tz:'Asia/Tokyo',utc:9,lon:136.92,lat:34.59,x:3400000,kx:91740,kz:110930,span:.36},
-  bay:{domestic:true,label:['東京湾奥','Inner Tokyo Bay'],tz:'Asia/Tokyo',utc:9},
+  bay:{domestic:true,label:['東京湾全域','Tokyo Bay'],tz:'Asia/Tokyo',utc:9},
   tsugaru:{domestic:true,label:['津軽海峡','Tsugaru Strait'],route:['青森港沖 → 函館港沖','Aomori to Hakodate'],
     direction:['北航','Northbound'],tz:'Asia/Tokyo',utc:9,lon:140.7,lat:41.4,x:3700000,kx:83600,kz:111050,span:.60},
   suez:{label:['スエズ運河','Suez Canal'],route:['ポートサイド → スエズ（大苦湖経由）','Port Said to Suez via Great Bitter Lake'],
     direction:['南航','Southbound'],tz:'Africa/Cairo',utc:2,lon:32.4,lat:30.6,x:180000,kx:95900,kz:110870},
   gibraltar:{label:['ジブラルタル海峡','Strait of Gibraltar'],route:['地中海 → 大西洋','Mediterranean to Atlantic'],
     direction:['西航','Westbound'],tz:'Europe/Gibraltar',utc:1,lon:-5.6,lat:36,x:440000,kx:90165,kz:110960},
-  malacca:{label:['マラッカ・シンガポール','Malacca & Singapore'],route:['クラン沖 → シンガポール海峡','Port Klang approaches to Singapore Strait'],
+  malacca:{label:['マラッカ海峡・シンガポール海峡','Malacca & Singapore'],route:['クラン沖 → シンガポール海峡','Port Klang approaches to Singapore Strait'],
     direction:['東航','Eastbound'],tz:'Asia/Singapore',utc:8,lon:102.7,lat:2,x:1100000,kx:111250,kz:110575,span:2.12},
+  sunda:{label:['スンダ海峡','Sunda Strait'],route:['インド洋 → ジャワ海','Indian Ocean to Java Sea'],
+    direction:['北東航','Northeast'],tz:'Asia/Jakarta',utc:7,lon:105.72,lat:-6.05,x:7000000,kx:110705,kz:110587,span:.735,latSpan:.69},
   dover:{label:['ドーバー海峡','Dover Strait'],route:['英仏海峡 → 北海','English Channel to North Sea'],
     direction:['北東航','Northeast'],tz:'Europe/London',utc:0,lon:1.61,lat:51,x:1490000,kx:70200,kz:111250,latSpan:.65},
   panama:{label:['パナマ運河','Panama Canal'],route:['大西洋 → 太平洋（閘門経由）','Atlantic to Pacific via locks'],
@@ -30,13 +33,19 @@ export const regions={
     direction:['北航','Northbound'],tz:'Europe/Istanbul',utc:3},
   hormuz:{label:['ホルムズ海峡','Strait of Hormuz'],route:['ペルシャ湾 → オマーン湾','Persian Gulf to Gulf of Oman'],
     direction:['東航','Eastbound'],tz:'Asia/Muscat',utc:4,lon:56.45,lat:26.10,x:3920000,kx:100060,kz:110790},
-  ...portAreas
+  ...portAreas,...offshore
 };
 // The Black Sea and the Bosphorus share a plane at the mouth.
 regions.bosporus.span=1.59;regions.bosporus.latSpan=3.28;
 export const worldNames=Object.keys(regions);
-export const bayRoutes={chiba:['千葉港沖','Chiba'],yokohama:['横浜港沖','Yokohama'],kawasaki:['川崎港沖','Kawasaki']};
-for(const [id,route] of Object.entries(bayRoutes))regions[id]={...regions.bay,route,direction:['港外から接近','Port approach'],pack:'bay'};
+export const bayRoutes={
+  bayTokyo:['浦賀水道 → 東京港','Uraga to Tokyo'],
+  bayFunabashi:['浦賀水道 → 船橋沖','Uraga to Funabashi'],
+  bayKisarazu:['富津・君津 → 木更津港沖','Futtsu / Kimitsu to Kisarazu'],
+  bayYokosuka:['浦賀水道 → 横須賀港沖','Uraga to Yokosuka'],
+  bayKurihama:['久里浜港沖','Kurihama'],
+  chiba:['千葉港沖','Chiba'],yokohama:['横浜港沖','Yokohama'],kawasaki:['川崎港沖','Kawasaki']};
+for(const [id,route] of Object.entries(bayRoutes))regions[id]={...regions.bay,route,direction:['港外から接近','Port approach'],pack:'bay',...(id.startsWith('bay')?{free:true,starts:[['沖合から','Offshore'],['途中から','Midway'],['港沖から出航','Outbound']]}:{})};
 // The harbour sandbox keeps its original boundary. The wider strait is
 // another departure in that same on-demand pack, with separate AIS bounds.
 regions.singaporeStrait={...regions.singapore,pack:'singapore',label:['シンガポール海峡','Singapore Strait']};

@@ -35,11 +35,6 @@ export function drawHarbor(ctx,sim,m,X,Z,en,line){
     ctx.beginPath();ctx.arc(x,z,3.5,0,2*Math.PI);
     ctx.fillStyle=l.color==='red'?'#ff675a':'#49f8ad';
     ctx.strokeStyle='#001521';ctx.lineWidth=1.2;ctx.fill();ctx.stroke();
-    if(m>.035){
-      const label=en?l.character:l.name.replace('横須賀港','')+(m>.12?' '+l.character:'');
-      ctx.font='bold 11px "Times New Roman","Yu Mincho",serif';
-      ctx.textAlign='left';ctx.lineWidth=3;ctx.strokeText(label,x+6,z-4);ctx.fillText(label,x+6,z-4);
-    }
   }
   ctx.restore();
 }

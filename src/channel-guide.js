@@ -8,7 +8,8 @@ const branches=Object.fromEntries(Object.entries(kurushimaTracks).map(([k,p])=>
   [k,p.map(q=>project(...q))]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function guideTrack(v){
-  if(!v?.inKuru||v.tide.warning)return null;
+  if(!v?.inKuru||v.tide.noGuide||v.tide.warning)return null;
+  if(v.westPath)return v.path;
   const p=branches[v.tide.required];
   return v.travel==='east'?p:p.slice().reverse();
 }
@@ -47,7 +48,7 @@ export function makeChannelGuide(){
   }
   return function guide(sim,camera,canvas,en,clean,plan){
     const v=sim.west;
-    if(!v?.inKuru||clean||sim.freeSailing){
+    if(!v?.inKuru||v.tide.handoff||clean||sim.freeSailing||sim.hideRoutes){
       if(host)host.hidden=true;
       return;
     }
@@ -66,7 +67,7 @@ export function makeChannelGuide(){
     const tr=(ja,eng)=>en?eng:ja;
     const water=k.required==='middle'?tr('中水道','Middle'):tr('西水道','West');
     const flow=k.flow==='N'?tr('北流','N current'):tr('南流','S current');
-    const way=k.continuing?tr('転流・継続','Stay in channel'):k.against?tr('逆潮','Against'):tr('順潮','With');
+    const way=k.hashihama?tr('波止浜出入','Hashihama'):k.continuing?tr('転流・継続','Stay in channel'):k.against?tr('逆潮','Against'):tr('順潮','With');
     const text=k.warning?tr('水道違い　推奨は','Off route · ')+water+tr('　航行継続可',' · Continue'):
       flow+' · '+way+'　'+water+(k.channel?'':tr('へ',''));
     if(tag.textContent!==text)tag.textContent=text;

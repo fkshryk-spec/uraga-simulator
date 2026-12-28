@@ -1,9 +1,12 @@
+import {rulesButton} from './pilot-display.js';
+import {groupDeparture} from './passage-ocean.js';
 // Keep selection local until the user starts. A route change on the active
 // bridge normally restarts the simulation, so no synthetic change events.
 import {publicEdition} from './edition.js';
 import {limitNote,restrictSelect} from './passage-rules.js';
 import {regions} from './world.js';
 import {portStart} from './ports.js';
+import {bisanStarts} from './bisan-ports.js';
 export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o.dataset.route===route);
 // Port-specific ships are omitted entirely outside their own chart.
 const extraShip=o=>o.dataset.extra!==undefined;
@@ -39,8 +42,9 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
             <label><span id="launchShipLabel"></span><select id="launchShip"></select></label>
             <label><span id="launchPartLabel"></span><select id="launchPart"></select></label>
           </div>
+          <label id="launchConvoy" hidden><span id="launchGroupLabel"></span><select id="launchGroupSpeed"></select></label>
           <div id="launchRestrictions" role="note" hidden></div>
-          <label><span id="launchRouteLabel"></span><select id="launchRoute"></select></label>
+          <div class="auditRoute"><div><label for="launchRoute" id="launchRouteLabel"></label><button type="button" id="launchAudit"></button></div><select id="launchRoute"></select></div>
         </div>
         <fieldset>
           <legend id="launchConditions"></legend>
@@ -124,19 +128,34 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const zone=hours===9.5?'ACST (UTC+09:30)':hours==null?'JST':'UTC'+(hours<0?'':'+')+hours;
     $('Time').textContent=live?tr('現在時刻','Now'):String(hour).padStart(2,'0')+':00 '+zone;
     $('Hour').setAttribute('aria-label',zone);
-    preview?.(live?null:hour,$('Weather').value);
+    preview?.(live?null:hour,$('Weather').value,$('Ship').value);
     selected($('Capture'),mode==='capture');
+    if(regions[$('Route').value]?.long){
+      $('Hint').textContent=tr('架空交通・参考線は推定です。','Synthetic traffic · estimated routes.');
+      if($('Route').value==='aden'){
+        const speed=$('GroupSpeed').value||'12',part=+$('Part').value;
+        set('GroupLabel','船団速力・集合時刻','Convoy speed · meeting time');
+        $('GroupSpeed').replaceChildren(...[10,12,14,16,18].map(k=>{
+          const t=groupDeparture(part,k),stamp=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')+' UTC';
+          if(part<2&&k===+speed)$('Time').textContent=stamp;
+          return new Option(k+' kt'+(part>=2?'':' · '+stamp),k);
+        }));
+        $('GroupSpeed').value=speed;
+      }
+      return;
+    }
     $('Hint').textContent=live?
       tr('海域ごとに初回出航時のAISを使用します。','Uses the AIS snapshot from the first departure in each area.'):
       tr('2026/12/25 · 初回取得のAISを使用。履歴は出航後「過去を指定」','25 Dec 2026 · Initial AIS. For history, choose Past time after departure.');
   }
   function check(){
     const id=$('Route').value;
-    const result=checkPassage?.(id,$('Ship').value,mode==='capture'?null:+$('Hour').value);
+    const result=checkPassage?.(id,$('Ship').value,mode==='capture'?null:+$('Hour').value,$('Weather').value,+$('Part').value);
+    rulesButton($('Audit'),id,english(),()=>result);
     const box=$('Restrictions'),button=$('Start'),blocked=!!result?.blocked;
     box.textContent=[box.dataset.note,result?.message].filter(Boolean).join('　');
     box.hidden=!box.textContent;
-    $('Form').classList.toggle('hasPassageNote',!!result?.message);
+    $('Form').classList.toggle('hasPassageNote',!!result?.message||bonus);
     box.setAttribute('aria-live','polite');
     button.disabled=areaState==='loading'||areaState!=='error'&&blocked;
     button.toggleAttribute('data-blocked',blocked);
@@ -147,6 +166,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   function parts(){
     const id=$('Route').value;
     options($('Part'),launchParts(byId('westPart').options,id),'0');
+    const starts=regions[id]?.starts??bisanStarts[id];
+    if(starts)for(const o of $('Part').options)if(starts[+o.value])o.textContent=tr(...starts[+o.value]);
     if(regions[id]?.port){
       for(const o of $('Part').options)if(+o.value<3)o.textContent=portStart(id,+o.value,english());
     }
@@ -156,12 +177,14 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       if($('Ship').value==='container'){
         if(id==='aomori'||id==='hakodate')$('Ship').value='ferry144';
         if(id==='maizuruEast')$('Ship').value='ferry224';
+        if(['okayama','uno','takamatsu'].includes(id))$('Ship').value='ropax';
       }
       // The standard 13 m laden container ship is too deep for this approach.
-      if(id==='cairns'&&$('Ship').value==='container')$('Ship').value='ropax';
+      if(['cairns','honiara'].includes(id)&&$('Ship').value==='container')$('Ship').value='ropax';
     }
     const note=limitNote(id,english());
-    const warning=['hormuz','blacksea'].includes(id)?tr('シミュレーターであり、実航海には使用不可。現実の情勢を反映していません。','Simulation only. Not for navigation. Current events are not modelled.'):'';
+    $('Convoy').hidden=id!=='aden';
+    const warning=['iwoto','minamitori'].includes(id)?tr('一般の立ち入りは制限されています。沖合までのコースです。','Restricted access · offshore only.'):['hormuz','blacksea','blackFree','redSea','aden'].includes(id)?tr('シミュレーターであり、実航海には使用不可。現実の情勢を反映していません。','Simulation only. Not for navigation. Current events are not modelled.'):'';
     $('Restrictions').dataset.note=[note,warning].filter(Boolean).join('　');
     check();
   }
@@ -200,6 +223,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
         for(const o of added)group.append([...$('Route').options].find(row=>row.value===o.value));
         $('Route').prepend(group);
         $('Route').value=added.find(o=>o.value===remembered.get(region))?.value??added[0].value;
+        check();
       }
     }
   }
@@ -305,11 +329,12 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     loadSelection();
     $('Language').focus({preventScroll:true});
   };
-  $('Ship').onchange=()=>{if(region==='tokyo')routes($('Ship').value);check();};
+  $('Ship').onchange=()=>{if(region==='tokyo')routes($('Ship').value);conditions(mode);check();};
   $('Route').onchange=()=>{remembered.set(region,$('Route').value);parts();conditions(mode);loadSelection();};
-  $('Part').onchange=()=>conditions(mode);
+  $('Part').onchange=()=>{conditions(mode);check();};
+  $('GroupSpeed').onchange=()=>conditions(mode);
   const linkedTime=next=>{$('Weather').value='auto';conditions(next);check();};
-  $('Weather').onchange=()=>conditions(mode);
+  $('Weather').onchange=()=>{conditions(mode);check();};
   for(const [key,h] of [['Fixed',8],['Noon',12],['Dusk',16],['Night',20]])$(key).onclick=()=>{$('Hour').value=h;linkedTime('fixed');};
   $('Hour').oninput=()=>linkedTime('fixed');
   $('Capture').onclick=()=>linkedTime('capture');

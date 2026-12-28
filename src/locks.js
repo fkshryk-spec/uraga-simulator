@@ -64,7 +64,7 @@ export function skipLock(sim){
   v.waterLevel=l.to;
   v.lock=null;
   sim.cog=l.heading;
-  sim.sog=state.knots;
+  sim.groundSpeed=Math.abs(b.speed);
   sim.refreshAt=sim.scanAt=0;
   return true;
 }

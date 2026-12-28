@@ -1,9 +1,11 @@
+import {addBlackTerminals} from './black-terminals.js';
 import * as T from 'three';
 import {lockView} from './lock-view.js';
 import {westLand} from './west-land.js';
 import {project} from './coordinates.js';
 import {foreignFeatures} from './overseas.js';
 import {addMarks} from './marks.js';
+import {isAid} from './light-chart.js';
 import {commercialQuays} from './commercial-quays.js';
 import {australiaTideAt} from './australia-tides.js';
 
@@ -127,7 +129,7 @@ function liberty(p){
 function waterfront(chart,group,land,coast){
   const cells=new Map(),part=new T.Object3D();
   for(const [lon,lat,w,d,h,bearing] of chart.buildings??[]){
-    const {x,z}=project(lon,lat);
+    const {x,z}=(chart.toLocal??project)(lon,lat);
     if(!coast.inland(x,z))continue;
     const key=Math.floor(x/1200)+','+Math.floor(z/1200);
     if(!cells.has(key))cells.set(key,[]);
@@ -176,9 +178,17 @@ function waterfront(chart,group,land,coast){
   };
 }
 export function foreignScene(scene,line,suspension){
-  let active;
+  let active,bayPath,bayLine;
   return (sim,camera,clean,plan,low)=>{
-    const v=sim.west,chart=v?.route.chart;
+    // Tokyo shares the main scene, including its height field, bridges and roof tiles.
+    const v=sim.west,bay=v?.geography.mode==='bay',chart=bay?null:v?.route.chart;
+    const path=bay?v.path:null;
+    if(bayPath!==path){
+      if(bayLine){bayLine.removeFromParent();bayLine.geometry.dispose();bayLine.material.dispose();bayLine=null;}
+      if(path){bayLine=line(path,0xffffff,true);scene.add(bayLine);}
+      bayPath=path;
+    }
+    if(bayLine)bayLine.visible=!clean&&!sim.hideRoutes&&!sim.freeSailing;
     if(active&&active.path!==chart?.route){
       active.group.removeFromParent();
       active.group.traverse(o=>{
@@ -195,7 +205,7 @@ export function foreignScene(scene,line,suspension){
       const {bridges,ports,lines,marks}=foreignFeatures(chart);
       for(const b of bridges)group.add(b.structure==='suspension'?
         suspension({...b,bearing:b.heading,length:b.length??b.span*2,clearance:b.height,tower:b.tower??210}):crossing(b));
-      const aids=marks.filter(m=>m.light||chart.waterLevels&&m.type==='buoy');
+      const aids=marks.filter(isAid);
       if(aids.length)addMarks(group,null,aids,!!chart.waterLevels);
       const placeholders=[];
       for(const port of ports){
@@ -204,9 +214,10 @@ export function foreignScene(scene,line,suspension){
         if(port.landmark)continue;
         const m=terminal(port,sim.coast);if(m){group.add(m);placeholders.push(m);}
       }
-      for(const l of lines)if(!l.channel&&!l.branch)routes.add(line(l.points,l.color,l.dash,l.loop));
+      for(const l of lines)routes.add(line(l.points,l.color,l.dash,l.loop));
       routes.add(line(v.path,0xffffff,true));group.add(routes);scene.add(group);
-      active={path:chart.route,group,shore,routes,land,placeholders,locks:lockView(group,sim,frame)};
+      const blackTerminals=sim.mode==='blackFree'?addBlackTerminals(T,group,chart,sim.coast,land):null;
+      active={blackTerminals,path:chart.route,group,shore,routes,land,placeholders,locks:lockView(group,sim,frame)};
     }
     // The water plane, buoys and vessel stay at y=0. A constant freeboard
     // allowance keeps the estimated land mesh above spring high water.
@@ -225,9 +236,10 @@ export function foreignScene(scene,line,suspension){
     }
     active.buildings??=waterfront(chart,active.shore,active.land,sim.coast);
     active.buildings(sim.own,low);
+    active.blackTerminals?.(sim.own,low);
     active.locks?.(v,sim.own);
-    active.group.userData.updateLights?.(sim.time,camera,sim.epoch+sim.time*1000);
-    active.group.visible=true;active.routes.visible=!clean&&(!sim.freeSailing||!!chart.showLanes);
+    active.group.userData.updateLights?.(sim.time,camera,sim.epoch+sim.time*1000,sim.feed?.weather);
+    active.group.visible=true;active.routes.visible=!clean&&!sim.hideRoutes;
     return pending;
   };
 }

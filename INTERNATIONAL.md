@@ -11,7 +11,10 @@
 - [ボスポラス、ダーダネルス、マゼラン](TURKEY-MAGELLAN.md)
 - [チャオプラヤー川](CHAOPHRAYA.md)
 
-海外は民間船に限ります。[ゲーム内の選択条件](src/passage-rules.js)には船種ごとの推定水面上高を使います。全長、幅、喫水、水面上高は海域ごとに該当する項目を検査します。スエズは[運河庁規則](https://www.suezcanal.gov.eg/FlipPDFDocuments/Rules%20of%20Navigation.pdf#page=75)を参考に400m、77.5m、20.1m、68mの個別上限に簡略化。連動する幅・喫水の制約や例外・個別審査は未再現です。パナマの200m級は軽荷喫水12mと想定します。国内での船種制限はありません。
+海外では民間船を選べます。商船に限る港があります。[港ごとの入港の試算](PORTS.md#入港の可否と水先人)と[海峡・運河の確認範囲](src/passage-audit.js)を分けて表示します。[選船](src/passage-rules.js)では推定した水面上高を理由に出航を止めません。
+
+- スエズは[運河庁規則](https://www.suezcanal.gov.eg/FlipPDFDocuments/Rules%20of%20Navigation.pdf#page=75)の通常枠から全長・幅を照合します。船幅・積荷などで変わる喫水条件、特別取扱いの個別審査は未再現です。
+- パナマは[運河庁の船舶要件](https://pancanal.com/wp-content/uploads/2021/08/N01-2026-Vessel-Requirements_BMV.pdf)の旧閘門の通常枠を使い、船種別の全長・幅・熱帯淡水喫水を照合します。200 m級コンテナ船は軽荷状態で喫水12 mと仮定します。
 
 ## 海岸線・港・水路・橋
 

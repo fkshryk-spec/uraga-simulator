@@ -11,6 +11,8 @@ export const ports={
   osaka:['大阪沖','OSA','OSAKA','大阪'],kobe:['神戸沖','UKB','KOBE','神戸'],
   sakai:['堺泉北沖','SBK','SAKAISENBOKU','堺泉北'],wakayama:['和歌山沖','WAK','WAKAYAMA','和歌山'],
   himeji:['姫路沖','HIM','HIMEJI','姫路'],takamatsu:['高松沖','TAP','TAKAMATSU','高松'],
+  okayama:['岡山港沖','OKP','OKAYAMA','岡山'],uno:['宇野港沖','UNO','UNO','宇野'],
+  tamashima:['水島港・玉島地区沖','','TAMASHIMA','玉島'],
   mizushima:['水島沖','MIZ','MIZUSHIMA','水島'],fukuyama:['福山沖','FKY','FUKUYAMA','福山'],
   niihama:['新居浜沖','IHA','NIIHAMA','新居浜'],imabari:['今治沖','IMB','IMABARI','今治'],
   hiroshima:['広島沖','HIJ','HIROSHIMA','広島'],kure:['呉港沖','KRE','KURE','呉'],
@@ -30,6 +32,7 @@ export function destinationOf(value,western=false){
   if(!western&&chunks[0]==='CHB'&&chunks.includes('GOI'))return 'goi';
   if(western&&/\/(?:WM)\b/.test(text))return 'kanmon';
   if(western&&/\/(?:WA|WS)\b/.test(text))return null;
+  if(western&&(/^(?:水島港?)?玉島/.test(text)||['MIZ','MIZUSHIMA'].includes(chunks[0])&&chunks.includes('TAMASHIMA')))return 'tamashima';
   const id=table.find(([,p])=>(p[1]&&chunks[0]===p[1])||chunks[0]===p[2]||(p[3]&&text.startsWith(p[3])))?.[0];
   if(!western&&(id&&table.findIndex(([k])=>k===id)>=table.findIndex(([k])=>k==='osaka')||
     /^(?:CN|KR|TW|HK|SG|PH|VN|AU|US|MY|ID|TH|IN|OM|RU|CA|NZ)\s*[A-Z0-9]{3}\b/.test(text)||

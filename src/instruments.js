@@ -1,14 +1,18 @@
+import {drawFlights} from './air-chart.js';
 import {whistleRange,rangeAtAngle,soundSpeed} from './whistle.js';
-import {drawHarbor} from './port-marks.js';
+import {drawHarbor,harborLights} from './port-marks.js';
 import {harumiPath} from './passage.js';
 import {PLACES,clamp,RAD} from './simulation.js';
 
-import {routes,centre,entrance,eLine,projectedMarks,yokosukaLine,westExit,firstFort,offersWestExit} from './zones.js';
+import {routes,centre,entrance,eLine,yokosukaLine,westExit,firstFort,offersWestExit} from './zones.js';
+import {bayMarks} from './bay-aids.js';
 import {westChart} from './west-chart.js';
+import {lightLabels} from './light-chart.js';
 import {perimeter} from './limits.js';
 import {depthChart,shoalOverlay} from './depth-chart.js';
 import {ferryPath} from './scheduled.js';
 import {chartTracks} from './track-paths.js';
+import {distanceScale} from './distance.js';
 
 function setup(canvas){
   const ctx=canvas.getContext('2d'), w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,2);
@@ -65,6 +69,8 @@ function coastlineLayer(geo){
 }
 
 export function makeChart(canvas,geo){
+  const aids=[...bayMarks,...harborLights.map(m=>({...m,type:'lighthouse',towerHeight:m.height,
+    focusHeight:m.focal,light:{rangeNm:m.range},source:'海上保安庁・灯台表 '+m.number}))];
   const {cache,path}=coastlineLayer(geo);
   const [west,north,east,south]=geo.bounds;
   let zoom=0;
@@ -101,10 +107,11 @@ export function makeChart(canvas,geo){
       line(path,'#fffde9');line(path,'#ff4846',null,[5,5]);
     }
     line(eLine,'#67ffef',null,[6,3]);
-    if(sim.mode==='harumiRun'&&!sim.freeSailing){
+    if(sim.mode==='harumiRun'){
       line(harumiPath,'#ffffff',null,[7,4]);
       shoalOverlay(ctx,harumiPath,own.spec,w,h,X,Z,en);
     }
+    if(sim.airChart)drawFlights(ctx,sim,p=>X(p.x),p=>Z(p.z));
     if(sim.traffic.some(t=>t.line))line(ferryPath,'#ffdb96',null,[2,4]);
     for(const t of sim.traffic)if(t.spec.model==='jetfoil')line(t.line,'#a8c6ff',null,[2,4]);
     if(offersWestExit(sim.mode)){
@@ -174,7 +181,7 @@ export function makeChart(canvas,geo){
       else {ctx.fillStyle='#aac1ba';ctx.fillRect(X(ship.x)-1.4,Z(ship.z)-1.4,2.8,2.8);}
     }
     ctx.font='bold 10px "Times New Roman","Yu Mincho",serif';ctx.textAlign='left';
-    for(const p of projectedMarks){
+    for(const p of bayMarks){
       const x=X(p.x),y=Z(p.z);
       if(x<0||x>w||y<0||y>h)continue;
       ctx.save();ctx.translate(x,y);
@@ -187,7 +194,7 @@ export function makeChart(canvas,geo){
       }else{
         ctx.beginPath();ctx.arc(0,0,p.type==='lighthouse'?3.5:2.5,0,Math.PI*2);ctx.fill();ctx.stroke();
         if(p.color==='striped'){ctx.fillStyle='#ee4336';ctx.fillRect(-.8,-2,1.6,4);}
-        if(offersWestExit(sim.mode) && /航路(中央)?第[457]号灯浮標/.test(p.name)){
+        if(!p.bayAid && offersWestExit(sim.mode) && /航路(中央)?第[457]号灯浮標/.test(p.name)){
           const lateral=p.color==='green';
           ctx.textAlign=lateral?'right':'left';
           ctx.strokeStyle='#0a233f';ctx.lineWidth=2.5;
@@ -197,6 +204,7 @@ export function makeChart(canvas,geo){
       }
       ctx.restore();
     }
+    lightLabels(ctx,aids,w,h,m,p=>X(p.x),p=>Z(p.z),en);
     for(let i=0;i<=4;i++){
       const a=entrance[0],b=entrance[1],u=(i+.5)/5;
       const x=X(a.x+(b.x-a.x)*u),y=Z(a.z+(b.z-a.z)*u);
@@ -224,10 +232,8 @@ export function makeChart(canvas,geo){
       const px=Math.max(ctx.measureText(label).width+4,x);
       ctx.strokeText(label,px,py);ctx.fillText(label,px,py);
     }
-    const len=zoom<1?2000:zoom===1?1000:zoom===2?500:zoom===3?250:100;
-    const bar=len*.9144*m;
+    const {metres,label}=distanceScale(w*.25/m),bar=metres*m;
     ctx.textAlign='left';ctx.font='600 10px "Times New Roman","Yu Mincho",serif';
-    const label=len.toLocaleString('en-US')+' yd';
     ctx.strokeText(label,11,17);ctx.fillText(label,11,17);
     ctx.lineWidth=1.3;ctx.strokeStyle='#e4ffff';ctx.beginPath();
     ctx.moveTo(11,20);ctx.lineTo(11,24);ctx.lineTo(11+bar,24);ctx.lineTo(11+bar,20);ctx.stroke();

@@ -1,3 +1,4 @@
+import {KNOT} from './units.js';
 import {signalAt,topmark} from './mark-signals.js';
 import {vesselLighting} from './vessel-signals.js';
 import {latitude,longitude,mercator,rad} from './watch-geo.js';
@@ -28,7 +29,7 @@ export function watchSignals(ctx,cam,hits,chosen,night){
   for(const p of hits){
     const s=p.ship;
     if(![1,2,3,4,6,7].includes(s.navStatus)||p.length<43&&s!==chosen)continue;
-    const lights=vesselLighting({navStatus:s.navStatus,speed:s.sog*1852/3600,spec:{length:s.length}});
+    const lights=vesselLighting({navStatus:s.navStatus,speed:s.sog*KNOT,spec:{length:s.length}});
     const stack=night?lights.special:lights.shapes;
     const x=p.x+p.beam*.5+5,y=p.y-p.up*.4-4;
     if(night&&lights.anchor)lamp(ctx,p.x+p.u*.3,p.y+p.v*.3-4,tint.white,2.5);

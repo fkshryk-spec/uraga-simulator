@@ -9,7 +9,7 @@ export function uragaSurface(scene){
   const uniforms=scene.userData.uragaPhoto={
     uragaImage:{value:null},uragaExtent:{value:new T.Vector4(0,0,1,1)},uragaReady:{value:0}
   };
-  let state='idle',generation=0;
+  let state='idle',generation=0,atlas;
   function dispose(){
     if(state==='idle')return;
     ++generation;
@@ -18,13 +18,15 @@ export function uragaSurface(scene){
     uniforms.uragaReady.value=0;
     state='idle';
   }
-  function update(active,small){
+  function update(active,small,north=false){
+    const next=north?'bayphoto':'uragaphoto';
+    if(atlas!==next){dispose();atlas=next;}
     if(!active){dispose();return false;}
-    if(!areaPacks.uragaphoto||typeof document==='undefined')return false;
+    if(!areaPacks[atlas]||typeof document==='undefined')return false;
     if(state==='idle'){
       state='loading';
       const stamp=++generation;
-      readPack(areaPacks.uragaphoto).then(async data=>{
+      readPack(areaPacks[atlas]).then(async data=>{
         if(stamp!==generation)return;
         const image=new Image();
         image.src=data.photo;

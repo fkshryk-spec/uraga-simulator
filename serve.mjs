@@ -1,10 +1,27 @@
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
+import {airUrl,civilFixes} from './src/civil-adsb.js';
 const page=readFileSync(new URL('./docs/index.html',import.meta.url));
 const history=readFileSync(new URL('./docs/changelog.html',import.meta.url));
 const port=Number(process.env.PORT||4173);
 createServer((req,res)=>{
   const route=req.url.split('?')[0];
+  // Local development only. Static hosting has no server endpoint. The
+  // request is constrained to the civil snapshot and never returns raw ADS-B.
+  if(route==='/api/civil-flights'){
+    if(req.method!=='GET'||req.headers['sec-fetch-site']!=='same-origin'||
+      req.headers.host!=='127.0.0.1:'+port)return res.writeHead(403).end();
+    const query=new URL(req.url,'http://127.0.0.1').searchParams;
+    const lat=parseFloat(query.get('lat')),lon=parseFloat(query.get('lon'));
+    if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180))return res.writeHead(400).end();
+    fetch(airUrl(lat,lon),{signal:AbortSignal.timeout(7000),redirect:'error'})
+      .then(r=>r.ok?r.json():Promise.reject())
+      .then(data=>{
+        res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
+        res.end(JSON.stringify({civil:civilFixes(data)}));
+      }).catch(()=>res.writeHead(503).end());
+    return;
+  }
   const asset=route.match(/^\/(?:uraga-simulator\/)?areas\/([a-z][a-z0-9-]*-[a-f0-9]{16}\.js)$/);
   if(asset){
     let payload;

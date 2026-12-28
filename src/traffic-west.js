@@ -131,16 +131,27 @@ function network(north){
   split([[133.621,34.2928],[133.67,34.2927],[133.692,34.3063],[133.7697,34.3417],[133.808,34.3585],[133.826,34.366],
     [133.853,34.383],[133.935,34.405],[134.014,34.421],[134.0596,34.4411],[134.136,34.4306],[134.222,34.3988]],
     [[0,'mushimae'],[4,'mizue'],[9,'ogie'],[11,'bisangatee']],['備讃瀬戸南航路東航','備讃瀬戸南航路東航','備讃瀬戸東航路東航'],'bisan');
-  port('takamatsu','高松',[134.055,34.369],[['ogiw','ogie'],['ogie','ogiw']],[[134.077,34.416],[134.074,34.389]]);
-  // Single-direction axes rounded from the opposite-vertex midpoints of
-  // data/seto-fairways.json. Stop at the outer gates, no fictitious berths.
-  add('uko-south','uko-north','宇高東航路・北航',[
-    [133.988574,34.403130],[133.985748,34.427702],[133.973089,34.448154]],'uko','ukoEast');
-  lanes.at(-1).terminal={ja:'宇高東航路北口',en:'Uko East north gate'};
-  add('uko-entrance','uko-exit','宇高西航路・南航',[
-    [133.941283,34.430295],[133.948324,34.404494],[133.983235,34.392240]],'uko','ukoWest');
-  lanes.at(-1).terminal={ja:'宇高西航路南口',en:'Uko West south gate'};
-  port('mizushima','水島',[133.766,34.443],[['mizuw','mizuw'],['mizue','mizue']],[[133.798,34.396],[133.793,34.411],[133.782,34.424]],110,'mizushima');
+  const {takamatsu,uno,okayama,mizushima,tamashima}=westRoutes;
+  port('takamatsu','高松',takamatsu.points.at(-1),[['ogiw','ogie'],['ogie','ogiw']],
+    [[134.077,34.416],[134.074,34.389],[134.054,34.371],...takamatsu.points.slice(-3,-1)],45);
+  // Distinct ferry directions through the two one-way gates. Midpoints
+  // inside the gates are from data/seto-fairways.json. Ends are estimates.
+  add('takamatsu','uno','宇高東航路・北航',uno.points.slice(),'uko','ukoEast');
+  add('uno','takamatsu','宇高西航路・南航',takamatsu.points.slice(),'uko','ukoWest');
+  port('okayama','岡山',okayama.points.at(-1),[['ogiw','ogie'],['ogie','ogiw']],
+    [[134.051,34.456],[134.034,34.477],...okayama.points.slice(13,-1)],70);
+  // Keep inbound and outbound legs distinct up to the branch for Tamashima.
+  const inner=[[133.80191,34.38655],[133.79396,34.40585],[133.78239,34.42461],
+    [133.76598,34.44176],[133.761,34.4474]];
+  for(const junction of ['mizuw','mizue']){
+    const mouth=junction==='mizue'?[[133.80686,34.36814]]:[];
+    add(junction,'mizuin','水島航路・北航',parallel([nodes.get(junction),...mouth,...inner,[133.7568,34.4578]],95),'mizushima');
+    add('mizuout',junction,'水島航路・南航',parallel([[133.7568,34.4578],...rev(inner),...mouth,nodes.get(junction)],95),'mizushima');
+  }
+  port('mizushima','水島',mizushima.points.at(-1),[['mizuin','mizuout']],
+    [[133.751,34.47],[133.747,34.4795]],85,'mizushima');
+  port('tamashima','玉島',tamashima.points.at(-1),[['mizuin','mizuout']],
+    tamashima.points.slice(11,-1),95,'mizushima');
   add('mushimaw','hiuchiw','六島西航',[trunk[20],trunk[21],trunk[22],trunk[23],[133.385,34.171]]);
   add('hiuchie','mushimae','六島東航',[[133.39,34.161],[133.485,34.243],[133.559,34.279],[133.59,34.291],[133.621,34.2928]]);
   add('hiuchiw','imaw','燧灘西航',[[133.385,34.171],[133.346,34.152],[133.264,34.151],[133.162,34.141],[133.101,34.104],[133.065,34.097]]);

@@ -1,3 +1,4 @@
+import {METRES_PER_NM} from './units.js';
 import * as T from 'three';
 import {seaConditions} from './weather.js';
 import {vesselLighting} from './vessel-signals.js';
@@ -23,6 +24,7 @@ const profile={
   vehicleCarrier:[180,30,[-.339,34],[.3,39],[-.35,25.5],10],
   generalCargo:[180,29,[-.445,19],[.31,38.1],[.305,26.5],10.3],
   tug:[30,11,[-.10,14.6],null,[-.18,8.5],3.4],
+  lng:[289.5,49,[-.438,35],[.328,54],[.304,41.4],15.9],
   tanker:[180,29,[-.446,17.5],[.309,36.4],[.275,25.6],8.2],
   pleasure:[10,3.1,[.1,3.16],null,[-.18,1.9],1.33],
   ferry:[79,18,[-.37,16.5],[-.262,25.2],[-.32,14.2],7.3],
@@ -159,7 +161,7 @@ export function navigationLights(scene){
       if(range<.1||range>11112)return;
       const plan=vesselLighting(b);
       if(!plan.visible)return;
-      const distance=range/1852;
+      const distance=range/METRES_PER_NM;
       const s=dim*Math.exp(-.32*((scene.fog?.density??0)*range)**2);
       if(s<.025&&!(showShapes&&plan.shapes&&range<3200))return;
       const model=b.spec.appearance??b.spec.model;

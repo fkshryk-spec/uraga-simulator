@@ -1,3 +1,4 @@
+import {METRES_PER_NM} from './units.js';
 import * as T from 'three';
 import data from '../data/yokosuka-wall.json' with {type:'json'};
 import {project} from './coordinates.js';
@@ -7,7 +8,7 @@ import {project} from './coordinates.js';
 const red=0xc92c22,trim=0xf44432,white=0xe3e5e0,glass=0x243945,steel=0x586164;
 const stations=data.lights.map(light=>({...light,...project(light.lon,light.lat)}));
 export function wallFlash(light,seconds,day,distance){
-  if(day>=.5||distance>light.range*1852)return false;
+  if(day>=.5||distance>light.range*METRES_PER_NM)return false;
   const phase=seconds%light.period;
   return light.flashes.some(at=>phase>=at&&phase<at+light.duration);
 }

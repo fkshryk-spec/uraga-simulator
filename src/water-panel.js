@@ -3,6 +3,7 @@ import {estimateDepth} from './shore-depth.js';
 import {soundings,depthWarning} from './depth.js';
 export {soundings};
 import {unproject,timeFmt,dateFmt} from './coordinates.js';
+import {formatDistance} from './distance.js';
 
 const signed=m=>(m>=0?'+':'')+m.toFixed(2)+' m';
 const num=m=>Number.isFinite(m)?m.toFixed(1)+' m':'—';
@@ -76,7 +77,7 @@ export function waterPanel(getSim,tr,refresh){
     const au=sim.mode==='darwin'||sim.mode==='cairns';
     const clock=tide??(au?(sim.mode==='darwin'?{zone:'ACST',utc:9.5}:{zone:'AEST',utc:10}):null);
     const stamp=local(at,clock),time=dateFmt.format(stamp)+' '+timeFmt.format(stamp)+' '+(clock?.zone??'JST');
-    $('tideName').textContent=time+'  ·  '+(tide?tide.name+tr(' 表基準 ',' local datum ')+tide.level.toFixed(2)+' m  ·  '+Math.round(tide.distance*1000/.9144).toLocaleString('en-US')+' yd':tr('潮位データ範囲外','Tide unavailable'));
+    $('tideName').textContent=time+'  ·  '+(tide?tide.name+tr(' 表基準 ',' local datum ')+tide.level.toFixed(2)+' m  ·  '+formatDistance(tide.distance*1000):tr('潮位データ範囲外','Tide unavailable'));
     if(tide?.next)$('tideName').textContent=time+' · '+tide.name+tr(' 推算潮位 ',' estimated tide ')+tide.level.toFixed(2)+' m LAT';
     $('tidePlot').hidden=!tide;
     if(tide)plot($('tidePlot'),pos,at,tr);

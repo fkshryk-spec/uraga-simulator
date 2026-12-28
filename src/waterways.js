@@ -1,3 +1,4 @@
+import {inBayLane} from './bay-rules.js';
 // Playable-water estimates around the simulation's reference tracks.
 // Neither the widths nor the minimum depth are real soundings or clearances.
 import tokyo from '../data/coast.json' with {type:'json'};
@@ -12,6 +13,7 @@ import {awajiRoutes} from './awaji.js';
 import {tokyoLanes} from './traffic-tokyo.js';
 import {westernLanes} from './traffic-west.js';
 import {etajimaLines} from './etajima.js';
+import {bisanAnchorages} from './bisan-ports.js';
 import {inEtajimaWater} from './etajima-water.js';
 
 // Index OSM edges by easting for a vertical ray test. Build only the region
@@ -89,7 +91,10 @@ function buildIndex(western,bay){
     for(let i=1;i<points.length;i++)add(points[i-1],points[i],220);
   }
   if(bay){
-    for(const leg of Object.values(bay))line(leg.route.map(xy));
+    for(const leg of Object.values(bay)){
+      line(leg.route.map(xy));
+      if(leg.opposite?.length)line(leg.opposite.map(xy));
+    }
     return {bins,all};
   }
   if(!western){
@@ -108,6 +113,10 @@ function buildIndex(western,bay){
     if(route.westPoints)line(route.westPoints.map(xy));
   }
   if(western)for(const route of etajimaLines)line(route.line);
+  if(western)for(const {lon,lat,radius} of bisanAnchorages){
+    const p=project(lon,lat);
+    add(p,p,radius);
+  }
   for(const {lon,lat} of anchorages){
     if((lon<136)!==western)continue;
     const p=project(lon,lat);
@@ -124,12 +133,13 @@ export function nearPassage(point,padMeters=0){
   if(!Number.isFinite(point?.lon)||!Number.isFinite(point?.lat)||!Number.isFinite(padMeters))return false;
   const {x,z}=project(point.lon,point.lat);
   if(point.lon>132.4&&point.lon<132.57&&point.lat>34.2&&point.lat<34.36&&inEtajimaWater(x,z))return true;
+  if(point.lon>139.60&&point.lon<140.16&&point.lat>35.4&&point.lat<35.65&&inBayLane({x,z}))return true;
   if(point.lon>139.7&&point.lon<139.9&&point.lat>35.19&&point.lat<35.44){
     for(const r of routes)if(inside({x,z},r.ring))return true;
   }
   const index=point.lon<136?(westIndex??=buildIndex(true)):(tokyoIndex??=buildIndex(false));
   const bay=world.bay.routes;
-  if(bay&&point.lon>139.59&&point.lon<140.18&&point.lat>35.31&&point.lat<35.71){
+  if(bay&&point.lon>139.59&&point.lon<140.18&&point.lat>35&&point.lat<35.71){
     if(!bays.has(bay))bays.set(bay,buildIndex(false,bay));
     if(inCorridor(bays.get(bay),x,z,padMeters))return true;
   }

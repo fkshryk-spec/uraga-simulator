@@ -10,7 +10,7 @@ export function leg(a,b,edge){
 export function network(lanes){
   if(compiled.has(lanes))return compiled.get(lanes);
   const edges=lanes.map(e=>{
-    const p=e.points.map(pair=>project(...pair));
+    const p=e.points.map(pair=>(e.toLocal??project)(...pair));
     const legs=p.slice(1).map((b,i)=>leg(p[i],b,e)).filter(l=>l.len>1);
     return {...e,legs,len:legs.reduce((s,l)=>s+l.len,0)};
   }).filter(e=>e.legs.length);

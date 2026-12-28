@@ -1,3 +1,4 @@
+import {voyageProjection} from '../src/offshore.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import ships from '../data/ships.json' with {type:'json'};
@@ -17,27 +18,27 @@ test('civilian and size restrictions and dormant concept model',()=>{
   for(const id of sailingRegions){
     assert.ok(itineraries[id]);
     for(const ship of ['escort','usCarrier','mikasa','asev','kurofune'])
-      assert.equal(!!excluded(id,ship),!regions[id].domestic,id+' '+ship);
-    assert.equal(!!excluded(id,'container'),id==='chaophraya');
+      assert.equal(!!excluded(id,ship),!regions[id].domestic||!!regions[id].civilOnly,id+' '+ship);
+    assert.equal(excluded(id,'container'),'');
     assert.equal(!!excluded(id,'pleasure'),!!regions[id].commercial,id);
   }
   assert.equal(operatingDraft('panama','container'),12);
   assert.match(excluded('panama','container364'),/全長/);
-  assert.match(excluded('bosporus','container364'),/水面上高/);
+  assert.equal(excluded('bosporus','container364'),'');
   assert.equal(excluded('miyako','vlcc'),'');
-  assert.match(excluded('kaohsiung','vlcc'),/喫水/);
+  assert.equal(excluded('kaohsiung','vlcc'),'');
 });
 test('chart projections cover all waterway profiles including southern latitudes',()=>{
   for(const id of sailingRegions){
     const {chart}=itineraries[id];
     for(const [x,y] of chart.route){
-      const {lon,lat}=unproject(project(x,y));
+      const {lon,lat}=unproject((regions[id].long?voyageProjection(id).local:project)(x,y));
       assert.ok(Math.hypot(lon-x,lat-y)<1e-7,id);
     }
   }
 });
 test('free-sailing ports use local AIS, reversible clear entrances and no finish screen',()=>{
-  assert.equal(portNames.length,56);
+  assert.equal(portNames.length,59);
   for(const id of portNames){
     const a=startWest(ships,id,'container'),b=startWest(ships,id,'container','archive',2);
     const [w,s,e,n]=itineraries[id].chart.bounds;
@@ -64,7 +65,7 @@ test('US and European ports have separate lazy charts, merchant limits and local
     assert.ok(chart.polygons.length&&chart.buildings.length&&chart.elevation.h.length,id);
     for(const key of ['container','tanker','ropax'])assert.equal(excluded(id,key),'');
     for(const key of ['pleasure','escort','mikasa'])assert.match(excluded(id,key),/商船/);
-    for(const key of ['container364','vlcc','liner1912'])assert.match(excluded(id,key),/全長/);
+    for(const key of ['container364','vlcc','liner1912'])assert.equal(excluded(id,key),'');
     const [w,s,e,n]=chart.bounds;
     for(const lon of [w,e])for(const lat of [s,n]){
       const q=unproject(project(lon,lat));

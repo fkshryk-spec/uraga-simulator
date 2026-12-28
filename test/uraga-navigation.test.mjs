@@ -9,18 +9,18 @@ const coast=makeCoast(geometry);
 test('Uraga keeps the original lane direction and through-water speed rules',()=>{
   const sim=startSim(ships,{features:[]},coast,'cargo');
   assert.equal(sim.own.spec.length,200);
-  assert.equal(LIMIT,12);assert.equal(WARNING_KNOTS,13);
+  assert.equal(LIMIT,12);assert.equal(WARNING_KNOTS,LIMIT);
   assert.equal(zone(sim.own).id,'uraga');
   assert.equal(zone(sim.own).wrong,false);
   assert.equal(zone({...sim.own,heading:Math.PI}).wrong,true);
-  for(const k of [12,12.5,13,13.01,14,12]){
+  for(const k of [12,12.01,12.5,13,13.01,14,12]){
     const drift=k>13?-2:2;
     setCruise(sim.own,k);
     setWater(sim,0,()=>({vx:0,vz:-drift*KNOT}));
     tick(sim);
     assert.equal(sim.zone.limit,true);
     assert.ok(Math.abs(sim.sog-k-drift)<.0001);
-    assert.equal(sim.over,k>WARNING_KNOTS);
+    assert.equal(sim.over,k>12);
     assert.equal(sim.ended,null);
   }
 });

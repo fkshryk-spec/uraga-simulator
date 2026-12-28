@@ -1,3 +1,6 @@
+import {checkKurushima} from './kurushima-traffic.js';
+import {monitorPassage,releasePassage} from './passage-control.js';
+import {oceanStep,riverGate} from './passage-ocean.js';
 import {windStep} from './wind-drift.js';
 import {merchantReport,merchantAppearance} from './merchant-port.js';
 import {vesselKind,vesselDimensions} from './vessel-kind.js';
@@ -5,6 +8,7 @@ import {safeAdvance} from './traffic-water.js';
 import {stepLock} from './locks.js';
 import tokyoCoast from '../data/coast.json' with {type:'json'};
 import {anchorStep} from './anchor.js';
+import {stepBisan} from './bisan-rules.js';
 import {tugStep} from './tug.js';
 import {safetyScan,cleanTraffic,validContact} from './safety.js';
 import {beginTurn,recordTurn} from './turn.js';
@@ -14,10 +18,10 @@ import {breakwaterContact} from './port-marks.js';
 export const RAD = Math.PI/180;
 export const STEP = 1/60;
 export const LIMIT = 12;
-// The advisory threshold is a simulator setting, independent of the route limit.
-export const WARNING_KNOTS = 13;
-const METRES_PER_YARD = 0.9144;
-export const toYards = metres => Math.round(metres / METRES_PER_YARD);
+// 海上交通安全法5条・施行規則4条。判定は対水速力、横断時を除く。
+export const WARNING_KNOTS = LIMIT;
+import {METRES_PER_YARD, yards} from './units.js';
+export const toYards = metres => Math.round(yards(metres));
 // Pair ground track and speed from the same displacement, including
 // lateral drift, current and sternway. No bearing for displayed zero SOG.
 export function formatCOG(degrees){
@@ -26,8 +30,12 @@ export function formatCOG(degrees){
   return (tenths/10).toFixed(1).padStart(5,'0')+'°';
 }
 function groundMotion(sim,vx,vz){
-  sim.sog=Math.hypot(vx,vz)/KNOT;
-  sim.cog=sim.sog<.05 ? null : (Math.atan2(vx,-vz)/RAD+360)%360;
+  // Keep the old read-only .sog interface in knots. Only SI speed is saved in the log.
+  if(!Object.hasOwn(sim,'groundSpeed')){
+    Object.defineProperty(sim,'sog',{configurable:true,get(){return this.groundSpeed/KNOT;}});
+  }
+  sim.groundSpeed=Math.hypot(vx,vz);
+  sim.cog=sim.groundSpeed<.05*KNOT ? null : (Math.atan2(vx,-vz)/RAD+360)%360;
 }
 function recordTrack(sim){
   const {trail,own:{x,z}}=sim,last=trail.at(-1);
@@ -253,7 +261,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
 
 // Keep each civilian ship independent of the geographic exercise.
 export const merchantRoutes=[];
-for(const [id,key] of [['cargo','container'],['container364','container364'],['ropax','ropax'],['ferry144','ferry144'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
+for(const [id,key] of [['cargo','container'],['container364','container364'],['lng','lng'],['ropax','ropax'],['ferry144','ferry144'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
   for(const route of ['north','south','inbound','outbound','harumiRun']){
     if(route==='harumiRun'&&!['cargo','ropax'].includes(id))continue;
     const scenario=route==='north'?id:id+'-'+route;
@@ -306,6 +314,7 @@ export function advanceFrame(sim,wallSeconds,rate=1,log=null){
   if(sim.ended || !(wallSeconds>0) || !(rate>0))return 0;
   // Keep the lock sequence visible even on a fast passage.
   if(sim.west?.lock)rate=1;
+  if(rate===1000&&!sim.ocean?.fast)rate=1;
   const total=sim.frameRemainder+wallSeconds*rate/STEP;
   const count=Math.floor(total+1e-9);
   if(!Number.isSafeInteger(count))return 0;
@@ -315,7 +324,7 @@ export function advanceFrame(sim,wallSeconds,rate=1,log=null){
     tick(sim);
     if(log&&sim.time>=log.due&&!sim.ended)log.save(sim);
     done++;
-    if(rate>1&&sim.west?.lock)break;
+    if(rate>1&&sim.west?.lock||rate===1000&&!sim.ocean.fast)break;
   }
   if(sim.ended)sim.frameRemainder=0;
   return done;
@@ -325,9 +334,20 @@ export function tick(sim,dt=STEP) {
   if(sim.ended) return;
   const {own,traffic,coast}=sim;
   sim.time+=dt;
+  if(sim.mode==='redSea'){
+    if(sim.time>=(sim.ocean.nextControl??0)){
+      sim.ocean.nextControl=sim.time+1;
+      monitorPassage(sim);
+    }
+    if(sim.ocean.wait){
+      if(sim.time>=sim.ocean.wait.until)releasePassage(sim);
+      else{groundMotion(sim,0,0);return;}
+    }
+  }
   const oldX=own.x,oldZ=own.z;
   const guided=sim.west?.locks&&stepLock(sim,dt);
   if(!sim.anchor&&!guided){
+  if(sim.ocean)oceanStep(sim);
   if(own.steady)stepHeading(own,dt);
   beginTurn(own);
   const waveDrag=windStep(own,sim.feed?.weather,dt);
@@ -344,6 +364,7 @@ export function tick(sim,dt=STEP) {
     if(sim.current&&!sim.anchor&&!guided){own.x+=dt*sim.current.vx;own.z+=dt*sim.current.vz;}
   }
   if(sim.anchor)anchorStep(sim,dt);
+  if(sim.mode==='blackFree')riverGate(sim,oldX,oldZ);
   // The tow is time-compressed. Never extrapolate its cinematic velocity
   // as a physical speed for the instruments or contact prediction.
   const vx=guided?Math.sin(own.heading)*own.speed:(own.x-oldX)/dt;
@@ -351,9 +372,13 @@ export function tick(sim,dt=STEP) {
   groundMotion(sim,vx,vz);
   recordTrack(sim);
   const previous=sim.zone;
-  if(!sim.west)sim.zone=zone(own,previous);
-  sim.over=sim.zone.limit && (sim.west?.limitSOG?sim.sog>sim.west.speedLimit+.001:
+  if(!sim.west||sim.west.geography?.mode==='bay'){
+    sim.zone=zone(own,previous);
+    if(sim.west)sim.west.speedLimit=sim.zone.limit?LIMIT:null;
+  }
+  sim.over=sim.zone.limit && (sim.west?.limitSOG?sim.groundSpeed>(sim.west.speedLimit+.001)*KNOT:
     Math.abs(own.speed)>(sim.west?.speedLimit??WARNING_KNOTS)*KNOT);
+  if(sim.west)stepBisan(sim,oldX,oldZ);
   if(!sim.west&&!sim.freeSailing)sim.ended=trainingResult(sim.mode,previous,sim.zone,own,sim.trip);
   if(sim.ended)return;
   if(coast.outside(own)) {sim.ended=coast.closed?.length&&availableSpace(own,coast.bounds)>=0?'blocked':'edge';return;}
@@ -373,6 +398,7 @@ export function tick(sim,dt=STEP) {
   }
   planTraffic(sim,dt);
   checkHayatomo(sim,vx,vz);
+  checkKurushima(sim,vx,vz);
   radioTick(sim);
   for(const t of traffic) {
     if(!t.active) continue;
