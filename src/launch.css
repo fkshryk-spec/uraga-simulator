@@ -430,7 +430,9 @@ body.watching>:not(#observer,#homePort,#watchLoading,style,script){visibility:hi
 #launchAudit,#portAudit{font:600 12px/1.5 var(--type);color:#a2efdf;background:#143744;border:1px solid #62b8ac70;border-radius:5px;padding:2px 9px;letter-spacing:.025em}
 :is(#launchAudit,#portAudit)[data-review="未確認"]{color:#ffcf96;background:#472f27;border-color:#ac734c}
 #launchAudit:hover,#portAudit:hover{border-color:currentColor}
-#portAudit{margin:4px 10px 0;display:block;max-width:95%}
+.routeStatus{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;margin:4px 10px 0}
+#pilotStatus{font:600 11px/1.5 var(--type);color:#a2efdf}
+#pilotStatus:before{content:"";display:inline-block;vertical-align:middle;width:13px;height:9px;margin-right:5px;background:linear-gradient(90deg,white 50%,#e12936 50%)}
 #training.folded #portAudit{display:none}
 .portReview{color:#edf8fa;background:#0c2534;width:min(94vw,580px);max-height:84dvh;margin:auto;border:1px solid #477284;border-radius:12px;padding:0 22px 18px;overflow:auto;font:500 14px/1.6 var(--type);overscroll-behavior:contain}
 .portReview::backdrop{background:#020e18ae}

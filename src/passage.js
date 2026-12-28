@@ -42,12 +42,17 @@ export function channelCourse(sim){
   if(!path)return null;
   const i=nearestLeg(b,path);
   const current=courseOf(path[i-1],path[i]);
-  let next=null;
+  // Along-track distance, so an offset from the centre buoys doesn't
+  // prevent advance notice of a bend on the starboard side of the lane.
+  let next=null,turnDistance=0;
   for(let k=i;k<path.length-1;k++){
+    const end=path[k],dx=end.x-path[k-1].x,dz=end.z-path[k-1].z;
+    const length=Math.hypot(dx,dz);
+    if(length)turnDistance+=k===i?Math.max(0,((end.x-b.x)*dx+(end.z-b.z)*dz)/length):length;
     const d=courseOf(path[k],path[k+1]);
     if(Math.abs(Math.sin((d-current)*RAD/2))>.009){next=d;break;}
   }
-  return {current,next};
+  return {current,next,turnDistance:next==null?null:turnDistance};
 }
 export function atGoal(sim){
   if(sim.freeSailing||sim.ended&&sim.ended!=='passed')return false;

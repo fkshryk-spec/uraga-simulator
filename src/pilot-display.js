@@ -1,7 +1,12 @@
 import {world} from '#area-data';
 import {auditLabels,fieldKeys,routeReviews,rulesFor,statusText} from './regulatory-audit.js';
 import {boardingFlagSource} from './passage-audit.js';
-import {courseText,nearestLeg,courseOf} from './passage.js';
+import {courseText} from './passage.js';
+import {KNOT} from './units.js';
+import {LIMIT} from './simulation.js';
+import {limitText} from './passage-rules.js';
+import {tugBlock} from './tug.js';
+import {regions} from './world.js';
 import {waterDimensions} from './harbour-space.js';
 
 const explanation='※本来はここで水先人が乗船するため減速します。本シミュレーターでは乗船済みとして開始します';
@@ -74,6 +79,7 @@ export function rulesButton(btn,mode,en,getEstimate){
     if(r.fields.boarding.verified){
       element(d,'h3',t('水先人の乗船','Pilot boarding'));
       element(d,'p',t('収録範囲内の対象船・入航開始時のみ。区間練習・出港・適合する乗船点がない場合は通常の開始位置です。助言は演習用です。','Inbound exercises with a suitable in-chart station only. Advice is simulated.'));
+      element(d,'p',t(explanation,'Normally you slow here to embark a pilot. In this exercise the pilot is already on board.'));
       source(d,boardingFlagSource,t('国際信号旗 H · 水先人乗船中 ↗','International Code of Signals · H ↗'));
     }
     element(d,'p',t('各項目は記載範囲での確認です。未確認は制限なしを意味しません。実航海には使用不可。','Only the stated scopes were checked. Unverified does not imply unrestricted. Not for navigation.'));
@@ -81,43 +87,131 @@ export function rulesButton(btn,mode,en,getEstimate){
   };
 }
 
-// A read-only caption. No course commands, engine orders or scoring.
-export function pilotAdvice(sim,leg,en=false){
-  if(!sim.pilotStation||sim.ended||sim.cover)return '';
-  const t=(ja,eng)=>en?eng:ja;
-  if(sim.time<12)return t(explanation,'Normally you slow here to embark a pilot. In this exercise the pilot is already on board.');
-  if(sim.over)return t('制限速力を超えています。減速をお願いします。','Above the speed limit. Please slow down.');
-  if(sim.shallowWarning)return t('船底余裕を確認し、速力を落としてください。','Check under-keel clearance and reduce speed.');
-  const phase=Math.floor((sim.time-12)/10)%3;
-  if(phase===2)return t('接岸前に横風と回頭余地を確認し、必要ならタグボートを要請してください。','Check crosswind and room to turn. Request tug assistance if needed before berthing.');
-  if(phase===1)return sim.zone.limit&&sim.west?.speedLimit!==undefined&&sim.west.speedLimit?
-    t('速力は','Keep speed within ')+sim.west.speedLimit+' kt'+t('以内に。引き波にも注意してください。','. Mind your wash.'):
-    t('周囲の船を確認し、舵が効く範囲で安全な速力を保ってください。','Check traffic and keep a safe speed with steerageway.');
-  let course=leg?.current;
-  const path=sim.west?.path;
-  if(course==null&&path?.length>1&&!sim.west.tide?.noGuide){
-    const i=nearestLeg(sim.own,path);
-    course=courseOf(path[i-1],path[i]);
+// Keep display state separate from navigation, replay, alerts and scoring.
+// An event has to clear and recur. The cooldown is not a reminder timer.
+const histories=new WeakMap();
+const repeatDelay=300,displaySeconds=8;
+export function pilotAdvice(sim,leg,en=false,level='minimal',wall=sim.time){
+  if(!sim.pilotStation||sim.ended||sim.cover){
+    histories.delete(sim);
+    return '';
   }
-  return Number.isFinite(course)?t('参考針路 ','Reference course ')+courseText(course)+' T'+t('。潮流と他船を確認してください。','. Check current and traffic.'):
-    t('前方の水路と他船を確認して針路を決めてください。','Check the channel and traffic before setting your course.');
+  const now=sim.time,normal=level==='normal',b=sim.own;
+  let h=histories.get(sim);
+  if(!h||now<h.time){
+    h={time:now,seen:new Map(),last:-Infinity,shown:-Infinity};
+    histories.set(sim,h);
+  }
+  h.time=now;
+  // At most one currently relevant cue. Never accumulate a backlog at speed.
+  let event;
+  if(sim.contactAlert){
+    event=['traffic','接近船あり。最接近距離と避航の要否を確認。','Closing traffic. Check CPA and assess whether to manoeuvre.'];
+  }
+  const limit=sim.zone.limit?(sim.west?sim.west.speedLimit:LIMIT):null;
+  const sog=!!sim.west?.limitSOG;
+  // Announce an actual zone transition only, never repeat a speed order.
+  if(!event&&limit>0&&h.limit!==undefined&&limit!==h.limit&&
+      (normal||(sog?sim.sog:Math.abs(b.speed)/KNOT)>=limit-.5)){
+    const value=limitText(sim.mode,limit);
+    event=['speed:'+value+':'+sog,'ここからは'+(sog?'対地':'対水')+value+'以内に。',
+      'Speed limit now '+value+(sog?' SOG.':' STW.')];
+  }
+  h.limit=limit;
+  // Preview the bend, not each tiny change between surveyed points.
+  if(!event&&leg?.next!=null&&leg.turnDistance!=null&&b.speed>0&&
+     leg.turnDistance<=Math.max(2*b.spec.length,b.speed*(normal?120:90))){
+    const turn=(leg.next-leg.current+540)%360-180;
+    if(Math.abs(turn)>=(normal?3:8)){
+      const next=courseText(leg.next)+' T';
+      event=['turn:'+next,'まもなく'+(turn<0?'左':'右')+'へ変針。次の参考針路 '+next,
+        'Bend to '+(turn<0?'port':'starboard')+' ahead. Next course '+next];
+    }
+  }
+  const end=sim.west?.path?.at(-1);
+  if(!event&&end&&regions[sim.mode]?.port&&!sim.tugs?.boats?.length&&
+     Math.hypot(b.x-end.x,b.z-end.z)<b.spec.length*(normal?5:3)&&!tugBlock(sim)){
+    event=['tugs','接岸前にタグボートの使用を検討してください。','Consider tug assistance before berthing.'];
+  }
+  // Existing safety banners take precedence. A separate message should
+  // never obscure them or repeat a warning already on the bridge.
+  const quiet=level==='none'||sim.over||sim.shallowWarning;
+  // At high multipliers don't flicker through successive captions. The
+  // warning instruments below operate independently of this reading time.
+  const key=event?.[0],urgent=key==='traffic';
+  if(quiet||wall-h.shown>=displaySeconds||h.active?.[0]==='traffic'&&!urgent)h.active=null;
+  if(!event||quiet||now-(h.seen.get(key)??-Infinity)<repeatDelay)h.consumed=key;
+  if(!quiet&&event&&key!==h.consumed&&(urgent||
+     wall-h.shown>=displaySeconds&&now-h.last>=(normal?20:60))){
+    h.active=event;
+    h.consumed=key;
+    h.seen.set(key,now);
+    h.last=now;
+    h.shown=wall;
+  }
+  return h.active?.[en?2:1]??'';
 }
+
 export function pilotPanel(){
+  const $=id=>document.getElementById(id);
   const panel=element(document.body,'aside','','pilotCaption');
   panel.hidden=true;
-  const head=element(panel,'b'),text=element(panel,'span');
-  let last,language;
-  return (sim,leg,en,estimate)=>{
-    if(last!==sim||language!==en){
-      last=sim;language=en;
-      rulesButton(document.getElementById('portAudit'),sim.scenario??sim.mode,en,()=>estimate(sim));
-    }
-    const advice=pilotAdvice(sim,leg,en);
-    panel.hidden=!advice;
-    if(!advice)return;
-    const label=(en?'H · Pilot aboard':'H旗　水先人乗船中')+(sim.pilotStation.estimated?(en?' · approx.':'（区域内・推定）'):'');
-    if(head.textContent!==label)head.textContent=label;
-    if(text.textContent!==advice)text.textContent=advice;
+  const head=element(panel,'b'),text=element(panel,'span'),status=$('pilotStatus');
+  const level=$('pilotLevel'),voice=$('pilotVoice'),speech=window.speechSynthesis;
+  const storageKey='uraga.pilot.advice';
+  try{
+    const saved=localStorage.getItem(storageKey);
+    if(['minimal','normal','none'].includes(saved))level.value=saved;
+  }catch{/* Settings can still be changed for this session. */}
+  let last,language,utterance;
+  const localVoice=()=>speech?.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith(language?'en':'ja'));
+  const cancel=()=>{
+    if(utterance){utterance=null;speech.cancel();}
   };
+  const sync=()=>{
+    voice.disabled=level.value==='none'||!localVoice();
+    if(voice.disabled)voice.checked=false;
+    if(!voice.checked)cancel();
+    if(level.value==='none')panel.hidden=true;
+  };
+  // Speech is explicit, local-only and never restored on a new page.
+  voice.checked=false;
+  voice.onchange=sync;
+  level.onchange=()=>{
+    try{localStorage.setItem(storageKey,level.value);}catch{}
+    sync();
+  };
+  speech?.addEventListener('voiceschanged',sync);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
+  sync();
+  const update=(sim,leg,en,estimate)=>{
+    if(last!==sim||language!==en){
+      cancel();
+      last=sim;language=en;sync();
+      rulesButton($('portAudit'),sim.scenario??sim.mode,en,()=>estimate(sim));
+      status.hidden=!sim.pilotStation;
+      if(!status.hidden){
+        const label=(en?'H · Pilot aboard':'H旗　水先人乗船中')+(sim.pilotStation.estimated?(en?' · approx.':'（区域内・推定）'):'');
+        head.textContent=status.textContent=label;
+        status.title=en?'Pilot already aboard. Adjust advice in sound settings.':explanation+'。助言は音声設定で変更できます。';
+      }
+    }
+    const advice=pilotAdvice(sim,leg,en,level.value,performance.now()/1000);
+    if(!advice){panel.hidden=true;cancel();return;}
+    if(!panel.hidden&&text.textContent===advice)return;
+    cancel();
+    panel.hidden=false;
+    text.textContent=advice;
+    if(!voice.checked||document.hidden||speech?.speaking||speech?.pending||$('ambienceToggle').getAttribute('aria-pressed')==='true')return;
+    const v=localVoice();
+    if(!v)return;
+    const u=new SpeechSynthesisUtterance(advice);
+    u.voice=v;u.lang=v.lang;u.volume=Number($('ambienceVolume').value)/100;
+    u.onend=u.onerror=()=>{if(utterance===u)utterance=null;};
+    utterance=u;
+    speech.speak(u);
+  };
+  update.cancel=cancel;
+  return update;
 }
 

@@ -314,6 +314,8 @@ function run(){
     }
   }
   const pilotHUD=pilotPanel();
+  $('ambienceToggle').addEventListener('click',pilotHUD.cancel);
+  $('ambienceVolume').addEventListener('input',pilotHUD.cancel);
   function pilotCheck(id,key,epoch,part){
     // In Tokyo Bay the scenario selects the own ship before the secondary picker updates.
     key=situations[id]?.[0]??key;
@@ -358,6 +360,7 @@ function run(){
   }});
   const ambience=setupAmbience(tr);
   function returnHome(){
+    pilotHUD.cancel();
     $('airPick').hidden=true;
     observing?.abort();observing=null;
     document.body.classList.remove('watching');
@@ -1159,7 +1162,7 @@ function run(){
     }
   }
   function frame(now){
-    if(observing){last=now;requestAnimationFrame(frame);return;}
+    if(observing){pilotHUD.cancel();last=now;requestAnimationFrame(frame);return;}
     const activeSeconds=sim.atPark?0:Math.max(0,(now-last)/1000);last=now;
     const dt=Math.min(.20,activeSeconds);
     if(sim.atPark){
@@ -1183,6 +1186,7 @@ function run(){
       leavePark();
     }
     const running=!paused&&!hasModal()&&!sim.ended;
+    if(!running)pilotHUD.cancel();
     ambience.update(sim,running,view);
     if(running) {
       const previousTime=sim.time;

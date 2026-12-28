@@ -58,16 +58,17 @@ test('two banks are measured across the actual track. Open water has no syntheti
   assert.ok(narrow.basin<200&&narrow.basin>=narrow.width);
   assert.ok(fitReasons(ships.container364,narrow).length);
 });
-test('H signal and subtitles follow successful boarding and never change the helm',()=>{
+test('boarding alone does not trigger repeated advice or change the helm',()=>{
   const sim=startWest(ships,'niigata','ferry144');
   assert.equal(pilotAdvice(sim,null),'');
   assert.ok(applyPilotBoarding(sim,0));
   const saved=structuredClone(sim.own);
-  const captions=[0,13,23,33].map(t=>{sim.time=t;return pilotAdvice(sim,{current:45});});
-  assert.match(captions[0],/乗船済み/);
-  assert.match(captions[1],/045.0°/);
-  assert.match(captions[2],/速力/);
-  assert.match(captions[3],/タグボート/);
+  for(const t of [0,13,23,33,300,600]){
+    sim.time=t;
+    assert.equal(pilotAdvice(sim,{current:45}),'');
+  }
+  assert.ok(sim.pilotStation);
+  assert.match(pilotAdvice(sim,{current:45,next:90,turnDistance:30}),/090.0°/);
   assert.deepEqual(sim.own,saved);
   assert.equal(applyPilotBoarding(sim),null);
 });

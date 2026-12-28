@@ -75,6 +75,15 @@
   <button id="ambienceToggle" aria-pressed="false">消音</button></div>
  <input type="range" id="ambienceVolume" min="0" max="100" step="1" value="22">
  <p id="ambienceStatus"></p>
+ <div class="pilotSetting">
+  <label for="pilotLevel" data-en="Pilot advice">水先人の助言</label>
+  <select id="pilotLevel" autocomplete="off">
+   <option value="none" data-en="Off">なし</option>
+   <option value="minimal" data-en="Minimal" selected>最小限</option>
+   <option value="normal" data-en="Normal">普通</option>
+  </select>
+ </div>
+ <label class="pilotSpeech"><input id="pilotVoice" type="checkbox" autocomplete="off"><span data-en="Read aloud on this device">音声で読み上げる</span></label>
 </section>
 <section id="training" class="panel">
  <button id="routeChoice" aria-controls="situation"><svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 17h9a2.7 2.7 0 0 0 0-5.4h-9a2.8 2.8 0 0 1 0-5.6h9"/></svg><span data-en="Area · Route · Ship">海域・航行ルート・自船を選択</span></button>
@@ -166,7 +175,8 @@
  <button id="voyage" data-en="Map">全図</button>
  </div>
  <div id="paused" hidden data-en="Paused · Space to resume">一時停止中　Space で再開</div>
- <button type="button" id="portAudit"></button><div id="zoneName"></div><div id="edgeDist"></div>
+ <div class="routeStatus"><button type="button" id="portAudit"></button><span id="pilotStatus" hidden></span></div>
+ <div id="zoneName"></div><div id="edgeDist"></div>
  <div id="legGuide" hidden></div><div id="leadLine" hidden></div>
  <div id="exitCue" hidden></div>
  <div id="tideChoice" hidden><span data-en="Kurushima">来島</span><button id="flowarchive" data-en="Forecast">時刻連動</button><button id="flowN">北流</button><button id="flowS">南流</button></div>
@@ -440,6 +450,7 @@
   <dt>N</dt><dd data-en="Neutral and coast. Use reverse to brake">中立で惰走。急減速は後進を指示</dd>
   <dt>B / Shift+B</dt><dd data-en="Short / prolonged whistle">汽笛の短音 ／ 長音</dd>
   <dt data-en="Ambient sound">環境音</dt><dd data-en="Use the speaker button to adjust or mute waves, rain, wind and engine sounds. Whistles and bugle calls are separate.">上部のスピーカーで波・雨・風・機関音の音量を調節できます。消音中も汽笛とラッパは鳴ります。</dd>
+  <dt data-en="Pilot advice">水先人の助言</dt><dd data-en="Use the speaker button for Off, Minimal or Normal. Local speech is optional and off by default. Safety alerts and the H flag are independent.">上部のスピーカーで「なし／最小限／普通」を選べます。読み上げは初期オフで、端末に対応音声がある場合だけ使えます。警告やH旗は助言設定にかかわらず表示します。</dd>
   <dt>L</dt><dd data-en="Select a saved minute from the last 30 minutes. Resume paused at 1×. Branching drops later entries. Restarting or closing clears the log.">再開時刻を選びます。シミュレーション時間で1分ごとに、直近30分の状態をメモリ内に記録します。選んだ時点から再開するとそれ以降の記録を消し、1倍速で一時停止します。新規出航、最初からのやり直し、ページを閉じる操作で記録は消えます。</dd>
   <dt data-en="Rudder">手動舵角</dt><dd data-en="Merchant vessels use Port five / Starboard five up to twenty-five. MID means Midships. Hard-a-port / Hard-a-starboard commands full rudder, 35° in this model. The numeric 30° button is supplemental.">民間大型船は PORT が左舵、STBD が右舵です。5°は Port five ／ Starboard five、MID は Midships、いっぱいは Hard-a-port ／ Hard-a-starboard（本作では35°）です。30°は本作で追加した数値指定です。</dd>
   <dt data-en="Auto HDG">自動変針</dt><dd data-en="Pick a change of 1–10°. Repeated presses step from the ordered heading. The helmsman applies counter-rudder and holds that heading until cancelled or overridden.">現在の船首方位から変える角度（1〜10°）を選び、目標方位を押します。続けて押すと、直前の目標方位から指定角ずつ加減します。操舵員が当て舵を取り、目標針路を保ちます。解除または手動の舵指示で終了します。</dd>
