@@ -83,23 +83,26 @@ export function commercialQuays(equipment,group,frame,land,coast){
   }
   vessels(equipment.silos,true);
   vessels(equipment.tanks,false);
-  const pier=equipment.jetty,at=project(pier.lon,pier.lat);
-  const local=([lon,lat],y)=>{const p=project(lon,lat);return [p.x-at.x,y,p.z-at.z];};
-  attach(frame(at,90,beam=>{
-    for(const seq of [pier.access,pier.axis])for(let i=1;i<seq.length;i++){
-      const a=local(seq[i-1],4),b=local(seq[i],4);
-      beam(a,b,2.5,8,steel);
-      beam([a[0],6,a[2]],[b[0],6,b[2]],1.1,1.1,ivory);
-      for(let j=0;j<=4;j++){
-        const x=a[0]+(b[0]-a[0])*j/4,z=a[2]+(b[2]-a[2])*j/4;
-        beam([x,-2,z],[x,4,z],1.6,1.6,cement);
+  if(equipment.jetty)addPier(equipment.jetty);
+  function addPier(pier){
+    const at=project(pier.lon,pier.lat);
+    const local=([lon,lat],y)=>{const p=project(lon,lat);return [p.x-at.x,y,p.z-at.z];};
+    attach(frame(at,90,beam=>{
+      for(const seq of [pier.access,pier.axis])for(let i=1;i<seq.length;i++){
+        const a=local(seq[i-1],4),b=local(seq[i],4);
+        beam(a,b,2.5,8,steel);
+        beam([a[0],6,a[2]],[b[0],6,b[2]],1.1,1.1,ivory);
+        for(let j=0;j<=4;j++){
+          const x=a[0]+(b[0]-a[0])*j/4,z=a[2]+(b[2]-a[2])*j/4;
+          beam([x,pier.toe??-2,z],[x,4,z],1.6,1.6,cement);
+        }
       }
-    }
-    for(const x of [-8,0,8]){
-      beam([x,4,0],[x,19,0],1.5,1.5,orange);
-      beam([x,19,0],[x,13,-7],1.1,1.1,ivory);
-    }
-  }),4800);
+      for(const x of [-8,0,8]){
+        beam([x,4,0],[x,19,0],1.5,1.5,orange);
+        beam([x,19,0],[x,13,-7],1.1,1.1,ivory);
+      }
+    }),4800);
+  }
   return ({x,z})=>{
     for(const {item,reach} of parts)item.visible=Math.hypot(x-item.position.x,z-item.position.z)<reach;
   };

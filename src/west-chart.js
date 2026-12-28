@@ -123,10 +123,10 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
       if(v.other)line(v.other,'#7acedd',1.4,[4,5]);
     }
     for(const p of [...features.ports,...features.marks]){
-      if(p.light){
+      if(p.light||chart.waterLevels&&p.type==='buoy'){
         const X=x(p),Y=y(p);
         if(X<0||X>w||Y<0||Y>h)continue;
-        ctx.fillStyle=({green:'#68efbb',red:'#ff8173',yellow:'#ffda76'})[p.light.tint]??'#fcf6db';
+        ctx.fillStyle=({green:'#68efbb',red:'#ff8173',yellow:'#ffda76'})[p.light?.tint??p.color]??'#fcf6db';
         ctx.beginPath();ctx.arc(X,Y,p.type==='buoy'?2.4:3.5,0,2*Math.PI);ctx.fill();
         if(p.type==='buoy'&&m<.115||m<.010||!full&&m<.055)continue;
       }
@@ -149,7 +149,12 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
       line([-1,1].map(s=>({x:b.x+s*b.span/2*Math.sin(a),z:b.z-s*b.span/2*Math.cos(a)})),'#fcd889',2);
       if(b.kind==='cable'||!full&&m>.05||full&&chart.fairways)callout(x(b),y(b),x(b)+(full?Math.min(124,w*.09):0),y(b)-14,en?b.en:b.name,'#fcd889',full?14:10);
     }
-    if(!sim.freeSailing)line(path,'#fff',full?2:1.6,[7,4]);
+    if(!sim.freeSailing||chart.showLanes)line(path,'#fff',full?2:1.6,[7,4]);
+    if(chart.berth){
+      const b=chart.berth,p=project(b.lon,b.lat);
+      line([p,project(...chart.route.at(-1))],'#77eddd',full?2:1.6,[4,4]);
+      line(b.face.map(point=>project(...point)),'#77eddd',full?4:2);
+    }
   }
   if(full&&!chart)for(const [id,row] of Object.entries(itineraries)){
     if(!row.chart&&sim.mode!==id)line(row.points.map(q=>project(...q)),'#bedceb66',1,[3,5]);

@@ -29,7 +29,7 @@
  </defs>
 </svg>
 <canvas id="scene" aria-label="浦賀水道 3D"></canvas>
-<button id="homePort" type="button" data-en="Return to start screen">スタート画面に戻る</button>
+<button id="homePort" type="button" data-version="__VERSION__" data-en="Back to start">スタート画面に戻る</button>
 <div id="edgeWarning" role="status" hidden></div>
 <section id="lockTransit" hidden><div><strong id="lockName"></strong><div id="lockLevel"></div></div><button id="lockSkip" data-en="Skip">スキップ</button></section>
 <canvas id="chartBackup" aria-label="2D 海域図" hidden></canvas>
@@ -117,6 +117,8 @@
  <option value="container364" data-en="364 m container ship">コンテナ船364m級</option>
  <option value="bulk190" data-route="djibouti" data-en="190 m bulk carrier" hidden disabled>ばら積み船190m級</option>
  <option value="ropax" data-en="79 m car ferry">フェリー79m級</option>
+ <option value="ferry144" data-en="144 m ferry">フェリー144m級</option>
+ <option value="ferry224" data-en="224 m ferry">フェリー224m級</option>
  <option value="tanker" data-en="180 m tanker">タンカー180m級</option>
  <option value="vlcc" data-en="330 m VLCC">大型原油タンカー330m級</option>
  <option value="pleasure" data-en="Pleasure boat">プレジャーボート</option>
@@ -146,6 +148,8 @@
  <option value="11" data-route="djibouti" data-en="Gulf of Tadjoura → Multipurpose port" hidden disabled>タジュラ湾 → 多目的港</option>
  <option value="12" data-route="djibouti" data-en="From the multipurpose port" hidden disabled>多目的港から出港</option>
  <option value="13" data-route="djibouti" data-en="Gulf of Tadjoura → Old port" hidden disabled>タジュラ湾 → 旧港</option>
+ <option value="15" data-route="aomori" data-en="Okidate Wharf · stopped, for Hakodate" hidden disabled>沖館ふ頭から離岸・函館方面（停止）</option>
+ <option value="16" data-route="hakodate" data-en="Minatocho Wharf · stopped, for Aomori" hidden disabled>港町ふ頭から離岸・青森方面（停止）</option>
  <option value="14" data-route="djibouti" data-en="From the old port" hidden disabled>旧港から出港</option>
  <option value="2" data-en="Final leg">終点手前</option>
  </select>
@@ -283,7 +287,19 @@
  <div class="title"><h2 data-en="Notes and sources">ご利用上の注意・出典</h2><button id="closeCredits" title="閉じる"><svg><use href="#close"/></svg></button></div>
  <p data-en="Simulation only · Not for navigation" id="disclaimer">シミュレーション専用。実航海には使用不可</p>
  <section id="vesselSources"></section>
- <p data-en="Five merchant models use 35° stops. The 28-second criterion covers 35° to 30° on the opposite side. Hydraulic rates and loading are simulated.">民間大型船5種は左右35°。主操舵装置の28秒は片舷35°から反対舷30°までの基準です。転舵特性はシミュレーション上の推定です。</p>
+ <p><a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/JAPAN-PORTS.md" target="_blank" rel="noopener" data-en="Japanese ports · harbour plans and source notes">日本の港・港図と参考資料</a>
+ <span data-en="Berth positions, tracks, heights and port equipment are modelled estimates. Local traffic control and entry procedures are not simulated.">岸壁発着位置・参考線・建物高・設備配置は推定です。港ごとの管制や入出港手続きは再現していません。</span></p>
+ <p><strong data-en="Darwin and Cairns · partial port rules">ダーウィン・ケアンズ港の航法（一部）</strong>
+ <a href="https://darwinport.com.au/sites/default/files/uploads/2026/PN013%20-%20Vessel%20Speed%20Limits%20in%20Port%20of%20Darwin.pdf" target="_blank" rel="noopener">Darwin PN013 pp.3–4</a> ·
+ <a href="https://darwinport.com.au/sites/default/files/uploads/2026/Darwin%20Port%20Handbook%202026_3.pdf#page=14" target="_blank" rel="noopener">2026 Port Handbook pp.14–15</a> ·
+ <a href="https://www.msq.qld.gov.au/shipping/port-procedures/port-procedures-cairns" target="_blank" rel="noopener">MSQ Cairns §§5,7</a>.
+ <span data-en="Approximate boundaries. Checks use speed over ground. Quays, building heights, light sectors and equipment include estimates.">境界は概略、速力は対地で判定。岸壁、建物高、灯光の表示、設備配置に推定を含みます。</span>
+ <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). <span data-en="Cropped, reprojected and resized.">切出し・再投影・縮小。</span></p>
+ <p><a href="https://nt.gov.au/__data/assets/pdf_file/0003/1658001/darwin-december-2026.pdf" target="_blank" rel="noopener">Darwin · Dec 2026</a> ·
+ <a href="https://www.msq.qld.gov.au/Tides/Tide-tables" target="_blank" rel="noopener">Cairns · MSQ 2026</a>　© Commonwealth of Australia 2025, Bureau of Meteorology · <a href="https://www.bom.gov.au/oceanography/projects/ntc/Tidal_Information_Conditions_of_Use.pdf" target="_blank" rel="noopener" data-en="Modified predictions · disclaimers §1(a,b)">潮汐予測を加工・免責事項 §1(a,b)</a>.
+ <span data-en="Interpolated between predicted highs and lows. Not for navigation.">満干潮間は補間推定。実航海には使用不可。</span>
+ <a href="https://www.msq.qld.gov.au/Tides/Tide-tables" target="_blank" rel="noopener">MSL · Department of Transport and Main Roads (Maritime Safety Queensland) · disclaimer</a>.</p>
+ <p data-en="Standard merchant models use 35° stops. The 28-second criterion covers 35° to 30° on the opposite side. Hydraulic rates and loading are simulated.">商船の通常舵は左右35°。主操舵装置の28秒は片舷35°から反対舷30°までの基準です。転舵特性はシミュレーション上の推定です。</p>
  <p><a href="https://www.mlit.go.jp/notice/noticedata/sgml/2002/64aa3696/64aa3696.html" target="_blank" rel="noopener">国土交通省 操舵設備告示 第4条</a> · <a href="https://wwwcdn.imo.org/localresources/en/OurWork/Safety/Documents/A.918%2822%29.pdf#page=60" target="_blank" rel="noopener">IMO SMCP A2/1</a></p>
  <p data-en="Historic ships use estimated helm settings. The 1931 IJN order book reports 30° at hard over. Individual mechanical stops and speed orders remain unconfirmed.">歴史船の操舵特性は推定です。昭和6年の『艦内號令詞』には一杯の報告例として30°が記されています。各艦の機械限界や速力号令に対応するノット数は未確認です。</p>
  <p><a href="https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/101/101-2020-08.pdf#page=5" target="_blank" rel="noopener" data-en="JCG · Fog bulletins, p. 5">海上保安庁 霧通報（追補5頁）</a> <span data-en="Uraga Channel only. The CH12 text is simulated, not a received safety broadcast.">浦賀水道内で表示するCH12の霧通報は模擬文です。実際の放送は受信しません。</span></p>

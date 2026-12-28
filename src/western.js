@@ -2,6 +2,7 @@ import {savedWeather} from './preset.js';
 import {westWeather as weather,westCoast as raw,world} from '#area-data';
 import {regions,sailingRegions} from './world.js';
 import {closedAreas} from './limits.js';
+import {portRule,approachNote} from './australia-port.js';
 import {prepareLocks} from './locks.js';
 import {excluded,operatingDraft,flowAlong,inBoundary,limitText} from './passage-rules.js';
 import {westRoutes,westBridges} from './west-routes.js';
@@ -87,6 +88,12 @@ function currents(sim,ms,x,z){
       const opposite=passage(own,v.other);
       v.wrongLane=opposite.off<Math.min(1300,v.nav.off*.85);
     }
+    if(sim.mode==='darwin'||sim.mode==='cairns'){
+      v.portRule=portRule(sim.mode,pos,own.spec,sim.draft??own.spec.draft,v.route.chart);
+      v.speedLimit=v.portRule.speed;
+      v.limitSOG=true;
+      sim.zone.limit=v.speedLimit!=null;
+    }
     if(sim.mode==='irago'){
       const t=v.route.chart.tss;
       sim.zone.limit=inBoundary(pos,[...t.north[0],...t.south[0].slice().reverse()]);
@@ -148,7 +155,10 @@ export function startWest(ships,mode,ship=regions[mode]&&!regions[mode].domestic
   const branchIndex=mode==='newyork'?({9:0,10:0})[part]:mode==='djibouti'?({11:0,12:0,13:1,14:1})[part]:undefined;
   const alternate=lanes?route.chart.extraRoutes?.[branchIndex]:null;
   const leg=alternate??route.chart;
-  const outbound=free&&(part===2||alternate&&[10,12,14].includes(part));
+  // A berth departure is a separate, cold start parallel to the quay.
+  // The first outbound guide point is in the turning basin ahead.
+  const berth=((mode==='aomori'&&part===15)||(mode==='hakodate'&&part===16))&&route.chart.berth;
+  const outbound=free&&(!!berth||part===2||alternate&&[10,12,14].includes(part));
   const main=(lanes?(outbound?leg.opposite:leg.route):route.points).map(point),westPath=route.westPoints?.map(point);
   if(!lanes&&outbound)main.reverse();
   const branch=westPath&&kurushima({lon:route.points[0][0],lat:route.points[0][1],heading:0,travel,flow,epoch}).required;
@@ -162,10 +172,19 @@ export function startWest(ships,mode,ship=regions[mode]&&!regions[mode].domestic
     if(shallowHull({...path[j],heading:course(path[j],path[j+1])*RAD,spec:ships[ship]}))j++;
   }
   if(mode==='akashiKure'&&part===1&&path===main)j++;
-  const pos=path[j],heading=course(pos,path[j+1])*RAD;
+  const pos=berth?project(berth.lon,berth.lat):path[j],heading=(berth?berth.heading:course(pos,path[j+1]))*RAD;
+  if(berth){
+    // The 26 m centre offset is for a ferry. Give overhanging hulls more
+    // room on the water side and clear the ends of the short quay.
+    const extra=Math.max(0,(ships[ship].beam-26)/2,(ships[ship].length-224.5)/4);
+    const direction=mode==='aomori'?1:-1;
+    const lead=Math.max(0,(ships[ship].length-224.5)*.55);
+    pos.x+=direction*extra*Math.cos(heading)+lead*Math.sin(heading);
+    pos.z+=direction*extra*Math.sin(heading)-lead*Math.cos(heading);
+  }
   const limit=mode==='suez'?(ships[ship].model==='tanker'&&ships[ship].draft>44*.3048?14:16)/1.852:
     mode==='bosporus'||mode==='dardanelles'||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
-  const knots=ship==='pleasure'?0:free?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
+  const knots=berth||ship==='pleasure'?0:free?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
   const own=setCruise(createBoat(ships[ship],pos.x,pos.z,heading),knots);
   if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;
   const sim={ships,coast:index,own,traffic:[],mode,trip:{},trail:[{...pos}],time:0,frameRemainder:0,
@@ -210,7 +229,14 @@ export function westInfo(sim,tr){
     else if(sim.mode==='panama')cue=(v.nextLock===1?tr('ガトゥン湖','Gatún Lake'):v.nextLock===2?tr('ミラフローレス湖','Miraflores Lake'):tr('パナマ運河','Panama Canal'))+tr(' · 水位 ',' · Level ')+v.waterLevel.toFixed(1)+' m';
     else if(sim.mode==='suez')cue=tr('対向船団は大苦湖・複線部を使用','Convoys pass in the lake / parallel channel');
     else if(sim.mode==='gibraltar')cue=tr('西航は北側の通航路　東航は南側','Westbound north · Eastbound south');
+    else if(v.route.chart.berth){
+      const b=v.route.chart.berth,p=project(b.lon,b.lat);
+      const range=Math.round(dist(sim.own,p)),angle=Math.round(course(sim.own,p))%360;
+      cue=tr(b.name,b.en)+tr('・離着岸目安 ',' · Berth guide ')+range+' m'+(range>5?' · '+String(angle).padStart(3,'0')+'°':'');
+    }
+    else if(regions[sim.mode].homePort)cue=tr('港内自由航行・白破線は推定経路','Free sailing · estimated track in white');
     else if(v.route.chart.tss)cue=tr('白破線は自船側の参考線・水色は対向','White dashes · your track, cyan · opposing');
+    else if(v.portRule)cue=approachNote(v.portRule,tr);
     else cue=tr(...regions[sim.mode].route);
     warn=v.wrongLane||nav.off>(canal?120:2600);
     if(v.wrongLane)cue=tr('対向側に接近・白破線を確認','Near opposing lane · check white dashes');

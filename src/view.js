@@ -65,6 +65,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   // and reuse the depth pass between the mirror and the main view.
   function configureShadows(){
     if(renderer.compat)return;
+    renderer.toneMapping=reduced?T.NoToneMapping:T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure=.93;
     renderer.shadowMap.enabled=!reduced;
     renderer.shadowMap.type=T.PCFShadowMap;
     renderer.shadowMap.autoUpdate=false;
@@ -380,7 +382,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     env.uniforms.extraHaze.value=plan?0:Math.max(0,2.8/visibility-.00021);
     hemi.intensity=(.23+1.42*day)*(1-.25*wet);
     sun.intensity=(.08+2.26*day)*(1-.75*Math.max(0,(cloud-.5)*2))*(1-.83*veil);
-    const shadowSize=Math.max(108,b.spec.length*.6);
+    // Keep the whole silhouette while concentrating texels around small ferries.
+    const shadowSize=Math.max(42,Math.hypot(b.spec.length,b.spec.beam)*.57);
     if(lightCamera.right!==shadowSize){
       Object.assign(lightCamera,{left:-shadowSize,right:shadowSize,top:shadowSize,bottom:-shadowSize,far:700});
       lightCamera.updateProjectionMatrix();

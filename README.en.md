@@ -32,7 +32,8 @@ Each area loads when selected under **Extras · Areas and ships**.
 - **Strait of Gibraltar** — Sail west from the Mediterranean toward the Atlantic through the northern traffic lane. The current is simulated. See [international route notes and sources](INTERNATIONAL.md).
 
 - **Harbour approaches** — Explore [New York, Rotterdam, the Singapore Strait and Djibouti](HARBOURS.md). Djibouti also offers a 190 m bulk carrier. Depths and routes include estimates.
-- **Free sailing** — Start offshore, on the approach or inside [one of 47 overseas ports or Hirara on Miyako Island](PORTS.md). There is no finish line. Hatching on the chart indicates the limits of the simulation. Entering a restricted area or leaving the chart stops the voyage. These game boundaries do not represent maritime borders.
+- **Japanese ports** — Practise manoeuvring in [six additional harbours](JAPAN-PORTS.md). The 144 m and 224 m ferries have estimated handling. Start beside the quay at Aomori or Hakodate, or leave East Maizuru towards Otaru as far as the bay entrance. The offshore Tsugaru crossing remains a separate course.
+- **Free sailing** — Start offshore, on the approach or inside [49 overseas ports or Hirara on Miyako Island](PORTS.md). There is no finish line. Hatching on the chart indicates the limits of the simulation. Entering a restricted area or leaving the chart stops the voyage. These game boundaries do not represent maritime borders.
 - **Western Black Sea and Strait of Hormuz** — [Civilian shipping scenarios](BLACKSEA-HORMUZ.md) only. This simulation does not reflect current conditions or events. Do not use it for navigation.
 
 ## Scenery and traffic

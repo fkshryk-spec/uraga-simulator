@@ -40,7 +40,8 @@ for(const [id,route] of Object.entries(bayRoutes))regions[id]={...regions.bay,ro
 // The harbour sandbox keeps its original boundary. The wider strait is
 // another departure in that same on-demand pack, with separate AIS bounds.
 regions.singaporeStrait={...regions.singapore,pack:'singapore',label:['シンガポール海峡','Singapore Strait']};
-export const sailingRegions=worldNames.flatMap(id=>id==='bay'?Object.keys(bayRoutes):id==='singapore'?[id,'singaporeStrait']:[id]);
+regions.maizuruEast={...regions.maizuru,pack:'maizuru',label:['舞鶴港・東港','Maizuru East']};
+export const sailingRegions=worldNames.flatMap(id=>id==='bay'?Object.keys(bayRoutes):id==='singapore'?[id,'singaporeStrait']:id==='maizuru'?[id,'maizuruEast']:[id]);
 export function planeAt(lon,lat){
   return planes.find(p=>Math.abs(lon-p.lon)<(p.span??1.1)&&Math.abs(lat-p.lat)<(p.latSpan??(p.domestic ? .72 : 1.5)));
 }

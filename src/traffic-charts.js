@@ -13,6 +13,7 @@ const aliases={
   qingdao:'CNTAO',tianjin:'CNTSN',manila:'PHMNL',cebu:'PHCEB',haiphong:'VNHPH',hcmc:'VNSGN SAIGON',
   klang:'MYPKG',singapore:'SGSIN',jakarta:'IDJKT',surabaya:'IDSUB',makassar:'IDMAK',
   mumbai:'INBOM',chennai:'INMAA',kolkata:'INCCU',mundra:'INMUN',sydney:'AUSYD',melbourne:'AUMEL',
+  darwin:'AUDRW',cairns:'AUCNS',
   brisbane:'AUBNE',fremantle:'AUFRE',porthedland:'AUPHE',miyako:'HIRARA',
   newyork:'USNYC',losangeles:'USLAX',longbeach:'USLGB',houston:'USHOU',djibouti:'DJJIB SGTD DCT DORALEH',
   neworleans:'USMSY',seattle:'USSEA',sanfrancisco:'USSFO',miami:'USMIA',

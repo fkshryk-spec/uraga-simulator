@@ -1,6 +1,10 @@
 # 浦賀水道シミュレーターのデータ出典と利用条件
 
+[青森・函館・新潟・舞鶴・仙台・大洗の港内、参考線、灯火、建物データの出典と推定範囲](JAPAN-PORTS.md)
+
 [ニューヨーク港・ロッテルダム港・シンガポール海峡・ジブチ港の航路、灯火、地形、港湾設備、ばら積み船と推定の範囲](HARBOURS.md)
+
+[ダーウィン港・ケアンズ港の航路、標識、潮位予測と免責、衛星画像、港湾設備の出典と推定範囲](AUSTRALIA.md)
 
 本作は操船を体験するためのシミュレーターです。**実際の航海、接岸、海上の安全判断には使用できません。** 海岸線、航路、灯火、水深、潮流、船の動きには省略や推定が含まれます。各機関・事業者による認定や推奨を受けたものではありません。
 
@@ -48,7 +52,7 @@ OpenStreetMap 由来の加工データには [Open Database License 1.0](https:/
 ## 国内・海外の港の近景
 
 - 国内では[国土地理院・全国最新写真（シームレス）](https://maps.gsi.go.jp/development/ichiran.html)の空中写真を切り抜き、色と陰影を加工しています。横須賀、浦賀、呉、関門では収録済みの画像も使用します。
-- 海外と遠景に [EOxCloudless by EOX IT Services GmbH](https://cloudless.eox.at/) (Contains modified Copernicus Sentinel data 2016, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) を使用。2016年版の色調と海岸線を加工します。撮影後の埋め立てや工事が反映されない場合があります。衛星タイルは再配布せず、表示範囲に応じて配信元から取得します。
+- 海外と遠景に [EOxCloudless by EOX IT Services GmbH](https://cloudless.eox.at/) (Contains modified Copernicus Sentinel data 2016, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) を使用。2016年版の色調と海岸線を加工します。撮影後の埋め立てや工事が反映されない場合があります。衛星タイルは表示範囲に応じて配信元から取得します。[ダーウィン港とケアンズ港](AUSTRALIA.md)は、同じ2016年版を切り出し、結合・再投影・縮小した広域画像も各港のデータに1枚ずつ収録しています。
 - 国内の建物は[収録済みの建物データ](PLATEAU.md)を優先します。一部の沿岸で国土交通省 Project PLATEAU、Pacific Spatial Solutions、shiwaku による[2023年度全国建築物モデルの加工データ](https://github.com/shiwaku/mlit-plateau-bldg-pmtiles)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）の LOD0 外形と高さを抽出・簡略化しました。高さが欠ける場合は算出値または仮の8 mを用います。
 - 建物・産業用地・港湾の地物は [OpenFreeMap](https://openfreemap.org/) · © [OpenMapTiles](https://openmaptiles.org/) · [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（[ODbL](https://opendatacommons.org/licenses/odbl/1-0/)）。地形の標高は地理院または [Mapzen Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) の既存データです。
 - 建物高、壁面・屋根の色、影、岸壁の形、クレーン・コンテナ列・倉庫・タンクなどの寸法と配置は推定を含みます。商業港の周辺や産業区域で、海岸線の直線部分に沿って生成しています。港湾設備の実在や利用可否を示す資料には使えません。

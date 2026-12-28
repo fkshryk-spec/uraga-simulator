@@ -46,6 +46,7 @@ import {setupRadio} from './radio-panel.js';
 import {presetWeather} from './weather.js';
 import {presetTime,presetHour,savedWeather,sailingTime} from './preset.js';
 import {waterPanel,sampleLevel} from './water-panel.js';
+import {australiaCheck} from './australia-port.js';
 import {createLaunch} from './launch.js';
 import {transitFor,prepareKanmonTransits} from './kanmon-transits.js';
 import {channelCourse,courseText,atGoal,continueAfterGoal} from './passage.js';
@@ -288,6 +289,7 @@ function run(){
   function pilotCheck(id,key,epoch){
     const ship=ships[key];
     if(!ship)return preflight(id,null,false,en);
+    if(id==='darwin'||id==='cairns')return australiaCheck(id,ship,epoch,en);
     const point=kanmonRoute(id)?{lon:130.9593,lat:33.9614}:null;
     const night=!!point&&observerSun(epoch,point)<.5;
     return preflight(id,{...ship,height:estimatedAir(key),estimatedHeight:true},night,en);
@@ -538,6 +540,7 @@ function run(){
     const note=$('voyagePanel').querySelector('p'),chart=sim.west.route.chart;
     if(chart?.deepWater)note.textContent=tr('白破線は選択航路、水色は対向、紫は深喫水船用、黄緑は横断。斜線はエリア外。各経路は推定。実航海には使用不可。','White · selected. Cyan · opposing. Purple · deep-water. Lime · crossing. Hatching · outside. Estimated routes. Not for navigation.');
     else note.textContent=chart?.fairways?tr('白破線は選択中の参考航路、水色は対向航路。斜線はエリア外。水深は推定です。実航海には使用不可。','White dashes · selected route. Cyan · opposing traffic. Hatching · outside area. Estimated depths. Not for navigation.'):tr(note.dataset.ja,note.dataset.en);
+    if(chart?.ortho)note.textContent=tr('白破線は練習用の参考航路、斜線はエリア外。標識位置は一部推定。実航海には使用不可。','White dashes show the practice route. Hatching marks the area outside. Some positions are estimated. Not for navigation.');
     $('tideVectors').hidden=!sim.west.westPath;
     tideCaption();
     keys.clear();$('voyagePanel').showModal();
@@ -1022,7 +1025,7 @@ function run(){
     $('nearby').hidden=!risk;
     if(risk)t('nearby',tr('接近 ','Closing ')+risk.name+' · '+toYards(risk.range)+' yd\nCPA '+toYards(risk.distance)+' yd / '+Math.ceil(risk.seconds)+' s');
     if(sim.freeSailing){
-      $('exitCue').hidden=true;
+      $('exitCue').hidden=!sim.west?.portRule;
       t('zoneName',tr('自由操船','Free sailing')+(z.id?' ／ '+area:''));
       if(sim.west)t('edgeDist',regions[sim.mode]?.port?tr('エリア境界まで ','Area limit in ')+toYards(Math.max(0,edge)).toLocaleString('en-US')+' yd':westInfo(sim,tr).status);
     }

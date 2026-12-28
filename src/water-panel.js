@@ -7,6 +7,9 @@ import {unproject,timeFmt,dateFmt} from './coordinates.js';
 const signed=m=>(m>=0?'+':'')+m.toFixed(2)+' m';
 const num=m=>Number.isFinite(m)?m.toFixed(1)+' m':'—';
 const HOUR=3600000;
+// dateFmt/timeFmt are JST. Apply only the difference to local civil time.
+const local=(ms,tide)=>ms+((tide?.utc??9)-9)*HOUR;
+const turnTime=tide=>timeFmt.format(local(tide.next.ms,tide)).slice(0,5);
 const now=sim=>sim.epoch+sim.time*1000;
 export function sampleLevel(sim,t,tr){
   const draft=sim.draft??sim.own.spec.draft;
@@ -14,6 +17,14 @@ export function sampleLevel(sim,t,tr){
   sim.level=tide;
   const low=!!depthWarning(depth,draft)||sim.shallowWarning;
   const label=tide?tr('潮位 ','Tide ')+tide.name+' '+tide.level.toFixed(2)+' m '+(tide.trend>0?'↑':tide.trend<0?'↓':'→'):tr('潮位データ範囲外','Tide unavailable');
+  if(tide?.next){
+    t('tideStatus',tr('推算潮位 ','Tide est. ')+tide.level.toFixed(2)+' m LAT '+(tide.trend>0?'↑':tide.trend<0?'↓':'→'));
+    t('projectionNote',(tide.next.high?tr('次の満潮 ','High '):tr('次の干潮 ','Low '))+turnTime(tide)+' · '+tide.next.level.toFixed(2)+' m');
+    const button=document.getElementById('waterDetails');
+    button.title=tr('現地の満干潮と潮位曲線','Local tide predictions and curve');
+    button.classList.remove('urgent');
+    return;
+  }
   const alt=bottom==null?estimateDepth(unproject(sim.own),sim.coast):null;
   const reading=estimated?tr('想定水深 ','Model depth ')+num(depth):alt?tr('近傍推定 ','Nearby est. ')+num(alt.depth+(tide?.offset??0)):tr('水深 ','Depth ')+num(depth);
   t('tideStatus',reading+' · '+label+(low?tr(' · 浅水注意',' · Shallow'):''));
@@ -22,8 +33,9 @@ export function sampleLevel(sim,t,tr){
   button.title=tr('天文潮位は代表地点の表基準。UKC概算 ','Station predictions use a local datum. Est. UKC ')+num(ukc);
 }
 function plot(svg,pos,at,tr){
-  const stamp=dateFmt.format(at);
-  const midnight=Date.parse(stamp+'T00:00:00+09:00');
+  const station=tideAt(at,pos);
+  const stamp=dateFmt.format(local(at,station));
+  const midnight=Date.parse(stamp+'T00:00:00Z')-(station?.utc??9)*HOUR;
   const data=Array.from({length:145},(_,i)=>tideAt(midnight+i*HOUR/6,pos)?.level);
   const present=data.filter(Number.isFinite);
   if(!present.length){svg.replaceChildren();return;}
@@ -44,7 +56,7 @@ function plot(svg,pos,at,tr){
   html+='<path stroke="#8cebd9" stroke-width="2.6" fill="none" d="'+path+'"/>';
   const hour=(at-midnight)/HOUR,x=X(hour),level=tideAt(at,pos)?.level;
   if(Number.isFinite(level))html+='<path d="M'+x+' 12 V115" stroke="#ffe09f" stroke-dasharray="3 3"/><circle cx="'+x+'" cy="'+Y(level)+'" r="4.6" fill="#ffe09f"/>';
-  svg.setAttribute('aria-label',stamp+' JST '+tr('代表地点の潮位曲線','station tide curve'));
+  svg.setAttribute('aria-label',stamp+' '+(station?.zone??'JST')+' '+tr('代表地点の潮位曲線','station tide curve'));
   svg.innerHTML=html;
 }
 export function waterPanel(getSim,tr,refresh){
@@ -54,17 +66,32 @@ export function waterPanel(getSim,tr,refresh){
   <div id="tideName"></div><svg id="tidePlot" viewBox="0 0 555 145" role="img"></svg>
   <div id="waterReadings"></div>
   <label><span id="draftLabel"></span> <input type="number" id="draftValue" min="0.1" max="35" step="0.1"> m</label>
-  <button id="draftReset"></button><p id="depthNote"></p>`;
+  <button id="draftReset"></button><p id="depthNote"></p>
+  <div id="tideCredit" hidden>© Commonwealth of Australia 2025, Bureau of Meteorology · <a href="https://www.bom.gov.au/oceanography/projects/ntc/Tidal_Information_Conditions_of_Use.pdf" target="_blank" rel="noopener" data-en="Modified predictions · disclaimers §1(a,b)">潮汐予測を加工・免責事項 §1(a,b)</a></div>`;
   document.body.append(dialog);
   const $=name=>document.getElementById(name);
   function readings(){
     const sim=getSim(),pos=unproject(sim.own),at=now(sim);
     const {tide,bottom,depth,ukc,estimated}=soundings(pos,at,sim.draft??sim.own.spec.draft);
-    const time=dateFmt.format(at)+' '+timeFmt.format(at)+' JST';
+    const au=sim.mode==='darwin'||sim.mode==='cairns';
+    const clock=tide??(au?(sim.mode==='darwin'?{zone:'ACST',utc:9.5}:{zone:'AEST',utc:10}):null);
+    const stamp=local(at,clock),time=dateFmt.format(stamp)+' '+timeFmt.format(stamp)+' '+(clock?.zone??'JST');
     $('tideName').textContent=time+'  ·  '+(tide?tide.name+tr(' 表基準 ',' local datum ')+tide.level.toFixed(2)+' m  ·  '+Math.round(tide.distance*1000/.9144).toLocaleString('en-US')+' yd':tr('潮位データ範囲外','Tide unavailable'));
+    if(tide?.next)$('tideName').textContent=time+' · '+tide.name+tr(' 推算潮位 ',' estimated tide ')+tide.level.toFixed(2)+' m LAT';
     $('tidePlot').hidden=!tide;
     if(tide)plot($('tidePlot'),pos,at,tr);
-    const cells=[
+    $('tideCredit').hidden=!au;
+    if(au){
+      const link=$('tideCredit').querySelector('a');
+      link.textContent=tr('潮汐予測を加工・免責事項 §1(a,b)',link.dataset.en);
+      $('depthNote').textContent=tr('現地2026年12月25〜29日。最低天文潮位（LAT）基準。公表満干潮間は半余弦で推定。湾内の場所による差、高潮、船体沈下は未反映。現在地点の海底水深と実際の船底余裕は未判定。実航海には使用不可。','25–29 Dec 2026 local time. Heights above LAT, cosine interpolation between published predictions. Spatial variation, surge and squat omitted. Local depths and actual clearance unknown. Not for navigation.');
+    }
+    const cells=au?(tide?[
+      ['当日の干潮・最低','Lowest low',tide.low.toFixed(2)+' m'],
+      ['当日の満潮・最高','Highest high',tide.high.toFixed(2)+' m'],
+      ['当日の潮位差','Daily range',(tide.high-tide.low).toFixed(2)+' m'],
+      [(tide.next.high?'次の満潮 ':'次の干潮 ')+turnTime(tide),(tide.next.high?'High ':'Low ')+turnTime(tide),tide.next.level.toFixed(2)+' m']
+    ]:[]):[
       ['近傍推定・参考のみ','Nearby estimate only',num(estimateDepth(pos,sim.coast)?.depth)],
       estimated?['航行水域・基準水深','Model bed depth',num(bottom)]:['海底格子の水深','Grid depth',num(bottom)],
       ['平均海面との差','Sea level vs MSL',tide?signed(tide.offset):'—'],

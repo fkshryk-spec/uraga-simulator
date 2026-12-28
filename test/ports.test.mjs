@@ -37,7 +37,7 @@ test('chart projections cover all waterway profiles including southern latitudes
   }
 });
 test('free-sailing ports use local AIS, reversible clear entrances and no finish screen',()=>{
-  assert.equal(portNames.length,48);
+  assert.equal(portNames.length,56);
   for(const id of portNames){
     const a=startWest(ships,id,'container'),b=startWest(ships,id,'container','archive',2);
     const [w,s,e,n]=itineraries[id].chart.bounds;

@@ -210,29 +210,24 @@ void main() {
   vec4 puffs=texture2D(tex,detail);
   vec4 fine=texture2D(tex,turn*detail*2.45);
   float cloud=bank.b*.55+puffs.b*.29+fine.b*.12+bank.a*.04;
-  float shade=texture2D(tex,q+vec2(-.007,-.013)).b*.67+
-              texture2D(tex,detail+vec2(-.017,-.012)).b*.33;
   float cover=cloudCover-.5;
   float opacity=smoothstep(.493,.636,cloud+cover*.38)*smoothstep(.0,.095,cloudCover)*smoothstep(.012,.099,rise);
-  float lit=clamp(.56+(cloud-shade)*2.6+(fine.a-.5)*.27,.0,1.);
+  // Reuse the slopes packed with the density to light both cloud layers.
+  // This leaves two of the five texture reads for low banks and cirrus.
+  float lit=clamp(.59-dot(bank.rg-.5,solarDir.xz)*.54+(fine.a-.5)*.27,.0,1.);
   vec3 vapour=mix(vec3(.708,.79,.87),vec3(1.05,1.037,1.),lit);
   float overcast=smoothstep(.5,1.,cloudCover);
-#ifdef URAGA_WATER
   // A sloping bank of low cumulus and thin high cirrus. Their parallax and
   // lighting vary separately. Keep an open blue sector in fair weather.
-  float toward=clamp(dot(view,solarDir),0.,1.);
+  float sun=clamp(dot(view,solarDir),0.,1.);
   vec2 plane=view.xz/(rise+.049);
   vec2 uv=plane*vec2(.066,.078)+vec2(.475,.166)+vec2(.000093,-.000062)*time;
   vec4 plume=texture2D(tex,uv+turn*puffs.rg*.036);
-  vec4 rims=texture2D(tex,turn*uv*3.26+plume.rg*.019);
-  vec4 scud=texture2D(tex,uv*8.9+rims.rg*.021);
-  float density=.50*plume.b+.23*rims.b+.11*scud.b+.11*plume.a+.05*rims.a;
+  float density=.54*plume.b+.19*puffs.b+.11*fine.b+.12*plume.a+.04*puffs.a;
   float barrier=.598-.245*cloudCover+smoothstep(.16,.65,rise)*.099;
   float deck=smoothstep(barrier-.043,barrier+.064,density)*smoothstep(.008,.087,rise);
-  vec2 side=solarDir.xz*.021;
-  float back=.61*texture2D(tex,uv+side).b+.39*texture2D(tex,turn*(uv+side)*3.26).b;
-  float sunlight=clamp(.53+2.29*(density-back)+(scud.a-.5)*.22-(density-.5)*.91,0.,1.);
-  float sunlit=pow(toward,9.);
+  float sunlight=clamp(.55-dot(plume.rg-.5,solarDir.xz)*.65+(fine.a-.5)*.22-(density-.5)*.91,0.,1.);
+  float sunlit=pow(sun,9.);
   vec3 fringe=mix(vec3(.987,1.,1.),vec3(1.1,.944,.807),sunlit);
   vec3 cloudGrey=mix(vec3(.54,.639,.755),fringe,sunlight);
   vec2 cirrus=turn*plane*vec2(.024,.117)-time*vec2(.000071,.000048);
@@ -242,19 +237,15 @@ void main() {
   col=mix(col,vec3(.956,.971,.983),filaments*daylight);
   col=mix(col,cloudGrey,deck*.91*(1.-.68*overcast));
   opacity=max(.22*deck,opacity);
-#endif
   col=mix(col,vapour,opacity*.91);
   col=mix(col,vec3(.62,.702,.75)*(.93+.135*lit),overcast*.76);
-  float sun=max(dot(view,solarDir),0.);
   col=skyLight(col,rise,opacity,overcast);
-#ifdef URAGA_WATER
   float horizonVeil=exp(-rise*8.9)*daylight*(1.-veil)*(1.-.93*overcast);
   float warm=1.-smoothstep(.0,.39,solarDir.y);
   vec3 haze=mix(vec3(.761,.847,.914),vec3(1.,.88-.115*warm,.714-.157*warm),(.17+.83*warm)*pow(sun,4.));
   col=mix(col,haze,.78*horizonVeil);
   col+=vec3(.098,.064,.031)*pow(sun,34.)*daylight*(1.-veil)*(1.-overcast)*(1.-deck);
   sun*=1.-.31*deck;
-#endif
   col+=smoothstep(.5,1.,daylight)*(1.-veil)*(1.-.96*overcast)*vec3(1.,.895,.71)*(.145*pow(sun,11.)+.58*pow(sun,280.)+.72*smoothstep(.99969,.99991,sun));
   gl_FragColor=vec4(col,1.);
 }`;
@@ -297,10 +288,8 @@ void main() {
   vec4 chop=texture2D(spectral,(q-shift*1.19)/9.4+band.rg*.025);
   vec4 ripple=texture2D(tex,(q2-shift*.42)*vec2(.145,.217)+chop.rg*.023);
   float energy=(.095+1.48*rough)*(.68+.64*gust.b);
-#ifdef URAGA_WATER
   // Small moving facets remain even in a sheltered anchorage.
   energy+=.127*(1.-smoothstep(.12,.62,rough));
-#endif
   vec2 slope=normalSlope+
       (w*((swell.rg-.5)*vec2(.22,.40)+(chop.rg-.5)*vec2(.27,.42))+
        c*((band.rg-.5)*vec2(.24,.38)+(ripple.rg-.5)*vec2(.166,.195)))*energy;
@@ -342,17 +331,12 @@ void main() {
     .47*smoothstep(.46,.68,cloud+(cloudCover-.5)*.4)*smoothstep(.04,.38,cloudCover));
   vec3 reflection=mix(reflectedSky,vec3(.56,.649,.697),overcast*.85);
   reflection=skyLight(reflection,rise,cloud,overcast);
-#ifdef URAGA_WATER
   float obscured=0.;
   reflection=mix(reflection,vec3(.834,.889,.934),.095*daylight*(1.-veil)*(1.-overcast)*smoothstep(.39,.73,cloud));
-#endif
   if(mirrorOn>.5) {
     vec2 screen=gl_FragCoord.xy/viewport;
     vec3 tilt=mat3(viewMatrix)*vec3(slope.x,0.,slope.y);
-    vec2 distortion=vec2(tilt.x,tilt.z)*vec2(.047,.153)*(.52+.48*fres);
-#ifdef URAGA_WATER
-    distortion=distortion*1.57+(chop.gb-.5)*vec2(.008,.025)*(.45+fres);
-#endif
+    vec2 distortion=tilt.xz*vec2(.074,.240)*(.52+.48*fres)+(chop.gb-.5)*vec2(.008,.025)*(.45+fres);
     vec2 uv=vec2(screen.x,1.-screen.y)+distortion;
     vec4 reflected=texture2D(mirror,clamp(uv,.002,.998));
 #ifdef URAGA_WATER
@@ -362,40 +346,27 @@ void main() {
         .27*texture2D(mirror,clamp(uv+blur,.002,.998));
 #endif
     vec2 edge=min(uv,1.-uv);
-    float mask=smoothstep(0.,.016,min(edge.x,edge.y))*reflected.a;
+    obscured=smoothstep(0.,.016,min(edge.x,edge.y))*reflected.a;
     vec3 ship=sqrt(max(vec3(0.),reflected.rgb))*vec3(.845,.928,.98);
-#ifdef URAGA_WATER
-    obscured=mask;
     float intact=clamp(.70+.15*(band.b-.5)-.21*rough-.19*unresolved,.34,.77);
-    reflection=mix(reflection,ship,mask*intact);
-#else
-    reflection=mix(reflection,ship,mask*.96);
-#endif
+    reflection=mix(reflection,ship,obscured*intact);
   }
   // Blend approximate linear intensities to keep shadowed facets deep
   // and the skylight glancing highlights bright without cyan saturation.
   float reflectedFraction=clamp(.048+.87*fres,0.,.95);
-#ifdef URAGA_WATER
   reflectedFraction*=1.-.22*obscured*(1.-smoothstep(240.,1050.,d));
-#endif
   vec3 col=sqrt(mix(deep*deep,reflection*reflection,reflectedFraction));
   float transmitted=pow(max(dot(v,-sun),0.),2.)*smoothstep(.46,.92,crestLight);
   col+=vec3(.007,.095,.078)*transmitted*(.30+.76*rough)*daylight;
   float shine=clamp(dot(r,sun),0.,1.);
-#ifdef URAGA_WATER
-  col+=baySun(shine,r.y,rough,obscured,overcast,d,fres,chop.a);
-#else
-  float glitter=.058*pow(shine,mix(50.,22.,rough))+.33*pow(shine,mix(560.,158.,rough))
-              +1.07*pow(shine,mix(3100.,820.,rough));
-  col+=smoothstep(.5,1.,daylight)*(1.-veil)*(1.-.91*overcast)*vec3(1.,.939,.811)*glitter;
-#endif
+  col+=surfaceSun(shine,r.y,rough,obscured,overcast,d,fres,chop.a);
   // White water forms on compressed crests and breaks into short patches,
   // becoming visible around 6 m/s. Coarse mip levels suppress far sparkle.
   float breaking=max(smoothstep(5.6,11.2,wind),smoothstep(.48,1.55,waveHeight));
   float ridge=.51*band.a+.26*chop.a+.23*swell.b+(ripple.b-.5)*.17;
   float caps=smoothstep(.844-.186*rough,.94-.182*rough,ridge)
      +.61*smoothstep(.92-.16*rough,1.02-.14*rough,.54*swell.a+.46*band.b+wp.y*.12);
-  float foam=clamp(caps*breaking*(.66+.46*ripple.a)+flecks*.47,0.,.91);
+  float foam=clamp(caps*breaking*(.58+.61*ripple.a)*(1.-.72*unresolved)+flecks*.47,0.,.91);
   col=mix(col,mix(vec3(.19,.26,.336),vec3(.847,.925,.945),daylight),foam*(1.-.42*overcast));
 #ifdef URAGA_WATER
   if(wetEdge.x<17.)col=bayContact(col,wetEdge,rough,crestLight,overcast,band,chop,ripple);
@@ -596,9 +567,7 @@ export function environment(scene,terrain,coast) {
 const foamFragment=`
 uniform sampler2D tex;
 uniform float daylight;
-#ifdef URAGA_WATER
 uniform float cloudCover;
-#endif
 uniform float extraHaze;
 uniform float time,drive;
 uniform vec3 dimensions;
@@ -631,12 +600,10 @@ void main() {
   // Two dense propeller plumes, with a ribbon of aerated water that
   // persists and widens after the surface bubbles have dispersed.
   float onset=smoothstep(.81,.97,section);
-#ifdef URAGA_WATER
   // Short-lived white crests diffuse into blue-green aerated water.
-  vec4 roll=texture2D(tex,mat2(.8,.6,-.6,.8)*uv*.157+(t.rg-.5)*.044+time*vec2(.009,-.005));
-  float current=(roll.b-.5)*.45+(t.a-.5)*.18;
+  float current=(t.b-.5)*.45+(t.a-.5)*.18;
   float disturbed=abs(st.x*width+current*(beam*.51+.12*stern)+(n.g-.5)*(.075*beam+.013*stern));
-  float spread=(.168*beam+.067*stern)*(.62+.85*roll.a);
+  float spread=(.168*beam+.067*stern)*(.62+.85*t.a);
   float screw=beam*(.197+.067*current)*smoothstep(4.,9.,beam);
   float churn=bell((disturbed-screw)/spread)*.69+.33*bell(disturbed/(spread*1.5));
   float wash=bell(disturbed/(.54*beam+.082*stern));
@@ -644,7 +611,7 @@ void main() {
   float run=onset*(1.-smoothstep(.01,.69,trail))*(1.-.39*trail);
   float froth=run*churn+bow*wing*.78+shoulder*.82;
   float bubbles=onset*wash*(1.-smoothstep(.24,1.,trail));
-  float cells=.4*roll.a+.3*n.b+.3*t.b;
+  float cells=.4*t.a+.3*n.b+.3*t.b;
   float lace=1.-smoothstep(.015,.123,abs(cells-.5));
   float spray=(detail.a-.5)*.83+(n.a-.5)*.49;
   float lather=smoothstep(.29,1.29,froth*(.62+.51*t.b)+(f-.49)*3.02+spray+.185*lace)*min(1.,froth*2.65);
@@ -654,21 +621,6 @@ void main() {
   vec3 foam=mix(vec3(.285,.58,.576),vec3(.983,.997,.992),clamp(lather*.91+detail.b*.13+.145*lace,0.,1.));
   foam*=mix(vec3(.18,.245,.313),vec3(1.),daylight)*(1.-.18*smoothstep(.5,1.,cloudCover));
   gl_FragColor=vec4(foam,alpha*exp(-length(wp-cameraPosition)*(extraHaze+.00024)));
-#else
-  float spread=.174*beam+.049*stern;
-  float screw=beam*(.204+.053*sin(stern*.39+time*1.5))*smoothstep(4.,9.,beam);
-  float churn=bell((x-screw)/spread)*.69+.30*bell(x/(spread*1.6));
-  float wash=bell(x/(.522*beam+.071*stern));
-  float froth=onset*churn*(1.-smoothstep(.04,.72,age))+bow*wing*.68+shoulder*.78;
-  float bubbles=onset*wash*(1.-smoothstep(.35,.96,age));
-  float airy=clamp(.42*bubbles+.26*bow*wing+.22*shoulder,0.,1.);
-  float lather=smoothstep(.08,1.24,froth*(.68+.55*t.b)+(f-.49)*3.36)*min(1.,froth*3.1);
-  float alpha=clamp(airy+lather,.0,.98)*(1.-smoothstep(.9,1.,abs(st.x)))*
-    smoothstep(.0,.046,section)*(1.-smoothstep(.78,1.,age))*drive;
-  vec3 foam=mix(vec3(.165,.589,.61),vec3(.97,.994,1.),clamp(lather*1.15+detail.b*.23,0.,1.));
-  foam*=mix(vec3(.21,.283,.36),vec3(1.),daylight);
-  gl_FragColor=vec4(foam,alpha*exp(-length(wp-cameraPosition)*extraHaze));
-#endif
 }`;
 export function wake(scene,uniforms,segments=70) {
   const across=segments>36?8:4, stride=across+1;
@@ -701,11 +653,6 @@ export function wake(scene,uniforms,segments=70) {
   return function update(b,time,show=true){
     ribbon.visible=show && Math.abs(b.speed)*(b.giveWayFactor??1)>.18;
     if(!ribbon.visible) {track=[];return;}
-    const main=!!scene.userData.uragaWater;
-    if(main!==!!mat.defines.URAGA_WATER){
-      mat.defines=main?{URAGA_WATER:1}:{};
-      mat.needsUpdate=true;
-    }
     drive.value=Math.min(1,Math.abs(b.speed)*(b.giveWayFactor??1)/Math.max(4,Math.sqrt(b.spec.length)*.55));
     const {length:l,beam:w}=b.spec, step=Math.min(8.6*l,440+1.1*l)/segments;
     dimensions.value.set(w,l,step*segments);

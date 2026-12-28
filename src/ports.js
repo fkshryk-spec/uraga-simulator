@@ -54,25 +54,46 @@ const list=[
   ['porthedland','ポートヘッドランド港','Port Hedland',118.566,-20.272,8],
   ...commercialPorts
 ];
-export const portNames=[...commercialPorts,...list.slice(0,-commercialPorts.length)].map(r=>r[0]);
+// Keep the existing projected origins stable when adding new chart packs.
+const northernAustralia=[
+  ['darwin','ダーウィン港','Darwin',130.83,-12.45,9.5],
+  ['cairns','ケアンズ港','Cairns',145.79,-16.87,10]
+];
+const homeHarbours=[
+  ['aomori','青森港・沖館','Aomori · Okidate',140.75,40.885,9],
+  ['hakodate','函館港・港町','Hakodate · Minatocho',140.66,41.755,9],
+  ['niigata','新潟港・西港','Niigata West',139.06,37.973,9],
+  ['maizuru','舞鶴港・西港','Maizuru West',135.348,35.516,9],
+  ['sendai','仙台塩釜港・仙台区','Sendai-Shiogama · Sendai',141.065,38.247,9],
+  ['oarai','大洗港','Oarai',140.620,36.277,9]
+];
+export const portNames=[...commercialPorts,...list.slice(0,-commercialPorts.length),...northernAustralia,...homeHarbours].map(r=>r[0]);
+list.push(...northernAustralia,...homeHarbours);
 export const portAreas=Object.fromEntries(portNames.map(id=>{
   const i=list.findIndex(p=>p[0]===id);
   const [,ja,en,lon,lat,utc,zone]=list[i];
   const label=id==='miyako'?['宮古島・平良港','Miyako · Hirara']:[ja,en];
-  const local=id==='miyako',direction=['自由航行','Free sailing'];
+  const homePort=homeHarbours.some(row=>row[0]===id);
+  const local=homePort||id==='miyako',direction=['自由航行','Free sailing'];
   // The Los Angeles and Long Beach charts share water and one continuous plane.
-  const plane=['klang','singapore','longbeach'].includes(id)?{}:{
+  const plane=['klang','singapore','longbeach','aomori','hakodate'].includes(id)?{}:{
     lon,lat,x:4100000+40000*i,kx:Math.round(111320*Math.cos(lat*Math.PI/180)),kz:110900,span:id==='losangeles'?.18:.117,latSpan:id==='losangeles'?.135:.117
   };
   if(id==='newyork')Object.assign(plane,{span:.255,latSpan:.21});
   if(id==='rotterdam')Object.assign(plane,{x:6500000,span:.94,latSpan:.14});
   if(id==='djibouti')Object.assign(plane,{x:6700000,span:.21,latSpan:.115});
   const tz=zone??{3:'Europe/Istanbul',5.5:'Asia/Kolkata',7:'Asia/Bangkok',8:'Asia/Singapore',9:'Asia/Tokyo',
-    10:'Australia/Brisbane',11:'Australia/Sydney'}[utc];
-  return [id,{...plane,domestic:local,port:true,commercial:!!zone,label,route:direction,direction,utc,tz}];
+    9.5:'Australia/Darwin',10:'Australia/Brisbane',11:'Australia/Sydney'}[utc];
+  return [id,{...plane,domestic:local,homePort,port:true,commercial:!!zone,label,route:direction,direction,utc,tz}];
 }));
 
 const approaches={
+  aomori:[['陸奥湾から沖館へ','Mutsu Bay to Okidate'],['港口付近','Approach'],['港内から函館方面へ','Depart towards Hakodate']],
+  hakodate:[['津軽海峡から港町へ','Strait to Minatocho'],['港口付近','Approach'],['港内から青森方面へ','Depart towards Aomori']],
+  maizuruEast:[['舞鶴湾から東港へ','Bay to East Port'],['湾内から','Inside bay'],['東港から小樽方面へ出港','East Port · depart towards Otaru']],
+  niigata:[['港外から信濃川河口へ','Offshore to Shinano River'],['河口付近','Approach'],['西港から出港','From West Port']],
+  darwin:[['エメリー岬沖 → イーストアーム','Emery Point → East Arm'],['フォートヒル埠頭沖','Off Fort Hill Wharf'],['イーストアームから出港','From East Arm']],
+  cairns:[['トリニティ湾 → ケアンズ港','Trinity Bay → Cairns'],['進入水路から','Entrance Channel'],['ケアンズ港から出港','From Cairns Wharves']],
   djibouti:[['タジュラ湾 → コンテナ港','Gulf of Tadjoura → Container terminal'],['ドゥラレ港口付近','Doraleh approach'],['コンテナ港から出港','From the container terminal']],
   singaporeStrait:[['西口から東航','Eastbound from the west'],['フィリップ水道付近から東航','Eastbound near Phillip Channel'],['東口から西航','Westbound from the east']],
   rotterdam:[['ユーロフールから市街地手前へ','Eurogeul to city approaches'],['マースラント防潮堰手前','Maeslant barrier approach'],['新水路から北海へ','Nieuwe Waterweg to North Sea']],

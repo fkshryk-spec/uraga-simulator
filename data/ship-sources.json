@@ -162,6 +162,74 @@
         }
       ]
     },
+    "ferry144": {
+      "name": [
+        "フェリー144m級",
+        "144 m ferry"
+      ],
+      "note": [
+        "青森～函館を想定。喫水5.9 mは推定。外観・船橋位置・操船は推定。79 m級の旋回径・停止距離の船長比を維持し、推力・切替・回頭の遅れは√(全長/79 m)倍、軸間隔は幅に比例。機関各段は演習設定。",
+        "Tsugaru crossing, assumed draft 5.9 m. Appearance, bridge and handling estimated. Turn and stop in ship lengths from 79 m ferry. Thrust, shift and yaw delays scale by √(length/79 m), shaft spacing by beam. Bells are exercise settings."
+      ],
+      "refs": [
+        {
+          "title": [
+            "造船所・旅客船建造記録",
+            "Shipyard particulars"
+          ],
+          "url": "https://www.naikaizosen.co.jp/shiplist/ferry/page/2/",
+          "scope": [
+            "全長144.13 m・幅23 m",
+            "Length 144.13 m, beam 23 m"
+          ]
+        },
+        {
+          "title": [
+            "運航者発表・2020年6月 p.2",
+            "Operator release · June 2020, p.2"
+          ],
+          "url": "https://www.tsugarukaikyo.co.jp/cms/wp-content/uploads/pressrelease20200605.pdf#page=2",
+          "scope": [
+            "全長約144 m・速力約20 kt",
+            "Approx. 144 m and 20 kt"
+          ]
+        }
+      ]
+    },
+    "ferry224": {
+      "name": [
+        "フェリー224m級",
+        "224 m ferry"
+      ],
+      "note": [
+        "舞鶴発を想定。推進は簡略化した等価2軸。外観・船橋位置・操船は推定。79 m級の旋回径・停止距離の船長比を維持し、推力・切替・回頭の遅れは√(全長/79 m)倍、軸間隔は幅に比例。機関各段は演習設定。",
+        "Maizuru departure, simplified equivalent twin drive. Appearance, bridge and handling estimated. Turn and stop in ship lengths from 79 m ferry. Thrust, shift and yaw delays scale by √(length/79 m), shaft spacing by beam. Bells are exercise settings."
+      ],
+      "refs": [
+        {
+          "title": [
+            "運航者の船内案内図",
+            "Operator deck plan"
+          ],
+          "url": "https://www.snf.jp/cms/wp-content/uploads/2023/06/hmak_deckplan230627.pdf",
+          "scope": [
+            "全長224.5 m・幅26 m・航海速力30.5 kt",
+            "Length 224.5 m, beam 26 m, service 30.5 kt"
+          ]
+        },
+        {
+          "title": [
+            "造船所技報 41巻6号 p.338 表1",
+            "Shipyard review 41/6, p.338 table 1"
+          ],
+          "url": "https://www.mhi.com/jp/technology/review/sites/g/files/jwhtju2326/files/tr/pdf/416/416338.pdf",
+          "scope": [
+            "喫水7.4 m・試運転32.04 ktを32 ktに丸めた。全長は運航者公表値を採用",
+            "Draft 7.4 m, trial speed 32.04 kt rounded to 32. Length from operator."
+          ]
+        }
+      ]
+    },
     "bulk190": {
       "name": [
         "ばら積み船190m級",

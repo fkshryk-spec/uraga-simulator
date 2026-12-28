@@ -8,6 +8,7 @@ import {patrolLarge,patrolSmall} from './coastguard.js';
 import { asev } from './asev.js';
 import { containerShip } from './container.js';
 import {bulkCarrier} from './bulk190.js';
+import {civilFerry} from './civil-ferries.js';
 import {vehicleCarrier} from './vehicle-carrier.js';
 import { oceanLiner } from './ocean-liner.js';
 import {vesselKinds} from './vessel-kind.js';
@@ -22,6 +23,20 @@ const templates = new Map();
 const paint = new THREE.MeshPhongMaterial({
   vertexColors: true, side: THREE.DoubleSide, shininess: 26, specular: 0x252c32
 });
+// Anti-aliased plate joins in model space. Sub-pixel plating fades out
+// with distance and never needs a per-vessel bitmap.
+paint.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 plate;\n'+s.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nplate=position;');
+  s.fragmentShader='varying vec3 plate;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    vec2 p=vec2(plate.z*.13,plate.y*.56);
+    p.x+=.5*floor(p.y);
+    vec2 w=fwidth(vec2(plate.z*.13,p.y));
+    vec2 line=1.-smoothstep(vec2(.0),w+vec2(.004,.015),abs(fract(p+.5)-.5));
+    diffuseColor.rgb*=1.-dot(line*(1.-smoothstep(vec2(.035),vec2(.22),w)),vec2(.07,.09));
+  `);
+};
 const white = 0xf5f5ed, pearl = 0xd1dce1, steel = 0x92a8b3, dark = 0x152738;
 const blue = 0x164373, glass = 0x245068, trim = 0x485d6b, red = 0xb34432;
 const sides = [-1, 1];
@@ -50,7 +65,15 @@ function builder() {
   function box(tint, x, y, z, w, h, l) {
     const plane = d => [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j]) => [x+i*w/2, y+d*h/2, z+j*l/2]);
     const a = plane(-1), b = plane(1);
+    const base=colors.length;
     join(tint, a, b);
+    // Bake soft contact shading into existing vertices on vertical faces.
+    if(h>.45&&w>.15&&l>.15){
+      for(let i=base;i<colors.length;i+=3){
+        if(positions[i+1]>=y)continue;
+        for(let j=0;j<3;j++)colors[i+j]*=.81;
+      }
+    }
     cap(tint, a);
     cap(tint, b);
   }
@@ -602,6 +625,8 @@ const models = new Map([
   ['passenger', [90, 18, ferry]],
   ['liner1912', [269.1,28.2,oceanLiner]],
   ['ferry', [79, 18, g => bayFerry(g, false)]],
+  ['ferry144',[144,23,g=>civilFerry(g,false)]],
+  ['ferry224',[224.5,26,g=>civilFerry(g,true)]],
   ['shirahama', [79.1, 18, g => bayFerry(g, true)]],
   ['jetfoil', [27.4, 8.5, jetfoil]],
   ['utility', [24, 6, g => workboat(g, false)]],

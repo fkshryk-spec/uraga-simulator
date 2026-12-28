@@ -1,6 +1,7 @@
 // JMA astronomical predictions in JST. The zero of the tide table differs
 // between ports. Only the anomaly relative to each port's MSL is blended.
 import {tide as data} from '#area-data';
+import {australiaTideAt} from './australia-tides.js';
 
 const start=Date.parse(data.start),end=Date.parse(data.end);
 const kmPerDegree=Math.PI*6371.0088/180;
@@ -52,6 +53,10 @@ function interpolate({time,value,slope},minute){
 // level and trend describe the named station. offset is the local simulation
 // surface relative to MSL. Do not add level to bathymetry already tied to MSL.
 export function tideAt(ms,{lon,lat}={}){
+  if(lat<0){
+    const tide=australiaTideAt(ms,{lon,lat});
+    if(tide)return tide;
+  }
   if(!Number.isFinite(ms)||ms<start||ms>end||!Number.isFinite(lon)||!Number.isFinite(lat))return null;
   const minute=(ms-start)/60000;
   while(stations.length<data.stations.length)stations.push(prepare(data.stations[stations.length]));

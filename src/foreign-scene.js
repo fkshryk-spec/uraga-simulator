@@ -5,6 +5,7 @@ import {project} from './coordinates.js';
 import {foreignFeatures} from './overseas.js';
 import {addMarks} from './marks.js';
 import {commercialQuays} from './commercial-quays.js';
+import {australiaTideAt} from './australia-tides.js';
 
 function frame(at,heading,paint){
   const beams=[],up=new T.Vector3(0,1,0),part=new T.Object3D();
@@ -189,11 +190,13 @@ export function foreignScene(scene,line,suspension){
     if(!chart)return;
     if(!active){
       const group=new T.Group(),routes=new T.Group(),land=westLand(scene,v.geography);
+      const shore=chart.waterLevels?new T.Group():group;
+      if(shore!==group)group.add(shore);
       const {bridges,ports,lines,marks}=foreignFeatures(chart);
       for(const b of bridges)group.add(b.structure==='suspension'?
         suspension({...b,bearing:b.heading,length:b.length??b.span*2,clearance:b.height,tower:b.tower??210}):crossing(b));
-      const lit=marks.filter(m=>m.light);
-      if(lit.length)addMarks(group,null,lit);
+      const aids=marks.filter(m=>m.light||chart.waterLevels&&m.type==='buoy');
+      if(aids.length)addMarks(group,null,aids,!!chart.waterLevels);
       const placeholders=[];
       for(const port of ports){
         if(port.landmark==='liberty'){group.add(liberty(port));continue;}
@@ -203,15 +206,24 @@ export function foreignScene(scene,line,suspension){
       }
       for(const l of lines)if(!l.channel&&!l.branch)routes.add(line(l.points,l.color,l.dash,l.loop));
       routes.add(line(v.path,0xffffff,true));group.add(routes);scene.add(group);
-      active={path:chart.route,group,routes,land,placeholders,locks:lockView(group,sim,frame)};
+      active={path:chart.route,group,shore,routes,land,placeholders,locks:lockView(group,sim,frame)};
     }
-    const pending=active.land(camera,sim.own,true,plan,0,low);
+    // The water plane, buoys and vessel stay at y=0. A constant freeboard
+    // allowance keeps the estimated land mesh above spring high water.
+    let shift=0;
+    if(chart.waterLevels){
+      const tide=australiaTideAt(sim.epoch+sim.time*1000,chart.waterLevels);
+      shift=(tide?.offset??0)-chart.waterLevels.shoreLift;
+      active.shore.position.y=-shift;
+      active.group.userData.tideOffset=shift;
+    }
+    const pending=active.land(camera,sim.own,true,plan,shift,low);
     for(const m of active.placeholders)m.visible=!active.land.equippedAt?.(m.position.x,m.position.z);
     if(chart.equipment){
-      active.quays??=commercialQuays(chart.equipment,active.group,frame,active.land,sim.coast);
+      active.quays??=commercialQuays(chart.equipment,active.shore,frame,active.land,sim.coast);
       active.quays(camera.position);
     }
-    active.buildings??=waterfront(chart,active.group,active.land,sim.coast);
+    active.buildings??=waterfront(chart,active.shore,active.land,sim.coast);
     active.buildings(sim.own,low);
     active.locks?.(v,sim.own);
     active.group.userData.updateLights?.(sim.time,camera,sim.epoch+sim.time*1000);

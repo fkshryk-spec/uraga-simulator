@@ -83,6 +83,11 @@ export function facade(daylight={value:1}) {
             c=mix(c,vec3(.185,.257,.29),strip*.93);
             emission=vec3(.611,.59,.455)*strip*smoothstep(.75,.83,seed);
             c=mix(c,wall*.56,doors);
+            // Rolled shutter ribs, recessed loading bays and a low sill.
+            float nearBay=doors*(1.-smoothstep(.09,.58,fp.y));
+            float edge=band(st.x/10.,.414,fp.x/10.);
+            c*=1.-nearBay*(.27*(1.-edge)+.17*band(st.y/.32,.24,fp.y/.32));
+            c+=.074*nearBay*edge*band((st.y-.09)/5.,.036,fp.y/5.);
             c*=mix(vec3(.61,.673,.76),vec3(1.18,1.13,1.04),sun);
             c*=.68+.32*smoothstep(.0,2.,st.y);
           }
@@ -123,6 +128,10 @@ export function facade(daylight={value:1}) {
           float mullion=band(tile.x+.5,.025,fp.x);
           float lintel=band(tile.y+.25,.13,fp.y);
           c=mix(wall,pane*(1.-.29*lintel),winX*winY*(1.-mullion*.5));
+          // Shadow in the window reveals and light catching the lower sill.
+          float closePane=winX*(1.-blur);
+          c*=1.-.25*closePane*winY*band(tile.y+.32,.145,fp.y);
+          c+=.11*closePane*band(tile.y-.19,.048,fp.y);
           float column=band(tile.x/4.,.047,fp.x/4.);
           c=mix(c,wall*1.06,column*.8);
           if(balcony){
@@ -144,6 +153,14 @@ export function facade(daylight={value:1}) {
           c+=vec3(.92,.9,.81)*pow(max(dot(reflect(-L,N),V),0.),61.)*winX*winY*.5;
           c*=.52+.48*smoothstep(0.,min(52.,h*.76),st.y+2.);
           c+=vec3(.10,.09,.075)*smoothstep(.66,1.,st.y/h);
+        }
+        // Static contact occlusion in facade metres. Fade subpixel lips
+        // before they alias. Interior lights are applied after this pass.
+        if(N.y<.5){
+          float contact=1.-smoothstep(-.12,.84,abs(st.y));
+          float lip=1.-smoothstep(.07,.67,abs(h-st.y-.24));
+          float visible=1.-smoothstep(.32,1.65,fwidth(st.y));
+          c*=1.-visible*(.24*contact+.21*lip);
         }
         float d=dist*fogDensity;
         float fog=1.-exp(-d*(.47+.27*d));

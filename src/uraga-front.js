@@ -13,7 +13,17 @@ function batch(group,material,cast){
   }
   function finish(){
     if(!parts.length)return;
-    const mesh=new T.InstancedMesh(new T.BoxGeometry(),material,parts.length/2);
+    // Bake contact darkening into the shared unit box. Upright faces
+    // receive less sky at the base, and soffits stay in ambient shade.
+    const geometry=new T.BoxGeometry(),{position,normal}=geometry.attributes;
+    const light=[];
+    for(let i=0;i<position.count;i++){
+      const ny=normal.getY(i);
+      const a=ny>0?1:ny<0?.58:.86+.26*position.getY(i);
+      light.push(a,a,a);
+    }
+    geometry.setAttribute('color',new T.Float32BufferAttribute(light,3));
+    const mesh=new T.InstancedMesh(geometry,material,parts.length/2);
     for(let i=0;i<parts.length;i+=2){
       mesh.setMatrixAt(i/2,parts[i]);
       mesh.setColorAt(i/2,tint.setHex(parts[i+1]));
@@ -104,7 +114,7 @@ function cranes(group,mat,xy,ground){
 }
 
 export function portFront(scene,ground,uniforms,shader){
-  const root=new T.Group(),mat=new T.MeshLambertMaterial();
+  const root=new T.Group(),mat=new T.MeshLambertMaterial({vertexColors:true});
   root.name='浦賀・岸壁設備';
   scene.add(root);
   mat.onBeforeCompile=s=>{
@@ -117,6 +127,10 @@ export function portFront(scene,ground,uniforms,shader){
       float grain=1.-smoothstep(.18,.75,length(fwidth(q)));
       float wet=1.-smoothstep(-.08,.68,q.y+.12*mottling);
       outgoingLight*=1.+grain*(mottling-.5)*.24-wet*.43;
+      // Keep the narrow shadow under the cap fixed to the pier as the
+      // water rises. Only the wet band follows the waterline.
+      float lip=abs(q.y+uLevel-1.89);
+      outgoingLight*=1.-.31*grain*(1.-smoothstep(.06,.29,lip));
       outgoingLight*=1.-litAt(q,vec3(0.,1.,0.))*vec3(.47,.405,.35);
       #include <opaque_fragment>
     `);

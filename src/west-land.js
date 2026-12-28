@@ -139,7 +139,8 @@ function build(tile,height,mode){
     for(let i=0;i<r.length;i++){
       if(!r[i][3])continue;
       const j=(i+1)%r.length,[x,z]=r[i],[u,v]=r[j],n=xyz.length/3;
-      xyz.push(x,xyz[ids[i]*3+1],z,u,xyz[ids[j]*3+1],v,u,-3,v,x,-3,z);
+      const toe=mode==='darwin'||mode==='cairns'?-11:-3;
+      xyz.push(x,xyz[ids[i]*3+1],z,u,xyz[ids[j]*3+1],v,u,toe,v,x,toe,z);
       triangles.push(n,n+1,n+2,n,n+2,n+3);
     }
   }

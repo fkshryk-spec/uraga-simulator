@@ -15,7 +15,7 @@ export function vesselKind(ship){
   if(spec.jcg)return 'generic';
   if(model==='container364'||model==='container')return 'container';
   if(model==='generalCargo')return 'cargo';
-  if(model==='jetfoil'||model==='passenger'||model==='ferry'||model==='shirahama')return 'ferry';
+  if(model==='jetfoil'||spec.model==='passenger'||model==='ferry'||model==='shirahama')return 'ferry';
   if(model==='tug'||model==='tanker'||model==='fishing'||model==='generic')return model;
   const type=Number(p.aisType??p.type);
   if(type===30)return 'fishing';

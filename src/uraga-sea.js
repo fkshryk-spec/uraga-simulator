@@ -72,14 +72,14 @@ function tint(){
   };
 }
 
-// The original sky and sea shader programs remain in use everywhere else.
+// Only the local bathymetric tint and shore-distance fields need a variant.
 export function uragaWater(scene,env,coast){
-  const sea=env.water.material,sky=env.skyBox.material;
+  const sea=env.water.material;
   sea.uniforms={...sea.uniforms};
   let active=false,fields;
   function change(enable){
     if(enable===active)return;
-    active=scene.userData.uragaWater=enable;
+    active=enable;
     if(enable){
       fields={...edgeTable(coast),...tint()};
       for(const {value:t} of Object.values(fields))if(t.isTexture)t.needsUpdate=true;
@@ -91,11 +91,9 @@ export function uragaWater(scene,env,coast){
       }
       fields=null;
     }
-    for(const material of [sea,sky]){
-      if(enable)material.defines.URAGA_WATER=1;
-      else delete material.defines.URAGA_WATER;
-      material.needsUpdate=true;
-    }
+    if(enable)sea.defines.URAGA_WATER=1;
+    else delete sea.defines.URAGA_WATER;
+    sea.needsUpdate=true;
   }
   sea.addEventListener('dispose',()=>change(false));
   return change;
@@ -155,7 +153,9 @@ vec3 bayContact(vec3 base,vec2 edge,float rough,float crest,float overcast,vec4 
   return mix(colour,mix(vec3(.097,.176,.208),vec3(.849,.923,.914),daylight),foam*(1.-.48*overcast));
 }
 
-vec3 baySun(float shine,float rise,float rough,float mask,float overcast,float d,float fres,float noise){
+#endif
+
+vec3 surfaceSun(float shine,float rise,float rough,float mask,float overcast,float d,float fres,float noise){
   float intensity=smoothstep(-.015,.09,solarDir.y)*smoothstep(.35,1.,daylight)*(1.-veil)*(1.-.965*overcast)*(1.-.94*mask);
   float farWater=smoothstep(95.,1280.,d)*(.34+.66*rough);
   float arc=(1.-shine)/(.44+.69*rough+farWater);
@@ -163,5 +163,4 @@ vec3 baySun(float shine,float rise,float rough,float mask,float overcast,float d
   vec3 tint=mix(vec3(1.,.593,.281),vec3(1.,.951,.881),smoothstep(.025,.54,solarDir.y));
   return tint*intensity*glint*(.68+.28*fres+.36*noise)*smoothstep(.0,.055,rise);
 }
-#endif
 `;

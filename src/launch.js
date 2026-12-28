@@ -16,6 +16,9 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   dialog.id='launchDialog';
   dialog.innerHTML=`
     <div class="launchHomeView">
+      <a id="releaseLink" href="changelog.html" target="_blank" rel="noopener">
+        <span id="launchVersion"></span><span id="launchUpdates"></span>
+      </a>
       <div class="launchMast">
         <div class="launchKicker" id="launchKicker"></div>
         <h1 id="launchTitle"></h1>
@@ -83,10 +86,12 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   const names={
     tokyo:['東京湾・追加船','Tokyo Bay · Extra ships'],kanmon:['関門海峡','Kanmon Strait'],
     kii:['紀伊水道・大阪湾・淡路島','Kii · Osaka · Awaji'],seto:['瀬戸内海','Seto Inland Sea'],
-    ...Object.fromEntries(Object.entries(regions).filter(([,r])=>!r.pack&&(!r.port||r.domestic)).map(([id,r])=>[id,r.label])),
+    ...Object.fromEntries(Object.entries(regions).filter(([,r])=>!r.pack&&!r.homePort&&(!r.port||r.domestic)).map(([id,r])=>[id,r.label])),
+    homePorts:['日本の港・自由航行','Japanese ports'],
     ports:['海外の港・自由航行','Overseas ports']
   };
   function area(o){
+    if(regions[o.value]?.homePort)return 'homePorts';
     if(regions[o.value]?.port&&!regions[o.value].domestic)return 'ports';
     if(Object.hasOwn(regions,o.value))return regions[o.value].pack??o.value;
     if(/^kanmon/i.test(o.value))return 'kanmon';
@@ -116,7 +121,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const hour=+$('Hour').value, live=mode==='capture';
     for(const [key,h] of [['Fixed',8],['Noon',12],['Dusk',16],['Night',20]])selected($(key),!live&&hour===h);
     const hours=regions[$('Route').value]?.utc;
-    const zone=hours==null?'JST':'UTC'+(hours<0?'':'+')+hours;
+    const zone=hours===9.5?'ACST (UTC+09:30)':hours==null?'JST':'UTC'+(hours<0?'':'+')+hours;
     $('Time').textContent=live?tr('現在時刻','Now'):String(hour).padStart(2,'0')+':00 '+zone;
     $('Hour').setAttribute('aria-label',zone);
     preview?.(live?null:hour,$('Weather').value);
@@ -148,6 +153,12 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(region!=='tokyo'){
       populateShips($('Ship').value,id);
       restrictSelect($('Ship'),id,english());
+      if($('Ship').value==='container'){
+        if(id==='aomori'||id==='hakodate')$('Ship').value='ferry144';
+        if(id==='maizuruEast')$('Ship').value='ferry224';
+      }
+      // The standard 13 m laden container ship is too deep for this approach.
+      if(id==='cairns'&&$('Ship').value==='container')$('Ship').value='ropax';
     }
     const note=limitNote(id,english());
     const warning=['hormuz','blacksea'].includes(id)?tr('シミュレーターであり、実航海には使用不可。現実の情勢を反映していません。','Simulation only. Not for navigation. Current events are not modelled.'):'';
@@ -207,7 +218,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const west=region!=='tokyo';
     $('Part').parentNode.hidden=!west;
     $('West').style.gridTemplateColumns=west?'':'1fr';
-    set('RouteLabel',region==='ports'?'港を選ぶ':'航行コース',region==='ports'?'Port':'Route');
+    set('RouteLabel',(region==='ports'||region==='homePorts')?'港を選ぶ':'航行コース',(region==='ports'||region==='homePorts')?'Port':'Route');
     if(!west){
       const last=[...source.options].find(o=>o.value===remembered.get(region));
       populateShips(last?.dataset.ship??'container');
@@ -230,6 +241,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     document.body.classList.remove('launching','launchSetup');
   }
   function home(){
+    $('Version').textContent=byId('homePort').dataset.version;
+    set('Updates','更新履歴','Updates');
     set('Kicker','URAGA CHANNEL','浦賀水道');
     set('Title','浦賀水道','Uraga Channel');
     set('Sub','操船シミュレーター','Ship Simulator');

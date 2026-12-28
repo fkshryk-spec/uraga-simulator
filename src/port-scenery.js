@@ -81,7 +81,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
   const local=source===env.land;
   const geo=sim.west?.geography??coast;
   const mode=local?'uraga':geo.mode||'west';
-  const japan=['uraga','west','bay','irago','miyako','tsugaru'].includes(mode);
+  const japan=['uraga','west','bay','irago','miyako','tsugaru','aomori','hakodate','niigata','maizuru','maizuruEast','sendai','oarai'].includes(mode);
   const {inland}=sim.coast;
   const origin=sim.own,{lon,lat}=unproject(origin);
   const ox=origin.x,oz=origin.z;
@@ -89,7 +89,13 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
   const ll=(x,z)=>[lon+(x-ox)/kx,lat-(z-oz)/kz];
   const stats=scene.userData.coastalStats={mode,pending:true,bytes:0,images:0,blocks:0,plateau:0,quays:0,cranes:0,tiles:0,errors:0,version:1};
   const root=scene.userData.coastalShadow=new T.Group();
-  const grids=[atlas(2),atlas(3),atlas(2)];
+  // A georeferenced overview travels inside these ports' lazy chart packs.
+  // Leave the near grids free for detailed online cells and building footprints.
+  const chart=sim.west?.route.chart;
+  const orthoPack=chart?.ortho;
+  const ferryEdges=chart?.ferryQuays&&chart.wharfEdges.map(([a,b])=>project((a[0]+b[0])/2,(a[1]+b[1])/2));
+  const ferry=ferryEdges?(x,z)=>ferryEdges.some(p=>Math.hypot(x-p.x,z-p.z)<410):null;
+  const grids=[atlas(orthoPack?6:2),atlas(3),atlas(2)];
   const home=env.land.material,material=coastMaterial(home,grids);
   const facades=scene.userData.uragaCity.material;
   const saved=new Map(),cells=new Map(),requests=new Map(),jobs=[];
@@ -99,6 +105,19 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
   const test=frame(1);
   let closed=false,loading=0,pattern,prevKey='',prevX=Infinity,prevZ=Infinity;
   let maxRunning=4,dirty=false,waiting=0,cached;
+  if(orthoPack){
+    const g=grids[0],img=new Image();
+    const [w,n,e,s]=geo.bounds;
+    g.rect.set(w,n,e-w,s-n);
+    g.decoding=true;
+    img.onload=()=>{
+      if(closed)return;
+      g.ctx.drawImage(img,0,0,g.ctx.canvas.width,g.ctx.canvas.height);
+      g.decoding=false;g.loaded=true;g.texture.needsUpdate=true;dirty=true;
+    };
+    img.onerror=()=>{g.decoding=false;stats.errors++;};
+    img.src=orthoPack;
+  }
   scene.add(root);
   if(!local)source.detailedAt=(x,z)=>{for(const c of cells.values())if(c.drawn&&has(c.b,x,z))return true;return false;};
   if(!local)source.equippedAt=(x,z)=>{
@@ -179,7 +198,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
     return item;
   }
   function refresh(){
-    stats.images=0;
+    stats.images=grids[0].loaded?1:0;
     for(const g of grids){
       if(!g.items)continue;
       const {ctx,side,items}=g;
@@ -210,6 +229,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
     prevKey=key;maxRunning=low?2:4;
     for(const item of requests.values())item.keep=false;
     for(let k=0;k<grids.length;k++){
+      if(k===0&&orthoPack)continue;
       const g=grids[k],side=g.side,[z,left,top]=list[k];
       const r=bounds(left,top,2**z,side);
       g.rect.set(r.x,r.z,r.w,r.h);
@@ -326,7 +346,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
     if(edges.length){
       const industrial=(x,z)=>test.isPointInPath(zone,u(x),v(z))||nearDocks(mode,...ll(x,z));
       const occupied=(x,z)=>known.some(p=>Math.hypot(x-p.x,z-p.z)<72)||test.isPointInPath(built,u(x),v(z));
-      const docks=portFittings({T,edges,ground,industrial,occupied,contains:within,land:inland,detail,material:fittings});
+      const docks=portFittings({T,edges,ground,industrial,occupied,contains:within,land:inland,detail,material:fittings,tidal:!!orthoPack,ferry});
       cell.docks=docks;
       root.add(docks);
     }
@@ -358,7 +378,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
         stats.quays+=c.docks.userData.stats.quays;
       }
     }
-    return stats.pending=!!(loading||waiting||jobs.length||dirty||revised);
+    return stats.pending=!!(loading||waiting||jobs.length||dirty||revised||grids[0].decoding);
   }
   function dispose(){
     closed=true;abortAll.abort();

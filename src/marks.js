@@ -69,14 +69,14 @@ function shape(){
   return {tier,gallery,finish};
 }
 
-function channelMark(color,fixed,regionA){
+function channelMark(color,fixed,regionA,tidal){
   const {tier,gallery,finish}=shape();
   const head=topmark(regionA?({red:'green',green:'red'}[color]??color):color);
   const centre=head==='sphere',paint=color==='green'?green:color==='yellow'?0xfac53b:color==='white'?white:red;
   const pattern=centre?i=>Math.floor(i/2)%2?white:red:paint;
   const y=fixed?9:centre?6.1:5;
   if(fixed){
-    tier(0x85888a,-1.6,1.9,2.09,1.84);
+    tier(0x85888a,tidal?-20:-1.6,1.9,2.09,1.84);
     tier(dark,1.91,2.34,1.81,1.81);
     tier(paint,2.28,y,1.27,.9);
   }else{
@@ -211,7 +211,7 @@ function installSignals(scene,lamps){
 }
 
 // Install physical aids once and return the label height above Kannonzaki.
-export function addMarks(scene,land,inventory=marks){
+export function addMarks(scene,land,inventory=marks,tidal=false){
   const baseY={'観音埼灯台':31.64,'剱埼灯台':26.45,'第二海堡灯台':9.25,'海獺島灯台':0};
   const buckets=new Map(), lamps=[], down=new T.Vector3(0,-1,0);
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
@@ -235,14 +235,14 @@ export function addMarks(scene,land,inventory=marks){
   for(const [key,rows] of buckets){
     const {m}=rows[0];
     const profile=key.split(':')[0];
-    if(!profiles.has(profile))profiles.set(profile,m.type==='lighthouse'?tower(m.name):channelMark(m.color,m.type==='beacon',m.regionA));
+    if(!profiles.has(profile))profiles.set(profile,m.type==='lighthouse'?tower(m.name):channelMark(m.color,m.type==='beacon',m.regionA,tidal));
     const geometry=profiles.get(profile);
     // A distant buoy can occupy less than a pixel. The software renderer
     // uses this silhouette and keeps the same, independent signal lamp.
     if(m.focusHeight&&!geometry.userData.silhouette){
       const {tier,finish}=shape(),y=geometry.userData.lamp.height;
       const paint=m.color==='green'?green:m.color==='red'?red:white;
-      tier(paint,-1,y,m.type==='lighthouse'?2.7:1.9,.8,5);
+      tier(paint,tidal&&m.type==='beacon'?-20:-1,y,m.type==='lighthouse'?2.7:1.9,.8,5);
       geometry.userData.silhouette=finish();
     }
     const mesh=new T.InstancedMesh(geometry,material,rows.length);

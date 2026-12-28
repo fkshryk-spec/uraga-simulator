@@ -5,9 +5,15 @@
 const iron=0x34434b, steel=0x566c77, cream=0xe1e0d2, amber=0xe6ab3c, concrete=0x938f86;
 const cargo=[0x315c77,0x9d4832,0xbb583b,0x44605e,0xb7bdad,0x486b89,0x26504e,0x924635];
 
-function quay({box},length,h,fine){
+function quay({box},length,h,fine,tidal){
   const n=Math.max(2,Math.round(length/15)),step=length/n;
-  box(0,(h-2)/2,.16,length,h+2,.63,concrete);
+  const toe=tidal?11:2;
+  box(0,(h-toe)/2,.16,length,h+toe,.63,concrete);
+  if(tidal){
+    // Weathered intertidal courses become exposed at low water.
+    box(0,-2.55,-.17,length,5.15,.08,0x69675c);
+    box(0,-7.85,-.17,length,5.5,.08,0x394a40);
+  }
   box(0,h,.6,length,.27,1.72,0xb6b5ad);
   box(0,.03,-.2,length,1.25,.09,0x494c47);
   for(let k=0;k<n;k++){
@@ -171,8 +177,30 @@ function warehouse({box},fine,seed){
   }
 }
 
-export function portFittings({T,edges,ground,land,industrial,occupied,contains,detail=true,material}){
+// Illustrative vehicle lanes, passenger canopies and trailers at ferry berths.
+function ferryApron({box},fine,seed){
+  box(0,.05,0,55,.1,32,0x68747c);
+  for(let i=-5;i<=5;i++)box(4.2,.12,i*2.95,44,.04,.13,cream);
+  for(const v of [-8.85,8.85]){
+    for(const u of [-24,-17])box(u,2.45,v,.4,5,.4,steel);
+    box(-20.5,5.05,v,12,.42,11.85,0xe1ebeb);
+    box(-20.5,1.1,v,5.2,2.2,1.72,0xd6dad5);
+    box(-20.5,2.55,v,5.2,.95,1.72,0x254656);
+  }
+  if(!fine)return;
+  for(let i=0;i<6;i++){
+    const z=(i-2.5)*2.95;
+    if((i+seed)%4===0)continue;
+    box(15,.65,z,13,1,2.25,iron);
+    box(15,2.54,z,12.8,2.86,2.42,i%2?cream:0x9baeb7);
+    box(6.79,1.49,z,2.73,2.64,2.35,i%3?steel:amber);
+    box(6.6,2.63,z,2.55,.84,2.25,0x224253);
+  }
+}
+
+export function portFittings({T,edges,ground,land,industrial,occupied,contains,detail=true,material,tidal=false,ferry}){
   const root=new T.Group(),stats={quays:0,cranes:0,stacks:0,tanks:0,warehouses:0,instances:0};
+  if(ferry)stats.aprons=0;
   root.name='Commercial quay · estimated';
   root.userData.stats=stats;
   const mat=material||new T.MeshLambertMaterial();
@@ -212,7 +240,7 @@ export function portFittings({T,edges,ground,land,industrial,occupied,contains,d
       const drum=(u,y,v,r,a,tint)=>box(u,y,v,r,a,r,tint,0,drums);
       return {box,beam,drum};
     }
-    quay(frame(0,0,0),L,h+.06,detail);stats.quays++;
+    quay(frame(0,0,0),L,h+.06,detail,tidal);stats.quays++;
     // Keep the base clear of other scenery and open water, including when
     // large curved wharves, sloping rock and occupied berths adjoin a tile.
     function site(kind,draw,u,v,w,d,salt=0){
@@ -238,6 +266,10 @@ export function portFittings({T,edges,ground,land,industrial,occupied,contains,d
     }
     const seed=Math.abs(Math.floor(x/19)*241+Math.floor(z/17)*223);
     if(L<72)return;
+    if(ferry?.(x,z)){
+      site('aprons',ferryApron,0,29,56,33);
+      return;
+    }
     const handled=stats.cranes<(detail?5:3)&&L>=98&&site('cranes',gantry,0,21,42,34);
     if(handled){
       for(const u of [-30,30])site('stacks',containers,u,75,52,15);

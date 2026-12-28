@@ -4,11 +4,11 @@ import ships from '../data/ships.json' with {type:'json'};
 
 // Maximum envelope in this game. Air drafts are estimates for the simulated
 // civilian models, not the particulars of individual ships.
-const heights={container:48,container364:66,tanker:37,vlcc:57,ropax:22,pleasure:3.5,liner1912:52,bulk190:35};
+const heights={container:48,container364:66,tanker:37,vlcc:57,ropax:22,ferry144:32,ferry224:41,pleasure:3.5,liner1912:52,bulk190:35};
 export const estimatedAir=id=>heights[id];
 export const envelopes={
   // Gameplay clearance class for the short, sampled inshore approaches.
-  ...Object.fromEntries(portNames.filter(k=>k!=='miyako').map(k=>[k,{length:220,beam:33,draft:14,air:50}])),
+  ...Object.fromEntries(portNames.filter(k=>!regions[k].domestic&&!['darwin','cairns'].includes(k)).map(k=>[k,{length:220,beam:33,draft:14,air:50}])),
   singaporeStrait:{length:220,beam:33,draft:14,air:50},
   suez:{length:400,beam:77.5,draft:20.1,air:68},
   panama:{length:294.13,beam:32.31,draft:12.04,air:57.91},

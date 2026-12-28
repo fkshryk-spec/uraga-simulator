@@ -3,8 +3,12 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {bundleWithAreas} from './build-areas.mjs';
+import {prepareHistory,version,historyPage} from './build-releases.mjs';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const read=p=>readFileSync(p,'utf8');
+const records=prepareHistory(JSON.parse(read('releases.json')),process.argv.slice(2));
+const label=version(records[0].at);
+const history=historyPage(read('src/changelog.html'),records);
 const binary=process.env.ESBUILD_BINARY_PATH??(process.platform==='win32'?'node_modules/@esbuild/win32-'+process.arch+'/esbuild.exe':'node_modules/.bin/esbuild');
 // The observer, including its stylesheet and map decoder, is only fetched on demand.
 const watch=spawnSync(binary,['src/observer.js','--bundle','--format=iife','--minify',
@@ -22,7 +26,7 @@ const js='document.currentScript.areaData=function(T,ctx){const module={exports:
 const digest=createHash('sha384').update(js).digest();
 const scenery={file:'areas/scenery-'+digest.toString('hex').slice(0,16)+'.js',integrity:'sha384-'+digest.toString('base64')};
 const run=bundleWithAreas((areaModule,roofModule)=>{
-  const result=spawnSync(binary,['src/main.js','--bundle','--format=iife','--minify','--target=es2022',
+  const result=spawnSync(binary,['src/main.js','--bundle','--format=iife','--minify','--charset=utf8','--target=es2022',
     '--define:OBSERVER_PACK='+JSON.stringify(observer),'--alias:#area-data='+areaModule,
     '--define:SCENERY_PACK='+JSON.stringify(scenery),'--alias:#roof-data='+roofModule,
     '--alias:three=./vendor/three.module.min.js','--alias:uraga-traffic=./src/training-traffic.js',
@@ -30,9 +34,14 @@ const run=bundleWithAreas((areaModule,roofModule)=>{
   if(result.status!==0)throw result.error||Error(result.stderr);
   return result;
 });
-const template=read('src/shell.html');
-const css=name=>read('src/'+name+'.css').replace('../data/title-sea.webp',
-  'data:image/webp;base64,'+readFileSync('data/title-sea.webp').toString('base64'));
+const template=read('src/shell.html').replace('__VERSION__',label);
+const css=name=>{
+  const out=spawnSync(binary,['--loader=css','--minify','--target=es2022','--legal-comments=inline'],
+    {input:read('src/'+name+'.css'),encoding:'utf8'});
+  if(out.status!==0)throw out.error||Error(out.stderr);
+  return out.stdout.replace('../data/title-sea.webp',()=>
+    'data:image/webp;base64,'+readFileSync('data/title-sea.webp').toString('base64'));
+};
 const html=template.replace(/<link rel="stylesheet" href="\/src\/([\w-]+)\.css">/g,
   (_,name)=>'<style>'+css(name)+'</style>')
   .replace('<script type="module" src="/src/main.js"></script>',()=>
@@ -45,6 +54,7 @@ for(const required of ['data-edition="public"','connect-src https://ais.openwate
 if(/personal-traffic|ais-snapshot|<script[^>]+\bsrc=|<link[^>]+\/src\/|[?&]api_?key=|(?:[A-Z]:[\\/]|file:\/{3})Users[\\/]/i.test(html))
   throw Error('Unexpected non-public input or external script');
 mkdirSync('docs',{recursive:true});
+writeFileSync('docs/changelog.html',history);
 writeFileSync('docs/index.html',html);
 writeFileSync('docs/.nojekyll','');
 writeFileSync('docs/'+observer.file,watch.stdout);
@@ -53,4 +63,5 @@ for(const name of readdirSync('docs/areas'))
   if(/^scenery-[a-f0-9]{16}\.js$/.test(name)&&'areas/'+name!==scenery.file)unlinkSync('docs/areas/'+name);
 for(const name of readdirSync('docs/areas'))
   if(/^observer-[a-f0-9]{16}\.js$/.test(name)&&'areas/'+name!==observer.file)unlinkSync('docs/areas/'+name);
-console.log('docs/index.html',Buffer.byteLength(html),'bytes');
+if(process.argv[2]==='--release')writeFileSync('releases.json',JSON.stringify(records,null,2)+'\n');
+console.log(label,'docs/index.html',Buffer.byteLength(html),'bytes');
