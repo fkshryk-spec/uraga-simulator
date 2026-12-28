@@ -68,7 +68,9 @@ export function navigationAspect(relative){
 function deckMaterial(base,level){
   const mat=base.clone();
   mat.name='Anchor deck work lights';
+  mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-anchor';
   mat.onBeforeCompile=shader=>{
+    if(base.userData.matteEnamel)base.onBeforeCompile(shader);
     shader.uniforms.deckLevel=level;
     shader.vertexShader='varying vec4 deckPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n deckPoint=vec4(position,normal.y);');

@@ -9,6 +9,7 @@ import { asev } from './asev.js';
 import { containerShip } from './container.js';
 import {bulkCarrier} from './bulk190.js';
 import {civilFerry} from './civil-ferries.js';
+import {civilEnamel,finishCivilGeometry} from './civil-paint.js';
 import {vehicleCarrier} from './vehicle-carrier.js';
 import {lngCarrier} from './lng-carrier.js';
 import { oceanLiner } from './ocean-liner.js';
@@ -38,6 +39,8 @@ paint.onBeforeCompile=s=>{
     diffuseColor.rgb*=1.-dot(line*(1.-smoothstep(vec2(.035),vec2(.22),w)),vec2(.07,.09));
   `);
 };
+// Three.js does not copy the plate shader hook when cloning a material.
+const civilPaint=civilEnamel(paint.clone(),paint.onBeforeCompile);
 const white = 0xf5f5ed, pearl = 0xd1dce1, steel = 0x92a8b3, dark = 0x152738;
 const blue = 0x164373, glass = 0x245068, trim = 0x485d6b, red = 0xb34432;
 const sides = [-1, 1];
@@ -618,7 +621,6 @@ const models = new Map([
   // The historic destroyers share a station grid. Overall dimensions come
   // from the individual records, with different deck plans per class.
   ...['shimakaze','yukikaze','hibiki'].map(key=>[key,[129.5,11.2,g=>periodDestroyer(g,key)]]),
-  ['pleasure', [10, 3.1, cruiser]],
   ['escort248', [248, 38, escort248]],
   ['escort161', [161, 21, escort161]],
   ['escort133', [133, 16.3, escort133]],
@@ -626,6 +628,9 @@ const models = new Map([
   ['patrol',[105,14.6,patrolLarge]],
   ['patrolSmall',[30,6.5,patrolSmall]],
   ['asev', [190, 25, asev]],
+]);
+const civilModels=new Map([
+  ['pleasure', [10, 3.1, cruiser]],
   ['cargo', [200, 32, g => containerShip(g)]],
   ['cargoFar', [200, 32, g => containerShip(g,true)]],
   ...vesselKinds.map(kind=>['traffic-'+kind,[100,16,g=>trafficSilhouette(g,kind)]]),
@@ -677,15 +682,17 @@ export function makeBoat(kind, length, beam, variant = 0,sternMark='') {
   if (kind === 'mikasa') return makeMikasa(false);
   if (kind === 'container') kind = 'cargo';
   if (kind === 'ferry' && (variant === 1 || variant === 'shirahama')) kind = 'shirahama';
-  if (!models.has(kind)) kind = 'utility';
-  const [l, b, generate] = models.get(kind);
+  if (!models.has(kind)&&!civilModels.has(kind)) kind = 'utility';
+  const civil=civilModels.has(kind);
+  const [l, b, generate] = (civil?civilModels:models).get(kind);
   if (!templates.has(kind)) {
     const g = builder();
     generate(g);
-    templates.set(kind, g.build());
+    const geometry=g.build();
+    templates.set(kind, civil?finishCivilGeometry(geometry):geometry);
   }
   const group = new THREE.Group();
-  const mesh = new THREE.Mesh(templates.get(kind), paint);
+  const mesh = new THREE.Mesh(templates.get(kind), civil?civilPaint:paint);
   const sx = beam > 0 ? beam / b : 1, sz = length > 0 ? length / l : 1;
   mesh.scale.set(sx, Math.sqrt(sx * sz), sz);
   group.add(mesh);

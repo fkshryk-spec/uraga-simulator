@@ -54,7 +54,8 @@ precision mediump float;
 varying mediump vec3 tint,N,E;
 varying mediump vec2 uv;
 varying mediump float height,fog;
-uniform vec3 sun,fogColor,paint,emission;
+uniform vec3 sun,fogColor,emission;
+uniform vec4 paint;
 uniform float day,minHeight,opacity;
 uniform bool unlit,terrain,signal,facade;
 uniform int mapped;
@@ -74,7 +75,7 @@ void main(){
   if(tex.a<.02)discard;
   vec3 n=normalize(N);
   if(dot(n,E)<0.)n=-n;
-  vec3 albedo=tint*paint*tex.rgb*tex.rgb;
+  vec3 albedo=tint*paint.rgb*tex.rgb*tex.rgb;
   vec3 glow=emission;
   if(terrain){
     albedo=mix(vec3(.23,.22,.17),vec3(.09,.165,.066),smoothstep(1.,19.,height));
@@ -91,7 +92,7 @@ void main(){
   vec3 ambient=mix(vec3(.26,.29,.32),vec3(.66,.73,.83),.5+.5*n.y);
   vec3 light=mix(vec3(.034,.045,.073),ambient+vec3(.69,.62,.52)*direct,day);
   vec3 rgb=albedo*(unlit?vec3(1.):light)+glow;
-  if(!unlit&&!terrain)rgb+=day*.065*direct*pow(max(dot(reflect(-sun,n),normalize(E)),0.),26.);
+  if(!unlit&&!terrain)rgb+=day*paint.a*direct*pow(max(dot(reflect(-sun,n),normalize(E)),0.),26.);
   rgb=max(vec3(0.),1.055*pow(max(rgb,vec3(0.)),vec3(.416667))-.055);
   gl_FragColor=vec4(mix(rgb,fogColor,fog),opacity*tex.a);
 }`;
@@ -340,7 +341,7 @@ export function makeGL1(canvas){
         if(map)mapTexture(map);
         gl.uniform1i(mesh.mapped,map?(map===mat.alphaMap?2:1):0);
         gl.uniform1f(mesh.opacity,opacity);
-        gl.uniform3f(mesh.paint,c?.r??1,c?.g??1,c?.b??1);
+        gl.uniform4f(mesh.paint,c?.r??1,c?.g??1,c?.b??1,mat.userData?.matteEnamel ? .009 : .065);
         gl.uniform3f(mesh.emission,(e?.r??0)*k,(e?.g??0)*k,(e?.b??0)*k);
         gl.uniform1i(mesh.terrain,land&&!a.profile&&!a.color&&!part.instanceColor&&(!c||c.r+c.g+c.b===3)?1:0);
         gl.uniform1i(mesh.facade,a.profile?1:0);
