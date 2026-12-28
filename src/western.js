@@ -6,7 +6,8 @@ import {prepareLocks} from './locks.js';
 import {excluded,operatingDraft,flowAlong,inBoundary,limitText} from './passage-rules.js';
 import {westRoutes,westBridges} from './west-routes.js';
 import {awajiRoutes} from './awaji.js';
-import {kurushima,kurushimaLimits,kurushimaSignals} from './kurushima.js';
+import {kurushima,kurushimaLimits,kurushimaSignals,tideYaw} from './kurushima.js';
+import {hayatoAdvice} from './pilotage.js';
 import {straitFlow} from './strait-flow.js';
 import {project,unproject,fixedEpoch} from './coordinates.js';
 import {createBoat,setCruise,KNOT} from './dynamics.js';
@@ -111,13 +112,15 @@ function currents(sim,ms,x,z){
   const local=straitFlow({...pos,seconds:sim.time,epoch:ms,reverse:false});
   v.local=local;
   const current=local||k;
+  const gradient=v.westPath&&v.inKuru&&!local&&!sim.driftOff?
+    tideYaw(pos.lon,pos.lat,own.heading,own.spec.length,v.flow,sim.time,ms):0;
   const speed=current.knots*KNOT, direction=current.bearing;
   v.path=v.westPath&&k.required==='west'?v.westPath:v.main;
   const nav=passage(own,v.path);
   if(nav.i>1)v.started=true;
   if(nav.i===v.path.length-1&&nav.distance<220&&(!v.loop||v.started))v.arrived=true;
   v.nav=nav;
-  return {vx:speed*Math.sin(direction*RAD),vz:-speed*Math.cos(direction*RAD),speed,direction,
+  return {vx:speed*Math.sin(direction*RAD),vz:-speed*Math.cos(direction*RAD),speed,direction,gradient,
     time:ms,station:pos,source:(local?.forecast||(!local&&k.forecast&&v.inKuru))?'海上保安庁推算値を補間・局地流は模擬':'シミュレーション用の潮流モデル / Simulated current'};
 }
 export function startAt(mode,path,part){
@@ -226,9 +229,20 @@ export function westInfo(sim,tr){
     else if(k.speedWarning){warn=true;cue+='\n'+tr('逆潮時の速力不足に注意','Check speed against current');}
     else if(v.inKuru)cue+='\n'+tr('北流　西航は中・東航は西\n南流　西航は西・東航は中','N · west→middle, east→west\nS · west→west, east→middle');
     else cue+='\n'+tr('到着時の流向を再確認','Recheck current on approach');
+    if(v.inKuru&&v.westPath&&!sim.driftOff){
+      const value=(sim.current?.gradient||0)/RAD*60;
+      cue+='\n'+tr('潮流による回頭傾向（推定）','Est. current yaw tendency ')+(value>0?' +':' ')+value.toFixed(1)+'°/min';
+    }
   }else if(local)cue=local.turnIn===null?tr('次の転流は範囲外','Next turn unknown'):(local.turnForecast?tr('推算　転流まで ','Forecast · Turn in '):tr('模擬　転流まで ','Model · Turn in '))+eta(local.turnIn);
   if(!k.inRoute&&v.nav.off>900&&!sim.freeSailing){
     warn=true;cue+='\n'+tr('参考線から ','Off track ')+yd(v.nav.off)+tr('・航行継続可',' · advisory');
+  }
+  const advice=hayatoAdvice(sim.mode,local,sim.own.speed/KNOT,sim.own.spec,tr(false,true));
+  if(advice){warn ||=advice.warn;cue=advice.text+'\n'+cue;}
+  if(v.overtakeWarning){
+    warn=true;
+    cue=tr('早鞆瀬戸水路では追越し禁止です。速力を調整してください',
+      'No overtaking in Hayatomo Suido. Adjust speed.')+'\n'+cue;
   }
   return {status,cue,distance,warn};
 }

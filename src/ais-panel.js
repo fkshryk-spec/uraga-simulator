@@ -52,6 +52,7 @@ const pointText=pt=>pt?positionText(pt):dash;
 const sourceOf=p=>clean(p.source)?'Open Waters AIS / '+sourceLabel(clean(p.source)):dash;
 const mmsiOf=(p,id)=>/^\d{1,9}$/.test(p.mmsi??id)&&Number(p.mmsi??id)>0?String(p.mmsi??id).padStart(9,'0'):dash;
 const adjustmentNames={
+  hayatomo:['早鞆瀬戸・先行船に合わせて減速','Hayatomo · slowing behind vessel ahead'],
   'head-on':['行き会い','Head-on'],crossing:['横切り','Crossing'],overtaking:['追越し','Overtaking'],
   following:['船間距離の調整','Following distance'],stopped:['停止船への接近','Stopped contact'],
   junction:['航路の接続部','Route junction'],route:['航路航行船の通過待ち','Yielding to route traffic'],

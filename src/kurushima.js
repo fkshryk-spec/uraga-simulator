@@ -153,6 +153,25 @@ function tide(seconds,preset){
 // https://www6.kaiho.mlit.go.jp/kurushima/info/tab/guide/guide_j/kouhou.htm
 // Pass the previous return value's entry on each step of the same transit.
 // flow is the starting preset, seconds always run from scenario start.
+// Current-induced yaw estimate for the game. A spatially constant tide has
+// zero moment. The cross-ship component (starboard positive) is sampled
+// along the hull. Fit u_perp(s) = a + r*s by least squares at five stations.
+// 小瀬・高瀬・飯島 (1998) 2.2  https://www.jstage.jst.go.jp/article/jin/99/0/99_KJ00004697024/_pdf#page=2
+// 丹羽ほか (2002) 3.4–3.7 https://www.jstage.jst.go.jp/article/jin/106/0/106_KJ00004696552/_pdf#page=4
+// The five-station fit and the use of the existing yaw lag are approximations,
+// not coefficients measured on these ships. No artificial heading noise.
+export function gradientRate(length,cross){
+  if(!(length>0))return 0;
+  const d=length/4;
+  return (2*(cross(2*d)-cross(-2*d))+(cross(d)-cross(-d)))/(10*d);
+}
+export function tideYaw(lon,lat,heading,length,flow,seconds,epoch){
+  const east=Math.sin(heading),north=Math.cos(heading);
+  return gradientRate(length,s=>{
+    const k=kurushima({lon:lon+east*s/eastM,lat:lat+north*s/northM,heading:heading/rad,flow,seconds,epoch});
+    return k.knots*(1852/3600)*Math.sin(k.bearing*rad-heading);
+  });
+}
 export function kurushima({lon,lat,heading,travel='east',flow='N',seconds=0,entry=null,stw,epoch}){
   // Absolute timestamp includes elapsed time. Training presets keep their
   // own simulation clock even if an absolute timestamp is also available.

@@ -167,7 +167,7 @@ function steamControl(b,dt){
 }
 
 // One fixed simulation step. Apply time scaling by stepping more often.
-export function stepBoat(boat, dt, waveDrag=0) {
+export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
   const p = boat.spec;
   const top = p.maxKnots * KNOT;
   const v = boat.speed;
@@ -233,7 +233,9 @@ export function stepBoat(boat, dt, waveDrag=0) {
   const tau = yawTime(p,midSpeed);
   const steerage=p.telegraph?.steerageKt;
   const gain=steerage?Math.min(1,Math.abs(midSpeed)/(steerage*KNOT)):1;
-  boat.yawRate = follow(oldYaw, gain * helmResponse(p,helm) * midSpeed / radius + angularAccel*tau, dt, tau);
+  // The local water rotation drives the same first-order response as the
+  // rudder. Keep the helm order and actual blade angle independent.
+  boat.yawRate = follow(oldYaw, gain * helmResponse(p,helm) * midSpeed / radius + angularAccel*tau + currentGradient, dt, tau);
   const yaw = (oldYaw + boat.yawRate) / 2;
   const drift = -0.07 * limit(yaw * radius / top);
   const course = boat.heading + yaw * dt / 2 + drift;

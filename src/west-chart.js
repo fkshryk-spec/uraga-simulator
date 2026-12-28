@@ -5,6 +5,7 @@ import {oysterAreas} from './oysters.js';
 import {etajimaPorts} from './etajima-ports.js';
 import {westernMarks} from './west-marks.js';
 import {project} from './coordinates.js';
+import {kurushima,kurushimaTracks} from './kurushima.js';
 import {kanmonTransits,transitFor} from './kanmon-transits.js';
 import {axisEnd} from './transit-lines.js';
 import {courseText} from './passage.js';
@@ -264,6 +265,31 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
         label(x(p),y(p),text,'#edf7f2',14);
     }
     if(!sim.freeSailing)label(x(path.at(-1)),y(path.at(-1))+24,v.loop?(en?'Start / Finish':'起終点'):(en?'End':'終点'),'#ffde8d',14);
+  }
+  if(v.vectors&&v.westPath){
+    ctx.save();
+    const taken=[];
+    for(const track of [kurushimaTracks.middle,kurushimaTracks.west]){
+      for(const [lon,lat] of track.slice(2,-2)){
+        const p=project(lon,lat),a=x(p),b=y(p);
+        if(a<0||a>w||b<0||b>h||taken.some(([u,v])=>Math.hypot(a-u,b-v)<30))continue;
+        const k=kurushima({lon,lat,heading:0,travel:v.travel,flow:v.flow,seconds:sim.time,epoch:sim.epoch+1000*sim.time});
+        taken.push([a,b]);
+        ctx.save();ctx.translate(a,b);
+        ctx.rotate(k.bearing*Math.PI/180);
+        const size=6+Math.min(9,k.knots);
+        ctx.beginPath();
+        if(k.knots<.05)ctx.arc(0,0,3,0,Math.PI*2);
+        else{
+          ctx.moveTo(0,size);ctx.lineTo(0,-size);
+          ctx.moveTo(-5,-size+6);ctx.lineTo(0,-size);ctx.lineTo(5,-size+6);
+        }
+        ctx.lineWidth=5;ctx.strokeStyle='#082032';ctx.stroke();
+        ctx.lineWidth=2.6;ctx.strokeStyle='#68ffe5';ctx.stroke();ctx.restore();
+        if(full&&m>.029)label(a+23,b+3,k.knots.toFixed(1),'#8ffff0',12);
+      }
+    }
+    ctx.restore();
   }
   perimeter(ctx,w,h,v.geography.bounds,sim.coast.closed,a=>x({x:a}),a=>y({z:a}),en);
   if(etajima){

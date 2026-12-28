@@ -149,7 +149,7 @@ export function straitFlow({lon,lat,seconds=0,epoch,reverse=false}){
     const factor=1-smooth((distance-.30)/.70);
     const forecast=!reverse&&t>=0&&t<=last;
     return {name:zone.name,en:zone.en,flow:positive?zone.positive:zone.negative,
-      bearing,knots:Math.abs(v)*factor,turnIn,forecast,
+      bearing,knots:Math.abs(v)*factor,stationKnots:Math.abs(v),turnIn,forecast,
       turnForecast:forecast&&turnIn!==null&&t+turnIn/secondsPerStep<=last};
   }
   return null;

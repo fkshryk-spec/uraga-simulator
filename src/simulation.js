@@ -50,6 +50,7 @@ import {advanceCourse,initTrafficTrack,updateTrack} from './traffic-route.js';
 import {radioTick} from './radio.js';
 import {shipLabel} from './ship-label.js';
 import {planTraffic} from './giveway.js';
+import {checkHayatomo} from './hayatomo-traffic.js';
 import {prepareVoyages} from './voyage.js';
 export {project};
 export const dist = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
@@ -330,7 +331,7 @@ export function tick(sim,dt=STEP) {
   if(own.steady)stepHeading(own,dt);
   beginTurn(own);
   const waveDrag=windStep(own,sim.feed?.weather,dt);
-  stepBoat(own,dt,waveDrag);settleHelm(own);
+  stepBoat(own,dt,waveDrag,sim.driftOff?0:sim.current?.gradient);settleHelm(own);
   recordTurn(own,own.x-oldX,own.z-oldZ);
   tugStep(sim,dt);
   }
@@ -371,6 +372,7 @@ export function tick(sim,dt=STEP) {
     }
   }
   planTraffic(sim,dt);
+  checkHayatomo(sim,vx,vz);
   radioTick(sim);
   for(const t of traffic) {
     if(!t.active) continue;

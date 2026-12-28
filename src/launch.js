@@ -9,7 +9,7 @@ export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o
 const extraShip=o=>o.dataset.extra!==undefined;
 export const launchShips=(items,bonus,route)=>[...items].filter(o=>
   (bonus||!extraShip(o))&&(!o.dataset.route||bonus&&o.dataset.route===route));
-export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea,observe}){
+export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea,observe,checkPassage}){
   const byId=id=>document.getElementById(id);
   const tr=(ja,en)=>english()?en:ja;
   const dialog=document.createElement('dialog');
@@ -125,6 +125,20 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       tr('海域ごとに初回出航時のAISを使用します。','Uses the AIS snapshot from the first departure in each area.'):
       tr('2026/12/25 · 初回取得のAISを使用。履歴は出航後「過去を指定」','25 Dec 2026 · Initial AIS. For history, choose Past time after departure.');
   }
+  function check(){
+    const id=$('Route').value;
+    const result=checkPassage?.(id,$('Ship').value,mode==='capture'?null:+$('Hour').value);
+    const box=$('Restrictions'),button=$('Start'),blocked=!!result?.blocked;
+    box.textContent=[box.dataset.note,result?.message].filter(Boolean).join('　');
+    box.hidden=!box.textContent;
+    $('Form').classList.toggle('hasPassageNote',!!result?.message);
+    box.setAttribute('aria-live','polite');
+    button.disabled=areaState==='loading'||areaState!=='error'&&blocked;
+    button.toggleAttribute('data-blocked',blocked);
+    if(!areaState)button.firstElementChild.textContent=blocked?tr('出航不可・船や条件を変更','Change vessel or conditions'):
+      bonus?tr('操船開始','Start sailing'):tr('浦賀水道で操船開始','Start in Uraga');
+    return blocked;
+  }
   function parts(){
     const id=$('Route').value;
     options($('Part'),launchParts(byId('westPart').options,id),'0');
@@ -137,8 +151,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     }
     const note=limitNote(id,english());
     const warning=['hormuz','blacksea'].includes(id)?tr('シミュレーターであり、実航海には使用不可。現実の情勢を反映していません。','Simulation only. Not for navigation. Current events are not modelled.'):'';
-    $('Restrictions').textContent=[note,warning].filter(Boolean).join('　');
-    $('Restrictions').hidden=!$('Restrictions').textContent;
+    $('Restrictions').dataset.note=[note,warning].filter(Boolean).join('　');
+    check();
   }
   function loadSelection(){
     const revision=++selection;
@@ -155,7 +169,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       if(state==='error')set('Hint','海域を読み込めません。再試行するか別の海域を選んでください。','Cannot load this chart. Retry or select another area.');
     }
     status(task?'loading':'');
-    if(task)task.then(()=>status(''),()=>status('error'));
+    check();
+    if(task)task.then(()=>status(''),()=>status('error')).then(()=>{if(revision===selection)check();});
   }
   function routes(key){
     const list=[...source.options].filter(o=>area(o)===region&&(region!=='tokyo'||o.dataset.ship===key&&(bonus||!secondary(o))));
@@ -277,15 +292,16 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     loadSelection();
     $('Language').focus({preventScroll:true});
   };
-  $('Ship').onchange=()=>{if(region==='tokyo')routes($('Ship').value);};
+  $('Ship').onchange=()=>{if(region==='tokyo')routes($('Ship').value);check();};
   $('Route').onchange=()=>{remembered.set(region,$('Route').value);parts();conditions(mode);loadSelection();};
   $('Part').onchange=()=>conditions(mode);
-  const linkedTime=next=>{$('Weather').value='auto';conditions(next);};
+  const linkedTime=next=>{$('Weather').value='auto';conditions(next);check();};
   $('Weather').onchange=()=>conditions(mode);
   for(const [key,h] of [['Fixed',8],['Noon',12],['Dusk',16],['Night',20]])$(key).onclick=()=>{$('Hour').value=h;linkedTime('fixed');};
   $('Hour').oninput=()=>linkedTime('fixed');
   $('Capture').onclick=()=>linkedTime('capture');
   function depart(){
+    if(check())return;
     source.value=$('Route').value;
     if(region!=='tokyo')byId('westShip').value=$('Ship').value;
     byId('westPart').value=$('Part').value;
@@ -296,7 +312,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     e.preventDefault();
     if(!dialog.open||dialog.classList.contains('launchAtGoal')||choice.open)return;
     if(areaState==='error'){conditions(mode);loadSelection();return;}
-    if(areaState==='loading')return;
+    if(areaState==='loading'||check())return;
     if(prepareDeparture())depart();
     else choice.showModal();
   };

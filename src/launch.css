@@ -112,6 +112,13 @@ body.launching #edgeWarning{visibility:hidden}
 }
 #launchDialog .launchPrimary:hover{background:#c5fff0}
 #launchDialog #launchStart:disabled{background:#497282;color:#fff;cursor:progress}
+#launchDialog #launchStart[data-blocked]:disabled{background:#4a3634;color:#ffdfad;cursor:not-allowed}
+#launchStart[data-blocked] svg{display:none}
+@media(min-width:980px) and (min-height:650px){
+  #launchDialog #launchForm.hasPassageNote{gap:clamp(6px,1.1vh,14px)}
+  #launchDialog #launchForm.hasPassageNote #launchAreas{max-height:clamp(84px,calc(100dvh - 755px),200px)}
+  #launchForm.hasPassageNote #launchRestrictions{border-left:2px solid #e7bf71;padding-left:9px;font-size:13px}
+}
 #launchStart svg{position:absolute;right:20px;width:25px;height:18px;stroke-width:1.4}
 #launchDialog:not(.launchAtGoal) .launchGoalView,#launchDialog.launchAtGoal .launchHomeView{display:none}
 .launchGoalView{

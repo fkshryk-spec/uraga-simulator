@@ -26,7 +26,8 @@ import coast from '../data/coast.json' with {type:'json'};
 import terrain from '../data/terrain.json' with {type:'json'};
 import ships from '../data/ships.json' with {type:'json'};
 import ais from 'uraga-traffic';
-import {limitText,limitNote,restrictSelect} from './passage-rules.js';
+import {limitText,limitNote,restrictSelect,estimatedAir} from './passage-rules.js';
+import {preflight,kanmonRoute} from './pilotage.js';
 import {publicEdition} from './edition.js';
 import {skipLock} from './locks.js';
 import {availableSpace} from './limits.js';
@@ -284,7 +285,15 @@ function run(){
       loading.append(retry);
     }
   }
+  function pilotCheck(id,key,epoch){
+    const ship=ships[key];
+    if(!ship)return preflight(id,null,false,en);
+    const point=kanmonRoute(id)?{lon:130.9593,lat:33.9614}:null;
+    const night=!!point&&observerSun(epoch,point)<.5;
+    return preflight(id,{...ship,height:estimatedAir(key),estimatedHeight:true},night,en);
+  }
   const launch=createLaunch({english:()=>en,prepareDeparture:view.prepareDeparture,prepareArea,observe,
+    checkPassage:(id,key,h)=>pilotCheck(id,key,h===null?Date.now():sailingTime(id,h)),
     preview:(hour,weather)=>{
       previewEpoch=hour===null?Date.now():presetTime(hour);
       cover.feed.weather=presetWeather(weather,cover.own,previewEpoch)??savedWeather(cover.own,previewEpoch)??presetWeather('fair',cover.own,previewEpoch);
@@ -424,23 +433,32 @@ function run(){
       }
     }
   }
+  let acceptedPart='0';
   function restart(mode='restart'){
     bridgeChoice++;
-    $('areaStatus').hidden=true;
-    // A new selection can supersede a pending one. It subscribes to the
-    // same area request without applying the previous ship's settings.
-    pendingDeparture=null;
-    checkpoints.clear();horn.cancel();radio.reset();
     const id=$('situation').value;
-    if(sim.west||itineraries[id]){
-      if(sim.mode!==id||!sim.west)captured=null;
-    }
-    if(publicEdition&&(mode==='fixed'||(mode==='restart'&&!captured))){
+    const changed=(sim.west||itineraries[id])&&(sim.mode!==id||!sim.west);
+    if(publicEdition&&(mode==='fixed'||(mode==='restart'&&(changed||!captured)))){
       mode=request.history&&sim.feed?.presetTime?'morning':'capture';
     }
-    if(mode==='morning'&&Number.isInteger(presetHour(request.at))&&presetHour(request.at)>=0&&presetHour(request.at)<=23)chosenEpoch=request.at;
-    const departure=mode==='morning'?request.at:mode==='capture'?Date.now():mode==='restart'&&captured?(captured.epoch??captured.target??captured.fetched):chosenEpoch;
+    const departure=mode==='morning'?request.at:mode==='capture'?Date.now():mode==='restart'&&!changed&&captured?(captured.epoch??captured.target??captured.fetched):chosenEpoch;
     restrictSelect($('westShip'),id,en);
+    const pilot=pilotCheck(id,$('westShip').value,departure);
+    if(pilot.blocked){
+      $('situation').value=sim.mode;
+      $('westShip').value=Object.keys(ships).find(k=>ships[k]===sim.own.spec)??situations[sim.mode]?.[0];
+      $('westPart').value=acceptedPart;
+      restrictSelect($('westShip'),sim.mode,en);
+      $('areaStatus').textContent=pilot.message;
+      $('areaStatus').hidden=false;
+      return;
+    }
+    acceptedPart=$('westPart').value;
+    $('areaStatus').hidden=true;
+    pendingDeparture=null;
+    checkpoints.clear();horn.cancel();radio.reset();
+    if(changed)captured=null;
+    if(mode==='morning'&&Number.isInteger(presetHour(request.at))&&presetHour(request.at)>=0&&presetHour(request.at)<=23)chosenEpoch=request.at;
     sim=itineraries[id]?startWest(ships,id,$('westShip').value,flow,Number($('westPart').value),departure):startSim(ships,ais,coastIndex,id);
     keepCharts(id);
     if(!sim.west)$('westShip').value=situations[id][0];
@@ -520,9 +538,21 @@ function run(){
     const note=$('voyagePanel').querySelector('p'),chart=sim.west.route.chart;
     if(chart?.deepWater)note.textContent=tr('白破線は選択航路、水色は対向、紫は深喫水船用、黄緑は横断。斜線はエリア外。各経路は推定。実航海には使用不可。','White · selected. Cyan · opposing. Purple · deep-water. Lime · crossing. Hatching · outside. Estimated routes. Not for navigation.');
     else note.textContent=chart?.fairways?tr('白破線は選択中の参考航路、水色は対向航路。斜線はエリア外。水深は推定です。実航海には使用不可。','White dashes · selected route. Cyan · opposing traffic. Hatching · outside area. Estimated depths. Not for navigation.'):tr(note.dataset.ja,note.dataset.en);
+    $('tideVectors').hidden=!sim.west.westPath;
+    tideCaption();
     keys.clear();$('voyagePanel').showModal();
     t('voyageTitle',tr(sim.west.route.name,sim.west.route.en));
     drawVoyage($('voyageMap'),sim,en);
+  });
+  function tideCaption(){
+    const on=!!sim.west?.vectors;
+    $('tideVectors').setAttribute('aria-pressed',String(on));
+    $('tideVectors').textContent=tr('来島の推定潮流','Kurushima · est. flow')+' (kt)'+(on?' ON':' OFF');
+  }
+  clicks('tideVectors',()=>{
+    if(!sim.west?.westPath)return;
+    sim.west.vectors=!sim.west.vectors;
+    tideCaption();drawVoyage($('voyageMap'),sim,en);mapDirty=true;
   });
   clicks('voyageClose',()=>$('voyagePanel').close());
   $('voyagePanel').addEventListener('close',()=>{last=performance.now();mapDirty=true;});
