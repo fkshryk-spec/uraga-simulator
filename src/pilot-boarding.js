@@ -103,6 +103,13 @@ function joinIndex(path,pos,spec,coast){
   return null;
 }
 export function applyPilotBoarding(sim,part=0,station){
+  // The Havana approach exercise starts after the offshore transfer.
+  // Mark the pilot as boarded without teleporting to the boarding station.
+  if(sim.mode==='havana'&&part===24&&sim.time===0&&!sim.pilotStation&&isMerchant(sim.own.spec)){
+    return sim.pilotStation={lon:-(82+23/60+45/3600),lat:23+11/60+7.2/3600,
+      note:'ハバナ入港演習は水先人乗船済みで開始。荒天時の乗船位置は別。',
+      url:'https://msi.nga.mil/api/publications/download?key=16694491%2FSFH00000%2FPub147bk.pdf#page=59'};
+  }
   // No teleport on a resumed voyage, a section exercise or an outbound leg.
   // The optional western station lies well inside the through passage.
   // A full Sunda passage still starts in the Indian Ocean.

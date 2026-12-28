@@ -14,7 +14,7 @@ import {fixedEpoch,dateFmt,timeFmt} from './coordinates.js';
 import {KNOT} from './dynamics.js';
 import {prepareVoyages} from './voyage.js';
 import {regions} from './world.js';
-import {trafficFilter,civilianContact,cubaChart} from './merchant-port.js';
+import {trafficFilter,trafficOrigin,civilianContact,cubaChart} from './merchant-port.js';
 
 const date=ms=>dateFmt.format(ms).slice(5).replace('-','/');
 const stamp=ms=>date(ms)+' '+timeFmt.format(ms);
@@ -165,18 +165,18 @@ export function sailConvoy(sim){
       break;
     }
   }
-  sim.traffic.push(...readTraffic({features:[],exerciseFleet:()=>items},{},sim.own));
+  sim.traffic.push(...readTraffic({features:[],exerciseFleet:()=>items},{},trafficOrigin(sim)));
   prepareVoyages(sim);
 }
 
 export function fallbackTraffic(sim,reserve){
   if(sim.mode==='aden'&&!reserve.length)reserve=sim.traffic;
-  const foreign=trafficFilter(sim.own.chartKey);
-  const all=sim.mode==='djibouti'||cubaChart(sim.own.chartKey)?[]:reserve.filter(t=>
+  const origin=trafficOrigin(sim),foreign=trafficFilter(origin.chartKey);
+  const all=origin.chartKey==='djibouti'||cubaChart(origin.chartKey)?[]:reserve.filter(t=>
     (!foreign||civilianContact(t))&&Math.hypot(t.x-sim.own.x,t.z-sim.own.z)>START_CLEARANCE_YD*METRES_PER_YARD+1e-6);
   if(sim.west){
     const fleet=westernFleet(sim,all);
-    all.push(...readTraffic({features:[],exerciseFleet:()=>fleet},{},sim.own));
+    all.push(...readTraffic({features:[],exerciseFleet:()=>fleet},{},origin));
   }
   sim.traffic=all;
   prepareVoyages(sim);
@@ -198,8 +198,8 @@ export function fallbackTraffic(sim,reserve){
 export function applyCapture(sim,record){
   const {fetched,weather,water}=record;
   let snapshot=record.snapshot;
-  const florida=cubaChart(sim.own.chartKey);
-  const allow=trafficFilter(sim.own.chartKey);
+  const origin=trafficOrigin(sim),florida=cubaChart(origin.chartKey);
+  const allow=trafficFilter(origin.chartKey);
   let requestedIds=record.requestedIds;
   if(allow){
     // Historical and cached feeds must follow the same rule as departures.
@@ -217,7 +217,7 @@ export function applyCapture(sim,record){
   // fetchAIS has already checked for an empty/invalid source. A valid snapshot
   // entirely inside the clearance circle must yield zero ships, not a fallback.
   const references=[];
-  sim.traffic=readTraffic(snapshot,sim.ships,sim.own,true,references);
+  sim.traffic=readTraffic(snapshot,sim.ships,origin,true,references);
   const reports=initialReports(snapshot,sim.traffic,requestedIds);
   const epoch=record.epoch??record.target??fetched;
   const maxDelta=record.morning&&sim.traffic.length?

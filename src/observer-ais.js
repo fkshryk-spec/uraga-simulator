@@ -1,7 +1,7 @@
 import {withinDeadline} from './deadline.js';
 import {shipLabel} from './ship-label.js';
 import {vesselDimensions} from './vessel-kind.js';
-import {merchantReport} from './merchant-port.js';
+import {merchantReport,civilianReport} from './merchant-port.js';
 import {inCuba,cubaClear} from './watch-cuba.js';
 
 // Only a viewport snapshot is requested. No polling, local storage, or AIS exports.
@@ -31,7 +31,9 @@ function shipReport(feature,boxes,now){
   if(!Number.isInteger(id)||id<=0||id>999999999||!Number.isFinite(seen)||
     seen>now+60000||seen<now-age||!Number.isFinite(lon)||!Number.isFinite(lat)||
     !boxes.some(([s,w,n,e])=>lat>=s&&lat<=n&&lon>=w&&lon<=e))return;
-  if(inCuba(lon,lat)&&!merchantReport(p,true))return;
+  // World sailing and the viewer share this entry point. Keep the operator,
+  // type aliases and service flags available until after eligibility checks.
+  if(!(inCuba(lon,lat)?merchantReport(p,true):civilianReport(p)))return;
   const type=Number.isInteger(p.type)&&p.type>=0&&p.type<=99?p.type:0;
   const length=Number.isFinite(p.length)&&p.length>0&&p.length<=1022?p.length:null;
   const beam=Number.isFinite(p.beam)&&p.beam>0&&p.beam<=126?p.beam:null;

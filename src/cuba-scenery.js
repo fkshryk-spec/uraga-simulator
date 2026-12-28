@@ -11,7 +11,7 @@ const tower=[-82.357202,23.150228];
 
 // Each harbour is built once on approach. Keep the large packing-plane offset
 // on the mesh itself, so the instance matrices retain sub-metre precision.
-export function cubaScenery({T,root,project,ground,inland,mode,env}){
+export function cubaScenery({T,root,project,ground,inland,mode,env,localHavana=false}){
   const ports=[],blocks=new Map();
   const bin=(x,z)=>Math.floor(x/256)*65536+Math.floor(z/256);
   const hull=new T.BoxGeometry(),drum=new T.CylinderGeometry(.5,.5,1,16);
@@ -86,12 +86,12 @@ export function cubaScenery({T,root,project,ground,inland,mode,env}){
       root.add(mesh);site.draws.push({mesh,near});
     });
   }
-  if(mode==='havana'||mode==='cubaLoop'){
+  if((mode==='havana'||mode==='cubaLoop')&&!localHavana){
     district('El Morro',tower,morro);
     district('Malecón',[-82.3644,23.1422],malecon);
     district('Habana Vieja · Regla · Casablanca',[-82.345,23.137],oldPort);
-    if(mode==='havana')district('Miami',[-80.155,25.766],miami);
   }
+  if(mode==='havana')district('Miami',[-80.155,25.766],miami);
   if(mode==='mariel'||mode==='cubaLoop'){
     district('Mariel',[-82.763,23.006],mariel);
     if(mode==='mariel')district('Port Everglades',[-80.116,26.082],everglades);

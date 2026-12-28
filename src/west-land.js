@@ -111,7 +111,7 @@ function terrainHeight({lon,lat,h,grids},projectPoint=project){
 
 // Interpolate the same grid on both sides of each split. Only physical
 // shore segments receive a below-water skirt, never the interior cuts.
-function build(tile,height,mode){
+function build(tile,height,mode,detail){
   const xyz=[],triangles=[],grid=new Map();
   // Dover's chalk outcrops between the harbour and South Foreland.
   // Limit the finer mesh and pale rock colour to this stretch of coast.
@@ -152,7 +152,7 @@ function build(tile,height,mode){
     if(!rings.length)return;
     if(w===256&&d===256)fine=mode==='gibraltar'?
       Math.abs(x-463000)<2600&&Math.abs(z+14500)<3900:chalkCoast(x,z,256)||kanmon.cell(x,z)||kure.cell(x,z);
-    const cell=['izuRun','iwoto','ogasawara','minamitori'].includes(mode)?128:fine?(mode?64:32):256;
+    const cell=detail?detail.spacing(x,z,w,d):['izuRun','iwoto','ogasawara','minamitori'].includes(mode)?128:fine?(mode?64:32):256;
     if(w<=cell&&d<=cell){for(const ring of rings)patch(ring);return;}
     const left=[],right=[],axis=w>d?0:1;
     const line=axis?z+d/2:x+w/2;
@@ -281,7 +281,7 @@ export function westLand(scene,geo,material){
           tile.mesh=null;
         }
         if(!tile.mesh){
-          const geometry=build(tile,height,geo.mode);
+          const geometry=build(tile,tile.refine?.sample(height)??height,geo.mode,tile.refine);
           tile.detailed=local||atKure;
           if(local){
             mapKanmon(geometry);
@@ -307,6 +307,19 @@ export function westLand(scene,geo,material){
   }
   // Aids use the same interpolated mesh as buildings once the tile is loaded.
   update.ground=(x,z)=>ground?.(x,z)??2.1;
+  // A visual inset uses the same physical shoreline. Do not modify the
+  // chart, collision index or the shared elevation arrays.
+  update.refine=(detail)=>{
+    for(const tile of tiles??[]){
+      if(detail?!detail.intersects(tile.x,tile.z,size):!tile.refine)continue;
+      tile.refine=detail;
+      if(tile.mesh){
+        const old=tile.mesh.geometry;
+        tile.mesh.geometry=build(tile,detail?.sample(height)??height,geo.mode,detail);
+        old.dispose();
+      }
+    }
+  };
   update.root=root;
   update.dispose=()=>{
     if(scene.userData.coastalLand===update)delete scene.userData.coastalLand;

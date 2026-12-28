@@ -3,7 +3,7 @@ import {groupDeparture} from './passage-ocean.js';
 // Keep selection local until the user starts. A route change on the active
 // bridge normally restarts the simulation, so no synthetic change events.
 import {publicEdition} from './edition.js';
-import {limitNote,restrictSelect,cubaRoute,cubaNotice,excluded} from './passage-rules.js';
+import {limitNote,restrictSelect,civilianOnly,cubaNotice,excluded,hiddenShip} from './passage-rules.js';
 import {regions} from './world.js';
 import {portStart} from './ports.js';
 import {bisanStarts} from './bisan-ports.js';
@@ -12,7 +12,7 @@ export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o
 const extraShip=o=>o.dataset.extra!==undefined;
 export const launchShips=(items,bonus,route)=>[...items].filter(o=>
   (bonus||!extraShip(o))&&(!o.dataset.route||bonus&&o.dataset.route===route)&&
-  (!cubaRoute(route)||!excluded(route,o.value)));
+  !hiddenShip(route,o.value));
 export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea,observe,checkPassage}){
   const byId=id=>document.getElementById(id);
   const tr=(ja,en)=>english()?en:ja;
@@ -153,7 +153,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const id=$('Route').value;
     const result=checkPassage?.(id,$('Ship').value,mode==='capture'?null:+$('Hour').value,$('Weather').value,+$('Part').value);
     rulesButton($('Audit'),id,english(),()=>result);
-    const box=$('Restrictions'),button=$('Start'),blocked=!!result?.blocked;
+    const box=$('Restrictions'),button=$('Start'),blocked=!!result?.blocked||
+      (region!=='tokyo'&&(!$('Ship').value||!!excluded(id,$('Ship').value)));
     box.textContent=[box.dataset.note,result?.message].filter(Boolean).join('　');
     box.hidden=!box.textContent;
     $('Form').classList.toggle('hasPassageNote',!!result?.message||bonus);
@@ -184,7 +185,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       if(['cairns','honiara'].includes(id)&&$('Ship').value==='container')$('Ship').value='ropax';
     }
     const notice=cubaNotice(id,english());
-    const note=notice?.ships??limitNote(id,english());
+    const note=[limitNote(id,english()),notice?.ships].filter(Boolean).join('　');
     $('Convoy').hidden=id!=='aden';
     const warning=['iwoto','minamitori'].includes(id)?tr('一般の立ち入りは制限されています。沖合までのコースです。','Restricted access · offshore only.'):['hormuz','blacksea','blackFree','redSea','aden'].includes(id)?tr('シミュレーターであり、実航海には使用不可。現実の情勢を反映していません。','Simulation only. Not for navigation. Current events are not modelled.'):'';
     const cuba=notice?notice.cargo+tr('（31 CFR §515.207、例外 §515.550）',' (31 CFR §515.207, exceptions §515.550)')+
@@ -235,7 +236,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   function populateShips(id,route){
     const ship=launchShips(byId('westShip').options,bonus,route);
     options($('Ship'),ship,id);
-    if(bonus&&!cubaRoute(route)){
+    if(bonus&&!civilianOnly(route)){
       const group=document.createElement('optgroup');group.label=tr('おまけ・歴史船／大型艦','Extras · Historic and large ships');
       for(const [i,o] of [...$('Ship').options].entries())if(extraShip(ship[i]))group.append(o);
       $('Ship').append(group);if(ship.some(o=>o.value===id))$('Ship').value=id;

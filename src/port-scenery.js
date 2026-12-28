@@ -78,7 +78,7 @@ export function footprint(p,b){
   return {row,area:area*sx*sz*.5};
 }
 
-export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}){
+export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,detail}){
   const local=source===env.land;
   const geo=sim.west?.geography??coast;
   const mode=local?'uraga':geo.mode||'west';
@@ -106,7 +106,11 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
   const saved=new Map(),cells=new Map(),requests=new Map(),jobs=[];
   const known=Object.values(sim.west?.route.chart?.equipment??{}).flat().filter(p=>p?.lon).map(p=>project(p.lon,p.lat));
   const ground=local?(x,z)=>scene.userData.uragaCity.terrainAt()?.(x,z)??2.1:source.ground;
-  const cuba=mode==='cuba'||mode==='cubaLoop'?cubaScenery({T,root,project,ground,inland,mode:sim.mode,env}):null;
+  const port=detail?.({scene,env,source,sim,project,unproject,root,ground,inland,chart,material});
+  const regional=mode==='cuba'||mode==='cubaLoop'?cubaScenery({T,root,project,ground,inland,mode:sim.mode,env,localHavana:!!port}):null;
+  const cuba=port?{occupied:(x,z)=>port.occupied(x,z)||regional?.occupied(x,z),
+    update(pos,low,plan,time){regional?.update(pos,low,plan,time);port.update(pos,low,plan,time);},
+    dispose(){regional?.dispose();port.dispose();}}:regional;
   const fittings=new T.MeshLambertMaterial();
   const test=frame(1);
   let closed=false,loading=0,pattern,prevKey='',prevX=Infinity,prevZ=Infinity;
@@ -125,7 +129,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
     img.src=orthoPack;
   }
   scene.add(root);
-  if(!local)source.detailedAt=(x,z)=>{for(const c of cells.values())if(c.drawn&&has(c.b,x,z))return true;return false;};
+  if(!local)source.detailedAt=(x,z)=>{if(port?.occupied(x,z))return true;for(const c of cells.values())if(c.drawn&&has(c.b,x,z))return true;return false;};
   if(!local)source.equippedAt=(x,z)=>{
     for(const c of cells.values())if(c.docks?.userData.stats.quays&&has(c.b,x,z))return true;
     return false;
@@ -402,5 +406,5 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock}
     delete scene.userData.coastalShadow;
     delete scene.userData.coastalStats;
   }
-  return {source,update,dispose};
+  return {source,update,dispose,lowSea:!!port};
 }

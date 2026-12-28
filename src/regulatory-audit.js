@@ -25,9 +25,9 @@ const port=(name,pilot=tokyo,vts=bayVts)=>({name,pilot,vts});
 const control=(site,name)=>field('https://www6.kaiho.mlit.go.jp/tokyowan/control_'+site+'.html',name+'の港内管制信号。現示は演習用。');
 const local={
   havana:{
-    pilot:field('https://faolex.fao.org/docs/pdf/cub79900.pdf#page=2','ハバナ港の外国商船は原則水先。免除あり。モロ灯台の北1〜3海里が乗船海域で、固定点は未確認。'),
-    speed:field('https://www.cibercuba.com/s/gacetaoficial/pdf/goc-2024-o65.pdf#page=4','出入港は操船できる安全な最低速力。ハバナ港一律6 ktは未確認。'),
-    extra:'米国の許可・適用除外等を前提とする模擬航路。フロリダキーズ船舶回避区域を避けて設定。ハバナの信号所連絡・曳船の一律条件は未確認。'},
+    pilot:field('https://faolex.fao.org/docs/pdf/cub79900.pdf#page=2','ハバナ港の外国商船は原則水先。免除あり。入港演習は乗船済みで開始。'),
+    speed:field('https://msi.nga.mil/api/publications/download?key=16694491%2FSFH00000%2FPub147bk.pdf#page=59','NGA Pub.147 ハバナ港。港内は安全に操船できる最低速力、上限6 kt。入港前にモロ信号所へ連絡。'),
+    extra:'米国の許可・適用除外等を前提とする模擬航路。曳船の一律条件は未確認。建物・要塞の外観、浮標位置と水色は景観用の推定。'},
   mariel:{
     pilot:field('https://api-gaceta.eltoque.com/files/goc-2025-ex86.pdf#page=18','マリエル港決議98/2025第25・26・30条。入出港等は原則水先。全長200mちょうどの乗船距離は未確認。'),
     extra:'2014年規則は2025年決議で廃止。米国の許可・適用除外等を前提とする模擬航路。フロリダキーズ船舶回避区域を避けて設定。'},

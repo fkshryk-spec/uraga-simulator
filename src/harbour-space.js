@@ -112,8 +112,13 @@ export function entryEstimate(id,ship,chart,part=0,epoch=Date.now(),en=false){
   // The published width is preferable to simplified coast geometry.
   const reasons=fitReasons(ship,space,en);
   const aus=['darwin','cairns'].includes(id)?australiaCheck(id,ship,epoch,en):null;
-  const blocked=!!(reasons.length||aus?.blocked);
-  const notes=[blocked?fitLabel(en):'',...reasons,aus?.message];
+  // One historical exercise may proceed on a depth warning alone.
+  // Keep chart dimensions and all other clearance checks intact.
+  const depthAdvisory=id==='oarai'&&ship.appearance==='mikasa'&&
+    reasons.length===1&&ship.draft>=space.depth;
+  const blocked=!!((reasons.length&&!depthAdvisory)||aus?.blocked);
+  const note=depthAdvisory?(en?'Historical exercise only · depth warning':'歴史演習に限り出航可・水深に注意'):'';
+  const notes=[blocked?fitLabel(en):note,...reasons,aus?.message];
   if(reasons.length&&space.depth<=ship.draft)notes.push(en?'Reference depth, no tidal allowance':'公表水深基準・潮位補正なし');
   if(reasons.length&&(!source?.basin&&ship.length>geom.basin||!source?.width&&ship.beam>geom.width))
     notes.push(en?'Model coast and terminal area':'収録海岸線・終点付近から推定');

@@ -36,7 +36,7 @@ import coast from '../data/coast.json' with {type:'json'};
 import terrain from '../data/terrain.json' with {type:'json'};
 import ships from '../data/ships.json' with {type:'json'};
 import ais from 'uraga-traffic';
-import {limitText,limitNote,restrictSelect,estimatedAir,cubaNotice} from './passage-rules.js';
+import {limitText,limitNote,restrictSelect,estimatedAir,cubaNotice,civilianNotice,historicWarship} from './passage-rules.js';
 import {preflight,kanmonRoute} from './pilotage.js';
 import {publicEdition} from './edition.js';
 import {skipLock} from './locks.js';
@@ -417,6 +417,8 @@ function run(){
     for(const option of $('westShip').querySelectorAll('[data-route]'))option.hidden=option.dataset.route!==sim.mode;
     restrictSelect($('westShip'),sim.mode,en);
     $('westShip').title=limitNote(sim.mode,en);
+    $('westShipNote').hidden=!v||!civilianNotice(sim.mode,en);
+    $('westShipNote').textContent=civilianNotice(sim.mode,en);
     const notice=cubaNotice(sim.mode,en),box=$('cubaNotice');
     box.hidden=!notice;
     if(notice){
@@ -576,6 +578,13 @@ function run(){
   select.onchange=async()=>{
     select.blur();
     const id=select.value,revision=++bridgeChoice,status=$('areaStatus');
+    const restriction=civilianNotice(id,en);
+    if(restriction&&historicWarship(sim.own.spec)){
+      select.value=sim.scenario??sim.mode;
+      status.hidden=false;
+      status.textContent=restriction+tr('。民間船に変更してから出航してください。',' Select a civilian vessel before departure.');
+      return;
+    }
     const task=prepareArea(id);
     if(task){
       // The current ship and chart remain a valid pair throughout loading.

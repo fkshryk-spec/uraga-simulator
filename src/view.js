@@ -133,6 +133,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const shore=makeShore(scene,terrain);
   const coastSun=uragaSun(scene,env);
   let portLayer,portFactory,loading=false;
+  let havanaFactory,loadingHavana=false;
   function surroundings(sim,overview){
     // Uraga has its own photo atlas. Stream only outside its inner extent.
     const {x,z}=camera.position;
@@ -140,6 +141,12 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(!wanted){
       portLayer?.dispose();portLayer=null;
       return false;
+    }
+    const cuba=sim.mode==='havana';
+    if(cuba&&havanaFactory===undefined&&!loadingHavana){
+      loadingHavana=true;
+      readPack(SCENERY_PACK.havana).then(f=>{havanaFactory=f;}).catch(()=>{havanaFactory=false;})
+        .finally(()=>{loadingHavana=false;});
     }
     if(!portFactory){
       if(!loading&&portFactory!==false){
@@ -151,11 +158,18 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     const source=sim.west&&sim.west.geography.mode!=='bay'?scene.userData.coastalLand:env.land;
     if(!source)return false;
-    if(portLayer?.source!==source){
+    if(cuba&&loadingHavana)return true;
+    if(portLayer?.source!==source||portLayer.vessel!==sim.own){
       portLayer?.dispose();
       portLayer=portFactory({Group,CanvasTexture,Vector4,ShaderMaterial,MeshLambertMaterial,Object3D,
         Color,BoxGeometry,CylinderGeometry,InstancedMesh},
-        {scene,env,source,sim,coast,unproject,project,cityBlock});
+        {scene,env,source,sim,coast,unproject,project,cityBlock,
+          detail:cuba&&havanaFactory?ctx=>havanaFactory({...ctx,hull:groups.get('own-'+sim.own.spec.model),
+            T:{Group,CanvasTexture,Vector4,ShaderMaterial,MeshLambertMaterial,Object3D,Color,BoxGeometry,
+              CylinderGeometry,InstancedMesh,Mesh:T.Mesh,BufferGeometry:T.BufferGeometry,Vector3:T.Vector3,
+              Float32BufferAttribute:T.Float32BufferAttribute,DoubleSide:T.DoubleSide,RepeatWrapping:T.RepeatWrapping,
+              SRGBColorSpace:T.SRGBColorSpace,DodecahedronGeometry:T.DodecahedronGeometry}}):null});
+      portLayer.vessel=sim.own;
     }
     return portLayer.update(camera.position,reduced,overview);
   }
@@ -187,6 +201,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const shoals=makeShoals(scene,env);
   const reflected=new T.PerspectiveCamera();
   const target=new T.WebGLRenderTarget(2,2);
+  let lastMirror=null,mirrorWidth=2,mirrorHeight=2;
   const groups=new Map();
   const shipLights=navigationLights(scene);
   const ownWake=wake(scene,env.uniforms);
@@ -199,7 +214,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const natural=previewRatio||renderRatio(w,h,window.devicePixelRatio,reduced&&!renderer.compat);
     const {ratio,mirror}=sailingBuffers(w,h,natural,reduced||renderer.compat||previewRatio?0:level);
     if(!mirrorOnly)renderer.setDrawingBufferSize(w,h,ratio);
-    if(!reduced)target.setSize(Math.max(1,Math.round(w*mirror)),Math.max(1,Math.round(h*mirror)));
+    mirrorWidth=Math.max(1,Math.round(w*mirror));
+    mirrorHeight=Math.max(1,Math.round(h*mirror));
+    lastMirror=null;
     camera.aspect=w/h; camera.updateProjectionMatrix();
   }
   resize();
@@ -527,12 +544,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       camera.fov=escort||civil?55:54;
     } else {
       const yaw=h-(escort?28:17)*RAD+orbit;
-      const a=clamp(((escort||civil) ? .248 : .245)+pitch+Math.log(zoom)*.145,.10,1.44);
+      const lowSea=sim.mode==='havana'&&civil&&!overview;
+      const a=clamp(((escort||civil) ? .248 : .245)+pitch+Math.log(zoom)*.145,lowSea?-.025:.10,1.44);
       const shortView=!overview&&canvas.clientHeight<530;
       const framing=shortView?(controls?.classList.contains('folded')?1.08:1.45):1;
       const r=framing*(19.4*zoom+(escort?1.46*b.spec.length:civil?1.425*b.spec.length:0)*Math.sqrt(zoom))*(1+(Math.max(1,Math.min(1.6,Math.pow(1/camera.aspect,.57)))-1)*clamp(2-zoom/100,0,1));
       const d=Math.cos(a)*r;
-      camera.position.set(b.x-d*Math.sin(yaw),.55+(escort?6:civil?11:0)+r*Math.sin(a),b.z+d*Math.cos(yaw));
+      const height=.55+(escort?6:civil?11:0)+r*Math.sin(a);
+      camera.position.set(b.x-d*Math.sin(yaw),lowSea?Math.max(3.6,height):height,b.z+d*Math.cos(yaw));
       camera.rotation.set(-a+((escort||civil) ? -.038 : .038),-yaw,0,'YXZ');
       camera.fov=47;
       // A north-up view of the full Uraga lane, with space for the helm below.
@@ -617,7 +636,18 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(env.uniforms.mirrorOn){
       const enabled=camera.position.y<200&&!reduced;
       env.uniforms.mirrorOn.value=enabled?1:0;
-      if(enabled){
+      // Ripples still animate every frame. In Havana we can reuse the
+      // reflected skyline briefly while the camera is nearly stationary.
+      const port=enabled&&sim.mode==='havana'&&portLayer;
+      if(!port)lastMirror=null;
+      const reuse=port&&lastMirror?.layer===port&&lastMirror.shift===shift&&
+        lastMirror.fov===camera.fov&&Math.abs(sim.time-lastMirror.time)<.06&&
+        performance.now()-lastMirror.frame<50&&
+        camera.position.distanceToSquared(lastMirror.eye)<.09&&
+        camera.quaternion.angleTo(lastMirror.look)<.001;
+      if(enabled&&!reuse){
+        const scale=port?Math.min(1,840/mirrorWidth,480/mirrorHeight):1;
+        target.setSize(Math.max(1,Math.round(mirrorWidth*scale)),Math.max(1,Math.round(mirrorHeight*scale)));
         reflected.copy(camera);
         if(shift)reflected.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,-shift,canvas.clientWidth,canvas.clientHeight);
         reflected.position.y=-camera.position.y;
@@ -636,6 +666,12 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         }
         env.uniforms.mirror.value=target.texture;
         renderer.getDrawingBufferSize(env.uniforms.viewport.value);
+        if(port){
+          lastMirror??={eye:new T.Vector3(),look:camera.quaternion.clone()};
+          Object.assign(lastMirror,{layer:port,shift,fov:camera.fov,time:sim.time,frame:performance.now()});
+          lastMirror.eye.copy(camera.position);
+          lastMirror.look.copy(camera.quaternion);
+        }
       }
     }
     shoals.update(sim,clean);
@@ -733,7 +769,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     resetLook(){look.yaw=look.rise=0;},
     orbit(dx,dy,bridge=false){
       if(bridge){panBridge(look,dx,dy,canvas.clientWidth,canvas.clientHeight);return;}
-      overview=false;orbit+=dx*.005; pitch=clamp(pitch+dy*.003,-.156,1.05);
+      overview=false;orbit+=dx*.005; pitch=clamp(pitch+dy*.003,portLayer?.lowSea?-.273:-.156,1.05);
     },
     zoom(by){overview=false;zoom=clamp(zoom*by,.215,920);},
     wide(){orbit=pitch=0;overview=!overview;zoom=overview?920:1;},

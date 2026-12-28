@@ -706,6 +706,7 @@ body.clean:not(.bridgeView) main :is(.fold,#correction){display:none!important}
 #westOptions,#tideChoice{display:flex;align-items:center;gap:4px;padding:4px 7px;font-size:12px}
 #westOptions select{width:0;flex:1;font:inherit;min-width:0;padding:4px;background:#234657;border:1px solid #6699a4;border-radius:5px;color:white}
 #westOptions #westShip{flex:1.55}
+#westShipNote{padding:0 7px 4px;font-size:11px;line-height:1.3;color:#cde6ec}
 #westOptions button,#tideChoice button,#voyagePanel button{padding:5px 9px;border-radius:5px;background:#284c5e;color:white}
 #westOptions button,#tideChoice button[aria-pressed=true]{background:#81ead9;color:#092535}
 #tideChoice button{flex:1}

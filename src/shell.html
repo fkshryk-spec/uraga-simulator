@@ -123,7 +123,7 @@
  </optgroup>
  </select>
  <div id="westOptions" hidden>
- <select id="westShip" aria-label="自船">
+ <select id="westShip" aria-label="自船" aria-describedby="westShipNote">
  <option value="container" data-en="200 m container">コンテナ船200m級</option>
  <option value="container364" data-en="364 m container ship">コンテナ船364m級</option>
  <option value="lng" data-en="LNG carrier">LNG船</option>
@@ -176,6 +176,7 @@
  </select>
  <button id="voyage" data-en="Map">全図</button>
  </div>
+ <div id="westShipNote" hidden></div>
  <div id="paused" hidden data-en="Paused · Space to resume">一時停止中　Space で再開</div>
  <div class="routeStatus"><button type="button" id="portAudit"></button><span id="pilotStatus" hidden></span></div>
  <div id="zoneName"></div><div id="edgeDist"></div>
@@ -365,6 +366,9 @@
  <a href="https://floridakeys.noaa.gov/zones/area-to-be-avoided.html" target="_blank" rel="noopener">NOAA · Florida Keys ATBA</a> /
  <a href="https://www.atlanticarea.uscg.mil/Portals/7/CGD-SE%20MSIB%2001-26_Voyages%20to%20Cuba.pdf" target="_blank" rel="noopener">USCG · Voyages to Cuba</a> /
  <a href="https://faolex.fao.org/docs/pdf/cub79900.pdf#page=2" target="_blank" rel="noopener">La Habana · 03/08</a> /
+ <a href="https://msi.nga.mil/api/publications/download?key=16694491%2FSFH00000%2FPub147bk.pdf#page=59" target="_blank" rel="noopener">NGA Pub.147 · Havana</a> /
+ <a href="https://whc.unesco.org/en/list/204/" target="_blank" rel="noopener">UNESCO · Old Havana</a>
+ <span data-en="Havana · OSM shoreline and building outlines, SRTM via Mapzen. Fort exterior, building details, buoy positions, vegetation and water colours are estimates.">ハバナの海岸線・建物はOSM、標高はMapzen配信のSRTMを加工。要塞・建物の外観と細部、浮標位置、植生、水色は推定。</span>
  <a href="https://api-gaceta.eltoque.com/files/goc-2025-ex86.pdf#page=11" target="_blank" rel="noopener">Mariel · 98/2025</a> /
  <span data-en="Cuba circuit · fictional route. Shoals are generalized from 15″ ETOPO cells down to 10 m. Reef polygons from OSM include unclassified reefs. Some light characteristics, appearance and height are estimated.">キューバ一周は架空のコース。浅瀬は水深10mまでの15秒格子から推定。OSMの礁には種別不明のものを含みます。灯質・外観・高さは一部推定。</span>
  <a href="https://doi.org/10.25921/fd45-gt74" target="_blank" rel="noopener">NOAA NCEI · ETOPO 2022</a> / USGS SRTM /

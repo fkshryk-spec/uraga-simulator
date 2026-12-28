@@ -2,7 +2,7 @@ import {checkKurushima} from './kurushima-traffic.js';
 import {monitorPassage,releasePassage} from './passage-control.js';
 import {oceanStep,riverGate} from './passage-ocean.js';
 import {windStep} from './wind-drift.js';
-import {trafficFilter,civilianContact,cubaChart,merchantAppearance} from './merchant-port.js';
+import {trafficFilter,civilianContact,cubaChart,merchantAppearance,reportType} from './merchant-port.js';
 import {vesselKind,vesselDimensions} from './vessel-kind.js';
 import {safeAdvance} from './traffic-water.js';
 import {stepLock} from './locks.js';
@@ -202,8 +202,9 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
   const list=[];
   const allow=trafficFilter(own?.chartKey),merchant=cubaChart(own?.chartKey)||own?.chartKey==='djibouti';
   if(!observed&&snapshot.exerciseFleet){
-    for(const {id,name,spec,pos,course,knots,exercisePort} of snapshot.exerciseFleet()){
-      if(allow&&!civilianContact({name,spec}))continue;
+    for(const entry of snapshot.exerciseFleet()){
+      if(allow&&!civilianContact(entry))continue;
+      const {id,name,spec,pos,course,knots,exercisePort}=entry;
       if(merchant&&!['cargo','tanker'].includes(spec.model))continue;
       if(!clearAtStart(own,pos))continue;
       const t=contact(id,name,spec,pos,course,knots);
@@ -218,7 +219,8 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
     const reference=!clearAtStart(own,pos);
     if(reference&&(!observed||!references))continue;
     if(allow&&!allow(p))continue;
-    const spec=trafficModel(merchant?{...p,type:Number(p.type??p.ship_type)}:p,id);
+    const type=allow?reportType(p):p.type;
+    const spec=trafficModel(allow?{...p,type:Number(type)}:p,id);
     if(merchant)merchantAppearance(p,spec);
     if(Number.isFinite(p.draught)&&p.draught>0&&p.draught<=25.5)spec.draft=p.draught;
     const course=[p.cog,p.heading].find(a=>Number.isFinite(a)&&a>=0&&a<360);
@@ -226,7 +228,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
     const knots=stationary?0:clamp(p.sog||0,0,102.2);
     const bearing=knots===0 && p.heading>=0 && p.heading<360 ? p.heading : course??0;
     const t=contact(id,shipLabel(p.name,id)||String(id),spec,pos,bearing,knots);
-    t.aisType=p.type;
+    t.aisType=type;
     t.flag=p.flag;
     t.mmsi=p.mmsi;
     t.destinationRaw=typeof p.destination==='string'?p.destination:'';

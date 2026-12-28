@@ -13,6 +13,13 @@ export const envelopes={
   redSea:{length:400,beam:254.25*.3048}
 };
 export const foreign=id=>!!regions[id]&&!regions[id].domestic;
+// The restriction belongs to the whole passage (including return legs),
+// not just to the currently selected start point.
+export const civilianOnly=id=>foreign(id)||!!regions[id]?.civilOnly;
+export const historicWarship=spec=>[spec?.appearance,spec?.id,spec?.model].some(id=>id==='kurofune'||id==='mikasa');
+export const civilianNotice=(mode,en=false)=>foreign(mode)
+  ?(en?'Only civilian vessels can be selected overseas.':'海外海域では民間船のみ選択できます')
+  :regions[mode]?.civilOnly?(en?'Civilian vessels only':'この海域では民間船のみ選択できます'):'';
 export const cubaRoute=mode=>mode==='cubaLoop'||regions[mode]?.pack==='cuba';
 export function cubaNotice(mode,en=false){
   if(!cubaRoute(mode))return null;
@@ -29,10 +36,10 @@ export function operatingDraft(mode,id){
 }
 export function excluded(mode,id,en=false){
   if(id==='bulk190'&&mode!=='djibouti')return en?'Djibouti only':'ジブチ港限定';
-  if(!foreign(mode)&&!regions[mode]?.civilOnly)return '';
+  if(!civilianOnly(mode))return '';
   if(regions[mode].commercial&&(!Object.hasOwn(heights,id)||id==='pleasure'))
     return en?'Merchant ships only':'商船のみ選択できます';
-  if(!Object.hasOwn(heights,id))return en?'Civilian ships only':'民間船のみ';
+  if(!Object.hasOwn(heights,id))return civilianNotice(mode,en);
   const model=ships[id],caps={...envelopes[mode]};
   if(mode==='panama'&&['container','passenger'].includes(model.model))caps.length=294.43;
   const values={...model,air:heights[id],draft:operatingDraft(mode,id)};
@@ -42,19 +49,22 @@ export function excluded(mode,id,en=false){
     names[k]+' '+values[k]+' > '+Number(max.toFixed(3))+' m').join(' / ');
 }
 export function limitNote(mode,en=false){
-  if(!foreign(mode)&&!regions[mode]?.civilOnly)return '';
+  if(!civilianOnly(mode))return '';
   const cap=envelopes[mode];
-  const head=regions[mode].commercial?(en?'Merchant ships only':'商船のみ'):(en?'Civilian ships only':'民間船のみ');
+  const head=civilianNotice(mode,en)+(regions[mode].commercial?(en?' · Merchant ships only':'（この港は商船のみ）'):'');
   if(!cap)return head;
   return head+(mode==='panama'?
     (en?' · Panamax locks · 200 m vessel at 12 m draft':' · 旧閘門の通常枠・200m船は軽荷喫水12m'):
     (en?' · Suez regular transit':' · スエズ運河の通常枠'));
 }
+export function hiddenShip(mode,id){
+  return civilianOnly(mode)&&(!Object.hasOwn(heights,id)||cubaRoute(mode)&&!!excluded(mode,id));
+}
 export function restrictSelect(select,mode,en){
   const old=select.value;
   for(const o of select.options){
     const reason=excluded(mode,o.value,en);
-    if(!o.dataset.route)o.hidden=cubaRoute(mode)&&!!reason;
+    if(!o.dataset.route)o.hidden=hiddenShip(mode,o.value);
     o.textContent=o.textContent.replace(/ 〔.*〕$/,'');
     o.dataset.reason=reason?' 〔'+reason+'〕':'';
     o.disabled=!!reason;o.title=reason;

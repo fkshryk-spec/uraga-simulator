@@ -1,5 +1,6 @@
 import {fixedEpoch,project,unproject,timeFmt} from './coordinates.js';
 import {latestAIS,boundsAt,withinDeadline} from './ais.js';
+import {trafficFilter,civilianReport,reportType} from './merchant-port.js';
 import wx from '../data/weather-eight.json' with {type:'json'};
 
 // The explicit history form selects departure positions independently of
@@ -34,8 +35,14 @@ export function fromTrack(track,feature,target=fixedEpoch,origin){
   const [s,w,n,e]=boundsAt(origin);
   if(!Number.isFinite(lon)||!Number.isFinite(lat)||lon<w||lon>e||lat<s||lat>n)return null;
   const v=feature.properties;
-  const properties={name:p.name||v.name,mmsi:feature.id,imo:v.imo,length:v.length,beam:v.beam,
-    callsign:v.callsign,flag:v.flag,type:v.type,kind:'vessel',source:'Open Waters · track',seen:p.times[index]};
+  // A track can carry scalar metadata or a value per fix. Check the chosen
+  // report before reducing it to the fields retained by a departure.
+  const allow=trafficFilter(origin?.chartKey);
+  const fix=allow?Object.fromEntries(Object.entries(p).map(([k,x])=>[k,Array.isArray(x)?x[index]:x])):p;
+  const type=allow?reportType(fix)??reportType(v):v.type;
+  if(allow&&(!civilianReport(v)||!allow({...fix,type})))return null;
+  const properties={name:fix.name||v.name,mmsi:feature.id,imo:v.imo,length:v.length,beam:v.beam,
+    callsign:v.callsign,flag:v.flag,type,kind:'vessel',source:'Open Waters · track',seen:p.times[index]};
   if(!hubAt(track,index))return null;
   properties.source='aishub';
   if(Array.isArray(p.destination)&&typeof p.destination[index]==='string')properties.destination=p.destination[index];

@@ -1,4 +1,6 @@
 import {copyRadio,restoreRadio} from './radio.js';
+import {civilianOnly,civilianNotice,historicWarship} from './passage-rules.js';
+import {screenRestoredTraffic} from './merchant-port.js';
 
 // One simulation only. No browser storage, file export, refetch or AIS reseeding.
 // Preserve identity of the graph and current sampler (the western sampler closes
@@ -34,8 +36,22 @@ export function snapshot(sim,controls={},now=performance.now()){
   for(const ship of state.traffic)if(ship.hornArrivalMs!=null)ship.hornArrivalMs-=now;
   return {state,controls:{...controls},radio:copyRadio(sim),time:sim.time};
 }
+// A log belongs to one voyage. Reject a stale or incompatible page before
+// touching the live vessel, her controls, the feed, or the radio.
+export function resumeRestriction(sim,entry,en=false){
+  const saved=entry.state;
+  if(!historicWarship(saved.own.spec))return '';
+  for(const state of [saved,sim]){
+    const mode=[state.mode,state.own?.chartKey,state.west?.route?.chart?.key].find(civilianOnly);
+    if(mode)return civilianNotice(mode,en);
+  }
+  return '';
+}
 export function restore(sim,entry,now=performance.now()){
+  const reason=resumeRestriction(sim,entry);
+  if(reason)throw new RangeError(reason);
   const value=copyState(entry.state);
+  screenRestoredTraffic(value);
   if(value.signal)value.signal.start+=now;
   for(const ship of value.traffic)if(ship.hornArrivalMs!=null)ship.hornArrivalMs+=now;
   for(const key of Object.keys(sim))if(!Object.hasOwn(value,key))delete sim[key];
