@@ -86,7 +86,7 @@
     display:grid;grid-template-columns:minmax(0,1fr) minmax(94px,35%);max-width:630px;
     align-items:center;gap:3px;padding:3px;height:auto;
   }
-  body:not(.clean) main #dash.folded :is(.fold,#deckMore,#engineMetric,#groundMetric){display:none}
+  body:not(.clean) main #dash.folded :is(.fold,#instrumentOpen,#engineMetric,#groundMetric){display:none}
   body:not(.clean) main #dash.folded>#deckTools{
     display:flex!important;grid-column:2;grid-row:1;position:static;
     padding:0;width:100%;margin:0;
@@ -138,10 +138,10 @@
     flex-direction:row;align-items:center;gap:5px;
   }
   body:not(.clean) #dash #deckTools #quickGroup{display:flex;gap:4px;margin-right:auto}
-  body:not(.clean) #dash #deckTools :is(button,#deckMore,#quickGroup button){
+  body:not(.clean) #dash #deckTools :is(button,#instrumentOpen,#quickGroup button){
     height:34px;min-width:63px;padding:0 7px;font:600 13px/1 system-ui,sans-serif;
   }
-  body:not(.clean) main #dash #deckTools #deckMore{flex:none;width:auto}
+  body:not(.clean) main #dash #deckTools #instrumentOpen{flex:none;width:auto}
   body:not(.clean) main #dash:not(.folded)>.fold{
     width:58px;height:34px;top:4px;right:5px;font:600 12px/1 system-ui,sans-serif;
   }
@@ -187,7 +187,7 @@
     grid-template-columns:repeat(4,minmax(0,1fr));
   }
   body:not(.clean) main #dash #orders #lever.merchant>.routePreset{grid-column:span 2}
-  body:not(.clean) #dash #deckTools :is(button,#deckMore,#quickGroup button){min-width:54px;padding:0 4px;font-size:12px}
+  body:not(.clean) #dash #deckTools :is(button,#instrumentOpen,#quickGroup button){min-width:54px;padding:0 4px;font-size:12px}
   body:not(.clean) #dash #orders #steer button span{font-size:9px}
   body:not(.clean) #dash #metrics :is(.metric-title,#helmMetric .metric-title){font-size:10px}
   body:not(.clean) #dash.folded #metrics output :is(b,#power,#rud){font-size:15px}

@@ -1,5 +1,6 @@
 import {addBlackTerminals} from './black-terminals.js';
 import * as T from 'three';
+import {portPaint} from './paint.js';
 import {lockView} from './lock-view.js';
 import {westLand} from './west-land.js';
 import {project} from './coordinates.js';
@@ -19,8 +20,8 @@ function frame(at,heading,paint){
     beams.push([part.matrix.clone(),new T.Color(color)]);
   };
   paint(beam);
-  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshPhongMaterial({shininess:10}),beams.length);
-  beams.forEach(([mat,c],i)=>{mesh.setMatrixAt(i,mat);mesh.setColorAt(i,c);});
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),beams.length);
+  beams.forEach(([mat,c],i)=>{mesh.setMatrixAt(i,mat);mesh.setColorAt(i,portPaint(c));});
   mesh.position.set(at.x,0,at.z);
   mesh.rotation.y=(90-heading)*Math.PI/180;
   mesh.layers.enable(12);
@@ -145,7 +146,7 @@ function waterfront(chart,group,land,coast){
       part.scale.set(w,h+.8,d);
       part.rotation.y=(90-bearing)*Math.PI/180;
       part.updateMatrix();mesh.setMatrixAt(i,part.matrix);
-      mesh.setColorAt(i,new T.Color([0xddd4c4,0xb7b9b9,0xe1dacb,0xc8bdb1,0xaaa9a6][i%5]));
+      mesh.setColorAt(i,portPaint(new T.Color([0xddd4c4,0xb7b9b9,0xe1dacb,0xc8bdb1,0xaaa9a6][i%5])));
     });
     mesh.layers.enable(12);
     mesh.computeBoundingSphere();

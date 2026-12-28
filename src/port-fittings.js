@@ -1,4 +1,5 @@
 
+import {portPaint} from './paint.js';
 // Decorative only. Coastline and land use select eligible straight edges.
 // Dimensions, equipment, colours and locations along them are estimates.
 // Coordinates in metres: along the berth (u), height (y), inland (v).
@@ -309,7 +310,7 @@ export function portFittings({T,edges,ground,land,industrial,occupied,contains,d
     const mesh=new T.InstancedMesh(geo,mat,list.length/2);
     for(let i=0;i<list.length;i+=2){
       mesh.setMatrixAt(i/2,list[i]);
-      mesh.setColorAt(i/2,color.setHex(list[i+1]));
+      mesh.setColorAt(i/2,portPaint(color.setHex(list[i+1])));
     }
     mesh.layers.enable(12);
     stats.instances+=mesh.count;root.add(mesh);

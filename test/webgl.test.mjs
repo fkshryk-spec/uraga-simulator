@@ -1,6 +1,60 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {openRenderer,releaseRenderer,renderRatio,tryFullRenderer} from '../src/webgl.js';
+import {openRenderer,releaseRenderer,renderRatio,tryFullRenderer,coverRatio,sailingBuffers,sailingQuality} from '../src/webgl.js';
+
+test('sailing quality lowers reflection resolution before the main canvas, then restores slowly',()=>{
+  const q=sailingQuality();
+  const seconds=(s,fps)=>{for(let i=0;i<s*fps;i++)q.sample(1/fps);};
+  seconds(12,30);
+  assert.equal(q.level,0);
+  seconds(1,20);seconds(1,60);seconds(1,20);
+  assert.equal(q.level,0);
+  seconds(1,20);
+  assert.equal(q.level,1);
+  const native=sailingBuffers(1920,1080,2,0),first=sailingBuffers(1920,1080,2,q.level);
+  assert.equal(native.ratio,first.ratio);
+  assert.ok(native.mirror>first.mirror);
+  seconds(2,25);
+  assert.equal(q.level,2);
+  assert.ok(sailingBuffers(1920,1080,2,q.level).ratio<2);
+  seconds(4,25);
+  assert.equal(q.level,3);
+  assert.equal(sailingBuffers(1920,1080,2,q.level).ratio,1.5);
+  seconds(7,60);seconds(1,45);seconds(7,60);
+  assert.equal(q.level,3);
+  seconds(1,60);
+  assert.equal(q.level,2);
+  seconds(16,60);
+  assert.equal(q.level,0);
+});
+test('manual modes ignore load and automatic mode starts at full quality',()=>{
+  const q=sailingQuality();
+  q.set('high');
+  for(let i=0;i<100;i++)q.sample(.1);
+  assert.equal(q.level,0);
+  q.set('light');
+  for(let i=0;i<2400;i++)q.sample(1/60);
+  assert.equal(q.level,3);
+  q.set('auto');
+  assert.equal(q.level,0);
+  for(let i=0;i<90;i++)q.sample(2);
+  assert.equal(q.level,0);
+});
+
+test('title supersampling respects the pixel budget and never lowers native resolution',()=>{
+  assert.equal(coverRatio(1536,864,1,{},16),2);
+  assert.equal(coverRatio(390,844,3,{},16),3);
+  assert.equal(coverRatio(3840,2160,1.25,{},16),1.25);
+  for(const [w,h,budget,ms] of [[1920,1080,6000000,16],[1920,1080,3000000,50],[3080,400,6000000,16]]){
+    const scale=coverRatio(w,h,1,{},ms);
+    assert.ok(scale>1&&scale*w<=4096&&scale*h<=4096&&scale*scale*w*h<=budget+1);
+  }
+});
+test('limited devices and slow frame callbacks retain the normal launch buffer',()=>{
+  for(const [device,ms] of [[{hardwareConcurrency:4},15],[{deviceMemory:2},18],[{},90]]){
+    assert.equal(coverRatio(1280,720,1,device,ms),1);
+  }
+});
 
 test('only the temporary reduced view caps the pixel budget at one megapixel',()=>{
   assert.equal(renderRatio(3840,2160,1.25),1.25);

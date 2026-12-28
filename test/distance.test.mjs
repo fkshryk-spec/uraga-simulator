@@ -4,7 +4,7 @@ import ships from '../data/ships.json' with {type:'json'};
 import geometry from '../data/coast.json' with {type:'json'};
 import {METRES_PER_NM,METRES_PER_YARD,KNOT,yards,nauticalMiles} from '../src/units.js';
 import {formatDistance,distancePreference,distanceUnit,distanceScale,useDistanceFor,setDistancePreference} from '../src/distance.js';
-import {bridgeContact,timeToCPA,turnRate} from '../src/bridge-readout.js';
+import {bridgeContact,contactBearing,contactRange,contactMotion,timeToCPA,turnRate} from '../src/bridge-readout.js';
 import {selectContact} from '../src/traffic-labels.js';
 import {orders} from '../src/orders.js';
 import {merchantGear,rudderRange} from '../src/dynamics.js';
@@ -100,6 +100,36 @@ test('ROT is signed by direction, TCPA uses minutes and seconds, CPA remains in 
   sim.contactAlert={id:'c'};assert.equal(bridgeContact(sim).ship.id,'c');
   selectContact(sim,'a');assert.equal(bridgeContact(sim).prediction.state,'opening');
   sim.traffic[0].active=false;assert.equal(bridgeContact(sim),undefined);
+});
+test('target bearings cross north in both directions, in degrees relative to the bow',()=>{
+  const own={x:0,z:0,heading:10*Math.PI/180};
+  assert.deepEqual(contactBearing(own,{x:0,z:-1}),{truth:'000°T',relative:'左 10°'});
+  own.heading=350*Math.PI/180;
+  assert.deepEqual(contactBearing(own,{x:0,z:-1}),{truth:'000°T',relative:'右 10°'});
+  assert.deepEqual(contactBearing(own,{x:-1,z:-1},true),{truth:'315°T',relative:'P 35°'});
+  assert.deepEqual(contactBearing(own,own),{truth:'—',relative:'—'});
+  assert.deepEqual(contactMotion({heading:-Math.PI/2,speed:10*KNOT,giveWayFactor:.6}),{course:'270°',speed:'6.0 kt'});
+  assert.equal(contactMotion({heading:0,line:true,speed:10*KNOT,wait:1}).speed,'0.0 kt');
+});
+test('auto follows visible traffic while pinning survives panning without changing the simulation',()=>{
+  const ships=[{id:1,x:0,z:-300},{id:2,x:-20,z:-500}];
+  const sim={own:{x:0,z:0},traffic:ships,contactAlert:{id:1}};
+  assert.equal(bridgeContact(sim,[ships[1]]).ship,ships[1]);
+  assert.equal(bridgeContact(sim,[]),undefined);
+  selectContact(sim,2);
+  assert.equal(bridgeContact(sim,[ships[0]]).ship,ships[1]);
+  selectContact(sim,null);
+  assert.equal(bridgeContact(sim,ships).ship,ships[0]);
+  assert.equal(ships[0].id,1);
+});
+test('contact range shows both NM and metres at close range',()=>{
+  const unit=distancePreference();
+  try{
+    setDistancePreference('nm');
+    assert.equal(contactRange(926),'0.50 NM / 926 m');
+    assert.equal(contactRange(3704),'2.00 NM');
+    assert.equal(contactRange(undefined),'—');
+  }finally{setDistancePreference(unit);}
 });
 test('through-water and ground speed use SI, switching units cannot move a vessel or change the advisory',()=>{
   const sim=startSim(ships,{features:[]},makeCoast(geometry),'cargo');

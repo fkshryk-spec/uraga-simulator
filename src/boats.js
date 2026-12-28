@@ -9,7 +9,7 @@ import { asev } from './asev.js';
 import { containerShip } from './container.js';
 import {bulkCarrier} from './bulk190.js';
 import {civilFerry} from './civil-ferries.js';
-import {civilEnamel,finishCivilGeometry} from './civil-paint.js';
+import {matteEnamel,finishHull} from './paint.js';
 import {vehicleCarrier} from './vehicle-carrier.js';
 import {lngCarrier} from './lng-carrier.js';
 import { oceanLiner } from './ocean-liner.js';
@@ -23,7 +23,7 @@ import { kurofune,paddle,periodDestroyer,steamEnsign } from './historic-ships.js
 // Bake each model's coloured parts into shared geometry.
 const templates = new Map();
 const paint = new THREE.MeshPhongMaterial({
-  vertexColors: true, side: THREE.DoubleSide, shininess: 26, specular: 0x252c32
+  vertexColors: true, side: THREE.DoubleSide
 });
 // Anti-aliased plate joins in model space. Sub-pixel plating fades out
 // with distance and never needs a per-vessel bitmap.
@@ -39,8 +39,7 @@ paint.onBeforeCompile=s=>{
     diffuseColor.rgb*=1.-dot(line*(1.-smoothstep(vec2(.035),vec2(.22),w)),vec2(.07,.09));
   `);
 };
-// Three.js does not copy the plate shader hook when cloning a material.
-const civilPaint=civilEnamel(paint.clone(),paint.onBeforeCompile);
+matteEnamel(paint);
 const white = 0xf5f5ed, pearl = 0xd1dce1, steel = 0x92a8b3, dark = 0x152738;
 const blue = 0x164373, glass = 0x245068, trim = 0x485d6b, red = 0xb34432;
 const sides = [-1, 1];
@@ -153,7 +152,7 @@ function builder() {
     }
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
-    return geometry;
+    return finishHull(geometry);
   }
   return { tri, quad, box, loft, tube, hull, sphereSkin, build };
 }
@@ -299,14 +298,15 @@ function cruiser({ tri, quad, box, loft, tube, hull }) {
   }
   // A small ensign on the port quarter.
   tube(steel,[-1,1,3.78],[-1,2.03,3.91],.017);
-  quad(white,[-1,1.66,3.868],[-1,1.991,3.905],[-.52,1.925,4.09],[-.52,1.594,4.053]);
+  const flag=(u,v,d=0)=>[-1+.32*u,1.991-.228*v-.044*u,3.905+.123*u-.028*v+d];
+  quad(white,flag(0,1),flag(0,0),flag(1,0),flag(1,1));
   for (const s of sides) {
-    const z = 3.979+.004*s;
+    const z=.003*s;
     const p = j => {
-      const t = Math.PI*j/8, x = .096*Math.cos(t), y = .096*Math.sin(t);
-      return [-.76+x,1.792+y-.1375*x,z+.3854*x+.1118*y];
+      const t = Math.PI*j/8;
+      return flag(.5+.2*Math.cos(t),.5+.3*Math.sin(t),z);
     };
-    for (let i = 0; i < 16; ++i) tri(0xdb2338,[-.76,1.792,z],p(i),p(i+1));
+    for (let i = 0; i < 16; ++i) tri(0xdb2338,flag(.5,.5,z),p(i),p(i+1));
   }
 }
 
@@ -665,8 +665,7 @@ function addSternName(mesh,kind,name){
     paintStern(canvas.getContext('2d'),spec,name);
     const map=new THREE.CanvasTexture(canvas);map.anisotropy=8;
     map.minFilter=THREE.LinearMipmapLinearFilter;map.magFilter=THREE.LinearFilter;
-    const material=new THREE.MeshPhongMaterial({alphaMap:map,color:spec.colour,transparent:true,depthWrite:false,
-      shininess:26,specular:0x252c32});
+    const material=matteEnamel(new THREE.MeshPhongMaterial({alphaMap:map,color:spec.colour,transparent:true,depthWrite:false}));
     sternPaint.set(key,{geometry:new THREE.PlaneGeometry(spec.width,spec.height),material});
   }
   const {geometry,material}=sternPaint.get(key);
@@ -688,11 +687,10 @@ export function makeBoat(kind, length, beam, variant = 0,sternMark='') {
   if (!templates.has(kind)) {
     const g = builder();
     generate(g);
-    const geometry=g.build();
-    templates.set(kind, civil?finishCivilGeometry(geometry):geometry);
+    templates.set(kind,g.build());
   }
   const group = new THREE.Group();
-  const mesh = new THREE.Mesh(templates.get(kind), civil?civilPaint:paint);
+  const mesh = new THREE.Mesh(templates.get(kind),paint);
   const sx = beam > 0 ? beam / b : 1, sz = length > 0 ? length / l : 1;
   mesh.scale.set(sx, Math.sqrt(sx * sz), sz);
   group.add(mesh);

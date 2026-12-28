@@ -1,6 +1,6 @@
 import {bayLandmarks} from './bay-landmarks.js';
 import {aircraftScene} from './air-scene.js';
-import {openRenderer,releaseRenderer,renderRatio,tryFullRenderer} from './webgl.js';
+import {openRenderer,releaseRenderer,renderRatio,sailingBuffers,tryFullRenderer} from './webgl.js';
 import {makeCompatRenderer} from './compat-view.js';
 import {panBridge,bridgePose,sightLabel} from './bridge-camera.js';
 import * as T from 'three';
@@ -36,8 +36,40 @@ import {makeKure} from './kure.js';
 import {addHorizon} from './horizon.js';
 import {westernScene} from './west-scene.js';
 import {makeChannelGuide} from './channel-guide.js';
-import {clamp,dist,RAD,PLACES} from './simulation.js';
+import {clamp,dist,RAD,PLACES,STEP} from './simulation.js';
 import {formatDistance} from './distance.js';
+
+// Interpolate only the last fraction of a physics step. More than one tick
+// may have elapsed between paints, so the previous frame is not necessarily
+// the previous tick. Keep the same visual object for the wake's path cache.
+export function renderPoses(){
+  const history=new WeakMap();
+  return (ship,sim)=>{
+    if(sim.cover||sim.atPark||sim.ended||!Number.isFinite(sim.frameRemainder)){
+      history.delete(ship);
+      return ship;
+    }
+    const {x,z,heading}=ship,now=sim.time;
+    let p=history.get(ship);
+    if(!p){
+      const writable={writable:true,enumerable:true};
+      const pose=Object.create(ship,{x:writable,z:writable,heading:writable});
+      p={pose,x,z,heading,now,dx:0,dz:0,dh:0};
+      history.set(ship,p);
+    }
+    if(now!==p.now||x!==p.x||z!==p.z||heading!==p.heading){
+      const dt=now-p.now,dx=x-p.x,dz=z-p.z,dh=heading-p.heading;
+      // Skip discontinuities such as a rewind, relocation or long absence.
+      const f=dt>STEP*.99&&dt<=.25&&dx*dx+dz*dz<=(dt*80)**2?STEP/dt:0;
+      p.dx=dx*f;p.dz=dz*f;
+      p.dh=(Math.abs(dh)>Math.PI?Math.atan2(Math.sin(dh),Math.cos(dh)):dh)*f;
+      p.now=now;p.x=x;p.z=z;p.heading=heading;
+    }
+    const lag=1-clamp(sim.frameRemainder,0,1);
+    p.pose.x=x-p.dx*lag;p.pose.z=z-p.dz*lag;p.pose.heading=heading-p.dh*lag;
+    return p.pose;
+  };
+}
 
 export function makeView(canvas,terrain,coast,reduced=false,backend='webgl2') {
   canvas.dataset.renderer=backend;
@@ -157,13 +189,13 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const trails=Array.from({length:6},()=>wake(scene,env.uniforms,36));
   let orbit=0,zoom=1,pitch=0,overview=false;
   const look={yaw:0,rise:0};
-  function resize(){
+  function resize(previewRatio=0,level=0,mirrorOnly=false){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
-    const ratio=renderRatio(w,h,window.devicePixelRatio,reduced&&!renderer.compat);
-    renderer.setDrawingBufferSize(w,h,ratio);
-    const factor=Math.min(.75*ratio,1920/w,1080/h);
-    if(!reduced)target.setSize(Math.round(w*factor),Math.round(h*factor));
+    const natural=previewRatio||renderRatio(w,h,window.devicePixelRatio,reduced&&!renderer.compat);
+    const {ratio,mirror}=sailingBuffers(w,h,natural,reduced||renderer.compat||previewRatio?0:level);
+    if(!mirrorOnly)renderer.setDrawingBufferSize(w,h,ratio);
+    if(!reduced)target.setSize(Math.max(1,Math.round(w*mirror)),Math.max(1,Math.round(h*mirror)));
     camera.aspect=w/h; camera.updateProjectionMatrix();
   }
   resize();
@@ -171,6 +203,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   function ghost(material){
     if(!ghostMaterials.has(material)){
       const copy=material.clone();
+      if(material.userData.matteEnamel){
+        copy.onBeforeCompile=material.onBeforeCompile;
+        copy.customProgramCacheKey=material.customProgramCacheKey;
+      }
       copy.transparent=true;copy.opacity=.32;copy.depthWrite=false;
       ghostMaterials.set(material,copy);
     }
@@ -212,6 +248,31 @@ function buildView(canvas,terrain,coast,reduced,renderer){
 
   const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere();
   const labels=[],layer=document.getElementById('labels');
+  let inSight=[],labelled=[];
+  // Use the hull's projected centre line for touch hits even on a single-pixel
+  // silhouette. Never hit a ship behind the camera or outside the frustum.
+  function pickContact(x,y){
+    const rect=canvas.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    const project=(body,offset)=>new T.Vector3(0,body.userData.length*.04,offset)
+      .applyMatrix4(body.matrixWorld).applyMatrix4(vp);
+    let best=Infinity,id;
+    for(const t of inSight){
+      const body=groups.get(t.id);
+      if(!body?.visible||t.reference||t.active===false)continue;
+      const half=t.spec.length*.46;
+      const a=project(body,-half),b=project(body,half);
+      if(a.z<0||b.z<0||a.z>1||b.z>1)continue;
+      const dx=(b.x-a.x)*rect.width*.5,dy=(a.y-b.y)*rect.height*.5;
+      const px=x-rect.left-(1+a.x)*rect.width*.5,py=y-rect.top-(1-a.y)*rect.height*.5;
+      const k=clamp((px*dx+py*dy)/(dx*dx+dy*dy||1),0,1);
+      const distance=Math.hypot(px-k*dx,py-k*dy);
+      const radius=Math.max(11,t.spec.beam*rect.height*camera.projectionMatrix.elements[5]*.36/
+        Math.max(1,camera.position.distanceTo(body.position)));
+      if(distance<radius&&distance<best){id=t.id;best=distance;}
+    }
+    return id;
+  }
   const traces=document.createElement('canvas'),pen=traces.getContext('2d');
   traces.className='traceLayer';
   const sight=document.createElement('div');
@@ -247,12 +308,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const plan=!bow && zoom>112;
     const status=document.getElementById('training').getBoundingClientRect();
     const ocean=document.getElementById('oceanData').getBoundingClientRect();
+    const contact=document.getElementById('bridgeReadout').getBoundingClientRect();
     // Keep the centre clear for the ship and the bottom strip for touch controls.
     // Hidden contacts remain available in AIS details.
     const mobile=w<=680||h<=530;
     const bottom=mobile&&tools?tools.getBoundingClientRect().top:h;
     const ownY=mobile&&!bow&&!distant?(1-new T.Vector3(own.x,0,own.z).project(camera).y)*h/2:null;
     const blocked=(x,y)=> (x<status.right+106&&y<status.bottom+68)||(x>ocean.left-106&&y<ocean.bottom+68)
+      ||(contact.width&&x>contact.left-106&&x<contact.right+106&&y>contact.top-26&&y<contact.bottom+26)
       ||(mobile&&(y>bottom-24||(ownY!==null&&Math.abs(y-ownY)<h*.16+14&&Math.abs(x-w/2)<w*.17+90)));
     const drawn=[];
     locator.hidden=!distant;
@@ -298,6 +361,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     pen.setTransform(ratio,0,0,ratio,0,0);
     pen.clearRect(0,0,w,h);
+    labelled=[];
     let shown=0;
     for(const {ship,metres,prediction} of labelContacts(sim,candidates,mode)){
       vector.set(ship.x,ship.spec.length*.105+2,ship.z).applyMatrix4(vp);
@@ -316,7 +380,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       el.style.transform='translate('+a+'px,'+b+'px) translate(-50%,-50%)';
       pen.strokeStyle='#d5fbffb3';pen.lineWidth=1;
       pen.beginPath();pen.moveTo(x,y);pen.lineTo(a,b);pen.stroke();
-      el.dataset.shipId=ship.id;
+      if(!ship.reference)labelled.push(ship);
+      if(el.dataset.shipId!==String(ship.id))el.dataset.shipId=ship.id;
       el.disabled=!!ship.reference;
       el.dataset.sim=String(!ship.observed);
       if(name.textContent!==ship.name)name.textContent=ship.name;
@@ -356,13 +421,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     shoals.mark(camera,en,blocked,drawn,used,canvas);
   }
 
+  const poseAt=renderPoses();
   let lastFleet=null;
   function draw(sim,bow,time,en,clean=false) {
     const {own,traffic}=sim,wx=sim.feed.weather;
     const film=sim.atPark?departure(sim.filmClock??0,own,site):null;
     const parked=!!film?.park;
     // A preview only. Keep the actual launch coordinates and dynamics intact.
-    const b=film?.ship??own;
+    const b=film?.ship??poseAt(own,sim);
     const {visibility,rain,wave}=seaConditions(wx);
     const forced=sim.anchor?.override?sim.anchor.wind:env.windOverride;
     const from=sim.anchor?.override?sim.anchor.from:wx?.from;
@@ -393,6 +459,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     // Keep the whole silhouette while concentrating texels around small ferries.
     const shadowSize=Math.max(42,Math.hypot(b.spec.length,b.spec.beam)*.57);
     if(lightCamera.right!==shadowSize){
+      // Scale the shadow offset with the actual texel footprint. A fixed
+      // bias left moving PCF stripes on the long sides of large ships.
+      sun.shadow.normalBias=1.65*(2*shadowSize)/sun.shadow.mapSize.x;
       Object.assign(lightCamera,{left:-shadowSize,right:shadowSize,top:shadowSize,bottom:-shadowSize,far:700});
       lightCamera.updateProjectionMatrix();
     }
@@ -521,15 +590,16 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       bounds.radius=t.spec.length*.56;
       if(!plan&&Math.hypot(camera.position.x-t.x,camera.position.z-t.z)>visibility+bounds.radius)continue;
       if(!frustum.intersectsSphere(bounds))continue;
-      place(t,t.id,time,true,d);
+      place(poseAt(t,sim),t.id,time,true,d);
       near.push(t);
     }
+    inSight=near;
     drawRouteFlags(T,sim,groups,day,bow,near);
     shipLights(sim,camera,groups,ownId,day,overview&&!bow,renderer.getPixelRatio());
     near.sort((a,c)=>Number(!!c.line)-Number(!!a.line)||dist(a,b)-dist(c,b));
     let k=0;
     for(const other of near) {
-      if(dist(b,other)<3000&&other.speed*(other.giveWayFactor??1)>1.1 && k<trails.length) trails[k++](other,sim.time);
+      if(dist(b,other)<3000&&other.speed*(other.giveWayFactor??1)>1.1 && k<trails.length) trails[k++](poseAt(other,sim),sim.time);
     }
     while(k<trails.length) trails[k++](b,sim.time,false);
     route.update(camera,canvas.clientWidth,canvas.clientHeight,offersWestExit(sim.mode));
@@ -607,6 +677,11 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     return canvas;
   }
   return {draw,resize,upgrade,defaultWind,windOverride:env.windOverride,
+    pickContact,
+    get visibleContacts(){return labelled.length?labelled:inSight;},
+    highlightContact(id){
+      for(const {el} of labels)if(!el.hidden)el.classList.toggle('target',id!=null&&el.dataset.shipId===String(id));
+    },
     get reduced(){return reduced;},
     get streaming(){return streaming;},
     isLost:()=>renderer.compat?renderer.isLost():renderer.getContext().isContextLost(),

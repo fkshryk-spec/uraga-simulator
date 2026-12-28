@@ -41,17 +41,19 @@ export function reportFor(sim,ship){
 export function labelContacts(sim,ships,mode='near'){
   const list=[];
   if(mode==='off')return list;
+  const pick=selectedContact(sim);
   for(const ship of ships){
     const metres=dist(sim.own,ship);
+    const pinned=pick!==undefined&&pick===String(ship.id);
     let prediction;
-    if(mode!=='all'&&metres>NEAR_METRES){
+    if(!pinned&&mode!=='all'&&metres>NEAR_METRES){
       if(ship.reference)continue;
       prediction=predictCPA(sim,ship,reportFor(sim,ship));
       if(prediction.state!=='closing'||prediction.distance>CPA_METRES)continue;
     }
-    list.push({ship,metres,prediction});
+    list.push({ship,metres,prediction,pinned});
   }
-  return list.sort((a,b)=>a.metres-b.metres);
+  return list.sort((a,b)=>Number(b.pinned)-Number(a.pinned)||a.metres-b.metres);
 }
 
 // Anchors arrive nearest first. Leave the name attached to its vessel instead

@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import {Color,Scene,ShaderLib} from '../vendor/three.module.min.js';
+import ships from '../data/ships.json' with {type:'json'};
+import {vesselKinds} from '../src/vessel-kind.js';
+import {finishHull,portPaint} from '../src/paint.js';
 
 const url=new URL('../vendor/three.module.min.js',import.meta.url).href;
 const hook=registerHooks({resolve(id,context,next){
@@ -31,26 +34,54 @@ test('ferry paint has daylight headroom without bleaching the dark windows or st
       white=Math.max(white,Math.min(c.r,c.g,c.b));
       palette.add(c.getHex());
     }
-    assert.ok(white>.44&&white<.52);
+    assert.ok(white>.29&&white<.32,kind+' retains its lightest paint without bleaching');
     assert.ok(palette.has(0x234253)&&palette.has(stripe));
     assert.equal(geometry,makeBoat(kind).children[0].geometry);
     const shader=compile(material);
     assert.match(shader.vertexShader,/plate=position/);
-    assert.match(shader.fragmentShader,/reflectedLight\.directSpecular\/=/);
+    assert.match(shader.fragmentShader,/reflectedLight\.directSpecular \*=/);
+    assert.match(shader.vertexShader,/dot\(transformedNormal,vViewPosition\)/);
   }
 });
 
-test('civilian LODs share low-glare paint independently of escort finishes',()=>{
-  const paint=makeBoat('ferry144').children[0].material;
-  for(const kind of ['ferry224','ferry','passenger','shirahama','jetfoil','tug','cargo','cargoFar',
-    'container364','container364Far','bulk190','vehicleCarrier','tanker','lng','liner1912','pleasure',
-    'traffic-container','traffic-ferry','traffic-bulk','traffic-vehicle']){
-    assert.equal(makeBoat(kind).children[0].material,paint,kind);
-  }
-  const other=makeBoat('escort').children[0].material;
-  assert.notEqual(other,paint);
-  assert.notEqual(other.customProgramCacheKey(),paint.customProgramCacheKey());
-  assert.doesNotMatch(compile(other).fragmentShader,/reflectedLight\.directSpecular\/=/);
+function checkFinish(boat,name){
+  let count=0;
+  boat.traverse(part=>{
+    if(!part.isMesh)return;
+    count++;
+    const {material,geometry}=part;
+    assert.ok(material.userData.matteEnamel,name);
+    assert.equal(material.reflectivity,0,name);
+    assert.ok(Math.max(...material.specular.toArray())<.005,name);
+    const shader=compile(material);
+    assert.match(shader.fragmentShader,/reflectedLight\.indirectDiffuse \*= /);
+    assert.match(shader.fragmentShader,/reflectedLight\.directSpecular \*=/);
+    const v=geometry.attributes.color;
+    let peak=0;
+    for(let i=0;i<v.count;i++)peak=Math.max(peak,Math.min(v.getX(i),v.getY(i),v.getZ(i)));
+    assert.ok(peak>0&&peak<.32,name+' peak '+peak);
+  });
+  assert.ok(count>0,name);
+}
+test('all own-ship paints, including separate historic and carrier meshes, are low-glare',()=>{
+  for(const [name,s] of Object.entries(ships))
+    checkFinish(makeBoat(s.appearance??s.model,s.length,s.beam,s.variant),name);
+});
+test('traffic, patrol boats and low-detail silhouettes use the same finish',()=>{
+  for(const kind of ['passenger','shirahama','tug','cargoFar','container364Far','vehicleCarrier',
+    'generalCargo','utility','patrol','patrolSmall','fishing','traffic-bulk','traffic-vehicle',
+    ...vesselKinds.map(k=>'traffic-'+k)])checkFinish(makeBoat(kind),kind);
+});
+test('paint rolloff preserves hue, dark glass and saturated safety colours',()=>{
+  const array=new Float32Array([.8,.6,.4, .04,.06,.08, 1,.05,.01]);
+  const original=array.slice();
+  finishHull({attributes:{color:{array}}});
+  assert.ok(array[0]<original[0]);
+  assert.ok(Math.abs(array[0]/array[1]-4/3)<1e-6);
+  assert.ok(Math.abs(array[0]/array[2]-2)<1e-6);
+  assert.deepEqual(array.slice(3),original.slice(3));
+  assert.equal(portPaint(new Color(0xda4c2e)).getHex(),0xda4c2e);
+  assert.ok(portPaint(new Color(0xffffff)).r<.6);
 });
 
 test('anchored ferry keeps its soft highlights and independent night lighting',()=>{
@@ -63,7 +94,7 @@ test('anchored ferry keeps its soft highlights and independent night lighting',(
   assert.notEqual(anchored.customProgramCacheKey(),paint.customProgramCacheKey());
   const shader=compile(anchored);
   assert.equal(shader.uniforms.deckLevel.value,1);
-  assert.match(shader.fragmentShader,/reflectedLight\.directSpecular\/=/);
+  assert.match(shader.fragmentShader,/reflectedLight\.directSpecular \*=/);
   assert.equal(scene.getObjectByName('Vessel navigation lights').geometry.drawRange.count,2);
   ship.navStatus=0;
   update();

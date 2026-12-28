@@ -1,3 +1,4 @@
+import {portPaint} from './paint.js';
 // Black Sea scenery only. OSM quay/pier geometry anchors each illustrative
 // arrangement. Crane types, yard loads, colours and dimensions are estimates.
 // Keep the site coordinates in the chart so they load only with this voyage.
@@ -67,7 +68,7 @@ function terminal(T,port,site,coast){
   }
   const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),parts.length);
   parts.forEach(([matrix,color],i)=>{
-    mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,new T.Color(color));
+    mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,portPaint(new T.Color(color)));
   });
   mesh.name=port.name+' · 岸壁設備（推定）';
   mesh.position.set(x,0,z);mesh.rotation.y=angle;

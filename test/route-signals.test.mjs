@@ -4,12 +4,25 @@ import {project} from '../src/coordinates.js';
 import {routeSignalTable,signalById} from '../src/route-signal-table.js';
 import {selfIntent,contactIntent,teachingArea} from '../src/route-signal-plan.js';
 import {availableSounds,signalPlayer} from '../src/route-signals.js';
-import {paintHoist} from '../src/route-flag-paint.js';
-import {drawRouteFlags} from '../src/route-flags.js';
+import {paintFlag,paintHoist} from '../src/route-flag-paint.js';
+import {drawRouteFlags,signalWidth} from '../src/route-flags.js';
 
 const ship=(lon,lat,gt=100)=>({...project(lon,lat),spec:{gt,model:'cargo',beam:32},active:true});
 const s={own:ship(133.93,34.412),mode:'mizushima'};
 const canvas={getContext:()=>new Proxy({},{get:()=>()=>{}})};
+
+test('H旗は掲揚側が白、反対側が赤の等幅。旗幅は船型で決まり、巨大船でも一定寸法以内',()=>{
+  const pixels=new Array(128);
+  paintFlag({save(){},translate(){},scale(){},restore(){},
+    fillRect(x,y,w,h){
+      assert.equal(y,0);assert.equal(h,1);
+      pixels.fill(this.fillStyle,x*128,(x+w)*128);
+    }},'H');
+  assert.deepEqual(pixels,[...Array(64).fill('#fff'),...Array(64).fill('#ed1935')]);
+  const widths=[[10,3.1],[79,18],[144,23],[224.5,26],[364,51]].map(([length,beam])=>signalWidth({length,beam}));
+  assert(widths[0]<=.35&&widths[2]<1&&widths.at(-1)<=1.5);
+  assert(widths.every((width,i)=>width>0&&(!i||width>widths[i-1])));
+});
 
 test('施行規則別表第二43項、港則法の水島10・関門34・京浜40・千葉7種類',()=>{
   assert.equal(signalById.size,134);
@@ -82,13 +95,39 @@ test('3Dの旗は自船と他船に取り付け、日没で降ろし、翌日と
     drawRouteFlags(T,sim,groups,1,false);
     assert.equal(own.getObjectByName('routeHoist').userData.flags,'1S');
     assert.equal(cpu.getObjectByName('routeHoist').userData.flags,'1P');
+    const ownSignal=own.getObjectByName('routeHoist'),otherSignal=cpu.getObjectByName('routeHoist');
+    assert.equal(ownSignal.scale.x,otherSignal.scale.x);
+    const width=ownSignal.scale.x;
+    sim.pilotStation={};
+    for(let t=0;t<8;t+=.25){
+      sim.time=t;
+      ship2.x=sim.own.x+t*20;
+      drawRouteFlags(T,sim,groups,1,false);
+      const pilot=own.getObjectByName('pilotHoist'),h=pilot.children[2];
+      assert.equal(pilot.userData.flags,'H');
+      assert.equal(pilot.scale.x,width);
+      const rgb=h.geometry.attributes.color;
+      assert(h.material.vertexColors&&rgb.count===12);
+      for(let i=0;i<rgb.count;i++){
+        assert(i<6?h.geometry.attributes.position.getX(i)<=0:h.geometry.attributes.position.getX(i)>=0);
+        assert(i<6?rgb.getY(i)===1:rgb.getX(i)>.7&&rgb.getY(i)<.05);
+      }
+      assert.equal(otherSignal.scale.x,width);
+      assert(Math.abs(Math.sin(h.rotation.y))>.75);
+      assert(h.position.y-h.scale.y/2>ownSignal.children[2].position.y+ownSignal.children[2].scale.y/2);
+    }
     drawRouteFlags(T,sim,groups,0,false);
+    assert(own.getObjectByName('pilotHoist').visible);
+    assert(own.getObjectByName('pilotHoist').children[2].material.color.r<.1);
+    sim.pilotStation=null;
+    drawRouteFlags(T,sim,groups,0,false);
+    assert(!own.getObjectByName('pilotHoist').visible);
     assert.equal(own.getObjectByName('routeHoist').visible,false);
     assert.equal(cpu.getObjectByName('routeHoist').visible,false);
     sim.routeSignalSelection={area:'bisan',id:'29'};
     drawRouteFlags(T,sim,groups,1,false);
     assert.equal(own.getObjectByName('routeHoist').userData.flags,'1CS');
-    assert.equal(own.children.length,2);
+    assert.equal(own.children.length,3);
   }finally{
     if(before)globalThis.document=before;else delete globalThis.document;
   }

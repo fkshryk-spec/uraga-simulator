@@ -367,7 +367,7 @@ details{margin:15px 0}summary{cursor:pointer;color:var(--sea)}#marks{padding:0;m
 #orderNeedle,#actualNeedle{position:absolute;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none}
 #orderNeedle{top:0;border:6px solid transparent;border-top:8px solid #ffcf68}
 #actualNeedle{top:8px;height:13px;width:4px;background:white;border-radius:1px;box-shadow:0 0 2px 1px #052235cf}
-#rudderGauge.counter+#orders #steer [aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffcf68}
+#rudderGauge.counter~#steer [aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffcf68}
 #helmAction{color:#ffdb93!important}#rudRate{font:600 11px/1 var(--type);letter-spacing:0;color:#edfaff}
 .port{color:#ffac9f}.starboard{color:#86efd0}
 #dash #lever{display:flex;align-items:center;flex-wrap:nowrap;gap:3px}
@@ -477,7 +477,7 @@ body.clean #eyeSlash{display:block}
   #hornBox #hornShort svg{display:none}
 }
 /* Keep the two ground measurements together, separate from the compass. */
-#dash{container-type:inline-size}
+#dash{container:helm / inline-size}
 main{bottom:clamp(8px,1.55vh,18px)}
 #creditPanel a{color:var(--sea);text-decoration:underline;text-underline-offset:3px}
 #creditPanel p{font-size:14px;line-height:1.85}
@@ -751,7 +751,7 @@ body.clean:not(.bridgeView) #dash #pivotOrders{display:none!important}
 #dash.compact #metrics{grid-template-columns:1.18fr .95fr 1.25fr .98fr 1fr;padding:6px 100px 5px 0;row-gap:3px}
 #dash.compact #metrics section{padding-inline:clamp(6px,1.25cqw,14px);justify-content:center;gap:2px}
 #dash.compact #metrics .metric-title{height:15px;font-size:12px;letter-spacing:0}
-#dash.compact #metrics :is(.hint,#logLine,#steamDial),#dash.compact :is(#correction,#trim,#pivotOrders),#dash:not(.compact) #activeTarget{display:none!important}
+#dash.compact #metrics :is(.hint,#logLine,#steamDial){display:none!important}
 #dash.compact #metrics output{margin:0;gap:2px;white-space:nowrap}
 #dash.compact #metrics output b{font-weight:600;font-size:clamp(22px,3.6cqw,30px)}
 #dash.compact #metrics output :is(i,em){font-size:14px}
@@ -797,7 +797,7 @@ body.clean main #dash #deckTools{display:none!important}
   #dash.compact #metrics #speedMetric.exceed span{display:none}
   #dash.compact #steer.wheelOrders button[data-rudder="0"]{height:100%}
 }
-@container (max-width:570px){
+@container helm (max-width:590px){
   #dash:not(.folded) #deckTools{position:static;margin:0;justify-content:end;padding:4px 44px 0 5px}
   #dash #quickGroup{display:flex;margin-right:auto}
   #dash #deckTools button{min-width:65px;height:36px}
@@ -834,7 +834,7 @@ body.clean main #dash #deckTools{display:none!important}
 
 #dash #orders #lever .merchantOrder{font-family:"Times New Roman","Yu Mincho",serif;letter-spacing:0;font-weight:700;font-size:clamp(9px,1.5cqw,13px)}
 #dash #orders #astern .merchantOrder{font-size:clamp(8px,1.32cqw,11px)}
-@container(max-width:570px){
+@container helm (max-width:590px){
   #dash #orders #lever .merchantOrder{font-size:clamp(9px,2.3cqw,11px)}
   #dash #orders #astern .merchantOrder{font-size:11px}
 }
@@ -851,7 +851,7 @@ body.clean main #dash #deckTools{display:none!important}
 #dash #orders #lever.merchant #astern button{font-size:clamp(8px,1.21cqw,11px)}
 #dash.compact #deckTools button{line-height:1}
 #dash.compact #metrics #groundMetric div{column-gap:4px}
-@container(max-width:570px){
+@container helm (max-width:590px){
   #dash #orders #lever.merchant .merchantOrder{font-size:clamp(8px,2.28cqw,11px)}
   #dash #orders #lever.merchant #astern button{font-size:11px}
   #dash #orders #lever .routePreset{margin-left:0}
@@ -877,7 +877,7 @@ body.clean main #dash #deckTools{display:none!important}
   #dash.compact #metrics output b{font-size:18px}
   #dash.compact #metrics #groundMetric div{gap:2px}
   #dash.compact #rudderGauge{margin-bottom:1px}
-  #dash.compact #deckTools #deckMore{height:32px}
+  #dash.compact #deckTools #instrumentOpen{height:32px}
   #dash:not(.folded)>.fold{height:32px;top:4px}
 }
 
@@ -890,7 +890,7 @@ body.clean main #dash #deckTools{display:none!important}
 @media(max-height:530px) and (min-width:681px){
   #dash.compact #quickGroup{display:flex}
   #dash.compact:not(.folded) #deckTools{width:68px;flex-direction:column;align-items:stretch;gap:2px;right:40px;top:2px}
-  #dash.compact #deckTools #deckMore{height:25px;font-size:11px}
+  #dash.compact #deckTools #instrumentOpen{height:25px;font-size:11px}
   #dash.compact #deckTools #quickGroup button{height:27px;font-size:10px;padding:0 3px;min-width:32px}
   #dash.compact #metrics{padding-right:111px}
   #dash.compact #rudderGauge{margin-right:117px}

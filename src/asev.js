@@ -98,7 +98,7 @@ export function asev({box,loft,tube,hull,quad}) {
     tube(trim,[s*4.3,41.35,-19.6],[s*4.5,45,-19.4],.055);
     tube(shade,[s*3,44,-19.5],[s*3,34.2,-18.2],.034);
   }
-  const cloth=(i,j)=>[3+.23*Math.sin(i*.62),43.3-j/7-.18*Math.sin(i*.34),-19.4+i/7];
+  const cloth=(i,j)=>[3+.14*Math.sin(i*.62),43.3-j/10-.12*Math.sin(i*.34),-19.4+i/10];
   for(let i=0;i<21;i++)for(let j=0;j<14;j++){
     const x=i-7.5,y=j-6.5;
     const red=x*x+y*y<9||Math.cos(16*Math.atan2(y,x))>0;

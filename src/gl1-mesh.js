@@ -341,7 +341,8 @@ export function makeGL1(canvas){
         if(map)mapTexture(map);
         gl.uniform1i(mesh.mapped,map?(map===mat.alphaMap?2:1):0);
         gl.uniform1f(mesh.opacity,opacity);
-        gl.uniform4f(mesh.paint,c?.r??1,c?.g??1,c?.b??1,mat.userData?.matteEnamel ? .009 : .065);
+        const gloss=mat.userData?.matteEnamel ? .002 : mat.isMeshLambertMaterial ? 0 : .065;
+        gl.uniform4f(mesh.paint,c?.r??1,c?.g??1,c?.b??1,gloss);
         gl.uniform3f(mesh.emission,(e?.r??0)*k,(e?.g??0)*k,(e?.b??0)*k);
         gl.uniform1i(mesh.terrain,land&&!a.profile&&!a.color&&!part.instanceColor&&(!c||c.r+c.g+c.b===3)?1:0);
         gl.uniform1i(mesh.facade,a.profile?1:0);

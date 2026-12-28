@@ -444,10 +444,6 @@ export function setupAIS({getSim,isEnglish}){
     detail.replaceChildren();
   });
   document.getElementById('aisDetails').addEventListener('click',()=>open());
-  document.addEventListener('click',e=>{
-    const target=e.target.closest('.aim[data-ship-id]');
-    if(target)open(target.dataset.shipId);
-  });
   dialog.openFor=open;
   return dialog;
 }

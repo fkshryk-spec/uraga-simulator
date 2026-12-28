@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {matteEnamel,finishHull} from './paint.js';
 import { parkAircraft } from './carrier-aircraft.js';
 
 // A generic 333 m flattop. Metres above the waterline, bow along -Z.
@@ -6,8 +7,7 @@ import { parkAircraft } from './carrier-aircraft.js';
 const steel=0x89969d,light=0xadbac0,edge=0x697983,rib=0x586570,shadow=0x343f49,
   black=0x1e292e,glass=0x223d4a,ash=0x788791,deck=0x414950,
   white=0xe6e8df,yellow=0xf0c040,red=0xb54d40,sides=[-1,1];
-const material=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,
-  specular:0x1b2023,shininess:18});
+const material=matteEnamel(new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide}));
 let geometry;
 
 function build(){
@@ -251,7 +251,7 @@ function build(){
   return g;
 }
 export function makeCarrier(){
-  geometry??=build();
+  geometry??=finishHull(build());
   const group=new T.Group();
   group.name='航空母艦 333m級';
   group.add(new T.Mesh(geometry,material));

@@ -1,5 +1,6 @@
 import {makeView} from './view.js';
 import {makeChart} from './instruments.js';
+import {coverRatio,renderRatio,sailingQuality} from './webgl.js';
 
 const $=id=>document.getElementById(id);
 
@@ -7,6 +8,8 @@ const $=id=>document.getElementById(id);
 export function createDisplay(terrain,coast,freeze,refresh){
   let surface=$('scene'),engine,backup,lastFrame,delay;
   let qualityTimer;
+  const quality=sailingQuality();
+  let detailedCover=false,level=0;
   const modal=$('graphicsPanel'),map=$('chartBackup');
   let offline=false,attempt=false,chartChosen=false,reason='',lastLoss=-Infinity,failures=0;
   const previewing=()=>document.body.classList.contains('launchSetup');
@@ -28,7 +31,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
     return labels[stage][en()?1:0]+(detail?' ('+detail+')':'');
   }
   function mode(lost){
-    if(lost)clearTimeout(qualityTimer);
+    if(lost){clearTimeout(qualityTimer);level=0;detailedCover=false;quality.reset();}
     offline=lost;
     map.hidden=!lost;
     document.body.classList.toggle('chartOnly',lost);
@@ -110,8 +113,51 @@ export function createDisplay(terrain,coast,freeze,refresh){
     },wait);
   }
   function mount(reduced,backend='webgl2'){
+    detailedCover=false;
     engine=makeView(surface,terrain,coast,reduced,backend);
     watch(surface,backend);
+  }
+  // Present the native frame first. Repaint the still preview once, after
+  // a full display interval, only if this selection is still on screen.
+  function refineCover(frame){
+    const view=engine;
+    const current=()=>!offline&&view===engine&&!view.reduced&&!detailedCover&&
+      lastFrame===frame&&previewing()&&!document.hidden&&!document.body.classList.contains('watching');
+    requestAnimationFrame(()=>{
+      if(!current())return;
+      // The first rAF timestamp may predate the initial shader compilation.
+      const start=performance.now();
+      requestAnimationFrame(()=>{
+        if(!current()||view.isLost())return;
+        const w=surface.clientWidth,h=surface.clientHeight,dpr=globalThis.devicePixelRatio;
+        const ratio=coverRatio(w,h,dpr,navigator,performance.now()-start);
+        if(ratio<=renderRatio(w,h,dpr))return;
+        try{
+          view.resize(ratio);
+          view.draw(...frame);
+          detailedCover=true;
+        }catch{
+          // A larger buffer is optional. Keep a working native preview.
+          try{view.resize();view.draw(...frame);}catch(error){lost('draw',error);}
+        }
+      });
+    });
+  }
+  function releaseCover(){
+    if(!detailedCover)return;
+    detailedCover=false;
+    if(!offline)try{engine.resize();}catch(error){lost('resize',error);}
+  }
+  // Apply changes only immediately before rendering. Resizing an idle canvas
+  // would erase the paused image. Never use sailing levels for a preview.
+  function fitBuffers(cover){
+    if(cover)quality.reset();
+    const next=cover||engine.reduced?0:quality.level;
+    if(next===level&&(!detailedCover||cover))return;
+    const mirrorOnly=!detailedCover&&level<=1&&next<=1;
+    engine.resize(undefined,next,mirrorOnly);
+    level=next;
+    detailedCover=false;
   }
   function watch(el,backend){
     const prefix=backend==='canvas'?'':'webgl';
@@ -198,14 +244,23 @@ export function createDisplay(terrain,coast,freeze,refresh){
   }
   return {
     get chartMode(){return offline;},
+    get visibleContacts(){return offline?null:engine?.visibleContacts;},
+    pickContact:(x,y)=>offline?null:engine?.pickContact(x,y),
+    highlightContact:id=>{if(!offline)engine?.highlightContact(id);},
     get streaming(){return !offline&&!!engine?.streaming;},
     prepareDeparture,
+    releaseCover,
+    setQuality:mode=>quality.set(mode),
+    frameTime(seconds){
+      if(!offline&&!engine?.reduced&&!previewing()&&!document.hidden)quality.sample(seconds);
+    },
     retry:rebuild,
     get windOverride(){return engine?.windOverride??null;},
     get defaultWind(){return engine?.defaultWind??8;},
     resize(){
       if(offline)return;
-      try{engine?.resize();}catch(error){lost('resize',error);}
+      detailedCover=false;
+      try{engine?.resize(undefined,level);}catch(error){lost('resize',error);}
     },
     zoom:n=>engine?.zoom(n),orbit:(x,y,bridge)=>engine?.orbit(x,y,bridge),
     resetLook:()=>engine?.resetLook(),
@@ -216,8 +271,10 @@ export function createDisplay(terrain,coast,freeze,refresh){
       if(!engine)return;
       try{
         if(engine.isLost()){lost('webgl');return;}
+        fitBuffers(args[0].cover);
         engine.draw(...args);
         if(engine.isLost())lost('webgl');
+        else if(args[0].cover&&!detailedCover&&!engine.reduced&&previewing())refineCover(args);
       }catch(error){
         if(offline)return;
         if(previewing()){mode(true);return;}
@@ -227,6 +284,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
         console.warn('3D frame failed, retrying in reduced mode',error);
         try{
           engine.recover();
+          level=0;
           engine.draw(...args);
           if(engine.isLost())lost('webgl',error);
           else scheduleQuality();

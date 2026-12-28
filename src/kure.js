@@ -1,5 +1,6 @@
 // Kure harbour landscape. Sources, model limits and licence credits: 呉港.md.
 import * as T from 'three';
+import {matteEnamel} from './paint.js';
 import {project,unproject} from './coordinates.js';
 import {kureCity as city,kureTerrain as dem} from '#area-data';
 
@@ -201,7 +202,7 @@ export function makeKure(scene){
   const terminal=city.landmarks.terminal.roof;
   const group=new T.Group();
   group.name='呉港 · 中央桟橋と造船の景観';
-  const mat=new T.MeshPhongMaterial({vertexColors:true,shininess:11});
+  const mat=matteEnamel(new T.MeshPhongMaterial({vertexColors:true}));
   const ground=scene.userData.kureGround??((x,z)=>Math.max(2.1,kureHeight(x,z,2.1)));
   function put(name,geo,x,z,heading,base=ground(x,z),scale=1){
     const mesh=new T.Mesh(geo,mat);

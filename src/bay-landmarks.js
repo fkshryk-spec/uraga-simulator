@@ -1,6 +1,7 @@
 // Shoreline decoration, independent from the simulator's collision/rules model.
 // Each site is built only when in range and emitted in a few instanced batches.
 import * as T from '../vendor/three.module.min.js';
+import {portPaint} from './paint.js';
 import {project} from './coordinates.js';
 import {aquaAxis,bayBridges,bayIcons,bayQuays,bayStacks} from './bay-landmarks-data.js';
 
@@ -29,7 +30,7 @@ function partBuilder(group,material){
       const g=i?new T.CylinderGeometry(.5,.5,1,12):new T.BoxGeometry();
       const mesh=new T.InstancedMesh(g,material,rows.length);
       rows.forEach(([matrix,color],j)=>{
-        mesh.setMatrixAt(j,matrix);mesh.setColorAt(j,c.setHex(color));
+        mesh.setMatrixAt(j,matrix);mesh.setColorAt(j,portPaint(c.setHex(color)));
       });
       mesh.layers.enable(12);
       mesh.name=group.name;

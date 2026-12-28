@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {portPaint} from './paint.js';
 import {roofStream} from './roof-stream.js';
 import coast from '../data/coast.json' with {type:'json'};
 
@@ -150,7 +151,7 @@ export function facade(daylight={value:1}) {
           c=mix(c,wall*1.17,1.-smoothstep(.32,1.15,top));
           c*=1.-.28*exp(-abs(top-1.18)*3.);
           c*=mix(vec3(.65,.72,.826),vec3(1.34,1.24,1.09),sun);
-          c+=vec3(.92,.9,.81)*pow(max(dot(reflect(-L,N),V),0.),61.)*winX*winY*.5;
+          c+=vec3(.92,.9,.81)*pow(max(dot(reflect(-L,N),V),0.),26.)*winX*winY*.10;
           c*=.52+.48*smoothstep(0.,min(52.,h*.76),st.y+2.);
           c+=vec3(.10,.09,.075)*smoothstep(.66,1.,st.y/h);
         }
@@ -166,6 +167,11 @@ export function facade(daylight={value:1}) {
         float fog=1.-exp(-d*(.47+.27*d));
         c*=mix(vec3(.115,.157,.226),vec3(1.),daylight);
         c+=emission*(1.-smoothstep(.05,.86,daylight));
+        // Facades output display RGB directly, outside the scene tone mapper.
+        // Roll off the peak with one scale for all channels to avoid clipping.
+        float peak=max(max(c.r,c.g),c.b);
+        float excess=max(peak-.65,0.);
+        c*=(peak-excess+excess/(1.+4.*excess))/max(peak,.0001);
         c=mix(c,sRGBTransferOETF(vec4(fogColor,1.)).rgb,fog);
         if(cameraPosition.y<0.)c*=c;
         gl_FragColor=vec4(c,1.);
@@ -342,7 +348,7 @@ function* harumiQuay(){
     if(i%384===0)yield;
     const [matrix,color]=poses[i];
     mesh.setMatrixAt(i,matrix);
-    mesh.setColorAt(i,new T.Color(color));
+    mesh.setColorAt(i,portPaint(new T.Color(color)));
   }
   group.add(mesh);
   return group;

@@ -327,7 +327,7 @@ export function escort161({box,loft,hull,tri,quad,tube}){
   }
   // Cloth on the stern staff. A low side breeze keeps the transom visible.
   rod([0,5.79,79.84],[0,10.49,79.84],.067,paint);
-  const flag=(u,v)=>[-3.14*u,10.31-v*2.08-.36*u,79.84+.29*u*Math.sin(8*u+.8*v)];
+  const flag=(u,v)=>[-1.67*u,10.31-v*1.2-.2*u,79.84+.67*u+.15*u*Math.sin(8*u+.8*v)];
   for(let i=0;i<48;i++)for(let j=0;j<32;j++){
     const u=i/48,v=j/32,x=u+.5/48-7/18,y=(v+.5/32-.5)/1.5;
     const c=(x*x+y*y<1/36||Math.cos(16*Math.atan2(y,x))>0)?0xb3353a:chalk;

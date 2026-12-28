@@ -63,6 +63,90 @@ function setup(t,initError){
   return state;
 }
 
+function title(t){
+  const s=setup(t),frames=[];
+  s.preview=true;
+  Object.assign(s.nodes.scene,{clientWidth:1536,clientHeight:864});
+  t.mock.getter(globalThis,'navigator',()=>({hardwareConcurrency:8,deviceMemory:8}));
+  globalThis.requestAnimationFrame=fn=>frames.push(fn);
+  t.after(()=>{delete globalThis.requestAnimationFrame;});
+  const sizes=[];
+  s.renderer.resize=ratio=>sizes.push(ratio);
+  const tick=()=>{s.now+=16;frames.shift()(0);};
+  return {s,tick,sizes};
+}
+test('the first title frame appears at native size and departure immediately restores it',t=>{
+  const {s,tick,sizes}=title(t),frame={cover:true};
+  s.view.draw(frame);
+  tick();
+  assert.equal(s.frames.length,1);
+  assert.deepEqual(sizes,[]);
+  tick();
+  assert.deepEqual(s.frames,[[frame],[frame]]);
+  assert.deepEqual(sizes,[2]);
+  s.preview=false;
+  s.view.draw({time:1});
+  s.view.draw({time:2});
+  assert.deepEqual(sizes,[2,undefined]);
+});
+test('a pending title improvement cannot paint over an early departure or AIS viewer',t=>{
+  const {s,tick,sizes}=title(t);
+  s.view.draw({cover:true});
+  tick();
+  s.preview=false;
+  tick();
+  assert.deepEqual(sizes,[]);
+  assert.equal(s.frames.length,1);
+});
+test('an over-budget launch buffer falls back to the normal preview without pausing',t=>{
+  const {s,tick,sizes}=title(t);
+  s.view.draw({cover:true});
+  s.badFrames=1;
+  tick();tick();
+  assert.deepEqual(sizes,[2,undefined]);
+  assert.equal(s.view.chartMode,false);
+  assert.equal(s.held,0);
+});
+
+test('sailing changes mirror first and only reallocates the canvas on the next visible frame',t=>{
+  const s=setup(t),sizes=[];
+  s.renderer.resize=(ratio,level,mirrorOnly)=>sizes.push([level,mirrorOnly]);
+  for(let i=0;i<40;i++)s.view.frameTime(.05);
+  assert.deepEqual(sizes,[]);
+  s.view.draw({time:2});
+  assert.deepEqual(sizes,[[1,true]]);
+  for(let i=0;i<40;i++)s.view.frameTime(.05);
+  s.view.draw({time:4});
+  assert.deepEqual(sizes.at(-1),[2,false]);
+  s.view.setQuality('high');
+  s.view.draw({time:5});
+  assert.deepEqual(sizes.at(-1),[0,false]);
+  s.view.setQuality('light');
+  s.view.draw({time:6});
+  assert.deepEqual(sizes.at(-1),[3,false]);
+  s.renderer.reduced=true;
+  s.view.draw({time:7});
+  assert.deepEqual(sizes.at(-1),[0,false]);
+  assert.equal(s.held,0);
+});
+
+test('the still title and viewer do not inherit sailing quality overrides',t=>{
+  const {s,tick,sizes}=title(t);
+  s.view.setQuality('light');
+  s.view.draw({cover:true});
+  tick();tick();
+  assert.deepEqual(sizes,[2]);
+  s.view.releaseCover();
+  assert.deepEqual(sizes,[2,undefined]);
+  const levels=[];
+  s.renderer.resize=(ratio,level)=>levels.push(level);
+  s.preview=false;
+  s.view.draw({time:3});
+  s.preview=true;
+  s.view.draw({cover:true});
+  assert.deepEqual(levels,[3,0]);
+});
+
 test('a transient frame error retries the same state without stopping or replacing the canvas',t=>{
   const s=setup(t),sim={time:2570};
   s.badFrames=1;

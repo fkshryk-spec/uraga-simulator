@@ -23,7 +23,7 @@ function helpers({tube,quad,tri,box}){
     }
   }
   function hoist(x,y,z,w,h,us){
-    const pt=(u,v)=>[x-.39*w*u+.26*Math.sin(6*u+v)*u,y-h*v-.26*u+.13*Math.sin(7*u),z+.84*w*u];
+    const pt=(u,v)=>[x-.39*w*u+.07*w*Math.sin(6*u+v)*u,y-h*v-.12*h*u+.06*h*Math.sin(7*u),z+.84*w*u];
     if(us){
       for(let i=0;i<13;i++)for(let j=0;j<10;j++){
         if(i<7&&j<4)continue;
@@ -37,7 +37,7 @@ function helpers({tube,quad,tri,box}){
         const count=row===2?7:6;
         for(let j=0;j<count;j++){
           const [a,b,c]=pt(.4*(j+.5)/count,(row+.5)*7/65);
-          box(ivory,a,b,c,.071,.072,.071);
+          box(ivory,a,b,c,.017*w,.017*w,.017*w);
         }
       }
     }else{
@@ -251,8 +251,8 @@ export function steamEnsign(g,anchored){
   const {post,hoist}=helpers(g);
   if(anchored){
     post(oak,0,6.09,38.57,5.43,.092);
-    hoist(0,11.46,38.57,3.6,2,true);
-  }else hoist(0,19.12,40.18,4.45,2.45,true);
+    hoist(0,11.46,38.57,1.5,.83,true);
+  }else hoist(0,19.12,40.18,1.8,1,true);
 }
 
 const names={
@@ -491,6 +491,6 @@ export function periodDestroyer(g,id){
     for(const u of sides)wire([s*1.37+u*.55,4.12,56.75],[s*1.37+u*.55,4.12,63.82],.078,steel);
   }
   post(steel,0,deck,64.25,3.45,.083,7);
-  hoist(0,6.38,64.25,2.43,1.62,false);
+  hoist(0,6.38,64.25,1.65,1.1,false);
   wire([0,18.15,30.18],[0,6.41,64.25],.027);
 }

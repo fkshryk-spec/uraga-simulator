@@ -243,7 +243,7 @@
  <section id="dash" class="panel compact">
   <div id="deckTools">
    <div id="quickGroup"><button id="quickHelm" aria-controls="steer" aria-pressed="true" data-en="Helm">操舵</button><button id="quickEngine" aria-controls="lever" aria-pressed="false" data-en="Engine">機関</button></div>
-   <button type="button" id="deckMore" aria-expanded="false" aria-controls="correction trim pivotOrders logLine engineAction">＋ 詳細</button>
+   <button id="instrumentOpen" type="button" aria-haspopup="dialog" aria-controls="instrumentPanel"><b id="unitBadge">NM</b> <span data-en="Settings">設定</span></button>
   </div>
   <div id="metrics">
    <section id="speedMetric">
@@ -271,28 +271,21 @@
     <div class="hint" id="engineAction"></div><div id="steamDial" hidden><span></span></div>
    </section>
   </div>
-  <div id="bridgeReadout">
-   <span title="ROT · 回頭角速度"><small>ROT</small><b id="bridgeRot">—</b></span>
-   <button id="bridgeTarget" type="button" aria-haspopup="dialog"><small id="targetMode">自動</small><b id="targetName">—</b></button>
-   <span><small data-en="Range">距離</small><b id="bridgeRange">—</b></span>
-   <span><small>CPA</small><b id="bridgeCPA">—</b></span>
-   <span><small>TCPA</small><b id="bridgeTCPA">—</b></span>
-   <button id="instrumentOpen" type="button" aria-haspopup="dialog" aria-controls="instrumentPanel"><b id="unitBadge">NM</b><span data-en="Units &amp; card">単位・性能表</span></button>
-  </div>
-  <div id="rudderGauge" role="meter" aria-label="舵角指示器" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="0">
-   <span class="port" data-en="PORT">左舷</span>
-   <div id="rudScale"><div id="ticks"></div><div id="actualNeedle"></div><div id="orderNeedle"></div></div>
-   <span class="starboard" data-en="STBD">右舷</span>
-  </div>
   <div id="orders">
-    <div class="strip" id="steer" role="group" aria-label="手動舵角"></div>
+    <div id="rudderGauge" role="meter" aria-label="舵角指示器" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="0">
+      <span class="port" data-en="PORT">左舷</span>
+      <div id="rudScale"><div id="ticks"></div><div id="actualNeedle"></div><div id="orderNeedle"></div></div>
+      <span class="starboard" data-en="STBD">右舷</span>
+    </div>
     <div id="correction">
+      <span id="rotLine" title="ROT · 回頭角速度">ROT <b id="bridgeRot">—</b></span>
       <label for="shiftAngle" data-en="Auto HDG">自動変針</label>
-      <select id="shiftAngle" autocomplete="off"></select>
+      <select id="shiftAngle" aria-label="自動変針角度" autocomplete="off"></select>
       <button id="toPort"></button>
       <button id="toStarboard"></button>
       <strong id="aimStatus"></strong><button id="cancelAim" data-en="Cancel" disabled>解除</button>
     </div>
+    <div class="strip" id="steer" role="group" aria-label="手動舵角"></div>
     <div class="strip" id="lever"></div>
     <div class="strip" id="pivotOrders" role="group" aria-label="その場回頭" hidden>
       <span id="pivotLabel" data-en="Pivot">その場回頭</span>
@@ -305,6 +298,12 @@
   </div>
  </section>
  <aside>
+  <section id="bridgeReadout" class="panel" hidden>
+   <div><button id="bridgeTarget" type="button" aria-haspopup="dialog"><small id="targetMode">自動</small><b id="targetName">—</b></button><button type="button" id="contactHold"></button></div>
+   <div><span><b id="contactTrue"></b> <b id="contactRelative"></b></span><b id="bridgeRange"></b></div>
+   <div><span><small data-en="Heading">針路</small> <b id="contactCourse"></b></span><span><small data-en="Speed">速力</small> <b id="contactSpeed"></b></span></div>
+   <div><span><small>CPA</small> <b id="bridgeCPA"></b></span><span><small>TCPA</small> <b id="bridgeTCPA"></b></span></div>
+  </section>
   <section class="panel" id="views">
    <button id="overhead" aria-pressed="true"><svg><use href="#aerial"/></svg><span data-en="Aerial">俯瞰</span></button>
    <button id="bow" aria-pressed="false"><svg><use href="#front"/></svg><span data-en="Bridge">船橋</span></button>
@@ -329,11 +328,21 @@
    <option value="auto" data-en="Auto · by vessel">自動（船種別）</option>
   </select>
  </div>
+ <div class="instrument-choice">
+  <label for="graphicsQuality" data-en="Graphics">操船時の画質</label>
+  <select id="graphicsQuality">
+   <option value="auto" data-en="Auto">自動</option>
+   <option value="high" data-en="High">高画質</option>
+   <option value="light" data-en="Light">軽量</option>
+  </select>
+ </div>
+ <p id="graphicsInfo"></p>
+ <p data-en="Select a ship or its label to pin the target. Motion and CPA are simulated.">船体かラベルを押すと目標を固定します。相対方位は自船の船首基準です。針路・速力・最接近予測はシミュレーション上の値です。</p>
  <p id="sessionUnits" hidden data-en="Storage is unavailable. This setting lasts until you reload.">保存できないため、再読み込みまでの設定です。</p>
  <p data-en="All vessels start in NM by default. Auto uses NM for civilian vessels and yd for escorts. NM switches to metres below 0.10 NM. Depth, draft and UKC stay in metres.">初期設定は全船とも海里です。自動を選ぶと、民間船は海里、護衛艦はヤードで表示します。海里表示では0.10 NM未満をメートルに切り替えます。水深・喫水・船底余裕は常にメートルです。</p>
  <div id="shipPerformance"></div>
  <p data-en="ROT is rate of turn in degrees per minute (P port, S starboard). CPA and TCPA (min:sec) assume constant ground velocities. No prediction when opening, stationary relative to you or missing data.">ROTは毎分の回頭角度です（Pは左、Sは右）。CPAは現在の対地速度が続いた場合の最接近距離、TCPAはそこまでの時間（分：秒）です。離反中・相対停止・欠測時は「—」を表示します。</p>
- <p data-en="Pick a vessel in AIS details. Auto prioritises the active warning, then the closest approaching ship, then the nearest contact.">対象船はAIS詳細から選べます。自動では接近警告中の船、最も近い接近船、最寄りの船の順で表示します。</p>
+ <p data-en="Pick a vessel in AIS details. Auto favours visible labels, prioritising warnings and small projected clearances. Select a ship to keep tracking it.">対象船はAIS詳細から選べます。自動では画面にラベルのある船を優先し、接近警告や予測最接近距離、現在の距離から選びます。</p>
  <p>1 NM = 1,852 m　·　1 yd = 0.9144 m　·　1 kt = 1 NM/h</p>
 </dialog>
 <dialog id="creditPanel" class="panel">
@@ -372,7 +381,7 @@
  
  <p data-en="Sailing mode uses only reports that Open Waters AIS attributes to AISHub. Watch AIS also shows reports from other providers when their source can be credited.">操船モードでは、Open Waters AISのうちAISHub由来と確認できる報告だけを使います。AIS観賞モードでは、出典を表示できる他の提供元の報告も使います。</p>
  <p data-en="AIS positions, details and tracks are fetched directly and held only in memory. If the departure lookup fails, simulated traffic takes over.">実AISは同梱せず、船位・詳細・航跡のデータはメモリ内だけで扱います。出航時の取得に失敗した場合は架空交通に切り替えます。</p>
- <p data-distances data-en="In AIS details, choose All, Nearby only (default) or Off for ship labels. Nearby includes ships within {near} and approaching ships with a predicted CPA of {halfKm} or less. The nearer ship takes priority when labels overlap. Track duration is independent.">「AIS詳細」で他船ラベルを全表示・近距離のみ・非表示に切り替えられます。初期設定では{near}以内の船と、予測最接近距離（CPA）が{halfKm}以内の接近船に表示します。重なるときは近い船を優先します。航跡の表示時間は別に選べます。</p>
+ <p data-distances data-en="In AIS details, choose All, Nearby only (default) or Off for ship labels. Nearby includes ships within {near} and approaching ships with a predicted CPA of {halfKm} or less. When labels overlap, pinned ships take priority, then nearer ships. Track duration is independent.">「AIS詳細」で他船ラベルを全表示・近距離のみ・非表示に切り替えられます。初期設定では{near}以内の船と、予測最接近距離（CPA）が{halfKm}以内の接近船に表示します。ラベルが重なるときは固定した船、次に近い船を優先します。航跡の表示時間は別に選べます。</p>
  <p data-en="AIS speed and solid tracks refer to the report time, not the simulation clock. Tracks load progressively within API limits. Missing tracks remain blank. Dashed tracks show simulated vessels. Translucent vessels show reference fixes inside the initial clearance zone and cannot collide.">AIS速力は報告時の対地速力です。実線はその時点までの実航跡で、出航後の模擬船位とは離れる場合があります。取得上限を守り順次照会し、欠測は補いません。破線は架空船の模擬航跡です。半透明の船は出航時に自船に近い参考船位で、衝突判定の対象外です。</p>
  <p><a href="https://openwaters.io/ais/faq/license/" target="_blank" rel="noopener noreferrer">Open Waters AIS</a> · <a href="https://www.aishub.net/" target="_blank" rel="noopener noreferrer">Data: AISHub contributors</a> · <a href="https://www.aishub.net/terms" target="_blank" rel="noopener noreferrer">Terms</a> · <a href="https://aisstream.io/" target="_blank" rel="noopener noreferrer">aisstream.io</a><br>Contains information from the <a href="https://openwaters.io/ais/" target="_blank" rel="noopener noreferrer">Open Waters AIS volunteer database</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">Open Database License (ODbL) 1.0</a>.</p>
  
@@ -458,7 +467,7 @@
   <dt data-en="Shallow water">浅瀬</dt><dd data-en="The red curtain marks the 10 m contour for reference. V hides it. A warning appears below 10 m or with less than 1 m clearance. Sailing ends just before depth falls below draft. Missing data do not imply safe passage.">赤いカーテンは10 m等深線の目安です。Vで表示を切り替えます。水深10 m未満または船底余裕1 m未満で注意を表示し、水深が喫水を下回る手前で終了します。欠測は安全を意味しません。横須賀の港内補助線は全長200 m以下の船に表示します。</dd>
   <dt data-en="West chart">西日本の海域図</dt><dd data-en="White dashes show exercise tracks. Orange marks shallow sections and purple marks missing depth data.">白破線は練習用の参考線です。船体の判定点が浅水にかかる区間は橙、水深に欠測がある区間は紫で示します。</dd>
   <dt data-en="Seto fairways">瀬戸内海の航路</dt><dd data-en="Coral outlines show eight fairways. Cyan dashes indicate approximate midlines and cyan arrows show one-way routes. At the west entrance of Kurushima, the gold arrows are for through traffic crossing the dashed E line. Stay on the indicated side of the solid gold line.">朱色は8航路の境界、水色の破線は中央の目安、矢印は一方通航の向きです。来島海峡の西口で黄の破線（E線）を横切る通過船は、海域図で自船の進行方向と同じ黄矢印を確認し、黄の実線のその側を通ります。</dd>
-  <dt data-en="Controls">操船パネル</dt><dd data-en="Use + Details for heading changes, engine response and extra controls. On a small screen, switch between Helm and Engine. ROUTE orders 12 kt separately from the telegraph. It does not limit actual speed. Harbour order speeds are estimated. HALF on the 364 m model is 12.2 kt.">「＋ 詳細」で自動変針・機関の応答・船種別の操作を表示します。小画面では「操舵」「機関」を切り替えます。「航路」は対水12 ktの独立した指示です。自動制限はかからないため、ログ速を確認してください。商船は D.SLOW（極微速力）・SLOW（微速力）・HALF（半速力）・FULL（全速力）の4段と、前進時の NAV FULL（航海全速）です。港内の指示に対応する速力は推定で、364 m級のHALFは12.2 ktです。</dd>
+  <dt data-en="Controls">操船パネル</dt><dd data-en="The gold buttons show the turn and resulting heading. Select Settings for display options and ship performance. On a small screen, switch between Helm and Engine. ROUTE orders 12 kt separately from the telegraph. It does not limit actual speed. Harbour order speeds are estimated. HALF on the 364 m model is 12.2 kt.">金色のボタンには自動変針の方向・変針量と変更後の方位を表示します。「設定」で画質・単位・船の性能を確認できます。小画面では「操舵」「機関」を切り替えます。「航路」は対水12 ktの独立した指示です。自動制限はかからないため、ログ速を確認してください。商船は D.SLOW（極微速力）・SLOW（微速力）・HALF（半速力）・FULL（全速力）の4段と、前進時の NAV FULL（航海全速）です。港内の指示に対応する速力は推定で、364 m級のHALFは12.2 ktです。</dd>
   <dt data-en="VHF">国際VHF</dt><dd data-en="Subtitles show simulated bridge-to-bridge exchanges and Tokyo MARTIS traffic in the Uraga Channel. Open VHF for the log. No radio transmissions.">他船同士の交信や、浦賀水道での他船と東京マーチスのやりとりが字幕で流れます。外国船との交信には日本語訳が付きます。「国際VHF」で履歴と受信設定を開けます。交信は演出です。</dd>
   <dt data-en="Etajima Bay">江田島湾</dt><dd data-en="Ports from Etajima City, GSI building outlines and MLIT shorelines. Quays and heights estimated. Oyster rafts, lamps and wake warnings are illustrative. No real farm locations.">江田島市の港湾・航路資料、国土地理院の最適化ベクトルタイル、国土数値情報の海岸線を加工。岸壁・高さは推定。かき筏と灯火は模擬配置で、減速案内もゲーム内の目安です。実際の筏位置・漁業権区域は収録していません。</dd>
   <dt data-en="Leg course">区間針路</dt><dd data-en="Reference true bearing of the selected leg, without current correction. Gold lines in Kanmon show alignments of the front and rear lights.">参考針路は航路軸・白破線の現在区間の真方位です。潮流補正前の値です。関門の金線は前灯と後灯を結ぶ重視線。左右の距離は自船の線からのずれです。白線と金線は一致しない区間もあります。</dd>

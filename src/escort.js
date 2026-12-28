@@ -360,7 +360,7 @@ export function escort({box,loft,hull,tri,quad,tube}){
   // Routine navigation, MOD Directive 19 (2025), arts. 11, 13 and 14.
   // No bow national flag. Ensign at the stern, also when stopped at sea.
   // Two-sided cloth on the stern staff, clear of the transom name.
-  const f=(u,v)=>[-u*2.07,10.22-v*2.22-.37*u,75.36+u*2.63+.29*Math.sin(8*u+.74*v)*u];
+  const f=(u,v)=>[-u*1.12,10.22-v*1.2-.2*u,75.36+u*1.41+.15*Math.sin(8*u+.74*v)*u];
   pipe([0,5.40,75.36],f(0,-.10),.058);
   const red=0xb73338;
   for(let i=0;i<72;i++)for(let j=0;j<48;j++){

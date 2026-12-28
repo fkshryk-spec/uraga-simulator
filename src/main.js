@@ -5,6 +5,7 @@ import {startFlights,airStatus} from './air-traffic.js';
 import {setPilot,engageFast} from './passage-ocean.js';
 import {readyBugle,soundBugle,silenceBugle} from './bugle.js';
 import {formatDistance,distanceScale,useDistanceFor} from './distance.js';
+import {selectContact} from './traffic-labels.js';
 import {setupBridgeReadout} from './bridge-readout.js';
 import {showVesselSources} from './ship-sources.js';
 import {departure,filmLength} from './departure.js';
@@ -191,7 +192,6 @@ function run(){
   const narrowWindow=window.matchMedia('(max-width:680px), (max-height:530px)');
   const smallFolded=new Set();
   function labelPanels(){
-    const compact=$('dash').classList.contains('compact');
     const showing=!$('dash').classList.contains('folded');
     const engine=$('dash').classList.contains('showEngine');
     for(const id of ['quickHelm','quickEngine']){
@@ -200,9 +200,6 @@ function run(){
       $(id).setAttribute('aria-expanded',String(active));
     }
     $('seaTools').setAttribute('aria-label',tr('航行メニュー','Sailing menu'));
-    $('deckMore').textContent=compact?tr('＋ 詳細','＋ Details'):tr('− 詳細','− Details');
-    $('deckMore').setAttribute('aria-expanded',String(!compact));
-    $('deckMore').title=compact?tr('自動変針・計器の詳細を開く','Show auto heading and details'):tr('詳細を閉じる','Hide details');
     for(const [id,ja,english] of panels){
       const panel=$(id),btn=panel.querySelector('.fold'),folded=panel.classList.contains('folded');
       const name=tr(ja,english);
@@ -231,7 +228,6 @@ function run(){
       btn.blur();
       if(narrowWindow.matches){
         if(panel.classList.contains('folded'))for(const [other] of panels)if(other!==id)foldSmall(other);
-        if(id==='dash')panel.classList.add('compact');
       }
       smallFolded.delete(id);
       panel.classList.toggle('folded');panel.scrollTop=0;labelPanels();mapDirty=true;
@@ -268,7 +264,6 @@ function run(){
   const deck=[...document.querySelectorAll('[data-en]')];
   for(const el of deck) el.dataset.ja=el.textContent;
 
-  clicks('deckMore',()=>{$('dash').classList.toggle('compact');labelPanels();});
   for(const id of ['quickHelm','quickEngine'])clicks(id,()=>{
     const dash=$('dash');
     dash.classList.toggle('showEngine',id==='quickEngine');
@@ -283,13 +278,14 @@ function run(){
   const water=waterPanel(()=>sim,tr,()=>{feedClock=-1;mapDirty=true;});
   const refreshEquipment=()=>{feedClock=-1;mapDirty=true;};
   const routeSignals=setupRouteSignals({getSim:()=>sim,tr,refresh:refreshEquipment});
-  const readout=setupBridgeReadout({$,t,tr,getSim:()=>sim,isEnglish:()=>en,
+  const readout=setupBridgeReadout({$,t,tr,view,getSim:()=>sim,isEnglish:()=>en,
     openContact:id=>aisPanel.openFor(id),refresh:refreshEquipment});
   const anchors=anchorPanel(()=>sim,tr,refreshEquipment),tugs=tugPanel(()=>sim,tr,refreshEquipment);
   let observing=null,watchModule=null;
   async function observe(sailing=false){
     const controller=observing=new AbortController();
     document.body.classList.add('watching');
+    view.releaseCover();
     const loading=document.createElement('div');
     loading.id='watchLoading';loading.setAttribute('role','status');
     loading.textContent=sailing?tr('世界航行を読み込み中…','Opening world sailing…'):tr('AIS観賞モードを読み込み中…','Opening AIS viewer…');
@@ -348,7 +344,6 @@ function run(){
     if(mode==='morning')request={at:chosenEpoch,ids:morningIds,custom:hour!==8&&hour!==20};
     radio.reset();flow='archive';setRate(0);
     if(narrowWindow.matches){
-      $('dash').classList.add('compact');
       $('dash').classList.remove('showEngine');
       fitPanels();
     }else for(const [id] of panels){
@@ -859,19 +854,27 @@ function run(){
     }
   }
   pace.addEventListener('pointerup',()=>pace.blur());
-  // A tap on a contact still opens AIS details. A drag from the same place
-  // belongs to the camera, including when the label moves during the gesture.
+  // A tap pins a 3D contact. Dragging from the same spot still orbits the camera.
+  function pinContact(id){
+    if(id==null||clean||observing||sim.ended||!sim.traffic.some(s=>s.active!==false&&!s.reference&&String(s.id)===String(id)))return;
+    selectContact(sim,id);mapDirty=true;
+  }
+  $('labels').addEventListener('click',e=>{
+    const label=e.target.closest('.aim[data-ship-id]:enabled');
+    if(label)pinContact(label.dataset.shipId);
+  });
   document.addEventListener('pointerdown',e=>{
     if(drag||e.button!==0) return;
-    const label=bow&&e.target.closest('#labels > .aim[data-ship-id]');
+    const label=e.target.closest('#labels > .aim[data-ship-id]');
     if(!label&&e.target!==$('scene'))return;
     if(!label)e.target.setPointerCapture(e.pointerId);
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,label};
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false,label};
   });
   document.addEventListener('pointermove',e=>{
     if(drag?.id!==e.pointerId) return;
+    if(!drag.moved&&Math.hypot(drag.sx-e.clientX,drag.sy-e.clientY)<6)return;
+    drag.moved=true;
     if(drag.label){
-      if(Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<6)return;
       $('scene').setPointerCapture(e.pointerId);
       drag.label=null;
     }
@@ -879,7 +882,10 @@ function run(){
     drag.x=e.clientX;drag.y=e.clientY;mapDirty=true;
   });
   function endLook(e){
-    if(drag?.id===e.pointerId)drag=null;
+    if(drag?.id!==e.pointerId)return;
+    const tap=e.type==='pointerup'&&!drag.moved&&!drag.label&&Math.hypot(drag.sx-e.clientX,drag.sy-e.clientY)<6;
+    drag=null;
+    if(tap)pinContact(view.pickContact(e.clientX,e.clientY));
   }
   document.addEventListener('pointerup',endLook);
   document.addEventListener('pointercancel',endLook);
@@ -951,6 +957,7 @@ function run(){
   });
   window.addEventListener('resize',()=>{view.resize();if($('voyagePanel').open)drawVoyage($('voyageMap'),sim,en);mapDirty=true;});
   clicks('lockSkip',()=>{if(releasePassage(sim)||skipLock(sim))mapDirty=true;});
+  let chartStamp=-Infinity,frames=0,elapsed=0;
   function hud(){
     if(sim.ocean)pressed('trackPilot',!!sim.ocean.pilot);
     sim.airChart=$('airChart').checked;
@@ -1019,8 +1026,8 @@ function run(){
     const canChange=!b.pivot&&speed>=1 && b.throttle>=0;
     const shift=Number($('shiftAngle').value);
     const dest=delta=>String(plannedHeading(b,delta)).padStart(3,'0')+'°';
-    t('toPort','← '+dest(-shift)+tr('へ',''));
-    t('toStarboard',dest(shift)+tr('へ','')+' →');
+    t('toPort',tr('左 ','P ')+shift+'° → '+dest(-shift));
+    t('toStarboard',tr('右 ','S ')+shift+'° → '+dest(shift));
     $('toPort').disabled=$('toStarboard').disabled=!canChange||!!sim.anchor;
     $('correction').classList.toggle('engaged',!!b.steady);
     $('cancelAim').disabled=!b.steady;
@@ -1136,7 +1143,10 @@ function run(){
       $('notice').querySelector('span').textContent=Math.abs(speed)>6?tr('引き波注意・減速してください','Reduce speed · Minimise wake'):tr('引き波注意・低速で航行','Keep slow · Minimise wake');
     }
     if(!clean)compass($('compass'),deg);
-    if(!clean&&!$('chart').classList.contains('folded')&&(sim.time-lastMap>.22 || mapDirty || sim.signal)) {chart.draw(sim,en);lastMap=sim.time;}
+    if(!clean&&!$('chart').classList.contains('folded')&&(mapDirty||lastMap<0||
+        (sim.time-lastMap>.22||sim.signal)&&last-chartStamp>=80)){
+      chart.draw(sim,en);lastMap=sim.time;chartStamp=last;
+    }
     if(atGoal(sim)&&!checkpoints.isOpen()){
       if(!launch.isOpen()){
         ambience.close();
@@ -1189,6 +1199,15 @@ function run(){
     if(!running)pilotHUD.cancel();
     ambience.update(sim,running,view);
     if(running) {
+      view.frameTime(activeSeconds);
+      if(!document.hidden&&activeSeconds>0&&activeSeconds<1){
+        elapsed+=activeSeconds;frames++;
+        if(elapsed>=1){
+          const canvas=$('scene');
+          t('graphicsInfo',view.chartMode?tr('海図表示','Chart mode'):canvas.width+' × '+canvas.height+' px · '+(frames/elapsed).toFixed(1)+' fps');
+          elapsed=0;frames=0;
+        }
+      }
       const previousTime=sim.time;
       // Helm and engine remain responsive while traffic loads. Do not skip
       // minutes at high acceleration, or log an empty traffic snapshot.

@@ -37,6 +37,60 @@ export function renderRatio(w,h,dpr,reduced=false){
   return reduced?Math.min(native,1,Math.sqrt(1000000/(w*h))):native;
 }
 
+// Only the still launch view can afford supersampling. Keep the normal
+// drawing buffer on constrained devices, slow frames and large Retina panels.
+export function coverRatio(w,h,dpr,device,frameMs){
+  const normal=renderRatio(w,h,dpr);
+  const {deviceMemory:memory=8,hardwareConcurrency:cores=8}=device;
+  if(!w||!h||memory<4||cores<=4||frameMs>65)return normal;
+  const pixels=memory<=4||cores<=6||frameMs>36?3000000:6000000;
+  const ratio=Math.min(2*normal,3,4096/Math.max(w,h),Math.sqrt(pixels/(w*h)));
+  return ratio>normal*1.1?ratio:normal;
+}
+
+// Keep the simulation clock and input sensitivity independent of quality.
+// Spend the first reduction on the reflection alone. The main image never
+// drops below 75% per dimension except during graphics recovery.
+export function sailingBuffers(w,h,native,level){
+  const mirror=Math.min(.75*native,1920/w,1080/h);
+  return {
+    ratio:native*[1,1,.88,.75][level],
+    mirror:mirror*[1,.56,.56,.44][level]
+  };
+}
+
+export function sailingQuality(){
+  let mode='auto',level=0,elapsed=0,frames=0,slow=0,fast=0;
+  function reset(){
+    elapsed=frames=slow=fast=0;
+    level=mode==='light'?3:0;
+  }
+  return {
+    get level(){return level;},
+    reset,
+    set(value){
+      const next=value==='high'||value==='light'?value:'auto';
+      if(next!==mode){mode=next;reset();}
+    },
+    sample(seconds){
+      if(mode!=='auto'||!(seconds>0)||seconds>1)return;
+      // A single shader compilation or delayed tab must not drop the level.
+      elapsed+=Math.min(.125,seconds);
+      frames++;
+      if(elapsed<1-1e-8)return;
+      const fps=frames/elapsed;
+      elapsed=frames=0;
+      slow=fps<28&&level<3?slow+1:0;
+      fast=fps>50&&level>0?fast+1:0;
+      // Require a sustained change and use a much longer recovery window.
+      if(slow>=2||fast>=8){
+        level+=slow>=2?1:-1;
+        slow=fast=0;
+      }
+    }
+  };
+}
+
 // Multisampling cannot be enabled on an already created WebGL context.
 // If the full context is still unavailable, keep sailing in the live view.
 export function tryFullRenderer(canvas,Renderer){

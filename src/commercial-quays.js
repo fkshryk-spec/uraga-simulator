@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {portPaint} from './paint.js';
 import {project} from './coordinates.js';
 
 // Only public civilian cargo equipment. Dimensions and arrangement are
@@ -75,7 +76,7 @@ export function commercialQuays(equipment,group,frame,land,coast){
       const mesh=new T.InstancedMesh(geom,new T.MeshLambertMaterial(),items.length);
       items.forEach(([x,y,z,r,h,c],i)=>{
         mesh.setMatrixAt(i,new T.Matrix4().makeScale(r,h,r).setPosition(x,y+(items===caps?h/2:0),z));
-        mesh.setColorAt(i,new T.Color(c));
+        mesh.setColorAt(i,portPaint(new T.Color(c)));
       });
       mesh.position.set(origin.x,0,origin.z);
       attach(mesh,grain?7200:5200);

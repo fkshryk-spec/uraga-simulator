@@ -4,6 +4,7 @@
 // other shore (Shimonoseki) retains GSI polygons and estimated heights.
 // All window patterns, materials and rooftop detailing are illustrative.
 import * as T from 'three';
+import {matteEnamel} from './paint.js';
 import {kanmonCity as moji,westBuildings as gsi} from '#area-data';
 import {project} from './coordinates.js';
 
@@ -174,7 +175,7 @@ export function kanmonDetails(root,site){
     for(const f of features){
       const visible=!plan&&Math.hypot(x-f.x,z-f.z)<(f.roof?6800:14500);
       if(visible&&!f.mesh){
-        material??=new T.MeshPhongMaterial({vertexColors:true,shininess:22});
+        material??=matteEnamel(new T.MeshPhongMaterial({vertexColors:true}));
         f.mesh=new T.Mesh(f.create(),material);
         f.mesh.name=f.name;
         f.mesh.rotation.y=f.angle;

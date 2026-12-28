@@ -1,10 +1,10 @@
 import * as T from 'three';
+import {matteEnamel,finishHull} from './paint.js';
 
 // One baked mesh, reusable for the memorial and the sailing interpretation.
 // Metres, origin amidships at water level, bow along -Z. See 三笠モデル.md.
 const cache=new Map();
-const paint=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,
-  shininess:16,specular:0x222428});
+const paint=matteEnamel(new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide}));
 const sides=[-1,1],tau=Math.PI*2;
 const steel=0x707980,light=0x969ea2,mid=0x626d75,gun=0x515d65,edge=0x3e494e,
   dark=0x222930,black=0x11171c,chain=0x35373a,glass=0x182d37,
@@ -482,8 +482,8 @@ function masts(g){
 function colours(g,display){
   const {tri,quad}=g;
   const a=display?-.94:.23,b=Math.sqrt(1-a*a);
-  const cloth=(x,y,z,w,h)=>(u,v)=>[x+w*u*a+Math.sin(7*u+v)*u*.28,
-    y-h*v-.21*u+.084*Math.cos(8*u)*u,z+w*u*b+Math.sin(6*u+v)*u*.32];
+  const cloth=(x,y,z,w,h)=>(u,v)=>[x+w*u*a+Math.sin(7*u+v)*u*w*.065,
+    y-h*v-h*.08*u+.04*h*Math.cos(8*u)*u,z+w*u*b+Math.sin(6*u+v)*u*w*.075];
   // Distinct flags: the stern naval ensign, and the mainmast rank flag
   // for this historical flagship interpretation (Meiji 30, arts. 13, 22).
   function rays(ensign,sun,count,phase=0){
@@ -505,10 +505,10 @@ function colours(g,display){
     }
   }
   }
-  rays(cloth(0,12.04,64.74,4.52,2.96),.36,16);
-  rays(cloth(0,40.88,25.5,3.86,2.53),.5,8,Math.PI/16);
+  rays(cloth(0,12.04,64.74,1.95,1.3),.36,16);
+  rays(cloth(0,40.88,25.5,1.65,1.1),.5,8,Math.PI/16);
   if(display){
-  const flag=cloth(-9.5,27.18,-24.8,3.06,2.01),p=flag(.5,.5);
+  const flag=cloth(-9.5,27.18,-24.8,1.5,1),p=flag(.5,.5);
   const cornersZ=[flag(0,0),flag(1,0),flag(1,1),flag(0,1)];
   [0xffce28,0x123969,red,0x181a1d].forEach((c,i)=>tri(c,p,cornersZ[i],cornersZ[(i+1)%4]));
     // Gangway landing on the park side. The inclined stairs belong to the site.
@@ -527,7 +527,7 @@ export function makeMikasa(display=false){
     stacksAndBoats(g,display);
     masts(g);
     colours(g,display);
-    cache.set(display,g.geometry());
+    cache.set(display,finishHull(g.geometry()));
   }
   const root=new T.Group();
   root.name=display?'三笠記念艦':'三笠';
