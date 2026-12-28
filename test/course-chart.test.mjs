@@ -37,7 +37,7 @@ test('clipped course labels move around traffic and omit free sailing and gaps i
   const path=[{x:112,z:9000},{x:112,z:-9000}];
   const sim={own:{x:150,z:100},traffic:[],west:{path}};
   const [before]=draw(sim);
-  assert.equal(before.text,'000.0°');
+  assert.equal(before.text,'000°');
   sim.traffic.push({active:true,x:before.x,z:before.y});
   const [after]=draw(sim);
   assert.ok(Math.abs(before.x-after.x)>=29||Math.abs(before.y-after.y)>=16);

@@ -68,7 +68,7 @@ test('boarding alone does not trigger repeated advice or change the helm',()=>{
     assert.equal(pilotAdvice(sim,{current:45}),'');
   }
   assert.ok(sim.pilotStation);
-  assert.match(pilotAdvice(sim,{current:45,next:90,turnDistance:30}),/090.0°/);
+  assert.match(pilotAdvice(sim,{current:45,next:90,turnDistance:30}),/090°/);
   assert.deepEqual(sim.own,saved);
   assert.equal(applyPilotBoarding(sim),null);
 });

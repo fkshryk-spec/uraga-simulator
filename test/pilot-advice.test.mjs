@@ -12,11 +12,11 @@ test('20×: hold for eight real seconds, drop superseded turns and never replay 
   const s=ship();
   const show=(t,next)=>{s.time=t*20;return pilotAdvice(s,next?turn(next):null,false,'minimal',t);};
   const first=show(0,25);
-  assert.match(first,/025\.0°/);
+  assert.match(first,/025°/);
   assert.equal(show(4,50),first);
   assert.equal(show(7.999,80),first);
-  assert.match(show(8,80),/080\.0°/);
-  assert.match(show(15.9,110),/080\.0°/);
+  assert.match(show(8,80),/080°/);
+  assert.match(show(15.9,110),/080°/);
   assert.equal(show(16,null),'');
   assert.equal(show(30,null),'');
 });

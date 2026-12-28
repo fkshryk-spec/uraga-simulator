@@ -64,7 +64,7 @@ import {applyPilotBoarding} from './pilot-boarding.js';
 import {pilotPanel} from './pilot-display.js';
 import {createLaunch} from './launch.js';
 import {transitFor,prepareKanmonTransits} from './kanmon-transits.js';
-import {channelCourse,courseText,offsetText,atGoal,continueAfterGoal} from './passage.js';
+import {channelCourse,courseText,transitBearingText,offsetText,atGoal,continueAfterGoal} from './passage.js';
 
 const $=id=>document.getElementById(id);
 function run(){
@@ -1102,7 +1102,7 @@ function run(){
     }
     const alignment=sim.west&&transitFor(sim.own);
     $('leadLine').hidden=!alignment;
-    if(alignment)t('leadLine',(en?alignment.id:alignment.name)+' '+courseText(alignment.bearing)+' T　'+(Math.abs(alignment.offset)<5?tr('線上','On line'):(alignment.offset>0?tr('右 ','R '):tr('左 ','L '))+formatDistance(Math.abs(alignment.offset))));
+    if(alignment)t('leadLine',(en?alignment.id:alignment.name)+' '+transitBearingText(alignment.bearing)+' T　'+(Math.abs(alignment.offset)<5?tr('線上','On line'):(alignment.offset>0?tr('右 ','R '):tr('左 ','L '))+formatDistance(Math.abs(alignment.offset))));
     const rafts=sim.west&&oysterStatus(b);
     $('raftsCue').hidden=!rafts;
     if(rafts){

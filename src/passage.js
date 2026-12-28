@@ -15,6 +15,11 @@ export function courseOf(a,b){
   return (Math.atan2((q.lon-p.lon)*scale,q.lat-p.lat)/RAD+360)%360;
 }
 export function courseText(d){
+  // Whole degrees for the course to steer. Keep the surveyed marks and
+  // cross-track geometry exact, including when 359.5° rounds through north.
+  return String((Math.round(d)%360+360)%360).padStart(3,'0')+'°';
+}
+export function transitBearingText(d){
   const n=Math.round(d*10)%3600;
   return String(Math.floor(n/10)).padStart(3,'0')+'.'+n%10+'°';
 }

@@ -9,14 +9,16 @@ function ship(a,b,metres){
 }
 
 test('Uraga: each buoy interval has a true course, reversed for the reciprocal passage',()=>{
-  const courses=['359.7°','325.1°','325.0°','324.8°','324.9°'];
-  const reciprocal=['179.7°','145.1°','145.0°','144.8°','144.9°'];
+  const courses=['000°','325°','325°','325°','325°'];
+  const reciprocal=['180°','145°','145°','145°','145°'];
   for(let i=0;i<centre.length-1;i++){
     const own=ship(centre[i],centre[i+1],55.56);
     const sim={own,mode:'cargo',zone:{id:'uraga',north:true}};
     const north=channelCourse(sim),south=channelCourse({...sim,mode:'south'});
     assert.equal(courseText(north.current),courses[i]);
     assert.equal(courseText(south.current),reciprocal[i]);
+    const diff=angle=>Math.abs(((angle-parseInt(courseText(angle),10)+540)%360)-180);
+    assert.ok(diff(north.current)<.31&&diff(south.current)<.31);
     assert.equal(offsetText(north.offset,false,'nm'),'右 0.03 NM');
     assert.equal(offsetText(south.offset,false,'nm'),'左 0.03 NM');
     own.heading+=Math.PI;
@@ -27,8 +29,8 @@ test('Uraga: each buoy interval has a true course, reversed for the reciprocal p
 
 test('Outgoing leg at a waypoint, independent of which side of the divider the vessel occupies',()=>{
   const sim={zone:{id:'uraga',north:false},own:centre[1],mode:'north'};
-  assert.equal(courseText(courseGuide(sim).current),'325.1°');
-  assert.equal(courseText(courseGuide({...sim,mode:'south'}).current),'179.7°');
+  assert.equal(courseText(courseGuide(sim).current),'325°');
+  assert.equal(courseText(courseGuide({...sim,mode:'south'}).current),'180°');
   assert.equal(offsetText(courseGuide(sim).offset,false,'nm'),'線上');
   assert.equal(offsetText(-2,false,'nm'),'左 2 m');
   assert.equal(offsetText(914.4,true,'yd'),'R 1,000 yd');

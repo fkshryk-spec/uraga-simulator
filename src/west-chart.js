@@ -15,7 +15,7 @@ import {project} from './coordinates.js';
 import {kurushima,kurushimaTracks,noPassLines} from './kurushima.js';
 import {kanmonTransits,transitFor} from './kanmon-transits.js';
 import {axisEnd} from './transit-lines.js';
-import {courseGuide,courseText} from './passage.js';
+import {courseGuide,transitBearingText} from './passage.js';
 import {courseLabels} from './course-chart.js';
 import {depthChart,routeDepthSections,shoalOverlay} from './depth-chart.js';
 import {foreignFeatures} from './overseas.js';
@@ -232,11 +232,11 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
       }
       if(full||hot||m>.036){
         const sign=r.direction==='east'?-1:1;
-        const tag=(en?r.id:r.name)+' '+courseText(r.bearing);
+        const tag=(en?r.id:r.name)+' '+transitBearingText(r.bearing);
         const a=x(r.front),b=y(r.front);
         const targetX=a+sign*(full?98:62),targetY=b+({'oseto-no-1':39,'oseto-no-2':16,'oseto-no-3':-12,hikoshima:-20,shimonoseki:-30}[r.id]??0);
         ctx.strokeStyle=tint;ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(targetX-sign*43,targetY-4);ctx.stroke();
-        label(targetX,targetY,full||m>.04?tag:courseText(r.bearing),tint,full?13:10);
+        label(targetX,targetY,full||m>.04?tag:transitBearingText(r.bearing),tint,full?13:10);
       }
     }
   }
