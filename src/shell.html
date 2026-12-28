@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/src/ambience.css">
 <link rel="stylesheet" href="/src/handset.css">
 <link rel="stylesheet" href="/src/bridge-readout.css">
+<link rel="stylesheet" href="/src/navigation-chart.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:fixed" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -237,6 +238,7 @@
  <div id="seaTools" role="group"></div>
  <section id="chart" class="panel">
   <canvas id="map" aria-label="海域図"></canvas>
+  <button type="button" id="navMapOpen" title="航海図を開く (G)" data-en="Chart ↗">海図 ↗</button>
   <button id="routeOverlay" type="button" aria-pressed="true" title="3Dの航路線を切替 / Toggle 3D routes" data-en="3D routes">3D航路線</button>
   <div class="chartKey">
    <span data-en="Own track">自船航跡</span><span data-en="Other tracks">他船航跡</span>
@@ -356,6 +358,12 @@
 <dialog id="creditPanel" class="panel">
  <div class="title"><h2 data-en="Notes and sources">ご利用上の注意・出典</h2><button id="closeCredits" title="閉じる"><svg><use href="#close"/></svg></button></div>
  <p data-en="Simulation only · Not for navigation" id="disclaimer">シミュレーション専用。実航海には使用不可</p>
+ <p><b data-en="Simulation chart · Not for navigation">航海図（シミュレーター用・実航海不可）</b> ·
+ <a href="https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa" target="_blank" rel="noopener">GEBCO_2026</a> /
+ <a href="https://doi.org/10.25921/fd45-gt74" target="_blank" rel="noopener">NOAA ETOPO 2022 · CC0</a> /
+ <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL 1.0</a> /
+ <a href="https://tokenshi-kankyo.jp/water/pdf/202412teishitsu-report.pdf" target="_blank" rel="noopener" data-en="Tokyo Bay sediment survey, 2023, tables 2 and 21">九都県市・東京湾の底質調査結果（令和5年度）表2・21</a>。
+ <span data-en="Depths and contours are estimates from 15 arc-second grids. Grey indicates missing data. Sediment labels show the dominant grain size at five sampled points. The safety contour is a visual guide only. Shaft RPM is estimated.">水深と等深線は15秒格子からの概算で、海図基準面に統一されていません。灰色は欠測、底質は採泥5地点の粒度から分類。安全等深線は表示用の目安です。軸回転数は推定です。</span></p>
  <section id="vesselSources"></section>
  <p><b data-en="Straits of Florida · Cuba">フロリダ海峡・キューバ</b>　
  <a href="https://www.govinfo.gov/content/pkg/CFR-2025-title31-vol3/xhtml/CFR-2025-title31-vol3-sec515-207.html" target="_blank" rel="noopener">31 CFR §515.207</a> /
@@ -508,6 +516,7 @@
   <dt data-en="Pivot">その場回頭</dt><dd data-en="150 m escort only. Select the at-rest route or order STOP and wait for |STW| ≤3 kt. Turn port or starboard with opposing thrust. Both stop cuts the order, but rotation subsides gradually and the ship drifts with the current. A normal engine order also ends split thrust. This is an estimated model.">護衛艦150m級の停止発進を選ぶか、機関「停止」を指示。ログ速が前後進とも3 kt以内で「左回頭」「右回頭」を使えます。左右の軸に逆向きの推力をかけ、舵は中央を指示します。「両舷停止」で推力を落としても回頭はしばらく続き、潮流でも流されます。通常の機関指示でも解除。速力条件と性能はシミュレーターの設定です。</dd>
   <dt>V</dt><dd data-en="Toggle instruments and guides. The aerial view keeps the helm and rudder gauge.">計器・船名・補助線の表示切替。俯瞰で隠すと舵ボタンと舵角計が残ります。</dd>
   <dt>C</dt><dd data-en="Switch between Aerial and Bridge views">俯瞰と船橋を切り替えます。</dd>
+  <dt>G</dt><dd data-en="Open the live chart. Drag to pan, select a target or mark, and use the wheel to zoom. Esc returns to 3D.">航海図を開閉。ドラッグで移動、ホイールで拡縮、船や標識を選択。Escで戻る。</dd>
   <dt>M</dt><dd data-en="Zoom to the whole channel or back. You can also tap the chart">俯瞰を航行区間全体に広げる・戻す。海域図のタップも可</dd>
   <dt data-en="Bridge">船橋</dt><dd data-en="Drag horizontally to look around 360° or vertically to look up and down. The camera shifts for a clear view aft. You can still steer and adjust the engine.">海や空を左右にドラッグして360°見回せます。上下のドラッグで見上げたり見下ろしたりできます。後ろを向くと船尾の先を見通せる位置に視点が移ります。見回し中も操舵・機関を操作できます。</dd>
   <dt data-en="Aerial">俯瞰</dt><dd data-en="Drag to orbit and use the wheel to zoom. Select Aerial to reset.">ドラッグで角度、ホイールで距離を変更。「俯瞰」を押すと元に戻ります。</dd>

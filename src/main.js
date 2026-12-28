@@ -25,6 +25,7 @@ import watchMarks from '../data/marks.json' with {type:'json'};
 import {daylight as observerSun} from './marks.js';
 import {setupRouteSignals} from './route-signals.js';
 import {drawVoyage} from './west-chart.js';
+import {navigationChart} from './navigation-chart.js';
 import {chartLight,openLight} from './light-chart.js';
 import {setupHistory,setupHorn} from './bridge.js';
 import {setupAmbience} from './ambient-controls.js';
@@ -190,6 +191,11 @@ function run(){
   const aisPanel=setupAIS({getSim:()=>sim,isEnglish:()=>en});
   aisPanel.addEventListener('close',()=>{last=performance.now();keys.clear();mapDirty=true;});
   const tr=(ja,eng)=>en?eng:ja;
+  const navMap=navigationChart({
+    getSim:()=>sim,coast,tr,isEnglish:()=>en,paused:()=>paused,rate:()=>rate,
+    toggle:()=>toggleHold(!paused),step:stepCommand,mid:()=>helm(0),stop:()=>engine(0),
+    refresh:()=>{mapDirty=true;last=performance.now();keys.clear();}
+  });
   const panels=[
     ['training','航行ルート','Route'],['oceanData','気象・AIS','Weather / AIS'],
     ['chart','海域図','Chart'],['dash','操船','Controls'],
@@ -362,6 +368,7 @@ function run(){
   }});
   const ambience=setupAmbience(tr);
   function returnHome(){
+    navMap.close();
     pilotHUD.cancel();
     $('airPick').hidden=true;
     observing?.abort();observing=null;
@@ -493,6 +500,7 @@ function run(){
   }
   let acceptedPart='0';
   function restart(mode='restart'){
+    navMap.close();
     bridgeChoice++;
     const id=$('situation').value;
     const changed=(sim.west||itineraries[id])&&(sim.mode!==id||!sim.west);
@@ -956,6 +964,11 @@ function run(){
     if(radio.isOpen()&&e.code==='Escape'){radio.close();return;}
     if(launch.isOpen()||e.altKey||e.ctrlKey||e.metaKey) return;
     const k=e.code;
+    if(k==='KeyG'&&!e.repeat&&!hasModal()&&!sim.ended&&!clean&&!observing){navMap.toggle();return;}
+    if(navMap.active){
+      if(k==='Escape'&&!hasModal()){navMap.escape();return;}
+      if(['KeyC','KeyV','KeyM'].includes(k)){navMap.close();return;}
+    }
     if(e.target.tagName==='SELECT'||e.target===pace&&k.startsWith('Arrow'))return;
     if(sim.atPark||anchors.dialog.open||tugs.dialog.open||aisPanel.open||historyPanel.open||water.open||$('hornPanel').open||$('creditPanel').open||$('voyagePanel').open)return;
     if(manual.open){if(k==='KeyH'&&!e.repeat)guide();return;}
@@ -1180,7 +1193,7 @@ function run(){
       $('notice').querySelector('span').textContent=Math.abs(speed)>6?tr('引き波注意・減速してください','Reduce speed · Minimise wake'):tr('引き波注意・低速で航行','Keep slow · Minimise wake');
     }
     if(!clean)compass($('compass'),deg);
-    if(!clean&&!$('chart').classList.contains('folded')&&(mapDirty||lastMap<0||
+    if(!navMap.active&&!clean&&!$('chart').classList.contains('folded')&&(mapDirty||lastMap<0||
         (sim.time-lastMap>.22||sim.signal)&&last-chartStamp>=80)){
       chart.draw(sim,en);lastMap=sim.time;chartStamp=last;
     }
@@ -1209,6 +1222,7 @@ function run(){
     }
   }
   function frame(now){
+    if(navMap.active&&(sim.ended||launch.isOpen()||sim.atPark||observing))navMap.close();
     if(observing){pilotHUD.cancel();last=now;requestAnimationFrame(frame);return;}
     const activeSeconds=sim.atPark?0:Math.max(0,(now-last)/1000);last=now;
     const dt=Math.min(.20,activeSeconds);
@@ -1236,7 +1250,7 @@ function run(){
     if(!running)pilotHUD.cancel();
     ambience.update(sim,running,view);
     if(running) {
-      view.frameTime(activeSeconds);
+      if(!navMap.active)view.frameTime(activeSeconds);
       if(!document.hidden&&activeSeconds>0&&activeSeconds<1){
         elapsed+=activeSeconds;frames++;
         if(elapsed>=1){
@@ -1294,14 +1308,15 @@ function run(){
       if(previewEpoch!==null){
         view.draw({...cover,epoch:previewEpoch},false,0,en,true);
       }else{
-        if(!sim.ended||atGoal(sim))view.draw(sim,bow,visualTime,en,clean);
+        if(!navMap.active&&(!sim.ended||atGoal(sim)))view.draw(sim,bow,visualTime,en,clean);
         hud();
         document.body.classList.toggle('moored',!!sim.anchor);
         anchors.update();tugs.update();
       }
       mapDirty=false;
     }
-    else if(sim.signal&&!clean&&!$('chart').classList.contains('folded'))chart.draw(sim,en);
+    else if(!navMap.active&&sim.signal&&!clean&&!$('chart').classList.contains('folded'))chart.draw(sim,en);
+    if(navMap.active)navMap.draw(now);
     if(!checkpoints.isOpen())radio.update();
     requestAnimationFrame(frame);
   }

@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync,mkdirSync,readdirSync,unlinkSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,readdirSync,unlinkSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -31,10 +31,23 @@ const harborCode='document.currentScript.areaData=function(ctx){const module={ex
 const digestHA=createHash('sha384').update(harborCode).digest();
 const havana={file:'areas/havana-'+digestHA.toString('hex').slice(0,16)+'.js',integrity:'sha384-'+digestHA.toString('base64')};
 const scenery={file:'areas/scenery-'+digest.toString('hex').slice(0,16)+'.js',integrity:'sha384-'+digest.toString('base64'),havana};
+// Independent, versioned packs. No chart downloads until the chart is opened.
+const chartIndex={},chartBodies=new Map();
+for(const kind of ['depth','details']){
+  const dir='data/chart-'+kind;
+  if(!existsSync(dir))continue;
+  for(const name of readdirSync(dir).filter(s=>/^[a-z][\da-z-]*\.json$/i.test(s))){
+    const body='document.currentScript.areaData='+JSON.stringify(JSON.parse(read(dir+'/'+name)))+';';
+    const sum=createHash('sha384').update(body).digest();
+    const file='areas/chart-'+kind+'-'+sum.toString('hex').slice(0,16)+'.js';
+    chartBodies.set(file,body);
+    chartIndex[kind+'/'+name.slice(0,-5)]={file,integrity:'sha384-'+sum.toString('base64')};
+  }
+}
 const run=bundleWithAreas((areaModule,roofModule)=>{
   const result=spawnSync(binary,['src/main.js','--bundle','--format=iife','--minify','--charset=utf8','--target=es2022',
     '--define:OBSERVER_PACK='+JSON.stringify(observer),'--alias:#area-data='+areaModule,
-    '--define:SCENERY_PACK='+JSON.stringify(scenery),'--alias:#roof-data='+roofModule,
+    '--define:SCENERY_PACK='+JSON.stringify(scenery),'--define:CHART_PACKS='+JSON.stringify(chartIndex),'--alias:#roof-data='+roofModule,
     '--alias:three=./vendor/three.module.min.js','--alias:uraga-traffic=./src/training-traffic.js',
     '--legal-comments=inline'],{encoding:'utf8',maxBuffer:64*1024*1024});
   if(result.status!==0)throw result.error||Error(result.stderr);
@@ -66,6 +79,9 @@ writeFileSync('docs/.nojekyll','');
 writeFileSync('docs/'+observer.file,watch.stdout);
 writeFileSync('docs/'+scenery.file,js);
 writeFileSync('docs/'+havana.file,harborCode);
+for(const [file,body] of chartBodies)writeFileSync('docs/'+file,body);
+for(const file of readdirSync('docs/areas'))
+  if(/^chart-(depth|details)-[a-f0-9]{16}\.js$/.test(file)&&!chartBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 for(const name of readdirSync('docs/areas'))
   if(/^havana-[a-f0-9]{16}\.js$/.test(name)&&'areas/'+name!==havana.file)unlinkSync('docs/areas/'+name);
 for(const name of readdirSync('docs/areas'))
