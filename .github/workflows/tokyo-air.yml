@@ -1,0 +1,58 @@
+name: Tokyo Bay civil aircraft
+on:
+  schedule:
+    # Stagger the six UTC runs away from the top of the hour.
+    - cron: '4,14,24,34,44,54 * * * *'
+
+permissions:
+  contents: write
+concurrency:
+  group: tokyo-civil-air-feed
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    if: github.repository == 'uraga-sim-dev/uraga-simulator' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /scripts/collect-air.mjs
+            /src/civil-adsb.js
+            /src/tokyo-air.js
+      - name: Read previous rate-limit state and collect one civil snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=refs/heads/tokyo-air-feed
+          line="$(git ls-remote --heads origin "$ref")"
+          previous=""
+          options=()
+          if [[ -n "$line" ]]; then
+            previous="$(cut -f1 <<< "$line")"
+            git fetch --no-tags --depth=1 origin "$ref"
+            # Never replace an unrelated branch or race another writer.
+            [[ "$(git rev-parse FETCH_HEAD)" == "$previous" ]]
+            [[ "$(git log -1 --format=%s FETCH_HEAD)" == "Tokyo Bay civil aircraft snapshot" ]]
+            [[ "$(git ls-tree -r --name-only FETCH_HEAD)" == "latest.json" ]]
+            git show FETCH_HEAD:latest.json > "$RUNNER_TEMP/previous.json"
+            options+=("$RUNNER_TEMP/previous.json")
+          fi
+          echo "AIR_PREVIOUS=$previous" >> "$GITHUB_ENV"
+          node scripts/collect-air.mjs "$RUNNER_TEMP/latest.json" "${options[@]}"
+      - name: Replace only the independent data snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -f "$RUNNER_TEMP/latest.json" ]] || exit 0
+          ref=refs/heads/tokyo-air-feed
+          blob="$(git hash-object -w "$RUNNER_TEMP/latest.json")"
+          tree="$(printf '100644 blob %s\tlatest.json\n' "$blob" | git mktree)"
+          # No parent and no app files. The simulation, Pages and main stay as they were.
+          commit="$(git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" -m 'Tokyo Bay civil aircraft snapshot')"
+          git push --force-with-lease="$ref:$AIR_PREVIOUS" origin "$commit:$ref"
+
