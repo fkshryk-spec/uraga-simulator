@@ -15,7 +15,8 @@ import {project} from './coordinates.js';
 import {kurushima,kurushimaTracks,noPassLines} from './kurushima.js';
 import {kanmonTransits,transitFor} from './kanmon-transits.js';
 import {axisEnd} from './transit-lines.js';
-import {courseText} from './passage.js';
+import {courseGuide,courseText} from './passage.js';
+import {courseLabels} from './course-chart.js';
 import {depthChart,routeDepthSections,shoalOverlay} from './depth-chart.js';
 import {foreignFeatures} from './overseas.js';
 import {drawReports} from './vts-reports.js';
@@ -209,10 +210,12 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
       }else label(x(b),y(b)-7,tag,'#f4dba9',full?14:10);
     }
   }
+  let sections;
   if(!chart&&!v.tide.noGuide){
     // Never draw the white guide under a shoal or a gap in depth coverage.
     ctx.beginPath();
-    for(const {from,to} of routeDepthSections(path,own.spec).known){
+    sections=routeDepthSections(path,own.spec).known;
+    for(const {from,to} of sections){
       ctx.moveTo(x(from),y(from));ctx.lineTo(x(to),y(to));
     }
     ctx.lineWidth=full?2.5:1.7;ctx.strokeStyle='#ffffff';ctx.setLineDash([7,4]);ctx.stroke();ctx.setLineDash([]);
@@ -388,7 +391,9 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
   }
   for(const t of sim.traffic)if(t.active){ctx.fillStyle=t.spec.jcg?'#86bcff':'#95dace';ctx.fillRect(x(t)-2,y(t)-2,4,4);}
   if(sim.airChart)drawFlights(ctx,sim,x,y);
-  lightLabels(ctx,v.geography.mode==='bay'?bayChartAids:chart?foreignFeatures(chart).marks:westernMarks,w,h,m,x,y,en,full,occupied);
+  const marks=v.geography.mode==='bay'?bayChartAids:chart?foreignFeatures(chart).marks:westernMarks;
+  courseLabels(ctx,sim,courseGuide(sim),{w,h,x,y,marks,occupied,full,sections});
+  lightLabels(ctx,marks,w,h,m,x,y,en,full,occupied);
   ctx.save();ctx.translate(x(own),y(own));ctx.rotate(own.heading);
   ctx.fillStyle='#ffcf69';ctx.strokeStyle='#132e3b';ctx.lineWidth=1.8;
   ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(7,10);ctx.lineTo(0,5);ctx.lineTo(-7,10);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();

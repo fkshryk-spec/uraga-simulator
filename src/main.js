@@ -64,7 +64,7 @@ import {applyPilotBoarding} from './pilot-boarding.js';
 import {pilotPanel} from './pilot-display.js';
 import {createLaunch} from './launch.js';
 import {transitFor,prepareKanmonTransits} from './kanmon-transits.js';
-import {channelCourse,courseText,atGoal,continueAfterGoal} from './passage.js';
+import {channelCourse,courseText,offsetText,atGoal,continueAfterGoal} from './passage.js';
 
 const $=id=>document.getElementById(id);
 function run(){
@@ -1092,8 +1092,14 @@ function run(){
     }
     const guideLeg=channelCourse(sim);
     pilotHUD(sim,guideLeg,en,s=>entryEstimate(s.mode,s.own.spec,s.west?.route.chart,+acceptedPart,s.epoch,en));
-    $('legGuide').hidden=!guideLeg;
-    if(guideLeg)t('legGuide',tr('参考針路 ','Leg ')+courseText(guideLeg.current)+' T'+(guideLeg.next==null?'':tr('　次 ','  Next ')+courseText(guideLeg.next)));
+    $('legMetric').hidden=$('legGuide').hidden=!guideLeg;
+    if(guideLeg){
+      const ref=guideLeg.axis?tr('航路中央線','Channel centreline'):tr('コース線','Course line');
+      t('legCourse',courseText(guideLeg.current));
+      t('legOffset',offsetText(guideLeg.offset,en));
+      $('legMetric').title=ref+tr('の真方位と、進行方向に見た自船の左右の偏位',' · true course and side of track in the direction of travel');
+      t('legGuide',ref+' '+courseText(guideLeg.current)+' T'+(guideLeg.next==null?'':tr('　次 ','  Next ')+courseText(guideLeg.next)));
+    }
     const alignment=sim.west&&transitFor(sim.own);
     $('leadLine').hidden=!alignment;
     if(alignment)t('leadLine',(en?alignment.id:alignment.name)+' '+courseText(alignment.bearing)+' T　'+(Math.abs(alignment.offset)<5?tr('線上','On line'):(alignment.offset>0?tr('右 ','R '):tr('左 ','L '))+formatDistance(Math.abs(alignment.offset))));

@@ -1,9 +1,11 @@
 import harumi from '../data/harumi-passage.json' with {type:'json'};
 import {project,unproject} from './coordinates.js';
-import {centre,routes,entrance,entranceInfo} from './zones.js';
+import {centre,routes,entrance,entranceInfo,offersWestExit} from './zones.js';
+import {distanceUnit,formatDistance} from './distance.js';
+import {nauticalMiles} from './units.js';
 export const harumiPath=harumi.map(p=>project(...p));
 const RAD=Math.PI/180;
-const reverse=path=>[...path].reverse();
+const southCentre=centre.slice().reverse(),southEntrance=entrance.slice().reverse();
 // Geodetic reference direction on a short segment, distinct from the
 // ship's heading, COG and bearing from an off-track position to the waypoint.
 export function courseOf(a,b){
@@ -22,26 +24,51 @@ export function nearestLeg(p,path){
     const a=path[k-1],b=path[k],x=b.x-a.x,z=b.z-a.z;
     const f=Math.min(1,Math.max(0,((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z||1)));
     const d=(a.x+x*f-p.x)**2+(a.z+z*f-p.z)**2;
-    if(d<min){min=d;i=k;}
+    // At a shared waypoint the outbound leg has begun. Do not jump to
+    // the final segment of a loop which ends at its starting point.
+    if(d<min||(d===0&&k===i+1&&f===0)){min=d;i=k;}
   }
   return i;
 }
-export function channelCourse(sim){
+// One directed reference for the chart, the sea overlay and the instruments.
+// Do not reverse the reference just because the vessel strayed across it.
+export function courseGuide(sim){
   const {own:b,zone:z,west:v}=sim;
-  let path;
-  if(v?.tide?.noGuide)return null;
+  if(sim.freeSailing||sim.mode==='free'||sim.cover||v?.tide?.noGuide)return null;
+  let path,axis=false;
   if(sim.trip?.pilotApproach)path=sim.trip.pilotLeg;
-  else if(v&&!sim.freeSailing)path=v.path;
-  else if(sim.mode==='harumiRun'&&!sim.freeSailing)path=harumiPath;
-  else if(z.id==='uraga')path=z.north?centre:reverse(centre);
-  else if(z.id==='nakanose')path=routes[1].axis;
-  else if(!v&&['south','outbound','inbound'].includes(sim.mode)
+  else if(v)path=v.path;
+  else if(sim.mode==='harumiRun')path=harumiPath;
+  else if(z.id==='uraga'){
+    if(offersWestExit(sim.mode))path=centre;
+    else if(sim.mode==='south'||sim.mode==='outbound')path=southCentre;
+    axis=true;
+  }else if(z.id==='nakanose'&&offersWestExit(sim.mode)){
+    path=routes[1].axis;axis=true;
+  }else if(['south','outbound','inbound'].includes(sim.mode)
     &&(entranceInfo(b).southOfGate||sim.mode==='inbound'&&!sim.trip.entered)){
-    path=sim.mode==='inbound'?entrance:reverse(entrance);
+    path=sim.mode==='inbound'?entrance:southEntrance;
   }
-  if(!path)return null;
-  const i=nearestLeg(b,path);
-  const current=courseOf(path[i-1],path[i]);
+  if(!path||path.length<2)return null;
+  const index=nearestLeg(b,path),a=path[index-1],end=path[index];
+  const dx=end.x-a.x,dz=end.z-a.z,len=Math.hypot(dx,dz);
+  if(!len)return null;
+  // Local X east, Z south. Positive = starboard of the directed line,
+  // never a helm instruction or a range to the next waypoint.
+  const offset=(dx*(b.z-a.z)-dz*(b.x-a.x))/len;
+  const supplementary=path===sim.trip?.pilotLeg||path===routes[1].axis||path===entrance||path===southEntrance;
+  return {path,index,current:courseOf(a,end),offset,axis,supplementary};
+}
+export function offsetText(offset,en,unit=distanceUnit()){
+  const m=Math.abs(offset);
+  if(m<.5)return en?'On line':'線上';
+  const d=unit==='nm'&&nauticalMiles(m)>=.005?nauticalMiles(m).toFixed(2)+' NM':formatDistance(m,unit);
+  return (offset>0?(en?'R ':'右 '):(en?'L ':'左 '))+d;
+}
+export function channelCourse(sim){
+  const guide=courseGuide(sim);
+  if(!guide)return null;
+  const {path,index:i,current}=guide,b=sim.own;
   // Along-track distance, so an offset from the centre buoys doesn't
   // prevent advance notice of a bend on the starboard side of the lane.
   let next=null,turnDistance=0;
@@ -52,7 +79,7 @@ export function channelCourse(sim){
     const d=courseOf(path[k],path[k+1]);
     if(Math.abs(Math.sin((d-current)*RAD/2))>.009){next=d;break;}
   }
-  return {current,next,turnDistance:next==null?null:turnDistance};
+  return {...guide,next,turnDistance:next==null?null:turnDistance};
 }
 export function atGoal(sim){
   if(sim.freeSailing||sim.ended&&sim.ended!=='passed')return false;

@@ -1,7 +1,8 @@
 import {drawFlights} from './air-chart.js';
 import {whistleRange,rangeAtAngle,soundSpeed} from './whistle.js';
 import {drawHarbor,harborLights} from './port-marks.js';
-import {harumiPath} from './passage.js';
+import {harumiPath,courseGuide} from './passage.js';
+import {courseLabels} from './course-chart.js';
 import {PLACES,clamp,RAD} from './simulation.js';
 
 import {routes,centre,entrance,eLine,yokosukaLine,westExit,firstFort,offersWestExit} from './zones.js';
@@ -78,7 +79,7 @@ export function makeChart(canvas,geo){
     const [ctx,w,h]=setup(canvas);
     if(!w||!h) return;
     if(sim.west)return westChart(ctx,w,h,sim,en,zoom);
-    const {own}=sim;
+    const {own}=sim,guide=courseGuide(sim),occupied=[];
     const cx=w*.53,cy=h*.512;
     const m=h/(16100/Math.pow(2,zoom));
     const X=x=>cx+(x-own.x)*m,Z=z=>cy+(z-own.z)*m;
@@ -107,6 +108,8 @@ export function makeChart(canvas,geo){
       line(path,'#fffde9');line(path,'#ff4846',null,[5,5]);
     }
     line(eLine,'#67ffef',null,[6,3]);
+    if(guide&&(guide.path===sim.trip?.pilotLeg||guide.path===routes[1].axis))
+      line(guide.path,'#8ff3e1',null,[5,4]);
     if(sim.mode==='harumiRun'){
       line(harumiPath,'#ffffff',null,[7,4]);
       shoalOverlay(ctx,harumiPath,own.spec,w,h,X,Z,en);
@@ -120,6 +123,7 @@ export function makeChart(canvas,geo){
       ctx.lineWidth=1;line([yokosukaLine[1],firstFort],'#ffdf57',null,[3,3]);
       ctx.font='bold 11px "Times New Roman","Yu Mincho",serif';ctx.fillStyle='#ffea8a';
       ctx.fillText('235°',X(yokosukaLine[1].x)+5,Z(yokosukaLine[1].z)-4);
+      occupied.push({tx:X(yokosukaLine[1].x)+17,ty:Z(yokosukaLine[1].z)-8,half:14});
     }
     chartTracks(ctx,sim,p=>X(p.x),p=>Z(p.z),w,h);
     // Ground track is sampled after current and lateral drift, unlike the
@@ -191,6 +195,7 @@ export function makeChart(canvas,geo){
       if(virtual){
         ctx.rotate(Math.PI/4);ctx.strokeRect(-3,-3,6,6);ctx.rotate(-Math.PI/4);
         ctx.fillText('V'+p.ais.at(-1),6,3);
+        occupied.push({tx:x+12,ty:y,half:8});
       }else{
         ctx.beginPath();ctx.arc(0,0,p.type==='lighthouse'?3.5:2.5,0,Math.PI*2);ctx.fill();ctx.stroke();
         if(p.color==='striped'){ctx.fillStyle='#ee4336';ctx.fillRect(-.8,-2,1.6,4);}
@@ -200,11 +205,11 @@ export function makeChart(canvas,geo){
           ctx.strokeStyle='#0a233f';ctx.lineWidth=2.5;
           const label=(lateral?'':p.color==='striped'?'C':'R')+p.name.match(/第(\d+)号/)[1];
           const ox=lateral?-6:6;ctx.fillStyle=color;ctx.strokeText(label,ox,4);ctx.fillText(label,ox,4);
+          occupied.push({tx:x+ox*2,ty:y,half:8});
         }else if(zoom>=2&&p.type!=='lighthouse')ctx.fillText(p.name.match(/第(\d+)号/)?.[1]||'',5,-3);
       }
       ctx.restore();
     }
-    lightLabels(ctx,aids,w,h,m,p=>X(p.x),p=>Z(p.z),en);
     for(let i=0;i<=4;i++){
       const a=entrance[0],b=entrance[1],u=(i+.5)/5;
       const x=X(a.x+(b.x-a.x)*u),y=Z(a.z+(b.z-a.z)*u);
@@ -221,18 +226,23 @@ export function makeChart(canvas,geo){
       const [a,b]=eLine;
       ctx.fillText('E',X(x),Z(a.z+(x-a.x)*(b.z-a.z)/(b.x-a.x))-4);
     }
-    ctx.fillStyle='#ffe99a30';ctx.beginPath();ctx.arc(cx,cy,12,0,Math.PI*2);ctx.fill();
-    arrow(own,9,'#ffe28a','#4e452f');
     ctx.textAlign='right';ctx.font='bold 11px "Times New Roman","Yu Mincho",serif';
     ctx.fillStyle='#f1f8f8';ctx.strokeStyle='#112e33aa';ctx.lineWidth=3;
     for(const p of PLACES) {
       const x=X(p.x)-4,y=Z(p.z)+3;
       if(x<0||x>w+45||y<1||y>h-8) continue;
       const label=en?p.en:p.ja;const py=Math.max(y,14);
-      const px=Math.max(ctx.measureText(label).width+4,x);
+      const half=ctx.measureText(label).width/2,px=Math.max(2*half+4,x);
+      occupied.push({tx:px-half,ty:py-4,half});
       ctx.strokeText(label,px,py);ctx.fillText(label,px,py);
     }
+    const x=p=>X(p.x),y=p=>Z(p.z);
+    courseLabels(ctx,sim,guide,{w,h,x,y,marks:aids,occupied,full:canvas.id==='chartBackup'});
+    lightLabels(ctx,aids,w,h,m,x,y,en,false,occupied);
+    ctx.fillStyle='#ffe99a30';ctx.beginPath();ctx.arc(cx,cy,12,0,Math.PI*2);ctx.fill();
+    arrow(own,9,'#ffe28a','#4e452f');
     const {metres,label}=distanceScale(w*.25/m),bar=metres*m;
+    ctx.fillStyle='#f1f8f8';
     ctx.textAlign='left';ctx.font='600 10px "Times New Roman","Yu Mincho",serif';
     ctx.strokeText(label,11,17);ctx.fillText(label,11,17);
     ctx.lineWidth=1.3;ctx.strokeStyle='#e4ffff';ctx.beginPath();

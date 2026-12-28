@@ -36,6 +36,8 @@ import {makeKure} from './kure.js';
 import {addHorizon} from './horizon.js';
 import {westernScene} from './west-scene.js';
 import {makeChannelGuide} from './channel-guide.js';
+import {courseGuide} from './passage.js';
+import {sceneCourses} from './course-scene.js';
 import {clamp,dist,RAD,PLACES,STEP} from './simulation.js';
 import {formatDistance} from './distance.js';
 
@@ -300,7 +302,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const locator=document.createElement('div');locator.className='locator';
   document.getElementById('labels').append(locator);
   const updateTracks=seaTracks(scene,env.uniforms);
-  function markers(candidates,sim,en,bow,yoko,{minutes,pending,available,count}) {
+  function markers(candidates,sim,en,bow,yoko,{minutes,pending,available,count},guide) {
     const own=sim.own;
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
@@ -346,7 +348,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       el.style.marginLeft='';
       el.hidden=(land?!plan:!yoko||(!plan&&dist(p,own)>5400))||pt.z<0||pt.z>1||x<65||x>w-65||y<125||y>h-230||blocked(x,y)||drawn.some(a=>Math.abs(a.x-x)<163&&Math.abs(a.y-y)<31);
       if(!el.hidden){
-        drawn.push({x,y});
+        drawn.push({x,y,lift:12});
         el.style.color=p.rule?'#ffdf67':p.color==='green'?'#75ffb0':'';
         el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-100%)';
         el.textContent=(en?p.en:p.ja)+'　'+formatDistance(dist(p,own));
@@ -419,6 +421,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       if(counter.textContent!==text)counter.textContent=text;
     }
     shoals.mark(camera,en,blocked,drawn,used,canvas);
+    if(guide)sceneCourses(pen,sim,guide,camera,candidates,{
+      w,h,bow,plan,drawn,rects,panels:[status,ocean,contact],
+      bottom:mobile?bottom:controls.getBoundingClientRect().top
+    });
   }
 
   const poseAt=renderPoses();
@@ -565,7 +571,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     rainField.update(camera,time,rain,wind,from,day,plan,reduced);
     yokosukaWalls(camera,sim.time,day,offset,!inBay,renderer.getPixelRatio());
     horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!inBay);
-    streaming=western(sim,camera,clean,overview,reduced)||streaming;
+    const guide=clean||sim.hideRoutes?null:courseGuide(sim);
+    streaming=western(sim,camera,clean,overview,reduced,guide)||streaming;
     bayScenery(sim,camera,day,offset,plan,reduced||renderer.compat);
     streaming=surroundings(sim,overview)||streaming;
     streaming=coastSun.update(renderer,camera,inBay&&!sim.cover&&!renderer.compat,offset,plan,reduced)||streaming;
@@ -638,7 +645,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }else renderer.render(scene,camera);
     channelGuide(sim,camera,canvas,en,clean,plan);
     if(!clean) {
-      markers(near,sim,en,bow,offersWestExit(sim.mode),tracks);
+      markers(near,sim,en,bow,offersWestExit(sim.mode),tracks,guide);
       if(sim.west)for(const node of locations)node.hidden=true;
     }
   }

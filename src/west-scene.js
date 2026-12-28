@@ -86,13 +86,24 @@ export function westernScene(scene,env){
   let shape=null,land=null,path=null,updateTransits,updateBisan;
   const ranges=[],tokyo=line(harumiPath,0xffffff,true);
   tokyo.visible=false;scene.add(tokyo);
+  // Short approach tracks are distinct from the red/white fairway divider.
+  // Use the same depth-tested line as the rest of the route, beneath ships.
+  let approach,approachPath;
   const root=new T.Group(),guidance=new T.Group(),fixed=new T.Group();
   root.add(fixed);
   root.visible=false;scene.add(root);root.add(guidance);
   const rafts=oysterScene(root);
   const quays=etajimaQuays(root,fixed);
-  return (sim,camera,clean,plan,low=false)=>{
+  return (sim,camera,clean,plan,low=false,guide=null)=>{
     const v=sim.west;
+    const extra=guide?.supplementary?guide.path:null;
+    if(extra!==approachPath){
+      if(approach){scene.remove(approach);approach.geometry.dispose();approach.material.dispose();}
+      approachPath=extra;
+      approach=extra?line(extra,0x8ff3e1,true):null;
+      if(approach){approach.position.y=-1.55;scene.add(approach);}
+    }
+    if(approach)approach.visible=!clean&&!sim.hideRoutes;
     tokyo.visible=!clean&&!sim.hideRoutes&&sim.mode==='harumiRun';
     const pendingWorld=overseas(sim,camera,clean,plan,low);
     if(!v||v.route.chart){

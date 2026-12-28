@@ -31,6 +31,45 @@ body.clean #bridgeReadout,#bridgeReadout[hidden]{display:none}
 #dash #orders #cancelAim{flex:0 0 auto;min-width:49px}
 #rotLine{font-size:12px;min-width:116px;font-variant-numeric:tabular-nums}
 #bridgeRot{color:#a5ecff}
+/* Keep the reference next to COG. On narrow decks use one short line
+   below the readings, including when the touch controls are folded. */
+#dash.compact #metrics #legMetric{
+  grid-column:1/-1;grid-row:2;flex-direction:row;align-items:center;gap:1em;
+  padding:2px 0;border:0;background:#15524e59;
+  color:#c2e7e1;font:600 11px/1.15 var(--type);letter-spacing:0;
+  font-variant-numeric:tabular-nums;white-space:nowrap
+}
+#legMetric div{display:flex;align-items:baseline;gap:5px}
+#legMetric strong{color:#8ff3e1;font-size:14px}
+#legMetric #legOffset{font-size:13px;color:#f0fcfa}
+@container helm (max-width:1000px){
+  #dash.compact #metrics:has(#legMetric:not([hidden])) #speedMetric .metric-title span{font-size:0}
+  #dash.compact #metrics:has(#legMetric:not([hidden])) #speedMetric .metric-title span:after{content:'STW';font-size:11px}
+}
+@container helm (max-width:590px){
+  #dash.compact #metrics #courseMetric .metric-title span{font-size:0}
+  #dash.compact #metrics #courseMetric .metric-title span:after{content:'HDG';font-size:11px}
+}
+@media(min-width:681px) and (min-height:531px){
+  @container helm (min-width:710px){
+    #dash.compact #metrics:has(#legMetric:not([hidden])){
+      grid-template-columns:1.08fr .91fr 1fr 1.32fr .86fr .94fr
+    }
+    #dash.compact #metrics:has(#legMetric:not([hidden])) section{padding-inline:clamp(5px,1cqw,10px)}
+    #dash.compact #metrics #legMetric{
+      grid-area:auto;flex-direction:column;align-items:stretch;gap:4px;
+      border-left:1px solid #8ff3e13b
+    }
+    #legMetric div{justify-content:space-between;gap:2px}
+    #legMetric strong{font-size:clamp(15px,2cqw,18px)}
+    #legMetric #legOffset{font-size:clamp(12px,1.62cqw,15px)}
+  }
+}
+@media(max-width:680px),(max-height:530px){
+  #dash.compact.folded #metrics #legMetric{font-size:10px;gap:8px;margin-top:2px}
+  #dash.folded #legMetric div{gap:3px}
+  #dash.folded #legMetric strong,#dash.folded #legMetric #legOffset{font-size:12px}
+}
 #dash.compact #orders{gap:2px;padding-block:3px 6px}
 #dash.compact #rudderGauge{margin-bottom:0}
 #dash #trim .noTrim:before{display:none}
