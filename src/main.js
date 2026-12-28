@@ -59,7 +59,7 @@ import {bisanLaunch,bisanInfo,bisanRoute,inBisanArea} from './bisan-rules.js';
 import {bisanStarts} from './bisan-ports.js';
 import {presetTime,savedWeather} from './preset.js';
 import {departureInstant,departureParts} from './departure-clock.js';
-import {hasCalendarTraffic} from './traffic-calendar.js';
+import {hasCalendarTraffic,exerciseCounts} from './traffic-calendar.js';
 import {waterPanel,sampleLevel} from './water-panel.js';
 import {entryEstimate} from './harbour-space.js';
 import {rulesFor} from './regulatory-audit.js';
@@ -531,6 +531,7 @@ function run(){
     if(changed)captured=null;
     if(mode==='morning'){
       chosenEpoch=request.at;
+      if(changed&&request.calendar)request.simulated=launch.simulatedFor(id);
       if(!hasCalendarTraffic(id))request.simulated=false;
     }
     sim=itineraries[id]?startWest(ships,id,$('westShip').value,flow,Number($('westPart').value),departure,Number($('launchGroupSpeed').value)||12):startSim(ships,ais,coastIndex,id);
@@ -1317,8 +1318,17 @@ function run(){
         t('aisDelay','');
       }
       if(bisanRoute(sim.mode)&&!waiting){
-        const count=sim.traffic.filter(s=>s.seasonalBoat&&s.active).length;
-        if(count)t('projectionNote',tr('模擬小型船の補完 '+count+'隻 · 橋下余裕は未判定',count+' extra simulated boats · no bridge check'));
+        if(sim.feed.simulated||fallbackAIS){
+          const {total,fishing,working,angling,pleasure}=exerciseCounts(sim.traffic);
+          if(sim.feed.simulated)t('aisStatus',tr('日時別の模擬交通 · 実AIS不使用','Simulated traffic · no AIS'));
+          t('aisAge',tr('漁船 '+fishing+'隻（うち操業 '+working+'・遊漁 '+angling+'）',
+            'Fishing '+fishing+' (nets '+working+', angling '+angling+')'));
+          t('aisDelay',tr('プレジャー '+pleasure+'隻 · 他船合計 '+total+'隻',
+            'Pleasure '+pleasure+' · all vessels '+total));
+        }else{
+          const count=sim.traffic.filter(s=>s.seasonalBoat&&s.active).length;
+          if(count)t('projectionNote',tr('模擬小型船の補完 '+count+'隻 · 橋下余裕は未判定',count+' extra simulated boats · no bridge check'));
+        }
       }
       $('aisAttribution').hidden=!!sim.feed.localSample||!!sim.feed.simulated||!!(publicEdition&&(waiting||sim.feed.failed));
       sampleLevel(sim,t,tr);

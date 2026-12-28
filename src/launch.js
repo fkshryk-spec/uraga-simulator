@@ -139,11 +139,17 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   function instant(){
     return mode==='capture'?null:departureInstant($('Route').value,$('Date').value,+$('Hour').value,+$('Minute').value);
   }
+  // Keep each choice through date, ship and language changes within this tab.
+  // Entering Bisan must not switch Uraga away from AIS on the way back.
+  const choices={bisan:true,other:false};
+  const trafficGroup=id=>bisanRoute(id)?'bisan':'other';
+  const simulatedFor=id=>hasCalendarTraffic(id)&&choices[trafficGroup(id)];
   const simulated=()=>!$('TrafficOption').hidden&&$('Simulated').checked;
   function trafficGuide(id,live){
     const bisan=bisanRoute(id),akashi=['akashi','awaji'].includes(id);
     const supported=hasCalendarTraffic(id);
     $('TrafficOption').hidden=!supported||live;
+    $('Simulated').checked=!live&&simulatedFor(id);
     $('TrafficGuide').hidden=!bonus||!(bisan||akashi||region==='tokyo'&&supported);
     $('Sources').hidden=!bisan;
     set('Sources','根拠資料：GitHub','Sources · GitHub');
@@ -200,7 +206,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       return;
     }
     $('Hint').textContent=simulated()?tr('指定日時に応じた架空交通です。実際のAISは使いません。','Simulated fleet for this date and time. No live AIS.'):
-      bisanRoute(id)?tr('AISは初回取得の船位。指定日時に応じて模擬の小型船を補います。','Initial AIS snapshot plus simulated small boats for this date and time.'):
+      bisanRoute(id)?tr('初回取得のAIS船位を使います。小型船の一部は模擬です。','Initial AIS positions. Some small boats may be simulated.'):
       tr('AISは初回取得の船位です。履歴は出航後「過去を指定」。','Initial AIS snapshot. For history, select Past time after departure.');
   }
   function check(){
@@ -402,7 +408,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   $('Weather').onchange=()=>{conditions(mode);check();};
   for(const [key,h] of [['Fixed',8],['Noon',12],['Dusk',16],['Night',20]])$(key).onclick=()=>{$('Hour').value=h;$('Minute').value=0;linkedTime('fixed');};
   for(const id of ['Date','Hour','Minute'])$(id).oninput=()=>{conditions('fixed');check();};
-  $('Simulated').onchange=()=>conditions(mode);
+  $('Simulated').onchange=()=>{
+    choices[trafficGroup($('Route').value)]=$('Simulated').checked;
+    conditions(mode);
+  };
   $('Capture').onclick=()=>linkedTime('capture');
   function depart(){
     if(check())return;
@@ -431,5 +440,5 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   $('Observe').onclick=()=>{close();observe();};
   $('World').onclick=()=>{close();observe(true);};
   dialog.oncancel=e=>e.preventDefault();
-  return {home,goal,isOpen:()=>dialog.open};
+  return {home,goal,simulatedFor,isOpen:()=>dialog.open};
 }

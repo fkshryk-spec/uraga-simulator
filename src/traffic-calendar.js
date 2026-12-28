@@ -90,7 +90,23 @@ export function scheduleTraffic(sim,epoch=sim.epoch){
     const spec=pleasure?{model:'pleasure',length:10,beam:3.1,draft:.8}:
       {model:'fishing',length:18,beam:4.8,draft:1.6};
     const name=(pleasure?'プレジャー ':leisure?'遊漁船 ':'漁船 ')+t.id.slice(4);
-    changes.set(t,{...t,name,spec,track:null,throughCandidate:false,voyage:null});
+    changes.set(t,{...t,name,spec,angling:leisure&&!pleasure,track:null,throughCandidate:false,voyage:null});
   });
   sim.traffic=sim.traffic.filter(t=>keep.has(t)).map(t=>changes.get(t)??t);
+}
+
+// Count the actual fleet in the exercise, independent of zoom and camera.
+// Angling boats are included in fishing vessels and are not working nets.
+export function exerciseCounts(traffic){
+  let total=0,fishing=0,working=0,angling=0,pleasure=0;
+  for(const ship of traffic){
+    if(!ship.active||ship.reference)continue;
+    total++;
+    if(ship.spec.model==='pleasure')pleasure++;
+    if(ship.spec.model!=='fishing')continue;
+    fishing++;
+    if(ship.fishingRun)working++;
+    else if(ship.angling)angling++;
+  }
+  return {total,fishing,working,angling,pleasure};
 }
