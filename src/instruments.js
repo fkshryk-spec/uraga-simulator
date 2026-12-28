@@ -69,7 +69,7 @@ function coastlineLayer(geo){
   return result;
 }
 
-export function makeChart(canvas,geo){
+export function makeChart(canvas,geo,overlay){
   const aids=[...bayMarks,...harborLights.map(m=>({...m,type:'lighthouse',towerHeight:m.height,
     focusHeight:m.focal,light:{rangeNm:m.range},source:'海上保安庁・灯台表 '+m.number}))];
   const {cache,path}=coastlineLayer(geo);
@@ -78,7 +78,9 @@ export function makeChart(canvas,geo){
   function draw(sim,en){
     const [ctx,w,h]=setup(canvas);
     if(!w||!h) return;
-    if(sim.west)return westChart(ctx,w,h,sim,en,zoom);
+    // EBL and VRM go over either chart, in the projection it has just used.
+    const plot=view=>overlay?.(ctx,{w,h,...view,x:sim.own.x,z:sim.own.z},sim);
+    if(sim.west)return plot(westChart(ctx,w,h,sim,en,zoom));
     const {own}=sim,guide=courseGuide(sim),occupied=[];
     const cx=w*.53,cy=h*.512;
     const m=h/(16100/Math.pow(2,zoom));
@@ -252,6 +254,7 @@ export function makeChart(canvas,geo){
     ctx.moveTo(11,20);ctx.lineTo(11,24);ctx.lineTo(11+bar,24);ctx.lineTo(11+bar,20);ctx.stroke();
     ctx.textAlign='center';ctx.fillStyle='#f8ffff';ctx.font='bold 11px "Times New Roman","Yu Mincho",serif';ctx.fillText('N',w-19,17);
     ctx.beginPath();ctx.moveTo(w-19,21);ctx.lineTo(w-14,34);ctx.lineTo(w-19,31);ctx.lineTo(w-24,34);ctx.fill();
+    plot({m,ox:cx,oy:cy});
   }
   return {draw,change(n){zoom=clamp(zoom+n,0,4);return zoom;}};
 }

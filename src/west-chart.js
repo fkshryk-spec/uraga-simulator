@@ -419,6 +419,8 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
   const scale=distanceScale(w*.25/m),bar=scale.metres*m;
   ctx.fillStyle='#f3f9ff';ctx.fillRect(11,22,bar,1.4);
   label(Math.max(39,11+bar/2),17,scale.label);label(w-20,17,'N ↑');
+  // The projection of this draw, for the EBL and VRM plotted over it.
+  return {m,ox:x(own),oy:y(own)};
 }
 export function drawVoyage(canvas,sim,en){
   const ctx=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight;
