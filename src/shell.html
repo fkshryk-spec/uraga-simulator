@@ -291,6 +291,11 @@
       <div id="rudScale"><div id="ticks"></div><div id="actualNeedle"></div><div id="orderNeedle"></div></div>
       <span class="starboard" data-en="STBD">右舷</span>
     </div>
+    <div id="rotGauge" role="meter" aria-label="回頭角速度計" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="0">
+      <span>ROT</span>
+      <div id="rotScale"><div id="rotFill"></div><div id="rotTicks"></div><div id="rotNeedle"></div></div>
+      <span>°/min</span>
+    </div>
     <div id="correction">
       <span id="rotLine" title="ROT · 回頭角速度">ROT <b id="bridgeRot">—</b></span>
       <label for="shiftAngle" data-en="Auto HDG">自動変針</label>
@@ -355,7 +360,7 @@
  <p id="sessionUnits" hidden data-en="Storage is unavailable. This setting lasts until you reload.">保存できないため、再読み込みまでの設定です。</p>
  <p data-en="All vessels start in NM by default. Auto uses NM for civilian vessels and yd for escorts. NM switches to metres below 0.10 NM. Depth, draft and UKC stay in metres.">初期設定は全船とも海里です。自動を選ぶと、民間船は海里、護衛艦はヤードで表示します。海里表示では0.10 NM未満をメートルに切り替えます。水深・喫水・船底余裕は常にメートルです。</p>
  <div id="shipPerformance"></div>
- <p data-en="ROT is rate of turn in degrees per minute (P port, S starboard). CPA and TCPA (min:sec) assume constant ground velocities. No prediction when opening, stationary relative to you or missing data.">ROTは毎分の回頭角度です（Pは左、Sは右）。CPAは現在の対地速度が続いた場合の最接近距離、TCPAはそこまでの時間（分：秒）です。離反中・相対停止・欠測時は「—」を表示します。</p>
+ <p data-en="ROT is rate of turn in degrees per minute (P port, S starboard). Wide windows add a gauge below the rudder indicator, where a port turn reads left of zero and a starboard turn right. Its full scale is set per ship, ±30°/min or more, and a gold mark at the end shows a rate beyond it. CPA and TCPA (min:sec) assume constant ground velocities. No prediction when opening, stationary relative to you or missing data.">ROTは毎分の回頭角度です（Pは左、Sは右）。広い画面では舵角指示器の下に回頭角速度計が出て、左回頭なら左、右回頭なら右に振れます。目盛の範囲は船ごとに異なり（±30°/min以上）、超えると端に金色の印が出ます。CPAは現在の対地速度が続いた場合の最接近距離、TCPAはそこまでの時間（分：秒）です。離反中・相対停止・欠測時は「—」を表示します。</p>
  <p data-en="Pick a vessel in AIS details. Auto favours visible labels, prioritising warnings and small projected clearances. Select a ship to keep tracking it.">対象船はAIS詳細から選べます。自動では画面にラベルのある船を優先し、接近警告や予測最接近距離、現在の距離から選びます。</p>
  <p>1 NM = 1,852 m　·　1 yd = 0.9144 m　·　1 kt = 1 NM/h</p>
 </dialog>
@@ -413,7 +418,7 @@
  <span data-en="Interpolated between predicted highs and lows. Not for navigation.">満干潮間は補間推定。実航海には使用不可。</span>
  <a href="https://www.msq.qld.gov.au/Tides/Tide-tables" target="_blank" rel="noopener">MSL · Department of Transport and Main Roads (Maritime Safety Queensland) · disclaimer</a>.</p>
  <p data-en="Standard merchant models use 35° stops. The 28-second criterion covers 35° to 30° on the opposite side. Hydraulic rates and loading are simulated.">商船の通常舵は左右35°。主操舵装置の28秒は片舷35°から反対舷30°までの基準です。転舵特性はシミュレーション上の推定です。</p>
- <p><a href="https://www.mlit.go.jp/notice/noticedata/sgml/2002/64aa3696/64aa3696.html" target="_blank" rel="noopener">国土交通省 操舵設備告示 第4条</a> · <a href="https://wwwcdn.imo.org/localresources/en/OurWork/Safety/Documents/A.918%2822%29.pdf#page=60" target="_blank" rel="noopener">IMO SMCP A2/1</a></p>
+ <p><a href="https://www.mlit.go.jp/notice/noticedata/sgml/2002/64aa3696/64aa3696.html" target="_blank" rel="noopener">国土交通省 操舵設備告示 第4条</a> · <a href="https://wwwcdn.imo.org/localresources/en/OurWork/Safety/Documents/A.918%2822%29.pdf#page=60" target="_blank" rel="noopener">IMO SMCP A2/1</a> · <a href="https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/AssemblyDocuments/A.526%2813%29.pdf#page=3" target="_blank" rel="noopener" data-en="IMO A.526(13) · Rate-of-turn indicators">IMO A.526(13) 回頭角速度計</a> <span data-en="The ROT gauge takes its centre zero, port-left sense, mark lengths and over-range mark from 2.3–2.4. Ranges wider than ±30°/min are this simulator’s own.">回頭角速度計の中央0・左右の向き・目盛の長短・振り切れ表示は2.3〜2.4項にならい、±30°/minより広い範囲は本作独自です。</span></p>
  <p data-en="Historic ships use estimated helm settings. The 1931 IJN order book reports 30° at hard over. Individual mechanical stops and speed orders remain unconfirmed.">歴史船の操舵特性は推定です。昭和6年の『艦内號令詞』には一杯の報告例として30°が記されています。各艦の機械限界や速力号令に対応するノット数は未確認です。</p>
  <p><a href="https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/101/101-2020-08.pdf#page=5" target="_blank" rel="noopener" data-en="JCG · Fog bulletins, p. 5">海上保安庁 霧通報（追補5頁）</a> <span data-en="Uraga Channel only. The CH12 text is simulated, not a received safety broadcast.">浦賀水道内で表示するCH12の霧通報は模擬文です。実際の放送は受信しません。</span></p>
  <p data-en="Game estimates only. On modelled routes, approaches, harbour waters and anchorages, depth is raised if necessary to 10.5 m or draft plus 1 m, whichever is greater. Land remains impassable.">航路・入出港経路・港内・錨地の指定水域では、水深を10.5 m以上かつ喫水＋1 m以上と仮定します。横須賀港の消磁装置周辺を含むゲーム用の推定で、実際の水深や入港可否を示すものではありません。陸地・桟橋・防波堤は通れません。</p>
