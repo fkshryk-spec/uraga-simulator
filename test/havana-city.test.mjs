@@ -7,15 +7,21 @@ import {project} from '../src/coordinates.js';
 import {havanaCity} from '../src/havana-city.js';
 import {harbourTerrain,shorePaths} from '../src/havana-terrain.js';
 
-function setup(){
+function setup(footprints){
   const sim=startWest(ships,'havana','container','archive',24);
   const {buildings,polygons}=sim.west.route.chart;
   const shore=shorePaths(polygons);
   const ground=harbourTerrain(project,shore).sample(()=>2);
   const root=new T.Group();
-  const city=havanaCity({T,root,project,ground,inland:sim.coast.inland,shore,buildings});
+  const city=havanaCity({T,root,project,ground,inland:sim.coast.inland,shore,buildings:footprints??buildings});
   return {root,city,sim};
 }
+
+test('Havana roads and plazas cannot generate anonymous facades without footprints',()=>{
+  const {root,city}=setup([]);
+  assert.ok(!root.children.some(m=>!m.isInstancedMesh&&m.material.side===T.FrontSide));
+  city.dispose();
+});
 
 test('Havana street frontages and the simplified OSM building walls remain on dry ground',()=>{
   const {root,city,sim}=setup();

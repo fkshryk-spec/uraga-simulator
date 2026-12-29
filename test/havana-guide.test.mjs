@@ -17,7 +17,7 @@ function place(s,metres){
   assert.fail('sample outside the arrival legs');
 }
 
-test('Havana guide follows the five approach views in both languages, independent of the departure',()=>{
+test('Havana guide follows the four approach views in both languages, independent of the departure',()=>{
   for(const part of [0,24]){
     const s=start(part);
     if(part===0)assert.equal(havanaScene(s),null);
@@ -25,14 +25,15 @@ test('Havana guide follows the five approach views in both languages, independen
       [0,/マレコン海岸通り/,/Malecón/],
       [1580,/左舷にモロ要塞と灯台、右舷にプンタ要塞/,/Morro Castle.*port.*La Punta.*starboard/],
       [2810,/湾が開け/,/opens into the bay/],
-      [3050,/右舷に旧市街と客船ターミナル、左舷にレグラ区のカサブランカ地区/,/Old Havana.*cruise terminal.*Casablanca/],
-      [3700,/倉庫が4棟並ぶ一画/,/four warehouses/]
+      [3050,/右舷に旧市街と客船ターミナル。左舷は造船所のあるレグラ区カサブランカ地区/,/Old Havana.*cruise terminal.*Casablanca.*shipyard/]
     ]){
       place(s,m);
       const [jp,eng]=havanaScene(s);
       assert.match(jp[1],ja);
       assert.match(eng[1],en);
     }
+    place(s,3700);
+    assert.equal(havanaScene(s),null);
   }
 });
 
@@ -59,14 +60,19 @@ test('Havana captions update on language and view changes and leave no UI on dis
   const [,title,note,text]=box.children;
   assert.equal(box.hidden,false);
   assert.match(note.textContent,/推定/);
-  place(s,3700);
+  place(s,3050);
   guide.update(null,false,false);
-  assert.match(text.textContent,/倉庫が4棟/);
+  assert.match(text.textContent,/客船ターミナル/);
   doc.documentElement.lang='en';
   guide.update(null,false,false);
-  assert.match(title.textContent,/eastern/);
+  assert.match(title.textContent,/Across the harbour/);
   assert.match(note.textContent,/estimated/);
   guide.update(null,false,true);
+  assert.equal(box.hidden,true);
+  guide.update(null,false,false);
+  assert.equal(box.hidden,false);
+  place(s,3700);
+  guide.update(null,false,false);
   assert.equal(box.hidden,true);
   guide.dispose();
   assert.equal(box,null);

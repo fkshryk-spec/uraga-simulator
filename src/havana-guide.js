@@ -7,10 +7,8 @@ const scenes=[
    ['The two forts','Morro Castle and its lighthouse lie to port, La Punta to starboard.']],
   [['ハバナ湾','二つの要塞の間を抜けると、狭い水路の先に湾が開けます。'],
    ['Havana Bay','Beyond the two forts, the narrow channel opens into the bay.']],
-  [['旧市街と対岸の街並み','右舷に旧市街と客船ターミナル、左舷にレグラ区のカサブランカ地区。'],
-   ['Across the harbour','Old Havana and the cruise terminal lie to starboard, Casablanca in Regla to port.']],
-  [['東岸の港町','湾の東岸には、倉庫が4棟並ぶ一画があります。'],
-   ['The eastern waterfront','A row of four warehouses lines part of the eastern shore.']]
+  [['旧市街と対岸の街並み','右舷に旧市街と客船ターミナル。左舷は造船所のあるレグラ区カサブランカ地区です。'],
+   ['Across the harbour','Old Havana and the cruise terminal are to starboard. Casablanca, a district of Regla with a shipyard, is to port.']]
 ];
 
 export function havanaScene(sim){
@@ -32,7 +30,8 @@ export function havanaScene(sim){
       along+=delta;
     }
   }
-  return scenes[along<900?0:along<2050?1:along<2980?2:along<3650?3:4];
+  if(along>=3650)return null;
+  return scenes[along<900?0:along<2050?1:along<2980?2:3];
 }
 
 // Scoped to the lazy Havana scene. Keep the centre clear for alerts and

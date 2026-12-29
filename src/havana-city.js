@@ -239,7 +239,6 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
     }
     if(!front)return;
     // Deep arcades, storm shutters, cornices, cantilevered balconies and awnings.
-    protect(p,Math.min(w,d)*.67);
     const floors=Math.max(2,Math.round(h/3.65)),step=h/floors;
     const z=-d/2,trim=pick([0xe5d7b9,0xdfcaab,0xf9edd8,0xf3ddac]);
     const n=Math.max(2,Math.round(w/3.8)),bay=w/n;
@@ -504,10 +503,14 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
   }
 
   // Locally sampled road grades with a raised paseo, lamp posts, lane
-  // markings and occasional two-tone cars. Facades follow the block edge.
-  function avenue(points,frontage=true,depth=20){
+  // markings and occasional two-tone cars. Roads can select facade detail
+  // on existing footprints, but never generate extra buildings.
+  const streets=[];
+  function avenue(points){
     for(let i=1;i<points.length;i++){
-      const {put,at,L,angle}=line(local(points[i-1]),local(points[i]));
+      const a=local(points[i-1]),b=local(points[i]);
+      const {put,at,L}=line(a,b);
+      streets.push({a,L,ux:(b[0]-a[0])/L,uz:(b[1]-a[1])/L});
       const n=Math.ceil(L/13),step=L/n;
       for(let k=0;k<n;k++){
         const x=(k+.5)*step,p=at(x);
@@ -545,30 +548,29 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
           }
         }
       }
-      if(!frontage)continue;
-      // Different plot widths, retaining a fixed street edge at each end.
-      const count=Math.max(1,Math.round(L/16)),mean=L/count;
-      let left=0;
-      for(let j=0;j<count;j++){
-        const right=j===count-1?L:mean*(j+.77+ornament()*.46);
-        const width=right-left,x=(left+right)/2,d=depth+random()*5;
-        left=right;
-        const p=at(x,16+d/2+random()*1.8);
-        if(!dry(p)||reserved(p,width*.26))continue;
-        const gap=j%6===3?4.1:.19;
-        building(p,width-gap,d,(2+Math.floor(random()*3.6))*3.68+random(),-angle,true);
-      }
+    }
+  }
+  function streetside([x,z],w,d,angle){
+    if(w<7||d<6)return;
+    for(const {a,L,ux,uz} of streets){
+      const dx=x-a[0],dz=z-a[1],s=dx*ux+dz*uz,t=dz*ux-dx*uz;
+      if(s<0||s>L||t<10||t>46)continue;
+      // Rotate the local frame to face the street, keeping the OSM box.
+      const turn=Math.round((Math.atan2(uz,ux)-angle)/(pi/2));
+      const [width,depth]=turn%2?[d,w]:[w,d];
+      if(t-depth/2<9||t-depth/2>27)continue;
+      return [width,depth,angle+turn*pi/2];
     }
   }
   avenue([[-82.37304,23.14149],[-82.37054,23.14162],[-82.36898,23.14162],[-82.3667,23.14192],
     [-82.36479,23.1421],[-82.36314,23.14264],[-82.36145,23.14359],[-82.35991,23.14469],
     [-82.35889,23.14556],[-82.3586,23.14574]]);
-  avenue([[-82.3586,23.14574],[-82.35814,23.14544],[-82.35711,23.14537],[-82.35553,23.14563]],false);
+  avenue([[-82.3586,23.14574],[-82.35814,23.14544],[-82.35711,23.14537],[-82.35553,23.14563]]);
   avenue([[-82.35553,23.14563],[-82.35504,23.14524],[-82.35353,23.14434],[-82.3502,23.14226],
     [-82.34934,23.14178],[-82.34851,23.14109],[-82.34826,23.14056],[-82.34801,23.13952],
-    [-82.34805,23.13879],[-82.34781,23.13702]],true,24);
+    [-82.34805,23.13879],[-82.34781,23.13702]]);
 
-  // Estimated planting, walks and small pavilions on the Prado and Plaza
+  // Estimated planting and walks on the Prado and Plaza
   // waterfront. Keep paths and borders clear of the tidal face. Use a
   // separate seed here so the OSM plaster palette does not depend on parks.
   const state=random;
@@ -637,18 +639,8 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
             palm(at(x-6.4,z+5),11+3*random());
           }
           for(let q=0;q<3;q++)tree(at(x-6+random()*12,z-10+19*random()),3.15+random()*3.7);
-        }else if(j<4){
-          building(at(x,z),16+1.7*random(),19+2*random(),8.6+random()*8,-.07);
-          if(j===1)palm(at(x,z-12),8+4*random());
         }
       }
-    }
-    for(const x of [61,189,245]){
-      const y=height(at(x,17));
-      put(x,y+1.6,17,8,3,5,lightStone);
-      put(x,y+1.67,14.38,6,1.56,.37,ink,2);
-      put(x,y+3.28,16.7,9.4,.53,6.68,0xbb6647);
-      put(x,y+3.7,17,7.5,.48,5.21,0xcc7954);
     }
   }
   // Plant the visible inland gap at the church and the quay plazas.
@@ -668,7 +660,7 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
   // Continue Avenida del Puerto south past the three passenger piers.
   // Palm courts, pavement and awnings are illustrative.
   avenue([[-82.34781,23.13702],[-82.34772,23.13651],[-82.34738,23.13566],
-    [-82.34731,23.13472],[-82.34769,23.13391],[-82.34792,23.13322]],false);
+    [-82.34731,23.13472],[-82.34769,23.13391],[-82.34792,23.13322]]);
   // Small tree courts and footpaths behind the passenger forecourt.
   for(const [ll,w,d] of [[[-82.34814,23.13638],54,59],[[-82.3479,23.13598],41,30],
                          [[-82.34823,23.13781],36,29]]){
@@ -700,11 +692,6 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
         if(k===1&&j%6!==0){
           if(j%2)palm(p,10+random()*5);else tree(p,3+random()*3);
         }
-        if(k===2&&j%4===1){
-          put(x,y+1.46,z,5.2,2.85,3.8,0x9c805e);
-          put(x,y+3.09,z,6.8,.42,5.6,pick([0x598a83,0xb46747]));
-          put(x,y+1.86,z-1.91,4.21,1.63,.17,ink);
-        }
       }
     }
   }
@@ -719,7 +706,9 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
     const p=local([lon,lat]);
     if(!occupied(p[0]+pivot.x,p[1]+pivot.z)||!dry(p)||reserved(p,Math.min(w,d)*.5))continue;
     if(w<3||d<3||h<2)continue;
-    building(p,w,d,h,(heading-90)*pi/180);
+    const angle=(heading-90)*pi/180,front=streetside(p,w,d,angle);
+    if(front)building(p,front[0],front[1],h,front[2],true);
+    else building(p,w,d,h,angle);
   }
   // Keep shell, roof and skyline extents synchronized. Drop the geometric
   // balcony rails in the distance, retain baked ones.

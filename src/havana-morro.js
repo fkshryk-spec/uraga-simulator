@@ -228,61 +228,6 @@ export function havanaMorro({T,root,project,ground,inland}){
     if(i%2) pole(ring(i,2.16,41.2),ring(i,2.16,43.3),.12);
   }
 
-  // Semáforo: the 1888 hut was lost to a hurricane. The interview describes
-  // its site about 50 m east of the tower and a replacement built in 1944.
-  // https://margencero.es/margencero/semaforista-de-la-habana/
-  // The roof, external gallery and spars below are an artist's approximation.
-  function lodge(x,z,w,d,y,h){
-    slab(stone,[x-w/2,z],[x+w/2,z],y,y+h,d,0xe6c390);
-    slab(mass,[x-w/2-.45,z],[x+w/2+.45,z],y+h-.12,y+h+.24,d+.84,coping);
-    const high=y+h+2.23,low=y+h+.24,tile=0xb45f3f;
-    for(const sign of [-1,1]){
-      const s=d*.5*sign;
-      for(let u=-w*.5+2;u<w*.5;u+=3.4){
-        slab(trim,[x+u-.69,z+s],[x+u+.69,z+s],y+.92,y+h-.55,.35,0x3d4941);
-        slab(trim,[x+u-.91,z+s],[x+u+.91,z+s],y+.77,y+.92,.7,coping);
-      }
-      mass.face([x-w/2-.4,low,z+s],[x+w/2+.4,low,z+s],[x+w/2-3,high,z],[x-w/2+3,high,z],tile);
-      mass.face([x+w/2*sign+.4*sign,low,z+s],[x+w/2*sign+.4*sign,low,z-s],
-                [x+(w/2-3)*sign,high,z],null,0xc3754f);
-    }
-  }
-  lodge(27,-43,39,14,19.95,4.3);
-  lodge(80,-22,30,12,22.1,3.8);
-  slab(stone,[38,-10],[59,-10],19.8,25.3,10,0xf2dfbe);
-  slab(mass,[37,-10],[60,-10],25.25,25.85,11.6,coping);
-  slab(mass,[42,-10],[55,-10],25.85,29.2,7,0xefe7ce);
-  for(let i=0;i<7;i++){
-    const x=42.3+1.8*i;
-    slab(trim,[x,-6.5],[x+1.53,-6.5],26.62,28.89,.19,0x304953);
-  }
-  slab(mass,[41.1,-10],[56,-10],29.22,29.78,8.3,0xf0e6ce);
-  for(let k=0;k<2;k++){
-    const x=35+k*28,z=-6,y=k?42:39;
-    pole([x,20,z],[x,y,z],.2);
-    for(const level of [y-5.1,y-8.7]){
-      pole([x-5,level,z],[x+5,level,z],.11);
-      for(const sign of [-1,1]){
-        pole([x,level+3,z],[x+sign*5,level,z],.044);
-        pole([x+sign*5,level,z],[x+sign*2.2,22,z+1],.037);
-      }
-    }
-    for(const sign of [-1,1])pole([x,y-4,z],[x+4,21,z+10*sign],.047);
-  }
-  // Small folded cloth on a historical signal mast. No operational signals.
-  const fly=(u,v)=>[63-u,41.7-v-.13*u+.12*sin(u*2),-6+.24*sin(u*1.9)];
-  for(let j=0;j<5;j++){
-    const strip=(i,k)=>fly(i*.5,k*.48);
-    for(let i=0;i<8;i++)trim.face(strip(i,j),strip(i+1,j),strip(i+1,j+1),
-      strip(i,j+1),j%2?0xf4ede6:0x183e93);
-  }
-  trim.face([63,41.7,-5.73],[63,39.3,-5.73],[60.95,40.16,-5.73],null,0xc93936);
-  const star=(a,r)=>[62.32+r*sin(a),40.42+r*cos(a),-5.68];
-  for(let i=0;i<10;i++){
-    const tip=k=>star(k*tau/10,k%2 ? .15 : .39);
-    trim.face(tip(i),tip(i+1),star(0,0),null,0xfff9ed);
-  }
-
   // Irregular shelves of folded rock around the visible shoreline. The
   // upper ledge slopes beneath the ramparts while the dark wet toe is
   // tied to the coast polygon. Keep roughness small near the waterline.

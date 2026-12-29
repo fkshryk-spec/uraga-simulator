@@ -1,5 +1,5 @@
 // Havana local scenery only. Shore and pier polygons © OpenStreetMap
-// contributors (ODbL), same waterline as data/cuba.json. The shed and
+// contributors (ODbL), same waterline as data/cuba.json. The terminal and
 // house profiles, colours, heights and moorings are scenic estimates.
 // JICA, National Transport Master Plan for Cuba, fig. 4.5.5 (Sierra Maestra).
 // No piloting, depth or navigation data is inferred from the artwork.
@@ -24,8 +24,8 @@ export function edgesOfHarbour(shore){
   return result;
 }
 
-// OSM ways 414877385/398/396 and 415366060. The third pier has a long
-// narrow return along the south face: keep the end of its shed well inland.
+// Piers 414877385/398/396, buildings 415366060, 358554268 and 241185592.
+// The third pier has a narrow return along its south face. Keep the hall inland.
 export const passengerPiers=[
   [[-82.347696,23.137759],[-82.345962,23.137909],39,13.5],
   [[-82.347212,23.136633],[-82.345627,23.136773],37,10],
@@ -156,18 +156,17 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
   }
   function inkColor(i){return i?0x526560:glass}
   passengerPiers.forEach(pier);
-  // Emboque de Luz, the opposing Regla landing, and the T-shaped
-  // Muelle flotante: OSM 352160584, 1204506608, 450281322, 513379912.
-  for(const [a,b,w] of [
-    [[-82.347215,23.133881],[-82.346987,23.133813],24],
-    [[-82.336956,23.130886],[-82.336803,23.131065],11]
-  ]){
+  // Emboque de Luz (OSM 352160584). No hall on the opposite landing:
+  // the local record for way 1204506608 is building=ruins.
+  {
+    const a=[-82.347215,23.133881],b=[-82.346987,23.133813],w=24;
     const f=axis(to(a),to(b)),{length:L,put,at}=f,y=level(at(L/2,0));
     put(L/2,y+1.6,0,L,5.2,w-2,0xedc989);
     gable(f,L,w,y+4.2,.24,0x629098);
     for(let k=1;k<L;k+=3.5)for(const side of [-1,1])put(k,y+2.2,side*(w/2-.88),2.5,3.37,.56,glass);
     for(let z=-w/2+2;z<w/2-1;z+=3)put(L,y+1.9,z,.29,3.7,2.27,iron);
   }
+  // Muelle flotante: OSM 450281322 and 513379912.
   for(const [a,b,w] of [
     [[-82.347586,23.132347],[-82.34716,23.132202],11.7],
     [[-82.34687,23.13278],[-82.34737,23.13160],8],
@@ -181,13 +180,6 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
       put(i,.37,s*w*.52,1.35,.56,.43,rubber);
     }
   }
-  // Regla: an illustrative row of four generic sheds on the town side.
-  // Dimensions and colours are for the scenery only.
-  const row=axis(to([-82.338126,23.134079]),to([-82.337475,23.133268]));
-  const inRow=p=>{
-    const a=row.at(54,-40);
-    return hypot(p[0]-a[0],p[1]-a[1])<96;
-  };
   const green=[0x617c44,0x68834d,0x476039,0x4a7449];
   function tree(p){
     if(!dry(p)||edge(p)<4)return;
@@ -199,36 +191,6 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
       part([p[0]+cos(a)*r*.69,p[1]+sin(a)*r*.69],y+4.9+rand()*2,w,w*.86,w,pick(green),rand()*6,1,2);
     }
   }
-  for(let j=0;j<4;j++){
-    const s=3+j*35,f=axis(row.at(s,-18),row.at(s,-64)),{put,at}=f;
-    const L=[46,50,49,43][j],w=[25,26,28,25][j],h=[10.5,12,11,10.2][j];
-    const y=level(at(0,0)),col=[0xdbc89e,0xb3c3bd,0xe1bc91,0xd2c7b2][j];
-    const paint=[0x526e71,0xa95f44,0x64777b,0x738686][j];
-    put(L/2,y+(h-4)*.5,0,L,h+4,w,col);
-    put(L/2-3,y+.03,0,L+12,.23,w+2,0xb8ac97);
-    gable(f,L,w,y+h,.26,paint);
-    for(const side of [-1,1]){
-      const z=side*w/2;
-      put(L/2,y+h-.9,z,L,.41,.78,stone);
-      for(let i=0;i<8;i++){
-        put((i+.5)*L/8,y+h-2.47,z,L/8-1.35,1.56,.41,glass);
-        put(i*L/8,y+h*.49,z,.58,h,.78,stone,1);
-      }
-      const a=side*w*.21;
-      put(0,y+3.71,a,.43,7.42,7.9,iron);
-      put(-.24,y+3.45,a,.23,6.9,7.3,paint);
-      for(let i=0;i<6;i++)put(-.38,y+.8+i*1.08,a,.09,.086,7.3,iron,2);
-      put(-1.23,y+7.87,a,3,.27,10,sun);
-      put(-.14,y+h*.49,side*(w/2-.54),.79,h,.85,stone);
-    }
-    for(let k=0;k<4;k++)put(-.21,y+h+.4+.41*k,0,.4,.23,6.8-.7*k,iron,1);
-    for(const x of [31,44])tree(at(x,w*.5+3.45));
-    for(const m of [-1,1]){
-      for(const i of [.25,.43,.69,.86])put(i*L,y+h+w*.065+.25,m*w/4,1.88,.17,w*.32,0x96aaa9,1,0,m*.254);
-      for(let k=0;k<3;k++)put(.1,y+8.81,m*(3.4+k*2.3),.42,1.12,1.7,glass);
-      put(-1.4,y+.21,m*w*.45,3,.46,1.33,iron,1);
-    }
-  }
   function district(lon,lat){
     return lon< -82.324&&((lon> -82.341&&lat>23.117&&lat<23.14)||
       (lon> -82.345&&lat>=23.14&&lat<23.151));
@@ -237,27 +199,12 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
     const {lon,lat}=unproject({x,z});
     return district(lon,lat)||(lon> -82.3479&&lon< -82.345&&lat>23.135&&lat<23.1383);
   }
-  // A service drive follows the warehouse apron.
-  for(let k=0;k<15;k++){
-    const x=10*k-8,p=row.at(x,-9);
-    if(!dry(p)||edge(p)<5)continue;
-    const y=level(p);
-    row.put(x,y-.11,-9,10.05,.36,6.3,0x77716a);
-    row.put(x,y+.1,-9,3.5,.071,.16,0xdccba2,2);
-    row.put(x,y+.16,-12.2,10,.23,.39,stone,1);
-    if(k===1||k===13){
-      row.put(x,y+1.48,-13.7,5.68,2.93,2.6,0x91a9a2,1);
-      row.put(x+3.96,y+1.18,-13.7,2.31,2.4,2.6,0xe8e0c7,1);
-      row.put(x+3.96,y+1.95,-13.7,2.35,.75,2.68,glass,1);
-      for(const j of [-2,1.86,4.4])row.put(x+j,y+.53,-13.7,1.05,.96,2.68,rubber,1);
-    }
-  }
   const homes=[];
   for(const [lon,lat,W,D,H,brg] of buildings){
     if(!district(lon,lat))continue;
     const p=to([lon,lat]),f=frame(p,(brg-90)*Math.PI/180),{at,put}=f;
     const w=Math.min(W,29),d=Math.min(D,23);
-    if(inRow(p)||!dry(p)||[-1,1].some(i=>[-1,1].some(j=>!dry(at(i*w/2,j*d/2)))))continue;
+    if(!dry(p)||[-1,1].some(i=>[-1,1].some(j=>!dry(at(i*w/2,j*d/2)))))continue;
     homes.push([...p,hypot(w,d)/2]);
     const n=Math.min(3,Math.max(1,Math.round(H/3.5))),h=n*3.35+.8,y=level(p);
     put(0,y+(h-5)/2,0,w,h+5,d,pick(chalk));
@@ -278,9 +225,10 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
   }
   // Small shaded streets and planted gaps along the Regla waterfront.
   // These are approximate streetscape elements, kept behind the quays.
+  const waterfront=axis(to([-82.338126,23.134079]),to([-82.337475,23.133268]));
   for(let j=0;j<850;j++){
-    const s=rand()*590-75,d=rand()*405+11,p=row.at(s,-d);
-    if(inRow(p)||!dry(p)||edge(p)<9||homes.some(([x,z,r])=>hypot(p[0]-x,p[1]-z)<r+4))continue;
+    const s=rand()*590-75,d=rand()*405+11,p=waterfront.at(s,-d);
+    if(!dry(p)||edge(p)<9||homes.some(([x,z,r])=>hypot(p[0]-x,p[1]-z)<r+4))continue;
     tree(p);
   }
   for(const {rows,type,detail} of batches.values()){

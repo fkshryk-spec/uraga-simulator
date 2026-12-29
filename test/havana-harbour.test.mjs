@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.min.js';
 import ships from '../data/ships.json' with {type:'json'};
@@ -28,7 +29,18 @@ test('Havana quay faces use consecutive chart shoreline vertices; no chords acro
   assert.equal(custom(-82.3473,23.1371),true);
   for(const [a,b] of edges)assert.ok(custom((a[0]+b[0])/2,(a[1]+b[1])/2));
 });
-test('All three terminal halls and all four estimated sheds stand on land',()=>{
+test('Passenger terminal hall positions agree with the published building sources',()=>{
+  const guide=readFileSync(new URL('../docs/havana.md',import.meta.url),'utf8');
+  const ids=[415366060,358554268,241185592];
+  for(const [i,[a,b]] of passengerPiers.entries()){
+    const line=guide.split('\n').find(s=>s.includes('openstreetmap.org/way/'+ids[i]+')'));
+    assert.ok(line);
+    const [lat,lon]=line.split('|').slice(2,4).map(Number);
+    assert.ok(Math.abs(lat-(a[1]+b[1])/2)<1e-8);
+    assert.ok(Math.abs(lon-(a[0]+b[0])/2)<1e-8);
+  }
+});
+test('Three terminal halls stay on land and the unsupported row of sheds is absent',()=>{
   const {root,harbour}=layer();
   const m=new T.Matrix4(),size=new T.Vector3(),v=new T.Vector3();
   let halls=0,sheds=0;
@@ -47,7 +59,7 @@ test('All three terminal halls and all four estimated sheds stand on land',()=>{
     }
   }
   assert.equal(halls,passengerPiers.length);assert.equal(halls,3);
-  assert.equal(sheds,4);
+  assert.equal(sheds,0);
   harbour.dispose();assert.equal(root.children.length,0);
 });
 test('Havana quay fittings are culled in distant and plan views',()=>{
