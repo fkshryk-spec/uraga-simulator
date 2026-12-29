@@ -27,7 +27,7 @@ const abroad=id=>!!regions[id]&&!regions[id].domestic;
 
 test('The two historic passenger-model warships are domestic only at all departure points',()=>{
   for(const id of Object.keys(itineraries)){
-    const restricted=abroad(id)||['iwoto','minamitori'].includes(id);
+    const restricted=abroad(id)||['iwoto','minamitori','ondoKure'].includes(id);
     const parts=launchParts(starts,id);
     assert.ok(parts.length>=3,id);
     if(abroad(id))assert.match(limitNote(id),/海外海域では民間船のみ選択できます/);
@@ -35,13 +35,13 @@ test('The two historic passenger-model warships are domestic only at all departu
       const select={value:key,options:options('westShip')};
       const visible=launchShips(select.options,true,id);
       assert.equal(visible.some(o=>o.value===key),!restricted,id+' '+key);
-      assert.ok(visible.some(o=>o.value==='liner1912'));
+      assert.equal(visible.some(o=>o.value==='liner1912'),id!=='ondoKure',id);
       restrictSelect(select,id,false);
       const item=select.options.find(o=>o.value===key);
       assert.equal(item.hidden,restricted,id);
       assert.equal(item.disabled,restricted,id);
       assert.equal(!!excluded(id,key),restricted,id);
-      if(restricted)assert.equal(select.value,id==='chaophraya'?'pleasure':'container');
+      if(restricted)assert.equal(select.value,['chaophraya','ondoKure'].includes(id)?'pleasure':'container');
       else assert.equal(select.value,key);
       for(const {value} of parts){
         const launch=()=>startWest(ships,id,key,'archive',+value);

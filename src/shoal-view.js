@@ -173,7 +173,8 @@ export function makeShoals(scene,env){
     wall.geometry.setDrawRange(0,length/3);
   }
   function update(sim,clean){
-    if(clean){root.visible=false;label.hidden=true;return;}
+    // The historic Ondo design section cannot define a present-day 10 m contour.
+    if(clean||sim.mode==='ondoKure'){root.visible=false;label.hidden=true;return;}
     if(grid.update(sim.own,sim.coast))refresh();
     root.visible=grid.valid;
     if(!root.visible){label.hidden=true;return;}

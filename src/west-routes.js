@@ -6,6 +6,7 @@
 // https://www6.kaiho.mlit.go.jp/bisan/info/tab/tokuchou.htm
 // https://www.kaiho.mlit.go.jp/06kanku/safety/kurushima-keiroshitei.html
 // https://www6.kaiho.mlit.go.jp/kanmon/info/tab/marine_guide_2025.pdf#page=19
+import {ondoRoute} from './ondo.js';
 import {kurushimaTracks} from './kurushima.js';
 import {etajimaRoutes} from './etajima-water.js';
 import {bisanPorts} from './bisan-ports.js';
@@ -80,6 +81,7 @@ export const westRoutes={
   kurushimaEast:route('来島海峡・東航','Kurushima eastbound',reverse(naka),reverse(nishi)),
   kanmon:route('関門海峡・西航','Kanmon westbound',kanmon),
   hiroshima:route('広島湾 → 呉港','Hiroshima Bay to Kure',hiroshima),
+  ondoKure:ondoRoute,
   ...etajimaRoutes,
   ...bisanPorts
 };

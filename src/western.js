@@ -13,6 +13,7 @@ import {portRule,approachNote} from './australia-port.js';
 import {prepareLocks} from './locks.js';
 import {excluded,operatingDraft,flowAlong,limitText,inBoundary} from './passage-rules.js';
 import {channelInfo,channelMessage} from './jp-route-status.js';
+import {ondoInfo} from './ondo.js';
 import {westRoutes,westBridges} from './west-routes.js';
 import {awajiRoutes} from './awaji.js';
 import {kurushima,hashihamaExit,kurushimaLimits,kurushimaSignals,tideYaw} from './kurushima.js';
@@ -95,6 +96,12 @@ export function passage(point,path){
 function currents(sim,ms,x,z){
   const {west:v,own}=sim;
   const pos=unproject({x,z});
+  if(sim.mode==='ondoKure'){
+    // No live current for Ondo. Do not reuse the remote Kurushima station.
+    v.tide={inRoute:false};v.nav=passage(own,v.path);
+    if(v.nav.i===v.path.length-1&&v.nav.distance<220)v.arrived=true;
+    return null;
+  }
   if(v.route.chart){
     v.tide={inRoute:false};
     v.nav=passage(own,v.path);
@@ -183,6 +190,7 @@ export function malaccaRule7(chart,pos,heading){
     (Math.sin(heading)<0?zones.westbound:zones.eastbound).some(inside);
 }
 export function startAt(mode,path,part){
+  if(mode==='ondoKure')return part===1?2:part===2?path.length-3:0;
   if(mode==='havana'&&part===24)return path.length-5;
   if(mode==='mariel'&&part===25)return path.length-2;
   if(mode==='sunda'&&part===21)return 2;
@@ -205,7 +213,7 @@ export function startAt(mode,path,part){
   const mid=({kurushima:2,kurushimaEast:5,kanmon:5,kanmonEast:8,naruto:1,akashi:2})[mode]??Math.floor((path.length-1)/2);
   return part===2?Math.max(0,path.length-3):part===1?mid:0;
 }
-export function startWest(ships,mode,ship=regions[mode]&&!regions[mode].domestic?'container':'escort',flow='archive',part=0,epoch=fixedEpoch,groupKnots=12){
+export function startWest(ships,mode,ship=mode==='ondoKure'?'pleasure':regions[mode]&&!regions[mode].domestic?'container':'escort',flow='archive',part=0,epoch=fixedEpoch,groupKnots=12){
   const reason=excluded(mode,ship);
   if(reason)throw new RangeError(reason);
   let route=itineraries[mode];
@@ -273,7 +281,7 @@ export function startWest(ships,mode,ship=regions[mode]&&!regions[mode].domestic
   const limit=mode==='suez'||mode==='redSea'&&part===1?(ships[ship].model==='tanker'&&ships[ship].draft>44*.3048?14:16)/1.852:
     mode==='bosporus'||mode==='dardanelles'||mode==='redSea'&&part===2||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
   if(mode==='aden'&&part<2)epoch=Math.floor(epoch/86400000)*86400000+60000*groupDeparture(part,groupKnots);
-  const knots=berth||ship==='pleasure'?0:mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
+  const knots=mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
   const own=setCruise(createBoat(ships[ship],pos.x,pos.z,heading),knots);
   if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;
   const sim={ships,coast:index,own,traffic:[],mode,trip:{},trail:[{...pos}],time:0,frameRemainder:0,
@@ -315,6 +323,7 @@ export function westInfo(sim,tr){
   const distance=k?.noGuide?tr('針路案内を保留・周囲を確認','Guidance held · check traffic'):v.arrived?tr('到達圏内に入りました','Arrived'):tr('次の目安 ','Next ')+nav.i+'/'+(v.path.length-1)+' · '+hdg+' · '+formatDistance(nav.distance);
   let status=local?tr(local.name,local.en)+'　'+tr(({N:'北流',S:'南流',W:'西流',E:'東流'})[local.flow]??local.flow,local.flow)+' '+local.knots.toFixed(1)+' kt':name;
   let cue=tr('白破線は練習用の参考線','White dashes · exercise track');
+  if(sim.mode==='ondoKure')cue=ondoInfo(sim.own,tr);
   if(Object.hasOwn(etajimaRoutes,sim.mode))cue=tr('白破線は港沖までの参考線・水深は推定','Offshore guide · estimated depth');
   if(Object.hasOwn(bisanPorts,sim.mode))cue=tr('白破線は練習線・錨地や水深、岸壁設備は推定','Exercise track · estimated anchorages, depth & quays');
   let warn=false;

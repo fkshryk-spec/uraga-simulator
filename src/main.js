@@ -56,6 +56,7 @@ import {oysterStatus} from './oysters.js';
 import {setupRadio} from './radio-panel.js';
 import {presetWeather,seaConditions} from './weather.js';
 import {bisanLaunch,bisanInfo,bisanRoute,inBisanArea} from './bisan-rules.js';
+import {ondoStarts} from './ondo.js';
 import {bisanStarts} from './bisan-ports.js';
 import {presetTime,savedWeather} from './preset.js';
 import {departureInstant,departureParts} from './departure-clock.js';
@@ -114,7 +115,7 @@ function run(){
   for(const [label,ids] of [
     ['日本の水道・港',sailingRegions.filter(id=>itineraries[id]&&regions[id].domestic)],
     ['世界の水路',sailingRegions.filter(id=>itineraries[id]&&!regions[id].domestic)],
-    ['瀬戸内海・関門海峡',['akashiKure','kureKanmon','kurushima','kurushimaEast','kanmon','kanmonEast','hiroshima','bisan',
+    ['瀬戸内海・関門海峡',['akashiKure','kureKanmon','kurushima','kurushimaEast','kanmon','kanmonEast','hiroshima','ondoKure','bisan',
       'mizushima','tamashima','okayama','uno','takamatsu',
       'etajimaIn','etajimaOut','kirikushiUjina','ujinaKirikushi','koyoKure','kureKoyo']],
     ['紀伊水道・大阪湾・淡路島',['kiiOsaka','kiiNaruto','awaji','akashi','naruto','harima','himeji']]
@@ -444,7 +445,7 @@ function run(){
       t('cubaCargo',notice.cargo);
     }
     box.dataset.route=sim.mode;
-    const starts=regions[sim.mode]?.starts??bisanStarts[sim.mode];
+    const starts=sim.mode==='ondoKure'?ondoStarts:regions[sim.mode]?.starts??bisanStarts[sim.mode];
     for(const o of $('westPart').options)if(+o.value<3)o.textContent=starts?tr(...starts[+o.value]):regions[sim.mode]?.port?
       portStart(sim.mode,+o.value,en):en?o.dataset.en:o.dataset.ja;
     for(const option of $('westPart').querySelectorAll('[data-route]'))option.hidden=option.disabled=option.dataset.route!==sim.mode;
@@ -1217,6 +1218,7 @@ function run(){
     if(sim.shallowWarning){
       $('notice').querySelector('b').textContent=tr('浅瀬注意','Shallow water');
       $('notice').querySelector('span').textContent=sim.over?tr('制限速力 12 kt・減速してください','Reduce speed · Limit 12 kt'):tr('水深と船底余裕を確認','Check depth and clearance');
+      if(sim.mode==='ondoKure'&&!sim.over)$('notice').querySelector('span').textContent=tr('現況水深・船底余裕は未確認','Actual depth and clearance unknown');
     }else if(sim.over){
       $('notice').querySelector('b').textContent=tr('速力注意','Speed warning');
       $('notice').querySelector('span').textContent=sim.west?.speedLimit?tr('減速してください · ','Slow down · ')+limitText(sim.mode,sim.west.speedLimit)+(sim.west.limitSOG?' SOG':' STW'):tr('対水12 kt超・減速してください','STW > 12 kt · Slow down');
@@ -1317,8 +1319,12 @@ function run(){
         t('projectionNote',tr('橋下余裕は未判定','No bridge check'));
       }
       if(regions[sim.mode]?.long)t('aisAge',tr('架空交通・参考線は推定','Synthetic traffic · estimated track'));
+      if(sim.mode==='ondoKure'){
+        t('currentStatus',tr('現地の流向・流速は未確認','Local current unconfirmed'));
+        t('projectionNote',tr('橋下余裕は未確認','Actual clearance unknown'));
+      }
       if(sim.ocean)t('projectionNote',tr('水深資料は一部のみ・実航海不可','Partial soundings · not for navigation'));
-      if(sim.driftOff)t('currentStatus',tr('潮流の影響 OFF','Current drift OFF'));
+      if(sim.driftOff&&sim.mode!=='ondoKure')t('currentStatus',tr('潮流の影響 OFF','Current drift OFF'));
       const fallbackAIS=publicEdition&&sim.feed.failed&&!waiting;
       $('oceanData').classList.toggle('aisUnavailable',!!fallbackAIS);
       $('oceanData').classList.toggle('aisLoading',!!waiting);

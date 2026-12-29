@@ -12,10 +12,23 @@ const HOUR=3600000;
 const local=(ms,tide)=>ms+((tide?.utc??9)-9)*HOUR;
 const turnTime=tide=>timeFmt.format(local(tide.next.ms,tide)).slice(0,5);
 const now=sim=>sim.epoch+sim.time*1000;
+// Outside the published cross-section the exercise must not display the
+// generic harbour depth, a neighbouring sounding or a computed UKC.
+export function panelSoundings(sim,pos,draft){
+  const data=soundings(pos,now(sim),draft);
+  if(sim.mode!=='ondoKure'||data.ondo)return data;
+  return {tide:null,bottom:null,depth:null,ukc:null,estimated:false,ondo:true};
+}
 export function sampleLevel(sim,t,tr){
   const draft=sim.draft??sim.own.spec.draft;
-  const {tide,ukc,bottom,depth,estimated}=soundings(unproject(sim.own),now(sim),draft);
+  const {tide,ukc,bottom,depth,estimated,ondo}=panelSoundings(sim,unproject(sim.own),draft);
   sim.level=tide;
+  if(ondo){
+    t('tideStatus',depth==null?tr('現在地の水深は未確認','Local depth unknown'):tr('整備水深 ','Design depth ')+num(depth)+tr(' · 現況未確認',' · present depth unknown'));
+    const button=document.getElementById('waterDetails');
+    button.title=tr('音戸瀬戸の整備諸元','Ondo design dimensions');
+    button.classList.toggle('urgent',depth!=null&&draft>depth);return;
+  }
   const low=!!depthWarning(depth,draft)||sim.shallowWarning;
   const label=tide?tr('潮位 ','Tide ')+tide.name+' '+tide.level.toFixed(2)+' m '+(tide.trend>0?'↑':tide.trend<0?'↓':'→'):tr('潮位データ範囲外','Tide unavailable');
   if(tide?.next){
@@ -73,13 +86,14 @@ export function waterPanel(getSim,tr,refresh){
   const $=name=>document.getElementById(name);
   function readings(){
     const sim=getSim(),pos=unproject(sim.own),at=now(sim);
-    const {tide,bottom,depth,ukc,estimated}=soundings(pos,at,sim.draft??sim.own.spec.draft);
+    const {tide,bottom,depth,ukc,estimated,ondo}=panelSoundings(sim,pos,sim.draft??sim.own.spec.draft);
     const au=sim.mode==='darwin'||sim.mode==='cairns';
     const clock=tide??(au?(sim.mode==='darwin'?{zone:'ACST',utc:9.5}:{zone:'AEST',utc:10}):null);
     const stamp=local(at,clock),time=dateFmt.format(stamp)+' '+timeFmt.format(stamp)+' '+(clock?.zone??'JST');
     $('tideName').textContent=time+'  ·  '+(tide?tide.name+tr(' 表基準 ',' local datum ')+tide.level.toFixed(2)+' m  ·  '+formatDistance(tide.distance*1000):tr('潮位データ範囲外','Tide unavailable'));
     if(tide?.next)$('tideName').textContent=time+' · '+tide.name+tr(' 推算潮位 ',' estimated tide ')+tide.level.toFixed(2)+' m LAT';
-    $('tidePlot').hidden=!tide;
+    if(ondo)$('tideName').textContent=time+tr(' · 潮位と潮流は未確認',' · local tide and current unknown');
+    $('tidePlot').toggleAttribute('hidden',!tide);
     if(tide)plot($('tidePlot'),pos,at,tr);
     $('tideCredit').hidden=!au;
     if(au){
@@ -87,7 +101,14 @@ export function waterPanel(getSim,tr,refresh){
       link.textContent=tr('潮汐予測を加工・免責事項 §1(a,b)',link.dataset.en);
       $('depthNote').textContent=tr('現地2026年12月25〜29日。最低天文潮位（LAT）基準。公表満干潮間は半余弦で推定。湾内の場所による差、高潮、船体沈下は未反映。現在地点の海底水深と実際の船底余裕は未判定。実航海には使用不可。','25–29 Dec 2026 local time. Heights above LAT, cosine interpolation between published predictions. Spatial variation, surge and squat omitted. Local depths and actual clearance unknown. Not for navigation.');
     }
-    const cells=au?(tide?[
+    if(ondo){
+      dialog.querySelector('h2').textContent=tr('音戸瀬戸の整備諸元','Ondo design dimensions');
+      $('depthNote').textContent=tr('音戸大橋付近の整備断面をゲーム内の水道に適用。現在の水深、潮流、船底・橋下の余裕は未確認。実航海には使用不可。','The bridge design section is used in the simulated strait. Actual depths, flow and clearances are unknown. Not for navigation.');
+    }
+    const cells=ondo?[
+      ['本航路の整備幅','Design width','60 m'],['本航路の整備水深','Main design depth','5 m'],
+      ['補助航路の整備水深','Side design depth','3 m'],['現況・船底余裕','Actual depth / UKC',tr('未確認','Unknown')]
+    ]:au?(tide?[
       ['当日の干潮・最低','Lowest low',tide.low.toFixed(2)+' m'],
       ['当日の満潮・最高','Highest high',tide.high.toFixed(2)+' m'],
       ['当日の潮位差','Daily range',(tide.high-tide.low).toFixed(2)+' m'],

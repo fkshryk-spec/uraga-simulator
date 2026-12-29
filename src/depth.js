@@ -1,6 +1,7 @@
 // GEBCO Bathymetric Compilation Group 2026, GEBCO_2026 Grid.
 // https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa
 // Coarse simulation estimates only. Never use for navigation or grounding.
+import {ondoBed,ondoReach} from './ondo.js';
 import {dredgedDepth} from './harbor-depth.js';
 import {isDry,passageFloor} from './waterways.js';
 import {tideAt} from './tide.js';
@@ -11,10 +12,12 @@ const masked=new WeakMap();
 // pixel centres must all be submerged. No interpolation across a dry cell.
 export function transitFloor(point){
   if(!Number.isFinite(point?.lon)||!Number.isFinite(point.lat))return null;
+  if(ondoReach(point))return isDry(point)?null:ondoBed(point);
   const port=dredgedDepth(point);
   return port==null?passageFloor(point):isDry(point)?null:Math.max(10.5,port);
 }
 export function depthAt(point){
+  if(point&&ondoReach(point))return transitFloor(point);
   const floor=transitFloor(point),base=gridDepth(point);
   return floor==null?base:Math.max(floor,base??0);
 }
@@ -25,6 +28,10 @@ export function portEstimate(point){
 // The 10 m chart contour is advisory. Apply the vessel-specific allowance
 // after the tide, and only on the model's navigable water, never on land.
 export function soundings(pos,epoch,draft){
+  if(pos&&ondoReach(pos)){
+    const design=transitFloor(pos);
+    return {tide:null,bottom:design,depth:design,ukc:null,estimated:false,ondo:true};
+  }
   const floor=transitFloor(pos),base=gridDepth(pos),tide=tideAt(epoch,pos);
   const bottom=floor==null?base:Math.max(floor,base??0);
   const raw=bottom==null?null:bottom+(tide?.offset??0);

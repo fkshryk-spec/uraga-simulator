@@ -40,6 +40,11 @@ const local={
   yokohama:port('横浜港',tokyo,control('yokohama','横浜区')),
   kawasaki:port('川崎港',field(pilotUrl,'川崎は原則3,000総トン以上。危険物積載船等は別条件。'),
     field(harbourLaw,'港則法施行規則・別表第二、第四。川崎航路の信号と通報。')),
+  ondoKure:{
+    vts:field('https://www.kaiho.mlit.go.jp/07kanku/senzaki/07_keiziban/pdf/ondo_no_seto.pdf',
+      '呉海上保安部の案内図。対象船の経路指定と桁下表示を確認。ゲームの白破線は練習用。'),
+    extra:'桁下表示は音戸大橋23.5 m、第二音戸大橋39.0 m。現地の潮流・水深・余裕高と船別の通航可否は未確認。'
+  },
   kanmon:{name:'関門海峡・早鞆瀬戸',
     pilot:field(pilotUrl,'通峡は原則1万総トン以上。港域は原則3,000総トン以上。危険物・若松区等は別条件。'),
     vts:field(kanmonSource,'右側航行・早鞆瀬戸の指定区間の追越し禁止。'),
@@ -64,7 +69,7 @@ export function normalizeAudit(id,record={}){
     extra:record.extra,signal:record.signal,report:record.report};
 }
 const names={
-  tsugaru:'津軽海峡',miyako:'宮古島・平良港',hiroshima:'広島湾・呉港',etajimaIn:'江田島湾・切串・小用',
+  tsugaru:'津軽海峡',miyako:'宮古島・平良港',hiroshima:'広島湾・呉港',ondoKure:'音戸瀬戸・呉港沖',etajimaIn:'江田島湾・切串・小用',
   kiiNaruto:'紀伊水道・鳴門',naruto:'鳴門海峡',harima:'播磨灘',himeji:'姫路港沖',awaji:'淡路島周回',
   okayama:'岡山水道・岡山港',uno:'宇野港',takamatsu:'高松港',tamashima:'水島港・玉島地区',
   blackFree:'黒海・アゾフ海',harumi:'東京港・晴海',singaporeStrait:'シンガポール海峡'

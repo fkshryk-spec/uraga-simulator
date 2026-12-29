@@ -46,6 +46,7 @@ export function splitAreas(){
     initial.world[id]={bounds};
     packs[id]={['world.'+id]:chart};
   }
+  packs.kure.kureCity.ondo=load('ondo-shore');
   return {initial,packs};
 }
 

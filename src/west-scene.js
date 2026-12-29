@@ -11,6 +11,7 @@ import {kanmonBridge} from './kanmon-bridge.js';
 import {harumiPath} from './passage.js';
 import {courseHeight} from './course-chart.js';
 import {oysterScene} from './raft-scene.js';
+import {ondoScenery} from './ondo-scenery.js';
 import {etajimaQuays} from './etajima-quays.js';
 import {axisEnd} from './transit-lines.js';
 
@@ -93,7 +94,7 @@ export function westernScene(scene,env){
   root.add(fixed);
   root.visible=false;scene.add(root);root.add(guidance);
   const rafts=oysterScene(root);
-  const quays=etajimaQuays(root,fixed);
+  const quays=etajimaQuays(root,fixed),ondo=ondoScenery(fixed);
   return (sim,camera,clean,plan,low=false,guide=null)=>{
     const v=sim.west;
     // Continuing after the finish keeps the original orientation line,
@@ -147,6 +148,7 @@ export function westernScene(scene,env){
     updateBisan(sim,camera,land.ground);
     rafts(sim,camera);
     quays(sim.own);
+    ondo(camera,land.ground);
     const active=transitFor(sim.own);
     for(const {mark,lead} of ranges){
       lead.visible=mark.id===active?.id||mark.direction===(sim.mode==='kanmonEast'?'east':'west');

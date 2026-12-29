@@ -33,7 +33,20 @@ export function aidSources(m,en=false){
   const list=t('海保・灯台表','JCG Light List');
   const positionEstimate=/位置推定|^MSQ |^Darwin Port | m from rear/.test(source);
   let label=source,range=false,focus=false,officialRecord=true,checked=false;
-  if(name==='東京木材投下泊地防波堤西灯台'&&source.includes('6427.8')){
+  if(m.ondoTower){
+    label=t('海上交通安全法施行令・NGA 112','Japan vessel traffic order · NGA 112');
+    add(t('施行令 別表第一','e-Gov · Table 1'),'https://laws.e-gov.go.jp/law/348CO0000000005/');
+    add('NGA 112 · 9056 / M 5693',pub112+'#page=140');
+    range=focus=true;
+  }else if(m.ondoPoint){
+    const point=m.ondoPoint;
+    label=t('海保告示第92号 '+point+'地点','JCG Notice 92, point '+point);
+    add(t('海保・音戸ノ瀬戸','JCG · Ondo Seto'),'https://www.kaiho.mlit.go.jp/07kanku/senzaki/07_keiziban/pdf/ondo_no_seto.pdf');
+    add(t('告示の引用・第4節','Notice text · §4'),'https://www.jstage.jst.go.jp/article/jinnavi/202/0/202_13/_pdf#page=5');
+    add(t('六管区水路通報 4年278項','JCG 6 · 2022/278'),'https://www1.kaiho.mlit.go.jp/KAN6/tuho/bkn/2022/2221.pdf#page=4');
+    add(t('海保・安全水域標識','JCG · Safe water marks'),'https://www.kaiho.mlit.go.jp/04kanku/safety/guidepost/000051.html');
+    if(point==='B')add(t('呉海保・南口の写真','JCG · South entrance photo'),'https://www.kaiho.mlit.go.jp/06kanku/kure/toudaisapo_pdf/toudai_pic.pdf#page=7');
+  }else if(name==='東京木材投下泊地防波堤西灯台'&&source.includes('6427.8')){
     label=t('東京都港湾局「東京港港勢」','Tokyo Port statistics');
     add(t('海保 2189.5','JCG 2189.5'),'https://www1.kaiho.mlit.go.jp/KAN3/tuho/2021/pdffile/202143.pdf#page=7');
     add('NGA 112 · 5284 / M 6427.8',pub112+'#page=97');

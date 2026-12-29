@@ -17,11 +17,11 @@ export const envelopes={
 export const foreign=id=>!!regions[id]&&!regions[id].domestic;
 // The restriction belongs to the whole passage (including return legs),
 // not just to the currently selected start point.
-export const civilianOnly=id=>foreign(id)||!!regions[id]?.civilOnly;
+export const civilianOnly=id=>id==='ondoKure'||foreign(id)||!!regions[id]?.civilOnly;
 export const historicWarship=spec=>[spec?.appearance,spec?.id,spec?.model].some(id=>id==='kurofune'||id==='mikasa');
 export const civilianNotice=(mode,en=false)=>foreign(mode)
   ?(en?'Only civilian vessels can be selected overseas.':'海外海域では民間船のみ選択できます')
-  :regions[mode]?.civilOnly?(en?'Civilian vessels only':'この海域では民間船のみ選択できます'):'';
+  :mode==='ondoKure'||regions[mode]?.civilOnly?(en?'Civilian vessels only':'この海域では民間船のみ選択できます'):'';
 export const cubaRoute=mode=>mode==='cubaLoop'||regions[mode]?.pack==='cuba';
 export function cubaNotice(mode,en=false){
   if(!cubaRoute(mode))return null;
@@ -37,6 +37,10 @@ export function operatingDraft(mode,id){
   return mode==='panama'&&id==='container'?12:ships[id]?.draft;
 }
 export function excluded(mode,id,en=false){
+  // Only these small civilian game models are offered. This is not a real
+  // vessel clearance test or a legal restriction on other ship types.
+  if(mode==='ondoKure')return id==='pleasure'||id==='ropax'||coastalKeys.includes(id)?'':
+    en?'Small civilian models only':'音戸瀬戸は小型の民間船のみ';
   if(coastalKeys.includes(id))return foreign(mode)||mode==='world'?domesticNote(en):'';
   if(id==='bulk190'&&mode!=='djibouti')return en?'Djibouti only':'ジブチ港限定';
   // This bulker has a single, fully loaded condition. Filter against
@@ -60,6 +64,8 @@ export function excluded(mode,id,en=false){
     names[k]+' '+values[k]+' > '+Number(max.toFixed(3))+' m').join(' / ');
 }
 export function limitNote(mode,en=false){
+  if(mode==='ondoKure')return en?'Civilian exercise · design width 60 m / depth 5 m. Actual depths and currents unconfirmed.':
+    '民間船の練習航路　整備幅60 m・水深5 m　現地の水深・潮流は未確認';
   if(!civilianOnly(mode))return '';
   const cap=envelopes[mode];
   const head=civilianNotice(mode,en)+(regions[mode].commercial?(en?' · Merchant ships only':'（この港は商船のみ）'):'');
@@ -69,6 +75,7 @@ export function limitNote(mode,en=false){
     (en?' · Suez regular transit':' · スエズ運河の通常枠'));
 }
 export function hiddenShip(mode,id){
+  if(mode==='ondoKure')return !!excluded(mode,id);
   if(coastalKeys.includes(id))return !!excluded(mode,id);
   return civilianOnly(mode)&&(!Object.hasOwn(heights,id)||cubaRoute(mode)&&!!excluded(mode,id));
 }
@@ -82,7 +89,7 @@ export function restrictSelect(select,mode,en){
     o.disabled=!!reason;o.title=reason;
     if(reason)o.textContent+=o.dataset.reason;
   }
-  if(!old||excluded(mode,old))select.value=mode==='chaophraya'?'pleasure':'container';
+  if(!old||excluded(mode,old))select.value=mode==='chaophraya'||mode==='ondoKure'?'pleasure':'container';
 }
 export function limitText(mode,limit){
   return mode==='suez'?Math.round(limit*1.852)+' km/h':limit+' kt';

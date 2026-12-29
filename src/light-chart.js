@@ -48,6 +48,7 @@ function characteristic(m,en){
   return description?description+'　'+code:code;
 }
 function appearance(m,en){
+  if(m.ondoPoint)return en?'Safe-water model · red and white vertical stripes, red ball':'安全水域標識の模型・赤白縦縞、赤い球形頭標';
   // Hull/mesh colours can be copied from the light colour in the renderer.
   // Only the published structure text describes the paint on the actual aid.
   if(typeof m.tower!=='string')return '';
@@ -76,7 +77,7 @@ export function aidCard(m,en=false){
   const note=txt('資料掲載時点。点灯時間幅・外観は一部推定。実航海不可。','As listed. Pulse widths and appearance partly estimated. Not for navigation.');
   const rows=[
     [txt('灯質','Characteristic'),statusLight],
-    [txt('位置','Position'),position?
+    [m.ondoPoint?txt('告示の基準点','Reference point'):txt('位置','Position'),position?
       Math.abs(m.lat).toFixed(5)+'°'+(m.lat>=0?'N':'S')+'  '+Math.abs(m.lon).toFixed(5)+'°'+(m.lon>=0?'E':'W')+
       (ref.positionEstimate?txt('（推定）',' (estimated)'):''):unknown],
     [txt('光達距離','Nominal range'),dimension(range,'NM')],
@@ -87,7 +88,9 @@ export function aidCard(m,en=false){
     ref.officialRecord&&(l?.redSector||l?.sectorRed)&&[txt('赤色分弧','Red sector'),(l.redSector??l.sectorRed).join('° – ')+'°'],
     m.fog&&[txt('霧信号','Fog signal'),m.fog+(m.fogOnRequest?txt('（要求時のみ・表示のみ）',' · on request, text only'):'')],
     [txt('出典','Source'),ref.label||unknown],
-    [txt('注記','Notes'),note]
+    [txt('注記','Notes'),m.ondoPoint?
+      txt('告示の基準点を表示。実際の浮標位置・灯質は未確認。実航海不可。',
+        'Statutory point shown. Actual buoy position and light unconfirmed. Not for navigation.'):note]
   ].filter(Boolean);
   return {rows,links:ref.links,state,status};
 }

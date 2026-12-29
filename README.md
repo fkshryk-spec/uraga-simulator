@@ -1,5 +1,7 @@
 # 浦賀水道シミュレーター
 
+[音戸瀬戸から呉港沖へ](ONDO.md)　「おまけ」→「瀬戸内海」で北航コースを選ぶと、音戸大橋と第二音戸大橋をくぐれます。公表された整備諸元と未確認の項目を出典別にまとめました。
+
 ![浦賀水道を北航する200 m級コンテナ船と船橋からの眺め](uraga-channel.gif)
 
 ### [ブラウザーで遊ぶ · Play in your browser](https://uraga-sim-dev.github.io/uraga-simulator/)

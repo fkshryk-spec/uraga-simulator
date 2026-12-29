@@ -7,6 +7,7 @@ import {cityBlock,facade} from './city.js';
 import {roofStream} from './roof-stream.js';
 import {kanmonGrid,kanmonHeight,kanmonShader,mapKanmon,nearKanmon} from './kanmon-terrain.js';
 import {kanmonDetails} from './kanmon-city.js';
+import {ondoHeight,ondoCell,outsideOndo} from './ondo-terrain.js';
 import {kureGrid,kureHeight,nearKure,kureMap,kureShader} from './kure.js';
 import {kanmonTerrain,kureTerrain} from '#area-data';
 
@@ -102,7 +103,7 @@ function terrainHeight({lon,lat,h,grids},projectPoint=project){
     const a=(x-xs[col])/(xs[col+1]-xs[col]),b=(z-zs[row])/(zs[row+1]-zs[row]);
     const i=col+row*width;
     const coarse=(1-b)*((1-a)*h[i]+a*h[i+1])+b*((1-a)*h[i+width]+a*h[i+width+1]);
-    const m=kureHeight(x,z,kanmonHeight(x,z,coarse));
+    const m=ondoHeight(x,z,kureHeight(x,z,kanmonHeight(x,z,coarse)));
     // The sea edge is a short quay or rocky face. Never extend an inland
     // DEM sample vertically to the sea when a cell straddles the shore.
     return bank?2.1+Math.min(11,Math.max(0,m-6)*.23):Math.max(2.1,m);
@@ -151,8 +152,8 @@ function build(tile,height,mode,detail){
   function descend(rings,x,z,w,d,fine=false){
     if(!rings.length)return;
     if(w===256&&d===256)fine=mode==='gibraltar'?
-      Math.abs(x-463000)<2600&&Math.abs(z+14500)<3900:chalkCoast(x,z,256)||kanmon.cell(x,z)||kure.cell(x,z);
-    const cell=detail?detail.spacing(x,z,w,d):['izuRun','iwoto','ogasawara','minamitori'].includes(mode)?128:fine?(mode?64:32):256;
+      Math.abs(x-463000)<2600&&Math.abs(z+14500)<3900:chalkCoast(x,z,256)||kanmon.cell(x,z)||kure.cell(x,z)||(!mode&&ondoCell(x,z));
+    const cell=detail?detail.spacing(x,z,w,d):!mode&&w<=256&&d<=256&&ondoCell(x,z)?16:['izuRun','iwoto','ogasawara','minamitori'].includes(mode)?128:fine?(mode?64:32):256;
     if(w<=cell&&d<=cell){for(const ring of rings)patch(ring);return;}
     const left=[],right=[],axis=w>d?0:1;
     const line=axis?z+d/2:x+w/2;
@@ -222,7 +223,7 @@ function buildingGround(tiles){
 function waterfront(scene,root,ground,kind='west'){
   const material=facade(scene.userData.daylight);
   const stream=roofStream(kind,root,(rows,detailed,tanks)=>
-    cityBlock(rows,material,{ground,tanks},detailed));
+    cityBlock(kind==='west'?rows.filter(outsideOndo):rows,material,{ground,tanks},detailed));
   let details;
   return (own,plan,low,on)=>{
     if(on&&kind==='west'){

@@ -1,5 +1,6 @@
 import {drawFlights} from './air-chart.js';
 import {drawBanks} from './cuba-coast.js';
+import {ondoSpans} from './ondo.js';
 import {bridges,signals,itineraries} from './western.js';
 import {chartTracks} from './track-paths.js';
 import {distanceScale} from './distance.js';
@@ -90,7 +91,8 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
   ctx.translate(w/2-cx*m,h/2-cz*m);ctx.scale(m,m);
   ctx.fillStyle='#3e6766';ctx.fill(coast);ctx.lineWidth=.95/m;ctx.strokeStyle='#8cb6a9';ctx.stroke(coast);
   ctx.restore();
-  depthChart(ctx,sim,w,h,m,a=>(a-cx)*m+w/2,b=>(b-cz)*m+h/2,en);
+  const ondo=sim.mode==='ondoKure';
+  if(!ondo)depthChart(ctx,sim,w,h,m,a=>(a-cx)*m+w/2,b=>(b-cz)*m+h/2,en);
   function line(path,c,l,d=[],loop=false){
     ctx.beginPath();for(const p of path)ctx.lineTo(x(p),y(p));if(loop)ctx.closePath();
     ctx.lineWidth=l;ctx.strokeStyle=c;ctx.setLineDash(d);ctx.stroke();ctx.setLineDash([]);
@@ -214,7 +216,8 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
   if(full&&!chart)for(const [id,row] of Object.entries(itineraries)){
     if(!row.chart&&sim.mode!==id&&!row.westPoints)line(row.points.map(q=>project(...q)),'#bedceb66',1,[3,5]);
   }
-  for(const b of bridges){
+  for(const b of [...bridges,...ondoSpans]){
+    if(ondoSpans.includes(b)&&m<.052)continue;
     const angle=b.bearing*Math.PI/180;
     line([-1,1].map(s=>({x:b.x+s*b.length/2*Math.sin(angle),z:b.z-s*b.length/2*Math.cos(angle)})),'#cbb095',2);
     if((full&&m>.004)||(!full&&(m>.065||!b.name.includes('来島')))){
@@ -228,7 +231,9 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
     }
   }
   let sections;
-  if(!chart&&!v.tide.noGuide){
+  // The strait has an illustrative steering line, no surveyed depth contour.
+  if(ondo)line(path,'#fff',full?2.5:1.7,[7,4]);
+  else if(!chart&&!v.tide.noGuide){
     // Never draw the white guide under a shoal or a gap in depth coverage.
     ctx.beginPath();
     sections=routeDepthSections(path,own.spec).known;
@@ -266,7 +271,7 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
     ctx.fillStyle=next===i?'#ffd478':'#d8f8ff';
     ctx.beginPath();ctx.arc(px,py,i===next?4:1.6,0,Math.PI*2);ctx.fill();
   }
-  if(!chart&&!sim.freeSailing&&!v.tide.noGuide)shoalOverlay(ctx,path,own.spec,w,h,a=>(a-cx)*m+w/2,b=>(b-cz)*m+h/2,en,full);
+  if(!ondo&&!chart&&!sim.freeSailing&&!v.tide.noGuide)shoalOverlay(ctx,path,own.spec,w,h,a=>(a-cx)*m+w/2,b=>(b-cz)*m+h/2,en,full);
   if(fairways&&m>.005){
     const arrow=(mark,size,color)=>{
       if(x(mark)<-18||x(mark)>w+18||y(mark)<-18||y(mark)>h+18)return;

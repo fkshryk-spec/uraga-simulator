@@ -1,5 +1,7 @@
 # Uraga Channel Simulator
 
+[Ondo Seto to Kure](ONDO.md) is a northbound exercise for civilian vessels under both Ondo bridges. Choose Extras → Seto Inland Sea. The notes distinguish the historical channel dimensions from unverified present conditions. Not for navigation.
+
 [Play the alpha in your browser](https://uraga-sim-dev.github.io/uraga-simulator/) · [日本語](README.md)
 
 [Watch AIS](OBSERVER.md) lets you zoom from overhead to a close view and follow a ship. **World sailing** is a separate free run with a 200 m container ship. Depths, navigation rules and port details are unverified in this mode. It has no grounding, speed limit or collision checks. [Uraga scenery](URAGA-SCENERY.md) combines aerial imagery, elevation and coastal buildings.

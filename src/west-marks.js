@@ -1,6 +1,7 @@
 import {westMarks as inventory} from '#area-data';
 import {project} from './coordinates.js';
 import {mizushimaBuoys} from './bisan-ports.js';
+import {localiseOndoTower,ondoBuoys} from './ondo-aids.js';
 
 // Published colours, cycle and number of flashes. The widths, intra-group
 // spacing and graphical cutoff are modelling choices, not luminous ranges.
@@ -18,6 +19,8 @@ function projectMark(m){
 
 export const westernMarks=[];
 export function prepareWesternMarks(){
-  if(inventory.length&&!westernMarks.length)westernMarks.push(...inventory.map(projectMark),...mizushimaBuoys.map(projectMark));
+  if(inventory.length&&!westernMarks.length)westernMarks.push(
+    ...inventory.map(m=>projectMark(localiseOndoTower(m))),
+    ...mizushimaBuoys.map(projectMark),...ondoBuoys.map(projectMark));
 }
 prepareWesternMarks();

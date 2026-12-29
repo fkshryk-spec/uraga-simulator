@@ -9,7 +9,7 @@ export function routePacks(route){
   if(Object.hasOwn(data.world,route))return [route];
   if(route==='kureKanmon')return ['west','kure','kanmon'];
   if(route==='kanmon'||route==='kanmonEast')return ['west','kanmon'];
-  if(route==='akashiKure'||route==='hiroshima'||Object.hasOwn(etajimaRoutes,route))return ['west','kure'];
+  if(route==='akashiKure'||route==='hiroshima'||route==='ondoKure'||Object.hasOwn(etajimaRoutes,route))return ['west','kure'];
   return ['west'];
 }
 

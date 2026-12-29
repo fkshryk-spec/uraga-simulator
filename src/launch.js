@@ -6,6 +6,7 @@ import {publicEdition} from './edition.js';
 import {limitNote,restrictSelect,civilianOnly,cubaNotice,excluded,hiddenShip} from './passage-rules.js';
 import {regions} from './world.js';
 import {portStart} from './ports.js';
+import {ondoStarts} from './ondo.js';
 import {bisanStarts} from './bisan-ports.js';
 import {bisanRoute} from './bisan-rules.js';
 import {departureParts,departureInstant} from './departure-clock.js';
@@ -228,8 +229,9 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   }
   function parts(){
     const id=$('Route').value;
+    $('Current').parentNode.hidden=id==='ondoKure';
     options($('Part'),launchParts(byId('westPart').options,id),'0');
-    const starts=regions[id]?.starts??bisanStarts[id];
+    const starts=id==='ondoKure'?ondoStarts:regions[id]?.starts??bisanStarts[id];
     if(starts)for(const o of $('Part').options)if(starts[+o.value])o.textContent=tr(...starts[+o.value]);
     if(regions[id]?.port){
       for(const o of $('Part').options)if(+o.value<3)o.textContent=portStart(id,+o.value,english());
