@@ -108,6 +108,35 @@ export function uragaSun(scene,env){
     .replace('normalize(vec3(-.78,.89,-1.))','uLight')
     .replace('float d=dist*fogDensity;',finish+'\nfloat d=dist*fogDensity;');
   const depth=new T.MeshDepthMaterial({side:T.DoubleSide,colorWrite:false});
+  // Share the static, sun-space coast pass with the warehouse, coping,
+  // crane, and the water. The hull keeps its own higher resolution map.
+  const pierBlend=scene.userData.chibaQuayLight;
+  scene.userData.shadeChiba=s=>{
+    Object.assign(s.uniforms,uniforms,{pierBlend});
+    const varying='varying vec3 vChibaWS;\n';
+    s.vertexShader=varying+s.vertexShader.replace('#include <project_vertex>',`
+      #include <project_vertex>
+      vec4 cworld=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+        cworld=instanceMatrix*cworld;
+      #endif
+      vChibaWS=(modelMatrix*cworld).xyz;`);
+    s.fragmentShader=shaders+varying+'uniform float pierBlend;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+      if(pierBlend>.001){
+        vec3 faceN=inverseTransformDirection(normal,viewMatrix);
+        float shade=litAt(vChibaWS+faceN*.48,faceN)*smoothstep(.01,.35,dot(faceN,uLight));
+        outgoingLight*=1.-pierBlend*shade*vec3(.65,.58,.48);
+      }
+      #include <opaque_fragment>`);
+  };
+  Object.assign(env.water.material.uniforms,uniforms);
+  env.water.material.fragmentShader=shaders+env.water.material.fragmentShader
+    .replace('float air=d/(1.+cameraPosition.y*.00135);',`
+      if(port>0. && d<1300.){
+        float pierShadow=litAt(wp,vec3(0.,1.,0.));
+        col*=1.-port*pierShadow*vec3(.27,.235,.185);
+      }
+      float air=d/(1.+cameraPosition.y*.00135);`);
   // The close-up Ariake structures reuse the coast depth pass. Render
   // instanced architecture and the paved concourse in the same sun frame.
   scene.userData.shadeAriake=mat=>{
@@ -167,14 +196,22 @@ export function uragaSun(scene,env){
     const ariake=scene.userData.ariake?.visible&&!coast;
     const halls=ariake&&Math.hypot(eye.x-4011,eye.z+42156)<1650;
     const terminal=ariake&&Math.hypot(eye.x-1924,eye.z+40744)<1050;
-    if(!halls&&!terminal&&near>4400)return pending;
+    const yard=on&&scene.userData.chibaLight&&!coast;
+    if(!yard&&!halls&&!terminal&&near>4400)return pending;
     const range=Math.min(4100,Math.max(220,front===Infinity?390:front,Math.min(900,eye.y*1.9)));
     const step=128;
     center.set(Math.round((eye.x+range*direction.x)/step)*step,26,
                Math.round((eye.z+range*direction.z)/step)*step);
     if(halls)center.set(4011,22,-42156);
     else if(terminal)center.set(1924,22,-40744);
-    const key=[coast?.id,visible,center.x,center.z,Math.round(offset*2),Math.round(sun.x*640),
+    // Fix the sampling grid to the quay as the camera pans along it.
+    const half=yard?415:880;
+    if(yard)center.set(31423,16,-38255);
+    if(light.right!==half){
+      Object.assign(light,{left:-half,right:half,bottom:-half,top:half});
+      light.updateProjectionMatrix();
+    }
+    const key=[coast?.id,visible,half,center.x,center.z,Math.round(offset*2),Math.round(sun.x*640),
       Math.round(sun.y*640),Math.round(sun.z*640),equipment.version].join('/');
     if(!rt){
       const size=renderer.domElement.clientWidth<770?1024:2048;

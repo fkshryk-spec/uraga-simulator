@@ -1,4 +1,5 @@
 import {sizedPlot,fit} from './harbor-plots.js';
+import {atChiba,chibaFacade,chibaBuildings} from './chiba-finishes.js';
 
 // Four generic, AI-generated material samples. Land cover and geography stay
 // in their original layers. Mirror inside each quadrant with a gutter to keep
@@ -69,6 +70,7 @@ export async function harborKit(T,{scene,readPack,decode}){
       diffuseColor.rgb*=clamp(mix(salt,roof,abs(normalize(cross(dFdx(lotCoord),dFdy(lotCoord))).y))*.95+.49,vec3(.68),vec3(1.21));
       diffuseColor.rgb*=.69+.31*smoothstep(.02,2.1,lotCoord.y);`);
   };
+  const chiba=chibaBuildings(scene,material);
   model.traverse(o=>{
     if(!o.isMesh)return;
     o.geometry.applyMatrix4(o.matrixWorld);
@@ -189,10 +191,12 @@ export async function harborKit(T,{scene,readPack,decode}){
       m.uniforms.apronMap={value:apron};m.uniforms.apronOrigin={value:origin};
       m.fragmentShader='uniform sampler2D apronMap;uniform vec2 apronOrigin;\n'+sample+prev.replace(key,paint+'\n  '+key);
     }else{
+      const local=m===scene.userData.uragaCity?.material?chibaFacade:'';
       m.fragmentShader=sample+prev.replace(key,`
         if(dist<1350.){
           vec3 marks=N.y>.53?portTex(st/12.,vec2(.0)):portTex(st/13.,vec2(1.));
           c*=mix(vec3(1.),clamp(.62+.72*marks,vec3(.73),vec3(1.18)),1.-smoothstep(120.,1350.,dist));
+          ${local}
         }
         `+key);
     }
@@ -228,7 +232,9 @@ export async function harborKit(T,{scene,readPack,decode}){
     }
     ix.needsUpdate=true;
     for(const [name,list] of groups){
-      const m=batch(name,list);mesh.add(m);parts.push(m);
+      const m=batch(name,list);
+      if(mesh.material===scene.userData.uragaCity?.material&&list.every(atChiba))m.material=chiba;
+      mesh.add(m);parts.push(m);
     }
     active.set(mesh,{stamp,parts,hidden});
   }
@@ -276,7 +282,7 @@ export async function harborKit(T,{scene,readPack,decode}){
   }
   function dispose(){
     update(null);
-    material.dispose();
+    material.dispose();chiba.dispose();
     for(const item of models.values())item.geom.dispose();
     apron?.dispose();atlas.dispose();bitmap.close();
     delete scene.userData.harborKit;

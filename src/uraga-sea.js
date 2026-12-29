@@ -76,12 +76,15 @@ function tint(){
 export function uragaWater(scene,env,coast){
   const sea=env.water.material;
   sea.uniforms={...sea.uniforms};
+  const chibaWater={value:0};
   let active=false,fields;
-  function change(enable){
+  function change(enable,chibaBlend=0){
+    // Blend in the existing bay program, including while it stays active.
+    chibaWater.value=enable?Math.min(1,Math.max(0,chibaBlend)):0;
     if(enable===active)return;
     active=enable;
     if(enable){
-      fields={...edgeTable(coast),...tint()};
+      fields={...edgeTable(coast),...tint(),chibaWater};
       for(const {value:t} of Object.values(fields))if(t.isTexture)t.needsUpdate=true;
       Object.assign(sea.uniforms,fields);
     }else{
@@ -106,6 +109,7 @@ uniform sampler2D cubaBanks;
 #ifdef URAGA_WATER
 uniform sampler2D bayIndex,bayLines,bayBank;
 uniform vec4 bayFrame;
+uniform float chibaWater;
 vec2 wetDistance(vec2 p,float d){
   float near2=324.,shelter=0.;
   vec2 tile=(p-extent.xy)/80.;
@@ -137,14 +141,28 @@ vec3 bayColour(vec2 p,float crest,vec4 gust,float littoral){
   return mix(mix(deep,medium,shallow),mix(medium,nearWater,shallow),shallow)*(1.+.39*grain);
 }
 
-vec3 bayContact(vec3 base,vec2 edge,float rough,float crest,float overcast,vec4 band,vec4 chop,vec4 ripple){
+// Narrow, irregular waterline beneath the sides of the ship. Local -Z
+// faces the bow. This is shading only, independent of the physical wake.
+vec3 chibaWaterline(vec3 base,vec2 local,vec4 chop,vec4 ripple,float rough,float weight){
+  float along=local.y/hullSize.y;
+  float beam=hullSize.x*(.49-.46*smoothstep(.24,.51,-along)-.13*smoothstep(.35,.5,along));
+  float gap=max(abs(local.x)-beam,(abs(along)-.497)*hullSize.y);
+  gap+=(chop.b-.5)*.36+(ripple.b-.5)*.19;
+  float occlusion=1.-smoothstep(-.4,min(4.,hullSize.x*.22),gap);
+  vec3 water=base*(1.-occlusion*vec3(.38,.29,.22));
+  float bubbles=smoothstep(.55,.74,.56*ripple.a+.44*chop.a);
+  float lap=(1.-smoothstep(.05,.55+rough,gap))*bubbles;
+  return mix(base,mix(water,vec3(.64,.79,.77),lap*(.09+.19*rough)),weight);
+}
+
+vec3 bayContact(vec3 base,vec2 edge,float rough,float crest,float overcast,vec4 band,vec4 chop,vec4 ripple,float port){
   float wall=edge.y;
   float swash=sin(edge.x*2.16+time*2.25+band.b*4.+chop.g*2.);
   float wet=max(0.,edge.x-.31*wall+((band.b-.5)*2.8+(chop.b-.5)*1.62+(ripple.b-.5)*.9)*(.54+.46*rough));
   float muddy=clamp(.48+1.32*(band.b-.5)+.82*(chop.b-.5),.08,1.);
   float silt=(1.-smoothstep(.16,8.+7.*muddy,wet))*muddy*(1.-smoothstep(14.,17.,edge.x));
   vec3 mineral=mix(vec3(.062,.09,.112),vec3(.36,.414,.31),daylight);
-  vec3 colour=mix(base,mineral,silt*(.31+.16*wall)*(1.-.34*overcast));
+  vec3 colour=mix(base,mineral,silt*(.31+.16*wall)*(1.-.34*overcast)*(1.-.73*port));
   float shade=exp(-wet*mix(.66,.37,wall))*(1.-smoothstep(9.,17.,edge.x));
   colour*=1.-shade*mix(.26,.47,wall)*vec3(1.,.87,.76);
   float wash=1.-smoothstep(.28,mix(6.2,3.1,wall)*(.72+.96*rough),wet);
@@ -153,16 +171,25 @@ vec3 bayContact(vec3 base,vec2 edge,float rough,float crest,float overcast,vec4 
   float froth=.28+.72*smoothstep(.31,.74,ripple.b+.42*(chop.a-.5));
   float swirls=smoothstep(.51,.69,ripple.b*.62+chop.b*.38+.086*swash);
   float foam=wash*(lace*.82+swirls*.34)*(.46+.53*rough)*froth;
+  if(port>0.){
+    // Sheltered quays show wet reflections and broken flecks of wash.
+    // Keep swash close to the wall without painting a solid outline.
+    float lap=edge.x+.35*(ripple.b-.5)+.54*(chop.b-.5)+.09*swash;
+    colour*=1.-vec3(.32,.23,.17)*port*(1.-smoothstep(.04,1.78,lap));
+    float film=(1.-smoothstep(.04,.8+rough,lap))*smoothstep(.48,.68,breakup);
+    foam=mix(foam,.19*foam+film*(.13+.25*rough)*froth,port);
+  }
   return mix(colour,mix(vec3(.097,.176,.208),vec3(.849,.923,.914),daylight),foam*(1.-.48*overcast));
 }
 
 #endif
 
-vec3 surfaceSun(float shine,float rise,float rough,float mask,float overcast,float d,float fres,float noise){
+vec3 surfaceSun(float shine,float rise,float rough,float mask,float overcast,float d,float fres,float noise,float port){
   float intensity=smoothstep(-.015,.09,solarDir.y)*smoothstep(.35,1.,daylight)*(1.-veil)*(1.-.965*overcast)*(1.-.94*mask);
   float farWater=smoothstep(95.,1280.,d)*(.34+.66*rough);
   float arc=(1.-shine)/(.44+.69*rough+farWater);
   float glint=.054*exp(-15.*arc)+.24*exp(-161.*arc)+(.99-.58*farWater)*exp(-1130.*arc);
+  glint/=1.+port*glint*(1.42+farWater);
   vec3 tint=mix(vec3(1.,.593,.281),vec3(1.,.951,.881),smoothstep(.025,.54,solarDir.y));
   return tint*intensity*glint*(.68+.28*fres+.36*noise)*smoothstep(.0,.055,rise);
 }

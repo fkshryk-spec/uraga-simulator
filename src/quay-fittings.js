@@ -5,6 +5,7 @@ import {lineHandlers} from './line-handlers.js';
 import {readPack} from './area-loader.js';
 import {fittingAt} from './equipment-points.js';
 import {leads,ropeSpec} from './mooring-work.js';
+import {finishChibaQuay} from './chiba-apron.js';
 
 // Illustrative fixtures. Work in a local frame even for long offshore runs.
 const length=e=>Math.hypot(e.u-e.x,e.v-e.z);
@@ -162,6 +163,7 @@ export function quayFittings(root,decode){
       if(!rows.length)return;
       const geo=box?new T.BoxGeometry():new T.CylinderGeometry(.5,.5,1,rows===bitts?24:10);
       const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial(),rows.length);
+      if(box)finishChibaQuay(mesh.material,root.parent,b);
       rows.forEach(([x,y,z,w,h,d,yaw,c],i)=>{
         temp.position.set(x,y,z);temp.rotation.set(outward?Math.PI*.5:0,yaw,across?Math.PI*.5:0,'YXZ');
         temp.scale.set(w,h,d);temp.updateMatrix();

@@ -4,6 +4,7 @@ import yoko from '../data/yokosuka-photo.json' with {type:'json'};
 import {baySurface} from './bay-surface.js';
 import {uragaSurface} from './uraga-surface.js';
 import {ariakeSurface} from './ariake-surface.js';
+import {apronShader} from './chiba-apron.js';
 import {addMarks} from './marks.js';
 import {baySea} from './uraga-sea.js';
 import {clamp} from './simulation.js';
@@ -300,6 +301,19 @@ void main() {
   vec2 slope=normalSlope+
       (w*((swell.rg-.5)*vec2(.22,.40)+(chop.rg-.5)*vec2(.27,.42))+
        c*((band.rg-.5)*vec2(.24,.38)+(ripple.rg-.5)*vec2(.166,.195)))*energy;
+  float port=0.;
+#ifdef URAGA_WATER
+  port=chibaWater*smoothstep(.28,.9,daylight)*(1.-smoothstep(.32,.96,rough));
+  if(port>0.){
+    // In sheltered water use the same wave phases and mipmaps, with less
+    // swell and a separate falloff for the shortest facets at a distance.
+    float fine=1.-smoothstep(32.,208.,d);
+    float breeze=(.58+.66*gust.b)*(.72+.84*rough);
+    vec2 ripples=w*((swell.rg-.5)*vec2(.044,.080)+(chop.rg-.5)*vec2(.115,.195)*(.55+.45*fine))
+                +c*((band.rg-.5)*vec2(.093,.157)+(ripple.rg-.5)*vec2(.032,.047)*fine);
+    slope=mix(slope,.78*normalSlope+ripples*breeze,port);
+  }
+#endif
   // Close-range rain strikes interrupt the mirror even on windless water.
   float flecks=0.;
   if(shower>.001&&d<88.){
@@ -322,6 +336,13 @@ void main() {
 #ifdef URAGA_WATER
   vec2 wetEdge=wetDistance(p,d);
   vec3 deep=bayColour(p,crestLight,gust,littoral);
+  if(port>0.){
+    // Mute the pale coastal tint under the industrial quays. Broad colour
+    // variation comes from the chart tint; small facets catch angled light.
+    vec3 pigment=vec3(.064,.184,.208)+deep*vec3(.23,.29,.32);
+    pigment+=vec3(.026,.054,.05)*(crestLight-.5-dot(slope,sun.xz));
+    deep=mix(deep,pigment,port);
+  }
 #else
   vec3 deep=mix(vec3(.025,.158,.241),vec3(.073,.328,.374),crestLight);
   deep=mix(deep,vec3(.145,.39,.377),littoral*littoral*(.54+.25*gust.a));
@@ -348,10 +369,12 @@ void main() {
     vec2 screen=gl_FragCoord.xy/viewport;
     vec3 tilt=mat3(viewMatrix)*vec3(slope.x,0.,slope.y);
     vec2 distortion=tilt.xz*vec2(.074,.240)*(.52+.48*fres)+(chop.gb-.5)*vec2(.008,.025)*(.45+fres);
+    distortion*=mix(vec2(1.),vec2(.60,.81),port);
     vec2 uv=vec2(screen.x,1.-screen.y)+distortion;
     vec4 reflected=texture2D(mirror,clamp(uv,.002,.998));
 #ifdef URAGA_WATER
     vec2 blur=vec2(.00087,.0031)*(.81+rough+.9*unresolved);
+    blur*=1.-.36*port;
     reflected=reflected*.46+
         .27*texture2D(mirror,clamp(uv-blur,.002,.998))+
         .27*texture2D(mirror,clamp(uv+blur,.002,.998));
@@ -360,32 +383,37 @@ void main() {
     obscured=smoothstep(0.,.016,min(edge.x,edge.y))*reflected.a;
     vec3 ship=sqrt(max(vec3(0.),reflected.rgb))*vec3(.845,.928,.98);
     float intact=clamp(.70+.15*(band.b-.5)-.21*rough-.19*unresolved,.34,.77);
+    intact+=port*(.23-.07*unresolved);
     reflection=mix(reflection,ship,obscured*intact);
   }
   // Blend approximate linear intensities to keep shadowed facets deep
   // and the skylight glancing highlights bright without cyan saturation.
   float reflectedFraction=clamp(.048+.87*fres,0.,.95);
   reflectedFraction*=1.-.22*obscured*(1.-smoothstep(240.,1050.,d));
+  reflectedFraction=mix(reflectedFraction,.077+.82*fres+.087*obscured*(1.-fres),port);
   vec3 col=sqrt(mix(deep*deep,reflection*reflection,reflectedFraction));
   float transmitted=pow(max(dot(v,-sun),0.),2.)*smoothstep(.46,.92,crestLight);
   col+=vec3(.007,.095,.078)*transmitted*(.30+.76*rough)*daylight;
   float shine=clamp(dot(r,sun),0.,1.);
-  col+=surfaceSun(shine,r.y,rough,obscured,overcast,d,fres,chop.a);
+  col+=surfaceSun(shine,r.y,rough,obscured,overcast,d,fres,chop.a,port);
   // White water forms on compressed crests and breaks into short patches,
   // becoming visible around 6 m/s. Coarse mip levels suppress far sparkle.
   float breaking=max(smoothstep(5.6,11.2,wind),smoothstep(.48,1.55,waveHeight));
   float ridge=.51*band.a+.26*chop.a+.23*swell.b+(ripple.b-.5)*.17;
   float caps=smoothstep(.844-.186*rough,.94-.182*rough,ridge)
      +.61*smoothstep(.92-.16*rough,1.02-.14*rough,.54*swell.a+.46*band.b+wp.y*.12);
-  float foam=clamp(caps*breaking*(.58+.61*ripple.a)*(1.-.72*unresolved)+flecks*.47,0.,.91);
+  float foam=clamp(caps*breaking*(.58+.61*ripple.a)*(1.-.72*unresolved)*(1.-.64*port)+flecks*.47,0.,.91);
   col=mix(col,mix(vec3(.19,.26,.336),vec3(.847,.925,.945),daylight),foam*(1.-.42*overcast));
 #ifdef URAGA_WATER
-  if(wetEdge.x<17.)col=bayContact(col,wetEdge,rough,crestLight,overcast,band,chop,ripple);
+  if(wetEdge.x<17.)col=bayContact(col,wetEdge,rough,crestLight,overcast,band,chop,ripple,port);
 #endif
   vec2 local=mat2(hull.z,-hull.w,hull.w,hull.z)*(p-hull.xy);
   vec2 footprint=local/hullSize+vec2(-.055,.024)+slope*.126;
   float shade=length(footprint/vec2(.772,.651));
   col*=.51+.49*smoothstep(.45,1.24,shade);
+#ifdef URAGA_WATER
+  if(port>0.&&shade<1.45)col=chibaWaterline(col,local,chop,ripple,rough,port);
+#endif
   float air=d/(1.+cameraPosition.y*.00135);
   vec3 horizon=mix(vec3(.765,.86,.919),vec3(.632,.707,.754),overcast);
   col=mix(col,skyLight(horizon,.025,0.,overcast),1.-exp(-air*.00021));
@@ -419,6 +447,7 @@ uniform float cloudCover;
 uniform float fogDensity;
 uniform float veil;
 uniform vec3 weatherFog,solarDir;
+${apronShader}
 void main(){
   float d=length(wp-cameraPosition);
   vec3 n=normalize(norm);
@@ -505,6 +534,7 @@ void main(){
     float shadow=texture2D(quayShade,quayUV).r;
     col*=1.-vec3(.46,.39,.31)*shadow*(1.-.7*overcast)*(1.-pier);
   }
+  if(chibaLight>0.)col=chibaApron(col,wp,n,d,sun);
   col*=mix(vec3(.108,.156,.244),vec3(1.),daylight);
   vec3 fogTint=mix(mix(vec3(.089,.136,.192),vec3(.69,.818,.91),daylight),weatherFog,veil);
   col=mix(col,fogTint,mix(aerial,1.-exp(-air*air),veil));

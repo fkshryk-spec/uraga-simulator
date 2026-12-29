@@ -2,6 +2,7 @@
 // Each site is built only when in range and emitted in a few instanced batches.
 import * as T from '../vendor/three.module.min.js';
 import {portPaint} from './paint.js';
+import {chibaYard} from './chiba-finishes.js';
 import {fittingAt,pierLedges} from './equipment-points.js';
 import {project} from './coordinates.js';
 import {aquaAxis,bayBridges,bayIcons,bayQuays,bayStacks} from './bay-landmarks-data.js';
@@ -449,6 +450,8 @@ export function bayLandmarks(scene){
   ];
   const berths=sites.filter(s=>s.type==='terminal'&&s.row[1]!=='lights');
   const material=new T.MeshLambertMaterial({vertexColors:true});
+  const chiba=chibaYard(scene,material);
+  const surface=site=>site.row[0]==='千葉中央'?chiba:material;
   const root=new T.Group();root.name='東京湾・沿岸の目印';scene.add(root);
   const stats=scene.userData.bayScenery={sites:0,terminals:0};
   scene.userData.bayFittings=(x,z)=>berths.some(b=>{
@@ -490,7 +493,7 @@ export function bayLandmarks(scene){
     const g=site.detail=new T.Group();
     g.position.copy(site.group.position);g.rotation.copy(site.group.rotation);
     g.name=site.group.name+'・近景';
-    const d=partBuilder(g,material);
+    const d=partBuilder(g,surface(site));
     for(const add of site.near)add(d);
     d.finish();mount(site,g);
   }
@@ -499,7 +502,7 @@ export function bayLandmarks(scene){
     const group=site.group=new T.Group();
     group.position.set(x,0,z);group.rotation.y=-site.angle;
     group.name=row[0];
-    const d=partBuilder(group,material);
+    const d=partBuilder(group,surface(site));
     const near=site.near=low?null:[];
     const ground=scene.userData.uragaCity?.terrainAt?.();
     const yAt=(u,v)=>Math.max(1,ground?.(u,v)??2.1);

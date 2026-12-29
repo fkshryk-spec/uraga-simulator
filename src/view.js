@@ -158,6 +158,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   scene.add(hemi,sun,sun.target);
   prepareMikasaGround(terrain);
   const env=environment(scene,terrain,coast),defaultWind=env.wind;
+  // Only the Chiba Central Wharf comparison uses this daylight treatment.
+  // Shading follows the simulated sun; neither the clock nor the weather changes.
+  const chiba=scene.userData.chibaQuayLight=env.land.material.uniforms.chibaLight=
+    env.uniforms.chibaLight={value:0};
+  scene.userData.chibaQuayTex=env.uniforms.tex;
+  const clearAir=new T.Color(0xc3d9e9),lateSun=new T.Color(0xffe3c3);
+  const normalSun=sun.color.clone(),normalSky=hemi.color.clone(),normalGround=hemi.groundColor.clone();
+  const skyBlue=new T.Color(0xcce4ff),bounce=new T.Color(0x899399);
   const bayWater=uragaWater(scene,env,coast);
   const shelf=shelfWater(T,env.water);
   const drawTugs=tugView(scene),kurePort=project(132.5564,34.24067);
@@ -542,6 +550,11 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     env.uniforms.cloudCover.value=cloud;
     const light=env.uniforms.solarDir.value;
     const day=daylight(sim.epoch+sim.time*1000,b,light);
+    const local=inBay&&!plan&&!reduced&&!renderer.compat&&!sim.cover
+      ?1-T.MathUtils.smoothstep(Math.hypot(b.x-31423,b.z+38210),600,1550):0;
+    scene.userData.chibaLight=local>0;
+    const sunlight=local*T.MathUtils.smoothstep(light.y,.035,.29)*(1-.83*veil)*(1-.85*cloud*cloud);
+    chiba.value=local*day;
     env.setDaylight(day);
     env.updateSky(sim.epoch+sim.time*1000,unproject(b));
     scene.fog.color.lerpColors(nightFog,sunlitFog,day*day);
@@ -556,6 +569,12 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     env.uniforms.extraHaze.value=plan?0:Math.max(0,2.8/visibility-.00021);
     hemi.intensity=(.23+1.42*day)*(1-.25*wet);
     sun.intensity=(.08+2.26*day)*(1-.75*Math.max(0,(cloud-.5)*2))*(1-.83*veil);
+    hemi.color.lerpColors(normalSky,skyBlue,sunlight);
+    hemi.groundColor.lerpColors(normalGround,bounce,sunlight);
+    sun.color.lerpColors(normalSun,lateSun,sunlight*(1-.65*light.y));
+    sun.intensity*=1+.42*sunlight;
+    hemi.intensity*=1-.21*sunlight;
+    scene.fog.color.lerp(clearAir,.64*sunlight);
     if(sim.syowa)hemi.intensity+=day*(sim.syowa.thickness ? .62:.3);
     // Keep the whole silhouette while concentrating texels around small ferries.
     const shadowSize=Math.max(42,Math.hypot(b.spec.length,b.spec.beam)*.57);
@@ -571,7 +590,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(!renderer.compat)renderer.shadowMap.needsUpdate=bow||!overview;
     route.lines.visible=!clean&&(!sim.west||sim.west.geography?.mode==='bay')&&!sim.hideRoutes;
     env.land.visible=inBay;
-    bayWater(inBay&&!renderer.compat);
+    bayWater(inBay&&!renderer.compat,local);
     shelf(renderer.compat?null:sim.west?.geography);
     env.uniforms.extent.value.fromArray(sim.west?.geography.bounds??coast.bounds);
     const h=b.heading,escort=b.spec.model==='escort',civil=isMerchant(b.spec);
@@ -670,7 +689,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const haze=plan||!hasRange ? .00014 : clamp(1.68/visibility,.000052,.0035);
     const dusk=Math.max(0,1-Math.abs(day-.52)*2.3)*(1-veil);
     scene.fog.color.lerp(new T.Color(0xffbb89),dusk*.34);
-    scene.fog.density=haze/(1+camera.position.y*.00135);
+    scene.fog.density=(haze+.000093*sunlight)/(1+camera.position.y*.00135);
     const compact=canvas.clientHeight<530,portrait=camera.aspect<.84;
     // The compact toolbar leaves more room below the ship than the open controls.
     const handset=canvas.clientWidth<=680||canvas.clientHeight<=530;
