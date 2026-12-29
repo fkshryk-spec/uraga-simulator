@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {pierLedges} from './equipment-points.js';
 
 // Northbound, local -X is Ondo (Kurahashi), +X Kegoya, +Z the southern entrance.
 // Hiroshima Prefecture: https://www.pref.hiroshima.lg.jp/uploaded/attachment/462370.pdf
@@ -308,6 +309,10 @@ export function ondoBridges(fixed,bridges){
     const top=deck(root,k,clearance,big);
     arch(k,clearance,big);
     piers(k,clearance,big);
+    for(const s of sides){
+      if(big)pierLedges(root,s*140,clearance-33,25.61,.65);
+      else pierLedges(root,s*57.44,2.49,10.37,.48);
+    }
     approaches(k,top,big);
     if(!big)loops(k,top);
     k.finish();fixed.add(root);

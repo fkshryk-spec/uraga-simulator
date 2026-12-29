@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {pierLedges} from './equipment-points.js';
 
 // Kanmon, schematic structural detail based on the bridge elevation and section.
 // https://www.jasp.or.jp/wp-content/uploads/2022/06/sp46.pdf#page=3
@@ -95,6 +96,7 @@ export function kanmonBridge(info){
   // Stone-faced tidal piers, tapered welded towers and their X-bracing.
   for(const s of [-1,1]){
     const x=s*tower;
+    pierLedges(root,x,7,49.8);
     box(x,-2.4,0,24,10.2,51,rock);
     box(x,4.4,0,22,3.6,49,concrete);
     box(x,6.6,0,22.7,.8,49.8,0xbbbbb3);

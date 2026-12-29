@@ -7,6 +7,7 @@ import {METRES_PER_NM} from './units.js';
 import {project,unproject} from './coordinates.js';
 import {signalAt,topmark} from './mark-signals.js';
 import {ondoHeadland} from './ondo-aids.js';
+import {fittingAt} from './equipment-points.js';
 
 const white=0xfff9eb, red=0xf02d2c, green=0x02af66, dark=0x243441, steel=0xa7b7bd;
 
@@ -162,6 +163,7 @@ function tower(name,m,bayDetail=false){
     tier(steel,14.12,14.81,.07,.07,5);
     const geometry=finish();
     geometry.userData.lamp={height:11.585,radius:1.4};
+    geometry.userData.gallery={y:9.32,scale:1};
     return geometry;
   }
   const ashika=name==='海獺島灯台',kannon=name==='観音埼灯台';
@@ -206,6 +208,7 @@ function tower(name,m,bayDetail=false){
   tier(dark,y+4.85,y+5.56,.078,.078,6);
   const geometry=finish();
   geometry.userData.lamp={height:y+2.335,radius:r*.765+.2};
+  geometry.userData.gallery={y:y+.18,scale:(r+1.25)/2.18};
   return geometry;
 }
 
@@ -358,6 +361,18 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false){
       const sy=m.bayAid?(m.focusHeight-y)/lamp.height:isTower(m)?towerDimensions(m,lamp.height).scale:
         m.focusHeight&&lamp?m.focusHeight/lamp.height:1;
       mesh.setMatrixAt(i,new T.Matrix4().makeScale(1,sy,1).setPosition(x,y,z));
+      // Align with the actual instance after its float32 conversion. The
+      // light, its sector and topmark are never replaced by this accessory.
+      const {gallery}=geometry.userData;
+      if(sy>0&&Number.isFinite(sy)){
+        const a=Math.fround(x),b=Math.fround(z);
+        if(gallery){
+          fittingAt(mesh,'GalleryStruts',a,y+gallery.y*sy,b,0,gallery.scale,sy,gallery.scale);
+          if(m.tower)fittingAt(mesh,'LanternCrown',a,y+gallery.y*sy,b,0,1,sy,1);
+        }
+        else if(!isTower(m)&&lamp)
+          fittingAt(mesh,m.type==='buoy'?'BuoyBraces':'BeaconBraces',a,y+(lamp.height-.96)*sy,b,0,1,sy,1);
+      }
       const focal=m.focusHeight??(y+lamp.height*sy);
       const towerTop=profile==='timberWest'?0.23:3;
       mesh.userData.aidTargets.push({item:m,x,z,base:y,top:focal+sy*(isTower(m)?towerTop:2.3),radius:isTower(m)?2.4:1.6});

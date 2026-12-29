@@ -1,0 +1,40 @@
+#dash #correction #dockDriveOpen{flex:0 0 auto;padding-inline:7px;background:#13474e;color:#91f3de;border-color:#59a9a5}
+#dash #correction #dockDriveOpen:disabled{background:transparent;color:#b9d4dc;opacity:1}
+#drivePanel[hidden],body main #dash.driving #orders,body.clean:not(.bridgeView) main #dash.driving #orders,#dash.driving #quickGroup{display:none!important}
+#drivePanel{--f:clamp(11px,1.6cqw,14px);font-size:var(--f);color:#d5ebf4;padding:5px 9px 8px;border-top:1px solid #719fac61;line-height:1.3;font-variant-numeric:tabular-nums;touch-action:manipulation}
+#drivePanel button{background:#164050;color:#e5f6f6;padding:4px 10px;border:1px solid #598595;border-radius:5px;min-height:26px;font-size:inherit;white-space:nowrap}
+#drivePanel button:hover{background:#23576c}
+#drivePanel :is(button,input):focus-visible{outline:2px solid #fff}
+.driveTop,.driveActions{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.driveTop strong{color:#7df3d7;font-size:1.08em}
+.driveTop span{color:#b9d5dc;font-size:.94em}
+.driveTop .noThruster{color:#ffcf88}
+#driveExit,.driveActions small{margin-left:auto}
+.driveActions small{color:#b2ced8;font-size:.9em}
+#drivePanel #driveStop{color:#ffe0ae;background:#433828;border-color:#b99564}
+.driveFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 13px;margin:4px 0 5px}
+.driveChannel{display:grid;align-items:center;grid-template-columns:4.4em minmax(28px,1fr) 7.7em 26px;gap:4px;background:#123347;border-radius:5px;padding:2px 4px}
+.driveChannel label{font-size:.96em;white-space:nowrap}
+#drivePanel output{font:inherit;white-space:nowrap;text-align:right;padding-right:2px;letter-spacing:0}
+#drivePanel output[data-side=port]{color:#ffb6a5}
+#drivePanel output[data-side=starboard]{color:#80f5d7}
+#drivePanel .driveChannel button{padding:0;min-height:23px;color:#bad8e4}
+#drivePanel input[type=range]{margin:0;width:100%;height:23px;min-width:0;cursor:pointer;accent-color:#74e5ce;touch-action:none;background:linear-gradient(90deg,transparent 49.5%,#ffe2ac 49.5% 50.5%,transparent 50.5%)}
+@container helm (max-width:610px){
+ #drivePanel{padding:4px;font-size:11px}
+ .driveTop,.driveActions{gap:4px}
+ .driveChannel{grid-template-columns:4em minmax(22px,1fr) 6.5em 23px;gap:2px;padding:2px}
+ .driveFields{gap:3px}
+ #drivePanel button{padding:4px}
+ .driveActions small{display:none}
+}
+@container helm (max-width:495px){
+ .driveTop span:not(#driveRot){display:none}
+ .driveFields{grid-template-columns:100%;max-height:29vh;overflow-y:auto}
+ .driveChannel{grid-template-columns:5em 1fr 8em 35px}
+ .driveActions{flex-wrap:wrap;justify-content:space-between}
+ #dash #correction:has(#dockDriveOpen:not([hidden])) :is(label,#aimStatus){display:none}
+}
+@media(max-height:490px){
+ #drivePanel{max-height:36vh;overflow:auto}
+}

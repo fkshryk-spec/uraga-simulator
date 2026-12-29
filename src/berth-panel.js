@@ -1,4 +1,5 @@
 import {berthStatus,demand,effect,cargoStatus,releaseLines} from './coastal-berth.js';
+import {workLabel,castSequence,workTime,approachGuide} from './mooring-work.js';
 
 export function thrusterControls(spec,tr){
   if(!spec?.coastal499)return '';
@@ -27,7 +28,7 @@ export function berthPanel(){
   panel.append(line,cast);
   document.body.append(box,panel);
   let moored;
-  cast.onclick=()=>{if(moored)releaseLines(moored);};
+  cast.onclick=()=>{if(moored&&!castSequence(moored))releaseLines(moored);};
   const messages={
     ashibe:['芦辺港には着岸できません · 郷ノ浦新港へ','No berthing at Ashibe · use Gonoura'],
     iki:['壱岐では郷ノ浦新港だけに着岸できます','Iki · Gonoura new quay only'],
@@ -101,18 +102,19 @@ export function berthPanel(){
   return function refresh(sim,tr,enabled){
     const show=enabled&&sim.own.spec.coastal499&&!sim.ended&&!sim.anchor&&sim.berthFace&&effect(sim.own.speed)>0;
     const cargo=cargoStatus(sim),stateNow=berthStatus(sim);
-    const notice=messages[cargo],secured=!!sim.mooring;
+    const notice=messages[cargo==='ready'&&sim.mooring?.work&&workTime(sim)<32?'pending':cargo],secured=!!sim.mooring;
     const hard=stateNow==='hard',gap=sim.berthFace?.gap;
     const close=gap<18&&Math.abs(sim.own.speed)<2.1;
-    panel.hidden=!enabled||sim.ended!=null||!(hard||notice||secured||close);
+    const approach=approachGuide(sim,tr);
+    panel.hidden=!enabled||sim.ended!=null||!(hard||notice||secured||close||approach);
     moored=secured?sim:null;
     if(!panel.hidden){
       const bits=[hard&&tr('強い接触・減速してください','Firm contact · slow down'),
-        secured?tr('もやい係留中','Moored'):close&&tr('岸壁まで 約 ','Quay ~')+gap.toFixed(1)+' m',
+        secured?workLabel(sim,tr):close?tr('岸壁まで 約 ','Quay ~')+gap.toFixed(1)+' m':approach,
         notice&&tr(...notice)];
       set(line,bits.filter(Boolean).join('　'));
       panel.classList.toggle('warning',hard||!!cargo&&!['ready','pending'].includes(cargo));
-      cast.hidden=!secured;set(cast,tr('もやいを外す','Cast off'));
+      cast.hidden=!secured;set(cast,sim.mooring?.work?.release!=null?tr('即時解除','Release now'):tr('もやいを外す','Cast off'));
       const extra=show?box.offsetHeight:0;
       panel.style.bottom=Math.round(innerHeight-document.getElementById('dash').getBoundingClientRect().top+extra+17)+'px';
     }

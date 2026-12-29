@@ -1,11 +1,9 @@
-import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js';
 import {handlingPhase} from './line-handlers.js';
+import {ropeSpec,workTime,ramp} from './mooring-work.js';
 
 // Loaded on approach only, shared geometry across both pairs of line handlers.
-export async function crewModel(T,{readPack}){
-  const bytes=Uint8Array.from(atob(await readPack(CREW_GLB)),ch=>ch.charCodeAt(0));
-  const data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  return rigCrew(T,(await new GLTFLoader().parseAsync(data,'')).scene);
+export async function crewModel(T,{readPack,decode}){
+  return rigCrew(T,await decode(CREW_GLB,readPack));
 }
 
 export function rigCrew(T,source){
@@ -64,6 +62,8 @@ export function rigCrew(T,source){
       return {sign,thigh,shin,boot,upper,cuff,hand,contactShadow};
     });
     return function pose(base,front,p,t,grips){
+      obj.visible=!!base;
+      if(!base)return;
       obj.position.copy(base);
       obj.rotation.y=Math.atan2(front.x,front.z);
       const a=land?p.receive:p.reach,low=land?a*p.down:0;
@@ -103,6 +103,8 @@ export function rigCrew(T,source){
     const points=Array.from({length:rows},()=>v());
     const pos=obj.geometry.attributes.position;
     return function draw(scale,curve){
+      obj.visible=!!scale;
+      if(!scale)return;
       for(let j=0;j<rows;j++)curve(j/(rows-1),points[j]);
       // Parallel transport along the line prevents roll flips on steep leads.
       const right=v(),normal=v(),dir=v();
@@ -123,12 +125,47 @@ export function rigCrew(T,source){
   const stations=[0,1].map(()=>({deck:person(false),land:person(true),line:strand(),eye:strand(),serving:add(root,'Serving')}));
   const hardware=root.children.filter(obj=>obj.isMesh);
   const local=(p,b)=>v(p.x-b.x,p.y,p.z-b.z);
-  function update(sim,face,ends,day){
+  let rigs,receivers,leads;
+  // Four rollers use the same turned, collared profile as the serving.
+  // The local Z axis points inboard. All measurements below are metres.
+  const steel=new T.MeshLambertMaterial({color:0x546775});
+  function fairlead(){
+    const obj=new T.InstancedMesh(parts.get('Serving'),steel,6);
+    obj.name='Fairlead';root.add(obj);
+    const part=new T.Object3D();
+    let index=0;
+    function place(x,y,z,a,b,c,r=0){
+      part.position.set(x,y,z);part.scale.set(a,b,c);part.rotation.z=r;
+      part.updateMatrix();obj.setMatrixAt(index++,part.matrix);
+    }
+    for(const s of [-1,1]){
+      place(s*.185,0,0,1.55,1.48,2.34);
+      place(0,s*.121,.043,1.16,2.73,1.68,Math.PI/2);
+      place(s*.185,-.246,.043,1.67,1.84,2.49);
+    }
+    return obj;
+  }
+  function update(sim,face,ends,day,plan){
     root.visible=!!face;if(!face)return;
     const b=sim.own,n=v(face.edge.nx,0,face.edge.nz),f=v(Math.sin(b.heading),0,-Math.cos(b.heading));
     const across=v(-Math.cos(b.heading)*face.side,0,-Math.sin(b.heading)*face.side);
     root.position.set(b.x,0,b.z);
     material.emissive.setRGB(.026,.029,.032).multiplyScalar(1-day*.74);
+    if(sim.mooring?.work&&plan){
+      for(const mesh of hardware)mesh.visible=false;
+      if(!rigs){
+        rigs=plan.map(({bight})=>({line:strand(),eye:strand(),heave:strand(),back:bight?strand():null}));
+        leads=plan.map(fairlead);
+        receivers=plan.map(()=>person(true));
+      }
+      work(sim,face,ends,plan,n,f,across);
+      return;
+    }
+    if(rigs){
+      for(const obj of leads)obj.visible=false;
+      for(const a of receivers)a(null);
+      for(const r of rigs)for(const s of Object.values(r))s?.(0);
+    }
     for(const [k,obj] of hardware.entries())obj.visible=!!sim.mooring&&k<ends.length*3;
     for(const [i,pair] of ends.entries()){
       const p=handlingPhase(sim,i),{deck,land,line,eye,serving}=stations[i];
@@ -149,8 +186,8 @@ export function rigCrew(T,source){
       const raise=T.MathUtils.smoothstep(p.reach,0,1);
       const from=deckBase.clone().addScaledVector(forward,.16+raise*(.409+.051*p.send)).addScaledVector(up,.8+raise*(.2+.117*p.send));
       const receive=pierBase.clone().addScaledVector(ashore,.594).addScaledVector(up,1.055);
-      const scale=b.spec.coastal499?1:52/44;
-      const radius=.26*scale;
+      const scale=ropeSpec(b.spec).mm/44;
+      const radius=.238+.022*scale;
       // Open the soft eye at the receiver, pass it over the cap, then lower it
       // around the narrower post. The outer edge of the loop follows the gloves.
       const open=T.MathUtils.smoothstep(p.send,.7,1),lift=T.MathUtils.smoothstep(p.down,.02,.43);
@@ -186,9 +223,108 @@ export function rigCrew(T,source){
       });
     }
   }
+  function work(sim,face,ends,plan,n,f,across){
+    const t=workTime(sim),b=sim.own,w=face.work;
+    const spec=ropeSpec(b.spec),scale=spec.mm/44;
+    const active=Math.min(5,Math.max(0,Math.floor(t/5)));
+    for(const [end,team] of stations.entries()){
+      team.land(null);
+      const a=local(ends[end].ship,b);
+      const base=a.addScaledVector(across,.44).addScaledVector(f,end?-1.03:1.03);
+      base.y-=.36;
+      // During tide correction work the controls beside the bitts, clear
+      // of the loaded rope. The release animation always takes precedence.
+      const tending=t>=30&&w.tending&&w.release==null;
+      const cycle=(w.motion||1)*(sim.time*4.8+end);
+      const reach=tending?.7+.22*Math.sin(cycle):0;
+      const front=across.clone().negate().addScaledVector(f,end?.72:-.72).normalize();
+      const controls=[-1,1].map(s=>{
+        const p=base.clone().addScaledVector(front,.4+s*.07*Math.sin(cycle));
+        return p.add(v(.13*s*front.z,.93+.12*s*Math.cos(cycle),-.13*s*front.x));
+      });
+      team.deck(base,tending?front:across.clone().negate(),{reach},sim.time+end,controls);
+    }
+    for(const [i,pair] of plan.entries()){
+      const a=t-i*5,h=rigs[i],end=pair.end,back=w.release!=null;
+      const ship=local(pair.ship,b),post=local(pair.shore,b);
+      const vec=f.clone().multiplyScalar(end?-1:1);
+      // The springs turn toward midships, head and stern lines away from
+      // it. Both legs of a breast line share the centre roller opening.
+      const lead=leads[i],size=T.MathUtils.clamp(scale,.86,1.55);
+      lead.visible=true;
+      lead.rotation.y=Math.atan2(across.x,across.z);
+      lead.scale.set(size,1,size);
+      lead.position.copy(ship).addScaledVector(across,-Math.min(.45,b.spec.beam*.028))
+        .addScaledVector(vec,(i>=4?0:i===0||i===3?-1:1)*.61*size);
+      lead.position.y+=.04;
+      const dir=post.clone().sub(ship);dir.y=0;dir.normalize();
+      const wing=v(dir.z,0,-dir.x);
+      // Stand behind the quay edge, offset across the lead. Step back
+      // before taking up slack. No crew member inside a loop.
+      const away=ramp(a,3.56,4.33)+1-ramp(a,-.66,1.1);
+      const pierBase=post.clone().addScaledVector(n,-.61-1.45*away)
+        .addScaledVector(vec,(i===0||i===3?-.63:.63));
+      pierBase.y=face.edge.height-(face.edge.height+.42+.064*pair.layer-pair.shore.y);
+      const deckBase=ship.clone().addScaledVector(across,.44).addScaledVector(vec,1.03);
+      deckBase.y-=.36;
+      const facePoint=(p,q)=>{const d=q.clone().sub(p);d.y=0;return d.normalize()};
+      const forward=facePoint(deckBase,ship),ashore=facePoint(pierBase,post);
+      const hands=(p,d,dx)=>[-dx,dx].map(x=>p.clone().add(v(d.z*x,0,-d.x*x)));
+      const pass=ramp(a,1.22,3.17),lift=ramp(a,2.75,3.27),down=ramp(a,3.29,3.90);
+      const wave=Math.sin((a-1)*Math.PI*3);
+      const phase={send:pass,down,reach:ramp(a,0,.33)-ramp(a,3.10,3.85),
+        receive:ramp(a,.88,1.45)-ramp(a,3.67,4.12)};
+      const from=deckBase.clone().addScaledVector(forward,.51+.11*ramp(a,.2,.5));
+      from.y+=.91+.34*Math.sin(Math.PI*ramp(a,.1,.83))+.072*wave;
+      const receive=pierBase.clone().addScaledVector(ashore,.52+.08*wave);
+      receive.y+=1-.14*wave;
+      const radius=.098+.30*lift+down*(.238+.022*scale-.398);
+      const centre=receive.clone().addScaledVector(ashore,.13).lerp(post,lift);
+      centre.y=post.y+.655+.05*wave*(1-lift)-down*.655;
+      const grasp=centre.clone().addScaledVector(ashore,-radius);
+      const grip=receive.clone().lerp(grasp,ramp(a,2.83,3.17));
+      if(i===active&&t<30)stations[end].deck(deckBase,forward,phase,sim.time+end,hands(from,forward,.066));
+      // On small berths there can be two leads on one bollard.
+      receivers[i](a<-.66||a>5.2?null:pierBase,ashore,phase,sim.time+i,hands(grip,ashore,.08));
+      const tip=from.clone().lerp(centre,pass);
+      const arc=4*pass*(1-pass);
+      tip.y-=Math.min(1.4,post.distanceTo(ship)*.06)*arc;
+      tip.y=Math.max(.2,tip.y);
+      const flying=ramp(a,.32,1.24);
+      const far=from.clone().lerp(receive,flying);
+      far.y+=4*flying*(1-flying)*Math.min(3.7,1+from.distanceTo(receive)*.16);
+      h.heave(!back&&a>.32&&a<3.17?.27:0,(q,p)=>{
+        p.lerpVectors(tip,far,q);
+        p.y-=.6*q*(1-q);
+      });
+      if(a<1.20){h.eye(0);h.line(0);h.back?.(0);continue;}
+      const spread=pair.bight?Math.PI/2:.17;
+      h.eye(scale,(q,p)=>{
+        const theta=spread+q*(Math.PI*2-2*spread);
+        p.copy(tip).addScaledVector(dir,-radius*Math.cos(theta)).addScaledVector(wing,radius*Math.sin(theta));
+      });
+      const tension=ramp(a,4.1,4.9)*(.72+.28*ramp(t,30,32));
+      const slack=Math.min(.75,ship.distanceTo(tip)*.035);
+      const sag=Math.min(1.4,Math.max(.035,slack*(1-tension)+.044+spec.elastic*1.4-(w.error||0)*3));
+      const acrossGap=(ship.x-post.x)*n.x+(ship.z-post.z)*n.z;
+      function draw(drawLine,k){
+        const first=ship.clone().addScaledVector(vec,(i%3-1)*.14).addScaledVector(wing,k*.05);
+        const lip=lead.position.clone().addScaledVector(vec,pair.bight?k*.051*size*(wing.dot(vec)<0?-1:1):0);
+        const target=tip.clone().addScaledVector(dir,-radius*Math.cos(spread)).addScaledVector(wing,k*radius*Math.sin(spread));
+        drawLine(scale,(q,p)=>{
+          if(q<.075){p.lerpVectors(first,lip,q/.075);return}
+          const u=(q-.075)/.925;
+          p.lerpVectors(lip,target,u);p.y-=4*sag*u*(1-u);
+          if(pass>=1)p.y=Math.max(p.y,Math.min(post.y-.22-Math.max(0,(1-u)*acrossGap-1)*.27,lip.y+4*u));
+        });
+      }
+      draw(h.line,1);if(h.back)draw(h.back,-1);
+    }
+  }
   return {root,update,dispose(){
     root.removeFromParent();
+    for(const lead of leads??[])lead.dispose();
     for(const geometry of [...parts.values(),...dynamic])geometry.dispose();
-    material.dispose();shadowGeo.dispose();shadowMat.dispose();contact.dispose();
+    steel.dispose();material.dispose();shadowGeo.dispose();shadowMat.dispose();contact.dispose();
   }};
 }

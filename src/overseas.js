@@ -161,6 +161,24 @@ export function foreignFleet(sim){
 
 const mapPoint=([lon,lat])=>project(lon,lat);
 const layers=new WeakMap();
+// Distribution of coral communities from a historical survey, never soundings.
+export function reefOverlay(ctx,features,x,y){
+  if(!features?.coral)return;
+  ctx.save();
+  ctx.fillStyle='rgba(19,176,140,.24)';
+  ctx.lineWidth=.92;ctx.strokeStyle='rgba(11,139,113,.81)';
+  ctx.setLineDash([3,2]);
+  for(const poly of features.coral){
+    ctx.beginPath();
+    for(const ring of poly){
+      ctx.moveTo(x(ring[0]),y(ring[0]));
+      for(let i=1;i<ring.length;i++)ctx.lineTo(x(ring[i]),y(ring[i]));
+      ctx.closePath();
+    }
+    ctx.fill('evenodd');ctx.stroke();
+  }
+  ctx.restore();
+}
 export function foreignFeatures(chart){
   if(layers.has(chart.route))return layers.get(chart.route);
   const toLocal=chart.toLocal??project,mapPoint=q=>toLocal(...q);
@@ -175,7 +193,7 @@ export function foreignFeatures(chart){
   if(w>-7&&w< -5)marks.push({...project(-5.345,36.132),name:'ジブラルタルの岩山',en:'Rock of Gibraltar'});
   if(w>31&&w<33)marks.push({...project(32.403,30.34),name:'大苦湖',en:'Great Bitter Lake'});
   const lines=chart.opposite?.length&&!chart.port&&!chart.fairways&&chart.key!=='cubaLoop'?[{points:chart.opposite.map(mapPoint),color:0x7acedd,dash:true}]:[];
-  if(chart.fairways||chart.crossings?.length||chart.deepWater?.length){
+  if(chart.fairways||chart.crossings?.length||chart.deepWater?.length||chart.channels?.length){
     for(const c of chart.crossings??[])lines.push({points:c.points.map(mapPoint),color:0xb2e18c,dash:true,branch:true});
     for(const p of chart.deepWater??[])lines.push({points:p.map(mapPoint),color:0xdca1ff,deep:true});
     for(const p of chart.extraRoutes??[]){
@@ -200,7 +218,8 @@ export function foreignFeatures(chart){
       lines.push({points:[...shift(1),...shift(-1).reverse()],color:0xff7799,loop:true,fill:true});
     }
   }
-  const result={ports,marks,bridges,lines,shoals:(chart.shoals??[]).map(locate)};
+  const coral=chart.coral?.map(rings=>rings.map(r=>r.map(mapPoint)));
+  const result={ports,marks,bridges,lines,coral,shoals:(chart.shoals??[]).map(locate)};
   layers.set(chart.route,result);
   return result;
 }

@@ -7,7 +7,7 @@ import {bayAnchorages,quarantine} from './bay-rules-chart.js';
 import {bayPassages} from './bay-rules.js';
 import {routes,centre,entrance} from './zones.js';
 import {PLACES} from './simulation.js';
-import {foreignFeatures} from './overseas.js';
+import {foreignFeatures,reefOverlay} from './overseas.js';
 import {westernMarks} from './west-marks.js';
 import {setoFairways} from './seto-fairways.js';
 import {courseGuide,courseOf,courseText} from './passage.js';
@@ -255,6 +255,7 @@ export function drawNavigation(ctx,sim,f){
       if(m>.028)label(x(a.center),y(a.center),a.id|| (en?'Quarantine':'検疫'),c.lane,12,true);
     }
   }else if(foreign){
+    reefOverlay(ctx,foreign,x,y);
     for(const l of foreign.lines)line(l.points,c.lane,l.deep?2:1.25,l.dash?[5,4]:[],l.loop,l.fill?c.lane+'22':null);
     if(L.restrictions)for(const r of chart.avoidance??[])line(mapRing(r),c.lane,1.5,[6,4],true,c.lane+'20');
     for(const s of foreign.shoals){

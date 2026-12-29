@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {pierLedges} from './equipment-points.js';
 import {bridges,signals} from './western.js';
 import {setoFairways,chevron} from './seto-fairways.js';
 import {addBisanSignals} from './bisan-scene.js';
@@ -36,6 +37,7 @@ function suspension(info){
     : deck+4+(peak-deck-4)*((half-Math.abs(x))/(half-span/2))**1.62;
   for(const side of [-1,1]){
     const x=side*span/2;
+    pierLedges(group,x,12,58);
     beam([x,-4,0],[x,12,0],41,58,0x8f9591);
     beam([x,11,0],[x,19,0],28,52,0x697983);
     for(const z of [-1,1])beam([x,16,z*20],[x,peak+4,z*14],13,8,paint);

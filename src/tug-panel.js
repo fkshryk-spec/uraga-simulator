@@ -1,4 +1,4 @@
-import {turnWithTugs,civilTugs,tugState,tugOrder,tugSlots,tugLevels,tugBlock} from './tug.js';
+import {tugMethods,tugMethod,checkPortBow,turnWithTugs,civilTugs,tugState,tugOrder,tugSlots,tugLevels,tugBlock} from './tug.js';
 import {KNOT} from './dynamics.js';
 
 const notices={
@@ -8,7 +8,11 @@ const notices={
   anchor:['揚錨後に要請してください','Weigh anchor before requesting assistance'],
   speed:['対水4 kt以下で要請してください','Reduce to 4 kt STW or less'],
   shore:['タグの配置に必要な水域がありません','Insufficient space alongside'],
-  brake:['船尾後方は引く操作のみです','The aft station can only pull'],
+  brake:['フックは引く操作のみです','A stern hook can only pull'],
+  station:['方式に合う配置を選択してください','Select a suitable station'],
+  crowded:['他のタグに近すぎます','Insufficient clearance from another tug'],
+  otherSide:['左舷を岸壁に向ける場合に使います','Use for berthing port side to'],
+  waiting:['右偏を監視','Watching bow'],checking:['右偏を抑制中','Checking bow'],
   limit:['別の配置を選んでください。最大3隻です','Choose a free station. Limit 3'],
   reverse:['反転前に STOP を指示してください','Order STOP before reversing'],
   residual:['推力が下がるまで操船画面で待機','Resume until thrust drops'],
@@ -23,7 +27,7 @@ const css=`
 #tugMonitor{display:block;width:100%;background:#082231;color:#a4f4dc;padding:4px 10px;white-space:pre-line;font:600 11px/1.4 var(--type);text-align:left;border:0}
 #tugMonitor[data-level="1"]{color:#ffda8c;background:#372d1d}
 #tugMonitor[data-level="2"]{color:#ffd8cf;background:#682b28}
-#tugDialog.panel{width:min(94vw,590px);padding:18px;color:#eefaff;border:1px solid #3a657a;border-radius:13px;background:#0c2636;font:600 14px/1.4 var(--type)}
+#tugDialog.panel{width:min(94vw,590px);max-height:94dvh;overflow:auto;padding:18px;color:#eefaff;border:1px solid #3a657a;border-radius:13px;background:#0c2636;font:600 14px/1.4 var(--type)}
 #tugDialog h2,#tugDialog p{margin:0}
 #tugDialog p,#tugDialog small{font-size:12px;line-height:1.5;color:#b4cfda}
 #tugDialog small{display:block;margin-bottom:8px}
@@ -34,12 +38,15 @@ const css=`
 #tugDialog button[aria-pressed=true],#tugDialog #tugGo{background:#80f1da;color:#083038;border-color:transparent}
 #tugDialog #tugStop{background:#6b3c32}
 #tugDialog #tugChart{display:grid;grid-template-columns:1fr 23% 1fr;gap:5px;margin:12px 0}
-#tugDialog #tugChart figure{grid-column:2;grid-row:1/4;display:flex;align-items:center;justify-content:center;flex-direction:column;margin:0 15%;border-radius:50% 50% 15% 15%/42% 42% 8% 8%;background:#53788a;color:white;font-size:13px}
-#tugDialog #tugChart button:last-child{grid-column:1/-1;width:48%;justify-self:center}
+#tugDialog #tugChart figure{grid-column:2;grid-row:2/5;display:flex;align-items:center;justify-content:center;flex-direction:column;margin:0 15%;border-radius:50% 50% 15% 15%/42% 42% 8% 8%;background:#53788a;color:white;font-size:13px}
+#tugDialog #tugChart button:nth-last-child(-n+2){grid-column:1/-1;width:51%;justify-self:center}
+#tugDialog #tugLoc-fore{grid-row:1}
+#tugDialog #tugChart button:disabled[aria-pressed=false]{opacity:.32}
 #tugDialog #tugReply{color:#ffe2a6;min-height:22px}
 #tugDialog #tugLevels{display:grid;grid-template-columns:repeat(3,1fr)}
-#tugDialog #tugGo{width:100%;margin-top:10px}
-@media(max-height:660px){#tugDialog.panel{padding:10px}#tugDialog button{min-height:29px;padding:3px;font-size:12px}#tugDialog #tugChart,#tugDialog .tugRow{margin:5px 0}}
+#tugDialog #tugGo{position:sticky;bottom:0;width:100%;margin-top:6px;box-shadow:0 6px 0 6px #0c2636}
+@media(max-height:910px){#tugDialog.panel{padding:12px}#tugDialog button{min-height:33px;padding:3px;font-size:13px}#tugDialog #tugChart,#tugDialog .tugRow{margin:5px 0}}
+@media(max-width:480px){#tugDialog #tugChart{grid-template-columns:1fr 18% 1fr}#tugDialog .tugRow button{min-width:65px}}
 `;
 export function tugPanel(getSim,tr,refresh){
   const style=document.createElement('style');style.textContent=css;document.head.append(style);
@@ -50,15 +57,23 @@ export function tugPanel(getSim,tr,refresh){
   const dialog=document.createElement('dialog');
   dialog.id='tugDialog';dialog.className='panel';dialog.setAttribute('aria-labelledby','tugTitle');
   document.body.append(dialog);
-  let current,slot='pb',power=2,last='',focusId='';
+  let current,slot='pb',method='head',power=2,last='',focusId='';
   const text=k=>notices[k]?tr(...notices[k]):'';
   const name=p=>tr(p[3],p[4]);
   const boatName=t=>tr('タグ','Tug ')+t.id;
   const side=t=>name(tugSlots.find(s=>s[0]===t.slot));
   const mode=t=>t.phase==='ready'?t.reply:t.phase;
-  const live=t=>boatName(t)+' '+side(t)+' · '+text(mode(t))+' '+Math.abs(t.force).toFixed(1)+' tf';
+  const methodName=k=>tr(...tugMethods[k].slice(0,2));
+  const words=(k,action)=>k==='along'?tr(...(action==='push'?['前進','Ahead']:['後進','Astern'])):
+    k==='rudder'?action==='brake'?tr('制動','Brake'):tr(...(action==='push'?['船首を左へ','Bow to port']:['船首を右へ','Bow to starboard'])):text(action);
+  const live=t=>{
+    const k=tugMethod(t),r=mode(t);
+    const verb=t.delay>0&&t.phase==='ready'?tr('応答待ち ','Lag ')+t.delay.toFixed(1)+' s':
+      ['push','pull','brake'].includes(r)?words(k,r):text(r);
+    return boatName(t)+' '+side(t)+' '+methodName(k)+' · '+verb+' '+Math.abs(t.force).toFixed(1)+' tf';
+  };
   function issue(command){
-    const sim=getSim();tugOrder(sim,slot,command,power);
+    const sim=getSim();tugOrder(sim,slot,command,power,method);
     paint(sim);last='';
   }
   function paint(sim){
@@ -66,19 +81,26 @@ export function tugPanel(getSim,tr,refresh){
     const pos=tugSlots.find(s=>s[0]===slot),block=tugBlock(sim);
     const btn=(id,label,active,disabled=false)=>'<button id="'+id+'" type="button"'+
       (active==null?'':' aria-pressed="'+active+'"')+(disabled?' disabled':'')+'>'+label+'</button>';
+    if(t)method=tugMethod(t);
+    const allowed=tugMethods[method][2];
+    const methods=Object.keys(tugMethods).map(k=>btn('tugMethod-'+k,methodName(k),method===k)).join('');
     const chart=tugSlots.map(p=>{
       const boat=st.boats.find(q=>q.slot===p[0]);
-      return btn('tugLoc-'+p[0],(boat?boatName(boat)+' · ':'')+name(p),p[0]===slot);
+      return btn('tugLoc-'+p[0],(boat?boatName(boat)+' · ':'')+name(p),p[0]===slot,!boat&&!allowed.includes(p[0]));
     }).join('');
     const levels=tugLevels.map((l,i)=>btn('tugLevel-'+i,l,power===i)).join('');
-    const details=t?live(t)+' · '+(t.mode==='stop'?'STOP':t.mode.toUpperCase()+' '+tugLevels[t.level])+
+    const details=t?live(t)+' · '+(t.mode==='stop'?'STOP':(t.checkBow?tr('右偏抑制','Check'):words(method,t.mode))+' '+tugLevels[t.level])+
       ' · '+tr('張力 ','Line ')+t.tension.toFixed(1)+' tf':name(pos)+' · '+tr('空き','Free');
     dialog.innerHTML='<h2 id="tugTitle">'+tr('タグ支援','Harbour tugs')+' · '+st.boats.length+' / 3</h2>'+
       '<p>'+tr('模擬UHF　操船一時停止中','Simulated UHF · Paused')+'　STW '+(sim.own.speed/KNOT).toFixed(1)+' kt</p>'+
+      '<div class="tugRow">'+methods+'</div>'+
+      '<div class="tugRow">'+btn('tugBerth',tr('入船左舷係留 · 右船首で後進時の右偏を抑える','Port side to · Check swing with starboard bow tug'),!!st.boats.find(a=>a.checkBow),!!block)+'</div>'+
       '<div id="tugChart"><figure>▲<br>'+tr('船首','Bow')+'</figure>'+chart+'</div>'+
       '<div>'+details+'</div><div class="tugRow" id="tugLevels">'+levels+'</div>'+
       '<div class="tugRow">'+(t?
-        btn('tugPush',tr('押せ','PUSH'),null,!!block||!t.side)+btn('tugPull',tr('引け','PULL'),null,!!block)+
+        btn('tugPush',method==='head'||method==='hook'?tr('押せ','PUSH'):words(method,'push'),null,!!block||method==='hook')+
+        btn('tugPull',method==='head'||method==='hook'?tr('引け','PULL'):words(method,'pull'),null,!!block)+
+        (method==='rudder'?btn('tugBrake',tr('制動','Brake'),null,!!block):'')+
         btn('tugStop','STOP')+btn('tugRelease',tr('離せ','Release')):
         btn('tugCall',tr('ここに要請','Request here'),null,!!block||st.boats.length>=3))+'</div>'+
       '<div id="tugReply" role="status">'+(text(st.result)||text(block)||
@@ -86,15 +108,28 @@ export function tugPanel(getSim,tr,refresh){
       '<div class="tugRow">'+btn('tugTurnL',tr('左に回せ','Turn to port'),null,!!block)+btn('tugTurnR',tr('右に回せ','Turn to starboard'),null,!!block)+'</div>'+
       '<div class="tugRow">'+btn('tugVectors',tr('力の矢印','Forces'),st.vectors)+btn('tugAll',tr('全隻 STOP','Stop all'),null,!st.boats.length)+
         btn('tugDismiss',tr('全隻離脱','Dismiss all'),null,!st.boats.length)+'</div>'+
-      '<p>'+tr('段階を選び押せ・引けで指示。動作反転は STOP を挟みます。接近中も指示を予約できます。','Select power, then PUSH or PULL. Order STOP before reversing. Orders may be queued during approach.')+'</p>'+
+      '<p>'+tr('方式 → 位置 → 要請 → 出力と指示。反転前は STOP。接近中も予約可。配置・推力・応答時間は推定です。','Choose mode and station, request, then set power and order. STOP before reversing. Positions, thrust and lag are estimated.')+'</p>'+
       '<small>'+tr('演習設定　接続4 kt以下。2.5 kt超で注意、4 kt超が4秒続くか6 kt超で自動離脱。','Exercise limits · connect ≤4 kt, caution above 2.5 kt, release after 4 s above 4 kt or immediately above 6 kt.')+'</small>'+
       btn('tugGo',tr('操船画面へ','Back to helm'));
     const bind=(id,fn)=>{const target=dialog.querySelector('#'+id);if(target)target.onclick=fn;};
+    for(const k of Object.keys(tugMethods))bind('tugMethod-'+k,()=>{
+      method=k;
+      const options=tugMethods[k][2];
+      const free=id=>!st.boats.some(a=>a.slot===id);
+      const open=options.find(free);
+      const active=st.boats.find(a=>tugMethod(a)===k);
+      if(!open&&!active){st.result='station';paint(sim);return;}
+      slot=options.includes(slot)&&free(slot)?slot:(active?.slot??open);
+      power=st.boats.find(a=>a.slot===slot)?.level??2;st.result='';paint(sim);
+    });
+    bind('tugBerth',()=>{
+      slot='sb';method='head';checkPortBow(sim,power);paint(sim);last='';
+    });
     for(const [id] of tugSlots)bind('tugLoc-'+id,()=>{
       slot=id;power=st.boats.find(a=>a.slot===id)?.level??2;st.result='';paint(sim);
     });
     tugLevels.forEach((_,i)=>bind('tugLevel-'+i,()=>{power=i;paint(sim);}));
-    for(const action of ['Call','Push','Pull','Stop','Release'])bind('tug'+action,()=>issue(action.toLowerCase()));
+    for(const action of ['Call','Push','Pull','Brake','Stop','Release'])bind('tug'+action,()=>issue(action.toLowerCase()));
     for(const [id,dir] of [['tugTurnL',-1],['tugTurnR',1]])bind(id,()=>{turnWithTugs(sim,dir,power);paint(sim);last='';});
     bind('tugVectors',()=>{st.vectors=!st.vectors;paint(sim);});
     for(const [id,cmd] of [['All','stop'],['Dismiss','release']])bind('tug'+id,()=>{
@@ -114,7 +149,7 @@ export function tugPanel(getSim,tr,refresh){
     const sim=getSim(),visible=civilTugs(sim)&&!sim.ended;
     if(current!==sim){
       if(dialog.open)dialog.close();
-      current=sim;slot='pb';power=2;last='';
+      current=sim;slot='pb';method='head';power=2;last='';
     }
     button.hidden=!visible;
     if(!visible){monitor.hidden=true;return;}

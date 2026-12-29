@@ -1,4 +1,4 @@
-"""Create the five generic waterfront models with Blender 4.5 LTS.
+"""Create the generic waterfront models with Blender 4.5 LTS.
 
 blender -b --factory-startup --python-exit-code 1 -P scripts/harbor_models.py
 Local metres, Z up, street on negative Y. glTF exports Y up, street on +Z.
@@ -316,6 +316,103 @@ def casa():
     bake('HabanaCasa', 20, 14, 15)
 
 
+def loft():
+    # A low two-storey workshop with separate pedestrian and freight entrances.
+    wall()
+    block(0x737879, 0, 0, 0, 26, 14, .85)
+    for side in range(4):
+        w = 14 if side % 2 else 26
+        wall(side, 13 if side % 2 else 7)
+        for i in range(3 if side % 2 else 5):
+            n = 3 if side % 2 else 5
+            a = -w/2+w*i/n
+            b = a+w/n
+            c = (a+b)/2
+            if i == 1 and not side % 2:
+                opening(0xd2c3ab, a, b, .85, 4.5, 3.9, .85, 4.1, .29)
+                for h in [1.6, 2.4, 3.2]:
+                    block(0x738f94, c, .26, h, 3.9, .08, .08)
+                strip(0xd2d1bc, c, 4.24, 5, .2, 1.55)
+            else:
+                opening(0xd2c3ab, a, b, .85, 4.5, b-a-1.24, 1.95, 3.68, .27)
+            opening(0xe7e0c9, a, b, 4.5, 7.4, b-a-.85, 5.05, 6.91, .32)
+            strip(0x46706e, c, 4.83, b-a-.73, .24)
+            strip(trim, c, 5, .12, 2, .09)
+        strip(flashing, 0, 7.28, w+.48, .24, .51)
+    wall()
+    for s in [-1,1]:
+        h = 9.02
+        a,b = -13.45,13.45
+        face(0x698484, *((x,y*s,z) for x,y,z in
+             ([(a,0,h),(b,0,h),(b,7.4,7.46),(a,7.4,7.46)][::s])))
+        wall(2+s, 13)
+        face(0xdbd3bc,(-7,0,7.4),(7,0,7.4),(0,0,h))
+        wall()
+    block(0x97a7a6,0,0,8.97,27,.54,.17)
+    bake('PortLoft',26,14,9)
+
+
+def tower():
+    wall()
+    block(0x66747a,0,0,0,34,24,1.5)
+    for side in range(4):
+        w = 24 if side % 2 else 34
+        wall(side,17 if side % 2 else 12)
+        panel(0x364959,-w/2,w/2,1.5,42)
+        for i in range(11):
+            z=1.55+3.67*i
+            strip(0xb7c0c1,0,z,w,.83,.35)
+            strip(0xe0e1da,0,z+.82,w,.14,.7)
+            if i%3==1:
+                panel(0x627c8a,-w/2+1,w/2-1,z+1,z+3.53,-.04)
+        for i in range(-4,5):
+            strip(trim if i%4==0 else 0x8c999a, i*(w-.84)/8,1.5,
+                  .78 if i%4==0 else .21,40.5,.85 if i%4==0 else .21)
+        strip(0xe5dfca,0,41.8,w+1.56,.7,.82)
+        if not side%2:
+            strip(0xbfb3a3,0,4.76,12,.35,2.3)
+    wall()
+    block(0x969e9e,0,0,41.76,34,24,.39)
+    block(0xa8aaaa,-6,1,42.15,10,8,3.7)
+    block(trim,-6,1,45.85,10.5,8.5,.23)
+    for y in [-5,0,5]:
+        fan(6,y,42.15)
+    bake('PortTower',34,24,46)
+
+
+def span_hall():
+    # Three parallel roof barrels. No name or fixed claims about function.
+    wall()
+    block(0x949590,0,0,0,110,58,1.1)
+    for side in range(4):
+        short = side%2
+        w,n = (58,10) if short else (110,18)
+        wall(side,55 if short else 29)
+        for i in range(n):
+            a=-w/2+w*i/n
+            b=a+w/n
+            x=(a+b)*.5
+            opening(0xc0b6a1,a,b,1.1,8.2,b-a-.8,1.1,7.67,.65)
+            opening(0xe1dfce,a,b,8.2,12,b-a-.42,8.61,11.64,.48)
+            strip(trim,a,1, .52,11,.52)
+            strip(0x8c9998,x,7.81,b-a,.38,3.3)
+            if i%2==0: strip(0x988b69,x,1.1,.38,6.68,3.1)
+    wall()
+    for i in range(3):
+        w=110/3
+        x=-55+i*w
+        for j in range(8):
+            l=x+j*w/8
+            r=l+w/8
+            y=12+4.3*math.sin(math.pi*j/8)
+            z=12+4.3*math.sin(math.pi*(j+1)/8)
+            face(0xc7cec8 if j!=5 else 0x61808b,(l,-30,y),(r,-30,z),(r,30,z),(l,30,y))
+            for s in [1,-1]:
+                pts=[(l,-s*29,11.98),(r,-s*29,11.98),(r,-s*29,z),(l,-s*29,y)]
+                face(0x80919a,*pts[::s])
+    bake('SpanHall',110,58,16.3)
+
+
 def bake(name, width, depth, height):
     """Fit all protrusions inside the footprint and bake neutral occlusion."""
     minimum = [min(q) for q in zip(*vertices)]
@@ -368,6 +465,9 @@ warehouse('WarehouseSaw', 96, 46, 15, 1, 0xcbab87, 0x996151, 0x794b3a)
 warehouse('WarehouseFlat', 72, 32, 12, 2, 0xddded6, 0x979994, 0x447b76)
 office()
 casa()
+loft()
+tower()
+span_hall()
 bpy.ops.export_scene.gltf(filepath=str(out/'kit.glb'), export_format='GLB',
                           export_yup=True, export_texcoords=False, export_normals=True,
                           export_materials='EXPORT', export_vertex_color='ACTIVE',

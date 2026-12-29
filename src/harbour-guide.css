@@ -54,6 +54,13 @@
 #harbourGuide .portRefs a:hover{color:#fff;background:#ffffff15;border-radius:4px}
 #harbourGuide .portNote{font-size:13px;color:#bbd2dc;margin:2px 0 0}
 #harbourGuide .portEmpty{padding:16px 0}
+#harbourGuide .stationTabs{display:flex;gap:6px;padding:9px var(--pad) 2px}
+#harbourGuide .stationTabs button{flex:1;font-size:15px;font-weight:600}
+#harbourGuide .stationTabs [aria-pressed=true]{color:#062c38;background:#8ce7db}
+#harbourGuide .stationRows>div{padding:6px 0 8px}
+#harbourGuide .stationRows dt{color:#94eddd;min-height:22px}
+#harbourGuide .stationRows a{margin-left:auto;color:#b8d7e7;font-size:13px}
+#harbourGuide .stationRows dd{font-size:16px;line-height:1.46}
 #harbourGuide .portNav{padding:11px var(--pad);font-size:15px}
 #harbourGuide .portNav a{font-weight:600}
 #harbourGuide .portSearch{width:100%;margin:10px 0 6px;border:1px solid #478696;border-radius:7px;background:#041c2a;color:white;font-size:16px;padding:10px}

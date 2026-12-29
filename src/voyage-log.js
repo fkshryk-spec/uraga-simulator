@@ -1,7 +1,8 @@
 import {copyRadio,restoreRadio} from './radio.js';
-import {civilianOnly,civilianNotice,historicWarship,foreign} from './passage-rules.js';
+import {civilianOnly,civilianNotice,historicWarship,foreign,excluded} from './passage-rules.js';
 import {domesticHull,domesticNote} from './coastal-fleet.js';
 import {screenRestoredTraffic} from './merchant-port.js';
+import {resetDocking} from './docking-drive.js';
 
 // One simulation only. No browser storage, file export, refetch or AIS reseeding.
 // Preserve identity of the graph and current sampler (the western sampler closes
@@ -41,9 +42,12 @@ export function snapshot(sim,controls={},now=performance.now()){
 // touching the live vessel, her controls, the feed, or the radio.
 export function resumeRestriction(sim,entry,en=false){
   const saved=entry.state;
-  const polar=saved.own.spec?.appearance==='icebreaker';
-  if([saved,sim].some(state=>(state.mode==='syowa')!==polar))
-    return en?'Icebreaker / Syowa only':'昭和基地コースは砕氷船専用です';
+  // copyState shares registered vessel specs. An appearance label alone
+  // must never authorize a different ship or a mismatched chart checkpoint.
+  const polar=!!sim.ships?.icebreaker&&saved.own.spec===sim.ships.icebreaker;
+  if([saved,sim].some(state=>(state.mode==='syowa')!==polar||
+      !!state.syowa!==polar||[state.own.chartKey,state.west?.route?.chart?.key].some(key=>key&&((key==='syowa')!==polar))))
+    return excluded('syowa','',en);
   if(domesticHull(saved.own.spec)&&[saved,sim].some(state=>
     [state.mode,state.own.chartKey,state.west?.route?.chart?.key].some(id=>foreign(id)||id==='world')))
     return domesticNote(en);
@@ -59,6 +63,7 @@ export function restore(sim,entry,now=performance.now()){
   if(reason)throw new RangeError(reason);
   const value=copyState(entry.state);
   // A saved pointer or key press must not keep steering after a resume.
+  if(value.own.docking)resetDocking(value.own);
   if(value.own.spec.coastal499&&value.berthing){
     const h=value.berthing;
     h.x=h.y=h.twist=0;

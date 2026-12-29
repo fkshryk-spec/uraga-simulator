@@ -69,6 +69,17 @@ export function compileRoofs(kind){
     for(const [i,row] of src.roofs.entries()){
       const [h,x,z]=row;
       if(features.has(key(row))||skip.has(key(row))&&src===sources.at(-1))continue;
+      // At Shibaura PLATEAU also describes the anchorage of Rainbow Bridge.
+      // Keep it out of the generic windowed tower pass. The separate Blender
+      // asset includes its concrete shell and a passage for the lower deck.
+      if((kind==='tokyo'||kind==='bay')&&src===sources[0]){
+        if((x===815&&z===-43079)||(x===787&&z===-43050))continue;
+        // A narrow annex intersects the east carriageway in the simplified
+        // projection. Set back just that wall, on the half-metre roof grid.
+        if(x===746&&z===-43282){
+          for(let k=3;k<row.length;k+=2)row[k]=Math.max(row[k],-21);
+        }
+      }
       if(!land(row)){water++;continue;}
       if(kind==='west'){
         const id=key(row)+','+row[0];

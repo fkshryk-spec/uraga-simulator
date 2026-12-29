@@ -4,6 +4,7 @@
 // JICA, National Transport Master Plan for Cuba, fig. 4.5.5 (Sierra Maestra).
 // No piloting, depth or navigation data is inferred from the artwork.
 import {crownGeometry} from './havana-city.js';
+import {fittingAt} from './equipment-points.js';
 import {eastBank} from './havana-neighbourhoods.js';
 import {homes as additionalHomes} from './havana-homes.js';
 
@@ -66,7 +67,7 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
   const walls=edgesOfHarbour(shore);
   // Generic moving equipment only. A long dry commercial quay supplies
   // a plausible apron, not a record of a particular machine at a site.
-  const equipment=[];
+  const equipment=[],cabs=[];
   function fitting(f,L,y){
     const {at,put,post}=f,u=L*.42,p=at(u,13);
     const {lon,lat}=unproject({x:p[0]+o.x,z:p[1]+o.z});
@@ -105,6 +106,8 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
     post(x,y+12.3,13,5.9,3.9,iron,0);
     put(x-1.3,y+15.43,13,11,2.65,6.7,tint);
     put(x+1.7,y+17.91,10.9,3.1,2.67,2.51,glass);
+    const [a,b]=at(x+1.7,10.9),[c,d]=at(x+2.7,10.9);
+    cabs.push([a,y+17.91,b,atan2(b-d,c-a)]);
     put(x+1.7,y+19.35,10.9,3.39,.37,2.89,stone,1);
     put(x-5,y+18.37,13,3.6,3.66,6.8,0x62665d);
     function beam(a,b,c,d,w,col,lod=0,z=13){
@@ -284,6 +287,7 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
     rows.forEach(([mat,tint],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,rgb.set(tint))});
     m.position.set(o.x,0,o.z);m.name='Bahía de La Habana · 岸壁と街並み（外観は推定）';
     m.layers.enable(12);m.computeBoundingSphere();root.add(m);
+    if(!type&&!detail)for(const [x,y,z,yaw] of cabs)fittingAt(m,'CraneCab',x,y,z,yaw,.652,.777,.527);
     meshes.push({m,r:ranges[detail],detail});
   }
   return {occupied,update(pos,low,plan){

@@ -1,4 +1,5 @@
 // Civil waterfront scenery. Anchor points and simplified outlines © OpenStreetMap
+import {fittingAt} from './equipment-points.js';
 // contributors, ODbL. Historical context: https://whc.unesco.org/en/list/204/
 // All colours, facade details, profiles and cargo loads are illustrative.
 // This visual layer never supplies positions or boundaries to the simulation.
@@ -23,6 +24,7 @@ export function cubaScenery({T,root,project,ground,inland,mode,env,localHavana=f
     ports.push({label,x,z,build});
   }
   function construct(site){
+    const cab=[];
     const obj=new T.Object3D(),unit=obj.position.clone().set(0,1,0);
     const sets=[[],[],[],[],[],[]]; // solid, round, close solid, close round, lit windows, beacon
     function add(kind,x,y,z,w,h,d,tint,angle=0,tilt=0,axis=null){
@@ -66,7 +68,8 @@ export function cubaScenery({T,root,project,ground,inland,mode,env,localHavana=f
             blocks.get(k).push(record);
           }
       }
-      return {length,box,bar,dry,height,reserve};
+      const craneCab=(u,y,v)=>{const [x,z]=xy(u,v);cab.push([x,y,z,yaw]);};
+      return {length,box,bar,dry,height,reserve,craneCab};
     }
     site.build(field);
     site.draws=[];
@@ -82,6 +85,7 @@ export function cubaScenery({T,root,project,ground,inland,mode,env,localHavana=f
       });
       mesh.name=site.label+' · 景観（推定）';
       mesh.position.set(site.x,0,site.z);mesh.layers.enable(12);
+      if(!i)for(const [x,y,z,theta] of cab)fittingAt(mesh,'CraneCab',x,y,z,theta,.697,1.16,.69);
       mesh.computeBoundingSphere();
       root.add(mesh);site.draws.push({mesh,near});
     });
@@ -365,6 +369,7 @@ function gantry(q,x,tint,raised){
   box(x,bridge-2,0,14,2,6,tint);
   box(x+5,bridge-4,0,3.3,4,3.3,cream,2);
   box(x+5,bridge-4,0,3.4,1.7,3.4,glass,2);
+  q.craneCab(x+5,bridge-4,0);
   if(!raised){
     box(x,bridge,23,13,2.9,4.1,slate);
     for(const s of [-4,4]){

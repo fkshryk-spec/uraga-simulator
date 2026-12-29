@@ -2,7 +2,7 @@
 
 3D画面で港名を押すと港の基本情報が開きます。「＋数字」は周囲の港をまとめたものです。ミニマップの「港名」で表示を切り替え、「港一覧」から視界外の港を探せます。
 
-**実航海には使用できません。** 港区・桟橋を含む190地点を収録。個別の岸壁や港の資料を照合した23地点を含みます。仕様の出典を紐付けられなかった39地点は「未確認」です。港名を検索して、各項目の原資料を確認できます。
+**実航海には使用できません。** 港区・桟橋を含む190地点を収録。個別の岸壁や港の資料を照合した24地点を含みます。仕様の出典を紐付けられなかった39地点は「未確認」です。港名を検索して、各項目の原資料を確認できます。
 
 - [東京湾西岸](harbour-west.md) ／ [東京湾東岸・横須賀・ハバナ](harbour-east.md) ／ [北海道・東北・新潟・舞鶴・大洗](harbour-japan.md) ／ [フロリダ・マリエル・豪州](harbour-overseas.md)
 - [海域別の景観と利用条件](scenery-sources.md) ／ [地形の照合](harbour-terrain-check.md) ／ [建物の位置の照合](harbour-footprints.md)
@@ -505,7 +505,13 @@
 
 ### 名古屋港
 
-35.0667°N  136.8667°E　一部確認 ／ WPIの代表点 ／ [WPI 61480 · Nagoya Ko](https://msi.nga.mil/Publications/WPI)
+35.0667°N  136.8667°E　一部確認 ／ [個別資料・位置](harbour-japan.md#nagoya) ／ [WPI 61480 · Nagoya Ko](https://msi.nga.mil/Publications/WPI)
+
+- [名古屋港管理組合｜金城ふ頭の岸壁](https://www.port-of-nagoya.jp/english/aboutport/facilities/1001388.html)　対象岸壁・岸壁長・岸壁水深・対象船型・主な貨物
+- [名古屋港管理組合｜客船案内](https://www.port-of-nagoya.jp/kanko/senpaku/cruiseguide/1004445.html)　客船・フェリー
+- [海上保安庁｜名古屋港海上交通センター](https://www6.kaiho.mlit.go.jp/nagoyako/info/tebiki/tebiki202507jpn.pdf)　VTS・通報
+- [第四管区海上保安本部｜伊勢湾の水先](https://www.kaiho.mlit.go.jp/04kanku/safety/item/pdf/2syo_000.pdf#page=6)　水先
+- [e-Gov｜港則法 第16条](https://laws.e-gov.go.jp/law/323AC0000000174)　速力制限
 
 <a id="yokkaichi"></a>
 

@@ -1,5 +1,8 @@
 import {loadPolarWeather} from './polar-weather.js';
 import {skyText} from './weather.js';
+import {openStation} from './harbour-guide.js';
+import {treatyArea} from './antarctic-info.js';
+import {unproject} from './coordinates.js';
 
 export function preparePolar(sim,sky,redraw){
   const s=sim.syowa;
@@ -53,12 +56,20 @@ export function createPolarPanel(){
   const box=document.createElement('aside');
   box.id='polarPanel';box.hidden=true;
   box.innerHTML='<strong></strong><span></span><details><summary></summary><section></section><footer><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="https://nsidc.org/data/g02135/versions/4" target="_blank" rel="noopener">NSIDC</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></footer></details>';
+  const station=document.createElement('button'),zone=document.createElement('small');
+  station.id='stationGuide';station.type='button';station.onclick=()=>openStation(station);
+  zone.id='treatyZone';zone.hidden=true;
+  const bar=document.createElement('div');bar.append(zone,station);box.append(bar);
   document.body.append(box);
   const nodes=box.querySelectorAll('strong,span,summary,section');
   return (sim,en,hide)=>{
     const s=sim.syowa;
     box.hidden=!s||hide;
     if(box.hidden)return;
+    zone.hidden=!treatyArea(unproject(sim.own).lat);
+    const label=en?'Syowa Station ›':'昭和基地 ›',region=en?'Antarctic Treaty area':'南極条約地域';
+    if(station.textContent!==label)station.textContent=label;
+    if(zone.textContent!==region)zone.textContent=region;
     const [a,b,c,...rest]=polarLines(s,sim.ocean.pilot,en);
     box.classList.toggle('alert',!!s.warning);
     const lines=[a,b,c,rest.filter(Boolean).join('\n')];

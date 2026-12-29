@@ -1,4 +1,3 @@
-import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js';
 import {makeFremantle} from './fremantle-detail.js';
 
 const tau=Math.PI*2;
@@ -11,11 +10,11 @@ function noise(a,b=0) {
 // floors and tanks from looking detached from the snow. Built once on arrival.
 function stationShade(buildings,T){
   const c=document.createElement('canvas');
-  c.width=1536;c.height=1024;
+  c.width=1024;c.height=682;
   const ctx=c.getContext('2d'),geom=buildings.geometry;
   const points=geom.attributes.position,idx=geom.index;
   ctx.fillStyle='white';
-  ctx.translate(888,512);
+  ctx.scale(c.width/1536,c.height/1024);ctx.translate(888,512);
   const index=i=>idx?idx.getX(i):i;
   for(let j=0;j<(idx?.count??points.count);j+=3){
     const a=index(j),b=index(j+1),d=index(j+2);
@@ -27,7 +26,7 @@ function stationShade(buildings,T){
   tex.flipY=false;
   return tex;
 }
-function softenSnow(node,T,structures){
+function softenSnow(node,T,structures,surface){
   const p=node.geometry.attributes.position,n=node.geometry.attributes.normal;
   const normals=new Map();
   const key=i=>[p.getX(i),p.getY(i),p.getZ(i)].join(',');
@@ -47,12 +46,15 @@ function softenSnow(node,T,structures){
   const shade=stationShade(structures,T);
   m.customProgramCacheKey=()=> 'polar-terrain-3';
   m.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,surface);
     shader.uniforms.contactMask={value:shade};
     shader.vertexShader='varying vec3 fieldPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nfieldPos = position;');
     shader.fragmentShader=`
       varying vec3 fieldPos;
       uniform sampler2D contactMask;
+      uniform sampler2D marineAtlas;
+      uniform float marineReady;
       float grain(vec2 p) {
         vec3 a=fract(p.xyx*vec3(.1731,.125,.1973));
         a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);
@@ -69,6 +71,9 @@ function softenSnow(node,T,structures){
         float low=1.-smoothstep(2.,13.,fieldPos.y);
         float exposed=smoothstep(.502,.58, r*.86+.33*low+.07*drift(uv*.53));
         vec3 snow=mix(vec3(.49,.64,.75),vec3(.9,.95,1.),drift(uv*vec2(.017,.071))*.48+.34);
+        vec2 driftUV=mat2(.8,.6,-.6,.8)*uv/57.;
+        vec3 ridges=texture2D(marineAtlas,vec2(.02,.52)+.46*abs(fract(driftUV)*2.-1.)).rgb;
+        snow+=clamp(ridges-vec3(.83,.88,.93),vec3(-.24),vec3(.18))*.79*marineReady;
         vec3 rock=mix(vec3(.091,.081,.075),vec3(.39,.36,.32),drift(uv*.23)*.7+drift(uv*.87)*.3);
         diffuseColor.rgb=mix(snow,rock,exposed);
         vec2 st=(fieldPos.xz+vec2(888.,512.))/vec2(1536.,1024.);
@@ -78,19 +83,16 @@ function softenSnow(node,T,structures){
       }`);
   };
 }
-export function polarScene(T,{scene,readPack}){
+export function polarScene(T,{scene,readPack,decode,loadSurface}){
   const root=new T.Group();
   root.name='Polar expedition';
   scene.add(root);
-  const loader=new GLTFLoader();
+  const surface=loadSurface();
   const vessel={},station={};
   function request(record,pack){
     if(record.started)return;
     record.started=true;
-    readPack(pack).then(async encoded=>{
-      const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
-      const data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-      const {scene:model}=await loader.parseAsync(data,'');
+    decode(pack,readPack).then(model=>{
       const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
       model.traverse(node=>{
         if(!node.isMesh)return;
@@ -99,7 +101,7 @@ export function polarScene(T,{scene,readPack}){
         node.material=material;
         node.castShadow=record===vessel;
         node.receiveShadow=false;
-        if(node.name==='Rock_and_snow')softenSnow(node,T,model.getObjectByName('Syowa_research_station'));
+        if(node.name==='Rock_and_snow')softenSnow(node,T,model.getObjectByName('Syowa_research_station'),surface);
       });
       record.model=model;
     }).catch(error=>{record.error=true;console.warn('Polar model',error);});
@@ -177,7 +179,7 @@ export function polarScene(T,{scene,readPack}){
   // during the run astern. Detached fragments are separate, lit geometries.
   function seaIce(){
     const sheet=group(south);
-    const uniforms={base:{value:new T.Vector2()},nose:{value:new T.Vector2()},dir:{value:new T.Vector2()},
+    const uniforms={...surface,base:{value:new T.Vector2()},nose:{value:new T.Vector2()},dir:{value:new T.Vector2()},
       pack:{value:0},day:{value:1},haze:{value:.0002},sky:{value:scene.fog.color}};
     const plate=new T.Mesh(new T.PlaneGeometry(22000,22000),new T.ShaderMaterial({
       uniforms,side:T.DoubleSide,
@@ -190,6 +192,7 @@ export function polarScene(T,{scene,readPack}){
         }`,
       fragmentShader:`
         uniform vec2 base,nose,dir;uniform float pack,day,haze; uniform vec3 sky;
+        uniform sampler2D marineAtlas;uniform float marineReady;
         varying vec2 p;varying vec3 eyeVector;
         float hash(vec2 p){ vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z); }
         float rough(vec2 uv){
@@ -237,6 +240,9 @@ export function polarScene(T,{scene,readPack}){
           if(wake<2.+grit*5. && width < min(16.,5.+(6.-wake)*.35)+grit*5.+2.*sin(wake*.04))discard;
           if(fill<.015)discard;
           vec3 ice=mix(vec3(.59,.73,.83),vec3(.95,.974,.99),smoothstep(.17,.86,grit*.63+mottle*.37));
+          vec2 iceUV=(wind+vec2(mottle,packNoise)*5.4)/126.;
+          vec3 shards=texture2D(marineAtlas,.52+.46*abs(fract(iceUV)*2.-1.)).rgb;
+          ice+=clamp(shards-vec3(.815,.865,.88),vec3(-.27),vec3(.16))*.64*marineReady*(1.-smoothstep(490.,1750.,distanceEye));
           ice+=vec3(.093,.078,.059)*(windSnow-.42+ridge*sign(stress));
           ice=mix(ice,vec3(.092,.29,.4),clamp(cut*nearWeight*.85+ridge*.19+(1.-smoothstep(.0,.09,fill))*.9,0.,1.));
           ice=mix(ice,vec3(.64,.78,.91)+.13*packNoise,1.-nearWeight);
@@ -463,6 +469,16 @@ export function polarScene(T,{scene,readPack}){
   function update(sim,b,camera,body,plan,day){
     const s=sim.syowa;
     root.visible=sim.mode==='syowa'&&!!s&&!plan;
+    // Ship preview can run on the home chart without any expedition state.
+    // Keep ice, station and harbour assets lazy until their actual approach.
+    if((root.visible||sim.cover)&&b.spec.appearance==='icebreaker'&&body){
+      request(vessel,POLAR_SHIP);
+      if(vessel.model&&vessel.model.parent!==body){
+        for(const o of body.children)o.visible=false;
+        body.add(vessel.model);
+      }
+      if(!root.visible)return !!pending(vessel);
+    }
     if(!root.visible)return false;
     const geo=sim.west.geography,at=geo.toLocal;
     const port=at(115.746,-32.045);
@@ -470,11 +486,6 @@ export function polarScene(T,{scene,readPack}){
     if(inPort&&!fre){fre=makeFremantle(T,geo);root.add(fre);}
     if(fre)fre.visible=inPort;
     if(b.spec.appearance==='icebreaker'&&body){
-      request(vessel,POLAR_SHIP);
-      if(vessel.model&&vessel.model.parent!==body){
-        for(const o of body.children)o.visible=false;
-        body.add(vessel.model);
-      }
       const crack=s.ramState==='crush'?Math.sin(Math.PI*Math.min(1,s.ramProgress*2)):0;
       body.rotation.x+=s.slam*.084+crack*.044;
       body.position.y+=s.slam*1.4+crack*.8;

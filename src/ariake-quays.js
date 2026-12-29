@@ -4,6 +4,7 @@ import * as T from '../vendor/three.module.min.js';
 import {project} from './coordinates.js';
 import {portPaint} from './paint.js';
 import {canopyShape} from './ariake-trees.js';
+import {fittingAt} from './equipment-points.js';
 
 const stone=0x999891, edge=0xc5c0b2, shadow=0x495458, rubber=0x262b30,
   white=0xe2e4df, metal=0x8b999b, steel=0x455966, glass=0x3c687b, amber=0xeba841;
@@ -334,6 +335,7 @@ export function createAriakeQuays(scene,daylight){
   frame.name='青海・有明の水際';
   frame.position.set(origin.x,0,origin.z);
   frame.rotation.y=-Math.atan2(end.z-origin.z,end.x-origin.x);
+  for(const x of [92,189])fittingAt(frame,'PassengerLink',x,4.1,-8);
   scene.add(frame);
   for(const [name,build] of [['東京国際クルーズターミナル',terminal],['有明西ふ頭公園・有明客船ターミナル',canal]]){
     const draw=batch(frame,name);

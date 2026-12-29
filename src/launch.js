@@ -7,9 +7,12 @@ import {polarTimes,iceYear,syowaPart} from './syowa.js';
 // Keep selection local until the user starts. A route change on the active
 // bridge normally restarts the simulation, so no synthetic change events.
 import {publicEdition} from './edition.js';
-import {limitNote,restrictSelect,civilianOnly,cubaNotice,excluded,hiddenShip} from './passage-rules.js';
+import {limitNote,restrictSelect,civilianOnly,cubaNotice,excluded,hiddenShip,syowaBlocked} from './passage-rules.js';
 import {regions} from './world.js';
 import {portStart} from './ports.js';
+import {viaAshibe} from './offshore.js';
+import {allDockingStarts as dockingStarts} from './docking-starts.js';
+import {dockingGear} from './docking-drive.js';
 import {ondoStarts} from './ondo.js';
 import {kisarazuPart} from './kisarazu.js';
 import {bisanStarts} from './bisan-ports.js';
@@ -32,6 +35,12 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   Object.assign(quayStart.dataset,{route:'chiba',ja:quayStart.textContent,en:'Chiba Chuo · starboard berth (499 GT)'});
   quayStart.hidden=quayStart.disabled=true;
   byId('westPart').append(berthStart,quayStart);
+  for(const {mode,part,ja,en} of dockingStarts){
+    const start=new Option(ja,part);
+    Object.assign(start.dataset,{route:mode,ja,en});
+    start.hidden=start.disabled=true;
+    byId('westPart').append(start);
+  }
   const coasterPart=()=>['126','127'].includes($('Part').value);
   const tr=(ja,en)=>english()?en:ja;
   const dialog=document.createElement('dialog');
@@ -224,7 +233,11 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
         set('Hint',year+'年・ラミング '+ramTotal+'回（'+(recorded?'往路実績':'推定')+'）。日付の年で氷況を変更。荒天は南極でブリザード。',
           year+' · '+ramTotal+' rams ('+(recorded?'recorded':'estimated')+'). Change the year for different ice. Rough weather brings a blizzard in Antarctica.');
       }
-      if(id==='ikiTsushima')set('Hint','深夜便の模擬コース。入港時刻と経路は推定。貨物フェリー121m級は右舷で荷役。','Night ferry · estimated approaches and times. 121 m freight ferry loads to starboard only.');
+      if(id==='ikiTsushima'){
+        if(viaAshibe(+$('Part').value))set('Hint','博多（那の津）→ 芦辺 → 厳原。旧航路の模擬便。船型・経路・時刻は推定。121 m級は芦辺着岸不可。','Hakata → Ashibe → Izuhara · former service. Estimated ship, course and times. 121 m class cannot berth at Ashibe.');
+        else set('Hint','博多 → 郷ノ浦新港 → 厳原。2027年1月2日からの変更案内に基づく模擬便。入港時刻・経路は推定。','Hakata → Gonoura → Izuhara · change announced for 2 Jan 2027. Estimated route and times.');
+      }
+      if(id==='ryukyu')set('Hint','7港を結ぶ推定経路。港内は手動操船。岸壁近くの目標点で次の区間を表示します。','Estimated track between seven ports. Steer manually in port. The next leg appears near each berth.');
       if($('Route').value==='aden'){
         const speed=$('GroupSpeed').value||'12',part=+$('Part').value;
         set('GroupLabel','船団速力・集合時刻','Convoy speed · meeting time');
@@ -247,29 +260,40 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const id=$('Route').value;
     $('Weather').options[1].textContent=id==='syowa'?tr('基地付近に昭和基地の予報を反映','Station forecast near Syowa'):tr('出航時刻の気象を反映','Weather at departure');
     const at=instant(),invalid=at!==null&&(!Number.isFinite(at)||!$('Date').validity.valid);
-    const result=invalid?null:checkPassage?.(id,$('Ship').value,at,$('Weather').value,+$('Part').value);
+    const needsIcebreaker=id==='syowa'&&!!excluded(id,$('Ship').value);
+    const result=invalid||needsIcebreaker?null:checkPassage?.(id,$('Ship').value,at,$('Weather').value,+$('Part').value);
     rulesButton($('Audit'),id,english(),()=>result);
     const box=$('Restrictions'),button=$('Start'),blocked=invalid||!!result?.blocked||
       (region!=='tokyo'&&(!$('Ship').value||!!excluded(id,$('Ship').value)));
     const gear=thrusterControls(vesselSpecs[$('Ship').value],tr);
     const docking=gear&&gear+tr('（岸壁付近・4 kt未満）',' (near a quay, below 4 kt)');
-    const berthNote=id==='bayKisarazu'&&+$('Part').value===kisarazuPart?
+    const berthNote=id==='irago'?
+      tr('伊良湖水道は横断時を除き対水12 kt以下。伊勢湾第4〜6号は左舷側（500総トン以上への航行指導）。名古屋港の経路は推定。','Irago 12 kt STW except crossing. JCG guidance for 500+ GT · leave Ise Nos. 4–6 to port. Simulated Nagoya approach.'):id==='bayKisarazu'&&+$('Part').value===kisarazuPart?
       tr('県資料の西岸壁7〜12号は水深11 m。奥の現況水深は未確認。','West 7–12 published depth 11 m. Inner depth unknown.'):id==='chiba'&&+$('Part').value===127?
       tr('県公表の所定水深はA〜Eが10 m、F〜Hが12 m。接岸位置は推定。','Published design depths A–E 10 m, F–H 12 m. Berth location estimated.'):'';
-    box.textContent=[box.dataset.note,result?.message,berthNote,docking].filter(Boolean).join('　');
+    const exercise=dockingStarts.some(x=>x.mode===id&&x.part===+$('Part').value);
+    const type=dockingGear(vesselSpecs[$('Ship').value])?.kind;
+    const drive=type&&({twin:tr('2軸2舵・船首船尾スラスター','Twin screw · bow and stern thrusters'),
+      singleDual:tr('単軸・船首船尾スラスター','Single screw · bow and stern thrusters'),
+      pod:tr('主軸・CRPポッド・船首スラスター','Main · CRP pod · bow thruster'),single:tr('単軸・船首スラスター','Single screw · bow thruster')})[type];
+    const guidance=exercise?tr('開始位置は模擬。水深・受入可否は未確認。','Simulated start. Depth and berth suitability unverified.'):'';
+    box.textContent=[box.dataset.note,result?.message,berthNote,guidance,docking,
+      drive&&tr('離着岸（6 kt以下・推定）','Dock (≤6 kt, estimated) ')+drive].filter(Boolean).join('　');
     box.hidden=!box.textContent;
     $('Form').classList.toggle('hasPassageNote',!!result?.message||bonus);
     box.setAttribute('aria-live','polite');
     button.disabled=areaState==='loading'||areaState!=='error'&&blocked;
     button.toggleAttribute('data-blocked',blocked);
-    if(!areaState)button.firstElementChild.textContent=blocked?tr('出航不可・船や条件を変更','Change vessel or conditions'):
+    if(!areaState)button.firstElementChild.textContent=needsIcebreaker?syowaBlocked(english()):blocked?tr('出航不可・船や条件を変更','Change vessel or conditions'):
       bonus?tr('操船開始','Start sailing'):tr('浦賀水道で操船開始','Start in Uraga');
     return blocked;
   }
   function parts(){
     const id=$('Route').value;
     $('Current').parentNode.hidden=id==='ondoKure'||id==='syowa';
-    options($('Part'),launchParts(byId('westPart').options,id),'0');
+    const choices=launchParts(byId('westPart').options,id);
+    if(id==='ikiTsushima')choices.sort((a,b)=>Number(viaAshibe(+b.value))-Number(viaAshibe(+a.value)));
+    options($('Part'),choices,id==='ikiTsushima'?'144':'0');
     nightClock();
     const starts=id==='ondoKure'?ondoStarts:regions[id]?.starts??bisanStarts[id];
     if(starts)for(const o of $('Part').options)if(starts[+o.value])o.textContent=tr(...starts[+o.value]);
@@ -277,10 +301,18 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       for(const o of $('Part').options)if(+o.value<3)o.textContent=portStart(id,+o.value,english());
     }
     if(region!=='tokyo'){
-      populateShips($('Ship').value,id);
+      const previous=$('Ship').value;
+      populateShips(previous,id);
       restrictSelect($('Ship'),id,english());
-      if(id==='ikiTsushima')$('Ship').value='cargoFerry121';
-      if(id==='syowa')$('Ship').value='icebreaker';
+      if(id==='ikiTsushima')$('Ship').value=viaAshibe(+$('Part').value)?'ropax':'cargoFerry121';
+      if(id==='ryukyu')$('Ship').value='ferry145';
+      // Do not silently exchange the selected vessel on entering the polar course.
+      if(id==='syowa'&&excluded(id,previous)){
+        const prompt=new Option(tr('砕氷船を選んでください','Select an icebreaker'),'');
+        prompt.disabled=true;
+        $('Ship').prepend(prompt);
+        $('Ship').value='';
+      }
       if($('Ship').value==='container'){
         if(id==='aomori'||id==='hakodate')$('Ship').value='ferry144';
         if(id==='maizuruEast')$('Ship').value='ferry224';
@@ -421,7 +453,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       if(![...source.options].some(o=>area(o)===id))continue;
       const b=document.createElement('button');
       b.type='button';b.dataset.area=id;b.textContent=tr(...label);
-      b.onclick=()=>{if(id!==region){choose(id);$('Part').value='0';}};
+      b.onclick=()=>{if(id!==region)choose(id);};
       $('Areas').append(b);
     }
     section(false);remembered.set('tokyo','cargo');mode='fixed';choose('tokyo');show(false);
@@ -453,6 +485,9 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   };
   $('Route').onchange=()=>{remembered.set(region,$('Route').value);parts();conditions(mode);loadSelection();};
   $('Part').onchange=()=>{
+    if($('Route').value==='ikiTsushima'&&['ropax','cargoFerry121'].includes($('Ship').value))
+      $('Ship').value=viaAshibe(+$('Part').value)?'ropax':'cargoFerry121';
+    if($('Route').value==='bayTokyo'&&$('Part').value==='132')$('Ship').value='ferry145';
     nightClock();
     if(coasterPart()&&!vesselSpecs[$('Ship').value]?.coastal499)$('Ship').value='coastal499';
     conditions(mode);check();

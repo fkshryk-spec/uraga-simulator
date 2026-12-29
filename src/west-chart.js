@@ -20,7 +20,7 @@ import {axisEnd} from './transit-lines.js';
 import {courseGuide,transitBearingText} from './passage.js';
 import {courseLabels} from './course-chart.js';
 import {depthChart,routeDepthSections,shoalOverlay} from './depth-chart.js';
-import {foreignFeatures} from './overseas.js';
+import {foreignFeatures,reefOverlay} from './overseas.js';
 import {drawReports} from './vts-reports.js';
 import {perimeter} from './limits.js';
 import {etajimaBoundary,etajimaRoutes,inEtajimaWater} from './etajima-water.js';
@@ -152,6 +152,7 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
   }
   if(chart){
     const features=foreignFeatures(chart);
+    reefOverlay(ctx,features,x,y);
     // A sounding is a point symbol, never an assumed danger radius.
     for(const p of features.shoals){
       const px=x(p),py=y(p);

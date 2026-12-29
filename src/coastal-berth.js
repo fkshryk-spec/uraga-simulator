@@ -1,6 +1,8 @@
-// Thruster inputs are for domestic coasters only. All actuator gains, quay recognition
+// The joystick mixer here is for coasters only. All actuator gains, quay recognition
 // tolerances and fender response here are simulator estimates.
 import {KNOT} from './units.js';
+import {unproject} from './coordinates.js';
+import {soundings} from './depth.js';
 import {nearbyQuays,ikiRestriction} from './quay-edges.js';
 export {nearbyQuays};
 const rad=Math.PI/180,clamp=x=>Math.min(1,Math.max(-1,x));
@@ -43,7 +45,7 @@ export function berthAt(sim){
 }
 export function releaseLines(sim){
   if(!sim.mooring)return;
-  if(sim.mooring.edge.key==='gonoura')sim.west?.departGonoura?.(sim);
+  if(sim.mooring.edge.key===(sim.west?.route?.chart?.viaAshibe?'ashibe':'gonoura'))sim.west?.departGonoura?.(sim);
   sim.mooring=null;sim.castOff=true;sim.tieSince=null;
 }
 export function updateLines(sim){
@@ -53,12 +55,22 @@ export function updateLines(sim){
   const stopped=f&&f.gap<=3.8&&f.parallel&&f.across<.14&&
     Math.min(f.along,f.len-f.along)>=b.spec.length*.4&&
     !sim.noLanding&&!sim.castOff&&!sim.anchor&&
+    !b.docking?.powered&&Math.abs(b.docking?.sway||0)<.10&&
     !b.throttle&&!h?.x&&!h?.twist&&!(h?.warningUntil>sim.time)&&
     Math.abs(b.speed)<.3*KNOT&&Math.abs(h?.sway||0)<.10&&sim.groundSpeed<.35*KNOT;
   if(!stopped){sim.tieSince=null;return;}
   sim.tieSince??=sim.time;
   if(sim.time-sim.tieSince<1.5)return;
-  sim.mooring={edge:f.edge,side:f.side};
+  const offset=sim.level?.offset??0;
+  sim.mooring={edge:f.edge,side:f.side,work:{start:sim.time,offset,
+    pose:{x:b.x,z:b.z,h:b.heading,speed:Math.max(0,b.speed),travel:Math.max(0,Math.min(2.7,f.gap-.94))},
+    drop:Math.max(1.12,.057*b.spec.length)-(f.edge.height??3)-.42+offset}};
+  if(sim.tugs){
+    sim.tugs.sway=sim.tugs.moment=sim.tugs.sideForce=sim.tugs.axial=0;
+    for(const tug of sim.tugs.boats){
+      tug.mode='stop';tug.force=tug.tension=tug.delay=0;tug.checkBow=false;
+    }
+  }
   b.speed=b.yawRate=b.thrust=b.rudder=b.helm=0;
   b.counter=b.steady=null;b.routeSpeed=false;
   if(h)h.sway=h.turn=0;
@@ -73,7 +85,25 @@ export function cargoStatus(sim){
   return sim.mooring?.side===1?'ready':'pending';
 }
 
-export const effect=speed=>Math.max(0,1-(Math.abs(speed)/(4*KNOT))**2);
+// Close to the Oshima-maru study's exp(-0.3 V), using V in knots.
+// Only the 499 GT berth controls retain their 4 kt interlock.
+const jetSpeed=speed=>2**(-Math.abs(speed/KNOT)/2.25);
+export const effect=speed=>Math.abs(speed)<4*KNOT?jetSpeed(speed):0;
+export function thrusterGains(speed,depth,draft){
+  const ratio=Number.isFinite(depth)&&depth>=0&&Number.isFinite(draft)&&draft>0?depth/draft:null;
+  // Interpolate in draft/depth between H/d = 6 and 1.2. Missing depth
+  // cannot justify a shallow-water penalty.
+  const shoal=ratio==null?0:Math.max(0,Math.min(1,1.5/Math.max(1.2,ratio)-.25));
+  const factor=jetSpeed(speed);
+  return {depthRatio:ratio,gain:factor*(1-.3*shoal),yawGain:factor*(1-.5*shoal)};
+}
+export function localThrusters(b,sim){
+  const draft=sim?.draft??b.spec.draft;
+  const now=sim?.epoch+1000*sim?.time;
+  const water=Number.isFinite(now)&&sim.mode!=='irago'?soundings(unproject(b),now,draft):null;
+  const depth=sim?.mode==='ondoKure'&&!water?.ondo?null:water?.depth;
+  return thrusterGains(b.speed,depth,draft);
+}
 export function demand(sim,x=0,y=0,yaw=0){
   const b=sim.own;
   if(!b.spec.coastal499)return;
@@ -102,7 +132,7 @@ export function demand(sim,x=0,y=0,yaw=0){
 export function lowSpeedStep(sim,dt){
   const b=sim.own,h=sim.berthing;
   if(!h)return;
-  const gain=effect(b.speed);
+  const {gain,yawGain}=effect(b.speed)?localThrusters(b,sim):{gain:0,yawGain:0};
   if(!gain||sim.anchor||!berthAt(sim)){
     demand(sim);
   }
@@ -110,7 +140,7 @@ export function lowSpeedStep(sim,dt){
   // or oppose the jet to pivot. A bow jet alone also turns the bow.
   const pair=b.spec.joystick;
   h.sway=follow(h.sway??0,h.x*gain*(pair?.41:.18),1.85,dt);
-  h.turn=follow(h.turn??0,(pair?h.twist*.95:h.x*.58)*gain*rad,1.55,dt);
+  h.turn=follow(h.turn??0,(pair?h.twist*.95:h.x*.58)*yawGain*rad,1.55,dt);
   b.heading+=h.turn*dt;
   b.x+=Math.cos(b.heading)*h.sway*dt;
   b.z+=Math.sin(b.heading)*h.sway*dt;
@@ -142,6 +172,7 @@ export function fender(sim,x,z,heading,dt){
   if(sim.coast.ground(b)){b.x=x;b.z=z;}
   b.throttle=b.speed=b.yawRate=b.thrust=0;
   b.steady=null;b.routeSpeed=false;
+  return true;
 }
 
 export function berthStatus(sim){

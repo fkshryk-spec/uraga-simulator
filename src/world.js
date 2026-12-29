@@ -5,7 +5,8 @@ import {cubaStarts} from './cuba-stages.js';
 // Offsets from UTC are for the preset date in December only.
 import {portAreas} from './ports.js';
 export const regions={
-  irago:{domestic:true,label:['伊良湖水道','Irago Suido'],route:['太平洋 → 伊勢湾口','Pacific to Ise Bay'],
+  irago:{domestic:true,label:['伊良湖水道・伊勢湾','Irago Suido / Ise Bay'],route:['太平洋 → 名古屋港（金城ふ頭沖）','Pacific to Nagoya (off Kinjo Pier)'],
+    starts:[['太平洋から','From the Pacific'],['伊良湖水道航路から','Irago Suido'],['名古屋港の手前から','Nagoya approach']],
     direction:['北航','Northbound'],tz:'Asia/Tokyo',utc:9,lon:136.92,lat:34.59,x:3400000,kx:91740,kz:110930,span:.36},
   bay:{domestic:true,label:['東京湾全域','Tokyo Bay'],tz:'Asia/Tokyo',utc:9},
   tsugaru:{domestic:true,label:['津軽海峡','Tsugaru Strait'],route:['青森港沖 → 函館港沖','Aomori to Hakodate'],

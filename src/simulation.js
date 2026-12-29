@@ -18,6 +18,8 @@ import {createBoat, setCruise, stepBoat, KNOT} from './dynamics.js';
 
 import {breakwaterContact} from './port-marks.js';
 import {landingAt,lowSpeedStep,fender,updateLines,releaseLines} from './coastal-berth.js';
+import {tendLines} from './mooring-work.js';
+import {dockingStep,resetDocking,setDocking} from './docking-drive.js';
 export const RAD = Math.PI/180;
 export const STEP = 1/60;
 export const LIMIT = 12;
@@ -278,7 +280,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
 
 // Keep each civilian ship independent of the geographic exercise.
 export const merchantRoutes=[];
-for(const [id,key] of [['cargo','container'],['container364','container364'],['lng','lng'],['cape290','cape290'],...coastalKeys.map(id=>[id,id]),['ropax','ropax'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
+for(const [id,key] of [['cargo','container'],['container364','container364'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],...coastalKeys.map(id=>[id,id]),['ropax','ropax'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
   for(const route of ['north','south','inbound','outbound','harumiRun']){
     if(route==='harumiRun'&&!['cargo','ropax',...coastalKeys].includes(id))continue;
     const scenario=route==='north'?id:id+'-'+route;
@@ -373,15 +375,17 @@ export function tick(sim,dt=STEP) {
     else if(coast.ground(own))sim.ended='land';
     return;
   }
-  if(sim.mooring&&(own.throttle||sim.anchor))releaseLines(sim);
+  if(sim.mooring&&(own.throttle||sim.anchor||tendLines(sim,dt)))releaseLines(sim);
   sim.berthFace=landingAt(sim);
   const guided=sim.west?.locks&&stepLock(sim,dt);
+  if(own.docking&&(sim.anchor||guided||sim.ocean?.pilot))setDocking(sim,false);
   if(sim.ocean)oceanStep(sim);
   if(!sim.anchor&&!guided&&!sim.mooring){
   if(own.steady)stepHeading(own,dt);
   beginTurn(own);
   const waveDrag=windStep(own,sim.feed?.weather,dt);
-  stepBoat(own,dt,waveDrag,sim.driftOff?0:sim.current?.gradient);settleHelm(own);
+  if(own.docking)dockingStep(own,dt,waveDrag,sim.driftOff?0:sim.current?.gradient,sim);
+  else{stepBoat(own,dt,waveDrag,sim.driftOff?0:sim.current?.gradient);settleHelm(own);}
   recordTurn(own,own.x-oldX,own.z-oldZ);
   tugStep(sim,dt);
   if(own.spec.coastal499)lowSpeedStep(sim,dt);
@@ -395,15 +399,19 @@ export function tick(sim,dt=STEP) {
     if(sim.current&&!sim.anchor&&!guided&&!sim.mooring){own.x+=dt*sim.current.vx;own.z+=dt*sim.current.vz;}
   }
   if(sim.anchor)anchorStep(sim,dt);
-  if(sim.berthFace&&!sim.mooring&&!guided)fender(sim,oldX,oldZ,oldHeading,dt);
+  if(sim.berthFace&&!sim.mooring&&!guided&&fender(sim,oldX,oldZ,oldHeading,dt)&&own.docking)resetDocking(own);
   if(sim.mode==='blackFree')riverGate(sim,oldX,oldZ);
   bridgeStep(sim,oldX,oldZ,oldHeading);
+  if(sim.crossing?.stop&&own.docking)setDocking(sim,false);
   // The tow is time-compressed. Never extrapolate its cinematic velocity
   // as a physical speed for the instruments or contact prediction.
   const vx=guided?Math.sin(own.heading)*own.speed:(own.x-oldX)/dt;
   const vz=guided?-Math.cos(own.heading)*own.speed:(own.z-oldZ)/dt;
   groundMotion(sim,vx,vz);
-  if(!sim.mooring&&!guided)updateLines(sim);
+  if(!sim.mooring&&!guided){
+    updateLines(sim);
+    if(sim.mooring&&own.docking)resetDocking(own);
+  }
   if(!sim.anchor)sim.west?.plotTravel?.(own,oldX,oldZ);
   recordTrack(sim);
   const previous=sim.zone;

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {portPaint} from './paint.js';
 import {project} from './coordinates.js';
+import {fittingAt} from './equipment-points.js';
 
 // Only public civilian cargo equipment. Dimensions and arrangement are
 // illustrative. Headings for cranes point towards the water.
@@ -54,6 +55,8 @@ export function commercialQuays(equipment,group,frame,land,coast){
       }
     });
     crane.position.y=land.ground(at.x,at.z);
+    if(p.kind==='container')fittingAt(crane,'CraneCab',29,39.25,6.35,Math.PI/2,.73,.81,.74);
+    else fittingAt(crane,'CraneCab',2.6,17.94,1.63,Math.PI/2,.62,.62,.62);
     attach(crane,6000);
   }
   for(const p of equipment.cranes)yard(p);
@@ -79,6 +82,9 @@ export function commercialQuays(equipment,group,frame,land,coast){
         mesh.setColorAt(i,portPaint(new T.Color(c)));
       });
       mesh.position.set(origin.x,0,origin.z);
+      if(!grain&&items===caps)for(const [dx,y,dz,r] of caps){
+        fittingAt(mesh,'TankRail',dx,y+.04,dz,0,r/9.3,1,r/9.3);
+      }
       attach(mesh,grain?7200:5200);
     }
   }

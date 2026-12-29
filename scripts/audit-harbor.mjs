@@ -4,6 +4,7 @@
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {gzipSync} from 'node:zlib';
+import {packGeometry} from '../build-meshopt.mjs';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import * as T from '../vendor/three.module.min.js';
@@ -21,6 +22,7 @@ const hook=registerHooks({resolve(id,ctx,next){
 const {waterfront}=await import('../src/foreign-scene.js');
 const {westLand}=await import('../src/west-land.js');
 const {harborKit}=await import('../src/harbor-kit.js');
+const {modelRuntime}=await import('../src/model-runtime.js');
 hook.deregister();
 
 // Supply the same GLB input as the browser bundle. The bitmap is unused
@@ -30,8 +32,8 @@ globalThis.HARBOR_GLB='kit.glb';
 globalThis.HARBOR_TEXTURE='materials.webp';
 globalThis.createImageBitmap=async()=>({close(){}});
 const scene=new T.Scene();
-const kit=await harborKit(T,{scene,readPack:key=>
-  (key===HARBOR_GLB?gzipSync(asset(key)):asset(key)).toString('base64')});
+const kit=await harborKit(T,{scene,decode:modelRuntime(T,{}).decode,readPack:key=>
+  (key===HARBOR_GLB?gzipSync(packGeometry(asset(key))):asset(key)).toString('base64')});
 assert.equal(kit.fit,fit);
 
 // Compare multisets so two legitimate original records cannot hide a

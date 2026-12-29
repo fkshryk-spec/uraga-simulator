@@ -7,20 +7,28 @@ const international={domestic:false,civilOnly:true,tz:'UTC',utc:0};
 const tokyo=['東京港沖','Tokyo'],sea=['外洋から','Offshore'],approach=['島の手前','Approach'];
 // Local, editable scenario times. Port approaches are estimates, not a timetable.
 export const ikiNight=[['2027-01-02',23,30],['2027-01-03',2,0],['2027-01-03',5,0]];
+Object.assign(ikiNight,{144:['2019-12-01',0,30],145:['2019-12-01',2,35],146:['2019-12-01',5,15]});
+export const viaAshibe=part=>part===144||part===145||part===146;
 export function ikiEpoch(part=0){
   const [day,h,m]=ikiNight[part]??ikiNight[0];
   return Date.parse(day+'T00:00:00+09:00')+60000*(h*60+m);
 }
 export const offshore={
+  ryukyu:course(['奄美・沖縄航路','Amami / Okinawa'],
+    ['鹿児島新港 → 奄美群島 → 本部 → 那覇','Kagoshima → Amami Islands → Motobu → Naha'],
+    {0:['鹿児島新港出港','Kagoshima departure'],1:['名瀬港入港','Naze approach'],2:['亀徳港入港','Kametoku approach'],
+      140:['和泊港入港','Wadomari approach'],141:['与論港入港','Yoron approach'],142:['本部港入港','Motobu approach'],143:['那覇港入港','Naha approach']},
+    {direction:['南航','Southbound']}),
   syowa:course(['南極・昭和基地','Antarctica · Syowa'],
     ['横須賀 → フリーマントル → 昭和基地沖','Yokosuka → Fremantle → Syowa'],
     [['横須賀出港','Yokosuka departure'],['フリーマントル出港','Fremantle departure'],['南緯55°・初氷山','55°S · first iceberg'],['定着氷・ラミング','Fast ice · ramming'],['昭和基地沖接岸前','Syowa approach']],
     {...international,direction:['南極観測航海','Antarctic expedition']}),
   tsushimaRun:course(['対馬コース','Tsushima'],['博多 → 厳原 → 比田勝','Hakata → Izuhara → Hitakatsu'],[['博多沖','Hakata'],['壱岐の東','East of Iki'],['厳原沖','Izuhara']]),
-  ikiTsushima:course(['壱岐・対馬 深夜便','Iki & Tsushima · Night ferry'],
-    ['博多 → 郷ノ浦新港 → 厳原','Hakata → Gonoura New Port → Izuhara'],
-    [['博多出港','Hakata departure'],['郷ノ浦新港入港','Gonoura approach'],['厳原入港','Izuhara approach']],
-    {direction:['深夜貨物便','Night freight ferry']}),
+  ikiTsushima:course(['壱岐・対馬 貨物フェリー','Iki & Tsushima · Freight ferry'],
+    ['博多 → 芦辺／郷ノ浦 → 厳原','Hakata → Ashibe / Gonoura → Izuhara'],
+    {0:['郷ノ浦経由 · 博多出港','Via Gonoura · Hakata'],1:['郷ノ浦新港入港','Gonoura approach'],2:['郷ノ浦経由 · 厳原入港','Via Gonoura · Izuhara'],
+      144:['芦辺経由 · 博多出港','Via Ashibe · Hakata'],145:['芦辺港入港','Ashibe approach'],146:['芦辺経由 · 厳原入港','Via Ashibe · Izuhara']},
+    {direction:['島の貨物便','Island freight']}),
   sadoRun:course(['佐渡島コース','Sado'],['新潟 → 両津・小木','Niigata → Ryotsu or Ogi'],[['新潟 → 両津','Niigata → Ryotsu'],['新潟 → 小木','Niigata → Ogi'],['両津湾口','Ryotsu Bay']]),
   izuRun:course(['伊豆諸島コース','Izu Islands'],['大島 → 三宅島 → 御蔵島','Oshima → Miyake → Mikura'],[tokyo,['横須賀沖','Yokosuka'],['大島沖','Off Oshima']]),
   ogasawara:course(['小笠原コース','Ogasawara'],['東京 → 父島 → 母島','Tokyo → Chichijima → Hahajima'],[tokyo,sea,['父島沖','Chichijima']]),

@@ -163,7 +163,7 @@
       ]
     },
     "icebreaker": {
-      "name": ["しらせ型砕氷船", "Shirase-class icebreaker"],
+      "name": ["砕氷船138m級", "138 m icebreaker"],
       "note": [
         "昭和基地コース専用。操縦性能、氷厚分布、上限19.5 kt、船橋位置は模擬用の推定です。平坦氷1.5 mで連続砕氷3 kt。厚い氷では自動で後退して砕氷します。",
         "Syowa course only. Handling, ice distribution, the 19.5 kt cap and bridge viewpoint are estimates. Continuous icebreaking at 3 kt in 1.5 m level ice. Automatic ramming in thicker ice."
@@ -178,6 +178,72 @@
           "title": ["国立極地研究所｜第68次隊の接岸", "NIPR · JARE 68 arrival"],
           "url": "https://nipr-blog.nipr.ac.jp/jare/20261222post-792.html",
           "scope": ["年別のラミング回数と接岸の定義", "Recorded ramming counts and the fast-ice mooring"]
+        }
+      ]
+    },
+    "roro": {
+      "name": [
+        "RORO船180m級",
+        "Ro-ro ship · 180 m"
+      ],
+      "note": [
+        "船首と船尾のランプで車両を運ぶ貨物船です。参考船は国内用で、海外では同型を想定した民間船です。速力上限は航海速力。2軸2舵、船首・船尾スラスター、操船性能は模擬用の推定です。",
+        "Vehicle cargo ship with bow and stern ramps. The overseas model is a generic civilian counterpart of a domestic design. Speed is capped at service speed. Twin shafts and rudders, bow and stern thrusters and handling are simulator estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "2022-07-22 新造RORO船 船舶概要 別紙1 p.2",
+            "New ro-ro vessel particulars · 22 July 2022, Appendix 1, p. 2"
+          ],
+          "scope": [
+            "運航者の公表資料。全長・型幅・満載喫水・総トン数・航海速力とランプの参考。サイトポリシーに従い書誌情報のみ掲載。",
+            "Operator specification for dimensions, full-load draft, gross tonnage, service speed and ramps. Bibliographic reference per source policy."
+          ]
+        },
+        {
+          "title": ["運輸安全委員会・船舶事故調査報告書 2018sd0042", "Japan Transport Safety Board · 2018sd0042"],
+          "url": "https://jtsb.mlit.go.jp/ship/rep-acci/2019/MA2019-4-5_2018sd0042.pdf#page=9",
+          "scope": ["第2.5節。別の167 m級RORO船の港内速力と停止距離から推定。", "Section 2.5. Estimated from a different 167 m ro-ro ship’s harbour speeds and stopping distances."]
+        }
+      ]
+    },
+    "cable": {
+      "name": [
+        "ケーブル敷設船133m級",
+        "Cable layer · 133 m"
+      ],
+      "note": [
+        "敷設作業をしていない通常の航行を想定します。旧資料の計画満載喫水7.0 mを採用。現行の仕様表には満載喫水7.4 mとあります。速力上限は航海速力、操船性能は推定です。",
+        "Normal transit without laying cable. Uses the brochure's 7.0 m design draft. The current sheet lists a 7.4 m loaded draft. Speed is capped at service speed. Handling is estimated."
+      ],
+      "refs": [
+        {
+          "title": [
+            "船舶仕様パンフレット（旧版）",
+            "Ship specification brochure (earlier edition)"
+          ],
+          "url": "https://www.k-kcs.co.jp/assets/img/ship/kddi_oceanlink_pamphlet.pdf#page=1",
+          "scope": [
+            "全長・幅・計画満載喫水・総トン数・航海速力、可変ピッチ2軸、作業甲板・ケーブル機器の参考。",
+            "Dimensions, design draft, gross tonnage, service speed, twin CPP, working deck and cable equipment."
+          ]
+        },
+        {
+          "title": [
+            "運航者の現行仕様表",
+            "Current operator particulars"
+          ],
+          "url": "https://k-kcs.co.jp/cableship/ocean_link.html",
+          "scope": [
+            "全長133.16 m、満載喫水7.4 m。旧版と異なる数値はモデルに混在させていません。",
+            "Length 133.16 m and loaded draft 7.4 m. This configuration is not used in the model."
+          ]
+        },
+        {
+          "title": ["運輸安全委員会・船舶事故調査報告書 2018sd0042", "Japan Transport Safety Board · 2018sd0042"],
+          "url": "https://jtsb.mlit.go.jp/ship/rep-acci/2019/MA2019-4-5_2018sd0042.pdf#page=9",
+          "scope": ["同型船の停止資料は未確認。12 kt時は別船種の可変ピッチ船を参考にした推定。", "Stopping data for this type are unverified. The 12 kt estimate uses a different type of controllable-pitch vessel as a comparison."]
         }
       ]
     },
@@ -239,14 +305,48 @@
         }
       ]
     },
+    "ferry145": {
+      "name": [
+        "フェリー145m級",
+        "145 m ferry"
+      ],
+      "note": [
+        "鹿児島・奄美・沖縄航路。満載喫水6.25 mを約6.3 mに丸めた模擬船。1軸、船首・船尾スラスター。外観、船橋位置と応答は推定。",
+        "Kagoshima–Amami–Okinawa. Full-load draft rounded to 6.3 m. Single screw with bow and stern thrusters. Geometry and response estimated."
+      ],
+      "refs": [
+        {
+          "title": [
+            "建造記録",
+            "Shipbuilding record"
+          ],
+          "url": "https://www.aline-ferry.com/newship/0001_kikou/",
+          "scope": [
+            "全長・幅・総トン数・航海速力",
+            "LOA, beam, gross tonnage and service speed"
+          ]
+        },
+        {
+          "title": [
+            "船級協会・技術報告",
+            "Technical report"
+          ],
+          "url": "https://www.classnk.or.jp/classnk-rd/assets/pdf/report/2013/11-55_2.pdf#page=8",
+          "scope": [
+            "満載喫水・2機1軸",
+            "Loaded draft and twin engines on a single shaft"
+          ]
+        }
+      ]
+    },
     "ferry224": {
       "name": [
         "フェリー224m級",
         "224 m ferry"
       ],
       "note": [
-        "舞鶴発を想定。推進は簡略化した等価2軸。外観・船橋位置・操船は推定。79 m級の旋回径・停止距離の船長比を維持し、推力・切替・回頭の遅れは√(全長/79 m)倍、軸間隔は幅に比例。機関各段は演習設定。",
-        "Maizuru departure, simplified equivalent twin drive. Appearance, bridge and handling estimated. Turn and stop in ship lengths from 79 m ferry. Thrust, shift and yaw delays scale by √(length/79 m), shaft spacing by beam. Bells are exercise settings."
+        "舞鶴発を想定。離着岸は主プロペラの後ろに反転式の旋回ポッドを置くCRP方式。通常航行は従来の等価2軸で簡略化。外観・船橋位置・操船は推定。79 m級の旋回径・停止距離の船長比を維持し、推力・切替・回頭の遅れは√(全長/79 m)倍。機関各段は演習設定。",
+        "Maizuru departure. Docking uses a steerable contra-rotating pod behind the main propeller. Normal sailing retains the equivalent twin drive. Appearance, bridge and handling estimated. Turn and stop in ship lengths from 79 m ferry. Thrust, shift and yaw delays scale by √(length/79 m). Bells are exercise settings."
       ],
       "refs": [
         {
@@ -723,8 +823,8 @@
     },
     "mikasa": {
       "name": [
-        "三笠",
-        "Mikasa"
+        "戦艦132m級",
+        "132 m battleship"
       ],
       "note": [
         "公試記事の18.6 ktと旋回円200 ydを参照。演習上限は18.45 kt。旋回の試験条件は不明で、戦術旋回径・機関遅れ・停止は推定です。",
@@ -779,8 +879,8 @@
     },
     "kurofune": {
       "name": [
-        "黒船 · サスケハナ",
-        "Black ship · Susquehanna"
+        "黒船・外輪船78m級",
+        "78 m paddle steamer"
       ],
       "note": [
         "通常8 ktは演習設定。前進一杯12 kt。外輪を含む判定幅は20.4 mと仮定。排水量3,824を英トンとみなして換算しました。",
@@ -824,8 +924,8 @@
     },
     "shimakaze": {
       "name": [
-        "島風",
-        "Shimakaze"
+        "駆逐艦130m級",
+        "130 m destroyer"
       ],
       "note": [
         "解説資料の全力試験40.37 kt、過負荷試験40.90 ktを参照。演習では最大戦速を40 ktとし、中間段は操作用の設定値で、当時の号令と速力の対応は確認できません。舷側の文字は創作です。",
@@ -869,8 +969,8 @@
     },
     "yukikaze": {
       "name": [
-        "雪風",
-        "Yukikaze"
+        "駆逐艦119m級 A",
+        "119 m destroyer A"
       ],
       "note": [
         "個艦要目の35.5 ktを上限に採用。新造時35 ktとする別資料あり。中間段、回頭・停止、舷側表記は本作の設定。",
@@ -925,8 +1025,8 @@
     },
     "hibiki": {
       "name": [
-        "響",
-        "Hibiki"
+        "駆逐艦119m級 B",
+        "119 m destroyer B"
       ],
       "note": [
         "復旧・性能改善後の資料値34.59 ktを上限に採用。中間段、回頭・停止、舷側表記は本作の設定。",

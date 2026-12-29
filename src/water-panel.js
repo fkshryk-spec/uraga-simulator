@@ -23,6 +23,14 @@ export function sampleLevel(sim,t,tr){
   const draft=sim.draft??sim.own.spec.draft;
   const {tide,ukc,bottom,depth,estimated,ondo,kisarazu}=panelSoundings(sim,unproject(sim.own),draft);
   sim.level=tide;
+  if(sim.mode==='irago'){
+    const channel=sim.west.nagoyaChannel;
+    const design=channel===0?tr('東航路 公表15〜16 m · ','East 15–16 m published · '):
+      channel===1?tr('北航路 公表10〜12 m · ','North 10–12 m published · '):'';
+    t('tideStatus',design+tr('現況水深は未確認','Actual depth unknown'));
+    const btn=document.getElementById('waterDetails');
+    btn.title=tr('名古屋港の航路諸元','Nagoya channel dimensions');btn.classList.remove('urgent');return;
+  }
   if(kisarazu){
     t('tideStatus',tr('西岸壁7〜12号 公表11 m · 現地点は未確認','West 7–12 · 11 m published, local depth unknown'));
     const btn=document.getElementById('waterDetails');btn.classList.remove('urgent');
@@ -130,6 +138,20 @@ export function waterPanel(getSim,tr,refresh){
       ['船底余裕（概算）','Est. static UKC',num(ukc)]
     ];
     const chiba=pos.lon>=140.088&&pos.lon<=140.102&&pos.lat>=35.591&&pos.lat<=35.595;
+    if(sim.mode==='irago'){
+      dialog.querySelector('h2').textContent=tr('名古屋港・航路の公表値','Nagoya · published dimensions');
+      cells.splice(0,cells.length,
+        ['東航路・水深','East · depth','15–16 m'],['東航路・幅','East · width','580–610 m'],
+        ['北航路・水深','North · depth','10–12 m'],['北航路・幅','North · width','200–400 m'],
+        ['現況水深・船底余裕','Actual depth / UKC',tr('未確認','Unknown')]);
+      $('depthNote').textContent=tr('愛知県の2025年4月公表諸元。2020年の水路誌追補では東航路の幅580〜1,060 m、北航路の水深10〜14 m。現在地の水深や入港可否は判定できません。実航海不可。',
+        'Aichi, April 2025. JCG 2020 lists east width 580–1,060 m and north depth 10–14 m. No spot soundings or entry clearance. Not for navigation.');
+      for(const [label,url] of [[tr(' 愛知県',' Aichi'),'https://www.pref.aichi.jp/uploaded/attachment/632522.pdf#page=25'],
+        [tr(' 海上保安庁',' JCG'),'https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/101/101-2020-08.pdf#page=42']]){
+        const link=document.createElement('a');link.target='_blank';link.rel='noopener';link.href=url;link.textContent=label;
+        $('depthNote').append(link);
+      }
+    }
     if(chiba){
       cells.unshift(['中央ふ頭 A〜E・所定水深','A–E design depth','10 m'],['中央ふ頭 F〜H・所定水深','F–H design depth','12 m']);
       $('depthNote').textContent=tr('千葉県公表の岸壁諸元です。接岸位置は推定です。格子による推定値と実際の水深は異なる場合があります。実航海不可。','Chiba Prefecture design values. Berth position and local readings are estimates. Not for navigation.');

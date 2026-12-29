@@ -62,14 +62,15 @@ export function harbourFacts(p){
 export function harbourSummary(fields){
   const keys=['length','depth','speed','pilot','draft','loa','vts','size','cargo','passenger','boarding'];
   const shown=keys.filter(k=>fields[k]).slice(0,4);
+  if(fields.reef)shown.push('reef');
   if(fields.berth)shown.unshift('berth');
   return shown;
 }
 
-export function nearbyPorts(origin,km=30){
+export function nearbyPorts(origin,km=30,extra=[]){
   const rad=Math.PI/180,cosLat=Math.cos(origin.lat*rad);
   const ports=[];
-  for(const p of harbours){
+  for(const p of extra?.length?harbours.concat(extra):harbours){
     if(Math.abs(p.lat-origin.lat)*110900>km*1000)continue;
     // The directory spans the date line. Rank by the shorter great-circle arc.
     const a=Math.sin((p.lat-origin.lat)*rad/2)**2+

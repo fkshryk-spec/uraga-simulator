@@ -1,4 +1,3 @@
-import {sternLayout,paintStern} from './stern-paint.js';
 import * as THREE from 'three';
 import {escort248} from './escort248.js';
 import {escort161} from './escort161.js';
@@ -12,6 +11,7 @@ import {coaster499,coasterLayouts} from './coaster499.js';
 import {bulkCarrier} from './bulk190.js';
 import {capeBulker} from './cape290.js';
 import {civilFerry} from './civil-ferries.js';
+import {islandFerry} from './ferry145.js';
 import {cargoFerry121} from './cargo-ferry121.js';
 import {hullEnamel,finishHull,topsidePaint} from './paint.js';
 import {vehicleCarrier} from './vehicle-carrier.js';
@@ -29,6 +29,13 @@ const templates = new Map();
 const paint = new THREE.MeshPhongMaterial({
   vertexColors: true, side: THREE.DoubleSide
 });
+// One atlas for every hull; the opening screen has no texture request.
+let surface;
+export function hullSurface(next){
+  if(surface===next)return;
+  surface=next;
+  paint.needsUpdate=true;
+}
 // Anti-aliased plate joins in model space. Sub-pixel plating fades out
 // with distance and never needs a per-vessel bitmap.
 paint.onBeforeCompile=s=>{
@@ -42,8 +49,27 @@ paint.onBeforeCompile=s=>{
     vec2 line=1.-smoothstep(vec2(.0),w+vec2(.004,.015),abs(fract(p+.5)-.5));
     diffuseColor.rgb*=1.-dot(line*(1.-smoothstep(vec2(.035),vec2(.22),w)),vec2(.07,.09));
   `);
+  if(surface){
+    Object.assign(s.uniforms,surface);
+    s.fragmentShader='uniform sampler2D marineAtlas; uniform float marineReady;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec3 plateDX=dFdx(plate),plateDY=dFdy(plate);
+      vec3 axis=abs(normalize(cross(plateDX,plateDY)));
+      bool deck=axis.y>.68;
+      vec2 uv=deck?plate.xz/14.:vec2(axis.x>axis.z?plate.z:plate.x,-plate.y)/16.;
+      float texels=max(length(plateDX),length(plateDY));
+      if(texels<.46 && marineReady>.5){
+        vec3 patchColor=texture2D(marineAtlas,(deck?vec2(.52,.02):vec2(.02))+.46*abs(fract(uv)*2.-1.)).rgb;
+        vec3 base=deck?vec3(.60):vec3(.865,.855,.84);
+        vec3 wear=clamp((patchColor-base)*(deck?.88:1.32),vec3(-.22),vec3(.1));
+        diffuseColor.rgb*=1.+wear*(1.-smoothstep(.085,.46,texels));
+      }
+    `);
+  }
 };
 hullEnamel(paint);
+const enamelKey=paint.customProgramCacheKey();
+paint.customProgramCacheKey=()=>enamelKey+(surface?'|marine':'');
 const white = 0xf5f5ed, pearl = 0xd1dce1, steel = 0x92a8b3, dark = 0x152738;
 const blue = 0x164373, glass = 0x245068, trim = 0x485d6b, red = 0xb34432;
 const sides = [-1, 1];
@@ -633,6 +659,49 @@ function trafficSilhouette({hull,box},kind){
   }
 }
 
+// Coarse visual base during streaming. Blender uses these same stations as
+// the loft for its detailed version. No operator markings or painted names.
+function freightHull({box,hull,tube,loft},cable){
+  const deck=cable?4.6:7.6,fore=cable?39:55,eye=cable?20:24;
+  const half=cable?9.8:13.5,mast=cable?-28:-45;
+  const stations=cable?
+    [[-66.75,.09,11.5,6],[-64,3.8,11.1,4],[-59,6.42,10.7,1.6],[-52,8.53,10.3],[-43,9.61,10.3],
+      [-34,9.8,10.3],[-18,9.8,10.3],[-17.98,9.8,4.6],[39,9.8,4.6],[57,9.63,4.6],[66.75,8.1,4.6]]:
+    [[-90.15,.11,12.6,7.4],[-87,5.22,11.96,4.1],[-81,9.04,11.6,2.2],[-73,11.52,11.5,1.2],
+      [-65,12.91,11.5],[-59,13.34,11.5],[-58.98,13.34,7.6],[-44,13.5,7.6],[68,13.5,7.6],[87,13.36,7.6],[90.15,12.68,7.6]];
+  hull(stations,[[-1.6,.68],[-.18,.91,red],[.083,.967,red],[.13,.975,dark],
+    [.85,1,cable?0x164960:0x165d68],[.91,1,cable?0xe0ad4c:0x45a4ad],[1,1,white]],0x596e71,cable?-7:-7.2);
+  if(cable){
+    box(white,0,12.39,-30,18,4.18,38);
+    box(white,0,16.32,-31,15.5,3.7,24);
+    for(const x of [-6.4,6.4])tube(0xd89d43,[x,deck,54],[x,15,60],.61,8);
+    box(0xe3b050,0,15,60,14,1.48,1.46);
+    for(const z of [6,26])tube(0x6f8282,[0,deck,z],[0,6,z],6.5,24);
+    box(0x417582,-6.8,15.7,-16.8,3.05,9.3,5);
+    box(dark,-6.8,20.4,-16.8,3.13,1.5,5.08);
+    tube(0xd59b42,[6.6,deck,39],[6.6,12,39],1.62,10);
+    box(0xd59b42,6.6,12,31,1.88,1.6,18);
+  }else{
+    loft(0,[[7.54,13,26.45,142,1.1,white],[15.15,13,26.4,142,1.1,white],
+      [15.68,13,26.4,142,1.1,0x508c93],[17.4,13,26.4,142,1.1,white]]);
+    box(white,0,19.53,-41,21,4.42,30);
+    box(0xb6553d,6.5,21.1,55,6.1,7.5,9.65);
+    box(dark,6.5,25.6,55,6.23,1.56,9.78);
+    box(steel,5,13.1,88.8,7,12.75,1.63);
+    box(steel,12.5,12.2,-66,1.18,7.6,6.7);
+  }
+  const width=2*half-.6;
+  loft(0,[[eye-2.2,-fore+6.5,width-1,10.2,1.5,white],
+    [eye-.7,-fore+6.5,width-.9,10.2,1.5,white],
+    [eye+1,-fore+6.5,width-.3,11.45,1.7,glass],
+    [eye+1.43,-fore+6.5,width-.3,11.45,1.7,white]]);
+  tube(white,[0,eye+1.35,mast],[0,cable?31:35.5,mast],.29,8);
+  const bow=cable?-56:-76;
+  tube(white,[0,cable?10:11,bow],[0,cable?16:19.5,bow],.143,8);
+  const aft=cable?49:56;
+  tube(white,[0,cable?4.4:17,aft],[0,cable?25:30,aft],.168,8);
+}
+
 const models = new Map([
   ['kurofune', [78.3,20.4,kurofune]],
   // The historic destroyers share a station grid. Overall dimensions come
@@ -647,6 +716,8 @@ const models = new Map([
   ['asev', [190, 25, asev]],
 ]);
 const civilModels=new Map([
+  ['roro',[180.3,27,g=>freightHull(g,false)]],
+  ['cable',[133.5,19.6,g=>freightHull(g,true)]],
   ...Object.entries(coasterLayouts).flatMap(([type,{length,beam}])=>[true,false].map(near=>
     [type+(near?'':'Mid'),[length,beam,g=>coaster499(g,type,near)]])),
   ['pleasure', [10, 3.1, cruiser]],
@@ -674,17 +745,39 @@ const civilModels=new Map([
   ['cargoFerry121',[121,16.5,cargoFerry121]],
   // Small silhouette while the full Blender mesh streams in, also used offline
   // if a content pack is missing. Same envelope and air draft as the GLB.
-  ['icebreaker',[138,28,({hull,box})=>{
+  ['icebreaker',[138,28,({hull,box,loft,tube})=>{
     hull([[-69,.4,10,10],[-59,9,9,6],[-40,13,8],[-23,14,8],[53,14,8],[69,11,8]],
       [[-1,.62],[0,.94,0x942f25],[.095,1,0x30353b],[1,1,0xe6572d]],0x67787e,-9.2);
-    box(white,0,13,-3,22,10,51);
-    box(white,0,19,-11,22,4,13);
-    box(white,0,22,-11,26,2,8);
-    box(glass,0,22.2,-15.05,25,1.4,.15);
-    box(0xf0af36,0,22,4,5,9,7);
-    box(steel,0,29,-5,.65,20,.65);
+    const gold=0xe7a43f;
+    for(const [y,w,z,d,h] of [[8,23,.3,51,4.2],[12.2,21,2,46,3.8],[16,19,-2.7,33,3],[19,18,-10.5,16.4,2]]){
+      loft(0,[[y,z,w,d,1,white],[y+h,z,w,d,1,white]]);
+      box(steel,0,y+h,z,w+1,.19,d+.8);
+      for(const s of sides)for(let j=2;j<d-1;j+=2.1)box(glass,s*(w/2+.03),y+h*.57,z+j-d/2,.08,.76,.9);
+    }
+    box(pearl,0,21.2,-13.9,27.4,.4,9.6);
+    loft(0,[[21.4,-13.9,22,7,1,white],[22,-13.9,22,7,1,white],[24,-13.9,23,8,1,glass],[24.7,-13.9,23,8,1,white]]);
+    box(pearl,0,24.8,-13.9,24,.3,9);
+    for(let x=-10;x<=10;x+=1.25)tube(white,[x,22,-17.45],[x,24,-17.95],.07,4);
+    for(const s of sides){
+      box(gold,s*6.4,21.7,6,4,6.5,6);
+      box(dark,s*6.4,25.3,6,4.1,1.6,6.1);
+      for(const z of [14,-3])tube(0xe96522,[s*12,13.3,z-3],[s*12,13.3,z+3],1.1,8);
+      for(const z of [-25,-44]){
+        tube(gold,[s*9.5,9,z],[s*9.5,16,z],1,6);
+        tube(gold,[s*9.5,15,z],[s*7.5,21,z-10],.45,5);
+      }
+      for(const z of [-29,-37,-45])box(0xb64d2a,s*4,10.5,z,7.4,1.3,6.8);
+      tube(steel,[s*1.6,19,-6],[s*.44,33,-6],.23,5);
+      box(white,s*11.8,8.23,46,.25,.05,38);
+      box(gold,s*2,8.24,50,.6,.07,6);
+    }
+    box(trim,0,8.1,46,25.6,.19,40);
+    box(gold,0,8.24,50,4,.07,.6);
+    for(const y of [27,29.5,32,34])box(white,0,y,-6,28-y*.7,.38,.9);
+    tube(steel,[0,21,-6],[0,39,-6],.3,6);
   }]],
   ['ferry144',[144,23,g=>civilFerry(g,false)]],
+  ['ferry145',[145,24,islandFerry]],
   ['ferry224',[224.5,26,g=>civilFerry(g,true)]],
   ['shirahama', [79.1, 18, g => bayFerry(g, true)]],
   ['jetfoil', [27.4, 8.5, jetfoil]],
@@ -692,27 +785,7 @@ const civilModels=new Map([
   ['fishing', [24, 6, g => workboat(g, true)]]
 ]);
 
-const sternPaint=new Map();
-function addSternName(mesh,kind,name){
-  const spec=sternLayout(kind,name);
-  if(!spec)return;
-  const key=kind+':'+name;
-  if(!sternPaint.has(key)){
-    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
-    paintStern(canvas.getContext('2d'),spec,name);
-    const map=new THREE.CanvasTexture(canvas);map.anisotropy=8;
-    map.minFilter=THREE.LinearMipmapLinearFilter;map.magFilter=THREE.LinearFilter;
-    const material=hullEnamel(new THREE.MeshPhongMaterial({alphaMap:map,color:spec.colour,transparent:true,depthWrite:false}));
-    sternPaint.set(key,{geometry:new THREE.PlaneGeometry(spec.width,spec.height),material});
-  }
-  const {geometry,material}=sternPaint.get(key);
-  const lettering=new THREE.Mesh(geometry,material);
-  lettering.rotation.x=spec.angle;
-  lettering.position.set(0,spec.y,spec.z);
-  lettering.userData.lettering=true;
-  mesh.add(lettering);
-}
-export function makeBoat(kind, length, beam, variant = 0,sternMark='') {
+export function makeBoat(kind, length, beam, variant = 0) {
   if(kind==='usCruiser')return makeCruiser(builder());
   if(kind==='usCarrier')return makeCarrier();
   if (kind === 'mikasa') return makeMikasa(false);
@@ -728,6 +801,7 @@ export function makeBoat(kind, length, beam, variant = 0,sternMark='') {
   }
   const group = new THREE.Group();
   const mesh = new THREE.Mesh(templates.get(kind),paint);
+  group.userData.fleetKey=kind;
   const sx = beam > 0 ? beam / b : 1, sz = length > 0 ? length / l : 1;
   mesh.scale.set(sx, Math.sqrt(sx * sz), sz);
   group.add(mesh);
@@ -768,7 +842,6 @@ export function makeBoat(kind, length, beam, variant = 0,sternMark='') {
       last=time;
     };
   }
-  if(typeof document!=='undefined')addSternName(mesh,kind,sternMark);
   if (kind === 'jetfoil') {
     // Approximate foil take-off. Keep the waterline transform independent of
     // the renderer's world position and apply the lift to this mesh only.

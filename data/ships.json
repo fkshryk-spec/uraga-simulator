@@ -331,7 +331,7 @@
     "rudderOrders": "merchant"
   },
   "icebreaker": {
-    "name": "しらせ型砕氷船",
+    "name": "砕氷船138m級",
     "model": "passenger",
     "appearance": "icebreaker",
     "color": "#e4562d",
@@ -368,6 +368,128 @@
     "washout": 0.6,
     "lowSpeedGain": 0.45,
     "rudderOrders": "merchant"
+  },
+  "roro": {
+    "name": "RORO船180m級",
+    "model": "container",
+    "appearance": "roro",
+    "color": "#165d68",
+    "length": 180.3,
+    "beam": 27,
+    "draft": 7.2,
+    "draftEstimate": false,
+    "draftSource": "2022-07-22 新造RORO船 船舶概要 別紙1 p.2",
+    "gt": 15816,
+    "passenger": false,
+    "propulsion": "diesel-cpp",
+    "shafts": 2,
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 12,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "bridgeView": [
+      55,
+      24,
+      10
+    ],
+    "serviceKnots": 21.1,
+    "maxKnots": 21.1,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        9,
+        12,
+        21.1
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.2,
+    "rudderExponent": 0.66,
+    "stopRatio": 14,
+    "thrustLag": 7.52,
+    "shiftDelay": 3.02,
+    "yawLag": 9,
+    "rudderRate": 3,
+    "followLag": 0.45,
+    "flowLag": 0.1,
+    "aheadGain": 1.45,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "rudderOrders": "merchant"
+  },
+  "cable": {
+    "name": "ケーブル敷設船133m級",
+    "model": "container",
+    "appearance": "cable",
+    "color": "#164960",
+    "length": 133.5,
+    "beam": 19.6,
+    "draft": 7,
+    "draftEstimate": false,
+    "draftSource": "https://www.k-kcs.co.jp/assets/img/ship/kddi_oceanlink_pamphlet.pdf#page=1",
+    "gt": 9510,
+    "passenger": false,
+    "propulsion": "diesel-cpp",
+    "shafts": 2,
+    "bridgeView": [
+      39,
+      20,
+      10
+    ],
+    "serviceKnots": 15,
+    "maxKnots": 15,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        9,
+        12,
+        15
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.2,
+    "rudderExponent": 0.66,
+    "stopRatio": 8,
+    "thrustLag": 6.51,
+    "shiftDelay": 2.59,
+    "yawLag": 7.76,
+    "rudderRate": 3,
+    "followLag": 0.45,
+    "flowLag": 0.1,
+    "aheadGain": 1.45,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "rudderOrders": "merchant",
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 8.7,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    }
   },
   "cargoFerry121": {
     "name": "貨物フェリー121m級",
@@ -466,6 +588,62 @@
     "lowSpeedGain": 0.45,
     "rudderOrders": "merchant",
     "serviceKnots": 20
+  },
+  "ferry145": {
+    "name": "フェリー145m級",
+    "model": "passenger",
+    "appearance": "ferry145",
+    "bridgeStarboardM": 2.6,
+    "domesticOnly": true,
+    "color": "#f3f4ec",
+    "length": 145,
+    "beam": 24,
+    "draft": 6.3,
+    "draftEstimate": true,
+    "gt": 8100,
+    "propulsion": "diesel-cpp",
+    "shafts": 1,
+    "bridgeView": [
+      36,
+      23,
+      10
+    ],
+    "serviceKnots": 21,
+    "maxKnots": 23,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        4,
+        6,
+        10,
+        15,
+        21,
+        23
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.2,
+    "rudderExponent": 0.66,
+    "stopRatio": 3.6,
+    "thrustLag": 6.8,
+    "shiftDelay": 2.7,
+    "yawLag": 8.1,
+    "rudderRate": 3,
+    "followLag": 0.45,
+    "flowLag": 0.1,
+    "aheadGain": 1.45,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "rudderOrders": "merchant"
   },
   "ferry224": {
     "name": "フェリー224m級",
@@ -1017,7 +1195,7 @@
     "rudderOrders": "merchant"
   },
   "mikasa": {
-    "name": "戦艦 三笠（航行想定）",
+    "name": "戦艦132m級",
     "model": "passenger",
     "appearance": "mikasa",
     "color": "#707980",
@@ -1139,7 +1317,7 @@
     "trialSource": "https://archive.org/details/sim_united-states-naval-institute-proceedings_1902-03_28_1/page/119/mode/1up"
   },
   "kurofune": {
-    "name": "黒船 サスケハナ号（航行想定）",
+    "name": "黒船・外輪船78m級",
     "model": "passenger",
     "appearance": "kurofune",
     "color": "#222829",
@@ -1202,7 +1380,7 @@
     "lowSpeedGain": 0
   },
   "shimakaze": {
-    "name": "駆逐艦 島風（航行想定）",
+    "name": "駆逐艦130m級",
     "model": "escort",
     "appearance": "shimakaze",
     "color": "#79848a",
@@ -1282,7 +1460,7 @@
     "lowSpeedGain": 0
   },
   "yukikaze": {
-    "name": "駆逐艦 雪風（航行想定）",
+    "name": "駆逐艦119m級 A",
     "model": "escort",
     "appearance": "yukikaze",
     "color": "#7d858b",
@@ -1354,7 +1532,7 @@
     "lowSpeedGain": 0
   },
   "hibiki": {
-    "name": "駆逐艦 響（航行想定）",
+    "name": "駆逐艦119m級 B",
     "model": "escort",
     "appearance": "hibiki",
     "color": "#697482",

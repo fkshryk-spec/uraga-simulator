@@ -21,7 +21,7 @@ import {makeBoundaries} from './route-lines.js';
 import {makeShoals} from './shoal-view.js';
 import {projectedMarks,yokosukaLine,firstFort,offersWestExit} from './zones.js';
 import {KNOT,isMerchant} from './dynamics.js';
-import {makeBoat} from './boats.js';
+import {makeBoat,hullSurface} from './boats.js';
 import {trafficAppearance} from './vessel-kind.js';
 import {coastalAppearance} from './coastal-merchant.js';
 import {foreign} from './passage-rules.js';
@@ -108,8 +108,25 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const drawAircraft=aircraftScene(T,scene,canvas);
   const islandRoot=new T.Group();scene.add(islandRoot);
   let polarView,polarLoading=false;
+  const loopCentre=project(139.7564,35.63735);
+  let shibaura,shibauraLoading=false;
+  let ryukyuHarbors,ryukyuLoading=false;
   const quayRoot=new T.Group();scene.add(quayRoot);
-  const fittings=quayFittings(quayRoot);
+  // Share one GLTFLoader/Meshopt runtime, even if the crew and port are
+  // requested in the same frame. The title screen does not fetch it.
+  let runtime,decoder,finished=false;
+  function modelTools(){
+    return runtime??=readPack(MODEL_RUNTIME).then(factory=>{
+      if(finished)throw Error('View closed');
+      decoder=factory(T,{readPack});return decoder;
+    });
+  }
+  async function loadModelLayer(pack){
+    const [tools,factory]=await Promise.all([modelTools(),readPack(pack)]);
+    if(finished)throw Error('View closed');
+    return factory(T,{scene,readPack,...tools});
+  }
+  const fittings=quayFittings(quayRoot,async pack=>(await modelTools()).decode(pack,readPack));
   let islandPorts;
   let interior;
   const bayScenery=bayLandmarks(scene),bayRail=bayTransit(scene),kimitsu=kimitsuShed(scene);
@@ -151,7 +168,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const shore=makeShore(scene,terrain);
   const coastSun=uragaSun(scene,env);
   let portLayer,portFactory,loading=false;
-  let harbor,harborLoading=false,finished=false;
+  let harbor,harborLoading=false,fleet,equipment,fleetPending=false,equipmentPending=false,shipDetail=false;
   function portDetails(sim,plan,inBay){
     // The Antarctic landing has its own materials. Yokosuka and Fremantle
     // on that same passage still receive the port layer.
@@ -159,7 +176,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const wanted=coast&&!sim.cover&&!plan&&!renderer.compat&&!reduced;
     if(wanted&&harbor===undefined&&!harborLoading&&typeof HARBOR_PACK!=='undefined'){
       harborLoading=true;
-      readPack(HARBOR_PACK).then(factory=>factory(T,{scene,readPack})).then(value=>{
+      loadModelLayer(HARBOR_PACK).then(value=>{
         if(finished){value.dispose();return;}
         harbor=value;
         // Rebuild only the local Havana layer if it beat the model cache.
@@ -167,7 +184,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       }).catch(err=>{harbor=false;console.warn('Port models',err);}).finally(()=>{harborLoading=false;});
     }
     if(harbor)harbor.update(wanted?coast:null,camera,sim.time);
-    return !!wanted&&harborLoading;
+    if(wanted&&equipment===undefined&&!equipmentPending&&typeof EQUIPMENT_PACK!=='undefined'){
+      equipmentPending=true;
+      loadModelLayer(EQUIPMENT_PACK).then(value=>{
+        if(finished)value.dispose();else equipment=value;
+      }).catch(err=>{equipment=false;console.warn('Port equipment',err);}).finally(()=>{equipmentPending=false;});
+    }
+    if(equipment)equipment.update(wanted?coast:null,camera);
+    return !!wanted&&(harborLoading||equipmentPending);
   }
   let havanaFactory,loadingHavana=false;
   function surroundings(sim,overview){
@@ -294,6 +318,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       groups.set(id,body); scene.add(body);
     }
     const body=groups.get(id);
+    if(fleet&&shipDetail&&!b.reference)fleet.apply(body,distance);
     body.visible=true;
     body.userData.setLift?.(Math.abs(b.speed)*(b.giveWayFactor??1)/KNOT);
     body.userData.turnPaddles?.(b.speed,t);
@@ -575,6 +600,19 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     for(const body of groups.values())body.visible=false;
     const ownId='own-'+b.spec.model;
+    const polarPreview=sim.cover&&b.spec.appearance==='icebreaker';
+    // Opening the game stays free of streamed models. Selecting a ship
+    // in the departure dialog can show the same detail as the voyage.
+    shipDetail=(!sim.cover||sim.previewShip)&&!polarPreview&&!parked&&!plan&&!renderer.compat;
+    if(shipDetail&&fleet===undefined&&!fleetPending&&typeof FLEET_PACK!=='undefined'){
+      fleetPending=true;
+      loadModelLayer(FLEET_PACK).then(value=>{
+        if(finished){value.dispose();return;}
+        fleet=value;
+        hullSurface(decoder.loadSurface());
+      }).catch(err=>{fleet=false;console.warn('Fleet models',err);}).finally(()=>{fleetPending=false;});
+    }
+    if(fleetPending||fleet?.pending)streaming=true;
     const domestic=!foreign(sim.mode)&&!foreign(sim.own.chartKey);
     if(!parked)place(b,ownId,time,domestic);
     const cabin=showWheelhouse(look,bow,optics,film||sim.cover||renderer.compat);
@@ -653,9 +691,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!inBay);
     const guide=clean||sim.hideRoutes?null:courseGuide(sim);
     streaming=western(sim,camera,clean,overview,reduced,guide)||streaming;
-    if(sim.mode==='syowa'&&!renderer.compat&&!polarLoading&&polarView===undefined&&typeof POLAR_PACK!=='undefined'){
+    if((sim.mode==='syowa'||polarPreview)&&!renderer.compat&&!polarLoading&&polarView===undefined&&typeof POLAR_PACK!=='undefined'){
       polarLoading=true;
-      readPack(POLAR_PACK).then(factory=>{polarView=factory(T,{scene,readPack});})
+      loadModelLayer(POLAR_PACK).then(view=>{polarView=view;})
         .catch(err=>{polarView=false;console.warn('Polar scene',err);})
         .finally(()=>{polarLoading=false;});
     }
@@ -673,6 +711,24 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       islandPorts.update(b,1-day);
     }
     ariake(camera,b,sim.time,offset,inBay&&!sim.cover&&!plan&&!renderer.compat,sim.epoch);
+    const nearLoop=inBay&&!sim.cover&&!plan&&!renderer.compat&&
+      Math.hypot(camera.position.x-loopCentre.x,camera.position.z-loopCentre.z)<5000;
+    if(nearLoop&&!shibauraLoading&&shibaura===undefined&&typeof SHIBAURA_PACK!=='undefined'){
+      shibauraLoading=true;
+      loadModelLayer(SHIBAURA_PACK).then(layer=>{
+        if(finished)layer.dispose();else shibaura=layer;
+      }).catch(e=>{shibaura=false;console.warn('Shibaura',e);}).finally(()=>{shibauraLoading=false;});
+    }
+    if(shibauraLoading)streaming=true;
+    if(shibaura)shibaura.update(nearLoop,loopCentre,offset,day);
+    const ryukyuChart=sim.mode==='ryukyu'&&!sim.cover&&!plan&&!renderer.compat&&sim.west?.route.chart;
+    if(ryukyuChart&&!ryukyuLoading&&ryukyuHarbors===undefined&&typeof RYUKYU_HARBORS!=='undefined'){
+      ryukyuLoading=true;
+      loadModelLayer(RYUKYU_HARBORS).then(layer=>{
+        if(finished)layer.dispose();else ryukyuHarbors=layer;
+      }).catch(e=>{ryukyuHarbors=false;console.warn('Ferry harbors',e);}).finally(()=>{ryukyuLoading=false;});
+    }
+    if(ryukyuLoading||ryukyuHarbors&&ryukyuHarbors.update(ryukyuChart,camera.position,day))streaming=true;
     streaming=env.surface.updateAriake(scene.userData.ariake?.visible,reduced||canvas.clientWidth<820)||streaming;
     streaming=surroundings(sim,overview)||streaming;
     streaming=portDetails(sim,plan,inBay)||streaming;
@@ -835,7 +891,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     },
     dispose(){
       try{
-        finished=true;harbor?.dispose?.();
+        finished=true;harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
+        shibaura?.dispose?.();
+        ryukyuHarbors?.dispose?.();
+        if(decoder){hullSurface(null);decoder.dispose();}
         fittings.dispose();islandPorts?.dispose();
         portLayer?.dispose();
         coastSun.dispose();

@@ -24,7 +24,7 @@ function notice(name){
     return {1:'201948#page=15',3:'201948#page=15',5:'200729#page=5',7:'201730#page=13'}[id]??'201908#page=12';
 }
 function official(url){
-  return typeof url==='string'&&/^https:\/\/(?:www1?\.kaiho\.mlit\.go\.jp|jtsb\.mlit\.go\.jp|vmsa\.vn|enc\.vinamarine\.gov\.vn)\//.test(url);
+  return typeof url==='string'&&/^https:\/\/(?:www[16]?\.kaiho\.mlit\.go\.jp|jtsb\.mlit\.go\.jp|vmsa\.vn|enc\.vinamarine\.gov\.vn)\//.test(url);
 }
 export function aidSources(m,en=false){
   const t=(ja,english)=>en?english:ja;
@@ -74,9 +74,15 @@ export function aidSources(m,en=false){
   }else if([2073,2087,2088].includes(m.number)&&/^横須賀港/.test(name)){
     label=list+' '+m.number;
     add(list,jcg+'j_toudai.html');range=focus=true;
+  }else if(source==='https://laws.e-gov.go.jp/law/348CO0000000005/'){
+    label=t('海上交通安全法施行令・別表第一','Japan vessel traffic order · Table 1');
+    add(label,source);
+  }else if(['https://laws.e-gov.go.jp/law/323M40000800029','https://laws.e-gov.go.jp/law/340CO0000000219'].includes(source)){
+    label=t(source.endsWith('0029')?'港則法施行規則':'港則法施行令','e-Gov · Port regulations');
+    add(label,source);
   }else if(official(source)){
     label=source.includes('jtsb.')?t('運輸安全委員会','JTSB'):t('海上保安庁','JCG');
-    add(label,source);focus=true;
+    add(label,source);focus=true;range=!!m.rangeListed;
     if(official(m.lightSource))add(list,m.lightSource);
   }else if(official(m.sourceUrl)){
     add('VMSA',m.sourceUrl);

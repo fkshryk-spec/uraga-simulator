@@ -9,6 +9,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/ais-panel.css">
 <link rel="stylesheet" href="/src/launch.css">
+<link rel="stylesheet" href="/src/docking-panel.css">
 <link rel="stylesheet" href="/src/radio-panel.css">
 <link rel="stylesheet" href="/src/ambience.css">
 <link rel="stylesheet" href="/src/handset.css">
@@ -95,16 +96,16 @@
  <optgroup label="東京湾・浦賀水道">
  <option value="anchorPractice" data-en="Container ship · Anchoring · free sailing after goal">コンテナ船　投錨演習・ゴール後の自由操船</option>
  <option value="tugPractice" data-en="Container ship · Tug assistance · Yokohama offshore">コンテナ船　タグ支援演習・横浜沖</option>
- <option value="kurofune" data-en="Black ship · Uraga northbound · 8 kt">黒船　浦賀水道 北航・8 kt</option>
- <option value="shimakaze" data-en="Shimakaze · Uraga northbound">島風　浦賀水道 北航</option>
- <option value="yukikaze" data-en="Yukikaze · Uraga northbound">雪風　浦賀水道 北航</option>
- <option value="hibiki" data-en="Hibiki · Uraga northbound">響　浦賀水道 北航</option>
+ <option value="kurofune" data-en="78 m paddle steamer · Uraga northbound · 8 kt">黒船・外輪船78m級　浦賀水道 北航・8 kt</option>
+ <option value="shimakaze" data-en="130 m destroyer · Uraga northbound">駆逐艦130m級　浦賀水道 北航</option>
+ <option value="yukikaze" data-en="119 m destroyer A · Uraga northbound">駆逐艦119m級 A　浦賀水道 北航</option>
+ <option value="hibiki" data-en="119 m destroyer B · Uraga northbound">駆逐艦119m級 B　浦賀水道 北航</option>
  <option value="escort248" data-en="248 m escort · Uraga northbound">護衛艦248m級　浦賀水道 北航</option>
  <option value="escort161" data-en="161 m escort · Uraga northbound">護衛艦161m級　浦賀水道 北航</option>
  <option value="escort133" data-en="133 m escort · Uraga northbound">護衛艦133m級　浦賀水道 北航</option>
  <option value="usCarrier" data-en="Carrier · Uraga northbound">航空母艦333m級　浦賀水道 北航</option>
  <option value="usCruiser" data-en="Cruiser · Uraga northbound">巡洋艦173m級　浦賀水道 北航</option>
- <option value="mikasa" data-en="Mikasa · Depart from Mikasa Park">三笠　三笠公園から出航</option>
+ <option value="mikasa" data-en="132 m battleship · Depart from Yokosuka">戦艦132m級　横須賀から出航</option>
  <option value="yoshikura" data-en="Ferry · Yokosuka · Yoshikura and US base">フェリー　横須賀港・吉倉と米軍基地の沖</option>
  <option value="taura" data-en="Ferry · Yokosuka · Taura and Funakoshi">フェリー　横須賀港・田浦と船越の沖</option>
  <option value="north" data-en="150 m escort · North">護衛艦150m級　北航</option>
@@ -131,6 +132,8 @@
  <option value="container364" data-en="364 m container ship">コンテナ船364m級</option>
  <option value="lng" data-en="LNG carrier">LNG船</option>
  <option value="cape290" data-en="Capesize bulker · 292 m">ケープサイズ級バルカー 292m</option>
+ <option value="roro" data-en="Ro-ro ship · 180 m">RORO船180m級</option>
+ <option value="cable" data-en="Cable layer · 133 m">ケーブル敷設船133m級</option>
  <option value="coastal499" data-en="Coastal · 499 GT general cargo / steel · Joystick">内航499総トン型　一般貨物・鋼材（ジョイスティック）</option>
  <option value="box499" data-en="Coastal · 499 GT container · 118 TEU">内航499総トン型　コンテナ（118 TEU級）</option>
  <option value="oil499" data-en="Coastal · 499 GT chemical / oil tanker">内航499総トン型　ケミカル・油タンカー</option>
@@ -139,6 +142,7 @@
  <option value="cargoFerry121" data-en="Cargo ferry · 121 m">貨物フェリー121m級</option>
  <option value="ropax" data-en="79 m car ferry">フェリー79m級</option>
  <option value="ferry144" data-en="144 m ferry">フェリー144m級</option>
+ <option value="ferry145" data-en="145 m ferry">フェリー145m級</option>
  <option value="ferry224" data-en="224 m ferry">フェリー224m級</option>
  <option value="tanker" data-en="180 m tanker">タンカー180m級</option>
  <option value="vlcc" data-en="330 m VLCC">大型原油タンカー330m級</option>
@@ -148,11 +152,11 @@
  <option value="escort248" data-extra data-en="248 m escort">護衛艦248m級</option>
  <option value="escort161" data-extra data-en="161 m escort">護衛艦161m級</option>
  <option value="escort133" data-extra data-en="133 m escort">護衛艦133m級</option>
- <option value="mikasa" data-extra data-en="Mikasa · historical exercise">記念艦 三笠 · 歴史演習</option>
- <option value="kurofune" data-extra data-en="Black ship · paddle steamer">黒船 · 外輪船</option>
- <option value="shimakaze" data-extra data-en="Shimakaze · historical exercise">島風 · 歴史演習</option>
- <option value="yukikaze" data-extra data-en="Yukikaze · historical exercise">雪風 · 歴史演習</option>
- <option value="hibiki" data-extra data-en="Hibiki · historical exercise">響 · 歴史演習</option>
+ <option value="mikasa" data-extra data-en="132 m battleship · historical exercise">戦艦132m級 · 歴史演習</option>
+ <option value="kurofune" data-extra data-en="78 m paddle steamer · historical exercise">黒船・外輪船78m級 · 歴史演習</option>
+ <option value="shimakaze" data-extra data-en="130 m destroyer · historical exercise">駆逐艦130m級 · 歴史演習</option>
+ <option value="yukikaze" data-extra data-en="119 m destroyer A · historical exercise">駆逐艦119m級 A · 歴史演習</option>
+ <option value="hibiki" data-extra data-en="119 m destroyer B · historical exercise">駆逐艦119m級 B · 歴史演習</option>
  <option value="usCruiser" data-extra data-en="Cruiser · 173 m">巡洋艦 173 m級</option>
  <option value="usCarrier" data-extra data-en="Aircraft carrier · 333 m">航空母艦 333 m級</option>
  </select>
@@ -319,7 +323,7 @@
     <div><span data-en="XTE">偏位量</span><strong id="legOffset"></strong></div>
    </section>
    <section id="helmMetric">
-    <div class="metric-title"><span data-en="Actual rudder">実舵角</span><small id="rudRate"></small></div>
+    <div class="metric-title"><span id="rudTitle" data-en="Actual rudder">実舵角</span><small id="rudRate"></small></div>
     <output><em id="rudSide"></em><b id="rud">0</b><i>°</i></output>
     <div class="hint" id="helmAction"></div>
    </section>
@@ -336,6 +340,7 @@
       <span class="starboard" data-en="STBD">右舷</span>
     </div>
     <div id="correction">
+      <button type="button" id="dockDriveOpen" aria-controls="drivePanel" hidden>離着岸</button>
       <span id="rotLine" title="ROT · 回頭角速度">ROT <b id="bridgeRot">—</b></span>
       <label for="shiftAngle" data-en="Auto HDG">自動変針</label>
       <select id="shiftAngle" aria-label="自動変針角度" autocomplete="off"></select>
@@ -574,6 +579,7 @@
  <dt data-en="Kurushima">来島海峡</dt><dd data-en="In the direction of the current, use the middle channel. Against the current, use the west channel. Keep to the Oshima side with the current and the Shikoku side against it. With an adverse current, maintain STW of at least current speed plus 4 kt. If the current reverses within a channel you may continue through that channel. At other times check traffic before changing sides. The Kojima–Hashihama exception is available in the starting point menu. Model signals only.">通過船の原則は順中逆西。北流は西航が中水道、東航が西水道。南流は西航が西水道、東航が中水道です。順潮は大島・大下島側、逆潮は四国側を通り、逆潮時は対水速力で潮流速＋4 kt以上。中・西水道内で転流したときは同じ水道を継続できます。水道外では周囲に注意し、できる限り速やかに指定側へ。対向側への直行案内は保留します。小島・波止浜間との出入は開始地点で選択できます。順潮でも西水道を使え、他船の四国側を通ります。個別の管制指示は対象外です。「時刻連動」では2026年12月25～27日の海保公表推算を補間。期間外は模擬、北流・南流ボタンは各流向の最強時からの演習です。</dd>
   <dt data-en="Pivot">その場回頭</dt><dd data-en="150 m escort only. Select the at-rest route or order STOP and wait for |STW| ≤3 kt. Turn port or starboard with opposing thrust. Both stop cuts the order, but rotation subsides gradually and the ship drifts with the current. A normal engine order also ends split thrust. This is an estimated model.">護衛艦150m級の停止発進を選ぶか、機関「停止」を指示。ログ速が前後進とも3 kt以内で「左回頭」「右回頭」を使えます。左右の軸に逆向きの推力をかけ、舵は中央を指示します。「両舷停止」で推力を落としても回頭はしばらく続き、潮流でも流されます。通常の機関指示でも解除。速力条件と性能はシミュレーターの設定です。</dd>
   <dt>V</dt><dd data-en="Toggle instruments and guides. The aerial view keeps the helm and rudder gauge.">計器・船名・補助線の表示切替。俯瞰で隠すと舵ボタンと舵角計が残ります。</dd>
+  <dt data-en="Dock">離着岸</dt><dd data-en="At 6 kt or less, select Dock. The sliders set thrust and steering. Readouts show estimated response. Thrusters fade to zero at 4 kt. On twin screws, use opposite thrust to turn and both thrusters to crab. The 224 m ferry has a main shaft and an aft pod on the same axis. N orders all neutral.">対象船で対水6 kt以下に落とし「離着岸」を押します。つまみは指示、右の数値は応答の推定です。中央の0で各指示を中立に戻せます。スラスターは4 ktで効きがなくなります。2軸船は片前片後で回頭、前後のスラスターを同じ向きにすると横移動します。224m級では主軸と後方のポッドを操作します。ポッド角は船首の回頭方向を示します。Nで全指示を中立にします。</dd>
   <dt>[ / ]</dt><dd data-en="Select Bridge, then Port wing or Stbd wing to look down either side. Drag to look around and select Bridge again to return. Wing positions are estimated.">船橋を選び、左舷ウイングまたは右舷ウイングから岸壁を見下ろします。ドラッグで見回し、船橋をもう一度押すと中央に戻ります。ウイング位置は推定です。</dd>
   <dt>Z</dt><dd data-en="Open or close binoculars. Drag to look, Esc to return. Use a known height in metres and the vertical mil reading for an approximate range.">双眼鏡を開閉します。ドラッグで見回し、Escで戻ります。目標の高さと縦の目盛りで距離を概算できます。</dd>
   <dt>C</dt><dd data-en="Switch between Aerial and Bridge views">俯瞰と船橋を切り替えます。</dd>

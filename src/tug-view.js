@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {tugPoint} from './tug.js';
+import {tugPoint,tugForce,tugMethod} from './tug.js';
 import {hullEnamel,finishHull} from './paint.js';
 
 // Fictional 36 m harbour tug. One shared indexed geometry for all stations.
@@ -66,9 +66,11 @@ export function tugView(scene){
     vertices.setUsage(T.DynamicDrawUsage);
     const line=new T.Line(new T.BufferGeometry().setAttribute('position',vertices),new T.LineBasicMaterial({color:0xd8d3be}));
     line.frustumCulled=false;
+    const aftLine=new T.Line(line.geometry.clone(),line.material);
+    aftLine.frustumCulled=false;
     const arrow=new T.ArrowHelper(new T.Vector3(1,0,0),new T.Vector3(),20,0x61ffe3,5,3);
-    group.add(body,line,arrow);
-    parts.push({body,line,arrow,vertices});
+    group.add(body,line,aftLine,arrow);
+    parts.push({body,line,aftLine,arrow});
   };
   const arrowDirection=new T.Vector3();
   return sim=>{
@@ -79,28 +81,38 @@ export function tugView(scene){
     group.position.set(b.x,0,b.z);group.rotation.y=-b.heading;
     while(parts.length<boats.length)add();
     for(let i=0;i<parts.length;i++){
-      const t=boats[i],{body,line,arrow,vertices}=parts[i];
-      body.visible=!!t;line.visible=false;arrow.visible=false;
+      const t=boats[i],{body,line,aftLine,arrow}=parts[i];
+      body.visible=!!t;line.visible=aftLine.visible=false;arrow.visible=false;
       if(!t)continue;
-      const {x,z,sx,sz}=tugPoint(b.spec,t);
+      const {x,z,sx,sz,yaw}=tugPoint(b.spec,t),kind=tugMethod(t);
       const bob=.17*Math.sin(sim.time*1.6+i*2);
-      body.position.set(x,bob,z);body.rotation.set(.009*Math.sin(sim.time+i),t.side*Math.PI/2,.024*Math.sin(sim.time*1.22+i),'YXZ');
+      body.position.set(x,bob,z);body.rotation.set(.009*Math.sin(sim.time+i),yaw,.024*Math.sin(sim.time*1.22+i),'YXZ');
       line.visible=t.phase!=='approach';
       const tint=sim.tugs.level===2?0xff5f50:sim.tugs.level===1?0xffc454:0xdad9cb;
       if(line.visible){
         line.material.color.setHex(tint);
-        const rise=Math.max(5,b.spec.beam*.26),endX=x-t.side*11,endZ=z-(t.side?0:11);
-        const sag=Math.min(3,.14*(7+t.gap))*(1-Math.min(.97,t.tension/54));
-        for(let k=0;k<=16;k++){
-          const a=k/16;
-          vertices.setXYZ(k,sx+(endX-sx)*a,rise+(4.2+bob-rise)*a-4*a*(1-a)*sag,sz+(endZ-sz)*a);
+        const rise=Math.max(4,Math.min(b.spec.length*.057,b.spec.beam*.31));
+        const leads=kind==='along'?[-10,10]:[kind==='hook'?9:-10];
+        for(const [index,lead] of leads.entries()){
+          const strand=index?aftLine:line;
+          strand.visible=true;
+          const vertices=strand.geometry.attributes.position;
+          const endX=x+Math.sin(yaw)*lead,endZ=z+Math.cos(yaw)*lead;
+          const startZ=sz+(kind==='along'?lead*1.42:0);
+          const sag=Math.min(2.4,.13*Math.hypot(endX-sx,endZ-startZ))*
+            (1-Math.min(.97,t.tension/54));
+          for(let k=0;k<=16;k++){
+            const a=k/16;
+            vertices.setXYZ(k,sx+(endX-sx)*a,rise+(4.2+bob-rise)*a-4*a*(1-a)*sag,startZ+(endZ-startZ)*a);
+          }
+          vertices.needsUpdate=true;
         }
-        vertices.needsUpdate=true;
       }
       arrow.visible=sim.tugs.vectors&&Math.abs(t.force)>.1;
       if(arrow.visible){
         arrow.position.set(sx,Math.max(12,b.spec.beam*.55),sz);
-        arrowDirection.set(-t.side*Math.sign(t.force),0,t.side?0:1);
+        const {lateral,axial}=tugForce(t);
+        arrowDirection.set(lateral,0,-axial).normalize();
         arrow.setDirection(arrowDirection);
         arrow.setLength(10+Math.abs(t.force)*.54,5,3.4);
         arrow.setColor(sim.tugs.level?tint:0x71ffdc);

@@ -10,6 +10,7 @@ import {addMarks} from './marks.js';
 import {isAid} from './light-chart.js';
 import {commercialQuays} from './commercial-quays.js';
 import {australiaTideAt} from './australia-tides.js';
+import {fittingAt,pierLedges} from './equipment-points.js';
 
 function frame(at,heading,paint){
   const beams=[],up=new T.Vector3(0,1,0),part=new T.Object3D();
@@ -47,7 +48,7 @@ function openBarrier(at){
   });
 }
 function crossing(b){
-  return frame(b,b.heading,beam=>{
+  const mesh=frame(b,b.heading,beam=>{
     const ivory=0xe2d8c4,gray=0x767e7b,steel=0x73888a;
     if(b.structure==='arch'){
       const x=b.span/2,y=b.height+2;
@@ -95,6 +96,11 @@ function crossing(b){
       }
     }
   });
+  const arch=b.structure==='arch';
+  if(arch||b.kind==='beam'||b.kind==='cable'){
+    for(const side of [-1,1])pierLedges(mesh,side*b.span/2,Math.min(b.height*.45,6),arch?25:15,arch?.84:.66);
+  }
+  return mesh;
 }
 // Abstract cargo equipment marks civilian terminals only. Their representative
 // coordinates are sourced; individual crane positions and dimensions are not.
@@ -108,7 +114,7 @@ function terminal(port,coast){
     }
   }
   if(!at)return;
-  return frame({...port,...at},at.heading,beam=>{
+  const mesh=frame({...port,...at},at.heading,beam=>{
     for(const x of [-28,22]){
       for(const z of [-9,9])beam([x-6,0,z],[x,62,z],4,4,0xa55032);
       beam([x-32,43,0],[x+44,43,0],4,7,0xebe7da);
@@ -123,6 +129,8 @@ function terminal(port,coast){
       beam([x+24,26,-5],[x+24,26,5],1.6,2,0xd7a853);
     }
   });
+  for(const x of [-28,22])fittingAt(mesh,'CraneCab',x+21.5,39.85,0,Math.PI/2,.77,.8,.77);
+  return mesh;
 }
 // Approximate skyline silhouette; all geometry is generated locally.
 function liberty(p){
@@ -195,7 +203,7 @@ function harborDetail(group,land,districts){
   }
   return {update,clear,has:r=>selected.has(r)};
 }
-export function waterfront(chart,group,land,coast,daylight){
+export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
   const cells=new Map(),part=new T.Object3D();
   const stone=[0xddd4c4,0xb7b9b9,0xe1dacb,0xc8bdb1,0xaaa9a6];
   // Approximate sun-faded plaster near Havana, distinct from industrial quays.
@@ -214,7 +222,8 @@ export function waterfront(chart,group,land,coast,daylight){
     rows.sort((a,b)=>b.h-a.h);
     const mesh=new T.InstancedMesh(harbourGeometry(),harbourMaterial(daylight),rows.length);
     rows.forEach(({x,z,w,d,h,bearing,palette},i)=>{
-      part.position.set(x,land.ground(x,z)+h/2-.4,z);
+      // On the island passage most terrain tiles do not exist at departure.
+      part.position.set(x,(mode==='ryukyu'?0:land.ground(x,z))+h/2-.4,z);
       part.scale.set(w,h+.8,d);
       part.rotation.y=(90-bearing)*Math.PI/180;
       part.updateMatrix();mesh.setMatrixAt(i,part.matrix);
@@ -231,6 +240,22 @@ export function waterfront(chart,group,land,coast,daylight){
     for(const district of districts){
       const {mesh,rows,matrix,rgb}=district;
       const range=Math.hypot(rows[0].x-x,rows[0].z-z);
+      // Sample each port after westLand has built its triangles, once. A
+      // building at a distant destination must not inherit the 2.1 m fallback.
+      if(mode==='ryukyu'&&!district.grounded){
+        const eye=camera??{x,z};
+        if(Math.hypot(rows[0].x-eye.x,rows[0].z-eye.z)>13700){
+          mesh.visible=false;
+          continue;
+        }
+        for(let i=0;i<rows.length;i++){
+          const row=rows[i];
+          matrix[i*16+13]=land.ground(row.x,row.z)+row.h/2-.4;
+        }
+        district.dirty=true;
+        district.grounded=true;
+        mesh.boundingSphere=null;
+      }
       // Streamed footprints replace just the corresponding low-detail
       // district instances. Restore them on eviction or loss of coverage.
       if(district.dirty||district.revision!==land.revision){
@@ -309,7 +334,7 @@ export function foreignScene(scene,line,suspension){
       active.quays??=commercialQuays(chart.equipment,active.shore,frame,active.land,sim.coast);
       active.quays(camera.position);
     }
-    active.buildings??=waterfront(chart,active.shore,active.land,sim.coast,scene.userData.daylight);
+    active.buildings??=waterfront(chart,active.shore,active.land,sim.coast,scene.userData.daylight,sim.mode);
     active.buildings(sim.own,low,plan||camera.position.y>1200?null:scene.userData.harborKit,camera.position);
     active.blackTerminals?.(sim.own,low);
     active.locks?.(v,sim.own);

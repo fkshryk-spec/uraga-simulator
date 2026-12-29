@@ -2,7 +2,7 @@
 Local metres, x east/starboard, y north/bow, Z up. Exported glTF faces -Z.
 The footprint and elevation extract has a separate licence. See POLAR.md.
 """
-import bpy, json, math, random
+import bpy, json, math, random, sys
 from math import sin,cos,pi,sqrt
 from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
@@ -205,8 +205,36 @@ for s in (-1,1):
     tube(dark,(s*1.45,6,34),(s*11.1,-13,16),.042,4)
     tube(white,(s*9.6,8.91,24.94),(s*11.15,8.91,30),.13,5)
     for j in [1,2,3]:box(coal,s*10.4,8.91,25.7+j,2.3,.31,.14)
+    # Enclosed launch windshields and strobes, recessed wheelhouse brow.
+    for y in (-14,3.1):
+        box(glass,s*11.95,y,14.41,1.91,3.61,.50)
+        box(orange,s*11.95,y,14.72,2.02,3.68,.18)
+        for dy in (-1.5,0,1.5):box(orange,s*11.95,y+dy,14.43,1.98,.12,.59)
+        cyl(gold,s*11.95,y+.71,14.77,.13,.31,7)
+    for h in (12.4,16.12):
+        for y in (-10,1,6.1):
+            box(orange,s*(10.73 if h<15 else 9.76),y,h+.7,.3,.82,.94)
+            box(white,s*(10.73 if h<15 else 9.76),y,h+.72,.36,.87,.14)
+    # Winch drums and protective cheeks ahead of the crane platforms.
+    x=s*4.26
+    box(steel,x,50.12,10.48,4.3,2.29,.73)
+    tube(0xd7ba87,(x-1.55,50.12,11.44),(x+1.55,50.12,11.44),.74,12)
+    for dx in (-1.48,0,1.48):
+        tube(gray,(x+dx-.09,50.12,11.44),(x+dx+.09,50.12,11.44),1.01,12)
+    for y in (-61,-55,-49,-43,-37,-31):
+        box(gold,s*12.39,y,8.42,.47,.97,.1)
+        box(dark,s*12.39,y,8.55,.39,.88,.17)
+        box(white,s*12.39,y,8.67,.27,.67,.09)
+box(coal,0,18.07,24.07,23.14,.23,.18)
+for i in range(17):
+    x=(i-8)*1.315
+    tube(coal,(x-.24,18.11,22.16),(x+.27,18.12,23.21),.043,4)
+    box(gray,x,18.12,23.93,1.18,.42,.087)
 bake('Polar vessel 138m')
 export('icebreaker')
+if '--ship-only' in sys.argv:
+    # Keep the station model unchanged when iterating on deck fittings.
+    sys.exit(0)
 
 # East Ongul. Interpolate scattered OSM peak heights; blend to the OSM coast.
 site=json.loads((folder/'site.json').read_text(encoding='utf-8'))

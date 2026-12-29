@@ -2,6 +2,7 @@
 // Each site is built only when in range and emitted in a few instanced batches.
 import * as T from '../vendor/three.module.min.js';
 import {portPaint} from './paint.js';
+import {fittingAt,pierLedges} from './equipment-points.js';
 import {project} from './coordinates.js';
 import {aquaAxis,bayBridges,bayIcons,bayQuays,bayStacks} from './bay-landmarks-data.js';
 import {brickDetail,bridgeDetail,craneDetail,plantDetail,quayDetail,stackDetail} from './bay-detail.js';
@@ -60,7 +61,8 @@ function partBuilder(group,material){
       group.add(points);
     }
   }
-  return {box,yawBox,beam,drum,light,finish};
+  const fitting=(...args)=>fittingAt(group,...args);
+  return {box,yawBox,beam,drum,light,finish,fitting};
 }
 function bridge({box,beam,light},row){
   const [,kind,,,,length,span,height,soffit]=row;
@@ -139,20 +141,27 @@ function bridge({box,beam,light},row){
 }
 
 function roadway({box,beam,light},origin,axis,width,gap){
+  const shibaura=axis===approaches.suspension[0];
   let prev=null;
-  for(const [lon,lat,h] of axis){
+  for(const [index,row] of axis.entries()){
+    // Join the upper road to its own deck. The railway follows the loop
+    // underneath. Only this shore-side span uses the thinner box girder.
+    const [lon,lat,h]=shibaura&&index<2?
+      [[139.7591234,35.6379666,60.91],[139.758333,35.63846,59.85]][index]:row;
     const {x,z}=project(lon,lat);
     const u=x-origin.x,v=z-origin.z;
-    const next=[u*origin.cs+v*origin.sn,h,v*origin.cs-u*origin.sn];
+    const next=[u*origin.cs+v*origin.sn,h,v*origin.cs-u*origin.sn-(origin.deckShift||0)];
     if(prev){
       const n=Math.ceil(Math.hypot(next[0]-prev[0],next[2]-prev[2])/gap);
       for(let j=0;j<n;j++){
         const at=t=>prev.map((v,i)=>v+(next[i]-v)*t/n);
         const a=at(j),b=at(j+1),[x,y,z]=a;
         const angle=Math.atan2(b[2]-z,b[0]-x),dx=-Math.sin(angle),dz=Math.cos(angle);
-        for(let k=-width/2+2;k<width/2;k+=4){
-          beam([x+k*dx,y,z+k*dz],[b[0]+k*dx,b[1],b[2]+k*dz],4.4,steel);
+        const tie=shibaura&&index===1,step=tie?2:4;
+        for(let k=-width/2+step/2;k<width/2;k+=step){
+          beam([x+k*dx,y,z+k*dz],[b[0]+k*dx,b[1],b[2]+k*dz],step*1.1,steel);
         }
+        if(tie)continue; // The anchorage already carries this end.
         box(x,(y-4)/2,z,7,y+2,7,steel);
         beam([x-9*dx,y-4,z-9*dz],[x+9*dx,y-4,z+9*dz],3.8,steel);
         light(x,y+3,z);
@@ -359,6 +368,7 @@ function terminal(d,row,sample,low,near){
     const container=kind==='box'||(kind==='cargo'&&i%2===0);
     if(container&&floor(22,29,34)!==null){
       crane(d,x+7,y,i%3===1,i%3===2?[blue,white]:[orange,white]);
+      d.fitting('CraneCab',x+11,y+42.4,i%3===1?23:-17,0,.55,.82,.72);
       near?.push(m=>craneDetail(m,x+7,y,i%3===1,i%3===2?blue:orange));
     }
     if(kind==='bulk'||kind==='grain'){
@@ -398,6 +408,7 @@ function terminal(d,row,sample,low,near){
         }
       }else if(kind==='tank'||kind==='grain'||kind==='bulk'){
         const h=kind==='tank'?19:kind==='bulk'?24:37;
+        if(kind==='tank')for(const dx of [-34,0,34])d.fitting('TankRail',x+dx,base+h+.916,z,0,1.54,1,1.54);
         near?.push(m=>plantDetail(m,x,base,z,h,kind==='tank'));
         for(const k of [-1,0,1]){
           drum(x+34*k,base+h/2,z,28,h,kind==='bulk'?0x8c7463:white);
@@ -422,8 +433,12 @@ function terminal(d,row,sample,low,near){
 function atSite(type,row,radius){
   const quay=type==='terminal',stack=type==='stack';
   const [lon,lat]=stack?row.slice(1,3):row.slice(2,4);
-  const angle=(stack?0:row[quay?5:4])*rad;
-  return {...project(lon,lat),angle,cs:Math.cos(angle),sn:Math.sin(angle),type,row,radius,group:null};
+  // Fit the displayed superstructure to the N02 guideway through both
+  // abutments. Keep the source point and navigation bands untouched.
+  const loop=type==='bridge'&&row[1]==='suspension';
+  const angle=(stack?0:loop?21.64:row[quay?5:4])*rad;
+  return {...project(lon,lat),angle,cs:Math.cos(angle),sn:Math.sin(angle),type,row,radius,
+    deckShift:loop?-9.16:0,group:null};
 }
 export function bayLandmarks(scene){
   const sites=[
@@ -457,6 +472,13 @@ export function bayLandmarks(scene){
     stats.sites--;if(s.type==='terminal')stats.terminals--;
     s.group=s.detail=s.near=null;
   }
+  function mount(site,group){
+    if(site.deckShift){
+      for(const mesh of group.children)mesh.position.z+=site.deckShift;
+      for(const fitting of group.userData.portFittings??[])fitting.z+=site.deckShift;
+    }
+    root.add(group);
+  }
   function updateDetail(site,dist){
     if(!site.near?.length)return;
     const range=site.type==='terminal'?1500+site.row[4]/2:site.type==='bridge'?3400:2100;
@@ -470,7 +492,7 @@ export function bayLandmarks(scene){
     g.name=site.group.name+'・近景';
     const d=partBuilder(g,material);
     for(const add of site.near)add(d);
-    d.finish();root.add(g);
+    d.finish();mount(site,g);
   }
   function build(site,sim,low){
     const {x,z,row,type,sn,cs}=site;
@@ -490,6 +512,7 @@ export function bayLandmarks(scene){
     }
     if(type==='bridge'){
       bridge(d,row);
+      for(const s of [-1,1])pierLedges(group,s*row[6]/2,5.5,47.6);
       near?.push(m=>bridgeDetail(m,row));
       for(const axis of approaches[row[1]])roadway(d,site,axis,row[1]==='truss'?24:28,108);
     }else if(type==='terminal'){
@@ -503,7 +526,7 @@ export function bayLandmarks(scene){
       icon(d,row,site);
       if(row[1]==='brick')near?.push(m=>brickDetail(m,row[5]));
     }
-    d.finish();root.add(group);stats.sites++;
+    d.finish();mount(site,group);stats.sites++;
   }
   let coast=null,reduced=false,terrain=null;
   return (sim,camera,day,offset,plan,low=false)=>{

@@ -20,6 +20,12 @@ for(const id of ['coastal499','oil499','box499','cement499'])test('Chiba Chuo ·
   advanceFrame(s,9);
   assert.ok(s.berthFace.gap<3.8&&s.berthFace.gap>0);
   assert.equal(s.mooring.side,1);
+  // Head and stern winches still take up slack after the first line is sent.
+  // Check that motion before testing that the secured ship holds against current.
+  const initial=s.berthFace.gap;
+  advanceFrame(s,33);
+  assert.ok(s.mooring.work.brake);
+  assert.ok(s.berthFace.gap>0&&s.berthFace.gap<=initial+.001&&!s.coast.ground(b));
   const at=[b.x,b.z],log=snapshot(s);
   s.driftOff=false;s.current={vx:1,vz:.2};s.refreshAt=s.time+100;
   advanceFrame(s,15);assert.deepEqual([b.x,b.z],at);

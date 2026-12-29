@@ -3,6 +3,8 @@ import {nearbyQuays} from './coastal-berth.js';
 import {coasterLayouts} from './coaster499.js';
 import {lineHandlers} from './line-handlers.js';
 import {readPack} from './area-loader.js';
+import {fittingAt} from './equipment-points.js';
+import {leads,ropeSpec} from './mooring-work.js';
 
 // Illustrative fixtures. Work in a local frame even for long offshore runs.
 const length=e=>Math.hypot(e.u-e.x,e.v-e.z);
@@ -34,7 +36,21 @@ export function lineEnds(b,{edge:e,side},offset,body){
     const t=((ship.x-e.x)*sx+(ship.z-e.z)*sz)/(span*span);
     const dir=Math.sign((st*sx-ct*sz)*-z);
     const post=Math.min(n-1,Math.max(0,Math.round((t+dir*Math.min(15,L*.13)/span)*n-.5)));
-    return {ship,post,shore:{...quayside(e,(post+.5)/n,-1),y:e.height+.42-offset}};
+    return {ship,post,shore:{...quayside(e,(post+.5)/n,-1),y:e.height+.42-offset},t,dir};
+  });
+}
+
+// Bitts lead to the same posts as the quay geometry, even on a reversed edge.
+export function leadPlan(b,face,ends,offset){
+  const e=face.edge,n=pitch(e),span=length(e),used=new Map();
+  return leads.map(([,,end,direction])=>{
+    const {ship,t,dir}=ends[end];
+    const reach=b.spec.length*(direction<0?.29:.16);
+    const post=Math.max(0,Math.min(n-1,Math.round((t+dir*direction*reach/span)*n-.5)));
+    const layer=used.get(post)??0;
+    used.set(post,layer+1);
+    const shore={...quayside(e,(post+.5)/n,-1),y:e.height+.42-offset+.064*layer};
+    return {ship,shore,end,post,bight:!direction,layer};
   });
 }
 
@@ -50,13 +66,13 @@ function release(mesh){
   mesh.geometry.dispose();mesh.material.dispose();mesh.dispose();
 }
 
-export function quayFittings(root){
+export function quayFittings(root,decode){
   const fixed=new T.Group(),floating=new T.Group();
   let handlers,crew,pending=false,disposed=false;
   function requestCrew(){
     if(crew!==undefined||pending||typeof CREW_PACK==='undefined')return;
     pending=true;
-    readPack(CREW_PACK).then(factory=>factory(T,{readPack})).then(model=>{
+    readPack(CREW_PACK).then(factory=>factory(T,{readPack,decode})).then(model=>{
       if(disposed){model.dispose();return;}
       crew=model;root.add(crew.root);
     }).catch(err=>{crew=false;console.warn('Mooring crew',err);})
@@ -71,6 +87,7 @@ export function quayFittings(root){
     const b=sim.own;
     origin={x:b.x,z:b.z,spec:b.spec};
     fixed.position.set(b.x,0,b.z);floating.position.set(b.x,0,b.z);
+    fixed.userData.portFittings=[];
     for(const mesh of [...fixed.children,...floating.children])release(mesh);
     const blocks=[],bitts=[],floats=[],cylinders=[],cells=[];
     rollers=[];
@@ -79,9 +96,14 @@ export function quayFittings(root){
     }
     for(const e of nearbyQuays(sim)){
       const n=pitch(e),h=e.height,yaw=-Math.atan2(e.v-e.z,e.u-e.x);
+      // The visual terrain can be below the estimated working height of
+      // the berth. Seat the crew, posts and fender hangers on one coping.
+      add(blocks,quayside(e,.5,-1.56),h-.707,length(e),1.41,3.16,yaw,0xa8a497);
+      add(blocks,quayside(e,.5,-.06),h-.114,length(e),.21,.21,yaw,0xc9c4b4);
       for(let j=0;j<n;j++){
         const t=(j+.5)/n,p=quayside(e,t,-1);
         if((p.x-b.x)**2+(p.z-b.z)**2>980**2)continue;
+        fittingAt(fixed,'Bollard',p.x-b.x,h,p.z-b.z,yaw);
         add(blocks,p,h+.076,.91,.15,.87,yaw,0x403f3a);
         add(blocks,p,h+.15,.885,.034,.84,yaw,0x56544d);
         add(bitts,p,h+.18,.55,.06,.55,0,0x202932);
@@ -106,18 +128,28 @@ export function quayFittings(root){
       for(let j=0;j<count;j++){
         const t=(j+.5)/count,q=quayside(e,t,.44);
         if((q.x-b.x)**2+(q.z-b.z)**2>980**2)continue;
+        // +Z of the wear panel faces the water. The quay polyline can
+        // run either way and the surface normal is independent of it.
+        const face=Math.atan2(e.nx,e.nz),foot=quayside(e,t,0);
+        if(j%4===2&&len/count>8){
+          const step=quayside(e,(j+.88)/count,0);
+          fittingAt(fixed,'Ladder',step.x-b.x,h,step.z-b.z,face);
+        }
         if(form==='cylinder'){
+          fittingAt(fixed,'Suspension',q.x-b.x,h-1.68,q.z-b.z,face);
           add(cylinders,q,h-1.68,.94,2.45,.94,yaw,0x22272a);
           for(const s of [-1,1]){
             add(blocks,quayside(e,t+s*.9/len,.3),h-.94,.065,1.42,.065,yaw,0x626764);
             add(cylinders,quayside(e,t+s*1.23/len,.44),h-1.68,.51,.045,.51,yaw,0x0e161d);
           }
         }else if(form==='V'){
+          fittingAt(fixed,'VPad',foot.x-b.x,h-1.86,foot.z-b.z,face);
           for(const s of [-1,1])
             add(blocks,quayside(e,t+s*.45/len,.35),h-1.86,.27,3.14,.96,yaw+s*.49*normal,0x282f33);
           add(blocks,quayside(e,t,.77),h-1.86,.84,3.14,.24,yaw,0x151b21);
           add(blocks,quayside(e,t,.77),h-.45,.91,.16,.27,yaw,0xd19034);
         }else{
+          fittingAt(fixed,'CellPad',foot.x-b.x,h-1.91,foot.z-b.z,face);
           add(cells,quayside(e,t,.34),h-1.91,1.7,.62,1.7,yaw,0x192129);
           add(cells,quayside(e,t,.1),h-1.91,2.12,.23,2.12,yaw,0x293137);
           add(blocks,quayside(e,t,.65),h-1.91,2.18,3.36,.21,yaw,0x303539);
@@ -179,7 +211,7 @@ export function quayFittings(root){
       rope.name='船首索・船尾索';root.add(rope);
     }
     rope.visible=true;
-    const diameter=b.spec.coastal499?.044:.052;
+    const diameter=ropeSpec(b.spec).mm*.001;
     const m=sim.mooring;
     const working=ends.some(pair=>pair.lead);
     if(!body&&!working&&ropesAt&&!ropesAt.working&&ropesAt.x===b.x&&ropesAt.z===b.z&&ropesAt.h===b.heading&&
@@ -226,7 +258,7 @@ export function quayFittings(root){
       if(face||(!sim.noLanding&&approach?.gap<90))requestCrew();
       const ends=face&&lineEnds(b,face,offset,body);
       if(crew||pending){
-        if(crew)crew.update(sim,face,ends,day);
+        if(crew)crew.update(sim,face,ends,day,face&&leadPlan(b,face,ends,offset));
         return pending;
       }
       if(!handlers&&!face)return;

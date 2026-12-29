@@ -70,6 +70,9 @@ function propulsor(p,tr){
     tr('1軸・通常舵とバウスラスター','Single shaft · conventional rudder and bow thruster');
   if(p.appearance==='lng')return tr('蒸気タービン1基・推力1系統','One steam turbine · one thrust channel');
   if(p.appearance==='cargoFerry121')return tr('1軸・可変ピッチ','Single shaft · CPP');
+  if(p.appearance==='ferry145')return tr('1軸・船首と船尾にスラスター','One shaft · bow and stern thrusters');
+  if(p.appearance==='roro')return tr('2軸・2舵想定','Twin screw and twin rudder assumed');
+  if(p.appearance==='cable')return tr('2軸・可変ピッチ','Twin CPP');
   if(p.appearance==='ferry144')return tr('等価2軸（参考船は1軸・可変ピッチ）','Twin equivalent (reference ship: single CPP)');
   if(p.appearance==='ferry224')return tr('等価2軸（参考船は反転式ポッド併用）','Twin equivalent (reference ship: CRP pod)');
   if(p.propulsion==='direct-diesel')return tr('ディーゼル直結・推力1系統','Direct diesel · one thrust channel');
@@ -98,7 +101,11 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
     result?measure(result.metres)+' / '+result.seconds.toFixed(1)+tr(' 秒',' s'):'—');
   const helm=rudderRange(p)+'°'+(p.model==='escort'?tr('（20 kt以上は20°）',' (20° at 20 kt or above)'):'');
   const direction=tr('未反映（舵中央・静水では回頭なし）','Not modelled · no swing in still water at midships');
-  const note=p.appearance==='cargoFerry121'?tr(
+  const note=p.appearance==='roro'?tr(
+    '車両を運ぶ貨物船です。航海速力を上限とし、停止は別の167m級RORO船、旋回・機関応答は既存船型から推定しました。',
+    'Vehicle cargo ship. Speed capped at service speed. Stopping estimated from another 167 m ro-ro ship. Turning and engine response from existing models.'):p.appearance==='cable'?tr(
+    '通常航行を想定し、旧資料の計画満載喫水を採用。航海速力を上限とし、操船性能は推定です。敷設作業と自動定点保持は未実装です。',
+    'Underway with the brochure design draft. Speed is capped at service speed. Handling is estimated. Cable operations and dynamic positioning are not modelled.'):p.appearance==='cargoFerry121'?tr(
     '右舷船尾に荷役用ランプがあります。航海19 kt・上限21.5 kt、旋回・停止・機関応答は模擬用の推定です。',
     'Aft starboard ramp. Cruise at 19 kt, speed limit of 21.5 kt, turning, stopping and engine response are simulation estimates.'):p.coastal499?tr(
     '国内専用の模擬船です。航海速力を上限とし、船型別の旋回・停止・機関応答は推定です。接岸補助を使わずに計測しました。',
@@ -116,6 +123,7 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
     row(tr('模型の水面上高','Model air draft'),(shipHeight(p).height??'—')+tr(' m（実船は未確認）',' m (real vessel unknown)'))+
     (p.coastal499?row(tr('総トン数','Gross tonnage'),'499 GT'+(p.teu?' · '+p.teu+' TEU':'')):'')+
     (p.appearance==='cargoFerry121'?row(tr('総トン数 / 旅客定員','Gross tonnage / passengers'),p.gt+' GT / '+p.passengerCapacity+tr('名','')):'')+
+    (p.appearance==='roro'||p.appearance==='ferry145'||p.appearance==='cable'?row(tr('総トン数','Gross tonnage'),p.gt.toLocaleString('en-US')+' GT'):'')+
     row(tr('推進方式（演習）','Propulsion model'),propulsor(p,tr))+
     row(tr('最大舵角 / 転舵速度上限','Helm limit / peak rate'),helm+' / '+p.rudderRate+tr('°/秒','°/s'))+
     row(tr('前進 / 後進上限','Ahead / astern limits'),p.maxKnots+' / '+p.reverseKnots+' kt')+

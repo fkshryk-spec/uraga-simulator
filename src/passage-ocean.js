@@ -51,7 +51,7 @@ export function nearestShore(geo,p,hit=null){
 }
 export function prepareOffshore(mode,path,part,chart){
   if(!part)return 0;
-  if(mode==='ikiTsushima'||mode==='syowa')return chart.starts[part]??0;
+  if(mode==='ikiTsushima'||mode==='syowa'||mode==='ryukyu')return chart.starts[part]??0;
   if(mode==='redSea')return chart.zones[part===1?'suez':'dardanelles'][0];
   const starts={blackFree:[4,12],sadoRun:[0,2],tsushimaRun:[4,5],izuRun:[0,7],ogasawara:[7,9],iwoto:[2,3]};
   if(starts[mode])return starts[mode][part-1];
@@ -67,6 +67,9 @@ export function initOffshore(sim,part){
 // The general offshore pilot looks 430 m ahead. Release it before the
 // tight harbour turns, leaving the helm and engine to the player.
 function manualApproach(sim){
+  if(sim.mode==='ryukyu')return dist(sim.own,sim.west.path.at(-1))<1800||dist(sim.own,sim.west.path[0])<1800;
+  if(sim.mode==='ikiTsushima'&&sim.west.route.chart.viaAshibe)
+    return dist(sim.own,sim.west.path.at(-1))<1550||sim.west.toIzuhara&&dist(sim.own,sim.west.path[0])<1550;
   return sim.mode==='ikiTsushima'&&dist(sim.own,sim.west.path.at(-1))<550;
 }
 const takeHelm=['入港・航路追従を解除。手動で減速・操船してください','Port approach · pilot off. Slow down and steer manually'];
@@ -88,7 +91,7 @@ function steer(sim){
   const aim={x:a.x+dx*t,z:a.z+dz*t};
   // Cuba uses a constant chart scale for geography, but plots vessel travel
   // on the local WGS84 scale. Use true bearing for the same physical course.
-  const target=sim.mode==='cubaLoop'?courseOf(b,aim):(Math.atan2(aim.x-b.x,b.z-aim.z)*degrees+360)%360;
+  const target=sim.mode==='cubaLoop'||sim.mode==='ryukyu'?courseOf(b,aim):(Math.atan2(aim.x-b.x,b.z-aim.z)*degrees+360)%360;
   b.steady={target,holding:false,ocean:true};
 }
 function check(sim){

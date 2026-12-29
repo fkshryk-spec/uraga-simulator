@@ -19,15 +19,20 @@ export function sizedPlot({row,area,seed,base,height}){
   // Use the same unraised roof height and parcel area as city.js. A plinth
   // added for uneven terrain must not turn a small office into a warehouse.
   const hall=area>1050&&row[0]<20;
-  const name=hall?fit(width,depth,height,seed)
-    :height>=11&&width<=72&&depth<=42&&width/depth<3?'PortOffice':null;
+  const name=hall?fit(width,depth,height,seed):street(width,depth,height);
   if(!name)return null;
   return {width:width*.994,depth:depth*.994,height,base,x,z,angle,name,seed};
 }
+function street(width,depth,height){
+  if(width>72||depth>42||width/depth>=3)return null;
+  if(height>=30&&width<=56&&depth>=16)return 'PortTower';
+  if(height>=11)return 'PortOffice';
+  return width<=36&&depth<=23?'PortLoft':null;
+}
 export function fit(width,depth,height,seed){
   if(!(width>=depth&&depth>=12&&width/depth<=4&&height>=5&&height<=39))return null;
+  if(width>=83&&depth>=37&&depth<85&&width<=165&&height>=11&&height<=22&&seed>.71)return 'SpanHall';
   if(width>36&&depth>=17&&height<23&&width<180&&depth<85)
     return width>65&&depth>30&&seed<.28?'WarehouseSaw':seed>.58?'WarehouseFlat':'WarehouseGable';
-  if(width<=72&&depth<=42&&height>=11&&width/depth<3)return 'PortOffice';
-  return null;
+  return street(width,depth,height);
 }

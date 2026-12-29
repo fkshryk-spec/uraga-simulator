@@ -1,5 +1,6 @@
 import {METRES_PER_NM} from './units.js';
 import * as T from 'three';
+import {fittingAt} from './equipment-points.js';
 import data from '../data/yokosuka-wall.json' with {type:'json'};
 import {project} from './coordinates.js';
 
@@ -76,6 +77,7 @@ function buildTower(lamp,material){
   root.userData.aidTargets=[{item,x:lamp.x,z:lamp.z,base:lamp.focal-lamp.height,top:lamp.focal+1,radius:2.5}];
   const h=lamp.focal,paint=lamp.color==='green'?white:red;
   function gallery(y,r){
+    fittingAt(root,'GalleryStruts',0,y,0,0,r/2.18,1,r/2.18);
     round(paint,0,y-.12,0,r,.24);
     const step=Math.PI/8;
     for(let j=0;j<16;j++){

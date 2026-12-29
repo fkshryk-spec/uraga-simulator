@@ -1,0 +1,74 @@
+// Ship, port equipment and the seven local models share one decoder and
+// texture atlas. Only the closest island is resident, even at 2,000x.
+export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_GLB}){
+  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  const surface=loadSurface();
+  material.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,surface);
+    s.vertexShader='varying vec3 portCoord;\n'+s.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nportCoord=position;');
+    s.fragmentShader='uniform sampler2D marineAtlas;uniform float marineReady;uniform float lampLevel;varying vec3 portCoord;\n'+
+      s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      if(marineReady>.5){
+        vec3 axes=abs(normalize(cross(dFdx(portCoord),dFdy(portCoord))));
+        vec2 cell=axes.y>.6?vec2(.52,.02):vec2(.02);
+        vec2 uv=axes.y>.6?portCoord.xz:vec2(axes.x>axes.z?portCoord.z:portCoord.x,portCoord.y);
+        vec3 tint=texture2D(marineAtlas,cell+.46*abs(fract(uv/17.)*2.-1.)).rgb;
+        diffuseColor.rgb*=1.+clamp((tint-.7)*.49,vec3(-.16),vec3(.12));
+      }
+      if(vColor.r>.76&&vColor.g>.56&&vColor.b<.44){
+        totalEmissiveRadiance+=lampLevel*vColor.rgb;
+      }`);
+    s.uniforms.lampLevel=night;
+  };
+  const night={value:0},failures=new Set();
+  let model,now,loading=false,disposed=false;
+  function clear(group){
+    if(!group)return;
+    group.removeFromParent();
+    group.traverse(o=>o.geometry?.dispose());
+  }
+  function load(key,centre){
+    loading=true;
+    decode(packs[key],readPack).then(group=>{
+      if(disposed||key!==now){clear(group);return;}
+      const disposable=new Set();
+      group.traverse(o=>{
+        if(!o.isMesh)return;
+        disposable.add(o.material);
+        o.material=material;o.layers.enable(12);
+        const g=o.geometry;
+        if(!g.hasAttribute('normal'))g.computeVertexNormals();
+        g.computeBoundingBox();
+        const p=g.boundingBox.getCenter(new T.Vector3());
+        const H=scene.userData.coastalLand?.ground(centre.x+p.x,centre.z+p.z)??2.1;
+        o.position.y=o.name==='Quay'?2.92:o.name==='Walk'?2.95:Math.max(2.65,H);
+      });
+      for(const m of disposable)m.dispose();
+      model=group;
+      model.name=key+'・旅客埠頭（推定）';
+      model.position.set(centre.x,0,centre.z);
+      scene.add(model);
+    }).catch(e=>{failures.add(key);console.warn('Ferry terminal',key,e);}).finally(()=>{loading=false;});
+  }
+  return {
+    update(chart,camera,day){
+      let wanted,centre;
+      if(chart)for(const {key,lon,lat} of chart.ports){
+        if(!Object.hasOwn(packs,key))continue;
+        const p=chart.toLocal(lon,lat);
+        if(Math.hypot(camera.x-p.x,camera.z-p.z)<8200){
+          wanted=key;centre=p;break;
+        }
+      }
+      if(now!==wanted){
+        clear(model);model=null;now=wanted;
+      }
+      if(wanted&&!loading&&!model&&!failures.has(wanted))load(wanted,centre);
+      night.value=1-day;
+      material.emissive.setScalar(.011*night.value);
+      return loading;
+    },
+    dispose(){disposed=true;clear(model);material.dispose();}
+  };
+}

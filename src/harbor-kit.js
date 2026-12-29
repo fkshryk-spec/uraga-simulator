@@ -1,4 +1,3 @@
-import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js';
 import {sizedPlot,fit} from './harbor-plots.js';
 
 // Four generic, AI-generated material samples. Land cover and geography stay
@@ -21,6 +20,8 @@ const paint=`
     vec3 coat=mix(portTex(q/21.,vec2(0.)),portTex(q/14.,vec2(1.,0.)),street);
     coat*=.74+.17*max(sun,0.)+.1*n.y;
     vec3 turf=portTex(q/16.,vec2(0.,1.))*.84;
+    vec3 mottling=portTex(mat2(.8,.6,-.6,.8)*q/85.,vec2(0.,1.));
+    turf*=clamp(.65+.83*mottling,vec3(.8),vec3(1.18));
     vec3 surf=mix(coat,turf,green);
     float amount=mix(.35,.42,green);
     // Preserve natural cliffs. Only low, nearly vertical cut faces get salt stains.
@@ -36,6 +37,13 @@ const paint=`
     if(focus>.001){
       vec3 lotMask=texture2D(apronMap,apronST).rgb;
       vec3 paved=mix(portTex(q/23.,vec2(0.)),portTex(q/17.,vec2(1.,0.)),.62);
+      // Joint detail belongs to the concrete yard only, and fades to a
+      // smooth average well before a joint drops below a pixel.
+      vec2 jointST=q*vec2(.155,.21);
+      vec2 aa=max(fwidth(jointST),.0001);
+      vec2 seam=1.-smoothstep(vec2(0.),aa+.004,abs(fract(jointST+.5)-.5));
+      vec2 weight=(1.-smoothstep(vec2(.012),vec2(.085),aa))*seam;
+      paved*=1.-.14*max(weight.x,weight.y)*(1.-smoothstep(.0,.28,lotMask.b));
       col=mix(col,paved*(.77+.22*max(sun,0.)),focus*lotMask.r*.87);
       col=mix(col,vec3(.83,.76,.51),focus*lotMask.g*.56);
       col*=1.-vec3(.40,.36,.29)*lotMask.b*focus;
@@ -44,14 +52,8 @@ const paint=`
 `;
 
 async function bytes(data){return Uint8Array.from(atob(await data),c=>c.charCodeAt(0));}
-async function parseKit(readPack){
-  const raw=await bytes(readPack(HARBOR_GLB));
-  const buffer=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  return (await new GLTFLoader().parseAsync(buffer,'')).scene;
-}
-
-export async function harborKit(T,{scene,readPack}){
-  const [model,pixels]=await Promise.all([parseKit(readPack),bytes(readPack(HARBOR_TEXTURE))]);
+export async function harborKit(T,{scene,readPack,decode}){
+  const [model,pixels]=await Promise.all([decode(HARBOR_GLB,readPack),bytes(readPack(HARBOR_TEXTURE))]);
   const bitmap=await createImageBitmap(new Blob([pixels],{type:'image/webp'}));
   const atlas=new T.Texture(bitmap);
   atlas.flipY=false;atlas.anisotropy=4;atlas.needsUpdate=true;
@@ -76,7 +78,7 @@ export async function harborKit(T,{scene,readPack}){
     o.geometry.translate(-center.x,-box.min.y,-center.z);
     models.set(o.name,{geom:o.geometry,size});o.material.dispose();
   });
-  for(const key of ['WarehouseGable','WarehouseFlat','WarehouseSaw','PortOffice','HabanaCasa'])
+  for(const key of ['WarehouseGable','WarehouseFlat','WarehouseSaw','PortOffice','HabanaCasa','PortLoft','PortTower','SpanHall'])
     if(!models.has(key))throw Error('Missing model '+key);
   function batch(name,plots){
     const {geom,size}=models.get(name);
@@ -128,13 +130,13 @@ export async function harborKit(T,{scene,readPack}){
     ctx.translate(512,512);ctx.scale(1.28,1.28);
     for(const [{width:w,depth:d,angle,name},u,v] of sites){
       ctx.save();ctx.translate(u-cx,v-cz);ctx.rotate(-angle);
-      const hall=name?.startsWith('Warehouse')??(w>36&&d>17);
+      const hall=name==='SpanHall'||(name?.startsWith('Warehouse')??(w>36&&d>17));
       const a=w/2,b=d/2,reach=hall?Math.min(18,10+d*.18):2.5;
       ctx.fillStyle=hall?'#e80000':'#960000';
-      const skirt=hall?8:2;
+      const skirt=hall?9:3;
       ctx.fillRect(-a-skirt,-b-reach,w+2*skirt,d+2*reach);
       if(hall){
-        ctx.lineWidth=.55;ctx.strokeStyle='#e8cc00';
+        ctx.lineWidth=.78;ctx.strokeStyle='#e8cf00';
         for(const k of [-1,1]){
           ctx.beginPath();
           ctx.moveTo(-a-1,k*(b+3));ctx.lineTo(a+1,k*(b+3));
@@ -153,6 +155,11 @@ export async function harborKit(T,{scene,readPack}){
         ctx.lineCap='round';ctx.lineJoin='round';
         ctx.lineWidth=(metres+2.4)*512/b.w;ctx.strokeStyle='#990000';ctx.stroke(roads[key]);
         ctx.lineWidth=metres*512/b.w;ctx.strokeStyle='#ff005a';ctx.stroke(roads[key]);
+        if(key==='main'){
+          ctx.setLineDash([5*512/b.w,6*512/b.w]);
+          ctx.strokeStyle='#ff975a';ctx.lineWidth=.5*512/b.w;ctx.stroke(roads[key]);
+          ctx.setLineDash([]);
+        }
       }
       ctx.restore();
     }

@@ -8,8 +8,15 @@ export const tugSlots=[
   ['pb',-1,.40,'左舷船首','Port bow'],['sb',1,.40,'右舷船首','Starboard bow'],
   ['pm',-1,0,'左舷中央','Port midships'],['sm',1,0,'右舷中央','Starboard midships'],
   ['pa',-1,-.40,'左舷船尾','Port quarter'],['sa',1,-.40,'右舷船尾','Starboard quarter'],
-  ['aft',0,-.50,'船尾後方','Astern']
+  ['aft',0,-.50,'船尾後方','Astern'],['fore',0,.50,'船首前方','Ahead']
 ];
+export const tugMethods={
+  head:['頭付け','Bow on',['pb','sb','pm','sm','pa','sa']],
+  hook:['フック引き','Stern hook',['fore','aft']],
+  along:['横だき','Alongside',['pm','sm']],
+  rudder:['かじ船','Steering tug',['aft']]
+};
+export const tugMethod=t=>t.method??(t.side?'head':'hook');
 export const tugLevels=['OMEGA','DEAD SLOW','SLOW','HALF','FULL','MAX FULL'];
 // Approximate multipliers supplied with the simulator brief. Static tonnes-force.
 const fraction=[.13,.27,.54,.79,1,1.08];
@@ -32,22 +39,31 @@ export function tugBlock(sim){
   if(Math.abs(sim.own.speed)>4*KNOT)return 'speed';
   return '';
 }
-// Offsets in ship coordinates. The tug's bow points at the assisted hull.
-// The aft tug can only pull along the centreline.
+// Metres in own-ship axes (+x starboard, -z ahead). yaw is a Three.js
+// rotation from the tug's -z bow. Shore checks and tow leads use this pose.
 export function tugPoint(spec,t){
-  const side=t.side,arm=t.arm*spec.length;
-  const sx=side*spec.beam*.5,sz=-arm;
-  const stand=18+t.gap;
-  return {sx,sz,x:sx+side*stand,z:sz+(side?0:stand),arm};
+  const arm=t.arm*spec.length,sx=t.side*spec.beam*.5,sz=-arm;
+  const method=tugMethod(t),angle=t.angle||0,stand=18+t.gap;
+  if(method==='along'){
+    // Slight toe-in. Leave room for the forward fender at the inner rail.
+    const yaw=t.side*.095;
+    return {sx,sz,x:sx+t.side*(6.45+t.gap),z:sz,arm,yaw};
+  }
+  if(method==='hook'){
+    const ahead=arm>0;
+    return {sx,sz,x:sx,z:sz+(ahead?-stand:stand),arm,yaw:ahead?0:Math.PI};
+  }
+  if(method==='rudder')return {sx,sz,x:sx+Math.sin(angle)*stand,z:sz+Math.cos(angle)*stand,arm,yaw:angle};
+  return {sx,sz,x:sx+t.side*stand,z:sz,arm,yaw:t.side*Math.PI/2};
 }
 function overLand(sim,t){
   if(!sim.coast?.ground)return false;
   const b=sim.own,h=b.heading,c=Math.cos(h),s=Math.sin(h);
-  const {x,z}=tugPoint(b.spec,t);
-  const p={x:b.x+c*x-s*z,z:b.z+s*x+c*z,heading:h-t.side*Math.PI/2,spec:{length:36,beam:10}};
+  const {x,z,yaw}=tugPoint(b.spec,t);
+  const p={x:b.x+c*x-s*z,z:b.z+s*x+c*z,heading:h-yaw,spec:{length:36,beam:10}};
   return sim.coast.outside?.(p)||sim.coast.ground(p);
 }
-export function tugOrder(sim,slot,mode,level=2){
+export function tugOrder(sim,slot,mode,level=2,method=slot==='aft'||slot==='fore'?'hook':'head'){
   const state=tugState(sim);
   const deny=msg=>{state.result=msg;return false;};
   const t=state.boats.find(b=>b.slot===slot);
@@ -57,29 +73,51 @@ export function tugOrder(sim,slot,mode,level=2){
     state.result='released';return true;
   }
   if(mode==='stop'&&t){
-    t.mode='stop';t.delay=0;t.reply='stop';state.result='';return true;
+    t.mode='stop';t.delay=0;t.checkBow=false;t.reply='stop';state.result='';return true;
   }
   const block=tugBlock(sim);
   if(block)return deny(block);
   if(mode==='call'){
     const loc=tugSlots.find(p=>p[0]===slot);
     if(t||!loc||state.boats.length>=3)return deny('limit');
-    const candidate={slot,side:loc[1],arm:loc[2],level:2,mode:'stop',reply:'approach',
+    if(!tugMethods[method]?.[2]?.includes(slot))return deny('station');
+    if(loc[1]&&state.boats.some(q=>q.side===loc[1]&&
+      (method==='along'||tugMethod(q)==='along')&&Math.abs(loc[2]-q.arm)*sim.own.spec.length<24))return deny('crowded');
+    const candidate={slot,method,angle:0,side:loc[1],arm:loc[2],level:2,mode:'stop',reply:'approach',
       gap:65,phase:'approach',rig:2,delay:0,force:0,tension:0};
-    if(overLand(sim,candidate)||overLand(sim,{...candidate,gap:30})||overLand(sim,{...candidate,gap:0}))return deny('shore');
+    for(let gap=65;gap>=0;gap-=5)if(overLand(sim,{...candidate,gap}))return deny('shore');
     candidate.id=[1,2,3].find(i=>!state.boats.some(a=>a.id===i));
     state.boats.push(candidate);state.result='';return true;
   }
-  if(!t||!['push','pull'].includes(mode)||!Number.isInteger(level)||level<0||level>=fraction.length)return false;
-  if(!t.side&&mode==='push')return deny('brake');
+  if(!t||!['push','pull','brake','check'].includes(mode)||!Number.isInteger(level)||level<0||level>=fraction.length)return false;
+  const kind=tugMethod(t);
+  if(kind==='hook'&&mode!=='pull')return deny('brake');
+  if(mode==='brake'&&kind!=='rudder')return deny('station');
+  const checkBow=mode==='check';
+  if(checkBow){
+    if(kind!=='head'||slot!=='sb')return deny('station');
+    mode='push';
+  }
   if(t.mode!=='stop'&&t.mode!==mode)return deny('reverse');
-  if(t.mode==='stop'&&Math.abs(t.force)>.25&&Math.sign(t.force)!==(mode==='push'?1:-1))return deny('residual');
-  t.mode=mode;t.level=level;t.delay=1;t.reply='ordered';state.result='';return true;
+  if(t.mode==='stop'&&Math.abs(t.force)>.25&&
+    (kind==='rudder'||Math.sign(t.force)!==(mode==='push'?1:-1)))return deny('residual');
+  if(t.mode!==mode||t.level!==level||!!t.checkBow!==checkBow){
+    t.mode=mode;t.level=level;t.checkBow=checkBow;
+    t.delay={head:1,hook:1.6,along:1.2,rudder:1.8}[kind];t.reply='ordered';
+  }
+  state.result='';return true;
+}
+// Optional assistance for an inbound port-side berth. No autonomous
+// docking or engine orders. Leave the assisted bow on the open-water side.
+export function checkPortBow(sim,level=2){
+  if(sim.berthFace?.side===1){tugState(sim).result='otherSide';return false;}
+  if(!tugState(sim).boats.some(t=>t.slot==='sb')&&!tugOrder(sim,'sb','call',level,'head'))return false;
+  return tugOrder(sim,'sb','check',level);
 }
 // Send a coordinated pair of orders. Validate the entire pair on a copy
 // first. No single tug changes mode when a STOP or a connection is missing.
 export function turnWithTugs(sim,dir,level){
-  const st=tugState(sim),pair=[st.boats.find(t=>t.arm>0),st.boats.find(t=>t.arm<0&&t.side)];
+  const st=tugState(sim),pair=[st.boats.find(t=>t.arm>0&&t.side),st.boats.find(t=>t.arm<0&&t.side)];
   if(pair.some(t=>!t)||Math.abs(dir)!==1){st.result='pair';return false;}
   const orders=pair.map(t=>[t.slot,t.side*t.arm*dir<0?'push':'pull',level]);
   const trial={...sim,tugs:{...st,boats:st.boats.map(t=>({...t}))}};
@@ -92,10 +130,21 @@ function efficiency(kt){
   if(kt<3)return 1-.15*(kt-2);
   return clamp(.85-.2*(kt-3),0,1);
 }
+// The vector shown over the water must agree with the physical force.
+export function tugForce(t){
+  switch(tugMethod(t)){
+    case 'hook':return {lateral:0,axial:t.arm>0?-t.force:t.force};
+    case 'along':return {lateral:-t.side*t.force*Math.sin(.095),axial:t.force*Math.cos(.095)};
+    case 'rudder':return {lateral:t.force*Math.sin(t.angle||0),axial:-t.force*Math.cos(t.angle||0)};
+    default:return {lateral:-t.side*t.force,axial:0};
+  }
+}
 export function tugStep(sim,dt){
   const state=sim.tugs;
   if(!state||!civilTugs(sim)||sim.ended||!(dt>0))return;
   const b=sim.own,spec=b.spec,kt=Math.abs(b.speed)/KNOT;
+  const mass=spec.displacementTons??spec.length*spec.beam*(sim.draft??spec.draft??8)*.72*1.025;
+  const inertia=1.45*mass*(.255*spec.length)**2;
   state.sideForce=0;state.moment=0;state.axial=0;
   if(state.boats.length){
     state.level=kt>4?2:kt>2.5?1:0;
@@ -125,26 +174,39 @@ export function tugStep(sim,dt){
       continue;
     }
     t.delay=Math.max(0,t.delay-dt);
-    const targetGap=t.mode==='push'?0:t.mode==='pull'?20:t.gap;
+    const kind=tugMethod(t),idle=t.mode==='stop';
+    const targetGap=idle?t.gap:kind==='hook'?36:kind==='rudder'?19:
+      kind==='along'||t.mode==='push'?0:20;
+    const angle=kind==='rudder'&&!idle?(t.mode==='brake'?0:t.mode==='push'?.78:-.78):t.angle||0;
+    if(kind==='rudder'&&t.delay<=0)t.angle+=clamp(angle-t.angle,-.22*dt,.22*dt);
     if(t.delay<=0)t.gap+=clamp(targetGap-t.gap,-2.5*dt,2.5*dt);
-    const ready=t.delay<=0&&Math.abs(t.gap-targetGap)<.001;
-    const capacity=t.mode==='push'?57:t.mode==='pull'?-53:0;
-    const requested=ready?capacity*fraction[t.level]*efficiency(kt):0;
-    t.force+=(requested-t.force)*(-Math.expm1(-dt/(t.mode==='stop'?.75:3)));
+    const ready=t.delay<=0&&Math.abs(t.gap-targetGap)<.001&&Math.abs((t.angle||0)-angle)<.001;
+    const capacity=idle?0:kind==='rudder'?53:kind==='along'?(t.mode==='push'?42:-35):
+      t.mode==='push'?57:-53;
+    let requested=ready?capacity*fraction[t.level]*efficiency(kt):t.delay>0?t.force:0;
+    if(t.checkBow){
+      // Limit the corrective moment to positive yaw already present under
+      // reverse thrust. Gain and maximum TF are simulator settings.
+      const astern=b.docking?b.docking.actual?.main<-.02:b.throttle<0;
+      const counter=astern&&sim.berthFace?.side!==1?
+        Math.max(0,b.yawRate)*inertia/(2.8*9.80665*t.arm*spec.length):0;
+      requested=Math.min(requested,counter);
+    }
+    const tau=(idle||t.checkBow&&requested<t.force) ? .75 : 3;
+    t.force+=(requested-t.force)*(-Math.expm1(-dt/tau));
     if(Math.abs(t.force)<.001)t.force=0;
-    if(ready&&t.mode!=='stop')t.reply=t.mode;
-    t.tension=Math.max(0,-t.force);
-    const lateral=-t.side*t.force;
+    if(ready&&!idle)t.reply=t.checkBow?(requested?'checking':'waiting'):t.mode;
+    t.tension=kind==='rudder'?Math.abs(t.force):kind==='along'?0:Math.max(0,-t.force);
+    const {lateral,axial}=tugForce(t);
     state.sideForce+=lateral;
-    state.moment+=lateral*t.arm*spec.length;
-    if(!t.side)state.axial+=t.force;
+    state.moment+=lateral*t.arm*spec.length-axial*t.side*spec.beam*.5;
+    state.axial+=axial;
   }
-  const mass=spec.displacementTons??spec.length*spec.beam*(sim.draft??spec.draft??8)*.72*1.025;
   const old=state.sway;
   state.sway+=(9.80665*state.sideForce/(1.75*mass)-old*(.009+.024*Math.abs(old)))*dt;
   if(!state.boats.length&&Math.abs(state.sway)<.00001)state.sway=0;
   const shift=(old+state.sway)*.5*dt;
-  const yaw=9.80665*state.moment/(1.45*mass*(.255*spec.length)**2)*dt;
+  const yaw=9.80665*state.moment/inertia*dt;
   b.yawRate+=yaw;b.heading+=yaw*dt*.5;
   const dv=9.80665*state.axial/(mass*1.08)*dt;
   b.speed+=dv;

@@ -1,0 +1,159 @@
+import {KNOT,rudderRange} from './dynamics.js';
+import {localThrusters,releaseLines} from './coastal-berth.js';
+
+// Independent low-speed port controls. RPM, torque arms, motor lag and hull
+// response are simulation estimates; these values do not alter sea trials.
+const pi180=Math.PI/180;
+const clip=(x,b=1)=>Math.min(b,Math.max(-b,x));
+const follow=(x,target,dt,tau)=>x+(target-x)*(-Math.expm1(-dt/tau));
+const slew=(x,target,dt,rate)=>x+clip(target-x,dt*rate);
+const square=x=>x*Math.abs(x);
+const groups={
+  ferry:['twin',210],ferry144:['twin',150],roro:['twin',135],cable:['twin',165],
+  ferry145:['singleDual',145],ferry224:['pod',120,130],
+  cargoFerry121:['single',170],container:['single',100],container364:['single',80],
+  tanker:['single',100],lng:['single',85],bulk190:['single',100],cape290:['single',80]
+};
+export const DOCK_ENTRY_KT=6;
+export function dockingGear(spec){
+  if(!spec||spec.coastal499)return null;
+  const id=spec.appearance??spec.model;
+  if(!Object.hasOwn(groups,id))return null;
+  const [kind,rpm,podRpm=0]=groups[id];
+  return {kind,bow:true,stern:kind==='twin'||kind==='singleDual',maxRudder:kind==='pod'?0:rudderRange(spec),
+    rpm:id==='tanker'&&spec.length>300?75:rpm,podRpm};
+}
+export const dockingActive=sim=>!!sim?.own?.docking;
+const controls={
+  twin:['bow','stern','port','starboard','portRudder','starboardRudder'],
+  pod:['bow','main','pod','podAngle'],
+  singleDual:['bow','stern','main','rudder'],
+  single:['bow','main','rudder']
+};
+const isAngle=key=>key==='rudder'||key.endsWith('Rudder')||key==='podAngle';
+function blank(kind){
+  return Object.fromEntries(controls[kind].map(key=>[key,0]));
+}
+function stopActuators(b){
+  b.throttle=b.thrust=b.portThrust=b.starboardThrust=b.shaft=b.starboardShaft=0;
+  b.pivot=b.neutralTime=b.starboardNeutralTime=b.helm=b.rudder=b.rudderVelocity=0;
+  b.counter=b.steady=null;b.routeSpeed=false;
+}
+export function resetDocking(b){
+  const d=b.docking;
+  if(!d)return;
+  stopActuators(b);
+  d.order=blank(d.kind);d.actual=blank(d.kind);
+  d.jet={bow:0,stern:0};
+  d.sway=b.actualRudder=0;d.powered=false;
+}
+export function setDocking(sim,on){
+  const b=sim.own;
+  if(!on){
+    if(b.docking){stopActuators(b);delete b.docking;}
+    return true;
+  }
+  const gear=dockingGear(b.spec);
+  if(!gear||sim.anchor||sim.ended||sim.atPark||sim.west?.lock||
+     !(Math.abs(b.speed)<=DOCK_ENTRY_KT*KNOT))return false;
+  if(b.docking)return true;
+  if(sim.ocean)sim.ocean.pilot=sim.ocean.fast=false;
+  stopActuators(b);
+  const {kind}=gear,order=blank(kind),actual=blank(kind);
+  if(kind==='twin')actual.portRudder=actual.starboardRudder=b.actualRudder;
+  if(kind==='single'||kind==='singleDual')actual.rudder=b.actualRudder;
+  if(kind==='pod')b.actualRudder=0;
+  b.docking={...gear,order,actual,sway:0,powered:false,jet:{bow:0,stern:0},...localThrusters(b,sim)};
+  return true;
+}
+// Motor orders are signed fractions. Positive thrusters push their end of
+// the ship to starboard. Positive helm/pod angles turn the bow to starboard.
+export function dockingOrder(sim,changes){
+  const d=sim.own.docking;
+  if(!d||sim.anchor||sim.ended||sim.west?.lock||!changes)return false;
+  const entries=Object.entries(changes);
+  if(!entries.length||entries.some(([k,v])=>!Number.isFinite(v)||
+    !(Object.hasOwn(d.order,k)||k==='rudder'&&d.kind==='twin')))return false;
+  for(const [key,value] of entries){
+    const x=clip(value,key==='podAngle'?180:isAngle(key)?d.maxRudder:1);
+    if(key==='rudder'&&d.kind==='twin')d.order.portRudder=d.order.starboardRudder=x;
+    else d.order[key]=x;
+  }
+  d.powered=controls[d.kind].some(key=>!isAngle(key)&&d.order[key]!==0);
+  if(d.powered&&sim.mooring)releaseLines(sim);
+  return true;
+}
+function motors(d,p,dt){
+  const a=d.actual,o=d.order;
+  for(const key of controls[d.kind]){
+    if(key==='podAngle'){
+      const diff=(o[key]-a[key]+540)%360-180;
+      let angle=a[key]+clip(diff===-180&&o[key]>a[key]?180:diff,dt*9);
+      if(angle>180)angle-=360;
+      if(angle< -180)angle+=360;
+      a[key]=Math.abs(diff)<=dt*9?o[key]:angle;
+    }else if(isAngle(key))a[key]=slew(a[key],o[key],dt,p.rudderRate||3);
+    else if(key==='bow'||key==='stern'){
+      // Motor lag is independent of the reduction in force on the hull.
+      d.jet[key]=follow(d.jet[key],o[key],dt,1.25);
+      if(Math.abs(d.jet[key])<1e-6&&o[key]===0)d.jet[key]=0;
+      a[key]=d.jet[key]*d.gain;
+    }else{
+      const tau=key==='pod'?1.8:Math.max(1.8,Math.min(8,p.thrustLag*.42));
+      a[key]=follow(a[key],o[key],dt,tau);
+    }
+    if(Math.abs(a[key])<1e-6&&o[key]===0)a[key]=0;
+  }
+}
+// Body axes in metres: ahead along -Z, starboard along +X, yaw clockwise.
+// Forces per unit mass and moments about the hull centre. No yaw impulse
+// for equal transverse jets, or surge for opposed equal shaft settings.
+export function dockingStep(b,dt,waveDrag=0,currentGradient=0,sim){
+  const d=b.docking,p=b.spec,L=p.length,v=b.speed;
+  Object.assign(d,localThrusters(b,sim));
+  motors(d,p,dt);
+  const a=d.actual,pair=d.kind==='twin',pod=d.kind==='pod';
+  const scale=Math.sqrt(145/L),drive=.058*scale;
+  const jet=.018*scale,arm=.4*L;
+  let lateral=jet*(a.bow+(a.stern??0));
+  let moment=jet*arm*(d.jet.bow-d.jet.stern)*d.yawGain;
+  let surge=0;
+  if(pod){
+    const angle=a.podAngle*pi180,forward=.6*square(a.main),aft=.4*square(a.pod);
+    const side=-drive*aft*Math.sin(angle);
+    surge=forward+aft*Math.cos(angle);
+    lateral+=side;moment-=.44*L*side;
+    b.actualRudder=0;
+  }else{
+    const port=square(pair?a.port:a.main),stbd=pair?square(a.starboard):port;
+    const left=pair?a.portRudder:a.rudder,right=pair?a.starboardRudder:a.rudder;
+    b.actualRudder=(left+right)*.5;
+    b.helm=b.rudder=pair?(d.order.portRudder+d.order.starboardRudder)*.5:d.order.rudder;
+    surge=(port+stbd)*.5;
+    const span=p.twinShaft?.spacingM??p.beam*.44;
+    moment+=drive*(port-stbd)*span*.25;
+    // Only an ahead propeller drives water onto the blade behind it.
+    const wash=Math.max(0,port)*Math.sin(left*pi180)+Math.max(0,stbd)*Math.sin(right*pi180);
+    const inflow=square(v/(5*KNOT))*(Math.sin(left*pi180)+Math.sin(right*pi180));
+    const side=-drive*(.24*wash+.085*inflow);
+    lateral+=side;moment-=.42*L*side;
+    // Illustrative right-handed, fixed-pitch single screw. Astern walk
+    // acts at the stern. Never force a heading or snap to the quay.
+    if(!pair&&surge<0){
+      const walk=drive*surge*.175;
+      lateral+=walk;moment-=.4*L*walk;
+    }
+  }
+  const drag=v/(KNOT*(v<0?3.5:5));
+  b.thrust=surge;
+  b.speed+=dt*drive*(surge-(.29*drag+.71*square(drag))*(1+waveDrag));
+  const oldYaw=b.yawRate,prev=d.sway;
+  const tau=14/scale,inertia=(L*.25)**2;
+  b.yawRate=follow(oldYaw,currentGradient+tau*moment/inertia,dt,tau);
+  d.sway=follow(prev,13*lateral,dt,13);
+  const turn=.5*(oldYaw+b.yawRate)*dt,course=b.heading+.5*turn;
+  const forward=.5*(b.speed+v)*dt,side=.5*(prev+d.sway)*dt;
+  b.x+=Math.sin(course)*forward+Math.cos(course)*side;
+  b.z+=-Math.cos(course)*forward+Math.sin(course)*side;
+  b.heading+=turn;
+}

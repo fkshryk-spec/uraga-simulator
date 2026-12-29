@@ -1,4 +1,5 @@
 import {portPaint} from './paint.js';
+import {fittingAt} from './equipment-points.js';
 // Black Sea scenery only. OSM quay/pier geometry anchors each illustrative
 // arrangement. Crane types, yard loads, colours and dimensions are estimates.
 // Keep the site coordinates in the chart so they load only with this voyage.
@@ -72,6 +73,10 @@ function terminal(T,port,site,coast){
   });
   mesh.name=port.name+' · 岸壁設備（推定）';
   mesh.position.set(x,0,z);mesh.rotation.y=angle;
+  if(kind==='yard'||kind==='boom'){
+    const yard=kind==='yard';
+    fittingAt(mesh,'CraneCab',3,yard?27.5:13.5,yard?5.6:2.6,Math.PI/2,.73,.71,.74);
+  }
   mesh.layers.enable(12);mesh.computeBoundingSphere();
   return mesh;
 }

@@ -7,7 +7,7 @@ export const cubaChart=key=>key==='cuba'||key==='cubaLoop'||regions[key]?.pack==
 // The two historical warships use passenger dynamics. Check the actual
 // appearance and identity before normalising an AIS or exercise contact.
 const militaryModel=/^(?:mikasa|kurofune|escort\d*|patrol(?:Small)?|carrier|usCarrier|usCruiser|asev|shimakaze|yukikaze|hibiki)$/i;
-const historicalName=/^(?:黒船(?:\s*サスケハナ号)?|三笠|サスケハナ号|kurofune|mikasa)(?:$|\s*\()/i;
+const historicalName=/^(?:黒船(?:\s*サスケハナ号|・外輪船78m級)?|78 m paddle steamer|三笠|サスケハナ号|kurofune|mikasa)(?:$|\s*\()/i;
 const aisCodes=p=>[p.type,p.ship_type,p.shipType,p.aisType,p.ais_type,p.vessel_type];
 export const reportType=p=>aisCodes(p).find(v=>v!=null);
 export function civilianReport(p){

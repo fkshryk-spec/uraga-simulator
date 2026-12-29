@@ -1,5 +1,6 @@
 
 import {portPaint} from './paint.js';
+import {fittingAt} from './equipment-points.js';
 // Decorative only. Coastline and land use select eligible straight edges.
 // Dimensions, equipment, colours and locations along them are estimates.
 // Coordinates in metres: along the berth (u), height (y), inland (v).
@@ -271,6 +272,13 @@ export function portFittings({T,edges,ground,land,industrial,occupied,contains,d
       if(!(hi<9&&lo>.25&&hi-lo<(salt?1.2:2.3)))return false;
       sites.push([px,pz,tx,tz,w/2,d/2]);
       const local=frame(u,v,hi+.14);
+      function socket(name,a,y,b,scale=1){
+        const [mx,mz]=world(u+a,v+b);
+        fittingAt(root,name,mx-ox,hi+.14+y,mz-oz,yaw,scale,scale,scale);
+      }
+      if(draw===gantry)socket('CraneCab',0,37.3,-8);
+      if(draw===tanks)for(const side of [-11,11])socket('TankRail',side,16.85,0);
+      if(draw===ferryApron)for(const side of [-8.85,8.85])socket('TerminalRoof',-20.5,0,side);
       const block=hi-lo+.65;
       local.box(0,-block/2,0,w,block,d,0x888984);
       if(draw!==yard||detail)local.box(0,-.06,0,w-.9,.13,d-.9,draw===yard?0x727a7e:0x666d6d);

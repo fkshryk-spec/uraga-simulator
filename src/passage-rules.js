@@ -5,7 +5,7 @@ import ships from '../data/ships.json' with {type:'json'};
 
 import {shipHeight} from './ship-height.js';
 import {jpClearances} from './jp-clearances.js';
-const civilian=new Set(['container','container364','lng','cape290','tanker','vlcc','ropax','ferry144','ferry224','pleasure','liner1912','bulk190']);
+const civilian=new Set(['container','container364','lng','cape290','roro','cable','tanker','vlcc','ropax','ferry144','ferry224','pleasure','liner1912','bulk190']);
 export const estimatedAir=id=>shipHeight(id).height;
 // Published regular-transit dimensions only. Estimated air drafts must
 // not disqualify a vessel. The Panamax voyage uses the original locks.
@@ -19,7 +19,9 @@ export const foreign=id=>!!regions[id]&&!regions[id].domestic;
 // not just to the currently selected start point.
 export const civilianOnly=id=>id==='ondoKure'||foreign(id)||!!regions[id]?.civilOnly;
 export const historicWarship=spec=>[spec?.appearance,spec?.id,spec?.model].some(id=>id==='kurofune'||id==='mikasa');
-export const civilianNotice=(mode,en=false)=>mode==='syowa'?(en?'Syowa course · Icebreaker only':'昭和基地コースは砕氷船専用です'):foreign(mode)
+// Selection rule for this simulator course only. Avoid latitude tests in world sailing.
+export const syowaBlocked=(en=false)=>en?'Icebreakers only':'砕氷船以外は入れません';
+export const civilianNotice=(mode,en=false)=>mode==='syowa'?(en?'Syowa is an icebreaker-only course in this simulator.':'昭和基地コースは砕氷船専用です（ゲーム内の制限）'):foreign(mode)
   ?(en?'Only civilian vessels can be selected overseas.':'海外海域では民間船のみ選択できます')
   :mode==='ondoKure'||regions[mode]?.civilOnly?(en?'Civilian vessels only':'この海域では民間船のみ選択できます'):'';
 export const cubaRoute=mode=>mode==='cubaLoop'||regions[mode]?.pack==='cuba';
@@ -37,7 +39,8 @@ export function operatingDraft(mode,id){
   return mode==='panama'&&id==='container'?12:ships[id]?.draft;
 }
 export function excluded(mode,id,en=false){
-  if(mode==='syowa')return id==='icebreaker'?'':ships[id]?.domesticOnly?domesticNote(en):civilianNotice(mode,en);
+  if(mode==='syowa')return id==='icebreaker'?'':syowaBlocked(en)+(ships[id]?.domesticOnly?
+    (en?' · ':'。')+domesticNote(en):(en?'':'（砕氷船専用コース）'));
   if(id==='icebreaker')return en?'Syowa course only':'昭和基地コース専用';
   // Only these small civilian game models are offered. This is not a real
   // vessel clearance test or a legal restriction on other ship types.

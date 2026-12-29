@@ -1045,6 +1045,9 @@ body.watching #dash,body:has(#airPick:not([hidden])) #dash {display:none!importa
 #polarPanel section{white-space:pre-line;padding-top:5px;margin-top:4px;border-top:1px solid #83bdd650}
 #polarPanel footer{position:static;display:block;width:auto;transform:none;text-align:left;font-size:12px}
 #polarPanel a{color:#ace3f1;pointer-events:auto}
+#polarPanel>div{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:3px}
+#treatyZone{color:#adecde;font-size:12px}
+#stationGuide{font-size:13px;min-height:24px;color:#bdfaf0;background:#174557;border:1px solid #689794;border-radius:6px;padding:2px 9px;margin-left:auto}
 body:is(.clean,.usingOptics) #polarPanel,#polarPanel[hidden],body:has(#chart[open]) #polarPanel{display:none}
 @media(max-width:900px),(max-height:620px){#polarPanel{top:61px;font-size:11px;padding:4px 8px;max-width:245px}#polarPanel strong{font-size:12px}}
 @media(max-width:560px){#polarPanel{top:auto;bottom:33%;left:8px;transform:none}}

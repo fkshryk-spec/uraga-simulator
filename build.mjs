@@ -4,6 +4,7 @@ import {gzipSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {bundleWithAreas} from './build-areas.mjs';
+import {packGeometry} from './build-meshopt.mjs';
 import {prepareHistory,version,historyPage} from './build-releases.mjs';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const read=p=>readFileSync(p,'utf8');
@@ -42,7 +43,7 @@ function polarPack(name,body,family='polar'){
 }
 function modelPack(name,family='polar',format='glb'){
   const bytes=readFileSync('assets/'+family+'/'+name+'.'+format);
-  const data=(format==='glb'?gzipSync(bytes,{level:9}):bytes).toString('base64');
+  const data=(format==='glb'?gzipSync(packGeometry(bytes),{level:9}):bytes).toString('base64');
   return polarPack(name,'document.currentScript.areaData="'+data+'";',family);
 }
 function modelLoader(family,src,entry,assets){
@@ -50,9 +51,21 @@ function modelLoader(family,src,entry,assets){
     '--external:three','--target=es2022',...Object.entries(assets).map(([key,value])=>
       '--define:'+key+'='+JSON.stringify(value))],{encoding:'utf8'});
   if(result.status!==0)throw result.error||Error(result.stderr);
-  return polarPack('scene','document.currentScript.areaData=function(T,ctx){const module={exports:{}},require=()=>T;\n'+
+  const notice=family==='models'?'/*\n'+read('node_modules/meshoptimizer/LICENSE.md')+'\n*/\n':'';
+  return polarPack('scene',notice+'document.currentScript.areaData=function(T,ctx){const module={exports:{}},require=()=>T;\n'+
     result.stdout+'\nreturn module.exports.'+entry+'(T,ctx)};',family);
 }
+const runtime=modelLoader('models','model-runtime','modelRuntime',{MARINE_ATLAS:modelPack('marine','surfaces','webp')});
+const ships=Object.fromEntries(readdirSync('assets/fleet').filter(n=>/^[a-z0-9-]+\.glb$/i.test(n)).sort().map(n=>{
+  const key=n.slice(0,-4);return [key,modelPack(key,'fleet')];
+}));
+const fleet=modelLoader('fleet','fleet-model','fleetModel',{FLEET_GLB:ships});
+const equipment=modelLoader('equipment','equipment-model','equipmentModel',{EQUIPMENT_GLB:modelPack('kit','equipment')});
+const shibaura=modelLoader('shibaura','shibaura','shibauraModel',{SHIBAURA_GLB:modelPack('loop','shibaura')});
+const ferryPorts=JSON.parse(read('assets/ryukyu/ports.json'));
+const ryukyuHarbors=modelLoader('ryukyu','ryukyu-harbor','ryukyuHarbors',{
+  RYUKYU_GLB:Object.fromEntries(ferryPorts.map(({key})=>[key,modelPack(key,'ryukyu')]))
+});
 const polar=modelLoader('polar','polar-scene','polarScene',{POLAR_SHIP:modelPack('icebreaker'),POLAR_BASE:modelPack('syowa')});
 const crew=modelLoader('crew','crew-model','crewModel',{CREW_GLB:modelPack('mooring','crew')});
 const harborKit=modelLoader('harbor','harbor-kit','harborKit',{HARBOR_GLB:modelPack('kit','harbor'),
@@ -75,6 +88,10 @@ const run=bundleWithAreas((areaModule,roofModule,masks)=>{
     '--define:OBSERVER_PACK='+JSON.stringify(observer),'--alias:#area-data='+areaModule,
     '--define:POLAR_PACK='+JSON.stringify(polar),'--define:YARD_MASKS='+JSON.stringify(masks),
     '--define:CREW_PACK='+JSON.stringify(crew),'--define:HARBOR_PACK='+JSON.stringify(harborKit),
+    '--define:MODEL_RUNTIME='+JSON.stringify(runtime),'--define:FLEET_PACK='+JSON.stringify(fleet),
+    '--define:EQUIPMENT_PACK='+JSON.stringify(equipment),
+    '--define:SHIBAURA_PACK='+JSON.stringify(shibaura),
+    '--define:RYUKYU_HARBORS='+JSON.stringify(ryukyuHarbors),
     '--define:SCENERY_PACK='+JSON.stringify(scenery),'--define:CHART_PACKS='+JSON.stringify(chartIndex),'--alias:#roof-data='+roofModule,
     '--alias:three=./vendor/three.module.min.js','--alias:uraga-traffic=./src/training-traffic.js',
     '--legal-comments=inline'],{encoding:'utf8',maxBuffer:64*1024*1024});
@@ -108,7 +125,7 @@ writeFileSync('docs/'+observer.file,watch.stdout);
 writeFileSync('docs/'+scenery.file,js);
 for(const [name,body] of polarBodies)writeFileSync('docs/'+name,body);
 for(const file of readdirSync('docs/areas'))
-  if(/^(polar-(icebreaker|syowa|scene)|crew-(scene|mooring)|harbor-(scene|kit|materials))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
+  if(/^(polar-(icebreaker|syowa|scene)|crew-(scene|mooring)|harbor-(scene|kit|materials)|models-scene|surfaces-marine|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene)|ryukyu-(scene|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 writeFileSync('docs/'+havana.file,harborCode);
 for(const [file,body] of chartBodies)writeFileSync('docs/'+file,body);
 for(const file of readdirSync('docs/areas'))

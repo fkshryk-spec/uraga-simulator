@@ -15,6 +15,19 @@ function port(id,sources,fields){
 }
 
 export const JAPAN_HARBOURS=[
+  port('nagoya',[
+    ['名古屋港管理組合｜金城ふ頭の岸壁','https://www.port-of-nagoya.jp/english/aboutport/facilities/1001388.html'],
+    ['名古屋港管理組合｜客船案内','https://www.port-of-nagoya.jp/kanko/senpaku/cruiseguide/1004445.html'],
+    ['海上保安庁｜名古屋港海上交通センター','https://www6.kaiho.mlit.go.jp/nagoyako/info/tebiki/tebiki202507jpn.pdf'],
+    ['第四管区海上保安本部｜伊勢湾の水先','https://www.kaiho.mlit.go.jp/04kanku/safety/item/pdf/2syo_000.pdf#page=6']
+  ],{
+    berth:checked('金城ふ頭 80・81号岸壁',1),
+    length:checked('2バース計400 m',1),depth:checked('10〜10.5 m',1),
+    size:checked('15,000載貨重量トン級 × 2',1),
+    cargo:checked('完成自動車',1),passenger:partial('金城ふ頭80・81号に客船の着岸案内あり',2),
+    vts:partial('名古屋港海上交通センター。管制・通報は航路や船型による',3),
+    pilot:partial('伊勢湾の指定水域では原則1万総トン以上。免除等あり',4)
+  }),
   port('aomori',[
     ['青森県｜令和6年 青森港港湾統計年報','https://www.pref.aomori.lg.jp/soshiki/kendo/ao-kokan/files/R6-port_statistics-pr.pdf#page=79'],
     ['青森港湾事務所｜フェリーふ頭','https://www.pa.thr.mlit.go.jp/aomori/090/030/060/20200101025000.html']

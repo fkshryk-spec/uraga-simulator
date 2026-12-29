@@ -20,7 +20,7 @@ function frame(s){
   return c.getContext('2d');
 }
 function atlas(side){
-  const ctx=frame(256*side),texture=new T.CanvasTexture(ctx.canvas);
+  const ctx=frame(Math.min(1024,256*side)),texture=new T.CanvasTexture(ctx.canvas);
   texture.flipY=false;texture.anisotropy=4;
   return {ctx,side,texture,rect:new T.Vector4(0,0,1,1)};
 }
@@ -90,7 +90,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
   const local=source===env.land;
   const geo=sim.west?.geography??coast;
   const mode=local?'uraga':geo.mode||'west';
-  const japan=['uraga','west','bay','irago','miyako','tsugaru','aomori','hakodate','niigata','maizuru','maizuruEast','sendai','oarai','tsushimaRun','ikiTsushima','sadoRun','izuRun','ogasawara','iwoto','minamitori'].includes(mode);
+  const japan=['uraga','west','bay','irago','miyako','tsugaru','aomori','hakodate','niigata','maizuru','maizuruEast','sendai','oarai','tsushimaRun','ikiTsushima','ryukyu','sadoRun','izuRun','ogasawara','iwoto','minamitori'].includes(mode);
   const {inland}=sim.coast;
   // Black Sea ports have a screened civil footprint layer. Use broad
   // terrain only near restricted islands and avoid reintroducing details.
@@ -222,9 +222,10 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
     for(const g of grids){
       if(!g.items)continue;
       const {ctx,side,items}=g;
-      ctx.clearRect(0,0,side*256,side*256);
+      const tile=ctx.canvas.width/side;
+      ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
       for(const e of items)if(e.img){
-        ctx.drawImage(e.img,256*(e.i-g.left),256*(e.j-g.top),256,256);
+        ctx.drawImage(e.img,tile*(e.i-g.left),tile*(e.j-g.top),tile,tile);
         stats.images++;
       }
       g.texture.needsUpdate=true;

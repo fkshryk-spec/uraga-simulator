@@ -54,7 +54,12 @@ test('Fitted guides, branches and pilot approaches use whole degrees apart from 
     for(const part of [0,1,2,...extra.filter(m=>m[2]===id).map(m=>+m[1])]){
       const sim=startWest(ships,id,id==='syowa'?'icebreaker':['chaophraya','ondoKure'].includes(id)?'pleasure':'container','archive',part);
       if(sim.freeSailing){assert.equal(channelCourse(sim),null);continue;}
-      inspect(id,id==='syowa'?sim.west.path:sim.west.main);
+      if(id==='ryukyu'){
+        // Arrival and departure use the same harbour mouth in opposite directions.
+        // Test every active leg, including the four additional island approaches.
+        const {stops}=sim.west.route.chart;
+        for(let i=1;i<stops.length;i++)inspect(id,sim.west.main.slice(stops[i-1],stops[i]+1));
+      }else inspect(id,id==='syowa'?sim.west.path:sim.west.main);
       inspect(id,sim.west.westPath);
       if(applyPilotBoarding(sim,part,rulesFor(id).fields.boarding)){
         inspect(id,sim.west.main);
