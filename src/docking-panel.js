@@ -1,4 +1,4 @@
-import {dockingGear,setDocking,dockingOrder,dockingActive,DOCK_ENTRY_KT} from './docking-drive.js';
+import {dockingGear,setDocking,dockingOrder,dockingActive,rudderPreset,DOCK_ENTRY_KT} from './docking-drive.js';
 import {KNOT} from './units.js';
 
 const el=(tag,text)=>{
@@ -10,7 +10,7 @@ const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
 export function dockingPanel(getSim,tr,changed){
   const dash=document.getElementById('dash'),open=document.getElementById('dockDriveOpen');
   const panel=el('div');panel.id='drivePanel';panel.hidden=true;dash.append(panel);
-  const channels=new Map();
+  const channels=new Map(),helmButtons=new Map();
   let mode,config,lang,lastBoat,indicator,rot;
   function send(changes){
     if(!dockingOrder(getSim(),changes))return;
@@ -24,52 +24,92 @@ export function dockingPanel(getSim,tr,changed){
   function control(id,name,type,max){
     const row=el('div'),label=el('label',name),bar=el('input'),read=el('output'),zero=el('button','0');
     row.className='driveChannel';row.dataset.control=id;
-    const angle=type==='angle',power=type==='power';
+    const angle=type==='angle',power=type==='power',twin=config.kind==='twin';
+    const pitch=power&&twin&&config.pitch==='CPP';
+    const targetText=el('span'),spin=el('span');
+    if(twin&&power){
+      spin.className='driveSpin';spin.setAttribute('role','img');label.append(spin);
+    }
     const idref='drive-'+id;
     bar.type='range';bar.id=idref;bar.min=-max;bar.max=max;bar.step=1;bar.value=0;
     label.htmlFor=idref;read.setAttribute('for',idref);
     const left=power?tr('後進','Astern'):tr('左','Port'),right=power?tr('前進','Ahead'):tr('右','Stbd');
     const sign=v=>v<0?left:v>0?right:'';
+    const short=v=>!v?'':power?(v<0?tr('後','Ast'):tr('前','Fwd')):v<0?tr('左','P'):tr('右','S');
     const scale=angle?1:100;
     const format=v=>sign(v)+Math.abs(v)+(angle?'°':'%');
     bar.title=left+'  ←  0  →  '+right;
     bar.oninput=()=>send({[id]:Number(bar.value)/scale});
     zero.type='button';zero.title=name+' '+tr('中立','Neutral');zero.setAttribute('aria-label',zero.title);
     zero.onclick=()=>send({[id]:0});
-    row.append(label,bar,read,zero);
+    row.append(label,bar);
+    if(twin){
+      targetText.className='driveCmd';
+      const arrow=el('span','→');arrow.className='driveArrow';arrow.setAttribute('aria-hidden','true');
+      row.append(targetText,arrow);
+    }
+    row.append(read,zero);
     channels.set(id,s=>{
       if(type==='thrust')bar.disabled=!s.gain;
       const order=Math.round(s.order[id]*scale),actual=s.actual[id];
       if(Number(bar.value)!==order)bar.value=order;
       const rpm=id==='pod'?config.podRpm:config.rpm;
-      const val=Math.round(actual*(power?rpm:scale));
-      const measured=power?sign(val)+Math.abs(val)+' rpm':format(val);
+      const useRpm=power&&!pitch;
+      const val=Math.round(actual*(useRpm?rpm:scale));
+      const measured=twin?short(val)+Math.abs(val)+(useRpm?' rpm':angle?'°':'%'):
+        power?sign(val)+Math.abs(val)+' rpm':format(val);
       const target=format(order);
+      if(twin){
+        set(targetText,short(order)+Math.abs(order)+(angle?'°':'%'));
+        if(power){
+          // A CPP reverses blade pitch while keeping its rotation. The FPP
+          // changes direction with actual shaft RPM, not with the command.
+          const aheadCW=(id==='port')===(config.rotation==='inward');
+          const clockwise=!pitch&&val<0?!aheadCW:aheadCW;
+          const stopped=!pitch&&!val;
+          const turn=stopped?'idle':clockwise?'cw':'ccw';
+          if(spin.dataset.turn!==turn){
+            spin.dataset.turn=turn;
+            spin.title=tr('船尾から見て','Viewed from astern · ')+(stopped?tr('停止','Stopped'):clockwise?tr('右回り','Clockwise'):tr('左回り','Counterclockwise'));
+            spin.setAttribute('aria-label',spin.title);
+          }
+        }
+      }
       set(read,measured);
       read.dataset.side=val<0?'port':val>0?'starboard':'neutral';
       bar.setAttribute('aria-valuetext',target);
-      read.title=tr('指示 ','Set ')+target+' · '+(type==='thrust'?tr('有効横力（推定） ','Effective force (est.) '):tr('実出力 ','Actual '))+measured;
+      read.title=(pitch?tr('翼角指示 ','Pitch order '):tr('指示 ','Set '))+target+' · '+
+        (type==='thrust'?tr('有効横力（推定） ','Effective force (est.) '):pitch?tr('実翼角比（推定） ','Actual pitch (est.) '):
+          angle?tr('実角度 ','Actual angle '):tr('回転数（推定） ','Speed (est.) '))+measured;
     });
     return row;
   }
   function layout(gear){
     const twin=gear.kind==='twin',pod=gear.kind==='pod';
-    const title=el('strong',pod?tr('CRP ポッド','CRP pod'):twin?tr('2軸・2舵','Twin screw'):tr('単軸・単舵','Single screw'));
+    const rotation=gear.rotation==='inward'?tr('内回り','Inward'):tr('外回り','Outward');
+    const title=el('strong',pod?tr('CRP ポッド','CRP pod'):twin?tr('2軸2舵 ','Twin ')+gear.pitch+' · '+rotation:tr('単軸・単舵','Single screw'));
+    panel.classList.toggle('driveTwin',twin);
     const head=el('div'),fields=el('div'),actions=el('div');
     head.className='driveTop';fields.className='driveFields';actions.className='driveActions';
     indicator=el('span');rot=el('span');rot.id='driveRot';
     const done=el('button',tr('通常操船に戻る','Normal helm'));
     done.id='driveExit';done.onclick=()=>toggle(false);
     head.append(title,rot,indicator,done);
-    channels.clear();
+    channels.clear();helmButtons.clear();
     const power=(id,name)=>control(id,name,'power',100);
     const rudder=(id,name)=>control(id,name,'angle',gear.maxRudder);
-    if(twin)fields.append(power('port',tr('左舷軸','Port')),power('starboard',tr('右舷軸','Stbd')),
+    if(twin)fields.append(power('port',tr('左主機','P eng')),power('starboard',tr('右主機','S eng')),
       rudder('portRudder',tr('左舷舵','P rudder')),rudder('starboardRudder',tr('右舷舵','S rudder')));
     else if(pod)fields.append(power('main',tr('主軸','Main')),power('pod',tr('ポッド','Pod')),control('podAngle',tr('旋回角','Pod angle'),'angle',180));
     else fields.append(power('main',tr('主軸','Main')),rudder('rudder',tr('舵角','Rudder')));
-    fields.append(control('bow',tr('船首スラ','Bow'),'thrust',100));
-    if(gear.stern)fields.append(control('stern',tr('船尾スラ','Stern'),'thrust',100));
+    for(const id of ['bow','stern']){
+      const name=id==='bow'?tr('船首スラ','Bow'):tr('船尾スラ','Stern');
+      if(gear[id])fields.append(control(id,name,'thrust',100));
+      else if(twin){
+        const empty=el('span',name+tr('　装備なし',' · Not fitted'));
+        empty.className='driveAbsent';fields.append(empty);
+      }
+    }
     const preset=(id,text,values)=>{
       const btn=el('button',text);btn.type='button';btn.id=id;
       btn.onclick=()=>send(values);
@@ -79,14 +119,24 @@ export function dockingPanel(getSim,tr,changed){
       preset('driveTurnL',tr('左回頭','Turn L'),{port:-.65,starboard:.65,portRudder:-25,starboardRudder:-25});
       preset('driveTurnR',tr('右回頭','Turn R'),{port:.65,starboard:-.65,portRudder:25,starboardRudder:25});
     }
-    if(gear.stern){
+    if(gear.bow&&gear.stern){
       preset('driveCrabL',tr('左へ横移動','Crab L'),{bow:-.65,stern:-.65});
       preset('driveCrabR',tr('右へ横移動','Crab R'),{bow:.65,stern:.65});
     }
     preset('driveStop',tr('全指示を中立','All neutral'),Object.fromEntries([...channels.keys()].map(k=>[k,0])));
-    const note=el('small',tr('回転数・出力は推定','Estimated'));
-    actions.append(note);
+    if(!twin)actions.append(el('small',tr('回転数・出力は推定','Estimated')));
     panel.replaceChildren(head,fields,actions);
+    if(twin){
+      const selection=el('div');selection.className='driveRudders';
+      for(const [id,text,mode] of [['driveV',tr('V舵','V'),'v'],['driveOpen',tr('八の字舵','Open V'),'open'],['driveParallel',tr('平行舵 0°','Parallel 0°'),'parallel']]){
+        const btn=el('button',text);btn.type='button';btn.id=id;
+        btn.onclick=()=>{if(rudderPreset(getSim(),mode)){changed(false);refresh();}};
+        helmButtons.set(mode,btn);selection.append(btn);
+      }
+      selection.append(el('small',(gear.pitch==='CPP'?tr('主機は翼角比','Engine pitch'):tr('主機は軸回転数','Shaft rpm'))+
+        tr('　指示 → 実応答（推定）',' · Order → actual (est.)')));
+      fields.before(selection);
+    }
   }
   function refresh(){
     const sim=getSim(),b=sim.own;
@@ -104,16 +154,26 @@ export function dockingPanel(getSim,tr,changed){
       const blocked=!!(sim.ended||sim.anchor||sim.west?.lock||knots>DOCK_ENTRY_KT);
       if(open.disabled!==blocked)open.disabled=blocked;
       set(open,knots>6?tr('離着岸 ≤6 kt','Dock ≤6 kt'):tr('離着岸','Dock'));
-      open.title=tr('6 kt以下で個別推進・スラスター操作','Individual propulsion and thrusters at 6 kt or less');
+      open.title=config.bow||config.stern?tr('6 kt以下で個別推進・スラスター操作','Individual propulsion and thrusters at 6 kt or less'):
+        tr('6 kt以下で左右主機・舵を個別操作','Individual shafts and rudders at 6 kt or less');
       return;
     }
     if(mode!==config.kind){layout(config);mode=config.kind;}
     for(const draw of channels.values())draw(b.docking);
-    const {gain,yawGain,depthRatio}=b.docking;
-    if(config.stern)document.getElementById('driveCrabL').disabled=document.getElementById('driveCrabR').disabled=!gain;
+    const {gain,yawGain,depthRatio,order}=b.docking;
+    if(config.bow&&config.stern)document.getElementById('driveCrabL').disabled=document.getElementById('driveCrabR').disabled=!gain;
+    if(helmButtons.size){
+      const a=Math.min(35,config.maxRudder);
+      for(const [mode,btn] of helmButtons){
+        const port=mode==='parallel'?0:mode==='v'?a:-a;
+        const pressed=String(order.portRudder===port&&order.starboardRudder===-port);
+        if(btn.getAttribute('aria-pressed')!==pressed)btn.setAttribute('aria-pressed',pressed);
+      }
+    }
     const rate=b.yawRate*180/Math.PI*60;
     set(rot,'ROT '+(Math.abs(rate)<.05?'':rate<0?'L ':'R ')+Math.abs(rate).toFixed(1)+'°/min');
-    set(indicator,tr('スラスター 横力 ','Jet force ')+Math.round(gain*100)+'%'+tr('・回頭 ',' · yaw ')+Math.round(yawGain*100)+'%');
+    if(!config.bow&&!config.stern){indicator.hidden=true;return;}
+    set(indicator,tr('スラ横力 ','Jet force ')+Math.round(gain*100)+'%'+tr('・回頭 ',' · yaw ')+Math.round(yawGain*100)+'%');
     indicator.title=tr('停止・深水時に対する推定値。','Estimated relative to rest in deep water. ')+
       (depthRatio==null?tr('水深不明。対水速力のみ反映','Depth unknown. Speed through water only.'):
         tr('水深 / 喫水 ','Depth / draft ')+depthRatio.toFixed(2));

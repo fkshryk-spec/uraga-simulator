@@ -272,8 +272,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       tr('県資料の西岸壁7〜12号は水深11 m。奥の現況水深は未確認。','West 7–12 published depth 11 m. Inner depth unknown.'):id==='chiba'&&+$('Part').value===127?
       tr('県公表の所定水深はA〜Eが10 m、F〜Hが12 m。接岸位置は推定。','Published design depths A–E 10 m, F–H 12 m. Berth location estimated.'):'';
     const exercise=dockingStarts.some(x=>x.mode===id&&x.part===+$('Part').value);
-    const type=dockingGear(vesselSpecs[$('Ship').value])?.kind;
-    const drive=type&&({twin:tr('2軸2舵・船首船尾スラスター','Twin screw · bow and stern thrusters'),
+    const rig=dockingGear(vesselSpecs[$('Ship').value]),type=rig?.kind;
+    const jets=rig?.bow?(rig.stern?tr('船首船尾スラスター','bow and stern thrusters'):tr('船首スラスター','bow thruster')):
+      rig?.stern?tr('船尾スラスター','stern thruster'):tr('スラスターなし','no thrusters');
+    const drive=type&&({twin:tr('2軸2舵 ','Twin screw ')+rig.pitch+' · '+jets,
       singleDual:tr('単軸・船首船尾スラスター','Single screw · bow and stern thrusters'),
       pod:tr('主軸・CRPポッド・船首スラスター','Main · CRP pod · bow thruster'),single:tr('単軸・船首スラスター','Single screw · bow thruster')})[type];
     const guidance=exercise?tr('開始位置は模擬。水深・受入可否は未確認。','Simulated start. Depth and berth suitability unverified.'):'';

@@ -11,6 +11,7 @@ import {tick,advanceFrame} from '../src/simulation.js';
 import {snapshot,restore} from '../src/voyage-log.js';
 
 const twin=['ropax','ferry144','roro','cable'];
+const withoutJets=['escort','escort248','escort161','escort133','asev','usCruiser','icebreaker'];
 const single=['cargoFerry121','container','container364','tanker','vlcc','lng','bulk190','cape290'];
 function trial(key,order={},kt=0){
   const b=setCruise(createBoat(ships[key]),kt),s={own:b};
@@ -31,11 +32,14 @@ function quay(key){
 }
 test('Dock · gear follows the vessel. The 499 GT joystick and historic ships are isolated',()=>{
   for(const [id,p] of Object.entries(ships)){
-    const kind=twin.includes(id)?'twin':single.includes(id)?'single':id==='ferry224'?'pod':id==='ferry145'?'singleDual':undefined;
+    const kind=twin.includes(id)||withoutJets.includes(id)?'twin':single.includes(id)?'single':id==='ferry224'?'pod':id==='ferry145'?'singleDual':undefined;
     const gear=dockingGear(p);
     assert.equal(gear?.kind,kind,id);
-    assert.equal(!!gear?.stern,kind==='twin'||id==='ferry145',id);
-    if(gear)assert.ok(gear.bow&&gear.rpm>0);
+    assert.equal(!!gear?.stern,twin.includes(id)||id==='ferry145',id);
+    if(gear){
+      assert.equal(gear.bow,!withoutJets.includes(id),id);
+      assert.ok(gear.rpm>0,id);
+    }
     else assert.equal(setDocking({own:createBoat(p)},true),false);
   }
 });
