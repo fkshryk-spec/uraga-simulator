@@ -57,12 +57,24 @@ export function harbourFacts(p){
   const status=states.every(s=>s==='確認済み')?'確認済み':states.some(Boolean)?'一部確認':'未確認';
   return {fields,sources,status};
 }
+// The in-helm view is a short reading list. Leave the full record available
+// to the source index, and never turn a missing value into a dash or a zero.
+export function harbourSummary(fields){
+  const keys=['length','depth','speed','pilot','draft','loa','vts','size','cargo','passenger','boarding'];
+  const shown=keys.filter(k=>fields[k]).slice(0,4);
+  if(fields.berth)shown.unshift('berth');
+  return shown;
+}
+
 export function nearbyPorts(origin,km=30){
-  const units=111320*Math.cos(origin.lat*Math.PI/180);
+  const rad=Math.PI/180,cosLat=Math.cos(origin.lat*rad);
   const ports=[];
   for(const p of harbours){
     if(Math.abs(p.lat-origin.lat)*110900>km*1000)continue;
-    const metres=Math.hypot((p.lon-origin.lon)*units,(origin.lat-p.lat)*110900);
+    // The directory spans the date line. Rank by the shorter great-circle arc.
+    const a=Math.sin((p.lat-origin.lat)*rad/2)**2+
+      cosLat*Math.cos(p.lat*rad)*Math.sin((p.lon-origin.lon)*rad/2)**2;
+    const metres=12742000*Math.asin(Math.sqrt(Math.min(1,a)));
     if(metres<=km*1000)ports.push({p,metres});
   }
   return ports.sort((a,b)=>a.metres-b.metres);

@@ -333,7 +333,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(!w||!h)return;
     const distant=!bow && zoom>45;
     const plan=!bow && zoom>112;
-    const status=document.getElementById('training').getBoundingClientRect();
+    const radio=document.getElementById('radioPanel');
+    const status=(radio&&!radio.hidden?radio:document.getElementById('training')).getBoundingClientRect();
     const ocean=document.getElementById('oceanData').getBoundingClientRect();
     const contact=document.getElementById('bridgeReadout').getBoundingClientRect();
     // Keep the centre clear for the ship and the bottom strip for touch controls.

@@ -1,8 +1,10 @@
 body.vhfActive #training{visibility:hidden}
-body.launching #radioPanel,body.launching #radioSubtitle,body.clean #radioSubtitle{display:none!important}
-#radioOpen[aria-expanded=true],.vhfFoot button[aria-pressed=true]{background:var(--sea);color:#082733}
+/* Keep a single speed reminder when the pilot and VHF announce entry together. */
+body:has(#radioSubtitle[data-topic="limit"]:not([hidden])) .pilotCaption[data-topic="speed"]{display:none}
+body.launching #radioPanel,body.launching #radioSubtitle,body:is(.clean,.watching,.parked,.navChartOpen,.chartOnly) #radioSubtitle{display:none!important}
+#radioOpen[aria-expanded=true],#radioPanel button[aria-pressed=true]{background:var(--sea);color:#082733}
 #radioPanel{
-  position:absolute;left:var(--edge);top:86px;z-index:3;width:clamp(288px,24vw,378px);
+  position:absolute;left:var(--edge);top:86px;z-index:3;width:clamp(315px,25vw,392px);
   display:flex;flex-direction:column;max-height:63dvh;pointer-events:auto;
   border-radius:12px;background:#071f30f2;overflow:hidden;letter-spacing:0;
   font:600 13px/1.4 var(--type);color:#f5fbff
@@ -10,24 +12,22 @@ body.launching #radioPanel,body.launching #radioSubtitle,body.clean #radioSubtit
 .vhfTop,.vhfFoot{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:8px 10px;flex:none}
 .vhfTop{background:linear-gradient(105deg,#214454,#123142);border-bottom:1px solid #aadcf337}
 #radioTitle{font-size:16px;letter-spacing:.035em}
-#radioChannel{font:700 17px/1 var(--type);color:var(--sea);font-variant-numeric:tabular-nums;margin-left:auto;white-space:nowrap}
+#radioReceive{font-size:13px;margin-left:auto;white-space:nowrap;border-radius:7px;padding:5px 11px}
 #radioClose{font:400 21px/1 var(--type);width:27px;height:27px;border-radius:5px;flex:none}
 #radioLog{
-  background:#03151fc7;color:#c4dce4;height:clamp(106px,29dvh,308px);
-  min-height:0;overflow:auto;scrollbar-width:thin;padding:10px;font-size:12px;line-height:1.45;
+  background:#03151fc7;color:#c4dce4;height:auto;max-height:clamp(106px,27dvh,308px);
+  min-height:0;overflow:auto;scrollbar-width:thin;padding:14px;font-size:14px;line-height:1.55;
   overflow-wrap:anywhere;user-select:text;overscroll-behavior:contain;overflow-anchor:none
 }
 #radioLog>div+div{padding-top:9px;margin-top:9px;border-top:1px solid #b8d7e644}
-#radioLog>div.vhfReply{border-top:0;margin-top:0;padding-top:6px}
-#radioLog b{display:block;font:700 11px/1.4 var(--type);color:#ffdc9c}
-#radioLog span{display:block;color:#ebf5f9;font-size:13px}
-#radioLog .vhfReply b{color:var(--sea)}
+#radioLog b{display:block;font:700 13px/1.4 var(--type);color:var(--sea);margin-bottom:4px}
+#radioLog span{display:block;color:#ebf5f9;font-size:16px}
 .vhfFoot button{
-  flex:1;font:700 12px/1.3 var(--type);color:white;min-height:29px;padding:5px 7px;
+  flex:1;font:700 15px/1.3 var(--type);color:white;min-height:37px;padding:6px 9px;
   border:1px solid #bad9ee38;border-radius:6px;background:#254355
 }
-#radioDisclaimer{font-size:11px;color:#bdd6df;text-align:center;padding:0 6px 7px}
-#radioLog em{display:block;color:#b6d9e8;font:italic 14px/1.35 var(--type)}
+#radioPanel button:disabled{color:#9db5c2;opacity:.85;cursor:not-allowed}
+#radioDisclaimer{font-size:12px;color:#bdd6df;text-align:center;padding:0 6px 7px}
 #radioSubtitle{
   position:absolute;z-index:2;left:50%;translate:-50% 0;
   display:grid;justify-items:center;gap:4px;padding:11px 18px 13px;
@@ -40,7 +40,6 @@ body.launching #radioPanel,body.launching #radioSubtitle,body.clean #radioSubtit
 #radioSubtitle>span{display:flex;align-items:center;gap:.85em;font-size:clamp(12px,.92vw,17px);color:#d6ecf1}
 #radioSubtitle b{font-size:.88em;white-space:nowrap;color:#8ef5df;border-right:1px solid #99c7ca80;padding-right:.85em;letter-spacing:.11em}
 #radioSubtitle strong{font-weight:700;text-wrap:balance}
-#radioSubtitle em{font:italic 500 .95em/1.2 'Times New Roman',serif;letter-spacing:.01em;color:#d2e5f1}
 #radioSubtitle>*{animation:radioIn .24s ease-out}
 @keyframes radioIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#radioSubtitle>*{animation:none}}
@@ -61,7 +60,7 @@ body.launching #radioPanel,body.launching #radioSubtitle,body.clean #radioSubtit
   #radioPanel{left:5px;font-size:11px}
   .vhfTop,.vhfFoot{gap:3px;padding:3px 4px}
   #radioTitle{font-size:13px}
-  #radioChannel{font-size:14px}
+  #radioReceive{font-size:12px;padding:4px 7px}
   #radioLog b,#radioDisclaimer{font-size:10px}
-  #radioLog span,.vhfFoot button{font-size:11px}
+  #radioLog span,.vhfFoot button{font-size:13px;min-height:26px;padding:2px 5px}
 }

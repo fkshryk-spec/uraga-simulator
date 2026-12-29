@@ -397,6 +397,8 @@ function run(){
     readControls:()=>({orderBase,paused,rate,visualTime,clean}),
     quiet:()=>{keys.clear();routeSignals.cancel();horn.cancel();radio.reset();},
     paint:ui=>{
+      // The same simulation object now holds the checkpoint's VHF history.
+      radio.reset();
       orderBase=ui.orderBase;visualTime=ui.visualTime;
       last=performance.now();lastMap=-1;feedClock=-1;
       setRate(0);panel();syncClock();setClean(false);

@@ -1,4 +1,4 @@
-import {harbours,nearbyPorts,harbourKeys,harbourFacts,coordinates} from './harbour-directory.js';
+import {harbours,nearbyPorts,harbourKeys,harbourFacts,harbourSummary,coordinates} from './harbour-directory.js';
 import {unproject} from './coordinates.js';
 import {bayQuays} from './bay-landmarks-data.js';
 
@@ -30,6 +30,15 @@ const pierSites=bayQuays.map(([area,,lon,lat])=>{
 pierSites.push({p:harbours.find(v=>v.id==='darwin'),lon:130.8812,lat:-12.49025});
 export function installHarbourGuide(current){
   const pane=$('harbourGuide'),toggle=$('portNames'),open=$('portList');
+  const dash=$('dash');
+  function fit(){
+    if(pane.hidden)return;
+    const helm=dash.getBoundingClientRect(),card=pane.getBoundingClientRect();
+    const bottom=helm.width&&helm.right>card.left?helm.top-9:innerHeight-12;
+    pane.style.setProperty('--portRoom',Math.max(240,Math.floor(bottom-card.top))+'px');
+  }
+  new ResizeObserver(fit).observe(dash);
+  window.addEventListener('resize',fit);
   try{enabled=localStorage.getItem(key)!=='off';}catch{}
   const pressed=()=>toggle.setAttribute('aria-pressed',String(enabled));
   pressed();
@@ -43,22 +52,28 @@ export function installHarbourGuide(current){
     if(document.activeElement===document.body&&pane.trigger?.isConnected&&!pane.trigger.hidden)pane.trigger.focus({preventScroll:true});
     pane.trigger=null;
   }
-  function show(name,meta,trigger){
+  function show(name,meta,trigger,point){
     pane.trigger=trigger||pane.trigger||open;
     pane.replaceChildren();
     const head=make('div','portHead'),caption=make('div'),title=make('h2','',name);
-    caption.append(make('small','',meta),title);
+    if(point){
+      const titleRow=make('div','portTitle');
+      titleRow.append(title,make('span','portStatus',meta));
+      const position=make('div','portCoord','代表点　'+coordinates(point));
+      position.title=point.point;
+      caption.append(titleRow,position);
+    }else caption.append(make('small','',meta),title);
     const dismiss=make('button','portClose','×');
     dismiss.setAttribute('aria-label','港の情報を閉じる');dismiss.onclick=close;
     head.append(caption,dismiss);
     const body=make('div','portBody');
-    pane.append(head,body);pane.hidden=false;
+    pane.append(head,body);pane.hidden=false;fit();
     pane.setAttribute('aria-label',name);dismiss.focus({preventScroll:true});
     return body;
   }
   function list(filter,trigger){
     const origin=unproject(current().own);
-    const items=filter??nearbyPorts(origin,21000).map(v=>v.p);
+    const items=filter??nearbyPorts(origin,Infinity).map(v=>v.p);
     const body=show(filter?'周辺の港':'港を選ぶ',filter?'近くの港をまとめて表示':'現在地から近い順　·　'+items.length+'地点',trigger);
     const search=make('input','portSearch');
     search.placeholder='港名で検索';search.setAttribute('aria-label',search.placeholder);
@@ -80,33 +95,37 @@ export function installHarbourGuide(current){
   }
   function showPort(p,trigger){
     const {fields,sources,status}=harbourFacts(p);
-    const body=show(p.name,'港の基本情報　/　'+status,trigger);
-    const position=make('div','portCoord',coordinates(p));
-    position.append(make('small','',p.point));
-    body.append(position);
-    const dl=make('dl');
-    for(const [field,name] of Object.entries(harbourKeys)){
-      const data=fields[field];
-      const dt=make('dt','',name),dd=make('dd',data?'':'missing',data?.[0]??'未確認');
-      if(data){
-        const badge=make('span',data[1]==='確認済み'?'verified':'partial',data[1]);
-        dt.append(badge);
-        for(const i of data[2]){
-          const [title,url]=sources[i-1];
-          const ref=link('['+i+']',url);
-          ref.title=title;ref.setAttribute('aria-label',title);dd.append(ref);
-        }
+    const body=show(p.name,status,trigger,p);
+    const dl=make('dl','portFacts');
+    const keys=harbourSummary(fields);
+    const pair=fields.length&&fields.depth&&
+      [fields.length,fields.depth].every(([value,,refs,short])=>(short??value).length<=12&&refs.length<=2);
+    for(const key of keys){
+      const [full,grade,refs,value=full]=fields[key];
+      const dimension=key==='length'||key==='depth';
+      const brief=dimension&&value.length<=12;
+      const row=make('div',dimension&&pair?'portPair':'');
+      const dt=make('dt'),dd=make('dd',brief?'portMeasure':'');
+      dt.append(make('span','',pair&&key==='depth'&&fields.berth?'水深':harbourKeys[key]),
+        make('span',grade==='確認済み'?'verified':'partial',grade));
+      const citations=make('span','portRefs');
+      for(const i of refs){
+        const [title,url]=sources[i-1];
+        const ref=link('['+i+']',url);
+        ref.title=title;ref.setAttribute('aria-label','出典 '+i+'　'+title);
+        citations.append(ref);
       }
-      dl.append(dt,dd);
+      dt.append(citations);
+      dd.textContent=value;
+      if(full!==value)dd.title=full;
+      row.append(dt,dd);dl.append(row);
     }
-    body.append(dl,make('p','portNote','対象岸壁・資料時点での情報です。未確認は制限なしを意味しません。実航海不可。'));
-    if(sources.length){
-      body.append(make('strong','','参照資料'));
-      sources.forEach(([name,url],i)=>body.append(link((i+1)+'　'+name+' ↗',url)));
-    }
+    if(keys.length)body.append(dl);
+    else body.append(make('p','portEmpty','この港の仕様は未確認です。'));
+    body.append(make('p','portNote','資料時点の情報です。実航海には使えません。'));
     const nav=make('div','portNav'),back=make('button','','港一覧');
     back.onclick=()=>list();
-    nav.append(back,link('位置・利用条件 ↗',directory+(p.doc??'guide')+'.md#'+p.id.toLowerCase()));
+    nav.append(back,link('詳細・出典を開く ↗',directory+(p.doc??'guide')+'.md#'+p.id.toLowerCase()));
     pane.append(nav);
   }
   openCard=(group,el)=>group.length===1?showPort(group[0],el):list(group,el);

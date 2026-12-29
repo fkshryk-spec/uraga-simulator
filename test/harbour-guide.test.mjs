@@ -1,10 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {harbours,harbourFacts,harbourKeys,nearbyPorts,coordinates} from '../src/harbour-directory.js';
+import {harbours,harbourFacts,harbourKeys,harbourSummary,nearbyPorts,coordinates} from '../src/harbour-directory.js';
 
 const find=id=>harbours.find(p=>p.id===id);
 const read=name=>readFileSync(new URL('../docs/harbour-'+name+'.md',import.meta.url),'utf8');
+
+test('The full port directory is searchable across the date line',()=>{
+  for(const id of ['havana','tokyo','suva']){
+    const places=nearbyPorts(find(id),Infinity);
+    assert.equal(places.length,harbours.length);
+    assert.ok(places.every(v=>v.metres<20016000));
+    assert.equal(places[0].p.id,id);
+  }
+  const a=nearbyPorts({lat:30,lon:180},Infinity);
+  const b=nearbyPorts({lat:30,lon:-180},Infinity);
+  assert.deepEqual(a.map(v=>v.p.id),b.map(v=>v.p.id));
+});
+
+test('Helm card keeps four useful facts and the berth identity, with the full sources intact',()=>{
+  assert.deepEqual(harbourSummary({}),[]);
+  for(const p of harbours){
+    const {fields,sources}=harbourFacts(p);
+    const summary=harbourSummary(fields);
+    assert.equal(new Set(summary).size,summary.length);
+    assert.ok(summary.length<=4+Number(!!fields.berth),p.name);
+    assert.equal(summary.length===0,Object.keys(fields).length===0,p.name);
+    for(const k of summary)assert.ok(fields[k][2].every(i=>sources[i-1]?.[1]),p.name);
+    for(const k of ['berth','length','depth','speed','pilot']){
+      if(fields[k])assert.ok(summary.includes(k),p.name+' '+k);
+    }
+    assert.deepEqual(fields,harbourFacts(p).fields);
+  }
+  const tokyo=harbourFacts(find('tokyo')).fields;
+  assert.deepEqual(harbourSummary(tokyo),['berth','length','depth','speed','pilot']);
+  assert.ok(tokyo.vts&&tokyo.boarding&&tokyo.passenger);
+});
 
 test('Harbour directory has a unique, locatable entry for each indexed place',()=>{
   const index=read('guide');

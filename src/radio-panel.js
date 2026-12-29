@@ -1,6 +1,11 @@
-import {radioState,setRadioEnabled} from './radio.js';
+import {radioState,setRadioEnabled,stillRelevant} from './radio.js';
 import {timeFmt} from './coordinates.js';
+import {shipClock} from './feeds.js';
 
+const topics={
+  course:['進行方向','Direction'],limit:['航路','Fairway'],
+  speed:['速力','Speed'],traffic:['他船接近','Traffic']
+};
 export function setupRadio({getSim,english}){
   const tr=(ja,en)=>english()?en:ja;
   const $=name=>document.getElementById('radio'+name);
@@ -12,11 +17,12 @@ export function setupRadio({getSim,english}){
   panel.innerHTML=`
     <div class="vhfTop">
       <b id="radioTitle"></b>
-      <strong id="radioChannel">CH 13</strong><button id="radioClose" type="button">×</button>
+      <button type="button" id="radioReceive"></button>
+      <button type="button" id="radioClose">×</button>
     </div>
     <div id="radioLog" role="log" aria-live="polite"></div>
     <div class="vhfFoot">
-      <button type="button" id="radioReceive"></button>
+      <button type="button" id="radioCaptions"></button>
       <button type="button" id="radioVoice"></button>
     </div>
     <small id="radioDisclaimer"></small>`;
@@ -27,43 +33,62 @@ export function setupRadio({getSim,english}){
   openButton.setAttribute('aria-controls',panel.id);
   openButton.setAttribute('aria-expanded','false');
   const log=$('Log'),speech=window.speechSynthesis;
-  let sim,lang,logKey,lastId,checked=-Infinity,nextCaption=0,shownAt=0,pair;
-  let enabled=true,voiceOn=false,voiceActive=false;
+  let sim,lang,logKey,lastId,checked=-Infinity,nextCaption=0,shownAt=0,shown;
+  let enabled=true,captions=false,voiceOn=false,voiceActive=false;
+  // Only restore an explicit caption opt-in. Speech always starts muted.
+  try{
+    enabled=localStorage.getItem('uraga.vhf.receive')!=='off';
+    captions=localStorage.getItem('uraga.vhf.captions')==='on';
+  }catch{}
+  const save=(key,value)=>{
+    try{localStorage.setItem('uraga.vhf.'+key,value?'on':'off');}catch{}
+  };
   const text=m=>english()?m.textEn:m.text;
-  const who=m=>english()?m.speakerEn:m.speaker;
-  const voice=(en=english())=>speech?.getVoices().find(v=>v.localService===true&&v.lang.toLowerCase().startsWith(en?'en':'ja'));
+  const topic=m=>tr(...topics[m.kind]);
+  const voice=()=>speech?.getVoices().find(v=>v.localService===true&&v.lang.toLowerCase().startsWith(english()?'en':'ja'));
+  function toggle(name,label,value){
+    const btn=$(name);
+    btn.setAttribute('aria-pressed',String(value));
+    btn.textContent=label+(value?' ON':' OFF');
+  }
   function controls(){
-    $('Title').textContent=tr('国際VHF　交信履歴','VHF · Ship traffic');
+    $('Title').textContent=tr('国際VHF','VHF radio');
     $('Close').ariaLabel=tr('無線を閉じる','Close radio');
-    $('Disclaimer').textContent=tr('模擬交信・外部への送受信なし','Simulated dialogue · No radio connection');
-    $('Receive').setAttribute('aria-pressed',String(enabled));
-    $('Receive').textContent=tr('受信','Receive')+(enabled?' ON':' OFF');
-    const available=!!(voice()||voice(true));
-    if(!available||!enabled)voiceOn=false;
+    $('Disclaimer').textContent=tr('自船に関係する模擬情報のみ・外部通信なし','Simulated for own ship · No transmission');
+    toggle('Receive',tr('受信','Receive'),enabled);
+    $('Captions').disabled=!enabled;
+    toggle('Captions',tr('字幕','Subtitles'),enabled&&captions);
+    const available=!!voice();
+    if(!available||!enabled){voiceOn=false;silence();}
     $('Voice').disabled=!available||!enabled;
-    $('Voice').setAttribute('aria-pressed',String(voiceOn));
-    $('Voice').textContent=!available?tr('端末音声なし','No local voice'):
-      tr('読み上げ','Voice')+(voiceOn?' ON':' OFF');
+    toggle('Voice',tr('音声','Voice'),voiceOn);
+    $('Voice').title=available?'':tr('この端末に日本語の読み上げ音声がありません','No English voice on this device');
   }
   function silence(){
     if(voiceActive)speech?.cancel();
     voiceActive=false;
   }
-  function speak(messages){
-    if(!voiceOn||voiceActive)return;
-    for(const m of messages){
-      const en=english()||m.international,v=voice(en);
-      if(!v)continue;
-      const u=new SpeechSynthesisUtterance(en?m.textEn:m.text);
-      u.voice=v;u.lang=v.lang;u.rate=1;
-      u.onend=u.onerror=()=>{voiceActive=speech.speaking||speech.pending;};
-      voiceActive=true;speech.speak(u);
-    }
+  function speak(msg){
+    if(!voiceOn||voiceActive||speech?.speaking||speech?.pending)return;
+    const v=voice();
+    if(!v)return;
+    const u=new SpeechSynthesisUtterance(text(msg));
+    u.voice=v;u.lang=v.lang;u.rate=1;
+    u.onend=u.onerror=()=>{voiceActive=false;};
+    voiceActive=true;speech.speak(u);
+  }
+  function clearCaption(){
+    shown=null;subtitle.hidden=true;
   }
   $('Voice').onclick=()=>{voiceOn=!voiceOn;controls();if(!voiceOn)silence();};
+  $('Captions').onclick=()=>{
+    captions=!captions;save('captions',captions);
+    if(!captions)clearCaption();
+    controls();
+  };
   $('Receive').onclick=()=>{
-    enabled=!enabled;setRadioEnabled(sim,enabled);
-    if(!enabled){pair=null;subtitle.hidden=true;silence();}
+    enabled=!enabled;save('receive',enabled);setRadioEnabled(sim,enabled);
+    if(!enabled)clearCaption();
     controls();
   };
   speech?.addEventListener('voiceschanged',controls);
@@ -80,60 +105,56 @@ export function setupRadio({getSim,english}){
   }
   window.addEventListener('resize',()=>{place();bottom();});
   function close(){
-    panel.hidden=subtitle.hidden=true;
+    panel.hidden=true;clearCaption();
     document.body.classList.remove('vhfActive');
     openButton.setAttribute('aria-expanded','false');
-    pair=null;
   }
   function reset(){
     close();silence();
     sim=getSim();if(sim)setRadioEnabled(sim,enabled);
-    checked=-Infinity;logKey=lastId=undefined;nextCaption=0;
+    checked=-Infinity;logKey=undefined;nextCaption=0;
+    // Restored messages belong to the log only.
+    lastId=sim&&radioState(sim).messages.at(-1)?.id;
     delete subtitle.dataset.key;log.replaceChildren();
   }
   function paintLog(messages){
     const list=document.createDocumentFragment();
     for(const m of messages){
       const row=document.createElement('div'),head=document.createElement('b'),body=document.createElement('span');
-      if(m.id%2===0)row.className='vhfReply';
-      const clock=timeFmt.format((sim.epoch||0)+1000*m.time);
-      head.textContent=clock+' · CH '+m.channel+' · '+who(m)+'\n';
+      const epoch=(sim.epoch||0)+1000*m.time;
+      const clock=sim.west?.route?.chart?shipClock(epoch,sim.mode).slice(-8):timeFmt.format(epoch);
+      head.textContent=clock+'　'+topic(m);
       body.textContent=text(m);
       row.append(head,body);
-      if(m.international&&!english()){
-        const en=document.createElement('em');en.lang='en';en.textContent=m.textEn;row.append(en);
-      }
       list.append(row);
     }
-    if(!messages.length)list.append(tr('交信履歴はありません','No messages yet'));
+    if(!messages.length)list.append(tr('航路・速力・他船接近の情報があると、ここに表示します。','Route, speed and nearby traffic notices will appear here.'));
     log.replaceChildren(list);
     bottom();requestAnimationFrame(bottom);
   }
   function caption(now){
-    if(!pair||now-shownAt>=14000||!panel.hidden){subtitle.hidden=true;pair=null;return;}
-    const msg=pair[now-shownAt<7000?0:1];
-    const key=msg.id+'-'+english();
+    if(!shown)return;
+    if(now-shownAt>=8000||!panel.hidden||!stillRelevant(sim,shown)){
+      clearCaption();return;
+    }
+    const key=shown.id+'-'+english();
     if(subtitle.dataset.key!==key){
       subtitle.dataset.key=key;
-      const header=document.createElement('span'),ch=document.createElement('b'),participants=document.createElement('span');
-      ch.textContent='CH '+msg.channel;
-      participants.textContent=who(msg)+'  →  '+(english()?msg.recipientEn:msg.recipient);
-      header.append(ch,participants);
+      subtitle.dataset.topic=shown.kind;
+      const header=document.createElement('span'),ch=document.createElement('b');
+      ch.textContent=tr('模擬VHF','Simulated VHF');
+      header.append(ch,topic(shown));
       const primary=document.createElement('strong');
-      primary.textContent=english()?msg.bodyEn:msg.body;
+      primary.textContent=text(shown);
       subtitle.replaceChildren(header,primary);
-      if(msg.international&&!english()){
-        const en=document.createElement('em');en.lang='en';en.textContent=msg.bodyEn;subtitle.append(en);
-      }
-      subtitle.title=tr('国際VHFの交信履歴を開く','Open VHF log');
+      subtitle.title=tr('国際VHFの履歴と設定を開く','Open VHF notices and settings');
     }
-    // Keep both lines just above the actual instrument panel, including folded layouts.
     const deck=document.getElementById('dash').getBoundingClientRect();
     let limit=deck.top;
     if(innerWidth<=680){
       for(const id of ['chart','views','rate']){
-        const panel=document.getElementById(id).getBoundingClientRect();
-        if(panel.height)limit=Math.min(limit,panel.top);
+        const rect=document.getElementById(id).getBoundingClientRect();
+        if(rect.height)limit=Math.min(limit,rect.top);
       }
     }
     subtitle.style.bottom=Math.max(12,innerHeight-limit+8)+'px';
@@ -149,13 +170,14 @@ export function setupRadio({getSim,english}){
     if(now-checked<200)return;
     checked=now;
     if(lang!==english()){lang=english();silence();controls();}
-    const {messages}=radioState(sim),id=messages.at(-1)?.id;
-    if(lastId!==id){
-      lastId=id;
-      if(enabled&&messages.length>=2&&now>=nextCaption){
-        pair=messages.slice(-2);shownAt=now;
-        // At high time scales keep the whole log but never queue hours of speech.
-        nextCaption=now+18000;speak(pair);
+    const {messages}=radioState(sim),msg=messages.at(-1);
+    if(lastId!==msg?.id){
+      lastId=msg?.id;
+      // At high time scales keep the log, never queue old speech or captions.
+      if(enabled&&msg&&now>=nextCaption&&stillRelevant(sim,msg)&&
+          !document.body.matches('.watching,.clean,.parked,.navChartOpen,.chartOnly')){
+        if(captions&&panel.hidden){shown=msg;shownAt=now;}
+        nextCaption=now+12000;speak(msg);
       }
     }
     caption(now);
@@ -165,7 +187,7 @@ export function setupRadio({getSim,english}){
   }
   function open(){
     if(getSim()!==sim)reset();
-    panel.hidden=false;subtitle.hidden=true;
+    panel.hidden=false;clearCaption();
     document.body.classList.add('vhfActive');
     openButton.setAttribute('aria-expanded','true');
     logKey=undefined;checked=-Infinity;

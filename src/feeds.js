@@ -21,7 +21,7 @@ import {trafficFilter,trafficOrigin,civilianContact,cubaChart} from './merchant-
 const date=ms=>dateFmt.format(ms).slice(5).replace('-','/');
 const stamp=ms=>date(ms)+' '+timeFmt.format(ms);
 const localClocks=new Map();
-function shipClock(epoch,mode){
+export function shipClock(epoch,mode){
   const zone=regions[mode].tz;
   if(!localClocks.has(zone))localClocks.set(zone,new Intl.DateTimeFormat('en-GB',{
     timeZone:zone,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}));

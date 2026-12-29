@@ -201,6 +201,7 @@ export function pilotPanel(){
     if(!panel.hidden&&text.textContent===advice)return;
     cancel();
     panel.hidden=false;
+    panel.dataset.topic=histories.get(sim)?.active?.[0]?.split(':')[0]??'';
     text.textContent=advice;
     if(!voice.checked||document.hidden||speech?.speaking||speech?.pending||$('ambienceToggle').getAttribute('aria-pressed')==='true')return;
     const v=localVoice();
