@@ -3,7 +3,7 @@ import {harbours,harbourKeys,harbourFacts,coordinates} from '../src/harbour-dire
 
 const wpi='https://msi.nga.mil/Publications/WPI';
 const groups=[
-  ['東京湾',p=>['yokohama','kawasaki','tokyo','chiba','yokosuka','kisarazu','kurihama','kanaya'].includes(p.id)],
+  ['東京湾',p=>['yokohama','kawasaki','tokyo','chiba','yokosuka','kisarazu','kimitsu','futtsu','kurihama','kanaya','tateyama'].includes(p.id)],
   ['日本の各港・島・海峡',p=>p.id==='miyako'||p.lon>=128&&p.lon<146&&p.lat>25&&p.lat<46&&p.id!=='ulsan'&&p.id!=='busan'],
   ['キューバ・米国',p=>p.lon< -70&&p.lat>20||p.source?.includes('cuba')],
   ['黒海・アゾフ海と周辺',p=>p.source?.includes('black')||p.source?.includes('bosporus')||p.source?.includes('dardanelles')],

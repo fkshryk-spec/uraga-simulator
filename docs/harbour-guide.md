@@ -2,7 +2,7 @@
 
 3D画面で港名を押すと港の基本情報が開きます。「＋数字」は周囲の港をまとめたものです。ミニマップの「港名」で表示を切り替え、「港一覧」から視界外の港を探せます。
 
-**実航海には使用できません。** 港区・桟橋を含む187地点を収録。個別の岸壁や港の資料を照合した19地点を含みます。仕様の出典を紐付けられなかった40地点は「未確認」です。港名を検索して、各項目の原資料を確認できます。
+**実航海には使用できません。** 港区・桟橋を含む190地点を収録。個別の岸壁や港の資料を照合した23地点を含みます。仕様の出典を紐付けられなかった39地点は「未確認」です。港名を検索して、各項目の原資料を確認できます。
 
 - [東京湾西岸](harbour-west.md) ／ [東京湾東岸・横須賀・ハバナ](harbour-east.md) ／ [北海道・東北・新潟・舞鶴・大洗](harbour-japan.md) ／ [フロリダ・マリエル・豪州](harbour-overseas.md)
 - [海域別の景観と利用条件](scenery-sources.md) ／ [地形の照合](harbour-terrain-check.md) ／ [建物の位置の照合](harbour-footprints.md)
@@ -36,9 +36,11 @@
 
 <a id="kanaya"></a>
 
-### 金谷港
+### 浜金谷港
 
-35.1694°N  139.8174°E　未確認 ／ [収録地点](../data/places.json)
+35.1694°N  139.8174°E　一部確認 ／ [個別資料・位置](harbour-east.md#kanaya)
+
+- [千葉県｜専用施設一覧 浜金谷港](https://www.pref.chiba.lg.jp/cs-kisarazu-k/shisetsu/senyou.html)　対象岸壁・岸壁長・岸壁水深
 
 <a id="yokohama"></a>
 
@@ -81,6 +83,31 @@
 - [東京湾水先区水先人会｜バース別引受基準](https://www.tokyobay-pilot.jp/guide/tkberthhikiuke.html)　岸壁水深・最大喫水
 - [東京港埠頭｜竹芝客船ターミナル](https://www.tptc.co.jp/terminal/guide/takeshiba)　客船・フェリー
 - [東京港埠頭｜東京港フェリーターミナル](https://www.tptc.co.jp/terminal/guide/ferry)　客船・フェリー
+
+<a id="kimitsu"></a>
+
+### 木更津港・君津地区
+
+35.3523°N  139.8310°E　一部確認 ／ [個別資料・位置](harbour-east.md#kimitsu)
+
+- [千葉県｜地区ごとの概要（木更津港）](https://www.pref.chiba.lg.jp/cs-kisarazu-k/shoukai/gaiyou/chiku.html)　対象岸壁・主な貨物
+- [千葉県｜木更津港・君津地区](https://www.pref.chiba.lg.jp/kouwan/news/documents/26kisarazuall.pdf#page=6)　対象岸壁
+
+<a id="futtsu"></a>
+
+### 木更津港・富津地区
+
+35.3253°N  139.8188°E　一部確認 ／ [個別資料・位置](harbour-east.md#futtsu)
+
+- [千葉県｜木更津港 富津地区 公共ふ頭](https://www.pref.chiba.lg.jp/kouwan/futou/kisarazu/futtsu.html)　対象岸壁・岸壁長・岸壁水深・対象船型
+
+<a id="tateyama"></a>
+
+### 館山港
+
+34.9867°N  139.8517°E　一部確認 ／ [個別資料・位置](harbour-east.md#tateyama)
+
+- [千葉県｜公共ふ頭 館山港](https://www.pref.chiba.lg.jp/kouwan/futou/tateyama.html)　対象岸壁・岸壁長・岸壁水深・対象船型・主な貨物
 
 <a id="chiba"></a>
 

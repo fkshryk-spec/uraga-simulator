@@ -240,6 +240,40 @@
  <p data-en="The chart shows the sound front and estimated reach. Use AIS details to preview another ship’s whistle from your position. Modelled sound only. B sounds a short blast, Shift+B a prolonged blast. Simulated fishing boats in Akashi and Bisan check for risk earlier on hearing the whistle. This does not give you priority.">自船が鳴らすと、海域図に発音地点からの推定範囲と音の広がりを表示します。AIS詳細で相手船を選ぶと、自船から聞こえる汽笛を試せます。距離と向きに応じた推算です。Bで短音1秒、Shift+Bで長音4.2秒。音は倍率によらず実時間で鳴ります。大型の自船の汽笛を聞いた航行中の小型プレジャーボートは、接近リスクを早めに確認します。明石海峡・備讃瀬戸の模擬漁船も、汽笛が届くと移動中の接近に早めに注意します。汽笛で必ず相手が避けるわけではなく、航法上の優先関係は変わりません。</p>
  <button id="hornClose" data-en="Close">閉じる</button>
 </dialog>
+<section id="optics" hidden aria-label="双眼鏡">
+ <canvas id="opticMask"></canvas>
+ <div id="opticControl">
+   <div class="opticRow"><button id="scope7">7×</button><button id="scope20" hidden>20×</button><button id="exitGlass" data-en="Close">外す</button></div>
+   <button id="scopeLabels" data-en="Ships / marks" aria-pressed="true">他船・標識の情報</button>
+   <button id="scopeTools" data-en="Rangefinder" aria-expanded="false">距離を測る</button>
+   <div id="opticMark" hidden></div>
+   <div id="opticContact" hidden><b id="opticName"></b><div id="opticMotion"></div></div>
+ </div>
+ <div id="opticMeasure">
+   <div class="opticRow"><b data-en="Range">距離を測る</b><small id="opticStep"></small></div>
+   <span id="opticEye"></span>
+   <select id="opticMethod" aria-label="測り方">
+    <option value="height" data-en="Known height">目標の高さ</option>
+    <option value="dip" data-en="Horizon to waterline">水平線から水線まで</option>
+    <option value="length" data-en="Ship length and bearing">船の全長と方位</option>
+   </select>
+   <div class="opticRow" id="opticAngles" hidden>
+    <label><span data-en="Heading (°)">目標船首 (°)</span><input id="opticCourse" type="number" min="0" max="360" step="any" inputmode="decimal"></label>
+    <label><span data-en="Bearing (°)">真方位 (°)</span><input id="opticBearing" type="number" min="0" max="360" step="any" inputmode="decimal"></label>
+   </div>
+   <div class="opticRow">
+    <label><span data-en="Height (m)">高さ (m)</span><input id="opticHeight" inputmode="decimal" type="number" min="0.01" step="any" placeholder="10"></label>
+    <label hidden><span data-en="Length (m)">全長 (m)</span><input id="opticLength" type="number" min="0.01" step="any" inputmode="decimal"></label>
+    <label><span data-en="Scale (mil)">目盛 (mil)</span><input id="opticMils" inputmode="decimal" type="number" min="0.01" step="any" placeholder="40"></label>
+   </div>
+   <output id="opticRange" for="opticHeight opticMils">—</output>
+   <span id="opticFormula"></span><small id="opticNote"></small>
+ </div>
+ <div id="opticDefinition"><span data-en="1 mil = 1 mrad ≈ 0.0573°">1ミル＝1 mrad ≈ 0.0573°</span><span data-en="About 1 m at 1,000 m">1,000 m先で約1 m</span><span data-en="Separate from 1/6,400 of a turn.">円周を6,400分割するミルとは別です</span></div>
+ <canvas id="opticCompass" width="640" height="54"></canvas>
+ <div id="opticDial"><small data-en="TRUE">真方位</small> <strong id="opticHeading"></strong></div>
+</section>
+<div id="spanWarning" role="alert" hidden><b id="spanAction"></b><span id="spanReason"></span></div>
 <div id="notice" role="status" hidden><svg><use href="#warning"/></svg><b></b><span></span></div>
 
 <main>
@@ -329,6 +363,7 @@
   </section>
   <section class="panel" id="views">
    <button id="overhead" aria-pressed="true"><svg><use href="#aerial"/></svg><span data-en="Aerial">俯瞰</span></button>
+   <button id="glasses" aria-pressed="false" aria-keyshortcuts="Z" title="双眼鏡 (Z)"><span data-en="7×">双眼鏡</span></button>
    <button id="bow" aria-pressed="false"><svg><use href="#front"/></svg><span data-en="Bridge">船橋</span></button>
   </section>
   <section class="panel" id="rate">
@@ -534,6 +569,7 @@
  <dt data-en="Kurushima">来島海峡</dt><dd data-en="In the direction of the current, use the middle channel. Against the current, use the west channel. Keep to the Oshima side with the current and the Shikoku side against it. With an adverse current, maintain STW of at least current speed plus 4 kt. If the current reverses within a channel you may continue through that channel. At other times check traffic before changing sides. The Kojima–Hashihama exception is available in the starting point menu. Model signals only.">通過船の原則は順中逆西。北流は西航が中水道、東航が西水道。南流は西航が西水道、東航が中水道です。順潮は大島・大下島側、逆潮は四国側を通り、逆潮時は対水速力で潮流速＋4 kt以上。中・西水道内で転流したときは同じ水道を継続できます。水道外では周囲に注意し、できる限り速やかに指定側へ。対向側への直行案内は保留します。小島・波止浜間との出入は開始地点で選択できます。順潮でも西水道を使え、他船の四国側を通ります。個別の管制指示は対象外です。「時刻連動」では2026年12月25～27日の海保公表推算を補間。期間外は模擬、北流・南流ボタンは各流向の最強時からの演習です。</dd>
   <dt data-en="Pivot">その場回頭</dt><dd data-en="150 m escort only. Select the at-rest route or order STOP and wait for |STW| ≤3 kt. Turn port or starboard with opposing thrust. Both stop cuts the order, but rotation subsides gradually and the ship drifts with the current. A normal engine order also ends split thrust. This is an estimated model.">護衛艦150m級の停止発進を選ぶか、機関「停止」を指示。ログ速が前後進とも3 kt以内で「左回頭」「右回頭」を使えます。左右の軸に逆向きの推力をかけ、舵は中央を指示します。「両舷停止」で推力を落としても回頭はしばらく続き、潮流でも流されます。通常の機関指示でも解除。速力条件と性能はシミュレーターの設定です。</dd>
   <dt>V</dt><dd data-en="Toggle instruments and guides. The aerial view keeps the helm and rudder gauge.">計器・船名・補助線の表示切替。俯瞰で隠すと舵ボタンと舵角計が残ります。</dd>
+  <dt>Z</dt><dd data-en="Open or close binoculars. Drag to look, Esc to return. Use a known height in metres and the vertical mil reading for an approximate range.">双眼鏡を開閉します。ドラッグで見回し、Escで戻ります。目標の高さと縦の目盛りで距離を概算できます。</dd>
   <dt>C</dt><dd data-en="Switch between Aerial and Bridge views">俯瞰と船橋を切り替えます。</dd>
   <dt>G</dt><dd data-en="Open the live chart. Drag to pan, select a target or mark, and use the wheel to zoom. Esc returns to 3D.">航海図を開閉。ドラッグで移動、ホイールで拡縮、船や標識を選択。Escで戻る。</dd>
   <dt>M</dt><dd data-en="Zoom to the whole channel or back. You can also tap the chart">俯瞰を航行区間全体に広げる・戻す。海域図のタップも可</dd>

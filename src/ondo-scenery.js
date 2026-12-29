@@ -83,7 +83,10 @@ function banks(group,ground){
   }
   const foliage=[0x47643b,0x365b41,0x5f7546,0x2e5441,0x496749,0x677d4e];
   for(const [x,z] of trees){
-    const seed=Math.abs(7*x+3*z),r=3+seed%5;
+    // Keep decorative crowns away from the sightline to the lighthouse.
+    const radius=Math.hypot(X+x+656413.333,Z+z-116642.5);
+    if(radius<13)continue;
+    const seed=Math.abs(7*x+3*z),r=(3+seed%5)*Math.min(1,.44+(radius-13)*.012);
     crowns.push([x,floor(x,z)+r*.38,z,r*1.04,r*1.3,r,foliage[seed%6],seed*.79]);
   }
   const ends=new T.BufferGeometry();

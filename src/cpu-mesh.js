@@ -197,7 +197,7 @@ export function makeRasterizer(){
     const direct=Math.max(0,diffuse*sign);
     // The software renderer shades sRGB bytes, so use a restrained
     // daylight range here instead of the linear RGB shader multipliers.
-    const lit=solid?1:hull?.82+.05*up*sign+.14*direct:ambient+direct*.72;
+    const lit=solid?1:hull?.90+.035*up*sign+.085*direct:ambient+direct*.72;
     const air=(da+db+dc)*haze/3,transmission=Math.exp(-air*air);
     const weight=lit*transmission,mist=1-transmission;
     const r=baseR*weight*(solid?1:hull?.31+.69*day:.12+.88*day)+fog[0]*mist;

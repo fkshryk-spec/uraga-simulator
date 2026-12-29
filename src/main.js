@@ -37,6 +37,8 @@ import coast from '../data/coast.json' with {type:'json'};
 import terrain from '../data/terrain.json' with {type:'json'};
 import ships from '../data/ships.json' with {type:'json'};
 import ais from 'uraga-traffic';
+import {createOptics} from './optics.js';
+import {crossingText} from './bridge-passage.js';
 import {limitText,limitNote,restrictSelect,estimatedAir,cubaNotice,civilianNotice,historicWarship} from './passage-rules.js';
 import {preflight,kanmonRoute} from './pilotage.js';
 import {publicEdition} from './edition.js';
@@ -198,6 +200,7 @@ function run(){
   const aisPanel=setupAIS({getSim:()=>sim,isEnglish:()=>en});
   aisPanel.addEventListener('close',()=>{last=performance.now();keys.clear();mapDirty=true;});
   const tr=(ja,eng)=>en?eng:ja;
+  const optics=createOptics({view,getSim:()=>sim,getBow:()=>bow,switchBow:setBow,tr,invalidate:()=>{mapDirty=true;}});
   const navMap=navigationChart({
     getSim:()=>sim,coast,tr,isEnglish:()=>en,paused:()=>paused,rate:()=>rate,
     toggle:()=>toggleHold(!paused),step:stepCommand,mid:()=>helm(0),stop:()=>engine(0),
@@ -416,7 +419,8 @@ function run(){
     $('hold').title=on?tr('再開（Space）','Resume (Space)'):tr('一時停止（Space）','Pause (Space)');
     pressed('hold',on); mapDirty=true;
   }
-  function setBow(v){
+  function setBow(v,internal=false){
+    if(!internal)optics.close();
     drag=null;
     view.resetLook();
     bow=v; pressed('bow',v);pressed('overhead',!v);
@@ -448,7 +452,7 @@ function run(){
     const starts=sim.mode==='ondoKure'?ondoStarts:regions[sim.mode]?.starts??bisanStarts[sim.mode];
     for(const o of $('westPart').options)if(+o.value<3)o.textContent=starts?tr(...starts[+o.value]):regions[sim.mode]?.port?
       portStart(sim.mode,+o.value,en):en?o.dataset.en:o.dataset.ja;
-    for(const option of $('westPart').querySelectorAll('[data-route]'))option.hidden=option.disabled=option.dataset.route!==sim.mode;
+    for(const option of $('westPart').querySelectorAll('[data-route]'))option.hidden=option.disabled=option.dataset.route!==sim.mode||option.value==='126'&&!sim.own.spec.coastal499;
     $('tideChoice').hidden=!v?.westPath;
     pressed('flowarchive',flow==='archive');pressed('flowN',flow==='N');pressed('flowS',flow==='S');
     t('flowN',tr('模擬 北流','Sim N'));t('flowS',tr('模擬 南流','Sim S'));
@@ -514,6 +518,7 @@ function run(){
   }
   let acceptedPart='0';
   function restart(mode='restart'){
+    optics.close();
     closePortGuide();
     navMap.close();
     bridgeChoice++;
@@ -524,6 +529,7 @@ function run(){
     }
     const departure=mode==='morning'?request.at:mode==='capture'?Date.now():mode==='restart'&&!changed&&captured?(captured.epoch??captured.target??captured.fetched):chosenEpoch;
     restrictSelect($('westShip'),id,en);
+    if($('westPart').value==='126'&&(id!=='bayKisarazu'||!ships[$('westShip').value]?.coastal499))$('westPart').value='0';
     const pilot=pilotCheck(id,$('westShip').value,departure,+$('westPart').value);
     if(pilot.blocked){
       $('situation').value=sim.mode;
@@ -997,6 +1003,8 @@ function run(){
     if(radio.isOpen()&&e.code==='Escape'){radio.close();return;}
     if(launch.isOpen()||e.altKey||e.ctrlKey||e.metaKey) return;
     const k=e.code;
+    if(!e.repeat&&!hasModal()&&!navMap.active&&!sim.ended&&optics.key(k)){e.preventDefault();return;}
+    if(optics.active&&k==='KeyG')optics.close();
     if(k==='KeyG'&&!e.repeat&&!hasModal()&&!sim.ended&&!clean&&!observing){navMap.toggle();return;}
     if(navMap.active){
       if(k==='Escape'&&!hasModal()){navMap.escape();return;}
@@ -1227,6 +1235,14 @@ function run(){
       $('notice').querySelector('b').textContent=tr('かき筏（推定）','Oyster rafts (est.)');
       $('notice').querySelector('span').textContent=Math.abs(speed)>6?tr('引き波注意・減速してください','Reduce speed · Minimise wake'):tr('引き波注意・低速で航行','Keep slow · Minimise wake');
     }
+    const barrier=$('spanWarning'),span=sim.crossing;
+    barrier.hidden=!span?.reason||!!sim.ended;
+    if(!barrier.hidden){
+      const text=crossingText(span,tr);
+      t('spanAction',text.label);t('spanReason',text.detail);
+      barrier.classList.toggle('held',!!span.stop);
+      $('notice').hidden=true;
+    }
     if(!clean)compass($('compass'),deg);
     if(!navMap.active&&!clean&&!$('chart').classList.contains('folded')&&(mapDirty||lastMap<0||
         (sim.time-lastMap>.22||sim.signal)&&last-chartStamp>=80)){
@@ -1299,6 +1315,8 @@ function run(){
       // minutes at high acceleration, or log an empty traffic snapshot.
       const activeRate=waiting?1:rate;
       advanceFrame(sim,dt,activeRate,waiting?null:checkpoints.log);
+      if(sim.crossing?.reason&&rate>1)setRate(0);
+      if(sim.crossing?.stop&&sim.own.throttle===0&&orderBase!==0){orderBase=0;refreshTrim();}
       if(sim.mode==='redSea')sailConvoy(sim);
       if(rate>=1000&&!sim.ocean?.fast)setRate(0);
       if(rate>=60&&!sim.ended)observeRate(activeSeconds,sim.time-previousTime);
@@ -1316,7 +1334,7 @@ function run(){
         }
         const source=(v.local?.forecast||(!v.local&&v.tide.forecast&&v.inKuru))?tr('公表推算を補間','Forecast interpolated'):tr('模擬潮流','Model current');
         t('currentStatus',c?.speed>.002?source+' '+String(Math.round(c.direction)%360).padStart(3,'0')+'° '+(c.speed/KNOT).toFixed(2)+' kt':tr('局地潮流なし・範囲外または転流','No local flow applied'));
-        t('projectionNote',tr('橋下余裕は未判定','No bridge check'));
+        t('projectionNote',tr('実際の余裕高は未確認','Actual clearance unknown'));
       }
       if(regions[sim.mode]?.long)t('aisAge',tr('架空交通・参考線は推定','Synthetic traffic · estimated track'));
       if(sim.mode==='ondoKure'){
@@ -1351,11 +1369,12 @@ function run(){
             'Pleasure '+pleasure+' · all vessels '+total));
         }else{
           const count=sim.traffic.filter(s=>s.seasonalBoat&&s.active).length;
-          if(count)t('projectionNote',tr('模擬小型船の補完 '+count+'隻 · 橋下余裕は未判定',count+' extra simulated boats · no bridge check'));
+          if(count)t('projectionNote',tr('模擬小型船の補完 '+count+'隻 · 実際の余裕高は未確認',count+' extra boats · clearance unknown'));
         }
       }
       $('aisAttribution').hidden=!!sim.feed.localSample||!!sim.feed.simulated||!!(publicEdition&&(waiting||sim.feed.failed));
       sampleLevel(sim,t,tr);
+      if(sim.crossing)t('projectionNote',crossingText(sim.crossing,tr).status);
       if(sim.anchor?.override)t('weatherStatus',tr('演習風 ','Exercise wind ')+sim.anchor.from+'° '+sim.anchor.wind.toFixed(1)+' m/s');
       else if(view.windOverride!=null)t('weatherStatus',tr('風速指定 ','Wind override ')+view.windOverride.toFixed(1)+' m/s');
       feedClock=second;
@@ -1366,6 +1385,7 @@ function run(){
         view.draw({...cover,epoch:previewEpoch},false,0,en,true);
       }else{
         if(!navMap.active&&(!sim.ended||atGoal(sim)))view.draw(sim,bow,visualTime,en,clean);
+        if(optics.active)optics.update();
         hud();
         document.body.classList.toggle('moored',!!sim.anchor);
         anchors.update();tugs.update();

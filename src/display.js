@@ -265,6 +265,12 @@ export function createDisplay(terrain,coast,freeze,refresh){
     },
     zoom:n=>engine?.zoom(n),orbit:(x,y,bridge)=>engine?.orbit(x,y,bridge),
     resetLook:()=>engine?.resetLook(),
+    saveSight:()=>engine?.saveSight(),
+    restoreSight:s=>s&&engine?.restoreSight(s),
+    opticalZoom:n=>engine?.opticalZoom(n),
+    opticalState:()=>engine?.opticalState(),
+    get opticalContacts(){return engine?.opticalContacts??[];},
+    inScope:(t,r)=>!!engine?.inScope(t,r),
     wide:()=>engine?.wide(),center:()=>engine?.center(),
     draw(...args){
       lastFrame=args;

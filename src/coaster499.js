@@ -161,7 +161,7 @@ function hatches({box,tube,quad},{deck:y,near}){
 }
 
 function containers({box},{deck:y,near}){
-  const palette=[0xab4e3d,0x458796,0x546286,0xc08542,0x8e4939,0x3c7268,0xd4cdc0];
+  const palette=[0xd75c40,0x369ba4,0x477fb3,0xe4a03a,0xc45540,0x38957e,0xe2ded1];
   box(ink,0,y+.41,-3,10.36,.82,42.95);
   for(let j=0;j<7;j++){
     const z=-21.6+6.18*j;

@@ -18,8 +18,8 @@ export function containerShip({quad,box,hull,loft,tube},far=false,large=false,co
   else loft(0,[[-5,-92,4,9,1,red],[-2.3,-93.5,5,10,2,red],[-.05,-91,3,6,1,red]]);
   // Hatches carry up to 12 or 20 standard-width rows. Each exposed roof and
   // corrugated side is drawn once. Internal faces are omitted for traffic.
-  const palette=[0xbc513d,0x328991,0xad7654,0x44799b,0x3b957e,0xb8493b,0xe1e1d7,
-    0xcf6238,0xb84037,0x3983ab,0xd7cc9d,0x526e76,0x5297a1,0xebede5,0xba3935,0xdb9f46];
+  const palette=[0xd65b42,0x339ca4,0xcb8959,0x508eb3,0x34a187,0xc95340,0xe1e1d7,
+    0xe27542,0xd24e3b,0x3f96bd,0xd7cc9d,0x618893,0x56a6af,0xebede5,0xcd4b40,0xe5ae43];
   const tone=(c,k)=>Math.min(255,(c>>16)*k)<<16|Math.min(255,((c>>8)&255)*k)<<8|Math.min(255,(c&255)*k)|0;
   const skin=(col,point,a,b,u,v)=>quad(col,point(a,u),point(b,u),point(b,v),point(a,v));
   const tiers=large?[5,6,7,7,8,8,8,8,9,9,9,8,8,9,9,8,9,8,8,7,7,6,5]:[3,4,4,4,5,5,5,5,4,4,4,3];

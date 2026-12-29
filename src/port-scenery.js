@@ -180,7 +180,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
           }else{
             const url=japan&&z>=14?ortho+z+'/'+i+'/'+j+'.jpg':eox+z+'/'+j+'/'+i+'.jpg';
             const blob=await request(url,signal).catch(error=>{
-              if(signal.aborted||!japan||z!==14)throw error;
+              if(signal.aborted||!japan||z!==14||mode==='bay'||mode==='uraga')throw error;
               return request(eox+z+'/'+j+'/'+i+'.jpg',signal);
             });
             entry.img=await createImageBitmap(blob);
@@ -251,7 +251,8 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
         // The far grid remains visible through the inner grid as it fills.
         const rank=dist/2500+(k===0?1.8:k===2?.65:0);
         if(!touchesLand(b))continue;
-        g.items.push(enqueue(i,j,z,rank));
+        // In Tokyo Bay use GSI aerials and the local vector atlas only.
+        if(k!==0||(mode!=='bay'&&mode!=='uraga'))g.items.push(enqueue(i,j,z,rank));
         if(k===1&&dist<(low?2400:4700))enqueue(i,j,z,rank+.32,true);
       }
     }
@@ -327,6 +328,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
       built.closePath();
       const {area,row}=block,[h,x,z]=row;
       if(cuba?.occupied(x,z)||fromLocal(x,z)||!inland(x,z))continue;
+      if((mode==='bay'||mode==='uraga')&&scene.userData.uragaCity?.occupied?.(x,z))continue;
       if(area<(detail?35:185)&&h<(detail?8:12))continue;
       if(!detail&&h<9&&area<350)continue;
       if(!edges.length&&h<12&&area<300)continue;

@@ -1,3 +1,4 @@
+import {bridgeStep,bridgeTraffic} from './bridge-passage.js';
 import {checkKurushima} from './kurushima-traffic.js';
 import {monitorPassage,releasePassage} from './passage-control.js';
 import {oceanStep,riverGate} from './passage-ocean.js';
@@ -339,7 +340,7 @@ export function advanceFrame(sim,wallSeconds,rate=1,log=null){
     tick(sim);
     if(log&&sim.time>=log.due&&!sim.ended)log.save(sim);
     done++;
-    if((rate>1&&sim.west?.lock)||(rate>=1000&&!sim.ocean.fast))break;
+    if((rate>1&&(sim.west?.lock||sim.crossing?.reason))||(rate>=1000&&!sim.ocean.fast))break;
   }
   if(sim.ended)sim.frameRemainder=0;
   return done;
@@ -383,6 +384,7 @@ export function tick(sim,dt=STEP) {
   if(sim.anchor)anchorStep(sim,dt);
   if(own.spec.coastal499)fender(sim,oldX,oldZ,oldHeading,dt);
   if(sim.mode==='blackFree')riverGate(sim,oldX,oldZ);
+  bridgeStep(sim,oldX,oldZ,oldHeading);
   // The tow is time-compressed. Never extrapolate its cinematic velocity
   // as a physical speed for the instruments or contact prediction.
   const vx=guided?Math.sin(own.heading)*own.speed:(own.x-oldX)/dt;
@@ -422,6 +424,7 @@ export function tick(sim,dt=STEP) {
   for(const t of traffic) {
     if(!t.active) continue;
     if(!validContact(t)){t.active=false;continue;}
+    const beforeX=t.x,beforeZ=t.z,oldCourse=t.heading;
     const travelDt=dt*(t.giveWayFactor??1);
     if(t.line){
       if(!t.routeHeld){
@@ -467,6 +470,7 @@ export function tick(sim,dt=STEP) {
       }
     }
     if(!t.active||!validContact(t)){t.active=false;continue;}
+    if(beforeX!==t.x||beforeZ!==t.z)bridgeTraffic(sim,t,beforeX,beforeZ,oldCourse);
     if(touch(own,t)) {sim.ended='ship';return;}
   }
 }

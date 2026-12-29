@@ -1,4 +1,6 @@
 import {rulesButton} from './pilot-display.js';
+import {thrusterControls} from './berth-panel.js';
+import vesselSpecs from '../data/ships.json' with {type:'json'};
 import {groupDeparture} from './passage-ocean.js';
 // Keep selection local until the user starts. A route change on the active
 // bridge normally restarts the simulation, so no synthetic change events.
@@ -7,6 +9,7 @@ import {limitNote,restrictSelect,civilianOnly,cubaNotice,excluded,hiddenShip} fr
 import {regions} from './world.js';
 import {portStart} from './ports.js';
 import {ondoStarts} from './ondo.js';
+import {kisarazuPart} from './kisarazu.js';
 import {bisanStarts} from './bisan-ports.js';
 import {bisanRoute} from './bisan-rules.js';
 import {departureParts,departureInstant} from './departure-clock.js';
@@ -19,6 +22,11 @@ export const launchShips=(items,bonus,route)=>[...items].filter(o=>
   !hiddenShip(route,o.value));
 export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea,observe,checkPassage}){
   const byId=id=>document.getElementById(id);
+  // A local manoeuvring exercise, separate from the existing offshore route.
+  const berthStart=new Option('日物岸壁側 → 全天候岸壁付近（概略・内航499型）',kisarazuPart);
+  Object.assign(berthStart.dataset,{route:'bayKisarazu',ja:berthStart.textContent,en:'Kimitsu · covered berth (approx., 499 GT)'});
+  berthStart.hidden=berthStart.disabled=true;
+  byId('westPart').append(berthStart);
   const tr=(ja,en)=>english()?en:ja;
   const dialog=document.createElement('dialog');
   dialog.id='launchDialog';
@@ -217,7 +225,11 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     rulesButton($('Audit'),id,english(),()=>result);
     const box=$('Restrictions'),button=$('Start'),blocked=invalid||!!result?.blocked||
       (region!=='tokyo'&&(!$('Ship').value||!!excluded(id,$('Ship').value)));
-    box.textContent=[box.dataset.note,result?.message].filter(Boolean).join('　');
+    const gear=thrusterControls(vesselSpecs[$('Ship').value],tr);
+    const docking=gear&&gear+tr('（岸壁付近・4 kt未満）',' (near a quay, below 4 kt)');
+    const berthNote=id==='bayKisarazu'&&+$('Part').value===kisarazuPart?
+      tr('内航499型の練習用。位置は概略、水深は未確認。','499 GT exercise. Approximate position, depth unknown.'):'';
+    box.textContent=[box.dataset.note,result?.message,berthNote,docking].filter(Boolean).join('　');
     box.hidden=!box.textContent;
     $('Form').classList.toggle('hasPassageNote',!!result?.message||bonus);
     box.setAttribute('aria-live','polite');
@@ -402,9 +414,16 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     loadSelection();
     $('Language').focus({preventScroll:true});
   };
-  $('Ship').onchange=()=>{if(region==='tokyo')routes($('Ship').value);conditions(mode);check();};
+  $('Ship').onchange=()=>{
+    if($('Route').value==='bayKisarazu'&&+$('Part').value===kisarazuPart&&!vesselSpecs[$('Ship').value]?.coastal499)$('Part').value='0';
+    if(region==='tokyo')routes($('Ship').value);
+    conditions(mode);check();
+  };
   $('Route').onchange=()=>{remembered.set(region,$('Route').value);parts();conditions(mode);loadSelection();};
-  $('Part').onchange=()=>{conditions(mode);check();};
+  $('Part').onchange=()=>{
+    if($('Route').value==='bayKisarazu'&&+$('Part').value===kisarazuPart&&!vesselSpecs[$('Ship').value]?.coastal499)$('Ship').value='coastal499';
+    conditions(mode);check();
+  };
   $('GroupSpeed').onchange=()=>conditions(mode);
   const linkedTime=next=>{$('Weather').value='auto';conditions(next);check();};
   $('Weather').onchange=()=>{conditions(mode);check();};

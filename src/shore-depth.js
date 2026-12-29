@@ -3,6 +3,7 @@
 // clearance. depthAt retains its strict four-sample and shoreline masks.
 import {depth as grid} from '#area-data';
 import {depthAt} from './depth.js';
+import {kimitsuBasin} from './kisarazu.js';
 import {project} from './coordinates.js';
 
 const radius=1200, limit=4;
@@ -20,6 +21,7 @@ function connected(p,q,coast,d){
   return true;
 }
 export function estimateDepth(point,coast){
+  if(kimitsuBasin(point))return null;
   const lon=point?.lon,lat=point?.lat;
   if(!Number.isFinite(lon)||!Number.isFinite(lat)||depthAt(point)!==null||
     typeof coast?.outside!=='function'||typeof coast.inland!=='function')return null;

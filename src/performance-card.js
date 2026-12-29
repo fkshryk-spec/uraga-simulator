@@ -2,6 +2,7 @@ import ships from '../data/ships.json' with {type:'json'};
 import {createBoat, setCruise, stepBoat, rudderRange, trialHelm} from './dynamics.js';
 import {commandHelm, commandSpeed, settleHelm} from './orders.js';
 import {STEP} from './simulation.js';
+import {shipHeight} from './ship-height.js';
 import {sourceLedger} from './ship-sources.js';
 
 // Open-water comparisons only. Run a fresh boat for each trial. No live
@@ -109,7 +110,8 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
     tr('静水でのシミュレーション推定値。実航海には使用不可。','Estimates from still-water simulations. Not for navigation.')+
     '</p><table><tbody>'+
     row(tr('全長 × 幅 / 基準喫水','Length × beam / nominal draft'),p.length+' × '+p.beam+' m / '+p.draft+' m')+
-    (p.coastal499?row(tr('総トン数 / 水面上高（推定）','Gross tonnage / estimated air draft'),'499 GT / '+p.airDraft+' m'+(p.teu?' · '+p.teu+' TEU':'')):'')+
+    row(tr('模型の水面上高','Model air draft'),(shipHeight(p).height??'—')+tr(' m（実船は未確認）',' m (real vessel unknown)'))+
+    (p.coastal499?row(tr('総トン数','Gross tonnage'),'499 GT'+(p.teu?' · '+p.teu+' TEU':'')):'')+
     row(tr('推進方式（演習）','Propulsion model'),propulsor(p,tr))+
     row(tr('最大舵角 / 転舵速度上限','Helm limit / peak rate'),helm+' / '+p.rudderRate+tr('°/秒','°/s'))+
     row(tr('前進 / 後進上限','Ahead / astern limits'),p.maxKnots+' / '+p.reverseKnots+' kt')+

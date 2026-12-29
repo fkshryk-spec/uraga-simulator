@@ -1,4 +1,4 @@
-# 千葉港・横須賀港・木更津港・ハバナ港の港名表示と出典
+# 東京湾東岸・横須賀港・ハバナ港の港名表示と出典
 
 [表示データ](../src/harbour-east.js)の数値は、各港で例示した岸壁のものです。水深は施設資料の値で、現在の測深値や許容喫水を示しません。DWT は載貨重量トン、GT は総トンです。対象船型・寄港実績・水先基準はそれぞれ別の指標です。実航海、入港や接岸の判断には使用できません。
 
@@ -35,6 +35,30 @@
 - [海上保安庁｜東京湾海上交通センター利用の手引き・入域通報](https://www6.kaiho.mlit.go.jp/tokyowan/info/tab/riyounotebiki.pdf#page=22)の対象は長さ50 m以上の船で、所定の事項をAISで適切に送信している船は除きます。各港の個別通報や交通管制のすべてを網羅していません。
 - [港則法第16条](https://laws.e-gov.go.jp/law/323AC0000000174)に基づく港内・港界付近の安全速力を表示します。3港で例示した各岸壁の最大船長・最大喫水、港全域共通の速力の数値上限は未確認です。
 - 位置は[収録した岸線区間の中心](../src/bay-landmarks-data.js)です。該当岸壁の端点や公認の係留位置を示すものではありません。[東京湾の景観資料](scenery-tokyo.md)も参照してください。
+
+<a id="kimitsu"></a>
+
+## 木更津港・君津地区
+
+千葉県の[地区ごとの概要](https://www.pref.chiba.lg.jp/cs-kisarazu-k/shoukai/gaiyou/chiku.html)と[木更津港案内の君津地区](https://www.pref.chiba.lg.jp/kouwan/news/documents/26kisarazuall.pdf#page=6)を参照しました。製鉄所と関連企業の専用岸壁が中心で、鉄鉱石や石炭を輸入し、薄板材を輸出します。各岸壁の延長と現況水深は未確認です。
+
+<a id="futtsu"></a>
+
+## 木更津港・富津地区
+
+千葉県の[富津地区の公共ふ頭一覧](https://www.pref.chiba.lg.jp/kouwan/futou/kisarazu/futtsu.html)によると、富津ふ頭F岸壁は延長130 m、所定水深7.5 mで、5,000重量トンの船舶を対象としています。地区の代表点からF岸壁の資料を開けます。専用桟橋の数値は未確認です。
+
+<a id="kanaya"></a>
+
+## 浜金谷港
+
+千葉県の[2020年4月時点の専用施設一覧](https://www.pref.chiba.lg.jp/cs-kisarazu-k/shisetsu/senyou.html)にある延長60 m、水深4.0 mは、物揚場1バースの値です。フェリー桟橋には適用しません。
+
+<a id="tateyama"></a>
+
+## 館山港
+
+千葉県の[館山港公共ふ頭一覧](https://www.pref.chiba.lg.jp/kouwan/futou/tateyama.html)の対象番号7に、延長90 m、所定水深5.5 m、対象2,000重量トンとある第1岸壁を紹介しています。表示位置は[県資料の表10.6-1](https://www.pref.chiba.lg.jp/bousai/jishin/higaichousa/documents/36-syou10-6.pdf#page=1)に記載された宮城地区の代表点です。第1岸壁の正確な座標は未確認です。
 
 <a id="havana"></a>
 

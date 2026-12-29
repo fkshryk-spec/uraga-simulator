@@ -2,6 +2,7 @@
 // https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa
 // Coarse simulation estimates only. Never use for navigation or grounding.
 import {ondoBed,ondoReach} from './ondo.js';
+import {kimitsuBasin} from './kisarazu.js';
 import {dredgedDepth} from './harbor-depth.js';
 import {isDry,passageFloor} from './waterways.js';
 import {tideAt} from './tide.js';
@@ -12,6 +13,7 @@ const masked=new WeakMap();
 // pixel centres must all be submerged. No interpolation across a dry cell.
 export function transitFloor(point){
   if(!Number.isFinite(point?.lon)||!Number.isFinite(point.lat))return null;
+  if(kimitsuBasin(point))return null;
   if(ondoReach(point))return isDry(point)?null:ondoBed(point);
   const port=dredgedDepth(point);
   return port==null?passageFloor(point):isDry(point)?null:Math.max(10.5,port);
@@ -28,6 +30,7 @@ export function portEstimate(point){
 // The 10 m chart contour is advisory. Apply the vessel-specific allowance
 // after the tide, and only on the model's navigable water, never on land.
 export function soundings(pos,epoch,draft){
+  if(kimitsuBasin(pos))return {tide:null,bottom:null,depth:null,ukc:null,estimated:false,kisarazu:true};
   if(pos&&ondoReach(pos)){
     const design=transitFloor(pos);
     return {tide:null,bottom:design,depth:design,ukc:null,estimated:false,ondo:true};
@@ -46,6 +49,7 @@ export function depthWarning(depth,draft){
   return depth<10||draft>0&&depth<draft+1?'caution':null;
 }
 export function gridDepth(point){
+  if(kimitsuBasin(point))return null;
   const lon=point?.lon,lat=point?.lat;
   if(!Number.isFinite(lon)||!Number.isFinite(lat))return null;
   for(const g of grid.grids){

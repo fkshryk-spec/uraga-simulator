@@ -1,7 +1,8 @@
 // Domestic 499 GT coasters only. All actuator gains, quay recognition
 // tolerances and fender response here are simulator estimates.
 import {KNOT} from './units.js';
-import {project} from './coordinates.js';
+import {project,unproject} from './coordinates.js';
+import {kimitsuBasin} from './kisarazu.js';
 import places from '../data/places.json' with {type:'json'};
 
 const rad=Math.PI/180,clamp=x=>Math.min(1,Math.max(-1,x));
@@ -11,6 +12,7 @@ const ports=places.filter(p=>portNames.test(p.ja)).map(p=>project(p.lon,p.lat));
 const portsFor=new WeakMap();
 const edgeCache=new WeakMap();
 function portVicinity(sim){
+  if(kimitsuBasin(unproject(sim.own)))return true;
   const chart=sim.west?.route?.chart;
   if(!portsFor.has(sim)){
     const points=[...ports];

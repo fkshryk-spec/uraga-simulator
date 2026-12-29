@@ -490,7 +490,7 @@ export function makeCity(scene){
   group.name='東京湾岸・PLATEAU 2020';
   // Retain the footprint data for shadows, replacing only the massing above it.
   const stream=roofStream('tokyo',group,(rows,detailed)=>cityBlock(
-    rows.filter(([,x,z])=>!hasAriakeModel(x,z)),material,null,detailed));
+    rows.filter(([,x,z])=>!hasAriakeModel(x,z)&&!bayTransitOccupied(x,z)),material,null,detailed));
   let shadeVersion=-1;
   const shade=scene.userData.quayShade;
   let quay,quayJob,job,shadow,failed=false;
@@ -735,14 +735,18 @@ function advance(job,until,limit){
   return false;
 }
 
+import {bayTransitOccupied} from './bay-transit.js';
+import {shedOccupied} from './kimitsu-shed.js';
+
 export function makeShore(scene,terrain){
   const group=new T.Group(),material=facade(scene.userData.daylight);
-  scene.userData.uragaCity={group,material,terrainAt:()=>ground};
+  scene.userData.uragaCity={group,material,terrainAt:()=>ground,occupied:(x,z)=>bayTransitOccupied(x,z)||shedOccupied(x,z)};
   group.name='浦賀・東京湾岸の建物';
   scene.add(group);
   let ground,canopy;
   const stream=roofStream('shore',group,(rows,detailed,tanks)=>{
-    const m=cityBlock(rows,material,{ground,tanks},detailed);
+    const mapped=rows.filter(([,x,z])=>!bayTransitOccupied(x,z)&&!shedOccupied(x,z));
+    const m=cityBlock(mapped,material,{ground,tanks},detailed);
     m.layers.enable(12);
     return m;
   });

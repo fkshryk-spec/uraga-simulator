@@ -3,10 +3,10 @@ import {coastalKeys,domesticNote} from './coastal-fleet.js';
 import {fitLabel,fitReasons,waterDimensions} from './harbour-dimensions.js';
 import ships from '../data/ships.json' with {type:'json'};
 
-// Maximum envelope in this game. Air drafts are estimates for the simulated
-// civilian models, not the particulars of individual ships.
-const heights={container:48,container364:66,lng:56,cape290:46,tanker:37,vlcc:57,ropax:22,ferry144:32,ferry224:41,pleasure:3.5,liner1912:52,bulk190:35};
-export const estimatedAir=id=>coastalKeys.includes(id)?ships[id].airDraft:heights[id];
+import {shipHeight} from './ship-height.js';
+import {jpClearances} from './jp-clearances.js';
+const civilian=new Set(['container','container364','lng','cape290','tanker','vlcc','ropax','ferry144','ferry224','pleasure','liner1912','bulk190']);
+export const estimatedAir=id=>shipHeight(id).height;
 // Published regular-transit dimensions only. Estimated air drafts must
 // not disqualify a vessel. The Panamax voyage uses the original locks.
 export const envelopes={
@@ -39,8 +39,13 @@ export function operatingDraft(mode,id){
 export function excluded(mode,id,en=false){
   // Only these small civilian game models are offered. This is not a real
   // vessel clearance test or a legal restriction on other ship types.
-  if(mode==='ondoKure')return id==='pleasure'||id==='ropax'||coastalKeys.includes(id)?'':
-    en?'Small civilian models only':'音戸瀬戸は小型の民間船のみ';
+  if(mode==='ondoKure'){
+    if(!civilian.has(id)&&!coastalKeys.includes(id))return civilianNotice(mode,en);
+    const air=shipHeight(id).height;
+    if(air==null)return en?'Vessel height unknown':'水面上高は未確認';
+    if(air>=jpClearances['音戸大橋'].height)return en?'Too tall for Ondo Bridge':'音戸大橋の高さ制限';
+    return id==='pleasure'||coastalKeys.includes(id)?'':en?'Small civilian models only':'音戸瀬戸は小型の民間船のみ';
+  }
   if(coastalKeys.includes(id))return foreign(mode)||mode==='world'?domesticNote(en):'';
   if(id==='bulk190'&&mode!=='djibouti')return en?'Djibouti only':'ジブチ港限定';
   // This bulker has a single, fully loaded condition. Filter against
@@ -52,20 +57,20 @@ export function excluded(mode,id,en=false){
     if(reasons.length)return fitLabel(en)+' · '+reasons.join(' / ')+(en?' (reference depth, no tide)':'（基準水深・潮位補正なし）');
   }
   if(!civilianOnly(mode))return '';
-  if(regions[mode].commercial&&(!Object.hasOwn(heights,id)||id==='pleasure'))
+  if(regions[mode].commercial&&(!civilian.has(id)||id==='pleasure'))
     return en?'Merchant ships only':'商船のみ選択できます';
-  if(!Object.hasOwn(heights,id))return civilianNotice(mode,en);
+  if(!civilian.has(id))return civilianNotice(mode,en);
   const model=ships[id],caps={...envelopes[mode]};
   if(mode==='panama'&&['container','passenger'].includes(model.model))caps.length=294.43;
-  const values={...model,air:heights[id],draft:operatingDraft(mode,id)};
+  const values={...model,air:estimatedAir(id),draft:operatingDraft(mode,id)};
   const names=en?{length:'Length',beam:'Beam',draft:'Draft',air:'Air draft'}:
     {length:'全長',beam:'幅',draft:'喫水',air:'水面上高'};
   return Object.entries(caps).filter(([k,max])=>values[k]>max).map(([k,max])=>
     names[k]+' '+values[k]+' > '+Number(max.toFixed(3))+' m').join(' / ');
 }
 export function limitNote(mode,en=false){
-  if(mode==='ondoKure')return en?'Civilian exercise · design width 60 m / depth 5 m. Actual depths and currents unconfirmed.':
-    '民間船の練習航路　整備幅60 m・水深5 m　現地の水深・潮流は未確認';
+  if(mode==='ondoKure')return en?'Civilian only · Ondo 23.5 m / Second Ondo 39.0 m · design 60 m wide, 5 m deep. Actual depths, currents and headroom unknown.':
+    '民間船のみ　音戸大橋 23.5 m・第二音戸大橋 39.0 m　整備幅60 m・水深5 m　現況水深・潮流・余裕高は未確認';
   if(!civilianOnly(mode))return '';
   const cap=envelopes[mode];
   const head=civilianNotice(mode,en)+(regions[mode].commercial?(en?' · Merchant ships only':'（この港は商船のみ）'):'');
@@ -77,7 +82,7 @@ export function limitNote(mode,en=false){
 export function hiddenShip(mode,id){
   if(mode==='ondoKure')return !!excluded(mode,id);
   if(coastalKeys.includes(id))return !!excluded(mode,id);
-  return civilianOnly(mode)&&(!Object.hasOwn(heights,id)||cubaRoute(mode)&&!!excluded(mode,id));
+  return civilianOnly(mode)&&(!civilian.has(id)||cubaRoute(mode)&&!!excluded(mode,id));
 }
 export function restrictSelect(select,mode,en){
   const old=select.value;

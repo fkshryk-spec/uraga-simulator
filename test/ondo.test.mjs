@@ -15,7 +15,7 @@ import {routePacks} from '../src/area-loader.js';
 import {panelSoundings} from '../src/water-panel.js';
 import {civilianOnly,excluded} from '../src/passage-rules.js';
 
-const boats=['pleasure','ropax','coastal499','box499','oil499','cement499'];
+const boats=['pleasure','coastal499','box499','oil499','cement499'];
 
 // Follow the exercise line using helm orders alone. The guide can switch
 // legs before we reach a bend, so measure look-ahead from the previous

@@ -1,9 +1,12 @@
+import {bayTransit} from './bay-transit.js';
+import {kimitsuShed} from './kimitsu-shed.js';
 import {bayLandmarks} from './bay-landmarks.js';
 import {ariakeWaterfront} from './ariake.js';
 import {harbourMarkers} from './harbour-guide.js';
 import {aircraftScene} from './air-scene.js';
 import {openRenderer,releaseRenderer,renderRatio,sailingBuffers,tryFullRenderer} from './webgl.js';
 import {makeCompatRenderer} from './compat-view.js';
+import {opticFov} from './optics.js';
 import {panBridge,bridgePose,sightLabel} from './bridge-camera.js';
 import * as T from 'three';
 import {Group,CanvasTexture,Vector4,ShaderMaterial,MeshLambertMaterial,Object3D,
@@ -100,7 +103,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   let streaming=false;
   const scene=new T.Scene();
   const drawAircraft=aircraftScene(T,scene,canvas);
-  const bayScenery=bayLandmarks(scene);
+  const bayScenery=bayLandmarks(scene),bayRail=bayTransit(scene),kimitsu=kimitsuShed(scene);
   const ariake=ariakeWaterfront(scene);
   const rainField=rainfall(scene),weatherTint=new T.Color();
   const camera=new T.PerspectiveCamera(47,1,.12,32000);
@@ -214,6 +217,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const trails=Array.from({length:6},()=>wake(scene,env.uniforms,36));
   let orbit=0,zoom=1,pitch=0,overview=false;
   const look={yaw:0,rise:0};
+  let lastSpec, optics=1,wing=1,normalTilt=0;
   function resize(previewRatio=0,level=0,mirrorOnly=false){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
@@ -467,6 +471,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const poseAt=renderPoses();
   let lastFleet=null;
   function draw(sim,bow,time,en,clean=false) {
+    lastSpec=sim.own.spec;
     const {own,traffic}=sim,wx=sim.feed.weather;
     const film=sim.atPark?departure(sim.filmClock??0,own,site):null;
     const parked=!!film?.park;
@@ -523,6 +528,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     env.land.position.y=-offset;
     scene.userData.tideOffset=offset;
     streaming=shore(b,overview&&!bow,offset,reduced,inBay&&!sim.cover);
+    streaming=env.surface.updateBay(inBay&&!sim.cover&&!renderer.compat,b,reduced||canvas.clientWidth<820)||streaming;
     streaming=env.surface.update(inBay&&!sim.cover&&!renderer.compat,reduced||canvas.clientWidth<820,b.z< -11600)||streaming;
     if(!city && inBay && b.z<-29500)city=makeCity(scene);
     if(city){
@@ -555,12 +561,15 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }else if(bow) {
       const hull=groups.get(ownId);
       const pose=bridgePose(b.spec,look,b.spec.model==='jetfoil'?hull.children[0].position.y:0);
+      normalTilt=look.rise-pose.pitch;
+      if(optics===20)pose.x=wing*(b.spec.beam*.51+.35);
       camera.position.set(pose.x,pose.y,pose.z).applyQuaternion(hull.quaternion).add(hull.position);
       camera.rotation.order='YXZ';
       camera.quaternion.copy(hull.quaternion);
       camera.rotateY(-pose.yaw);
       camera.rotateX(pose.pitch);
-      camera.fov=escort||civil?55:54;
+      const normal=escort||civil?55:54;
+      camera.fov=optics===1?normal:opticFov(normal,optics);
     } else {
       const yaw=h-(escort?28:17)*RAD+orbit;
       const lowSea=sim.mode==='havana'&&civil&&!overview;
@@ -604,7 +613,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const lift=handset&&!bow&&!clean
       ?(toolbar?(landscape?-.015:.035):clamp(160/canvas.clientHeight-.13,.065,landscape?.17:.205))
       :compact?.269:portrait?.01:clamp((950-canvas.clientHeight)*.00038,0,.105);
-    const shift=clean||overview&&!bow?0:Math.round(canvas.clientHeight*(bow?Math.min(.08,lift):lift));
+    const shift=optics>1||clean||overview&&!bow?0:Math.round(canvas.clientHeight*(bow?Math.min(.08,lift):lift));
     if(shift)camera.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,shift,canvas.clientWidth,canvas.clientHeight);
     else if(camera.view?.enabled)camera.clearViewOffset();
     camera.updateProjectionMatrix();
@@ -615,6 +624,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const guide=clean||sim.hideRoutes?null:courseGuide(sim);
     streaming=western(sim,camera,clean,overview,reduced,guide)||streaming;
     bayScenery(sim,camera,day,offset,plan,reduced||renderer.compat);
+    bayRail(sim,camera,day,offset,plan,reduced||renderer.compat);
+    kimitsu(sim,camera,day,offset,plan,reduced||renderer.compat);
     ariake(camera,b,sim.time,offset,inBay&&!sim.cover&&!plan&&!renderer.compat);
     streaming=env.surface.updateAriake(scene.userData.ariake?.visible,reduced||canvas.clientWidth<820)||streaming;
     streaming=surroundings(sim,overview)||streaming;
@@ -789,9 +800,28 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         for(const resource of resources)resource.dispose();
       }finally{releaseView(renderer);}
     },
+    saveSight(){return {yaw:look.yaw,rise:look.rise,overview,orbit,pitch,zoom};},
+    restoreSight(s){look.yaw=s.yaw;look.rise=s.rise;({overview,orbit,pitch,zoom}=s);},
+    opticalZoom(n){
+      if(optics===1&&n>1){
+        const spec=lastSpec;
+        if(look.rise===0)look.rise=spec?-bridgePose(spec,look).pitch:normalTilt;
+        wing=look.yaw<0?-1:1;
+      }
+      optics=n;
+    },
+    get opticalContacts(){return inSight;},
+    opticalState(){
+      const dir=camera.getWorldDirection(new T.Vector3());
+      return {yaw:Math.atan2(dir.x,-dir.z),fov:camera.fov,eye:camera.position};
+    },
+    inScope(t,r){
+      const p=new T.Vector3(t.x,Math.min(16,t.spec.length*.066),t.z).project(camera);
+      return Math.abs(p.z)<=1&&Math.hypot(p.x*canvas.clientWidth,p.y*canvas.clientHeight)<=r*2;
+    },
     resetLook(){look.yaw=look.rise=0;},
     orbit(dx,dy,bridge=false){
-      if(bridge){panBridge(look,dx,dy,canvas.clientWidth,canvas.clientHeight);return;}
+      if(bridge){panBridge(look,dx/optics,dy/optics,canvas.clientWidth,canvas.clientHeight);return;}
       overview=false;orbit+=dx*.005; pitch=clamp(pitch+dy*.003,portLayer?.lowSea?-.273:-.156,1.05);
     },
     zoom(by){overview=false;zoom=clamp(zoom*by,.215,920);},

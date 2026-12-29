@@ -1,5 +1,17 @@
 import {berthStatus,demand,effect} from './coastal-berth.js';
 
+export function thrusterControls(spec,tr){
+  if(!spec?.coastal499)return '';
+  return spec.joystick?tr('スラスター連動・ジョイスティック横移動','Thruster · joystick crab'):
+    tr('船首スラスター・左右ボタン','Bow thruster · port/starboard buttons');
+}
+export function thrusterCondition(sim,tr){
+  if(sim.anchor)return tr('投錨中は使用不可','Unavailable at anchor');
+  if(!sim.berthFace)return tr('岸壁付近・4 kt未満で使用可','Near a quay, below 4 kt');
+  if(!effect(sim.own.speed))return tr('4 kt未満で使用可','Slow to below 4 kt');
+  return tr('操作可','Ready');
+}
+
 // The integrated joystick is fitted only on the steel/general cargo variant.
 // Hold-to-operate inputs are never restored from a previous voyage.
 export function berthPanel(){
@@ -10,6 +22,13 @@ export function berthPanel(){
     <button type="button" data-dir="-1"></button><button type="button" data-dir="1"></button></div>
     <output></output></div>`;
   document.body.append(box);
+  const gear=document.createElement('div');
+  gear.id='thruster499';gear.hidden=true;
+  const mode=document.createElement('strong'),condition=document.createElement('span');
+  gear.append(mode,condition);
+  const ship=document.getElementById('westShip');
+  document.getElementById('westShipNote').after(gear);
+  ship.setAttribute('aria-describedby','westShipNote thruster499');
   const stick=box.querySelector('.stick'),knob=stick.firstChild;
   const left=box.querySelector('[data-dir="-1"]'),right=box.querySelector('[data-dir="1"]');
   const name=box.querySelector('strong'),hint=box.querySelector('small'),status=box.querySelector('output');
@@ -67,6 +86,12 @@ export function berthPanel(){
   const set=(el,t)=>{if(el.textContent!==t)el.textContent=t};
   return function refresh(sim,tr,enabled){
     const show=enabled&&sim.own.spec.coastal499&&!sim.ended&&!sim.anchor&&sim.berthFace&&effect(sim.own.speed)>0;
+    gear.hidden=!sim.own.spec.coastal499||!!sim.ended||sim.atPark===true;
+    if(!gear.hidden){
+      set(mode,thrusterControls(sim.own.spec,tr));
+      set(condition,thrusterCondition(sim,tr));
+      gear.classList.toggle('ready',!!show);
+    }
     if(sim!==current||!show)release();
     current=show?sim:null;
     box.hidden=!show;
@@ -74,8 +99,8 @@ export function berthPanel(){
     const joy=!!sim.own.spec.joystick;
     const state=berthStatus(sim);
     box.classList.toggle('combined',joy);
-    set(name,joy?tr('接岸  ·  ジョイスティック','Berthing · Joystick'):tr('接岸  ·  バウスラスター','Berthing · Bow thruster'));
-    set(hint,joy?tr('前後で微速　左右で横移動','Fore/aft · Slow　L/R · Crab'):tr('押している間、船首を移動','Hold to move the bow'));
+    set(name,joy?tr('ジョイスティック・接岸','Docking joystick'):tr('船首スラスター','Bow thruster'));
+    set(hint,joy?tr('左右で横移動　前後で微速','L/R crab · Up/down creep'):tr('長押しで船首を左右へ','Hold to swing the bow'));
     stick.setAttribute('aria-label',hint.textContent);
     set(left,joy?tr('↶ 左回頭','↶ Port'):tr('◀ 船首 左','◀ Bow port'));
     set(right,joy?tr('右回頭 ↷','Stbd ↷'):tr('船首 右 ▶','Bow stbd ▶'));

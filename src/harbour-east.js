@@ -21,6 +21,42 @@ const partial=(text,...refs)=>[text,'一部確認',refs];
 
 export const EAST_HARBOURS=[
   {
+    id:'kimitsu',name:'木更津港・君津地区',en:'Kisarazu · Kimitsu',...quayPoint('君津・西'),
+    sources:[['千葉県｜地区ごとの概要（木更津港）','https://www.pref.chiba.lg.jp/cs-kisarazu-k/shoukai/gaiyou/chiku.html'],
+      ['千葉県｜木更津港・君津地区','https://www.pref.chiba.lg.jp/kouwan/news/documents/26kisarazuall.pdf#page=6']],
+    fields:{
+      berth:partial('製鉄所・関連企業の専用岸壁。個別の延長と水深は未確認',1,2),
+      cargo:checked('鉄鉱石・石炭の輸入、薄板材の輸出',1)
+    }
+  },
+  {
+    id:'futtsu',name:'木更津港・富津地区',en:'Kisarazu · Futtsu',...quayPoint('富津'),
+    sources:[['千葉県｜木更津港 富津地区 公共ふ頭','https://www.pref.chiba.lg.jp/kouwan/futou/kisarazu/futtsu.html']],
+    fields:{
+      berth:checked('富津ふ頭 F岸壁（公共・耐震）',1),
+      length:checked('130 m',1),depth:checked('所定 7.5 m',1),size:checked('5,000重量トン',1)
+    }
+  },
+  {
+    id:'kanaya',name:'浜金谷港',en:'Hamakanaya',point:'金谷港付近（収録地図の代表点）',
+    sources:[['千葉県｜専用施設一覧 浜金谷港','https://www.pref.chiba.lg.jp/cs-kisarazu-k/shisetsu/senyou.html']],
+    fields:{
+      berth:checked('専用物揚場（2020年4月の資料。フェリー桟橋は対象外）',1),
+      length:checked('60 m',1),depth:checked('4.0 m',1)
+    }
+  },
+  {
+    id:'tateyama',name:'館山港',en:'Tateyama',lon:139.8517,lat:34.9867,
+    point:'千葉県資料の宮城地区の代表位置。岸壁の座標は未確認',
+    sources:[['千葉県｜公共ふ頭 館山港','https://www.pref.chiba.lg.jp/kouwan/futou/tateyama.html'],
+      ['千葉県｜表10.6-1 宮城地区の位置','https://www.pref.chiba.lg.jp/bousai/jishin/higaichousa/documents/36-syou10-6.pdf#page=1']],
+    fields:{
+      berth:checked('第1岸壁（所定水深5.5 m・耐震桟橋）',1),
+      length:checked('90 m',1),depth:checked('所定 5.5 m',1),size:checked('2,000重量トン',1),
+      cargo:partial('館山港全体では砂・砂利、廃土砂など',1)
+    }
+  },
+  {
     id:'chiba',name:'千葉港',...quayPoint('千葉中央'),
     sources:[
       ['千葉県｜千葉中央ふ頭・千葉出洲ふ頭','https://www.pref.chiba.lg.jp/kouwan/futou/chiba/dezu.html'],

@@ -94,8 +94,9 @@ void main(){
   if(hull){
     // This path outputs sRGB without ACES. Preserve both sides of a
     // white hull even when it faces the sun.
-    light=mix(vec3(.081,.091,.119),vec3(.65,.68,.71)+.10*n.y+
-      vec3(.28,.24,.19)*direct,day);
+    float whitePaint=smoothstep(.60,.82,min(albedo.r,min(albedo.g,albedo.b)));
+    light=mix(vec3(.081,.091,.119),vec3(.75,.76,.78)+.11*whitePaint+.064*n.y+
+      vec3(.14,.13,.11)*direct,day);
   }
   vec3 rgb=albedo*(unlit?vec3(1.):light)+glow;
   if(!unlit&&!terrain)rgb+=day*paint.a*direct*pow(max(dot(reflect(-sun,n),normalize(E)),0.),26.);

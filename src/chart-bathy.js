@@ -4,6 +4,7 @@
 import {depth} from '#area-data';
 import {project,unproject} from './coordinates.js';
 import {gridDepth} from './depth.js';
+import {kimitsuBasin} from './kisarazu.js';
 
 const grids=new WeakMap(),layers=new WeakMap();
 function prepare(raw){
@@ -12,6 +13,15 @@ function prepare(raw){
   const g=raw.values?{...raw}:{...raw,values:raw.depth,
     lon0:(raw.col+.5)/step-180,lat0:90-(raw.row+.5)/step,dlon:1/step,dlat:-1/step};
   g.excluded=new Set(raw.mixed);
+  // Colour and printed soundings use these raw arrays rather than
+  // gridDepth(). Suppress cells sharing a doubtful Kimitsu sample, too.
+  if(!raw.values&&g.lon0<139.861&&g.lon0+g.width*g.dlon>139.84&&
+    g.lat0>35.3461&&g.lat0+g.height*g.dlat<35.3654){
+    for(let j=0;j<g.height;j++)for(let i=0;i<g.width;i++){
+      if(!kimitsuBasin({lon:g.lon0+i*g.dlon,lat:g.lat0+j*g.dlat}))continue;
+      for(const y of [j-1,j])for(const x of [i-1,i])if(x>=0&&y>=0)g.excluded.add(y*g.width+x);
+    }
+  }
   grids.set(raw,g);
   return g;
 }

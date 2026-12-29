@@ -13,7 +13,9 @@ import {portRule,approachNote} from './australia-port.js';
 import {prepareLocks} from './locks.js';
 import {excluded,operatingDraft,flowAlong,limitText,inBoundary} from './passage-rules.js';
 import {channelInfo,channelMessage} from './jp-route-status.js';
+import {chartClearance} from './bridge-passage.js';
 import {ondoInfo} from './ondo.js';
+import {kisarazuApproach,kisarazuPart} from './kisarazu.js';
 import {westRoutes,westBridges} from './west-routes.js';
 import {awajiRoutes} from './awaji.js';
 import {kurushima,hashihamaExit,kurushimaLimits,kurushimaSignals,tideYaw} from './kurushima.js';
@@ -217,6 +219,11 @@ export function startWest(ships,mode,ship=mode==='ondoKure'?'pleasure':regions[m
   const reason=excluded(mode,ship);
   if(reason)throw new RangeError(reason);
   let route=itineraries[mode];
+  const kimitsu=mode==='bayKisarazu'&&part===kisarazuPart;
+  if(kimitsu){
+    if(!ships[ship].coastal499)throw new RangeError('木更津港・全天候岸壁の開始地点は内航499型用です');
+    route={...route,points:kisarazuApproach,kimitsu:true};
+  }
   const offshore=regions[mode]?.long;
   if(offshore){
     const chart=route.chart;
@@ -282,7 +289,7 @@ export function startWest(ships,mode,ship=mode==='ondoKure'?'pleasure':regions[m
     mode==='bosporus'||mode==='dardanelles'||mode==='redSea'&&part===2||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
   if(mode==='aden'&&part<2)epoch=Math.floor(epoch/86400000)*86400000+60000*groupDeparture(part,groupKnots);
   const knots=mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
-  const own=setCruise(createBoat(ships[ship],pos.x,pos.z,heading),knots);
+  const own=setCruise(createBoat(ships[ship],pos.x,pos.z,heading),kimitsu?2:knots);
   if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;
   const sim={ships,coast:index,own,traffic:[],mode,trip:{},trail:[{...pos}],time:0,frameRemainder:0,
     zone:{id:null,limit:false,distance:0},over:false,ended:null,
@@ -337,7 +344,7 @@ export function westInfo(sim,tr){
     }else if(v.route.chart.key==='cuba'){
       status=tr(...regions[sim.mode].starts[v.fromCuba?2:0]);
       cue=tr('白破線は民間船の模擬コース・海流は推定','Civilian exercise track in white · modelled current');
-    }else if(nearby)cue=tr(nearby.name,nearby.en)+' · '+tr('桁下 約','Clearance ~')+nearby.height+' m';
+    }else if(nearby)cue=tr(nearby.name,nearby.en)+' · '+chartClearance(nearby,tr);
     else if(sim.mode==='panama')cue=(v.nextLock===1?tr('ガトゥン湖','Gatún Lake'):v.nextLock===2?tr('ミラフローレス湖','Miraflores Lake'):tr('パナマ運河','Panama Canal'))+tr(' · 水位 ',' · Level ')+v.waterLevel.toFixed(1)+' m';
     else if(sim.mode==='suez')cue=tr('対向船団は大苦湖・複線部を使用','Convoys pass in the lake / parallel channel');
     else if(sim.mode==='gibraltar')cue=tr('西航は北側の通航路　東航は南側','Westbound north · Eastbound south');
@@ -349,6 +356,10 @@ export function westInfo(sim,tr){
     else if(regions[sim.mode].homePort)cue=tr('港内自由航行・白破線は推定経路','Free sailing · estimated track in white');
     else if(v.route.chart.tss)cue=tr('白破線は自船側の参考線・水色は対向','White dashes · your track, cyan · opposing');
     else if(v.portRule)cue=approachNote(v.portRule,tr);
+    else if(v.route.kimitsu){
+      status=tr('君津地区・西製品岸壁','Kimitsu · west quay');
+      cue=tr('全天候岸壁付近へ · 位置は概略、水深は未確認','Covered berth · approximate position, depth unknown');
+    }
     else cue=tr(...regions[sim.mode].route);
     if(sim.ocean)cue=offshoreInfo(sim,tr)||cue;
     warn=v.wrongLane||nav.off>(canal?120:2600);

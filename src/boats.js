@@ -12,7 +12,7 @@ import {coaster499,coasterLayouts} from './coaster499.js';
 import {bulkCarrier} from './bulk190.js';
 import {capeBulker} from './cape290.js';
 import {civilFerry} from './civil-ferries.js';
-import {hullEnamel,finishHull} from './paint.js';
+import {hullEnamel,finishHull,topsidePaint} from './paint.js';
 import {vehicleCarrier} from './vehicle-carrier.js';
 import {lngCarrier} from './lng-carrier.js';
 import { oceanLiner } from './ocean-liner.js';
@@ -122,7 +122,8 @@ function builder() {
   function hull(stations, bands, deck, keel=-Infinity) {
     const at = ([z, b, h, rake = 0], [y, w], s) => [s*b*w, Math.max(keel,h*y), z+rake*(1-y)];
     for (let i = 1; i < bands.length; ++i) {
-      const a = bands[i-1], b = bands[i], tint = b[2];
+      const a=bands[i-1],b=bands[i];
+      const tint=b[0]>.2&&b[0]-Math.max(0,a[0])>.19?topsidePaint(b[2]):b[2];
       for (const s of sides) {
         for (let j = 1; j < stations.length; ++j) {
           const p = stations[j-1], q = stations[j];

@@ -22,7 +22,8 @@ let enabled=true,openCard;
 const pierSites=bayQuays.map(([area,,lon,lat])=>{
   const id=/本牧|大黒|山下|大さん橋/.test(area)?'yokohama':
     /大井|青海|晴海|豊洲/.test(area)?'tokyo':area.startsWith('川崎')?'kawasaki':
-    /千葉|船橋/.test(area)?'chiba':/木更津|君津|富津/.test(area)?'kisarazu':
+    /千葉|船橋/.test(area)?'chiba':area.startsWith('木更津')?'kisarazu':
+    area.startsWith('君津')?'kimitsu':area.startsWith('富津')?'futtsu':
     area.startsWith('横須賀')?'yokosuka':null;
   return {p:harbours.find(v=>v.id===id),lon,lat};
 }).filter(v=>v.p);

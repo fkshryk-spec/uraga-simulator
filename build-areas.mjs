@@ -73,6 +73,9 @@ export function bundleWithAreas(bundle){
   const inner=packFile('bayphoto',load('bay-photo'));
   manifest.bayphoto={file:'areas/'+inner.file,integrity:inner.integrity};
   artifacts.set(inner.file,inner.body);
+  const cover=packFile('baysurface',load('bay-surfaces'));
+  manifest.baysurface={file:'areas/'+cover.file,integrity:cover.integrity};
+  artifacts.set(cover.file,cover.body);
   const surface=packFile('ariake',load('ariake-ground'));
   manifest.ariake={file:'areas/'+surface.file,integrity:surface.integrity};
   artifacts.set(surface.file,surface.body);
@@ -93,7 +96,7 @@ export function bundleWithAreas(bundle){
       if(!file.startsWith('roof-'))console.log(file,Buffer.byteLength(data),'bytes');
     }
     for(const file of readdirSync('docs/areas')){
-      if(['west','kanmon','kure','roof','uragaphoto','bayphoto',...worldNames].includes(file.split('-')[0])&&/-[a-f0-9]{16}\.js$/.test(file)&&!artifacts.has(file))unlinkSync('docs/areas/'+file);
+      if(['west','kanmon','kure','roof','uragaphoto','bayphoto','baysurface',...worldNames].includes(file.split('-')[0])&&/-[a-f0-9]{16}\.js$/.test(file)&&!artifacts.has(file))unlinkSync('docs/areas/'+file);
     }
     return result;
   }finally{

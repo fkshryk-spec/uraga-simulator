@@ -173,6 +173,75 @@ footer span+span{font-size:10px;font-family:var(--type);letter-spacing:.12em}
 #notice{position:absolute;display:flex;align-items:center;gap:9px;justify-content:center;top:clamp(86px,12vh,130px);left:50%;transform:translateX(-50%);font-weight:600;font-size:14px;white-space:nowrap;border-radius:9px;box-shadow:0 4px 14px #00132030;padding:10px 16px;background:#102d40ed;pointer-events:none}
 #notice{background:#512419ed;border:1px solid #ffc08a;color:#ffc38e}
 #notice span{color:#ffefe9}
+#optics:not([hidden]){position:fixed;inset:0;z-index:7;pointer-events:none;color:#e0f1f1;font-size:14px;font-variant-numeric:tabular-nums}
+#opticMask{position:absolute;inset:0;width:100%;height:100%}
+#opticControl,#opticMeasure,#opticDial,#opticDefinition{position:absolute}
+#opticControl,#opticMeasure{pointer-events:auto;top:24px;width:clamp(160px,16vw,222px);display:grid;gap:12px}
+#opticControl{left:22px}
+#opticMeasure{right:22px;max-height:calc(100dvh - 44px);overflow-y:auto;overscroll-behavior:contain}
+#optics [hidden]{display:none!important}
+#opticMethod{width:100%;padding:8px;background:#102732;color:#eff;border:1px solid #48656a;border-radius:6px;font-size:inherit}
+#opticEye{font-size:14px;color:#a7efe5}
+#opticFormula,#opticNote{line-height:1.6}
+#opticFormula{font-size:13px}
+#opticMeasure>*{min-width:0}
+body.usingOptics #spanWarning:not([hidden]){left:22px;top:auto;bottom:120px;transform:none;max-width:calc(50vw - var(--lens) - 40px);font-size:13px;flex-wrap:wrap;gap:4px}
+@media(max-aspect-ratio:13/10),(max-width:739px){
+ body.usingOptics #spanWarning:not([hidden]){left:8px;max-width:42vw;bottom:65px;font-size:11px}
+ #opticMeasure{padding:4px;max-height:40dvh}
+ #opticMethod,#opticFormula,#opticEye{padding:2px;font-size:11px}
+}
+#optics button{padding:9px 11px;width:auto;flex:1;border:1px solid #44616a;background:#11252e;border-radius:7px;color:#e5f2f3}
+#optics button[aria-pressed=true]{color:#052526;background:#8ddbd3}
+#optics small,#opticMeasure label{font-size:12px;color:#b4c8cd}
+.opticRow{display:flex;align-items:center;gap:7px;justify-content:space-between}
+#opticMeasure input{display:block;min-width:0;width:100%;padding:8px 6px;background:#102732;color:white;border:1px solid #41656e;border-radius:5px;margin-top:4px;font-size:15px}
+#opticMeasure label{flex:1;min-width:0}
+#opticRange{font-size:24px;color:#9fe6da;line-height:1.1}
+#opticDial{left:50%;bottom:max(8px,calc(50% - var(--lens) - 42px));transform:translateX(-50%);font:18px Consolas,monospace;padding:4px 12px;color:#a7efe5;background:#050e15df;border-radius:5px}
+#opticHeading{font-size:22px}
+#opticMotion{white-space:pre-line;font:13px/1.7 Consolas,monospace}
+#opticName{color:#b7e7eb;overflow-wrap:anywhere}
+#opticDefinition{left:22px;bottom:24px;display:grid;gap:4px;color:#9eb5bf;font-size:12px}
+body.usingOptics :is(#berth499,#labels,#shade,#training,#oceanData,header,main,footer,#notice,#homePort){visibility:hidden!important}
+body.usingOptics :is(#labels .landmark,#labels .portTag){visibility:visible}
+#opticCompass{position:absolute;top:calc(50% + var(--lens) - 27px);left:50%;width:min(320px,var(--lens));height:auto;transform:translateX(-50%);background:#04141bd9;border-radius:5px}
+#opticMark{color:#c6edec}
+#scopeTools{display:none}
+@media(max-aspect-ratio:13/10),(max-width:739px),(max-height:530px){
+ #scopeTools{display:block}
+ #optics:not(.toolsOpen) #opticMeasure{display:none}
+ #optics.toolsOpen #opticMeasure{max-height:66dvh;background:#050e15ef;padding:8px}
+ #opticCompass{top:calc(50% + var(--lens) - 30px)}
+ #opticDial{font-size:13px;padding:3px 4px}
+ #opticHeading{font-size:16px}
+ #opticControl{gap:4px}
+}
+body.usingOptics.hideSightLabels #labels *{visibility:hidden!important}
+body:is(.watching,.launching) #optics{display:none}
+#views #glasses{padding-inline:1px;white-space:nowrap}
+@media(max-width:739px),(max-aspect-ratio:13/10),(max-height:530px){
+ #opticControl,#opticMeasure{width:min(42vw,190px);top:7px;gap:4px}
+ #opticControl{left:8px}#opticMeasure{right:8px}
+ #optics button{padding:4px 6px;font-size:12px}
+ #opticMeasure input{padding:4px 5px;font-size:13px}
+ #opticDefinition{bottom:8px;left:8px;font-size:10px;gap:0}
+ #opticMeasure small,#opticMeasure label,#opticMeasure b,#opticMotion{font-size:10px}
+ #opticMeasure,#opticContact{background:#050e15d6;border-radius:4px}
+ #opticRange{font-size:16px}
+}
+@media(max-height:530px) and (min-aspect-ratio:3/2){
+ #optics.toolsOpen #opticMeasure{max-height:calc(100dvh - 16px)}
+ #opticMeasure #opticMethod,#opticMeasure #opticFormula{font-size:12px}
+ #opticCompass{top:calc(50% + var(--lens) - 23px)}
+}
+#spanWarning:not([hidden]){position:absolute;z-index:9;left:50%;top:clamp(78px,12vh,124px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:94vw;width:max-content;padding:10px 16px;font-size:clamp(12px,1.05vw,17px);line-height:1.47;color:#fff8eb;background:#16232cf5;box-shadow:0 3px 14px #0003;border-radius:9px;border:1px solid #ffce78;pointer-events:none}
+#spanWarning b{white-space:nowrap;color:#ffdf9c;font-size:1.09em}
+#spanWarning span{white-space:pre-line}
+#spanWarning.held{background:#492621f5;border-color:#ffa480}
+#spanWarning.held b{color:#ffc0a5}
+body:is(.launching,.watching,.parked) #spanWarning{visibility:hidden}
+@media(max-width:760px){#spanWarning:not([hidden]){padding:7px 10px;top:68px;gap:8px;font-size:11px}}
 #paused{font-weight:600;font-size:12px;text-align:center;padding:5px;color:#81f2da;background:#18505c99;border-bottom:1px solid #95efde44}
 @media(max-width:680px),(max-height:600px){#paused{font-size:10px;padding:2px}}
 dialog.panel{padding:26px 28px;width:min(510px,94vw);max-height:92vh;overflow:auto;background:#0d2738;color:white;user-select:text}
@@ -428,7 +497,7 @@ details{margin:15px 0}summary{cursor:pointer;color:var(--sea)}#marks{padding:0;m
 #labels .aim{cursor:pointer;pointer-events:all}
 #displayToggle{gap:5px}
 #displayToggle #eyeSlash{display:none}
-body.clean :is(#labels,#shade,#training,#oceanData,footer,.brand,#tape,#notice,nav button:not(#displayToggle)),body.clean.bridgeView main{display:none!important}
+body.clean :is(#berth499,#labels,#shade,#training,#oceanData,footer,.brand,#tape,#notice,nav button:not(#displayToggle)),body.clean.bridgeView main{display:none!important}
 body.clean:not(.bridgeView) main{display:flex;justify-content:center;bottom:13px;pointer-events:none}
 body.clean:not(.bridgeView) main :is(#chart,#metrics,#lever,#trim,aside){display:none!important}
 body.clean:not(.bridgeView) main #dash{display:block;width:min(94vw,560px);flex:none;pointer-events:auto}

@@ -1,6 +1,7 @@
 import {setupSky,skyBodies} from './night-sky.js';
 import * as T from 'three';
 import yoko from '../data/yokosuka-photo.json' with {type:'json'};
+import {baySurface} from './bay-surface.js';
 import {uragaSurface} from './uraga-surface.js';
 import {ariakeSurface} from './ariake-surface.js';
 import {addMarks} from './marks.js';
@@ -409,6 +410,9 @@ uniform sampler2D tex;
 uniform sampler2D quayShade,ariakeMap,ariakeInset;
 uniform float ariakeReady;
 uniform sampler2D yokoImage,uragaImage;
+uniform sampler2D shoreVectors;
+uniform vec4 shoreBounds;
+uniform float shoreReady;
 uniform float yokoReady,uragaReady;
 uniform vec4 uragaExtent;
 uniform float cloudCover;
@@ -476,6 +480,12 @@ void main(){
     col=mix(col,clamp(cover,vec3(.025),vec3(.94)),.92*max(local,field)*valid*smoothstep(.19,.62,n.y));
   }
   float air=d*fogDensity;
+  vec2 shoreUV=(wp.xz-shoreBounds.xy)/shoreBounds.zw;
+  float shoreWeight=shoreReady*(1.-smoothstep(1050.,1710.,length(wp.xz-cameraPosition.xz)))*smoothstep(.34,.83,n.y);
+  if(shoreWeight>0. && min(shoreUV.x,shoreUV.y)>0. && max(shoreUV.x,shoreUV.y)<1.){
+    vec4 features=texture2D(shoreVectors,shoreUV);
+    col=mix(col,features.rgb*(.85+.17*max(0.,sun)+.07*texture2D(tex,wp.xz*.045).a),.82*features.a*shoreWeight);
+  }
   // After any optional regional photo layer. The vector map is anchored
   // to the terrain and filtered with mipmaps, including in water reflections.
   vec2 pierUV=(wp.xz-vec2(1280.,-43520.))/4096.;
@@ -562,12 +572,13 @@ export function environment(scene,terrain,coast) {
   geo.setIndex(indices); geo.computeVertexNormals();
   const yokoReady={value:0},yokoImage={value:typeof document==='undefined'?new T.Texture():new T.TextureLoader().load(yoko.photo,()=>{yokoReady.value=1;})};
   yokoImage.value.flipY=false;yokoImage.value.colorSpace=T.NoColorSpace;yokoImage.value.anisotropy=4;
-  const surface=uragaSurface(scene),pierMap=ariakeSurface(scene);
+  const surface=uragaSurface(scene),pierMap=ariakeSurface(scene),bay=baySurface();
   const quayShade=scene.userData.quayShade={value:null};
   const land=new T.Mesh(geo,new T.ShaderMaterial({vertexShader:landVertex,fragmentShader:landFragment,
-    uniforms:{...uniforms,quayShade,yokoReady,yokoImage,...surface.uniforms,...pierMap.uniforms,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide}));
-  land.material.addEventListener('dispose',()=>{surface.dispose();pierMap.dispose();yokoImage.value.dispose();});
+    uniforms:{...uniforms,quayShade,yokoReady,yokoImage,...surface.uniforms,...bay.uniforms,...pierMap.uniforms,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide}));
+  land.material.addEventListener('dispose',()=>{surface.dispose();pierMap.dispose();bay.dispose();yokoImage.value.dispose();});
   surface.updateAriake=pierMap.update;
+  surface.updateBay=bay.update;
   scene.add(land);
   const lightY=addMarks(scene,land);
   // Single entry point for weather/UI wiring: m/s, clamped to 0..30.

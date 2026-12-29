@@ -7,13 +7,29 @@ function paintScale(white,knee,rolloff){
   return (knee+excess/(1+excess*rolloff))/white;
 }
 
+// For the broad plates above the boot stripe only. Lift the darkest liveries
+// into blue-grey or teal in sRGB. Leave glazing, rub rails and safety stripes
+// on their original paints. This also applies to distant traffic silhouettes.
+export function topsidePaint(hex){
+  const r=hex>>16,g=(hex>>8)&255,b=hex&255;
+  const l=.2126*r+.7152*g+.0722*b;
+  if(l>=116)return hex;
+  const lift=(116-l)*.82;
+  const channel=(base,bias)=>Math.min(255,Math.round(base+lift*bias));
+  return channel(r,.68)<<16|channel(g,1.02)<<8|channel(b,1.22);
+}
+
 export function finishHull(geometry){
   const rgb=geometry.attributes.color.array;
   for(let i=0;i<rgb.length;i+=3){
     // Keep white enamel near its source albedo. Glare is limited after
     // lighting, not by painting every accommodation block a dark grey.
-    const scale=paintScale(Math.min(rgb[i],rgb[i+1],rgb[i+2]),.36,.32);
-    rgb[i]*=scale;rgb[i+1]*=scale;rgb[i+2]*=scale;
+    const white=Math.min(rgb[i],rgb[i+1],rgb[i+2]);
+    const scale=paintScale(white,.36,.32);
+    // Sun-bleached off-white on cabin walls should read as white in shade.
+    // Only lift near-neutral colours. Keep the tonal differences in trim.
+    const mix=Math.min(.68,Math.max(0,(white-.58)*3.6));
+    for(let j=i;j<i+3;j++)rgb[j]=rgb[j]*scale*(1-mix)+.866*mix;
   }
   return geometry;
 }
@@ -34,6 +50,11 @@ const hullDiffuse=`
     // and no boost to lamps, reflections, signs or the rest of the port.
     float dimSky=1.-smoothstep(.18,.94,hemisphereLights[0].skyColor.b);
     reflectedLight.indirectDiffuse *= 1.+.74*dimSky*dimSky;
+    // Reflected daylight on shaded plating, without self-illumination at night.
+    float daylight=smoothstep(.035,.70,hemisphereLights[0].skyColor.b);
+    float whitePaint=smoothstep(.60,.82,min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)));
+    vec3 fill=diffuseColor.rgb*(.64+.33*whitePaint)*daylight;
+    reflectedLight.indirectDiffuse=max(reflectedLight.indirectDiffuse,fill);
   #endif
   vec3 finishLit=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
   float finishPeak=max(max(finishLit.r,finishLit.g),finishLit.b);

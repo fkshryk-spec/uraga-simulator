@@ -4,7 +4,7 @@ import * as T from '../vendor/three.module.min.js';
 import {portPaint} from './paint.js';
 import {project} from './coordinates.js';
 import {aquaAxis,bayBridges,bayIcons,bayQuays,bayStacks} from './bay-landmarks-data.js';
-import {brickDetail,bridgeDetail,craneDetail,plantDetail,quayDetail,shedDetail,stackDetail} from './bay-detail.js';
+import {brickDetail,bridgeDetail,craneDetail,plantDetail,quayDetail,stackDetail} from './bay-detail.js';
 
 const steel=0x929ea5,white=0xe0e3dc,gray=0x596574,brick=0x964b3c,glass=0x49738a,
   orange=0xda4c2e,blue=0x346e8a,lit=0xffd694,rad=Math.PI/180;
@@ -162,24 +162,7 @@ function roadway({box,beam,light},origin,axis,width,gap){
 }
 // Connect the ends of each span to the actual road centreline, not a
 // straight extension across docks. Elevations of the ramps are approximate.
-const approaches={
-  truss:[
-    [[139.82358,35.60834,57],[139.821,35.60674,45],[139.81344,35.60257,9]],
-    [[139.82990,35.61283,57],[139.83385,35.6174,30],[139.835,35.6211,8]]
-  ],
-  stay:[
-    [[139.671816,35.451294,61],[139.669695,35.44815,47],[139.667004,35.4441,28]],
-    [[139.676322,35.458104,61],[139.678815,35.461844,43],[139.68272,35.461674,26]]
-  ],
-  centre:[
-    [[139.694234,35.469862,59],[139.691666,35.46873,47],[139.68726,35.46678,26]],
-    [[139.704096,35.47423,59],[139.707749,35.475853,43],[139.71289,35.47815,16]]
-  ],
-  suspension:[
-    [[139.759079,35.637865,58],[139.758333,35.638359,54],[139.757812,35.639528,48],[139.75732,35.64244,34]],
-    [[139.767253,35.635261,58],[139.768174,35.63498,54],[139.769151,35.634827,50],[139.770269,35.634917,45],[139.773566,35.636201,33],[139.775,35.63637,28],[139.77710,35.63556,18]]
-  ]
-};
+import {approaches} from './bay-landmarks-data.js';
 function icon(d,row,origin){
   const {box,drum,beam,light}=d,[,kind,,,,h]=row;
   if(kind==='road')return roadway(d,origin,aquaAxis,24,240);
@@ -328,6 +311,14 @@ function terminal(d,row,sample,low,near){
     if(y===null)continue;
     light(x,y+9,12);
     box(x,y+4.5,12,.8,9,.8,steel);
+    // Resolve the service door, mounting flange and light head on approach.
+    near?.push(({box})=>{
+      box(x,y+.19,12,1.18,.38,1.18,gray);
+      box(x,y+1.22,11.56,.53,.89,.12,steel);
+      box(x,y+8.94,11.27,.29,.23,1.72,steel);
+      box(x,y+8.86,10.57,1.1,.38,.76,gray);
+      box(x,y+8.63,10.57,.93,.12,.68,white);
+    });
     if(kind==='pier'||kind==='lights')continue;
     const floor=(z,w,depth)=>sample(x,z,w,depth);
     const container=kind==='box'||(kind==='cargo'&&i%2===0);
@@ -369,21 +360,7 @@ function terminal(d,row,sample,low,near){
         }
       }
     }
-    if(kind==='cars'||kind==='bulk'||kind==='tank'||kind==='grain')continue;
-    const z=container?197:kind==='market'?91:68;
-    const base=floor(z,103,48);
-    if(base===null)continue;
-    const h=kind==='market'?26:kind==='ferry'?10:14+i%3*2;
-    near?.push(m=>shedDetail(m,x,base,z,h,i,kind==='ferry'));
-    box(x,base+h*.5,z,103,h,48,kind==='ferry'?white:0xb5b2a7);
-    for(const f of [-1,1]){
-      beam([x,base+h,z+f*26],[x,base+h+3,z],106,kind==='ferry'?blue:steel,1);
-    }
-    if(kind==='ferry')box(x,base+h-2,z-24,99,3,1,glass);
-    for(let j=-4;j<=4;j++){
-      box(x+j*10,base+3,z-24,6,6,1,gray);
-      if(j%2===0)light(x+j*10,base+7,z-25);
-    }
+    // Buildings come from footprint tiles, not repeated per berth.
   }
   if(kind==='pier'){
     for(let j=-8;j<=8;j++){

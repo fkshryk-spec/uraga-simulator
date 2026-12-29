@@ -21,8 +21,13 @@ export function panelSoundings(sim,pos,draft){
 }
 export function sampleLevel(sim,t,tr){
   const draft=sim.draft??sim.own.spec.draft;
-  const {tide,ukc,bottom,depth,estimated,ondo}=panelSoundings(sim,unproject(sim.own),draft);
+  const {tide,ukc,bottom,depth,estimated,ondo,kisarazu}=panelSoundings(sim,unproject(sim.own),draft);
   sim.level=tide;
+  if(kisarazu){
+    t('tideStatus',tr('君津地区　水深・船底余裕は未確認','Kimitsu · depth and UKC unknown'));
+    const btn=document.getElementById('waterDetails');btn.classList.remove('urgent');
+    btn.title=tr('岸壁の水深は未確認','Quay depth unknown');return;
+  }
   if(ondo){
     t('tideStatus',depth==null?tr('現在地の水深は未確認','Local depth unknown'):tr('整備水深 ','Design depth ')+num(depth)+tr(' · 現況未確認',' · present depth unknown'));
     const button=document.getElementById('waterDetails');
@@ -86,7 +91,7 @@ export function waterPanel(getSim,tr,refresh){
   const $=name=>document.getElementById(name);
   function readings(){
     const sim=getSim(),pos=unproject(sim.own),at=now(sim);
-    const {tide,bottom,depth,ukc,estimated,ondo}=panelSoundings(sim,pos,sim.draft??sim.own.spec.draft);
+    const {tide,bottom,depth,ukc,estimated,ondo,kisarazu}=panelSoundings(sim,pos,sim.draft??sim.own.spec.draft);
     const au=sim.mode==='darwin'||sim.mode==='cairns';
     const clock=tide??(au?(sim.mode==='darwin'?{zone:'ACST',utc:9.5}:{zone:'AEST',utc:10}):null);
     const stamp=local(at,clock),time=dateFmt.format(stamp)+' '+timeFmt.format(stamp)+' '+(clock?.zone??'JST');
@@ -105,7 +110,11 @@ export function waterPanel(getSim,tr,refresh){
       dialog.querySelector('h2').textContent=tr('音戸瀬戸の整備諸元','Ondo design dimensions');
       $('depthNote').textContent=tr('音戸大橋付近の整備断面をゲーム内の水道に適用。現在の水深、潮流、船底・橋下の余裕は未確認。実航海には使用不可。','The bridge design section is used in the simulated strait. Actual depths, flow and clearances are unknown. Not for navigation.');
     }
-    const cells=ondo?[
+    if(kisarazu){
+      dialog.querySelector('h2').textContent=tr('木更津港・君津地区','Kisarazu · Kimitsu');
+      $('depthNote').textContent=tr('岸壁奥の現況水深は未確認です。この水域には粗い海底格子や最寄りの水深を適用していません。実航海には使用できません。','Actual depth at the inner quay is unknown. The coarse grid and nearby estimates are omitted. Not for navigation.');
+    }
+    const cells=kisarazu?[['現況水深','Depth',tr('未確認','Unknown')],['船底余裕','UKC',tr('未確認','Unknown')]]:ondo?[
       ['本航路の整備幅','Design width','60 m'],['本航路の整備水深','Main design depth','5 m'],
       ['補助航路の整備水深','Side design depth','3 m'],['現況・船底余裕','Actual depth / UKC',tr('未確認','Unknown')]
     ]:au?(tide?[
