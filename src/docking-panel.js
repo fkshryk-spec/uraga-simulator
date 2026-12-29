@@ -26,7 +26,7 @@ export function dockingPanel(getSim,tr,changed){
     row.className='driveChannel';row.dataset.control=id;
     const angle=type==='angle',power=type==='power';
     const idref='drive-'+id;
-    bar.type='range';bar.id=idref;bar.min=-max;bar.max=max;bar.step=angle?1:5;bar.value=0;
+    bar.type='range';bar.id=idref;bar.min=-max;bar.max=max;bar.step=1;bar.value=0;
     label.htmlFor=idref;read.setAttribute('for',idref);
     const left=power?tr('後進','Astern'):tr('左','Port'),right=power?tr('前進','Ahead'):tr('右','Stbd');
     const sign=v=>v<0?left:v>0?right:'';
@@ -72,7 +72,7 @@ export function dockingPanel(getSim,tr,changed){
     if(gear.stern)fields.append(control('stern',tr('船尾スラ','Stern'),'thrust',100));
     const preset=(id,text,values)=>{
       const btn=el('button',text);btn.type='button';btn.id=id;
-      btn.onclick=()=>send({...Object.fromEntries([...channels.keys()].map(k=>[k,0])),...values});
+      btn.onclick=()=>send(values);
       actions.append(btn);
     };
     if(twin){
@@ -83,7 +83,7 @@ export function dockingPanel(getSim,tr,changed){
       preset('driveCrabL',tr('左へ横移動','Crab L'),{bow:-.65,stern:-.65});
       preset('driveCrabR',tr('右へ横移動','Crab R'),{bow:.65,stern:.65});
     }
-    preset('driveStop',tr('全指示を中立','All neutral'),{});
+    preset('driveStop',tr('全指示を中立','All neutral'),Object.fromEntries([...channels.keys()].map(k=>[k,0])));
     const note=el('small',tr('回転数・出力は推定','Estimated'));
     actions.append(note);
     panel.replaceChildren(head,fields,actions);

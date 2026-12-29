@@ -234,9 +234,17 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
   const tau = yawTime(p,midSpeed);
   const steerage=p.telegraph?.steerageKt;
   const gain=steerage?Math.min(1,Math.abs(midSpeed)/(steerage*KNOT)):1;
+  // Coasters retain the normal helm during thruster operation. Ahead
+  // propeller wash can reach a deflected rudder before hull speed builds.
+  // Estimated extra inflow fades out at steerage way, not at jet cut-off.
+  const response=helmResponse(p,helm);
+  let rudderTurn=gain*response*midSpeed/radius;
+  if(p.coastal499&&boat.thrust>0&&gain<1){
+    rudderTurn+=response*(1-gain)*Math.sqrt(boat.thrust)*steerage*KNOT/radius;
+  }
   // The local water rotation drives the same first-order response as the
   // rudder. Keep the helm order and actual blade angle independent.
-  boat.yawRate = follow(oldYaw, gain * helmResponse(p,helm) * midSpeed / radius + angularAccel*tau + currentGradient, dt, tau);
+  boat.yawRate = follow(oldYaw, rudderTurn + angularAccel*tau + currentGradient, dt, tau);
   const yaw = (oldYaw + boat.yawRate) / 2;
   const drift = -0.07 * limit(yaw * radius / top);
   const course = boat.heading + yaw * dt / 2 + drift;

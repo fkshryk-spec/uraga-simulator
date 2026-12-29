@@ -6,6 +6,7 @@ body.usingOptics #moorPanel{visibility:hidden}
 @media(max-width:780px){#moorPanel:not([hidden]){font-size:11px;gap:4px;padding:4px 6px}}
 #berth499:not([hidden]){position:fixed;z-index:4;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:15px;font:13px/1.4 var(--type);padding:10px 15px;color:white;background:#061e2dee;border:1px solid #80fff68a;pointer-events:auto}
 #berth499 .berthText{min-width:186px;display:grid;gap:3px}
+#berth499.aside:not([hidden]){left:var(--edge);transform:none;width:max-content;max-height:48vh;overflow:auto}
 #berth499 strong{letter-spacing:.035em}
 #berth499 small{font-size:12px;color:#bbd4de}
 #berth499 output{font-size:12px;color:var(--sea);font-weight:700}
@@ -14,6 +15,17 @@ body.usingOptics #moorPanel{visibility:hidden}
 #berth499 button{touch-action:none}
 #berth499 .berthKeys button{flex:1;min-height:34px;border:1px solid #6ac6c260;border-radius:6px;background:#163f50}
 #berth499 .berthKeys button[data-pressed]{color:#092735;background:#89e5d5}
+#berth499 .berthAdjust{display:grid;grid-template-columns:auto minmax(65px,1fr) 4.1em 28px;align-items:center;gap:5px;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+#berth499 .berthAdjust input:focus-visible{outline-offset:1px}
+#berth499 .berthAdjust input{width:100%;min-width:0;height:26px;margin:0;touch-action:none;cursor:pointer;accent-color:var(--sea);background:linear-gradient(90deg,transparent 49%,#ffda8a 49% 51%,transparent 51%)}
+#berth499 .berthAdjust span{text-align:right}
+#berth499 .berthAdjust [data-side=port]{color:#ffb6a5}
+#berth499 .berthAdjust [data-side=starboard]{color:var(--sea)}
+#berth499 .berthAdjust button{height:26px;padding:0;border:1px solid #6ac6c280;border-radius:5px;background:#163f50}
+#berth499 .berthAdjust :focus-visible{outline:2px solid #fff}
+#berth499 summary{cursor:pointer;color:#b3f2e8;padding:2px 0}
+#berth499 details[open]{border-block:1px solid #6ac6c245;padding-block:2px}
+#berth499 .berthAdjust label{min-width:2.2em}
 #berth499 .pad{display:none}
 #berth499.combined .pad{display:block;padding:3px}
 #berth499 .stick{border-radius:50%;width:92px;aspect-ratio:1;border:1px solid #82decdaf;box-shadow:inset 0 0 0 8px #17526566;
@@ -21,7 +33,7 @@ body.usingOptics #moorPanel{visibility:hidden}
 #berth499 .stick i{border-radius:50%;width:30%;height:30%;background:radial-gradient(circle at 35% 25%,#c4fff1,#4bbcae);border:2px solid #87ebdf;box-shadow:0 3px 7px #00152699}
 #berth499 .stick[data-pressed]{cursor:grabbing;outline:2px solid #84e7d6}
 @media(max-width:700px),(max-height:590px){
- #berth499:not([hidden]){gap:6px;padding:5px 8px;font-size:11px;max-height:38vh}
+ #berth499:not([hidden]){gap:6px;padding:5px 8px;font-size:11px;max-height:44dvh;overflow-y:auto;align-items:safe center}
  #berth499 .stick{width:72px}
  #berth499 .berthText{min-width:162px;gap:0}
  #berth499 small,#berth499 output{font-size:10px}

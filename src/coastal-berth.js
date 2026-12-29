@@ -104,24 +104,32 @@ export function localThrusters(b,sim){
   const depth=sim?.mode==='ondoKure'&&!water?.ondo?null:water?.depth;
   return thrusterGains(b.speed,depth,draft);
 }
+// Only a fore/aft stick command owns the engine. A telegraph order during
+// creep must survive both the next integration step and pointer release.
+function checkTelegraph(b,h){
+  if(h.assisted&&b.throttle!==h.creepOrder){
+    h.y=0;h.assisted=h.braking=false;
+  }
+}
 export function demand(sim,x=0,y=0,yaw=0){
   const b=sim.own;
   if(!b.spec.coastal499)return;
-  if(x||y||yaw)releaseLines(sim);
   const state=sim.berthing??={};
+  checkTelegraph(b,state);
   const active=!sim.anchor&&!sim.ended&&effect(b.speed)>0&&berthAt(sim);
   state.x=active?clamp(x):0;
   state.y=active&&b.spec.joystick?clamp(y):0;
   state.twist=active&&b.spec.joystick?clamp(yaw):0;
   if(state.x||state.y||state.twist){
-    b.counter=b.steady=null;
-    if(b.spec.joystick){
-      b.routeSpeed=false;
-      b.helm=b.rudder=0;
-      b.throttle=state.y*(state.y<0?1.1/b.spec.reverseKnots:1.5/b.spec.maxKnots);
-      state.braking=false;
-      state.assisted=true;
-    }
+    releaseLines(sim);
+    // Disengage heading hold but let an active MID counter-rudder finish.
+    b.steady=null;
+  }
+  if(state.y){
+    b.routeSpeed=false;
+    b.throttle=state.creepOrder=state.y*(state.y<0?1.1/b.spec.reverseKnots:1.5/b.spec.maxKnots);
+    state.braking=false;
+    state.assisted=true;
   }else if(state.assisted){
     b.throttle=0;
     state.braking=true;
@@ -132,6 +140,7 @@ export function demand(sim,x=0,y=0,yaw=0){
 export function lowSpeedStep(sim,dt){
   const b=sim.own,h=sim.berthing;
   if(!h)return;
+  checkTelegraph(b,h);
   const {gain,yawGain}=effect(b.speed)?localThrusters(b,sim):{gain:0,yawGain:0};
   if(!gain||sim.anchor||!berthAt(sim)){
     demand(sim);

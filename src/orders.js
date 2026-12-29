@@ -80,7 +80,8 @@ export function engineResponse(b,en=false){
   return (en?'Thrust ':'推力 ')+(pct>0?'+':'')+pct+'%';
 }
 export function commandHelm(b,angle){
-  if(!orders(b.spec,b.speed/KNOT).angles.includes(angle))return;
+  const fine=b.spec.coastal499&&Number.isInteger(angle)&&Math.abs(angle)<=rudderRange(b.spec);
+  if(!fine&&!orders(b.spec,b.speed/KNOT).angles.includes(angle))return;
   b.steady=null;
   const old=b.helm||0;
   b.helm=angle;

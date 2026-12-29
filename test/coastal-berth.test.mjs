@@ -4,6 +4,7 @@ import ships from '../data/ships.json' with {type:'json'};
 import {startWest} from '../src/western.js';
 import {tick} from '../src/simulation.js';
 import {setCruise} from '../src/dynamics.js';
+import {commandHelm,commandSpeed,indicated} from '../src/orders.js';
 import {snapshot,restore} from '../src/voyage-log.js';
 import {demand,berthAt,berthStatus,effect} from '../src/coastal-berth.js';
 import {KNOT} from '../src/units.js';
@@ -55,6 +56,70 @@ test('499 GT | conventional models use independent bow thrust and retain the eng
   assert.equal(effect(0),1);
   assert.ok(effect(2*KNOT)>effect(3*KNOT));
   assert.equal(effect(-4*KNOT),0);
+});
+test('499 GT | a turn or a sideways command preserves a live engine and helm, even on release',()=>{
+  for(const id of ['coastal499','box499','oil499','cement499']){
+    const s=trial(id),b=s.own;
+    commandSpeed(b,2);commandHelm(b,15);
+    demand(s,b.spec.joystick?0:.37,0,.37);
+    run(s,6);
+    assert.equal(indicated(b),2,id);
+    assert.equal(b.helm,15,id);
+    assert.ok(b.actualRudder>10&&b.speed>0&&s.berthing.turn>0,id);
+    demand(s,-.23);
+    run(s,2);demand(s);run(s,1);
+    assert.equal(indicated(b),2,id);
+    assert.equal(b.rudder,15,id);
+    assert.equal(s.berthing.x,0);
+    assert.equal(s.berthing.twist,0);
+    assert.ok(!s.berthing.braking);
+  }
+});
+test('499 GT | a telegraph order overrides stick creep without losing the turn or starting automatic braking',()=>{
+  const s=trial(),b=s.own;
+  commandHelm(b,-12);
+  demand(s,0,.6,-.3);run(s,2);
+  assert.ok(s.berthing.assisted&&b.helm===-12);
+  commandSpeed(b,1.7);run(s,1);
+  assert.ok(!s.berthing.assisted&&s.berthing.twist===-.3);
+  demand(s);run(s,2);
+  assert.equal(indicated(b),1.7);
+  assert.equal(b.helm,-12);
+  assert.ok(!s.berthing.braking);
+  demand(s,0,.3);commandSpeed(b,-1.5);demand(s);
+  assert.equal(indicated(b),-1.5);
+  commandHelm(b,36);assert.equal(b.helm,-12);
+});
+test('499 GT | wash builds with ahead thrust at low way and a fine jet can assist or counter the helm',()=>{
+  function measure(kt,deg,jet){
+    const s=trial(),b=s.own,start=b.heading;
+    commandSpeed(b,kt);commandHelm(b,deg);demand(s,0,0,jet);run(s,8);
+    return b.heading-start;
+  }
+  assert.equal(measure(0,12,0),0);
+  const wash=measure(1.7,12,0),neutral=measure(1.7,0,.37);
+  assert.ok(wash>.0001&&neutral>0);
+  assert.ok(measure(1.7,12,.37)>neutral);
+  assert.ok(measure(1.7,-12,.37)<neutral);
+  assert.ok(measure(1.7,12,.36)<measure(1.7,12,.37));
+  assert.ok(Math.abs(measure(1.7,-12,-.37)+measure(1.7,12,.37))<1e-7);
+});
+test('499 GT | reaching 4 kt clears only the jet; a restored turn never restarts on its own',()=>{
+  const s=trial(),b=s.own;
+  commandSpeed(b,2);commandHelm(b,13);demand(s,0,0,.41);
+  const saved=snapshot(s);
+  b.speed=4.2*KNOT;run(s,1);
+  assert.equal(s.berthing.twist,0);assert.equal(b.helm,13);assert.equal(indicated(b),2);
+  restore(s,saved);
+  assert.equal(s.berthing.twist,0);assert.equal(s.own.helm,13);assert.equal(indicated(s.own),2);
+});
+test('499 GT | thruster orders cannot strand a MID order on counter-rudder',()=>{
+  const s=trial(),b=s.own;
+  setCruise(b,1);commandHelm(b,15);run(s,8);commandHelm(b,0);
+  assert.ok(b.counter);demand(s,0,0,.1);assert.ok(b.counter);
+  run(s,12);
+  assert.equal(b.helm,0);assert.equal(b.rudder,0);
+  run(s,8);assert.equal(b.actualRudder,0);assert.equal(b.counter,null);
 });
 test('499 GT | firm contact is warned, outside the quay the ordinary ground rule stands',()=>{
   const s=trial(),b=s.own,f=berthAt(s);

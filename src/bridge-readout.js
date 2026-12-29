@@ -110,7 +110,7 @@ export function setupBridgeReadout({$,t,tr,getSim,isEnglish,openContact,refresh,
     reset(){useDistanceFor(getSim().own.spec);sync();},
     update(){
       const sim=getSim();
-      t('bridgeRot',turnRate(sim.own.yawRate));
+      t('bridgeRot',turnRate(sim.own.yawRate+(sim.berthing?.turn??0)));
       const pick=selectedContact(sim);
       let entry=bridgeContact(sim,view.visibleContacts);
       if(pick!=null&&!entry){

@@ -1,5 +1,6 @@
 import {berthStatus,demand,effect,cargoStatus,releaseLines} from './coastal-berth.js';
 import {workLabel,castSequence,workTime,approachGuide} from './mooring-work.js';
+import {indicated} from './orders.js';
 
 export function thrusterControls(spec,tr){
   if(!spec?.coastal499)return '';
@@ -14,13 +15,25 @@ export function thrusterCondition(sim,tr){
 }
 
 // The integrated joystick is fitted only on the steel/general cargo variant.
-// Hold-to-operate inputs are never restored from a previous voyage.
-export function berthPanel(){
+// A retained setting lets a single pointer tend the helm and telegraph too.
+// Never carry it across a pause, hidden panel, or restored voyage.
+export function berthPanel(engine,helm){
   const box=document.createElement('section');
   box.id='berth499';box.className='panel';box.hidden=true;
   box.innerHTML=`<div class="pad"><button class="stick" type="button"><i></i></button></div>
     <div class="berthText"><strong></strong><small></small><div class="berthKeys">
     <button type="button" data-dir="-1"></button><button type="button" data-dir="1"></button></div>
+    <div class="berthAdjust"><label for="jet499"></label>
+    <input id="jet499" type="range" min="-100" max="100" step="1" value="0">
+    <span></span><button type="button">0</button></div>
+    <details><summary></summary>
+      <div class="berthAdjust"><label for="creep499"></label>
+        <input id="creep499" type="range" min="-3.9" max="3.9" step="0.1" value="0">
+        <span></span><button type="button">0</button></div>
+      <div class="berthAdjust"><label for="helm499"></label>
+        <input id="helm499" type="range" min="-35" max="35" step="1" value="0">
+        <span></span><button type="button">0</button></div>
+    </details>
     <output></output></div>`;
   const panel=document.createElement('section'),line=document.createElement('b'),cast=document.createElement('button');
   panel.id='moorPanel';panel.className='panel';panel.hidden=true;
@@ -47,57 +60,94 @@ export function berthPanel(){
   const stick=box.querySelector('.stick'),knob=stick.firstChild;
   const left=box.querySelector('[data-dir="-1"]'),right=box.querySelector('[data-dir="1"]');
   const name=box.querySelector('strong'),hint=box.querySelector('small'),status=box.querySelector('output');
-  let current=null,active=null;
-  function release(){
-    if(active){
-      const {btn}=active;delete btn.dataset.pressed;
-      active=null;
-      demand(current);
-    }
-    knob.style.transform='';
+  const jet=box.querySelector('#jet499'),zero=box.querySelector('.berthAdjust button');
+  const value=box.querySelector('.berthAdjust span'),label=box.querySelector('.berthAdjust label');
+  let current=null,stickPress=null,turnPress=null;
+  function setTurn(fraction){
+    if(!current)return;
+    const h=current.berthing;
+    if(current.own.spec.joystick)demand(current,h?.x,h?.y,fraction);
+    else demand(current,fraction);
   }
-  function input(btn,x,y,twist){
+  jet.oninput=()=>setTurn(jet.valueAsNumber/100);
+  box.querySelectorAll('input').forEach(bar=>{
+    bar.onkeydown=e=>{if(e.key.startsWith('Arrow'))e.stopPropagation()};
+  });
+  zero.onclick=()=>setTurn(0);
+  const details=box.querySelector('details'),summary=details.querySelector('summary');
+  function fineControl(id,command){
+    const bar=box.querySelector(id),row=bar.parentNode;
+    const caption=row.querySelector('label'),val=row.querySelector('span'),neutral=row.querySelector('button');
+    bar.oninput=()=>command(bar.valueAsNumber);
+    neutral.onclick=()=>command(0);
+    return (title,setting,text)=>{
+      set(caption,title);set(val,text);
+      const bounded=Math.max(+bar.min,Math.min(+bar.max,setting));
+      if(bar.valueAsNumber!==bounded)bar.value=bounded;
+      bar.setAttribute('aria-valuetext',text);
+      neutral.setAttribute('aria-label',title+' 0');
+    };
+  }
+  const adjustSpeed=fineControl('#creep499',engine),adjustHelm=fineControl('#helm499',helm);
+  function release(press){
+    if(!press)return;
+    delete press.btn.dataset.pressed;
+    if(press===stickPress){
+      stickPress=null;
+      knob.style.transform='';
+      demand(current,0,0,current.berthing?.twist);
+    }else if(press===turnPress){
+      turnPress=null;
+      setTurn(0);
+    }
+  }
+  function reset(){
+    if(!current)return;
+    release(stickPress);release(turnPress);
+    if(current.berthing?.x||current.berthing?.twist)demand(current);
+  }
+  function input(x,y){
     if(!current)return;
     const a=Math.max(1,Math.hypot(x,y));
     x/=a;y/=a;
     if(Math.abs(x)<.11)x=0;
     if(Math.abs(y)<.11)y=0;
-    demand(current,x,y,twist);
+    demand(current,x,y,current.berthing?.twist);
     knob.style.transform='translate('+x*107+'%,'+(-y*107)+'%)';
   }
   function steer(e){
-    if(e.pointerId!==active?.pointer||active.btn!==stick)return;
+    if(e.pointerId!==stickPress?.pointer)return;
     const r=stick.getBoundingClientRect();
-    input(stick,(e.clientX-r.left-r.width/2)/(r.width*.36),(r.top+r.height/2-e.clientY)/(r.height*.36),0);
+    input((e.clientX-r.left-r.width/2)/(r.width*.36),(r.top+r.height/2-e.clientY)/(r.height*.36));
   }
   for(const btn of [stick,left,right]){
+    const pressed=()=>btn===stick?stickPress:turnPress;
     btn.addEventListener('pointerdown',e=>{
-      if(!current||active||e.button!==0)return;
+      if(!current||pressed()||e.button!==0)return;
       e.preventDefault();btn.setPointerCapture(e.pointerId);btn.dataset.pressed='1';
-      active={pointer:e.pointerId,btn};
-      if(btn===stick)steer(e);
-      else if(current.own.spec.joystick)input(btn,0,0,+btn.dataset.dir);
-      else input(btn,+btn.dataset.dir,0,0);
+      const press={pointer:e.pointerId,btn};
+      if(btn===stick){stickPress=press;steer(e);}
+      else{turnPress=press;setTurn(+btn.dataset.dir);}
     });
     for(const k of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(k,e=>{
-      if(e.pointerId===active?.pointer)release();
+      const press=pressed();
+      if(press?.btn===btn&&press.pointer===e.pointerId)release(press);
     });
     btn.addEventListener('keydown',e=>{
       const key=e.key,axis={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[key];
       if(!current||!(btn===stick?axis:key===' '||key==='Enter'))return;
       e.preventDefault();e.stopPropagation();
-      if(active)return;
-      active={key,btn};btn.dataset.pressed='1';
-      if(axis)input(btn,...axis,0);
-      else if(current.own.spec.joystick)input(btn,0,0,+btn.dataset.dir);
-      else input(btn,+btn.dataset.dir,0,0);
+      if(pressed())return;
+      btn.dataset.pressed='1';
+      if(axis){stickPress={key,btn};input(...axis);}
+      else{turnPress={key,btn};setTurn(+btn.dataset.dir);}
     });
-    btn.addEventListener('keyup',e=>{if(e.key===active?.key)release()});
-    btn.addEventListener('blur',release);
+    btn.addEventListener('keyup',e=>{if(e.key===pressed()?.key)release(pressed())});
+    btn.addEventListener('blur',()=>{if(pressed()?.btn===btn)release(pressed())});
   }
   stick.addEventListener('pointermove',steer);
-  window.addEventListener('blur',release);
-  document.addEventListener('visibilitychange',release);
+  window.addEventListener('blur',reset);
+  document.addEventListener('visibilitychange',reset);
   const set=(el,t)=>{if(el.textContent!==t)el.textContent=t};
   return function refresh(sim,tr,enabled){
     const show=enabled&&sim.own.spec.coastal499&&!sim.ended&&!sim.anchor&&sim.berthFace&&effect(sim.own.speed)>0;
@@ -108,6 +158,7 @@ export function berthPanel(){
     const approach=approachGuide(sim,tr);
     panel.hidden=!enabled||sim.ended!=null||!(hard||notice||secured||close||approach);
     moored=secured?sim:null;
+    const side=show&&innerWidth>=1000&&innerHeight>=620;
     if(!panel.hidden){
       const bits=[hard&&tr('強い接触・減速してください','Firm contact · slow down'),
         secured?workLabel(sim,tr):close?tr('岸壁まで 約 ','Quay ~')+gap.toFixed(1)+' m':approach,
@@ -115,7 +166,7 @@ export function berthPanel(){
       set(line,bits.filter(Boolean).join('　'));
       panel.classList.toggle('warning',hard||!!cargo&&!['ready','pending'].includes(cargo));
       cast.hidden=!secured;set(cast,sim.mooring?.work?.release!=null?tr('即時解除','Release now'):tr('もやいを外す','Cast off'));
-      const extra=show?box.offsetHeight:0;
+      const extra=show&&!side?box.offsetHeight:0;
       panel.style.bottom=Math.round(innerHeight-document.getElementById('dash').getBoundingClientRect().top+extra+17)+'px';
     }
     gear.hidden=!sim.own.spec.coastal499||!!sim.ended||sim.atPark===true;
@@ -124,16 +175,35 @@ export function berthPanel(){
       set(condition,thrusterCondition(sim,tr));
       gear.classList.toggle('ready',!!show);
     }
-    if(sim!==current||!show)release();
+    if(current&&(sim!==current||!show)){reset();details.open=false;}
     current=show?sim:null;
     box.hidden=!show;
     if(!show)return;
     const joy=!!sim.own.spec.joystick;
     const state=berthStatus(sim);
+    box.classList.toggle('aside',side);
+    set(summary,tr('主機・舵の微調整','Fine engine & helm'));
+    if(details.open){
+      const kt=indicated(sim.own),deg=sim.own.helm;
+      adjustSpeed(tr('主機','Eng'),kt,kt.toFixed(1)+' kt');
+      adjustHelm(tr('舵角','Helm'),deg,(deg<0?tr('左','L '):deg>0?tr('右','R '):'')+Math.abs(deg)+'°');
+    }
     box.classList.toggle('combined',joy);
+    const h=sim.berthing;
+    const pct=Math.round(100*((joy?h?.twist:h?.x)??0));
+    const text=(pct<0?tr('左','L '):pct>0?tr('右','R '):'')+Math.abs(pct)+'%';
+    set(label,joy?tr('回頭','Turn'):tr('船首','Bow'));
+    if(jet.valueAsNumber!==pct)jet.value=pct;
+    set(value,text);
+    value.dataset.side=pct<0?'port':pct>0?'starboard':'neutral';
+    jet.setAttribute('aria-valuetext',text);
+    jet.title=tr('指示を保持・主機と舵はそのまま','Hold setting · keep engine and helm orders');
+    zero.title=tr('スラスター指示を中立に戻す','Neutralize thruster order');
+    zero.setAttribute('aria-label',zero.title);
     set(name,joy?tr('接岸スラスター・ジョイスティック','Docking joystick'):tr('船首スラスター','Bow thruster'));
-    set(hint,joy?tr('左右で横移動　前後で微速','L/R crab · Up/down creep'):tr('長押しで船首を左右へ','Hold to swing the bow'));
-    stick.setAttribute('aria-label',hint.textContent);
+    set(hint,tr('ボタンは長押し・バーは保持','Hold button · slider stays set'));
+    stick.title=tr('左右で横移動・前後で微速','L/R crab · Up/down creep');
+    stick.setAttribute('aria-label',stick.title);
     set(left,joy?tr('↶ 左回頭','↶ Port'):tr('◀ 船首 左','◀ Bow port'));
     set(right,joy?tr('右回頭 ↷','Stbd ↷'):tr('船首 右 ▶','Bow stbd ▶'));
     const tag={hard:tr('接触が強めです・減速を','Firm contact · Slow down'),
@@ -141,8 +211,9 @@ export function berthPanel(){
       close:tr('岸壁まで 約','Quay ~')+Math.round(sim.berthFace.gap)+' m'}[state];
     set(status,tag+tr('  ·  推定','  ·  est.'));
     status.classList.toggle('warn',state==='hard');
-    const dash=document.getElementById('dash');
-    const bottom=Math.round(innerHeight-dash.getBoundingClientRect().top+9)+'px';
+    const dash=document.getElementById('dash'),chart=document.getElementById('chart');
+    const top=dash.getBoundingClientRect().top;
+    const bottom=Math.round(innerHeight-(side?Math.min(top,chart.getBoundingClientRect().top||top):top)+9)+'px';
     if(box.style.bottom!==bottom)box.style.bottom=bottom;
   };
 }

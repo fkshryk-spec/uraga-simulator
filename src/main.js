@@ -366,7 +366,7 @@ function run(){
     }
   }
   const pilotHUD=pilotPanel();
-  const berthHUD=berthPanel();
+  const berthHUD=berthPanel(engine,helm);
   $('ambienceToggle').addEventListener('click',pilotHUD.cancel);
   $('ambienceVolume').addEventListener('input',pilotHUD.cancel);
   function pilotCheck(id,key,epoch,part){
@@ -890,6 +890,10 @@ function run(){
     if(dockingActive(sim))setDocking(sim,false);
     if(sim.syowa)setPilot(sim,false);
     sim.own.routeSpeed=routeSpeed;
+    if(sim.berthing?.assisted){
+      sim.berthing.y=0;
+      sim.berthing.assisted=sim.berthing.braking=false;
+    }
     if(!adjust){orderBase=v;refreshTrim();}
     commandSpeed(sim.own,v);mapDirty=true;
   }
@@ -996,7 +1000,8 @@ function run(){
       engine(up?(values.find(v=>v>value)??values.at(-1)):(values.reverse().find(v=>v<value)??values.at(-1)));
     }else{
       const a=o.angles;
-      helm(a[clamp(a.indexOf(sim.own.helm||0)+(right?1:-1),0,a.length-1)]);
+      const at=sim.own.helm||0;
+      helm(right?(a.find(v=>v>at)??a.at(-1)):(a.findLast(v=>v<at)??a[0]));
     }
   }
   pace.addEventListener('pointerup',()=>pace.blur());
