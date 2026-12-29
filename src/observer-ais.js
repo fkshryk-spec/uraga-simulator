@@ -1,3 +1,4 @@
+import {restricted} from './globe-geo.js';
 import {withinDeadline} from './deadline.js';
 import {shipLabel} from './ship-label.js';
 import {vesselDimensions} from './vessel-kind.js';
@@ -27,6 +28,7 @@ function shipReport(feature,boxes,now){
   if(feature?.type!=='Feature'||p?.kind!=='vessel'||!observerSource(p.source)||
     g?.type!=='Point'||!Array.isArray(g.coordinates))return;
   const [lon,lat]=g.coordinates;
+  if(restricted(lon,lat))return;
   const id=feature.id??p.mmsi,seen=Date.parse(p.seen);
   if(!Number.isInteger(id)||id<=0||id>999999999||!Number.isFinite(seen)||
     seen>now+60000||seen<now-age||!Number.isFinite(lon)||!Number.isFinite(lat)||
@@ -61,6 +63,7 @@ function synthetic(w,s,width,n,at,isWater){
   for(let i=0;i<(cuba?288:144)&&water.length<fleet.length;i++){
     const r=(cuba?.47:.31)*Math.sqrt((i%12+.5)/12),a=i*2.4;
     const lon=wrap(w+width*(.5+r*Math.cos(a))),lat=s+(n-s)*(.5+r*Math.sin(a));
+    if(restricted(lon,lat))continue;
     const wet=isWater?.(lon,lat);
     // In Cuba never place an unclassified vessel, or guess at water while
     // the island shoreline is unavailable.
@@ -120,13 +123,16 @@ export async function observerAIS([west,south,east,north],signal,isWater){
   }
   signal?.throwIfAborted();
   if(data?.type!=='FeatureCollection'||!Array.isArray(data.features))return fallback('invalid');
+  let unlocated=0;
   const at=Date.now(),unique=new Map();
   for(const f of data.features){
+    const p=f?.geometry?.coordinates;
+    if(f?.properties?.kind==='vessel'&&(!Array.isArray(p)||!Number.isFinite(p[0])||!Number.isFinite(p[1])||Math.abs(p[0])>180||Math.abs(p[1])>90))unlocated++;
     const ship=shipReport(f,boxes,at);
     if(ship&&ship.seen>(unique.get(ship.id)?.seen??0))unique.set(ship.id,ship);
   }
-  if(!unique.size)return fallback('empty');
+  if(!unique.size)return {...fallback('empty'),unlocated};
   const ships=[...unique.values()],credits=[...new Set(ships.map(v=>observerSource(v.source)))];
-  return {ships,at,fallback:false,credits,
+  return {ships,at,fallback:false,unlocated,credits,
     truncated:data.truncated===true||data.meta?.truncated===true||data.has_more===true};
 }

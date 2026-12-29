@@ -36,6 +36,10 @@ export async function fleetModel(T,{readPack,decode,packs=FLEET_GLB}){
     }).finally(()=>{loading--;item.loading=false;});
     return item;
   }
+  function request(name,priority=false){
+    if(closed||!Object.hasOwn(packs,name))return;
+    return known.get(name)??((priority||loading<2)?start(name):undefined);
+  }
   function restore(body){
     const mesh=body.children[0];
     if(mesh&&base.has(mesh)){
@@ -58,11 +62,8 @@ export async function fleetModel(T,{readPack,decode,packs=FLEET_GLB}){
       return false;
     }
     if(state.fleetReady===name)return false;
-    let item=known.get(name);
-    if(!item){
-      if(distance!==null&&loading>=2)return false;
-      item=start(name);
-    }
+    const item=request(name,distance===null);
+    if(!item)return false;
     if(item.geometry){
       if(!base.has(mesh))base.set(mesh,mesh.geometry);
       mesh.geometry=item.geometry;state.fleetReady=name;
@@ -71,7 +72,9 @@ export async function fleetModel(T,{readPack,decode,packs=FLEET_GLB}){
     }
     return item.loading;
   }
-  return {apply,get pending(){return loading>0;},dispose(){
+  // Read-only lookup for the separate AIS renderer. Never put its batches
+  // in the pool that swaps meshes on attached sailing vessels.
+  return {apply,geometryFor:name=>request(name)?.geometry,get pending(){return loading>0;},dispose(){
     closed=true;
     for(const b of pool)restore(b);
     for(const {geometry} of known.values())geometry?.dispose();

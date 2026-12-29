@@ -1,4 +1,8 @@
 import css from './observer.css';
+import {orbitLayer,traces} from './globe-layer.js';
+import {placeLabels,atlasPoints,exampleTraffic,sailingAt,trails} from './globe-labels.js';
+import {globeProjection,earthZoom,smooth,flight,restricted} from './globe-geo.js';
+import atlasCSS from './globe.css';
 import {airAtlas} from './air-globe.js';
 import {observerAIS,observerSource} from './observer-ais.js';
 import {watchMap} from './watch-map.js';
@@ -10,7 +14,8 @@ import {worldControls} from './world-voyage.js';
 import {withinDeadline} from './deadline.js';
 import {prepareMarks,drawMarks,watchSignals} from './watch-signals.js';
 
-const stops=[
+const globeAreas=document.currentScript.atlas;
+const baseStops=[
  ['浦賀水道','Uraga Channel',139.753,35.271,12.45],
  ['横須賀','Yokosuka',139.672,35.299,14.4],
  ['横浜','Yokohama',139.673,35.444,13.5],
@@ -38,25 +43,31 @@ const stops=[
  ['パナマ運河','Panama',-79.583,8.97,12.85],
  ['マゼラン海峡','Magellan',-70.877,-53.16,11.9],
  ['シドニー','Sydney',151.228,-33.848,13.7],
- ['世界地図','World map',139.75,35.25,2.35],
+ ['地球全体','Globe',139.75,35.25,2.35],
  ...cubaStops
 ];
 const deg=a=>a==null?'—':String(Math.round(a)%360).padStart(3,'0')+'°';
 const stamp=time=>new Date(time).toISOString().slice(11,19);
 const times=[1,5,20,60];
 
-function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat,sailing,spec,distanceScale}){
+function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat,sailing,spec,distanceScale,goToArea,nearFleet}){
+  const stops=baseStops.slice();
+  const points=sailing?[]:atlasPoints(stops,globeAreas);
+  for(const p of points)if(p.i==null){p.i=stops.length;stops.push([p.name,p.en||p.name,p.lon,p.lat,p.kind==='area'?10.4:13.4]);}
   const aids=prepareMarks(marks);
   const tr=(ja,eng)=>en?eng:ja;
   const root=document.createElement('div');
   root.id='observer';
+  if(!sailing)root.classList.add('globe');
   root.innerHTML=`
   <canvas id="obsCanvas" tabindex="0" aria-label="${tr('世界の船舶・観賞モード','World vessel viewer')}"></canvas>
-  <div id="obsArea" class="glass row"><b>${sailing?tr('世界航行','World sailing'):tr('AIS 観賞','AIS viewer')}</b>
+  <div id="obsArea" class="glass row"><b>${sailing?tr('世界航行','World sailing'):tr('世界の海','Oceans')}</b>
+   ${sailing?'':'<button id="obsEarth">'+tr('地球儀','Globe')+'</button><button id="obsTour" aria-pressed="false">'+tr('海峡ツアー','Tour')+'</button>'}
    <select id="obsPlace" aria-label="${tr('海域','Area')}"></select>
    <button id="obsMove">${tr('移動','Go to')}</button><button id="obsRefresh" title="${tr('この範囲でAISを再取得','Refresh visible AIS')}">↻</button>
    ${sailing?'':'<button id="obsAirRoutes">'+tr('世界空路','Air routes')+'</button>'}
   </div>
+  <button id="obsSail" hidden></button>
   <section id="obsInfo" class="glass" hidden>
     <div class="row"><h2 id="obsName"></h2><button id="obsClose" class="push" aria-label="${tr('選択解除','Deselect')}">×</button></div>
     <div id="obsType"></div><div class="faint" id="obsId"></div>
@@ -67,7 +78,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     <button id="obsFollow"></button>
   </section>
   <div id="obsStatus" class="glass"><div class="row"><strong id="obsClock"></strong><small id="obsDate" class="push"></small></div>
-   <span id="obsState" role="status"></span><div id="obsCount"></div><div id="obsMapStatus"></div></div>
+   <div id="obsJST"></div><span id="obsState" role="status"></span><div id="obsCount"></div><div id="obsMapStatus"></div></div>
   <div id="obsCam" class="glass">
     <button id="obsNorth" aria-label="${tr('北を上に','North up')}"><span id="obsN">N</span></button>
     <button id="obsPlus" aria-label="${tr('拡大','Zoom in')}">＋</button>
@@ -77,15 +88,16 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     <button id="obsTilt" aria-label="${tr('俯角切替','Tilt')}">2D</button>
   </div>
   <div id="obsLegend" class="glass">${Object.keys(labels).map(k=>'<div><i style="background:'+colors[k]+'"></i>'+tr(...labels[k])+'</div>').join('')}<small>${tr('遠景の船体は拡大表示','Distant vessels enlarged')}</small></div>
-  <div id="obsHelp">${tr('ドラッグで移動　右ドラッグで回転・傾斜　船を選んで追跡','Drag to move · Right-drag to orbit · Select a vessel to follow')}</div>
+  <div id="obsHelp">${!sailing?tr('ドラッグで回転　ホイールで拡大　ダブルクリックで移動','Drag to orbit · Scroll to zoom · Double-click to fly'):tr('ドラッグで移動　右ドラッグで回転・傾斜　船を選んで追跡','Drag to move · Right-drag to orbit · Select a vessel to follow')}</div>
   <div id="obsTools" class="row glass">
     <button id="obsPause"></button><div id="obsSpeeds">${times.map(s=>'<button data-rate="'+s+'">'+s+'×</button>').join('')}</div>
     <label>${tr('船を選択','Vessels')} <select id="obsFind"></select></label>
-    <button id="obsNames" aria-pressed="false">${tr('船名','Labels')}</button>
+    <button id="obsNames" aria-pressed="false">${tr('船の表示','Labels')}</button>
   </div>
   <div id="obsScale"></div>
   <div id="obsPhotoCredit"><a href="https://cloudless.eox.at" target="_blank" rel="noreferrer">EOxCloudless</a> by <a href="https://eox.at" target="_blank" rel="noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Mapzen Terrain</a></div>
   <div id="obsFooter"><span>${tr('α版　実航海には使用不可','Alpha · Not for navigation')}</span>
+   ${sailing?'':'<a class="geo" target="_blank" rel="noreferrer" href="globe-data.md">GEBCO · Natural Earth · NASA</a>'}
    <a target="_blank" rel="noreferrer" href="https://openwaters.io/ais/">Open Waters AIS</a>
    <a class="push" target="_blank" rel="noreferrer" href="https://openfreemap.org/">OpenFreeMap</a>
    <a target="_blank" rel="noreferrer" href="https://openmaptiles.org/">© OpenMapTiles</a>
@@ -94,19 +106,20 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   </div>
   <div id="obsMore" class="glass" hidden>
     <div class="row"><b>${tr('緯度・経度で移動','Go to coordinates')}</b><button id="obsHide" class="push">×</button></div>
+    ${sailing?'':'<p>'+tr('青緑の印は操船できる海域です。遠景の光跡には架空交通を使います。針路不明は枠で、古い船位は暗く示します。','Mint pins open sailing areas. Distant routes use simulated traffic. Frames indicate unknown course. Older reports fade.')+' <a target="_blank" rel="noreferrer" href="globe-data.md">GEBCO · NASA · Natural Earth</a></p>'}
     <form id="obsGoto"><input id="obsLat" type="number" required min="-85.05" max="85.05" step="any" aria-label="${tr('緯度','Latitude')}">
     <input id="obsLon" type="number" required min="-180" max="180" step="any" aria-label="${tr('経度','Longitude')}">
     <button>${tr('移動','Go')}</button></form>
     <p>${tr('緯度、経度の順。南緯と西経はマイナス。ドラッグで移動、右ドラッグで回転・傾斜、ホイールやピンチで拡大縮小。','Latitude, longitude. Use negatives for south and west. Drag to pan, right-drag to orbit, pinch or scroll to zoom.')}</p>
     <b>${tr('α版　実航海には使用不可','Alpha · Not for navigation')}</b>
     <p><a target="_blank" rel="noreferrer" href="https://github.com/shiwaku/mlit-plateau-bldg-pmtiles">PLATEAU 2023 LOD0</a> © MLIT Project PLATEAU / Pacific Spatial Solutions / shiwaku · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> ${tr('沿岸部を抽出・加工','Coastal subset, processed')}</p>
-    <p>${tr('地形はMapzen標高、建物はOpenFreeMapの外形・高さを簡略化。衛星画像は2016年の合成画像を海岸線で切り抜き、色を調整。建物高・船種・寸法・外観には推定が含まれます。3D景観は昼の照明で表示します。','Mapzen relief. Simplified OpenFreeMap buildings. The 2016 satellite mosaic is masked and shaded. Building heights, ship types, dimensions and appearance may be estimated. The 3D view uses daylight lighting.')}</p>
+    <p>${tr('地形はMapzen標高、建物はOpenFreeMapの外形・高さを簡略化。衛星画像は2016年の合成画像を海岸線で切り抜き、色を調整。建物高・船種・寸法・外観には推定が含まれます。鑑賞モードでは時刻に合わせて明暗を調整します。','Mapzen relief. Simplified OpenFreeMap buildings. The 2016 satellite mosaic is masked and shaded. Building heights, ship types, dimensions and appearance may be estimated. The viewer uses approximate solar illumination.')}</p>
     <p><a target="_blank" rel="noreferrer" href="https://maps.gsi.go.jp/development/ichiran.html">${tr('国土地理院 全国最新写真（シームレス）','GSI Japan seamless aerial photos')}</a> ${tr('を近景に加工使用。岸壁・港湾設備の種類、色、配置は推定です。','processed for nearby land. Quays, equipment, colours and placement are estimates.')}</p>
     <p><a target="_blank" rel="noreferrer" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles · USGS / NOAA / Copernicus · ${tr('地域別出典','Regional credits')}</a></p>
     <p>${tr('AISは表示範囲を移動したときに照会。取得後の動きは報告速力と針路を用いた短時間の推定で、実際の現在位置や将来の航路を示しません。船型・寸法には推定を含み、遠景は拡大しています。地図の収録範囲とAISの受信状況は異なります。','AIS snapshots are fetched when the view changes. Motion is extrapolated from reports, not live or predictive. Models and sizes may be estimated. Distant ships are enlarged. Map and radio coverage vary.')}</p>
     <a href="https://openwaters.io/ais/faq/license/" target="_blank" rel="noreferrer">Open Waters AIS · ${tr('利用条件','Terms')}</a><p id="obsSources"></p>
   </div>`;
-  const style=document.createElement('style');style.textContent=css;root.append(style);document.body.append(root);
+  const style=document.createElement('style');style.textContent=css+(sailing?'':atlasCSS);root.append(style);document.body.append(root);
   const el=id=>root.querySelector('#obs'+id);
   const atlas=sailing?null:airAtlas(root,tr,signal);
   const text=(id,value)=>{const t=el(id);if(t.textContent!==value)t.textContent=value;};
@@ -116,15 +129,41 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   let rate=1,paused=false,seconds=0,at=Date.now(),last=performance.now(),raf=0;
   let ships=[],query,debounce,tilesTimer,trackQuery,trackTimer,loading=false;
   let mapStatus='',res=1,notes=new Set(),result=null;
-  const map=watchMap(signal,coast,()=>redraw=true,T?.cubaShore);
+  const map=watchMap(signal,coast,()=>redraw=true,T?.cubaShore,sailing?null:T);
   let panorama=false;
   let scene,flat=false,zoomGoal,autoTilt=true,mode3=false,transition=null,anchor;
-  try{scene=watchScene(T,canvas,makeBoat,map,signal);}catch{flat=true;}
+  try{scene=watchScene(T,canvas,makeBoat,map,signal,sailing?null:nearFleet);}catch{flat=true;}
+  const globe=!sailing&&scene?orbitLayer(T,scene.renderer,signal,()=>redraw=true):null;
+  const minimum=()=>globe?earthZoom(canvas.clientWidth,canvas.clientHeight):Math.max(1,Math.log2(canvas.clientWidth/512)+.1);
+  const departures=globeAreas.concat(points.filter(p=>p.major&&p.id));
+  let idle=!!globe,selectedPlace,projection,labelAt,launchPlace,tour=-1,tourDue=0;
+  let blockers=[],lastLayout='',lastLayoutAt=0,backgroundState;
+  const path=[0,10,15,16,17,24,25,9,4,7,...points.filter(p=>p.id&&!p.major).map(p=>p.i)];
+  function stopTour(){
+    idle=false;tour=-1;
+    el('Tour')?.setAttribute('aria-pressed','false');
+  }
+  function tourStep(now){
+    const index=path[tour++%path.length];
+    place(index,true);tourDue=now+10900;
+  }
+  function boundSync(){map.sync(cam);redraw=true;}
+  function offer(p){
+    if(!p?.id||!goToArea)p=null;
+    if(launchPlace===p)return;
+    launchPlace=p;el('Sail').hidden=!p;
+    if(p)text('Sail',tr(p.name+'で操船へ',(p.en||p.name)+' · Sail'));
+  }
+  el('Sail').onclick=()=>{if(launchPlace)goToArea(launchPlace);};
   const pilot=sailing?worldControls(root,el,tr,spec,startHere):null;
   const ease=q=>q*q*(3-2*q);
   function pitch(z){return 74*ease(clamp((z-10.8)/4.9,0,1));}
-  function target(point,z,bearing){
-    transition={start:performance.now(),from:{...pose},point,z,bearing};zoomGoal=null;flat=false;autoTilt=true;
+  function target(point,z,bearing,duration=1200){
+    transition={start:performance.now(),from:{...pose},point,z,bearing,duration:globe?duration:900};zoomGoal=null;flat=false;autoTilt=true;
+    if(globe&&z>=10.8&&!restricted(longitude(wrap(point.x)),latitude(point.y))){
+      transition.arrival=camera({...pose,x:wrap(point.x),y:point.y,zoom:z,bearing,tilt:pitch(z)},cam.width,cam.height);
+      if(pose.zoom<10.8||Math.abs(transition.arrival.x-pose.x)<.0002)scene.prepare(transition.arrival);
+    }
     el('Help').hidden=true;
   }
   function startHere(point=pose){
@@ -146,8 +185,11 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   function use3D(){return !!scene&&!flat&&pose.zoom>=10.8;}
   function view(){
     pose.x=wrap(pose.x);pose.y=clamp(pose.y,0,1);
-    pose.zoom=clamp(pose.zoom,Math.max(1,Math.log2(canvas.clientWidth/512)+.1),18.8);
+    pose.zoom=clamp(pose.zoom,minimum(),18.8);
     pose.tilt=clamp(pose.tilt,0,scene?82:65);
+    if(globe&&restricted(longitude(pose.x),latitude(pose.y))&&pose.zoom>7.0){
+      pose.zoom=7;pose.tilt=0;zoomGoal=null;offer(null);
+    }
     cam=camera(pose,canvas.clientWidth,canvas.clientHeight);
     redraw=true;
   }
@@ -160,7 +202,9 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     view();if(!pilot?.own)queue();
   }
   function renderMap(){
-    redraw=false;mapStatus=use3D()?'':map.draw(bg,cam,en);
+    redraw=false;mapStatus=use3D()&&(!globe||cam.zoom>=11.9)||globe&&cam.zoom<6?'':map.draw(bg,cam,en);
+    if(globe)el('Scale').hidden=cam.zoom<6;
+    if(globe)el('Tilt').hidden=cam.zoom<10.8;
     el('N').style.transform='rotate('+(-cam.bearing)+'deg)';
     text('Tilt',scene?use3D()?'2D':'3D':pose.tilt?'2D':tr('傾斜','Tilt'));
     text('MapStatus',({loading:tr('地図を読み込み中…','Loading map…'),bay:tr('地図未取得 · 収録海岸線','Offline · local coast'),offline:tr('地図を取得できません','Map unavailable')})[mapStatus]||'');
@@ -172,16 +216,28 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     if(atlas?.tick(now)){last=now;raf=requestAnimationFrame(frame);return;}
     const dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
     if(pilot?.own)pilot.update(paused?0:dt*rate);
+    if(globe&&tour>=0&&!paused&&now>=tourDue)tourStep(now);
+    if(globe&&tour>=0&&paused){tourDue+=dt*1000;if(transition)transition.start+=dt*1000;}
+    if(globe&&idle&&!paused&&!transition&&!chosen&&pose.zoom<3.5){
+      pose.x+=dt*.00124;view();
+    }
     if(transition){
-      const {start,from,point,z,bearing}=transition;
-      const t=ease(clamp((now-start)/900,0,1));
+      const {start,from,point,z,bearing,duration}=transition;
+      const f=clamp((now-start)/duration,0,1),t=ease(f);
       pose.x=from.x+(wrap(point.x-from.x+.5)-.5)*t;
       pose.y=from.y+(point.y-from.y)*t;
       pose.zoom=from.zoom+(z-from.zoom)*t;
-      pose.tilt=from.tilt+(pitch(z)-from.tilt)*t;
+      if(globe)Object.assign(pose,flight(from,point,z,f));
+      pose.tilt=globe?pitch(pose.zoom):from.tilt+(pitch(z)-from.tilt)*t;
       pose.bearing=from.bearing+((bearing-from.bearing+540)%360-180)*t;
       view();
-      if(t===1){transition=null;map.sync(cam);}
+      if(t===1){transition=null;boundSync();if(globe)queue(120);}
+      else if(globe&&z>=7&&Math.min(from.zoom,z)<12.6&&f>.12&&backgroundState!==transition){
+        backgroundState=transition;
+        const local=camera({...pose,x:wrap(point.x),y:point.y,zoom:Math.min(8.45,z),tilt:0,bearing:0},cam.width,cam.height);
+        map.sync(local);
+        if(transition.arrival&&!mode3)scene.prepare(transition.arrival);
+      }
     }else if(zoomGoal!=null){
       const next=pose.zoom+(zoomGoal-pose.zoom)*(1-Math.exp(-dt*14));
       if(Math.abs(zoomGoal-next)<.005){pose.zoom=zoomGoal;zoomGoal=null;}else pose.zoom=next;
@@ -193,7 +249,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
       }
       if(zoomGoal==null){anchor=null;queue();}
     }
-    if(!paused&&result&&(ships.length||pilot?.own)){
+    if(!paused&&(globe||result&&(ships.length||pilot?.own))){
       seconds=Math.min(1800,seconds+dt*rate);
       if(seconds===1800){paused=true;controls();}
     }
@@ -206,7 +262,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
           const wet=cuban&&!s.observed
             ?cubaClear(map.water,lon,lat,s.length,s.beam,s.cog,longitude(wrap(s.x)),latitude(s.y))
             :map.water(lon,lat);
-          if(wet===false)s.stopped=seconds;
+          if(wet===false||restricted(lon,lat))s.stopped=seconds;
         }
         if(s.stopped==null)Object.assign(s,p);
       }
@@ -221,19 +277,42 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     const clock=at+seconds*1000;
     const night=daylight(clock,{lon:longitude(cam.x),lat:latitude(cam.y)})<.5;
     if(mode3!==use3D()){
-      mode3=use3D();if(scene){scene.panel.hidden=!mode3;if(!mode3)scene.clear();}
+      mode3=use3D();if(scene){scene.panel.hidden=!mode3&&!globe;if(!mode3){scene.clear();globe?.reset();if(transition?.arrival)scene.prepare(transition.arrival);}}
       root.classList.toggle('realView',mode3);
     }
+    let project;
     if(mode3){
+      projection=null;
       ctx.clearRect(0,0,cam.width,cam.height);
-      const frame3=scene.draw(cam,ships,pilot?.own,clock);
+      const arrival=globe&&transition?.arrival&&now-transition.start>transition.duration*.4?transition.arrival:null;
+      const frame3=scene.draw(cam,ships,pilot?.own,clock,arrival);
+      project=frame3.project;
       hits=frame3.hits;
+      if(globe&&cam.zoom<11.9&&mapStatus!=='offline'&&(mapStatus!=='loading'||map.localPath(longitude(cam.x),latitude(cam.y)))){
+        ctx.save();ctx.globalAlpha=1-smooth((cam.zoom-10.8)/1.1);
+        ctx.drawImage(base,0,0,cam.width,cam.height);if(night){ctx.fillStyle='#02143180';ctx.fillRect(0,0,cam.width,cam.height);}ctx.restore();
+      }
+      if(globe)for(const p of hits)if(p.ship.observed&&p.ship.reportedCog==null){
+        ctx.save();ctx.strokeStyle='#ffd887';ctx.lineWidth=1.6;
+        ctx.strokeRect(p.x-6,p.y-6,12,12);ctx.restore();
+      }
       const tileState={loading:tr('地形を読み込み中','Loading terrain'),missing:tr('地図の一部を取得できません','Map incomplete'),limited:tr('画像・標高の一部を簡略表示','Simplified terrain')}[frame3.state];
-      text('MapStatus',tileState||tr('昼景 · 遠景の船は拡大表示','Daylight · Distant vessels enlarged'));
+      text('MapStatus',tileState||(globe?tr('遠景の船は拡大表示','Distant vessels enlarged'):tr('昼景 · 遠景の船は拡大表示','Daylight · Distant vessels enlarged')));
       ctx.save();ctx.globalAlpha=.6;
-      drawTrack(ctx,frame3,chosen);
+      if(!globe)drawTrack(ctx,frame3,chosen);
       ctx.restore();
-      drawNames(ctx,cam,hits,chosen,names);
+      ctx.save();drawNames(ctx,cam,hits,chosen,names);ctx.restore();
+    }else if(globe){
+      scene.panel.hidden=false;
+      projection=globe.draw(cam,clock);
+      ctx.clearRect(0,0,cam.width,cam.height);
+      const blend=smooth((cam.zoom-6.3)/3.65);
+      if(blend&&mapStatus!=='offline'&&(mapStatus!=='loading'||cam.zoom>=10.25&&map.localPath(longitude(cam.x),latitude(cam.y)))){
+        ctx.save();ctx.globalAlpha=blend;ctx.drawImage(base,0,0,cam.width,cam.height);if(night){ctx.fillStyle='#02143180';ctx.fillRect(0,0,cam.width,cam.height);}ctx.restore();
+      }
+      if(!projection.ready||projection.failed)text('MapStatus',projection.failed?tr('地形画像の一部を取得できません','Terrain incomplete'):tr('地形を準備中','Loading terrain'));
+      project=(x,y)=>projection.project(longitude(x),latitude(y));
+      hits=traces(ctx,projection,ships,clock,cam.zoom);
     }else{
     ctx.drawImage(base,0,0,cam.width,cam.height);
     if(night){ctx.fillStyle='#04122536';ctx.fillRect(0,0,cam.width,cam.height);}
@@ -247,10 +326,24 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
       ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(10,11);ctx.lineTo(0,7);ctx.lineTo(-10,11);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
     }
     }
-    watchSignals(ctx,cam,hits,chosen,night);
+    if(globe){
+      trails(ctx,project,ships,seconds,chosen,clock);
+      const proj=projection?projection.project:(lon,lat)=>{const p=mercator(lon,lat);return project(p.x,p.y);};
+      const layout=[cam.width,cam.height,!!chosen,!!launchPlace,mode3].join('/');
+      if(layout!==lastLayout||now-lastLayoutAt>700){
+        blockers=[...root.querySelectorAll('.glass,#obsSail,#obsHelp,#obsFooter,#obsScale'),document.getElementById('homePort')].filter(o=>o&&!o.hidden&&o.offsetWidth).map(o=>{const r=o.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom];});
+        lastLayout=layout;lastLayoutAt=now;
+      }
+      const avoid=hits.filter(p=>p.length>10).map(p=>[p.x-14,p.y-14,p.x+14,p.y+14]);
+      labelAt=placeLabels(ctx,cam,proj,points,[...aids,...map.marks()],en,blockers.concat(avoid),selectedPlace);
+      text('JST',new Date(clock+32400000).toISOString().slice(5,10).replace('-','/')+'  '+stamp(clock+32400000)+' JST');
+      if(!transition)offer(chosen?sailingAt(departures,longitude(wrap(chosen.x)),latitude(chosen.y)):pose.zoom>=9?sailingAt(departures,longitude(cam.x),latitude(cam.y)):null);
+    }
+    if(!globe||mode3)watchSignals(ctx,cam,hits,chosen,night);
     text('Clock',stamp(clock));
     text('Date',new Date(clock).toISOString().slice(5,10).replace('-','/')+' UTC');
-    text('Count',ships.length?tr('画面内 '+hits.length+' 隻 ／ '+(result?.fallback?'模擬 ':'取得 ')+result.total+' 隻',hits.length+' visible / '+result.total+(result?.fallback?' simulated':' received')):'');
+    text('Count',ships.length?tr('画面内 '+hits.length+' 隻 ／ '+(result?.fallback?'模擬 ':'取得 ')+result.total+' 隻',hits.length+' visible / '+result.total+(result?.fallback?' simulated':' received'))+(globe&&result?.unlocated?tr(' · 位置不明 ',' · Unlocated ')+result.unlocated:''):'');
+
     if(chosen)text('Trail',chosen.stopped!=null?tr('岸線付近で推定移動を停止','Stopped near land'):tr('黄破線 · '+(chosen.observed?'取得後の推定移動':'模擬航跡'),'Gold dashes · simulated motion'));
     raf=requestAnimationFrame(frame);
   }
@@ -263,6 +356,13 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     text('State',msg);el('State').classList.toggle('alt',alt);
   }
   function queue(ms=650){
+    if(globe&&cam.zoom<7.1){
+      clearTimeout(debounce);clearTimeout(tilesTimer);query?.abort();loading=false;
+      if(!chosen&&!result?.atlas&&(!result?.ships?.length||result?.fallback))worldFleet();
+      if(cam.zoom>=6)tilesTimer=setTimeout(boundSync,120);
+      return;
+    }
+    if(globe&&transition)return;
     if(pilot&&!pilot.own){
       clearTimeout(debounce);query?.abort();query=null;loading=false;
       ships=[];result=null;seconds=0;at=Date.now();
@@ -280,6 +380,12 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     debounce=setTimeout(refresh,ms);
     clearTimeout(tilesTimer);tilesTimer=setTimeout(()=>{tilesTimer=null;map.sync(cam);redraw=true;},Math.min(ms,115));
   }
+  function worldFleet(){
+    ships=exampleTraffic(at);
+    result={atlas:true,fallback:true,total:ships.length,ships,at};
+    el('Find').replaceChildren(new Option(tr('一覧','List'),''),...ships.map(s=>new Option(s.name,s.id)));
+    state(tr('広域 · 架空交通　拡大でAIS取得','Simulated · Zoom for AIS'));
+  }
   async function refresh(){
     debounce=null;
     const ctrl=query=new AbortController(),area=cam;
@@ -293,6 +399,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     const r=await observerAIS(bounds,ctrl.signal,map.water).catch(()=>null);
     if(!r||ctrl.signal.aborted||signal.aborted)return;
     loading=false;
+    if(globe&&r.tooWide){if(!chosen)worldFleet();return;}
     const was=chosen,remain=follow;
     const previous=ships;
     result=r;result.total=r.ships.length;
@@ -300,6 +407,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     // Refresh the viewport, not the tracked ship's clock. Preserve its motion on a camera change.
     const keep=was&&was.observed===!r.fallback&&!r.tooWide;
     if(!keep){at=r.at;seconds=0;}
+    if(globe)for(const [i,s] of r.ships.entries())if(s.observed)s.name='AIS '+String(i+1).padStart(3,'0');
     ships=keep&&r.fallback&&remain?previous:r.ships.map(s=>{
       if(keep&&s.id===was.id)return was;
       const origin=mercator(s.lon,s.lat);
@@ -317,11 +425,36 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
       (r.truncated?tr('AIS一部取得','Partial AIS'):'AIS')+' '+stamp(r.at)+tr(' 取得 · 以後は推定',' UTC · estimated motion'),r.fallback||r.truncated);
     controls();
   }
-  function place(i){
+  function place(i,auto=false){
     const [,,lon,lat,zoom]=stops[i];
+    if(globe){
+      if(!auto)stopTour();
+      if(i===27){overview();return;}
+      selectedPlace=points.find(p=>p.i===i);
+      if(!selectedPlace)selectedPlace=null;
+    }
     moveTo(lon,lat,zoom,i);
   }
+  function overview(){
+    choose(null);selectedPlace=null;offer(null);
+    el('Place').value='27';el('Scale').hidden=true;
+    const point=mercator(139.75,35.25);
+    if(!pose){pose={...point,bearing:0,tilt:0,zoom:minimum()};view();}
+    else target(point,minimum(),0,2700);
+    if(!result?.ships?.length||result?.fallback)worldFleet();
+    controls();
+  }
   function moveTo(lon,lat,zoom,stop=-1){
+    if(globe){
+      if(restricted(lon,lat)){state(tr('この場所は対象外です','Outside coverage'));return;}
+      clearTimeout(debounce);query?.abort();loading=false;
+      if(stop===-1){stopTour();selectedPlace=null;}
+      choose(null);offer(null);
+      el('Place').value=String(stop);
+      const strait=stop>=0&&/海峡|水道|運河/.test(stops[stop][0]);
+      const z=zoom===null?cubaFit(canvas.clientWidth,canvas.clientHeight):strait?Math.min(12.1,zoom):zoom>=12?Math.max(zoom,14.35):zoom;
+      target(mercator(lon,lat),z,0,tour>=0?6200:2600);return;
+    }
     pilot?.reset();transition=null;zoomGoal=null;autoTilt=true;flat=false;
     choose(null);ships=[];hits=[];result=null;seconds=0;paused=false;at=Date.now();controls();
     panorama=zoom===null;
@@ -375,20 +508,21 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     panorama=false;
     el('Help').hidden=true;
     text('Name',s.name);
+    if(globe){stopTour();selectedPlace=null;}
     const status=({1:['錨泊','At anchor'],2:['運転不自由','Not under command'],3:['操縦性能制限','Restricted manoeuvrability'],4:['喫水制限','Constrained by draught'],5:['係留','Moored'],6:['乗揚','Aground'],7:['漁ろう中','Fishing'],8:['帆走中','Sailing']})[s.navStatus];
     const estimated=s.observed&&(s.kind==='container'||s.kind==='ferry'||s.kind==='tug'&&s.type!==52);
     text('Type',tr(...labels[s.kind])+(estimated?tr('型（推定）',' (est.)'):'')+(status?' · '+tr(...status):''));
     el('Type').style.color=s.color;
-    text('Id',s.observed?'MMSI '+s.id+' · '+stamp(s.seen)+' UTC':tr('架空交通','Simulated traffic'));
+    text('Id',s.observed?(globe?tr('受信 ','Report '):'MMSI '+s.id+' · ')+stamp(s.seen)+' UTC'+(at-s.seen>900000?tr(' · 15分以上前',' · older than 15 min'):''):tr('架空交通','Simulated traffic'));
     text('Speed',s.observed&&s.reportedSog==null?'—':s.sog.toFixed(1)+' kt');
-    text('Course',deg(s.observed?s.reportedCog:s.cog));
+    text('Course',s.observed&&s.reportedCog==null?tr('不明','Unknown'):deg(s.cog));
     text('Dest',s.destination||tr('未報告','Not reported'));
     text('Size',(s.lengthEstimated||s.beamEstimated?tr('約 ','≈ '):'')+Math.round(s.length)+' × '+Math.round(s.beam)+' m');
     trace(s);
     pilot?.follow(false);followToggle(true);
     const framing=Math.min(cam.height/1.78,cam.width*.90);
     const z=clamp(Math.log2(metres(s.lat)*framing/(512*s.length)),14.7,18.8);
-    target(s,z,s.heading+33);
+    target(s,z,s.heading+33,pose.zoom<8?3700:1300);
   }
   function reset(){
     result=null;ships=[];seconds=0;at=Date.now();choose(null);
@@ -397,6 +531,19 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   el('Place').add(new Option(tr('自由移動','Custom'),'-1'));
   stops.forEach((s,i)=>el('Place').add(new Option(s[+en],String(i))));
   el('Place').onchange=e=>{if(+e.target.value>=0)place(+e.target.value);else more(true);};
+  if(globe){
+    el('Earth').onclick=()=>{stopTour();overview();};
+    el('Tour').onclick=()=>{
+      if(tour>=0){stopTour();transition=null;queue();return;}
+      stopTour();paused=false;controls();tour=0;tourStep(performance.now());el('Tour').setAttribute('aria-pressed','true');
+    };
+    root.addEventListener('pointerdown',e=>{idle=false;if(e.target!==el('Tour')&&!el('Tools').contains(e.target)&&tour>=0){stopTour();transition=null;}},{capture:true});
+    canvas.ondblclick=e=>{
+      const p=ground(e.clientX,e.clientY);if(!p)return;
+      stopTour();choose(null);selectedPlace=null;
+      moveTo(longitude(wrap(p.x)),latitude(p.y),Math.min(18.8,cam.zoom+4));
+    };
+  }
   el('Refresh').onclick=reset;
   el('Pause').onclick=()=>{
     if(seconds>=1800){seconds=0;for(const s of ships){s.stopped=null;s.checked=-1;}paused=false;}else paused=!paused;
@@ -424,21 +571,23 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   function moved(){
     panorama=false;
     el('Help').hidden=true;
-    if(!follow)el('Place').value='-1';
+    if(!follow){el('Place').value='-1';selectedPlace=null;}
     view();queue();
   }
   function orbit(bearing,tilt){
     transition=null;pose.bearing=bearing;pose.tilt=tilt;moved();
   }
   function ground(i,j){
+    if(globe&&!mode3)return globeProjection(cam).pick(i,j);
     if(mode3&&scene)return scene.ground(i,j,cam);
     return cam.ground(i,j);
   }
   function zoom(by,i=cam.width/2,j=cam.height/2){
+    if(globe)stopTour();
     panorama=false;
     transition=null;el('Help').hidden=true;
     anchor={i,j,p:ground(i,j)};
-    zoomGoal=clamp((zoomGoal??pose.zoom)+by,Math.max(1,Math.log2(cam.width/512)+.1),18.8);
+    zoomGoal=clamp((zoomGoal??pose.zoom)+by,minimum(),18.8);
   }
   el('Plus').onclick=()=>zoom(.8);el('Minus').onclick=()=>zoom(-.8);
   el('North').onclick=()=>orbit(0,pose.tilt);
@@ -475,18 +624,27 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
       pose.bearing=g.pose.bearing+(g.pair.angle-p.angle)*180/Math.PI;
     }else if(!g.pair&&Math.hypot(a,b)>3){
       if(g.rotate||pilot?.chase){pose.bearing=g.pose.bearing+a*.28;pose.tilt=g.pose.tilt-b*.22;autoTilt=false;}
+      else if(globe&&g.pose.zoom<10.8){
+        followToggle(false);const r=globeProjection(g.view).r;
+        const phi=latitude(g.pose.y),c=Math.cos(phi*Math.PI/180);
+        Object.assign(pose,mercator(longitude(g.pose.x)-(a*g.view.co-b*g.view.si)*180/(Math.PI*r*Math.max(.17,c)),
+          phi+(b*g.view.co+a*g.view.si)*180/(Math.PI*r)));
+      }
       else{followToggle(false);Object.assign(pose,g.view.ground(g.view.width/2-a,g.view.height/2-b));}
     }else return;
     g.moved=true;hover=null;moved();
   };
   canvas.onpointerup=e=>{
     if(gesture&&!gesture.moved&&!gesture.pair&&!gesture.rotate){
-      if(pilot&&!pilot.own)startHere(ground(e.clientX,e.clientY));else choose(hit(e));
+      const pin=globe&&labelAt?.(e.clientX,e.clientY);
+      if(pin){if(pin.light)moveTo(pin.p.lon,pin.p.lat,16);else place(pin.p.i);}
+      else if(pilot&&!pilot.own)startHere(ground(e.clientX,e.clientY));else choose(hit(e));
     }
     pointers.delete(e.pointerId);gesture=null;
   };
   canvas.onlostpointercapture=canvas.onpointercancel=e=>{pointers.delete(e.pointerId);gesture=null;};
   window.addEventListener('keydown',e=>{
+    if(globe)stopTour();
     if(atlas?.visible){if(e.code==='Escape')atlas.escape();return;}
     if(e.code==='Escape'){if(!el('More').hidden)more(false);else if(chosen)choose(null);else home();return;}
     if(/^(SELECT|INPUT|BUTTON)$/.test(e.target.tagName))return;
@@ -500,6 +658,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     cancelAnimationFrame(raf);clearTimeout(debounce);clearTimeout(tilesTimer);clearTimeout(trackTimer);
     query?.abort();trackQuery?.abort();root.remove();
   },{once:true});
-  place(sailing?10:0);resize();queue(200);canvas.focus();frame(last);
+  if(globe)overview();else place(sailing?10:0);
+  resize();queue(200);canvas.focus();frame(last);
 }
 document.currentScript.areaData=openWatch;

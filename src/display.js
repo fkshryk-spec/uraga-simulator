@@ -249,6 +249,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
     pickAid:(x,y)=>offline?null:engine?.pickAid(x,y),
     highlightContact:id=>{if(!offline)engine?.highlightContact(id);},
     get streaming(){return !offline&&!!engine?.streaming;},
+    nearFleet:()=>offline?null:engine?.nearFleet(),
     prepareDeparture,
     releaseCover,
     setQuality:mode=>quality.set(mode),

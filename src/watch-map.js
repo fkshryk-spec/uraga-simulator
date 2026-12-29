@@ -16,12 +16,30 @@ function localCoast(coast){
   return path;
 }
 const source='https://tiles.openfreemap.org';
-export function watchMap(signal,coast,dirty,loadCuba){
+export function watchMap(signal,coast,dirty,loadCuba,atlas){
   const tiles=new Map();
   let local,wanted=[],active=0,url,failed=false,cam;
   const picker=document.createElement('canvas').getContext('2d');
-  const onBay=(lon,lat)=>lon>=139.6&&lon<=140&&lat>=35&&lat<=35.7;
-  let cuba,cubaReady;
+  const onBay=(lon,lat,pad=0)=>lon>=139.6-pad&&lon<=140.17+pad&&lat>=35-pad&&lat<=35.7+pad;
+  let cuba,cubaReady,chart,chartId='';
+  const inside=(lon,lat,b)=>b&&lon>=b.w&&lon<=b.e&&lat>=b.s&&lat<=b.n;
+  function localPath(lon,lat,pad=0){
+    if(onBay(lon,lat,pad))return local??=localCoast(coast);
+    if(chart&&lon>=chart.w-pad&&lon<=chart.e+pad&&lat>=chart.s-pad&&lat<=chart.n+pad)return chart.path();
+    if(cuba&&nearCuba([lon,lat,lon,lat]))return cuba.path();
+  }
+  function loadChart(view){
+    const lon=longitude(view.x),lat=latitude(view.y);
+    const next=view.zoom>=8.1&&!onBay(lon,lat)&&atlas?.charts.find(a=>inside(lon,lat,a)&&(a.size<400||
+      a.key==='syowa'&&lat< -60&&lon<46||a.key==='redSea'&&lat<30&&lon>32));
+    if((next?.key||'')===chartId)return;
+    chartId=next?.key||'';chart=null;
+    if(!next)return;
+    atlas.portChart(next.key).then(data=>{
+      if(signal.aborted||chartId!==next.key||!data?.polygons?.length)return;
+      chart={...next,...cubaCoast(data.polygons),marks:data.marks||[],buildings:data.buildings,elevation:data.elevation};dirty();
+    }).catch(()=>{if(chartId===next.key)chartId='';});
+  }
   function water(lon,lat){
     const localWet=cuba?.water(lon,lat);
     if(localWet===false)return false;
@@ -33,10 +51,8 @@ export function watchMap(signal,coast,dirty,loadCuba){
       if(d&&(localWet==null||wanted[0].z>=10))return d.wet(a%1,b%1);
     }
     if(localWet!=null)return localWet;
-    if(onBay(lon,lat)){
-      local??=localCoast(coast);
-      return !picker.isPointInPath(local,p.x*1e6,p.y*1e6);
-    }
+    const path=localPath(lon,lat);
+    if(path)return !picker.isPointInPath(path,p.x*1e6,p.y*1e6);
   }
   async function get(path,ctrl){
     const timer=setTimeout(()=>ctrl.abort(),8500);
@@ -75,7 +91,7 @@ export function watchMap(signal,coast,dirty,loadCuba){
     }
   }
   function sync(view){
-    cam=view;wanted=tilesFor(cam);
+    cam=view;loadChart(cam);wanted=atlas&&view.zoom<6?[]:tilesFor(cam);
     if(loadCuba&&nearCuba(view.bounds)){
       cubaReady??=loadCuba().then(polygons=>{
         if(!signal.aborted){cuba=cubaCoast(polygons);dirty();}
@@ -92,7 +108,16 @@ export function watchMap(signal,coast,dirty,loadCuba){
     ctx.translate(w/2,h/2);ctx.transform(co,-si*pitch,si,co*pitch,0,0);
     // Use a local origin for sub-pixel stability when magnified.
     const labels=[];let missing=0,errors=0;
-    const list=view===cam?wanted:tilesFor(view);
+    // Reproject the destination overview during the flight. Do not leave a
+    // hard rectangle where a local harbour extract ends in the open sea.
+    const overview=atlas&&cam&&cam!==view&&cam.zoom>=7&&cam.zoom<=9.1;
+    const list=view===cam||overview?wanted:tilesFor(view);
+    const localView=atlas&&localPath(longitude(x),latitude(y));
+    if(localView&&view.zoom>=10.25){
+      ctx.save();ctx.translate(-x*scale,-y*scale);ctx.scale(scale/1e6,scale/1e6);
+      ctx.fillStyle='#4f756a';ctx.fill(localView);
+      ctx.strokeStyle='#b0ddd3';ctx.lineWidth=1.25e6/scale;ctx.stroke(localView);ctx.restore();
+    }
     for(const t of list){
       const size=scale/t.n,left=(t.i/t.n-x)*scale,top=(t.j/t.n-y)*scale;
       const e=tiles.get(t.key);
@@ -100,8 +125,8 @@ export function watchMap(signal,coast,dirty,loadCuba){
         missing++;
         if(e?.error)errors++;
         const bay=view.bounds[0]<140&&view.bounds[2]>139.6&&view.bounds[1]<35.7&&view.bounds[3]>35;
-        const path=bay?(local??=localCoast(coast)):cuba&&nearCuba(view.bounds)?cuba.path():null;
-        if(path){
+        const path=localPath(longitude(view.x),latitude(view.y))||(bay?(local??=localCoast(coast)):cuba&&nearCuba(view.bounds)?cuba.path():null);
+        if(path&&!localView){
           ctx.save();
           ctx.beginPath();ctx.rect(left,top,size,size);ctx.clip();
           ctx.translate(-x*scale,-y*scale);ctx.scale(scale/1e6,scale/1e6);
@@ -110,6 +135,7 @@ export function watchMap(signal,coast,dirty,loadCuba){
         }
         continue;
       }
+      if(left> w||top>h||left+size< -w||top+size< -h)continue;
       ctx.drawImage(e.data.tile,left-.45,top-.45,size+.9,size+.9);
       for(const p of e.data.places){
         const [i,j]=view.project((t.i+p.point[0]/512)/t.n,(t.j+p.point[1]/512)/t.n);
@@ -117,7 +143,7 @@ export function watchMap(signal,coast,dirty,loadCuba){
       }
     }
     ctx.restore();
-    if(missing){
+    if(missing&&!atlas){
       ctx.strokeStyle='#8bcbd81a';ctx.lineWidth=1;ctx.beginPath();
       const step=10**Math.floor(Math.log10(360*180/scale));
       for(let lon=Math.ceil(view.bounds[0]/step)*step;lon<=view.bounds[2];lon+=step){
@@ -130,7 +156,7 @@ export function watchMap(signal,coast,dirty,loadCuba){
     }
     ctx.save();ctx.textAlign='center';ctx.lineJoin='round';
     const used=[];
-    for(const p of labels.sort((a,b)=>a.rank-b.rank)){
+    for(const p of (atlas?[]:labels).sort((a,b)=>a.rank-b.rank)){
       const text=(en?p.en:p.ja)||p.name;
       if(text.length>28)continue;
       ctx.font=(p.rank<=4?'bold 14':'600 12')+'px system-ui';
@@ -142,11 +168,12 @@ export function watchMap(signal,coast,dirty,loadCuba){
     }
     ctx.restore();
     const bay=onBay(longitude(x),latitude(y));
-    return errors||failed?(bay||cuba&&nearCuba(view.bounds)?'bay':'offline'):missing?'loading':'';
+    if(atlas&&(failed||missing)&&view.zoom<10.25)return 'loading';
+    return errors||failed?(bay||chart||cuba&&nearCuba(view.bounds)?'bay':'offline'):missing?'loading':'';
   }
   signal.addEventListener('abort',()=>{init.abort();for(const e of tiles.values())e.ctrl.abort();tiles.clear();},{once:true});
   start();
-  return {sync,draw,water,cubaReady:()=>cubaReady,cuba:()=>cuba,source:()=>url,failure:()=>failed,retry(){
+  return {sync,draw,water,localPath,onBay,chart:()=>chart,marks:()=>chart?.marks||[],cubaReady:()=>cubaReady,cuba:()=>cuba,source:()=>url,failure:()=>failed,retry(){
     if(!cuba)cubaReady=null;
     for(const [key,e] of tiles)if(e.error)tiles.delete(key);
     if(failed){failed=false;start();}else pump();

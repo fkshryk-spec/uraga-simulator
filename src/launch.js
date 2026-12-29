@@ -418,7 +418,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     set('Sub','操船シミュレーター','Ship Simulator');
     set('Settings','出航準備','Prepare to sail');
     set('Language','EN','日本語');
-    set('Observe','AIS観賞モード','Watch AIS');
+    set('Observe','世界マップ鑑賞','Explore the globe');
     set('World','世界航行','World sailing');
     $('Language').hidden=!byId('language');
     set('AreaLabel','航行モード','Sailing mode');
@@ -534,5 +534,20 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   $('Observe').onclick=()=>{close();observe();};
   $('World').onclick=()=>{close();observe(true);};
   dialog.oncancel=e=>e.preventDefault();
-  return {home,goal,simulatedFor,isOpen:()=>dialog.open};
+  function locate({id,part}){
+    const route=[...source.options].find(o=>o.value===id);
+    if(!route)return;
+    const a=area(route);
+    section(a!=='tokyo'||secondary(route));remembered.set(a,id);
+    choose(a);
+    if($('Route').value!==id){
+      $('Route').value=id;
+      $('Route').dispatchEvent(new Event('change'));
+    }
+    if(part!=null&&[...$('Part').options].some(o=>o.value===String(part))){
+      $('Part').value=String(part);$('Part').dispatchEvent(new Event('change'));
+    }
+    $('Start').focus();
+  }
+  return {locate,home,goal,simulatedFor,isOpen:()=>dialog.open};
 }

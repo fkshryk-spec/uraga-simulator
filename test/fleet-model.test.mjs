@@ -95,3 +95,24 @@ test('Only nearby ships fetch a model and all its copies share the same reusable
   assert.equal(a.children[0].geometry,original);
   assert.equal(disposed,1);
 });
+
+test('AIS viewer borrows a decoded design without replacing the sailing hull or fetching it twice',async()=>{
+  const requests=[],fleet=await fleetModel(T,{packs:catalog,decode(name){requests.push(name);return decode(name);}});
+  assert.equal(fleet.geometryFor('traffic-cargo'),undefined);
+  assert.equal(fleet.geometryFor('fishing'),undefined);
+  const vessel=makeBoat('fishing',22,6);
+  fleet.apply(vessel);
+  while(fleet.pending)await new Promise(resolve=>setImmediate(resolve));
+  fleet.apply(vessel);
+  const shared=fleet.geometryFor('fishing');
+  assert.equal(shared,vessel.children[0].geometry);
+  assert.deepEqual(requests,['fishing.glb']);
+  let released=0;
+  shared.addEventListener('dispose',()=>released++);
+  shared.clone().dispose();
+  assert.equal(released,0);
+  fleet.dispose();
+  assert.equal(released,1);
+  assert.equal(fleet.geometryFor('fishing'),undefined);
+  assert.equal(requests.length,1);
+});

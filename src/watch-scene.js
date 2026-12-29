@@ -1,3 +1,4 @@
+import {sunPosition} from './globe-geo.js';
 import {watchLand} from './watch-land.js';
 import {dx,metres,latitude,longitude,clamp,rad} from './watch-geo.js';
 import {coastalAppearance,nearJapaneseCoast} from './coastal-merchant.js';
@@ -19,6 +20,7 @@ float noise(vec2 p){
 const sea=noise+`
 varying vec3 point;
 uniform vec2 phase;
+uniform float solar;
 uniform float t;
 uniform float haze;
 void main(){
@@ -38,9 +40,10 @@ void main(){
   vec3 c=mix(body,vec3(.53,.72,.835),facing*.92)+swell*.093;
   c+=vec3(1.,.91,.72)*(.13*pow(glint,18.)+.63*pow(glint,260.)+1.2*pow(glint,2200.));
   c=mix(c,vec3(.786,.841,.851),smoothstep(.19,1.31,range*haze));
-  gl_FragColor=vec4(c,1.);
+  gl_FragColor=vec4(c*mix(vec3(.16,.26,.36),vec3(1.),solar),1.);
 }`;
 const sky=noise+`varying vec3 point;
+uniform float solar;
 void main(){
   vec3 d=normalize(point-cameraPosition);
   vec3 sun=normalize(vec3(.53,.29,-.85));
@@ -50,7 +53,7 @@ void main(){
   float vapor=.58*noise(p)+.25*noise(p*2.4)+.12*noise(p*6.9)+.05*noise(p*18.);
   c=mix(c,vec3(.978,.971,.956),.82*smoothstep(.495,.75,vapor)*smoothstep(.06,.30,d.y));
   c+=vec3(1.,.89,.65)*(.19*pow(dotSun,11.)+.47*pow(dotSun,225.)+smoothstep(.99991,.99999,dotSun));
-  gl_FragColor=vec4(c,1.);
+  gl_FragColor=vec4(c*mix(vec3(.085,.16,.28),vec3(1.),solar),1.);
 }`;
 const wake=noise+`varying vec2 st;uniform float t;
 void main(){
@@ -61,7 +64,7 @@ void main(){
   float a=foam*(1.-smoothstep(.02,1.,y))*smoothstep(.0,.038,y)*(.18+.77*n);
   gl_FragColor=vec4(.86,.967,.975,a);
 }`;
-export function watchScene(T,canvas,makeBoat,map,signal){
+export function watchScene(T,canvas,makeBoat,map,signal,nearFleet){
   const panel=document.createElement('canvas');
   panel.id='obsPerspective';panel.style.pointerEvents='none';
   const renderer=new T.WebGLRenderer({canvas:panel,antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -71,11 +74,11 @@ export function watchScene(T,canvas,makeBoat,map,signal){
   const skyLight=new T.HemisphereLight(0xe1f2ff,0x8c9eac,1.9),sun=new T.DirectionalLight(0xffedd8,2.75);
   sun.position.set(.53,.68,-.85);scene.add(skyLight,sun);
   const land=watchLand(T,scene,map,signal);
-  const phase=new T.Vector2(),uniforms={t:{value:0},phase:{value:phase},haze:{value:0}};
+  const phase=new T.Vector2(),uniforms={solar:{value:1},t:{value:0},phase:{value:phase},haze:{value:0}};
   const seaMesh=new T.Mesh(new T.PlaneGeometry(170000,170000).rotateX(-Math.PI/2),
     new T.ShaderMaterial({uniforms,vertexShader:vs,fragmentShader:sea}));
   const vault=new T.Mesh(new T.PlaneGeometry(140000,140000),
-    new T.ShaderMaterial({vertexShader:vs,fragmentShader:sky,depthWrite:false}));
+    new T.ShaderMaterial({uniforms,vertexShader:vs,fragmentShader:sky,depthWrite:false}));
   vault.renderOrder=-2;scene.add(vault,seaMesh);
   const trailMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms,
     vertexShader:`varying vec2 st;void main(){st=vec2(uv.x,1.-uv.y);gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
@@ -83,20 +86,42 @@ export function watchScene(T,canvas,makeBoat,map,signal){
   const trailPlane=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
   const fleets=new Map(),pivot=new T.Object3D(),v=new T.Vector3(),pt=new T.Vector3(),forward=new T.Vector3();
   let metric=0,range=0,aw=0,ah=0;
-  function batch(key){
-    let b=fleets.get(key);
+  function batch(key,close=false){
+    const id=close?'near-'+key:key;
+    let b=fleets.get(id);
     if(!b){
       const model=key==='wake'?null:makeBoat(key,100,16).children[0];
       const geo=model?model.geometry.clone():trailPlane;
       const mat=model?new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}):trailMaterial;
-      b={geo,mat,n:0,base:model?.scale,limit:0};fleets.set(key,b);
+      b={geo,mat,n:0,base:model?.scale,limit:0,paint:close?model.material:null};fleets.set(id,b);
+    }
+    // Poll once per visible design. The main view owns the decoder, GLB
+    // cache and atlas. Only the viewer's instanced geometry and paint are
+    // disposed here. Keep the procedural hull while a model is streaming.
+    if(b.paint&&!b.n){
+      const fleet=nearFleet(),geometry=fleet&&fleet.geometryFor(key);
+      if(geometry){
+        b.geo.dispose();b.mat.dispose();
+        b.geo=geometry.clone();
+        b.mat=b.paint.clone();
+        b.mat.onBeforeCompile=b.paint.onBeforeCompile;
+        b.mat.customProgramCacheKey=b.paint.customProgramCacheKey;
+        b.paint=null;
+        if(b.mesh){b.mesh.geometry=b.geo;b.mesh.material=b.mat;}
+      }
     }
     if(b.n>=b.limit){
       const old=b.mesh;
       b.limit=Math.max(16,b.limit*2);
       b.mesh=new T.InstancedMesh(b.geo,b.mat,b.limit);
       b.mesh.frustumCulled=false;b.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-      if(old){b.mesh.instanceMatrix.array.set(old.instanceMatrix.array);old.removeFromParent();old.dispose();}
+      if(old){
+        b.mesh.instanceMatrix.array.set(old.instanceMatrix.array);
+        if(old.instanceColor)for(let i=0;i<b.n;i++){
+          const col=new T.Color();old.getColorAt(i,col);b.mesh.setColorAt(i,col);
+        }
+        old.removeFromParent();old.dispose();
+      }
       scene.add(b.mesh);
     }
     return b;
@@ -112,7 +137,7 @@ export function watchScene(T,canvas,makeBoat,map,signal){
     const t=Math.min(45000,-eye.position.y/v.y);
     return {x:cam.x+(eye.position.x+t*v.x)/metric,y:cam.y+(eye.position.z+t*v.z)/metric};
   }
-  function draw(cam,ships,own,clock){
+  function draw(cam,ships,own,clock,ahead){
     if(aw!==cam.width||ah!==cam.height){
       aw=cam.width;ah=cam.height;eye.aspect=aw/ah;
       renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(aw,ah,false);
@@ -134,7 +159,15 @@ export function watchScene(T,canvas,makeBoat,map,signal){
     scene.fog.density=haze;uniforms.haze.value=haze;
     phase.set((cam.x*40075016.686)%8000,(cam.y*40075016.686)%8000);
     uniforms.t.value=clock%300000/1000;
-    const state=land.draw(cam,metric),hits=[];
+    if(nearFleet){
+      const [sx,sy,sz]=sunPosition(clock),lat=latitude(cam.y)*rad,lon=longitude(cam.x)*rad;
+      const elev=sy*Math.sin(lat)+(sx*Math.sin(lon)+sz*Math.cos(lon))*Math.cos(lat);
+      const f=clamp((elev+.14)/.33,0,1);
+      const light=uniforms.solar.value=f*f*(3-2*f);
+      skyLight.intensity=.37+1.53*light;sun.intensity=.23+2.52*light;
+      scene.fog.color.setHex(0xc3d4de).multiplyScalar(.06+.94*light);
+    }
+    const state=land.draw(cam,metric,ahead),hits=[];
     for(const b of fleets.values())b.n=0;
     function ship(s,player){
       const x=dx(s.x-cam.x)*metric,z=(s.y-cam.y)*metric;
@@ -153,12 +186,18 @@ export function watchScene(T,canvas,makeBoat,map,signal){
         const beam=w*plane/depth;
         hits.push({ship:s,x:px,y:py,u:u1-u0,v:v1-v0,beam,length:l*plane/depth,exact,range:depth,up:beam*.92*cam.up});
       }
+      if(nearFleet&&s.observed&&s.reportedCog==null&&s.reportedHeading==null)return;
       const detailedHull=player||exact>48;
       const base=detailedHull?(detailed[s.kind]||'utility'):'traffic-'+s.kind;
       const kind=detailedHull&&nearJapaneseCoast(longitude(s.x),latitude(s.y))
         ?coastalAppearance(base,s.length,player?null:s.id,player||exact>115):base;
-      const b=batch(kind),scale=b.base;
+      const b=batch(kind,!!nearFleet&&exact>115),scale=b.base;
       item(b,x,z,h,w/16*scale.x,Math.sqrt(l*w/1600)*scale.y,l/100*scale.z);
+      if(nearFleet&&(s.observed||b.mesh.instanceColor)){
+        const fade=s.observed?clamp(1-(clock-s.seen)/3150000,.28,1):1;
+        if(!b.mesh.instanceColor&&b.n>1)for(let i=0;i<b.n-1;i++)b.mesh.setColorAt(i,new T.Color(1,1,1));
+        b.mesh.setColorAt(b.n-1,new T.Color(fade,fade,fade));b.mesh.instanceColor.needsUpdate=true;
+      }
       if(s.sog>1.2&&s.stopped==null&&![1,5,6].includes(s.navStatus)){
         const len=l*clamp(s.sog*.18,.75,3),off=l*.38+len*.5;
         item(batch('wake'),x-Math.sin(h)*off,z+Math.cos(h)*off,h,w*3.6,1,len,Math.max(.07,depth*.00017));
@@ -177,8 +216,8 @@ export function watchScene(T,canvas,makeBoat,map,signal){
   signal.addEventListener('abort',()=>{
     for(const b of fleets.values()){b.mesh.dispose();b.geo.dispose();b.mat.dispose();}
     for(const m of [seaMesh,vault]){m.material.dispose();m.geometry.dispose();}
-    trailPlane.dispose();trailMaterial.dispose();
+    if(!fleets.has('wake')){trailPlane.dispose();trailMaterial.dispose();}
     renderer.dispose();renderer.forceContextLoss();panel.remove();
   },{once:true});
-  return {draw,ground,panel,clear:land.clear};
+  return {draw,ground,panel,renderer,prepare:land.prepare,clear(){aw=0;land.clear();}};
 }

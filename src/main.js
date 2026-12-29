@@ -352,7 +352,8 @@ function run(){
       if(observing!==controller)return;
       useDistanceFor(ships.container);
       open({signal:controller.signal,en,trackRequests,distanceScale,coast:tokyoShore,home:returnHome,marks:watchMarks,daylight:observerSun,
-        sailing,T:watchKit,makeBoat:watchBoat,spec:ships.container});
+        nearFleet:view.nearFleet,
+        sailing,goToArea:place=>{returnHome();launch.locate(place);},T:watchKit,makeBoat:watchBoat,spec:ships.container});
       loading.remove();
     }catch(error){
       watchModule=null;

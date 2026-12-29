@@ -67,6 +67,12 @@ export function bundleWithAreas(bundle){
     manifest[id]={file:'areas/'+file,integrity};
     artifacts.set(file,body);
   }
+  for(const name of ['low','lights','high']){
+    const uri='data:image/webp;base64,'+readFileSync('data/globe/'+name+'.webp').toString('base64');
+    const {file,integrity,body}=packFile('earth'+name,uri);
+    manifest['earth'+name]={file:'areas/'+file,integrity};
+    artifacts.set(file,body);
+  }
   // A separate payload keeps the extra orthophoto out of the launch page.
   const ortho=packFile('uragaphoto',load('uraga-photo'));
   manifest.uragaphoto={file:'areas/'+ortho.file,integrity:ortho.integrity};

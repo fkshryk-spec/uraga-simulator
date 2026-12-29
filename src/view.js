@@ -177,6 +177,17 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const coastSun=uragaSun(scene,env);
   let portLayer,portFactory,loading=false;
   let harbor,harborLoading=false,fleet,equipment,fleetPending=false,equipmentPending=false,shipDetail=false;
+  function nearFleet(){
+    if(!finished&&fleet===undefined&&!fleetPending&&typeof FLEET_PACK!=='undefined'){
+      fleetPending=true;
+      loadModelLayer(FLEET_PACK).then(value=>{
+        if(finished){value.dispose();return;}
+        fleet=value;
+        hullSurface(decoder.loadSurface());
+      }).catch(err=>{fleet=false;console.warn('Fleet models',err);}).finally(()=>{fleetPending=false;});
+    }
+    return finished?null:fleet;
+  }
   function portDetails(sim,plan,inBay){
     // The Antarctic landing has its own materials. Yokosuka and Fremantle
     // on that same passage still receive the port layer.
@@ -623,14 +634,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     // Opening the game stays free of streamed models. Selecting a ship
     // in the departure dialog can show the same detail as the voyage.
     shipDetail=(!sim.cover||sim.previewShip)&&!polarPreview&&!parked&&!plan&&!renderer.compat;
-    if(shipDetail&&fleet===undefined&&!fleetPending&&typeof FLEET_PACK!=='undefined'){
-      fleetPending=true;
-      loadModelLayer(FLEET_PACK).then(value=>{
-        if(finished){value.dispose();return;}
-        fleet=value;
-        hullSurface(decoder.loadSurface());
-      }).catch(err=>{fleet=false;console.warn('Fleet models',err);}).finally(()=>{fleetPending=false;});
-    }
+    if(shipDetail)nearFleet();
     if(fleetPending||fleet?.pending)streaming=true;
     const domestic=!foreign(sim.mode)&&!foreign(sim.own.chartKey);
     if(!parked)place(b,ownId,time,domestic);
@@ -885,7 +889,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     return canvas;
   }
-  return {draw,resize,upgrade,defaultWind,windOverride:env.windOverride,
+  return {draw,resize,upgrade,defaultWind,windOverride:env.windOverride,nearFleet,
     pickContact,
     pickAid:(x,y)=>pickAid(scene,camera,canvas.getBoundingClientRect(),x,y),
     get visibleContacts(){return labelled.length?labelled:inSight;},

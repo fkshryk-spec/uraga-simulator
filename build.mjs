@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {globeAreas} from './src/globe-areas.js';
 import {bundleWithAreas} from './build-areas.mjs';
 import {packGeometry} from './build-meshopt.mjs';
 import {prepareHistory,version,historyPage} from './build-releases.mjs';
@@ -16,6 +17,8 @@ const binary=process.env.ESBUILD_BINARY_PATH??(process.platform==='win32'?'node_
 const watch=spawnSync(binary,['src/observer.js','--bundle','--format=iife','--minify',
   '--target=es2022','--loader:.css=text'],{encoding:'utf8'});
 if(watch.status!==0)throw watch.error||Error(watch.stderr);
+// Keep scenario metadata in the optional pack, without bundling the Node chart loader.
+watch.stdout='document.currentScript.atlas='+JSON.stringify(globeAreas)+';\n'+watch.stdout;
 const hash=createHash('sha384').update(watch.stdout).digest();
 const observer={file:'areas/observer-'+hash.toString('hex').slice(0,16)+'.js',integrity:'sha384-'+hash.toString('base64')};
 // The coastal detail pack shares the renderer and its geometries. No second

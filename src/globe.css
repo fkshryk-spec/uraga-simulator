@@ -1,0 +1,67 @@
+#observer.globe{background:#010b18;font-family:"Yu Gothic UI",system-ui,sans-serif}
+#observer.globe .glass{background:linear-gradient(140deg,#0c2035e8,#071a2bde);border:1px solid #bfeaff35;box-shadow:0 6px 22px #00101e28}
+#observer.globe button,#observer.globe select{background:#17334c91;border:1px solid #bfeaff29}
+#observer.globe button:hover{background:#214662}
+#observer.globe [aria-pressed=true]{background:#89edd9;color:#062836}
+#observer.globe #obsArea{gap:5px;padding:4px 7px;height:auto}
+#observer.globe #obsArea b{margin:0 12px 0 6px;letter-spacing:.11em}
+#observer.globe #obsClock{font:600 23px/1.2 system-ui;letter-spacing:.03em}
+#observer.globe #obsJST{font-size:12px;color:#a7c3d9;text-align:right}
+#observer.globe #obsStatus{line-height:1.45;font-size:12px;max-width:252px}
+#observer.globe #obsStatus:has(#obsMapStatus:empty) #obsMapStatus{display:none}
+#observer.globe #obsSail{position:absolute;right:var(--home-x);top:calc(var(--home-y) + 157px);font-weight:bold;background:#a2f6da;color:#082c37;max-width:280px;box-shadow:0 4px 15px #021a2c47}
+#observer.globe #obsHelp{background:#061728ad;color:#cfe5f7;font-weight:500}
+#observer.globe #obsFooter span{display:inline;color:#ffde96;white-space:nowrap}
+#observer.globe #obsFooter{gap:10px}
+#observer.globe #obsLegend i{width:14px;height:3px;vertical-align:middle}
+#observer.globe #obsLegend{gap:5px 16px}
+#observer.globe #obsLegend small{font-size:10px}
+#observer.globe #obsMapStatus{color:#aec6d9}
+#observer.globe #obsInfo{max-height:calc(100dvh - 218px);overflow:auto}
+#observer.globe #obsTools select{max-width:106px}
+#observer.globe #obsArea select{max-width:164px}
+@media(max-width:1160px){
+ #observer.globe #obsArea b{display:none}
+ #observer.globe #obsArea button{padding-inline:6px}
+ #observer.globe #obsLegend{display:none}
+}
+@media(max-width:960px){
+ #observer.globe #obsStatus{top:calc(var(--home-y) + 54px);min-width:165px}
+ #observer.globe #obsSail{right:auto;left:var(--home-x);top:calc(var(--home-y) + 56px)}
+ #observer.globe #obsInfo{top:calc(var(--home-y) + 101px);bottom:auto}
+ #observer.globe #obsFooter a:not(.geo){display:none}
+ /* Keep the rotating N and arrow centred inside the smaller touch button. */
+ #observer.globe #obsN{width:100%;height:36px;line-height:1;font-size:10px}
+ #observer.globe #obsN:after{width:14px;height:17px}
+}
+@media(max-width:720px){
+ /* Two fixed rows prevent the air routes control spilling onto the clock. */
+ #observer.globe #obsArea{right:var(--home-x);padding:2px;gap:2px;display:grid;grid-template-columns:1fr 1.35fr auto auto}
+ #observer.globe #obsAirRoutes{grid-column:3/5;grid-row:1}
+ #observer.globe #obsArea select{grid-column:1/3;grid-row:2;width:100%;min-width:0;max-width:none;font-size:12px}
+ #observer.globe #obsArea button{font-size:12px;min-height:32px;padding:2px 4px}
+ #observer.globe #obsStatus{top:calc(var(--home-y) + 84px);left:var(--home-x);right:auto;min-width:155px;max-width:206px;padding:6px;font-size:10px}
+ #observer.globe #obsClock{font-size:15px}
+ #observer.globe #obsJST,#observer.globe #obsState{font-size:10px;margin:2px 0}
+ #observer.globe #obsInfo{top:auto;bottom:calc(var(--bottom) + 83px);max-height:calc(100dvh - 260px);width:min(258px,73vw)}
+ #observer.globe #obsSail{top:calc(var(--home-y) + 84px);right:var(--home-x);left:auto;max-width:34%;font-size:11px}
+ #observer.globe #obsCam{bottom:calc(var(--bottom) + 94px)}
+ #observer.globe #obsTools{bottom:calc(var(--bottom) + 38px)}
+ #observer.globe #obsTools select{width:69px}
+ #observer.globe #obsFooter{font-size:9px;gap:3px}
+ #observer.globe #obsTools #obsNames{display:none}
+ #observer.globe #obsInfo #obsId,#observer.globe #obsInfo dt,#observer.globe #obsDest{display:block}
+}
+@media(max-height:510px){
+ #observer.globe #obsCam{bottom:calc(var(--bottom) + 92px)}
+ #observer.globe #obsSail{top:calc(var(--home-y) + 49px);left:var(--home-x);right:auto}
+ #observer.globe #obsInfo{max-height:calc(100dvh - 190px)}
+}
+@media(min-width:721px) and (max-height:510px){
+ /* Reserve the left side for vessel details, including the follow button. */
+ #observer.globe #obsTools{left:auto;right:var(--home-x);transform:none}
+ #observer.globe #obsInfo{top:calc(var(--home-y) + 91px);width:min(286px,37vw);max-height:calc(100dvh - var(--home-y) - var(--bottom) - 138px);padding:7px 10px}
+ #observer.globe #obsInfo :is(#obsType,#obsId,#obsTrace,#obsTrail){display:inline;margin-right:5px}
+ #observer.globe #obsInfo dl{padding:3px 0;margin:4px 0}
+ #observer.globe #obsInfo #obsFollow{margin-top:4px}
+}
