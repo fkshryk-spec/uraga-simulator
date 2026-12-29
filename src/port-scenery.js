@@ -357,7 +357,8 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
     if(edges.length){
       const industrial=(x,z)=>test.isPointInPath(zone,u(x),v(z))||nearDocks(mode,...ll(x,z));
       const occupied=(x,z)=>cuba?.occupied(x,z)||scene.userData.bayFittings?.(x,z)||known.some(p=>Math.hypot(x-p.x,z-p.z)<72)||test.isPointInPath(built,u(x),v(z));
-      const docks=portFittings({T,edges,ground,industrial,occupied,contains:within,land:inland,detail,material:fittings,tidal:!!orthoPack,ferry});
+      const dockEdges=port?.replacesQuay?edges.filter(([x,z,u,v])=>!port.replacesQuay((x+u)/2,(z+v)/2)):edges;
+      const docks=portFittings({T,edges:dockEdges,ground,industrial,occupied,contains:within,land:inland,detail,material:fittings,tidal:!!orthoPack,ferry});
       cell.docks=docks;
       root.add(docks);
     }

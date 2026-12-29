@@ -2,11 +2,13 @@
 // © OpenStreetMap contributors, ODbL (data/cuba.json). Architectural reference:
 // https://whc.unesco.org/en/list/204/ and https://archimages.uprrp.edu/items/show/34
 // https://www.geonames.org/6956651/el-capitolio.html
+// El Templete: https://cultureandhistory.revistas.csic.es/index.php/cultureandhistory/article/download/412/971?inline=1
+// Historic landmarks in OSM ways 23870781, 23870813 and 31868962.
 // Facade bays, interiors of blocks, heights without tags, trees, street
 // furniture and quay profiles are illustrative. No images or live traffic.
 const chalk=0xf6e7ce, shadow=0x665e54, ink=0x27393c, ochre=0xd8bb8c, copper=0x70948b;
-const colours=[0xf7e4c0,0xf1a685,0xf0c374,0xe4ede1,0xee8968,0xafdffd,0x94e9e2,
-  0xf3c2a8,0xffcf75,0xe8bc9b,0xcee6b1,0xece2d1,0xffedcf,0x96bfd8,0xf3b8ac];
+const colours=[0xeeddbf,0xe0b198,0xe1bc82,0xe2e5d9,0xd99177,0xb5ced7,0x9ccdca,
+  0xebc3ad,0xe6c28a,0xd9b89d,0xcbd7b2,0xeaded0,0xf1e3cb,0x9cbac6,0xe2b6ad];
 const pi=Math.PI;
 function sequence(seed){
   return ()=>((seed=seed*16807%2147483647)/2147483647);
@@ -21,11 +23,17 @@ function plaster(T){
   function rect(x,y,w,h,tint){g.fillStyle=tint;g.fillRect(x,y,w,h);}
   for(let style=0;style<8;style++){
     g.save();g.translate(style%2*512,Math.floor(style/2)*256);
+    g.beginPath();g.rect(0,0,512,256);g.clip();
     rect(0,0,512,256,'#fffdf9');
     // Pigment loss, limewash mottling and salt staining near ground.
     for(let i=0;i<650;i++)rect(512*r(),256*r(),1+15*r(),3+30*r(),'rgba(130,96,62,.048)');
     for(let f=0;f<5;f++){
       const b=254-50*f;
+      const wash=g.createLinearGradient(0,b-50,0,b);
+      wash.addColorStop(0,'rgba(60,38,11,.35)');
+      wash.addColorStop(.33,'rgba(112,89,49,.02)');
+      wash.addColorStop(1,'rgba(73,61,44,.09)');
+      rect(0,b-50,512,50,wash);
       rect(0,b-49,512,4,'#b6ab9b');
       rect(0,b-46,512,4,'#ddd3c6');
       rect(0,b-50,512,2,'#fffdf5');
@@ -34,7 +42,8 @@ function plaster(T){
         if(style%2===0||i%2===0){
           rect(x,b-48,3,48,'#fffbee');rect(x+3,b-47,1.5,45,'#b4a894');
         }
-        const a=x+8,w=style===4?27:24;
+        const w=[24,20,19,26,27,18,23,21][style],a=x+20-w/2;
+        rect(a-2,b-39,w+8,38,'rgba(88,63,41,.21)');
         rect(a-2,b-40,w+4,38,'#fffaee');
         const pane=r()<.18?'#8a9b92':r()<.4?'#344950':'#5b6d6f';
         if(!f&&style!==2){
@@ -47,6 +56,18 @@ function plaster(T){
           rect(a,b-38,w,32,'#353d3d');rect(a+2,b-35,w-4,28,pane);
           if(style!==3)for(let j=0;j<6;j++)rect(a+2,b-32+4*j,w-4,1,'#293f44');
           rect(a+w/2-1,b-35,2,29,'#adab96');
+          if(style===1||style===5||style===6){
+            const tone=style===1?'#507a72':style===5?'#816956':'#52697d';
+            for(const xx of [a-6,a+w]){
+              rect(xx,b-38,6,31,tone);
+              for(let j=0;j<9;j++)rect(xx,b-36+j*3.2,6,1,'#334745');
+            }
+          }
+          if(style===3||style===7){
+            rect(a+2,b-29,w-4,1.8,'#aba996');
+            rect(a+2,b-24,w-4,1.4,'#aba996');
+            rect(a+2,b-18,w-4,1.4,'#aba996');
+          }
           rect(a-3,b-7,w+6,3,'#fffbea');rect(a,b-4,w+4,3,'#ab9d87');
           if((style+f)%3){
             rect(a-4,b-15,w+8,2,'#35444a');rect(a-4,b-6,w+8,1,'#403931');
@@ -170,7 +191,7 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
     box([p[0]+.7*r,p[1]],h+.1*r,r*1.5,r*1.25,r*1.5,0x688048,random()*pi,3,.37);
   }
 
-  const avoid=[];
+  const avoid=[],ornament=sequence(1828);
   const protect=(p,r)=>avoid.push([...p,r]);
   function reserved([x,z],r){
     return avoid.some(([a,b,d])=>(a-x)**2+(b-z)**2<(d+r)**2);
@@ -194,10 +215,27 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
     const roof=pick([0xb1a48e,0xbba592,0xc98862,0xe1cfab,0xb98d76,0x998b7b]);
     // Top face points up.
     quad(leaves,corners.map(p=>point(p,top)),roof,0,1,1,.94);
-    if(front||random()<.13){
+    const oldRoof=w>=8&&d>=6&&h<18&&p[0]>-1250&&p[1]<830&&ornament()<.38;
+    if(oldRoof&&d<24&&ornament()<.54){
+      // Weathered tile roofs. Close both gables and keep the ridge parallel
+      // to the street. Use the double-sided surface batch, including at LOD.
+      const rise=Math.min(2.4,d*.12),tile=ornament()<.47?0xb67759:0xc68a6b;
+      const ridge=x=>point(at(x,0),top+rise);
+      for(const sign of [-1,1]){
+        const eave=x=>point(at(x,sign*d/2),top);
+        quad(leaves,[eave(-w/2),eave(w/2),ridge(w/2),ridge(-w/2)],tile,0,1,1,.82);
+        const x=sign*w/2,r=ridge(x);
+        quad(leaves,[point(at(x,-d/2),top),point(at(x,d/2),top),r,r],tint,0,1,1,.86);
+      }
+      put(0,top+rise,0,w+.2,.23,.27,0xab654a,2);
+    }else if(front||oldRoof||random()<.13){
       put(0,top+.12,0,w+.58,.64,d+.65,chalk,2);
       put(0,top+.46,0,w-.65,.15,d-.75,roof,2);
       if(random()<.65)put(-w*.18,top+1.5,1,w*.37,2.3,d*.45,pick(colours),2);
+      if(oldRoof&&ornament()<.6){
+        put(.33*w,top+1.05,.23*d,1.6,1.45,1.6,0x626b6c,1);
+        put(.33*w,top+1.86,.23*d,1.34,.22,1.34,0x92918b,2);
+      }
     }
     if(!front)return;
     // Deep arcades, storm shutters, cornices, cantilevered balconies and awnings.
@@ -205,7 +243,19 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
     const floors=Math.max(2,Math.round(h/3.65)),step=h/floors;
     const z=-d/2,trim=pick([0xe5d7b9,0xdfcaab,0xf9edd8,0xf3ddac]);
     const n=Math.max(2,Math.round(w/3.8)),bay=w/n;
-    for(let x=-w/2+.2;x<w/2;x+=bay)put(x,y+step*.5,z-.64,.42,step,.61,trim,2);
+    for(let j=0;j<=n;j++){
+      const x=-w/2+.2+j*(w-.4)/n;
+      put(x,y+step*.5,z-.64,.42,step,.61,trim,2);
+      put(x,y+.35,z-.64,.65,.7,.82,0xae9e81,2);
+      put(x,y+step-.62,z-.64,.67,.26,.86,chalk,2);
+      if(j===n||style===2)continue;
+      const radius=(w-.4)/(2*n),lift=Math.min(radius,step*.36);
+      for(let i=0;i<6;i++){
+        const a=(i+.5)*pi/6,dx=radius*Math.cos(a),dy=lift*Math.sin(a);
+        put(x+radius+dx,y+step-lift-.26+dy,z-.66,radius*.59,.32,.57,trim,2,0,0,
+          Math.atan2(-lift*Math.cos(a),radius*Math.sin(a)));
+      }
+    }
     put(0,y+step,z-.68,w+.27,.46,1.68,trim);
     for(let k=1;k<floors;k++){
       const level=y+k*step;
@@ -267,22 +317,63 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
     }
     for(let j=-2;j<=2;j++)bit(j*5.6,9,-24,.95,17,1.4,lightStone);
     for(let j=-2;j<=1;j++)bit(j*5.6+2.8,11,-24,3.2,6,.7,shadow);
-    for(const i of [-1,1])bit(i*8,20,0,18,.8,49,0xb96d48);
+    for(const i of [-1,1])put(i*8*scale,y+20*scale,0,18*scale,.8*scale,49*scale,0xb96d48,0,0,0,-i*.19);
     bit(0,19,-6,16,7,16,ochre,1);
     for(let j=0;j<7;j++)bit(0,23+j,-6,16*Math.sqrt(1-(j/7)**2),1.2,16*Math.sqrt(1-(j/7)**2),copper,1);
     for(const j of twin?[-1,1]:[1]){
-      const h=twin?(j===1?32:28):39;
-      bit(j*13,h/2,19,8,h,8,0xcba678);
-      for(const m of [h-9,h-7,h-.8,h])bit(j*13,m,19,9,.68,9,lightStone);
-      bit(j*13,h-4,19,8.25,4.5,3,ink);
-      bit(j*13,h-4,19,3,4.5,8.25,ink);
-      bit(j*13,h+1,19,6.3,2.1,6.3,ochre,1);
-      bit(j*13,h+2.6,19,4.4,1.3,4.4,lightStone,1);
+      // Unequal bell towers with open belfries. Preserve the contrast in
+      // width even at a distance when the pilasters and balusters vanish.
+      const h=twin?(j===1?32:28):39,w=twin?(j===1?9.2:6.1):8;
+      bit(j*13,(h-7)/2,19,w,h-7,w,0xcba678);
+      for(const m of [h-16,h-9,h-7,h-.8,h])bit(j*13,m,19,w+1,.68,w+1,lightStone);
+      for(const a of [-1,1])for(const b of [-1,1]){
+        const x=j*13+a*(w/2-.88),z=19+b*(w/2-.88);
+        bit(x,h-3.8,z,1.76,6.6,1.76,ochre);
+        bit(x,h-1.38,z,2.22,.84,2.22,lightStone);
+        bit(x,h+1,z,.48,2,.48,lightStone);
+        bit(x,h+2,z,.75,.6,.75,chalk,1);
+        bit(x,h-11,z,.36,5.6,1.91,lightStone);
+      }
+      bit(j*13,h-2.55,19,1.5,2.91,1.5,ink,1);
+      bit(j*13,h-3.95,19,2.25,.54,2.25,shadow,1);
+      bit(j*13,h+1,19,w*.79,2.1,w*.79,ochre,1);
+      bit(j*13,h+2.6,19,w*.55,1.3,w*.55,lightStone,1);
       bit(j*13,h+4.9,19,.39,4,.4,shadow);
       bit(j*13,h+5.6,19,2.3,.4,.4,shadow);
     }
   }
-  church([-82.351804,23.14128],1,true);church([-82.348423,23.137043],1,false);
+  church([-82.3518553,23.1413504],1,true);church([-82.348423,23.137043],1,false);
+  // El Templete, OSM 31868962 (not the restaurant to its east). The six
+  // Doric columns face the plaza. Its scale is deliberately kept small.
+  {
+    const p=local([-82.34894,23.140567]),{put,at}=street(p,1.154),y=height(p);
+    protect(p,21);
+    for(let i=0;i<3;i++)put(0,y-.22+i*.22,0,13.4-i,.8,9.5-.55*i,lightStone);
+    put(0,y+3.38,-1.1,10.92,5.8,5.35,chalk);
+    for(let i=0;i<6;i++){
+      const x=(i-2.5)*1.95;
+      put(x,y+3.28,3.04,.65,5.49,.65,0xf8ebce,1);
+      put(x,y+5.91,3.04,.91,.48,.91,chalk);
+      put(x,y+.91,3.04,.83,.62,.83,ochre,1);
+    }
+    put(0,y+2.63,1.6,2.5,4,.48,0x56483d);
+    put(0,y+6.29,0,11.67,.8,8.25,lightStone);
+    put(0,y+6.86,0,12.13,.37,8.67,chalk);
+    for(let i=-2;i<=2;i++)put(2.03*i,y+3.4,-3.81,.38,5.7,.23,0xe1d3b6);
+    for(const side of [-1,1]){
+      put(side*2.96,y+7.79,0,6.33,.32,8.75,0xb9714e,0,0,0,-side*.255);
+      const l=at(-5.98,4*side),r=at(5.98,4*side),a=at(0,4*side);
+      const up=[a[0],y+8.5,a[1]];
+      quad(leaves,[[l[0],y+7,l[1]],[r[0],y+7,r[1]],up,up],lightStone);
+    }
+    tree(at(-9,9),5.6);
+    put(0,y+.06,10,15,.34,12,0xd4bd99);
+    for(const x of [-7.4,7.4]){
+      put(x,y+.46,9,.39,.72,14,lightStone);
+      for(let z=3;z<17;z+=2.5)put(x,y+1.2,z,.19,1.8,.19,ink,2);
+      put(x,y+1.67,9,.1,.13,14,ink,2);
+    }
+  }
 
   // The rounded corner and stepped white balconies at Prado and Malecón.
   {
@@ -309,19 +400,29 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
   // Historical masonry silhouettes at La Punta. A low continuous cap,
   // clipped corners and open courtyard leave the waterfront visible.
   {
-    const p=local([-82.35757,23.14599]),{put,at}=street(p,-.28),y=height(p)+6.35;
-    protect(p,51);
-    const ring=[[-37,-18],[-27,-30],[-13,-21],[20,-21],[31,-25],[39,-13],
-      [31,-7],[32,15],[38,21],[24,29],[15,21],[-15,21],[-26,26],[-38,19],[-30,10],[-30,-10]];
+    const p=local([-82.357499,23.146189]),{put,at}=street(p),y=height(p)+6.35;
+    protect(p,60);
+    // Simplified OSM outline in metres. The two narrow tips face the water;
+    // the short inland corners have circular caps.
+    const ring=[[19.6,45],[5,38],[7.6,31],[-3,28],[-24,25],[-24,29.5],[-43.4,29.5],
+      [-39.7,4.5],[-30.7,4.4],[-32.3,-24.3],[-39.1,-24.3],[-46.6,-47.3],
+      [-26.1,-41.5],[-24.7,-29.3],[19.4,-6.5],[26.5,-14],[46.6,-7.6],
+      [30.5,6.9],[24,2.4],[14.4,20.2],[22.5,24.5]];
     ring.forEach(([x,z],i)=>{
       const {put,L}=line(at(x,z),at(...ring[(i+1)%ring.length]));
       put(L/2,y/2-.7,.52,L+1.2,y+1.4,5.5,pick([0xcdb68c,0xbaa280,0xbd9d73]));
       put(L/2,y,.45,L+1.2,.44,6,lightStone);
       put(L/2,y+.42,-1.65,L+.55,.72,.92,ochre);
       put(L/2,y-1.32,-2.46,L+.55,.21,.63,shadow,2);
-      put(L/2,y-3.95,-2.41,L+1.2,5.2,.92,0x997653);
+      put(L/2,y-3.95,-2.41,L+1.2,5.2,.92,0x997653,0,0,.105);
+      for(let j=0;j<5;j++){
+        const base=y-6.08+j*.91;
+        put(L/2,base,-3.13+j*.09,L+.29,.095,.24,0x775f4d,2);
+        for(let a=1+(j%2)*1.11;a<L;a+=2.38)
+          put(a,base+.41,-3.09+j*.09,.086,.77,.18,0x91775c,2);
+      }
       for(let k=2;k<L;k+=4.2)put(k,y-.77,-2.26,.34,.42,.36,shadow,2);
-      if(i%4===1){
+      if([0,6,11,16].includes(i)){
         put(0,y-.63,-1.3,4.4,2.3,4.4,lightStone,1);
         put(0,y+1.24,-1.3,3.1,2.78,3.1,ochre,1);
         put(0,y+1.77,-1.3,3.24,.72,.43,ink,2);
@@ -331,21 +432,22 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
         put(0,y+3.51,-1.3,1.45,.44,1.45,0xb89665,1);
       }
     });
-    put(0,y-1,4,59,2,29,ochre);
-    put(5,y+.95,12,27,3.1,9,lightStone);
-    put(5,y+2.65,12,28,.4,10,0xac7052);
-    for(let j=-7;j<18;j+=3.85)put(j,y+.8,7.5,1.45,1.92,.4,ink,2);
-    put(5,y+2.31,7.37,28,.38,.65,chalk,2);
-    put(0,y-.4,-6,19,.83,15,0x95795a);
+    put(-6,y-1,6,46,2,24,ochre);
+    put(-4,y+.95,14,27,3.1,9,lightStone);
+    for(const side of [-1,1])put(-4,y+3,14+side*2.5,28,.42,5.2,0xac7052,0,0,side*.2);
+    for(let j=-16;j<9;j+=3.85)put(j,y+.8,9.5,1.45,1.92,.4,ink,2);
+    put(-4,y+2.31,9.37,28,.38,.65,chalk,2);
+    put(-16,y-.4,-6,19,.83,15,0x95795a);
     for(let i=0;i<52;i++){
       const a=at(113*random()-76,32+70*random());
+      if(reserved(a,1))continue;
       if(i%4)tree(a,2+3*random());else palm(a,7+6*random());
     }
   }
 
   // Individual stretches follow the OSM wet/dry edge. Seaward stone
   // courses extend beneath the water plane so no gap opens at the tide line.
-  const westBank=([lon,lat])=>lon> -82.376&&lon< -82.3475&&lat>23.1383&&lat<23.1472&&
+  const westBank=([lon,lat])=>lon> -82.376&&lon<= -82.348&&lat>23.1383&&lat<23.1472&&
     (lat<23.1424||lon< -82.3495-(lat-23.1424)*1.34);
   for(const path of shore)for(let j=1;j<path.length;j++){
     const a=path[j-1],b=path[j];
@@ -380,6 +482,18 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
         }
       }
       if(a[0]<-82.3582){
+        put(u,y+.58,sign*.14,w+.36,.87,.88,0xab9881);
+        put(u,y+1.04,sign*.14,w+.37,.16,1.13,0xdac9ae);
+        // The seafront walk hugs the coastline, including the small elbows
+        // where a road-axis sidewalk alone would leave bare map triangles.
+        if(dry(at(u,sign*5))){
+          const walk=height(at(u,sign*4));
+          put(u,walk-.08,sign*3.87,w+.36,.46,5.58,0xbaa98f);
+          put(u,walk+.152,sign*5.85,w+.37,.045,.22,0x877462,2);
+          for(const ratio of [-.33,0,.33])put(u+w*ratio,walk+.152,sign*3.6,.076,.037,4.8,0x9a8b7a,2);
+          put(u,y-.74,-sign*.67,w+.31,.15,1.13,0x7d7561,2);
+          if(w>7)put(u,y-.9,-sign*.84,.31,.39,.97,0x373f44,2);
+        }
         for(let m=0;m<3;m++){
           const r=1.5+random()*2.9;
           box(at(u+(random()-.5)*w,-sign*(1+random()*3)),.12,r,r*.52,r*1.15,
@@ -432,9 +546,13 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
         }
       }
       if(!frontage)continue;
-      const count=Math.max(1,Math.round(L/18)),width=L/count;
+      // Different plot widths, retaining a fixed street edge at each end.
+      const count=Math.max(1,Math.round(L/16)),mean=L/count;
+      let left=0;
       for(let j=0;j<count;j++){
-        const x=width*(j+.5),d=depth+random()*5;
+        const right=j===count-1?L:mean*(j+.77+ornament()*.46);
+        const width=right-left,x=(left+right)/2,d=depth+random()*5;
+        left=right;
         const p=at(x,16+d/2+random()*1.8);
         if(!dry(p)||reserved(p,width*.26))continue;
         const gap=j%6===3?4.1:.19;
@@ -450,25 +568,6 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
     [-82.34934,23.14178],[-82.34851,23.14109],[-82.34826,23.14056],[-82.34801,23.13952],
     [-82.34805,23.13879],[-82.34781,23.13702]],true,24);
 
-  // Three historic piers. Use the quayside shed axes from the chart.
-  for(const [a,b,d,h,tint] of [
-    [[-82.34779,23.13774],[-82.34594,23.13791],39,13,0x989b98],
-    [[-82.34725,23.13661],[-82.34568,23.13677],37,10,0xb47456],
-    [[-82.34676,23.13546],[-82.34524,23.1356],33,11,0x94604b]]){
-    const {put,L,at}=line(local(a),local(b));
-    const y=Math.max(2,height(at(L/2)));
-    put(L/2,y/2-.45,0,L+5,y+1,d+8,0x938777);
-    put(L/2,y+h/2,0,L,h,d,0xc5b299);
-    for(const side of [-1,1]){
-      put(L/2,y+h-.7,side*d/2,L,1.5,1,ink);
-      put(L/2,y+h+d*.049,side*d*.25,L+2,.8,d*.53,tint,0,0,side*.20);
-      for(let k=4;k<L;k+=9){
-        put(k,y+h*.46,side*d/2,.67,h,.63,chalk,2);
-        put(k+3,y+h*.31,side*d/2,4,h*.62,.25,0x555c5e,2);
-      }
-    }
-    for(let x=0;x<L;x+=20)protect(at(x),d*.61);
-  }
   // Estimated planting, walks and small pavilions on the Prado and Plaza
   // waterfront. Keep paths and borders clear of the tidal face. Use a
   // separate seed here so the OSM plaster palette does not depend on parks.
@@ -514,7 +613,7 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
     const nx=Math.ceil(w/11),nz=Math.ceil(d/10);
     for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
       const x=w*((i+.5)/nx-.5),z=d*((j+.5)/nz-.5),p=at(x,z);
-      if(![-1,1].every(u=>[-1,1].every(v=>dry(at(x+u*w/(nx*2),z+v*d/(nz*2))))))continue;
+      if(reserved(p,1)||![-1,1].every(u=>[-1,1].every(v=>dry(at(x+u*w/(nx*2),z+v*d/(nz*2))))))continue;
       const edge=height(p);
       put(x,edge-.28,z,w/nx-.1,.72,d/nz-.1,i%4===0?0xc8a775:0x919458);
       if(i%4===0)continue;
@@ -566,11 +665,57 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
     }
   }
   random=state;
+  // Continue Avenida del Puerto south past the three passenger piers.
+  // Palm courts, pavement and awnings are illustrative.
+  avenue([[-82.34781,23.13702],[-82.34772,23.13651],[-82.34738,23.13566],
+    [-82.34731,23.13472],[-82.34769,23.13391],[-82.34792,23.13322]],false);
+  // Small tree courts and footpaths behind the passenger forecourt.
+  for(const [ll,w,d] of [[[-82.34814,23.13638],54,59],[[-82.3479,23.13598],41,30],
+                         [[-82.34823,23.13781],36,29]]){
+    const {at,put}=street(local(ll),-.18);
+    for(let i=0;i<5;i++)for(let j=0;j<5;j++){
+      const x=(i-2)*w/5,z=(j-2)*d/5,p=at(x,z),y=height(p);
+      if(!dry(p)||reserved(p,3))continue;
+      const walk=i===2||j===2;
+      put(x,y-.23,z,w/5-.08,.83,d/5-.08,walk?0xcfbaa0:0x81945a);
+      if(!walk){
+        if(j===0)palm(p,9+random()*4);
+        else tree(p,3.2+random()*2.6);
+      }
+    }
+  }
+  for(const [a,b] of [
+    [[-82.34766,23.13755],[-82.34721,23.13628]],
+    [[-82.34721,23.13628],[-82.34691,23.13512]],
+    [[-82.34691,23.13512],[-82.34736,23.13404]]
+  ]){
+    const {at,put,L}=line(local(a),local(b));
+    for(let j=0;j<Math.floor(L/10);j++){
+      const x=j*10+5;
+      for(let k=0;k<4;k++){
+        const z=4+k*9,p=at(x,z);
+        if(reserved(p,4)||![-5,5].every(s=>dry(at(x+s,z-4.6))&&dry(at(x+s,z+4.6))))continue;
+        const y=height(p);
+        put(x,y-.31,z,10.14,.87,9.04,k===1&&j%6!==0?0x849256:0xcbbaa2);
+        if(k===1&&j%6!==0){
+          if(j%2)palm(p,10+random()*5);else tree(p,3+random()*3);
+        }
+        if(k===2&&j%4===1){
+          put(x,y+1.46,z,5.2,2.85,3.8,0x9c805e);
+          put(x,y+3.09,z,6.8,.42,5.6,pick([0x598a83,0xb46747]));
+          put(x,y+1.86,z-1.91,4.21,1.63,.17,ink);
+        }
+      }
+    }
+  }
   // The OSM pack contains rectangles and bearings rather than full roof
   // shapes. Replace only the envelopes in our own area, preserving the
   // cadastral gaps. Avoid overlapping the individual landmark silhouettes.
   for(const [lon,lat,w,d,h,heading] of buildings){
     if(lon< -82.384||lon> -82.3445||lat<23.127||lat>23.1472)continue;
+    // The harbour module owns the passenger fingers and Emboque de Luz.
+    if((lat<23.13825&&lat>23.1351&&lon> -82.3481)||
+        (lat>=23.13345&&lat<=23.1341&&lon> -82.3474))continue;
     const p=local([lon,lat]);
     if(!occupied(p[0]+pivot.x,p[1]+pivot.z)||!dry(p)||reserved(p,Math.min(w,d)*.5))continue;
     if(w<3||d<3||h<2)continue;

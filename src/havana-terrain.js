@@ -52,7 +52,7 @@ export function harbourTerrain(project,shore){
       const i=Math.floor(U),j=Math.floor(V),k=i+j*dem.w,a=U-i,b=V-j;
       let h=(data[k]*(1-a)+data[k+1]*a)*(1-b)+(data[k+dem.w]*(1-a)+data[k+dem.w+1]*a)*b;
       const X=x-origin.x,Z=z-origin.z;
-      const rocky=Z<190+.63*X&&X>-48;
+      const rocky=Z<190+.63*X&&X>-48&&(X<1100||Z<480);
       const d=bank?0:range(x,z);
       // Radar heights include roofs. Soften this bias at sea level and
       // feather into the surveyed upland, avoiding a vertical wall of DSM.

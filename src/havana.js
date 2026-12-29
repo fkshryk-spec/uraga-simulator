@@ -4,6 +4,8 @@ import {havanaCity,crownGeometry} from './havana-city.js';
 import {havanaMorro} from './havana-morro.js';
 import {havanaShip} from './havana-ship.js';
 import {havanaWater} from './havana-water.js';
+import {havanaHarbour} from './havana-harbour.js';
+import {havanaGuide} from './havana-guide.js';
 
 // Reuse the cached coastal occlusion pass on the pavement, facade and
 // rock materials. Only the port's own meshes ever receive this hook.
@@ -59,7 +61,7 @@ function canopy(T,env){
   };
   return mat;
 }
-function headland({T,project,root,ground,inland,terrain,shore,chart,env}){
+function headland({T,project,root,ground,inland,terrain,shore,chart,env},harbour){
   const {origin:o,range}=terrain,parts=[],blocks=[],crowns=[],marks=[],houses=[];
   const leaves=canopy(T,env);
   let seed=5133;
@@ -87,7 +89,7 @@ function headland({T,project,root,ground,inland,terrain,shore,chart,env}){
     if(patch<-.66&&rand()<.85)continue;
     for(let j=0;j<8;j++){
       const x=a+rand()*66-33,z=b+rand()*68-34;
-      if(x<0||z>.64*x+141||x<192&&z>-122&&z<60||!inland(o.x+x,o.z+z))continue;
+      if(x<0||x>1300&&z>490||z>.64*x+141||x<192&&z>-122&&z<60||!inland(o.x+x,o.z+z))continue;
       const l=range(o.x+x,o.z+z);
       if(l<7)continue;
       const y=ground(o.x+x,o.z+z),r=(2.6+rand()*5.7)*Math.min(1,l/19);
@@ -106,7 +108,7 @@ function headland({T,project,root,ground,inland,terrain,shore,chart,env}){
       const b=project(...ll),u=b.x-a.x,v=b.z-a.z,len=Math.hypot(u,v);
       for(let s=0;s<len;s+=3+rand()*5){
         const x=a.x-o.x+u*s/len,z=a.z-o.z+v*s/len;
-        if(x< -28||x>2060||z< -590||z>.63*x+108||x<130&&z>-102)continue;
+        if(x< -28||x>2060||x>1100&&z>480||z< -590||z>.63*x+108||x<130&&z>-102)continue;
         const c=[0x7b705d,0x8e8879,0x655e51,0xb29e7e,0x90856e][Math.floor(rand()*5)];
         add(blocks,x,.85,z,5+rand()*7,2.1+rand()*2.5,2+rand()*3,c,-Math.atan2(v,u),rand()*.4);
         add(blocks,x+rand()*7-3,.32,z+rand()*9-4,2+rand()*3,1.2,2,c,rand()*6,.22);
@@ -131,7 +133,7 @@ function headland({T,project,root,ground,inland,terrain,shore,chart,env}){
   // Coarse public footprints along the east bank. Keep blocks anonymous.
   for(const [lon,lat,w,d,h,brg] of chart.buildings){
     const q=project(lon,lat),x=q.x-o.x,z=q.z-o.z;
-    if(!east(x,z)||x<210||!inland(q.x,q.z))continue;
+    if(!east(x,z)||x<210||!inland(q.x,q.z)||harbour.occupied(q.x,q.z))continue;
     const a=(90-brg)*Math.PI/180,y=ground(q.x,q.z),e=Math.min(10,h);
     const c=[0xa48e68,0xc8ae87,0xc19973,0xad9368][Math.floor(rand()*4)];
     add(houses,x,y+e*.5-1,z,w,e+2,d,c,a);
@@ -159,10 +161,14 @@ const east=(x,z)=>x> -70&&x<1800&&z> -490&&z<.63*x+156;
 export function havana(ctx){
   const {chart,project,scene,source}=ctx;
   const o=project(-82.357202,23.150228);
-  let city,parts;
+  let city,parts,harbour;
   return {
+    replacesQuay(x,z){
+      const {lon,lat}=ctx.unproject({x,z});
+      return lon> -82.376&&lon< -82.32&&lat>23.108&&lat<23.156;
+    },
     occupied(x,z){
-      return !!city&&(city.occupied(x,z)||east(x-o.x,z-o.z));
+      return !!city&&(city.occupied(x,z)||harbour.occupied(x,z)||east(x-o.x,z-o.z));
     },
     update(pos,low,plan,time){
       if(!parts){
@@ -172,7 +178,8 @@ export function havana(ctx){
         const options={...ctx,terrain,shore,buildings:chart.buildings,polygons:chart.polygons,canopy};
         const first=ctx.root.children.length;
         city=havanaCity(options);
-        parts=[city,havanaMorro(options),headland(options),havanaWater(options),havanaShip(options)];
+        harbour=havanaHarbour(options);
+        parts=[city,harbour,havanaGuide(options),havanaMorro(options),headland(options,harbour),havanaWater(options),havanaShip(options)];
         shadePort(ctx.root,first,ctx.material.uniforms);
         scene.userData.coastalStats.version++;
       }

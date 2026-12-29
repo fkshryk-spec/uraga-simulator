@@ -54,3 +54,36 @@ test('Havana detail is confined to the west bank, with a reduced chart and dista
   city.dispose();
   assert.equal(root.children.length,0);
 });
+
+test('Havana historic landmarks occupy their own shore lots and the terminal is left to the quay layer',()=>{
+  const {root,city,sim}=setup();
+  const m=new T.Matrix4(),size=new T.Vector3(),p=new T.Vector3();
+  const parts=[];
+  for(const mesh of root.children.filter(o=>o.isInstancedMesh)){
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,m);
+      size.setFromMatrixScale(m);
+      if(size.y<2)continue;
+      p.setFromMatrixPosition(m).add(mesh.position);
+      parts.push({x:p.x,z:p.z,width:size.x,height:size.y,depth:size.z,kind:mesh.geometry.type});
+    }
+  }
+  const nearby=(lon,lat,r)=>{
+    const pt=project(lon,lat);
+    return parts.filter(({x,z})=>Math.hypot(pt.x-x,pt.z-z)<r);
+  };
+  const columns=nearby(-82.34894,23.140567,10)
+    .filter(o=>o.kind==='CylinderGeometry'&&o.height>4&&o.width<1);
+  assert.equal(columns.length,6,'El Templete colonnade on Plaza de Armas');
+  const towers=nearby(-82.351855,23.14135,34)
+    .filter(o=>o.height>19&&o.width>5&&o.width<11&&o.depth>5&&o.depth<11);
+  assert.equal(towers.length,2,'Cathedral bell towers');
+  assert.ok(Math.abs(towers[0].width-towers[1].width)>1);
+  const punta=nearby(-82.357499,23.146189,68).filter(o=>o.height>8&&o.depth>4&&o.width>5);
+  assert.ok(punta.length>=12,'La Punta ramparts');
+  assert.ok([...columns,...towers,...punta].every(o=>sim.coast.inland(o.x,o.z)));
+  for(const [lon,lat] of [[-82.3461,23.13792],[-82.3459,23.13677],[-82.34554,23.13556]]){
+    assert.equal(nearby(lon,lat,28).length,0,'no overlapping historic pier substitutes');
+  }
+  city.dispose();
+});
