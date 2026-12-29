@@ -34,6 +34,12 @@ export function ruler(a,b){
 }
 export const isTokyo=s=>!s.west||s.west.geography.mode==='bay';
 export const isCuba=s=>['havana','mariel','cuba','cubaLoop'].includes(s.mode);
+// Japanese SCAR names aligned to the centres of the two small OSM outlines.
+// These are chart label anchors only, not navigation aids. See SYOWA-CHART.md.
+export const syowaIslands=[
+  ['しるべ島','Sirube Island',39.571,-68.970,2.6],
+  ['弁天島','Benten Island',39.2436,-69.040,2.6]
+];
 const tokyoMarks=[...bayMarks,...harborLights.map(p=>({...p,type:'lighthouse',
   towerHeight:p.height,focusHeight:p.focal,light:{rangeNm:p.range},source:'海上保安庁・灯台表 '+p.number}))];
 // Names are chart labels anchored approximately, not survey positions.
@@ -156,6 +162,14 @@ export function drawNavigation(ctx,sim,f){
     ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
   };
   const visibleMarks=L.aids?marks.filter(p=>visible(x(p),y(p),5)):[];
+  const islands=[];
+  if(sim.mode==='syowa'&&L.names&&m>.013){
+    for(const [ja,english,lon,lat] of syowaIslands){
+      const point=local(lon,lat),u=x(point),v=y(point);
+      if(!visible(u,v))continue;
+      islands.push([u,v,en?english:ja]);occupied.push({x:u,y:v,r:7});
+    }
+  }
   // Keep course numbers, labels and depths off the actual point danger.
   for(const obj of f.details?.objects??[]){
     if(!['wreck','rock'].includes(obj.kind)||!obj.points?.length)continue;
@@ -206,6 +220,12 @@ export function drawNavigation(ctx,sim,f){
   drawChartBathymetry(ctx,sim,f);
   if(chart?.hazards)drawBanks(ctx,chart.hazards,x,y,w,h,true,en);
   drawShore(ctx,geo,f);
+  for(const [u,v,text] of islands){
+    ctx.beginPath();ctx.arc(u,v,3.4,0,Math.PI*2);
+    ctx.strokeStyle=c.halo;ctx.lineWidth=2.6;ctx.stroke();
+    ctx.fillStyle=c.landText;ctx.fill();
+    label(u,v,text,c.landText,14,false,true);
+  }
   for(const obj of f.details?.objects??[]){
     const {kind,name,points}=obj;
     if(!points?.length)continue;

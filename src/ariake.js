@@ -105,10 +105,10 @@ function forecourt(halls){
 
 export function ariakeWaterfront(scene){
   let group,trains;
-  return (camera,own,clock,offset,active)=>{
+  return (camera,own,clock,offset,active,epoch)=>{
     const {x,z}=camera.position;
     const distance=Math.hypot(x-3180,z+41740);
-    if(!active||distance>6500){
+    if(!active||distance>8500){
       if(group)group.visible=false;
       return;
     }
@@ -129,6 +129,6 @@ export function ariakeWaterfront(scene){
     }
     group.visible=true;
     group.position.y=-offset;
-    trains(own,clock);
+    trains(own,clock,epoch);
   };
 }

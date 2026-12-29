@@ -4,10 +4,8 @@ import * as T from '../vendor/three.module.min.js';
 import {project} from './coordinates.js';
 
 import {yuri,rinkai} from './ariake-lines.js';
-const yuriStations=[
-  ['青海',139.781315,35.62480],['東京ビッグサイト',139.79130,35.63021],
-  ['有明',139.79334,35.63455]
-];
+import {yurikamome,stops as yuriStations} from './yurikamome-track.js';
+import {operatingTrains,yuriHeight} from './yurikamome.js';
 const rinkaiStations=[['東雲',139.80416,35.64082],['新木場',139.82660,35.64583]];
 const stone=0xb2b1a8,steel=0x687e8a,shade=0x424f5a,ivory=0xebece8,
   glass=0x28465b,teal=0x16aab5,silver=0xcbd5db;
@@ -66,12 +64,12 @@ function parts(){
   function sweep(frames,low,high,paint,bounds){
     const start=pos.length/3;
     color.setHex(paint);
-    for(const {x,z,yaw,offset} of frames){
+    for(const {x,z,yaw,offset,rise} of frames){
       const [a,b]=bounds(offset),cs=Math.cos(yaw),sn=Math.sin(yaw);
       for(const [dy,dz,ny,nz] of [[high,a,1,0],[high,b,1,0],[high,b,0,1],[low,b,0,1],
         [low,b,-1,0],[low,a,-1,0],[low,a,0,-1],[high,a,0,-1]]){
         const ao=ny>0?1:ny<0?.6:dy===low?.77:.92;
-        pos.push(x+sn*dz,dy,z+cs*dz);
+        pos.push(x+sn*dz,dy+rise,z+cs*dz);
         norm.push(nz*sn,ny,nz*cs);
         rgb.push(color.r*ao,color.g*ao,color.b*ao);
       }
@@ -169,11 +167,15 @@ function viaduct(d,path,main){
   const {length,stops,frame}=path,{box}=d,h=main?18:13;
   const bridge=main?path.nearest(139.78547,35.62706):path.nearest(139.807,35.6417);
   const span=main?130:157;
+  const level=main?yuriHeight:()=>h;
   function separation(s){
     const closest=Math.min(...stops.map(stop=>Math.abs(s-stop.s)));
     return 4.28-(main?2.405:2.14)*smoothstep(closest,main?40:104,main?158:265);
   }
   function pier(s){
+    // Leave the suspended span and the crossing under the loop clear.
+    if(main&&((s>4480&&s<5400)||Math.abs(s-4430)<18))return;
+    const h=level(s);
     d.at(frame(s));
     box(0,h/2-2.25,0,2.8,h+1.5,2.97,stone);
     box(0,h-2.57,0,3.73,1.26,separation(s)*2+3.75,stone);
@@ -182,7 +184,7 @@ function viaduct(d,path,main){
   const n=Math.ceil(length/(main?8:23)),half=main?1.875:2.14;
   const frames=Array.from({length:n+1},(_,i)=>{
     const s=i*length/n;
-    return {...frame(s),offset:separation(s)};
+    return {...frame(s),offset:separation(s),rise:level(s)-h};
   });
   d.sweep(frames,h-2.04,h-.72,steel,w=>[-w-half+.45,w+half-.45]);
   d.sweep(frames,h-.72,h,stone,w=>[-w-half,w+half]);
@@ -198,9 +200,9 @@ function viaduct(d,path,main){
     d.at(frame(s));
     box(0,1.07,0,6.8,3.7,8.5,steel);
   }
-  for(const stop of stops)station(d,frame(stop.s),h,main);
+  for(const stop of stops)station(d,frame(stop.s),level(stop.s),main);
   if(main)akemi(d,frame(bridge));
-  return {bridge,separation,h};
+  return {bridge,separation,level};
 }
 
 // Accelerate and brake linearly at each station. The continuous distance
@@ -232,36 +234,43 @@ export function createAriakeRail(scene,daylight){
   const scenery=parts(),material=new T.MeshLambertMaterial({vertexColors:true});
   const fleets=[];
   for(const main of [true,false]){
-    const path=main?line(yuri,yuriStations):line(rinkai,rinkaiStations);
-    const {bridge,separation,h}=viaduct(scenery,path,main);
-    const {epoch,elapsed,locate}=schedule(path,bridge,main);
+    const path=main?line(yurikamome,yuriStations):line(rinkai,rinkaiStations);
+    const {bridge,separation,level}=viaduct(scenery,path,main);
+    // Undated previews retain the original short Ariake loop. Live and
+    // historical game clocks both use the full U01–U16 service.
+    const preview=main?line(yuri,yuriStations.slice(9,12)):path;
+    const previewBridge=main?preview.nearest(139.78547,35.62706):bridge;
+    const {epoch,elapsed,locate}=schedule(preview,previewBridge,main);
     const cars=main?6:10,pitch=main?8.9:20,headway=150;
     const trains=Math.ceil(elapsed/headway);
-    const mesh=new T.InstancedMesh(carriage(main),material,cars*trains*2);
+    const mesh=new T.InstancedMesh(carriage(main),material,cars*(main?24:trains*2));
     mesh.name=main?'ゆりかもめ':'りんかい線';
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.boundingSphere=new T.Sphere(new T.Vector3(),0);
     for(let s=0;s<path.length;s+=50){
       const {x,z}=path.frame(s);
-      mesh.boundingSphere.expandByPoint(new T.Vector3(x,h,z));
+      mesh.boundingSphere.expandByPoint(new T.Vector3(x,level(s),z));
     }
     mesh.boundingSphere.radius+=90;
     scene.add(mesh);
     const matrix=new T.Matrix4();
-    fleets.push(time=>{
+    fleets.push((time,startTime)=>{
       let n=0;
-      for(const sign of [-1,1])for(let i=0;i<trains;i++){
-        const t=T.MathUtils.euclideanModulo(time*sign+epoch,headway)+headway*i;
-        if(t>=elapsed)continue;
-        const center=locate(t);
+      const timed=main&&Number.isFinite(startTime),track=timed?path:preview;
+      function place(center,sign){
         for(let j=0;j<cars;j++){
           const s=center+(j-(cars-1)/2)*pitch;
-          if(s<0||s>path.length)continue;
-          const {x,z,yaw}=path.frame(s),off=-sign*separation(s);
+          if(s<0||s>track.length)continue;
+          const {x,z,yaw}=track.frame(s),off=-sign*separation(timed||!main?s:s+bridge-previewBridge);
           matrix.makeRotationY(yaw);
-          matrix.setPosition(x+off*Math.sin(yaw),h+.07,z+off*Math.cos(yaw));
+          matrix.setPosition(x+off*Math.sin(yaw),(timed?level(s):main?18:13)+.07,z+off*Math.cos(yaw));
           mesh.setMatrixAt(n++,matrix);
         }
+      }
+      if(timed)operatingTrains(startTime+time*1000,path.stops,place);
+      else for(const sign of [-1,1])for(let i=0;i<trains;i++){
+        const t=T.MathUtils.euclideanModulo(time*sign+epoch,headway)+headway*i;
+        if(t<elapsed)place(locate(t),sign);
       }
       mesh.count=n;mesh.instanceMatrix.needsUpdate=true;
     });
@@ -270,8 +279,8 @@ export function createAriakeRail(scene,daylight){
   structure.name='有明・高架軌道と駅';
   structure.layers.enable(12);
   scene.add(structure);
-  function update(own,time){
-    for(const run of fleets)run(time);
+  function update(own,time,startTime){
+    for(const run of fleets)run(time,startTime);
     material.emissive.setScalar(.016*(1-(daylight?.value??1)));
   }
   update(null,0);

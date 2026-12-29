@@ -30,22 +30,22 @@ test('The two historic passenger-model warships are domestic only at all departu
     const restricted=abroad(id)||['iwoto','minamitori','ondoKure'].includes(id);
     const parts=launchParts(starts,id);
     assert.ok(parts.length>=3,id);
-    if(abroad(id))assert.match(limitNote(id),/海外海域では民間船のみ選択できます/);
+    if(abroad(id))assert.match(limitNote(id),id==='syowa'?/砕氷船専用/:/海外海域では民間船のみ選択できます/);
     for(const key of historic){
       const select={value:key,options:options('westShip')};
       const visible=launchShips(select.options,true,id);
       assert.equal(visible.some(o=>o.value===key),!restricted,id+' '+key);
-      assert.equal(visible.some(o=>o.value==='liner1912'),id!=='ondoKure',id);
+      assert.equal(visible.some(o=>o.value==='liner1912'),id!=='ondoKure'&&id!=='syowa',id);
       restrictSelect(select,id,false);
       const item=select.options.find(o=>o.value===key);
       assert.equal(item.hidden,restricted,id);
       assert.equal(item.disabled,restricted,id);
       assert.equal(!!excluded(id,key),restricted,id);
-      if(restricted)assert.equal(select.value,['chaophraya','ondoKure'].includes(id)?'pleasure':'container');
+      if(restricted)assert.equal(select.value,id==='syowa'?'icebreaker':['chaophraya','ondoKure'].includes(id)?'pleasure':'container');
       else assert.equal(select.value,key);
       for(const {value} of parts){
         const launch=()=>startWest(ships,id,key,'archive',+value);
-        if(restricted)assert.throws(launch,/民間船|商船/,id+' '+key+' '+value);
+        if(restricted)assert.throws(launch,id==='syowa'?/砕氷船専用/:/民間船|商船/,id+' '+key+' '+value);
         else {
           const sim=launch();
           assert.equal(sim.own.spec,ships[key]);
@@ -95,13 +95,15 @@ test('Overseas restores reject both ships without replacing the live state or lo
     restore(jp,saved);
     assert.equal(jp.own.spec,ships[key]);
     for(const id of Object.keys(itineraries).filter(abroad)){
-      const sim=startWest(ships,id,'container'),original=sim.own;
+      const sim=startWest(ships,id,id==='syowa'?'icebreaker':'container'),original=sim.own;
       const page=snapshot(sim);
       page.state.own.spec=structuredClone(ships[key]);
-      assert.throws(()=>restore(sim,page),/海外海域では民間船のみ/);
-      assert.throws(()=>restore(sim,saved),/海外海域では民間船のみ/);
+      const blocked=id==='syowa'?/砕氷船専用/:/海外海域では民間船のみ/;
+      assert.throws(()=>restore(sim,page),blocked);
+      assert.throws(()=>restore(sim,saved),blocked);
       assert.equal(sim.own,original);
       page.state.own.spec=ships.liner1912;
+      if(id==='syowa'){assert.throws(()=>restore(sim,page),blocked);continue;}
       restore(sim,page);
       assert.equal(sim.own.spec,ships.liner1912);
     }

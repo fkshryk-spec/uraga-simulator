@@ -172,7 +172,10 @@ export const foreignAudit = Object.fromEntries([
   }),
   port('chennai',{pilot:fact('https://chennaiport.gov.in/api/static/default/inner_content/Indexed%20SOR%20270625.pdf#page=12','港湾当局の料金表。200 GRT以下や認可された港内作業船等は水先強制の例外')}),
   port('kolkata',{vts:fact(refs.kolkata,'港湾当局の入港案内。Sagar VTSに喫水条件の変更等を照会。港内の通報線は未確認')}),
-  port('mundra',{vts:fact(refs.Indian,'インド灯台局。VTS-GOKはカッチ湾全域。港別通報線は未確認')}),
+  port('mundra',{
+    pilot:fact('https://www.adaniports.com/-/media/Project/Ports/PortsAndTerminals/Mundra-Documents/Marine-Documents/port-information-booklet.pdf#page=32','港湾運営者の港湾案内。水先は全船対象。複数の乗船点から管制が指定'),
+    vts:fact(refs.Indian,'インド灯台局。VTS-GOKはカッチ湾全域。港別通報線は未確認')
+  }),
   // New charts are outside the original December review.
   port('portmoresby',{
     size:fact(refs.motukea,'PNG Ports・WHARF TECHNICAL INFORMATION。モツケアのMIT 4で最大喫水13.5 m。港内全体の上限ではない。'),

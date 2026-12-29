@@ -4,6 +4,8 @@ import {sailConvoy} from './feeds.js';
 import {startFlights,airStatus} from './air-traffic.js';
 import {setPilot,engageFast} from './passage-ocean.js';
 import {ikiEpoch} from './offshore.js';
+import {syowaEpoch} from './syowa.js';
+import {preparePolar,applyStationForecast,createPolarPanel} from './polar-panel.js';
 import {readyBugle,soundBugle,silenceBugle} from './bugle.js';
 import {formatDistance,distanceScale,useDistanceFor} from './distance.js';
 import {selectContact} from './traffic-labels.js';
@@ -92,6 +94,9 @@ function run(){
     trip.dataset.en='ASEV · Uraga northbound';
     group.append(trip);
   }
+  const breaker=new Option('しらせ型砕氷船','icebreaker');
+  Object.assign(breaker.dataset,{route:'syowa',en:'Shirase-class icebreaker'});
+  $('westShip').append(breaker);
   const fleet=[...$('westShip').options];
   const shipName=key=>fleet.find(o=>o.value===key);
   const routeNames={
@@ -131,6 +136,12 @@ function run(){
     $('situation').append(group);
   }
   $('situation').value=sim.mode;
+  for(const id of [128,129]){
+    const [ja,en]=regions.syowa.starts[id-125],option=new Option(ja,id);
+    Object.assign(option.dataset,{route:'syowa',ja,en});
+    option.hidden=option.disabled=true;
+    $('westPart').append(option);
+  }
   for(const [id,[ja,en]] of Object.entries(regions.cubaLoop.starts).sort(([a],[b])=>(b>=62)-(a>=62))){
     if(+id<3)continue;
     const o=new Option(ja,id);
@@ -367,6 +378,7 @@ function run(){
     sky=weather;
     previewEpoch=null;drift=enabled;chosenEpoch=at??Date.now();
     request={at:chosenEpoch,ids:morningIds,calendar:mode==='morning',simulated,
+      polar:select.value==='syowa'&&at===syowaEpoch(+$('westPart').value),
       nightFerry:select.value==='ikiTsushima'&&at===ikiEpoch(+$('westPart').value)};
     radio.reset();flow='archive';setRate(0);
     if(narrowWindow.matches){
@@ -586,6 +598,7 @@ function run(){
     }
     if(waiting)sampleNow(sim,mode);
     else chooseWeather(sim,captured?captured.weather:presetWeather(sky,sim.own,sim.epoch)??sim.feed.weather);
+    preparePolar(sim,sky,()=>{mapDirty=true;});
     $('ending').hidden=true;$('notice').hidden=true;orderBase=indicated(sim.own);sim.own.routeSpeed=orderBase===routeKnots()&&merchantGear(sim.own.spec);panel();toggleHold(false);setBow(false);syncClock();setClean(false);
     startFlights(sim);
     if(!waiting)checkpoints.begin();
@@ -638,15 +651,19 @@ function run(){
       select.value=id;
     }
     $('westPart').value='0';flow='archive';
-    if(id==='ikiTsushima'){
+    if(id==='syowa'){
+      $('westShip').value='icebreaker';
+      request={at:syowaEpoch(0),ids:morningIds,calendar:true,polar:true};
+    }else if(id==='ikiTsushima'){
       $('westShip').value='cargoFerry121';
       if(!request.calendar&&!request.history)request={at:ikiEpoch(),ids:morningIds,calendar:true,nightFerry:true};
-    }else if(request.nightFerry)request={at:fixedEpoch,ids:morningIds,custom:false};
+    }else if(request.nightFerry||request.polar)request={at:fixedEpoch,ids:morningIds,custom:false};
     restart(id==='encounter'?'fixed':'restart');
   };
   for(const id of ['westShip','westPart'])$(id).onchange=()=>{
     $(id).blur();
     if(id==='westPart'&&sim.mode==='ikiTsushima'&&request.nightFerry)request.at=ikiEpoch(+$('westPart').value);
+    if(id==='westPart'&&sim.mode==='syowa'&&request.polar)request.at=syowaEpoch(+$('westPart').value);
     restart('fixed');
   };
   for(const key of ['archive','N','S'])clicks('flow'+key,()=>{if(flow!==key){flow=key;restart('fixed');}});
@@ -798,7 +815,11 @@ function run(){
     $('ticks').append(tick);
     }
   }
-  function helm(angle){if(sim.anchor)return;commandHelm(sim.own,angle);mapDirty=true;}
+  function helm(angle){
+    if(sim.anchor)return;
+    if(sim.syowa)setPilot(sim,false);
+    commandHelm(sim.own,angle);mapDirty=true;
+  }
   for(let n=1;n<=10;n++)$('shiftAngle').add(new Option(n+'°',String(n),n===5,n===5));
   $('shiftAngle').onchange=()=>{$('shiftAngle').blur();mapDirty=true;};
   for(const [id,side] of [['toPort',-1],['toStarboard',1]]){
@@ -826,6 +847,7 @@ function run(){
   }
   function engine(v,adjust=false,routeSpeed=false){
     if(sim.anchor)return;
+    if(sim.syowa)setPilot(sim,false);
     sim.own.routeSpeed=routeSpeed;
     if(!adjust){orderBase=v;refreshTrim();}
     commandSpeed(sim.own,v);mapDirty=true;
@@ -1057,7 +1079,9 @@ function run(){
   window.addEventListener('resize',()=>{view.resize();if($('voyagePanel').open)drawVoyage($('voyageMap'),sim,en);mapDirty=true;});
   clicks('lockSkip',()=>{if(releasePassage(sim)||skipLock(sim))mapDirty=true;});
   let chartStamp=-Infinity,frames=0,elapsed=0;
+  const polarPanel=createPolarPanel();
   function hud(){
+    polarPanel(sim,en,clean||sim.ended||navMap.active||previewEpoch!==null);
     if(sim.ocean)pressed('trackPilot',!!sim.ocean.pilot);
     sim.airChart=$('airChart').checked;
     const air=airStatus(sim,tr);
@@ -1274,6 +1298,7 @@ function run(){
       if($('ending').hidden){ambience.close();routeSignals.cancel();horn.cancel();radio.reset();}
       if(clean)setClean(false);
       const reasons={entered:tr('航路外コースで航路に進入しました','Stay-outside exercise · Entered route'),
+        polar:tr('波・氷の衝撃が続いたため、ここで終了しました','Sustained wave or ice impacts · exercise ended'),
         departed:tr('指定の浦賀水道航路を外れました','Left the assigned route'),
         earlyExit:tr('横須賀向けの235°線より手前で北航側を離れました','Left northbound lane before 235° line'),
         missedGate:tr('E線から南口への指定経路を外れました','Missed the south gate'),
@@ -1328,9 +1353,11 @@ function run(){
       // Helm and engine remain responsive while traffic loads. Do not skip
       // minutes at high acceleration, or log an empty traffic snapshot.
       const activeRate=waiting?1:rate;
-      const islandPilot=sim.mode==='ikiTsushima'&&sim.ocean?.pilot;
+      const islandPilot=(sim.mode==='ikiTsushima'||sim.syowa)&&sim.ocean?.pilot;
       advanceFrame(sim,dt,activeRate,waiting?null:checkpoints.log);
+      if(sim.syowa)applyStationForecast(sim);
       if(islandPilot&&!sim.ocean.pilot&&rate>1)setRate(0);
+      if(sim.syowa?.warning&&rate>1)setRate(0);
       if(sim.crossing?.reason&&rate>1)setRate(0);
       if(sim.crossing?.stop&&sim.own.throttle===0&&orderBase!==0){orderBase=0;refreshTrim();}
       if(sim.mode==='redSea')sailConvoy(sim);

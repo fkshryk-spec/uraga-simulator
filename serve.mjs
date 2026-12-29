@@ -1,11 +1,23 @@
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {airUrl,civilFixes} from './src/civil-adsb.js';
+import {createIceCache} from './scripts/update-polar-weather.mjs';
 const page=readFileSync(new URL('./docs/index.html',import.meta.url));
 const history=readFileSync(new URL('./docs/changelog.html',import.meta.url));
 const port=Number(process.env.PORT||4173);
+const polarIce=createIceCache();
 createServer((req,res)=>{
   const route=req.url.split('?')[0];
+  if(route==='/api/polar-ice'){
+    if(req.method!=='GET'||req.url!==route||req.headers['sec-fetch-site']!=='same-origin'||
+       !['127.0.0.1:'+port,'localhost:'+port].includes(req.headers.host))return res.writeHead(403).end();
+    polarIce().then(data=>{
+      if(!data)return res.writeHead(503).end();
+      res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
+      res.end(JSON.stringify(data));
+    });
+    return;
+  }
   // Local development only. Static hosting has no server endpoint. The
   // request is constrained to the civil snapshot and never returns raw ADS-B.
   if(route==='/api/civil-flights'){

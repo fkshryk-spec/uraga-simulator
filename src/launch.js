@@ -3,6 +3,7 @@ import {thrusterControls} from './berth-panel.js';
 import vesselSpecs from '../data/ships.json' with {type:'json'};
 import {groupDeparture} from './passage-ocean.js';
 import {ikiNight} from './offshore.js';
+import {polarTimes,iceYear,syowaPart} from './syowa.js';
 // Keep selection local until the user starts. A route change on the active
 // bridge normally restarts the simulation, so no synthetic change events.
 import {publicEdition} from './edition.js';
@@ -140,12 +141,13 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   let beforeNight=null,dateEdited=false,timeEdited=false;
   function nightClock(){
     const ferry=$('Route').value==='ikiTsushima';
-    if(!ferry&&!beforeNight)return;
+    const polar=$('Route').value==='syowa';
+    if(!ferry&&!polar&&!beforeNight)return;
     beforeNight??=[$('Date').value,+$('Hour').value,+$('Minute').value];
-    const [day,h,m]=ferry?ikiNight[+$('Part').value]??ikiNight[0]:beforeNight;
+    const [day,h,m]=polar?polarTimes[syowaPart(+$('Part').value)]:ferry?ikiNight[+$('Part').value]??ikiNight[0]:beforeNight;
     if(!dateEdited)$('Date').value=day;
     if(!timeEdited){$('Hour').value=h;$('Minute').value=m;}
-    if(!ferry)beforeNight=null;
+    if(!ferry&&!polar)beforeNight=null;
   }
   const secondary=o=>/^(liner1912|escort248|escort161|escort133|asev|usCarrier|usCruiser|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
   function section(extra){
@@ -217,6 +219,11 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     selected($('Capture'),mode==='capture');
     if(regions[$('Route').value]?.long){
       $('Hint').textContent=tr('架空交通・参考線は推定です。','Synthetic traffic · estimated routes.');
+      if(id==='syowa'){
+        const {year,recorded,ramTotal}=iceYear(new Date(at??Date.now()).getUTCFullYear());
+        set('Hint',year+'年・ラミング '+ramTotal+'回（'+(recorded?'往路実績':'推定')+'）。日付の年で氷況を変更。荒天は南極でブリザード。',
+          year+' · '+ramTotal+' rams ('+(recorded?'recorded':'estimated')+'). Change the year for different ice. Rough weather brings a blizzard in Antarctica.');
+      }
       if(id==='ikiTsushima')set('Hint','深夜便の模擬コース。入港時刻と経路は推定。貨物フェリー121m級は右舷で荷役。','Night ferry · estimated approaches and times. 121 m freight ferry loads to starboard only.');
       if($('Route').value==='aden'){
         const speed=$('GroupSpeed').value||'12',part=+$('Part').value;
@@ -238,6 +245,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   }
   function check(){
     const id=$('Route').value;
+    $('Weather').options[1].textContent=id==='syowa'?tr('基地付近に昭和基地の予報を反映','Station forecast near Syowa'):tr('出航時刻の気象を反映','Weather at departure');
     const at=instant(),invalid=at!==null&&(!Number.isFinite(at)||!$('Date').validity.valid);
     const result=invalid?null:checkPassage?.(id,$('Ship').value,at,$('Weather').value,+$('Part').value);
     rulesButton($('Audit'),id,english(),()=>result);
@@ -260,7 +268,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   }
   function parts(){
     const id=$('Route').value;
-    $('Current').parentNode.hidden=id==='ondoKure';
+    $('Current').parentNode.hidden=id==='ondoKure'||id==='syowa';
     options($('Part'),launchParts(byId('westPart').options,id),'0');
     nightClock();
     const starts=id==='ondoKure'?ondoStarts:regions[id]?.starts??bisanStarts[id];
@@ -272,6 +280,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       populateShips($('Ship').value,id);
       restrictSelect($('Ship'),id,english());
       if(id==='ikiTsushima')$('Ship').value='cargoFerry121';
+      if(id==='syowa')$('Ship').value='icebreaker';
       if($('Ship').value==='container'){
         if(id==='aomori'||id==='hakodate')$('Ship').value='ferry144';
         if(id==='maizuruEast')$('Ship').value='ferry224';
@@ -287,7 +296,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const cuba=notice?notice.cargo+tr('（31 CFR §515.207、例外 §515.550）',' (31 CFR §515.207, exceptions §515.550)')+
       (id==='cubaLoop'?'':tr('経路・海流は推定です。',' Route and current estimated.')):'';
     const island=id==='cubaLoop'?tr('高速航行は開始地点で「沖合一周」を選択。外洋では航路追従で1000倍・2000倍、陸岸や他船に近づくと1倍に戻ります。礁は概略、浅瀬・コースは推定です。','Select an offshore loop for 1000× or 2000× track pilot. It returns to 1× near land or traffic. Reefs approximate, shoals and tracks estimated.'):'';
-    $('Restrictions').dataset.note=[note,warning,cuba,island].filter(Boolean).join('　');
+    const polar=id==='syowa'?tr('推定航路を自動航行。舵・機関の操作で手動に切替。豪州から約21日間を最大2,000倍で再生。氷厚・水深・操船性能は推定。法規未確認。','Estimated auto track. Use the helm or engine for manual control. About 21 days from Australia at up to 2,000×. Ice, depths and handling estimated. Rules unverified.'):'';
+    $('Restrictions').dataset.note=[note,polar,warning,cuba,island].filter(Boolean).join('　');
     check();
   }
   function loadSelection(){

@@ -2,6 +2,7 @@ import {bridgeStep,bridgeTraffic} from './bridge-passage.js';
 import {checkKurushima} from './kurushima-traffic.js';
 import {monitorPassage,releasePassage} from './passage-control.js';
 import {oceanStep,riverGate} from './passage-ocean.js';
+import {polarStep} from './syowa.js';
 import {windStep} from './wind-drift.js';
 import {trafficFilter,civilianContact,cubaChart,merchantAppearance,reportType} from './merchant-port.js';
 import {vesselKind,vesselDimensions} from './vessel-kind.js';
@@ -337,9 +338,13 @@ export function advanceFrame(sim,wallSeconds,rate=1,log=null){
   sim.frameRemainder=Math.max(0,total-count);
   let done=0;
   while(done<count && !sim.ended){
-    tick(sim);
+    // The independent polar track controller integrates metres and seconds.
+    // Keep the normal 60 Hz physics loop for hand steering and every other ship.
+    const batch=sim.syowa&&sim.ocean.pilot&&rate>=60?
+      Math.min(count-done,rate>=1000?120:15):1;
+    tick(sim,batch*STEP);
     if(log&&sim.time>=log.due&&!sim.ended)log.save(sim);
-    done++;
+    done+=batch;
     if((rate>1&&(sim.west?.lock||sim.crossing?.reason))||(rate>=1000&&!sim.ocean.fast))break;
   }
   if(sim.ended)sim.frameRemainder=0;
@@ -361,6 +366,13 @@ export function tick(sim,dt=STEP) {
     }
   }
   const oldX=own.x,oldZ=own.z,oldHeading=own.heading;
+  if(sim.syowa&&polarStep(sim,dt)){
+    groundMotion(sim,Math.sin(own.heading)*own.speed,-Math.cos(own.heading)*own.speed);
+    recordTrack(sim);
+    if(coast.outside(own))sim.ended='edge';
+    else if(coast.ground(own))sim.ended='land';
+    return;
+  }
   if(sim.mooring&&(own.throttle||sim.anchor))releaseLines(sim);
   sim.berthFace=landingAt(sim);
   const guided=sim.west?.locks&&stepLock(sim,dt);

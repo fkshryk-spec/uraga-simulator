@@ -1,4 +1,5 @@
 import {unproject} from './coordinates.js';
+import {voyageProjection} from './offshore.js';
 
 const RAD=Math.PI/180, E2=.00669437999;
 const cache=new WeakMap();
@@ -51,6 +52,23 @@ function fitEnd(a,b,deg){
 // If a single line cannot stay close to both control points, intersect
 // adjacent whole-degree courses. Do not drag a waypoint across a channel.
 function elbow(a,b,first,last){
+  // A polar leg can cross several display scales. Intersect the two true
+  // bearings in geographic coordinates, then map the resulting single bend.
+  if(a.z< -800000){
+    const p=unproject(a),q=unproject(b);
+    let lat=(p.lat+q.lat)/2;
+    for(let n=0;n<14;n++){
+      const x=Math.sin(first*RAD)/ratio((p.lat+lat)/2),y=Math.cos(first*RAD);
+      const u=Math.sin(last*RAD)/ratio((q.lat+lat)/2),v=Math.cos(last*RAD);
+      const t=((q.lon-p.lon)*v-(q.lat-p.lat)*u)/(x*v-y*u);
+      if(!(t>0))break;
+      lat=p.lat+t*y;
+      const bend=voyageProjection('syowa').local(p.lon+t*x,lat);
+      if(miss(courseOf(a,bend))<1e-6&&miss(courseOf(bend,b))<1e-6&&
+        Math.min(distance(a,bend),distance(bend,b))>.001&&distance(a,bend)<distance(a,b))return bend;
+    }
+    return null;
+  }
   let p=mix(a,b,.5);
   for(let n=0;n<10;n++){
     const u=direction(a,p,first),v=direction(b,p,last+180);

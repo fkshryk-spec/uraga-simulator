@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {nearbyQuays} from './coastal-berth.js';
 import {coasterLayouts} from './coaster499.js';
+import {lineHandlers} from './line-handlers.js';
 
 // Illustrative fixtures. Work in a local frame even for long offshore runs.
 const length=e=>Math.hypot(e.u-e.x,e.v-e.z);
@@ -50,6 +51,7 @@ function release(mesh){
 
 export function quayFittings(root){
   const fixed=new T.Group(),floating=new T.Group();
+  const handlers=lineHandlers(root);
   fixed.name='防舷材・係船柱';floating.name='浮遊防舷材';
   root.add(fixed,floating);
   let last,origin,rope,ropesAt,rollers=[],deployed=0,lastTime;
@@ -151,33 +153,44 @@ export function quayFittings(root){
     }
     if(changed)mesh.instanceMatrix.needsUpdate=true;
   }
-  function rig(sim,offset,body){
+  function rig(sim,offset,body,ends){
     const b=sim.own,segments=12;
     if(!rope){
-      rope=new T.InstancedMesh(new T.CylinderGeometry(.08,.08,1,7),
+      rope=new T.InstancedMesh(new T.CylinderGeometry(.5,.5,1,8),
         new T.MeshLambertMaterial({color:0xf7d5a1}),segments*2);
       rope.name='船首索・船尾索';root.add(rope);
     }
     rope.visible=true;
+    const diameter=b.spec.coastal499?.044:.052;
     const m=sim.mooring;
-    if(!body&&ropesAt&&ropesAt.x===b.x&&ropesAt.z===b.z&&ropesAt.h===b.heading&&
+    const working=ends.some(pair=>pair.lead);
+    if(!body&&!working&&ropesAt&&!ropesAt.working&&ropesAt.x===b.x&&ropesAt.z===b.z&&ropesAt.h===b.heading&&
       ropesAt.key===m.edge.key&&ropesAt.side===m.side&&Math.abs(ropesAt.offset-offset)<.01)return;
-    ropesAt={x:b.x,z:b.z,h:b.heading,key:m.edge.key,side:m.side,offset};
+    ropesAt={x:b.x,z:b.z,h:b.heading,key:m.edge.key,side:m.side,offset,working};
     rope.position.set(b.x,0,b.z);
     let i=0;
-    for(const {ship:a,shore:end} of lineEnds(b,m,offset,body)){
+    for(const {ship:a,shore,lead,travel,grip} of ends){
+      const end=lead??shore;
       // A taut line passes over the quay lip before turning down to a low
       // shipboard bitt. Keep short leads clear of the vertical fender face.
       const dy=end.y-a.y,sag=Math.min(.20,.013*Math.hypot(a.x-end.x,a.z-end.z));
       const inlandLead=(a.x-end.x)*m.edge.nx+(a.z-end.z)*m.edge.nz;
       let x=a.x-b.x,y=a.y,z=a.z-b.z;
       for(let j=1;j<=segments;j++){
-        const t=j/segments,u=a.x-b.x+(end.x-a.x)*t,w=a.z-b.z+(end.z-a.z)*t;
+        const t=j/segments;
+        let u=a.x-b.x+(end.x-a.x)*t,w=a.z-b.z+(end.z-a.z)*t;
         const distance=(1-t)*inlandLead-1;
-        const lip=end.y-.28-Math.max(0,distance)*.2;
-        const v=Math.max(a.y+dy*t-4*sag*t*(1-t),Math.min(lip,a.y+4*t));
+        const lip=lead&&travel<1?-Infinity:shore.y-.28-Math.max(0,distance)*.2;
+        let v=Math.max(a.y+dy*t-4*sag*t*(1-t),Math.min(lip,a.y+4*t));
+        if(grip?.weight){
+          // While feeding out, pin the first segment to the deckhand's gloves.
+          const wgt=grip.weight*(segments-j)/(segments-1);
+          u+=(grip.x-(a.x-b.x)-(end.x-a.x)/segments)*wgt;
+          w+=(grip.z-(a.z-b.z)-(end.z-a.z)/segments)*wgt;
+          v+=(grip.y-a.y-dy/segments+4*sag*(segments-1)/(segments*segments))*wgt;
+        }
         delta.set(u-x,v-y,w-z);
-        temp.position.set((x+u)/2,(y+v)/2,(z+w)/2);temp.scale.set(1,delta.length()+.014,1);
+        temp.position.set((x+u)/2,(y+v)/2,(z+w)/2);temp.scale.set(diameter,delta.length()+.007,diameter);
         temp.quaternion.setFromUnitVectors(axis,delta.normalize());temp.updateMatrix();
         rope.setMatrixAt(i++,temp.matrix);x=u;y=v;z=w;
       }
@@ -190,14 +203,19 @@ export function quayFittings(root){
       if(last!==sim||origin.spec!==b.spec||Math.hypot(b.x-origin.x,b.z-origin.z)>150)rebuild(sim,offset);
       fixed.position.y=-offset;
       floatAlongside(sim,offset);
+      const approach=sim.berthFace;
+      const face=sim.mooring||(!sim.noLanding&&approach?.parallel&&approach.gap<24?approach:null);
+      const ends=face&&lineEnds(b,face,offset,body);
+      handlers.update(sim,face,ends,day);
       if(sim.mooring){
-        rig(sim,offset,body);
+        rig(sim,offset,body,ends);
         rope.material.emissive.setRGB(.24,.16,.07).multiplyScalar(1-day);
       }else if(rope)rope.visible=false;
     },
     dispose(){
       for(const mesh of [...fixed.children,...floating.children])release(mesh);
       fixed.removeFromParent();floating.removeFromParent();
+      handlers.dispose();
       if(rope)release(rope);
       last=rope=ropesAt=undefined;
     }

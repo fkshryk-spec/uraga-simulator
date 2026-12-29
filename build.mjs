@@ -1,5 +1,6 @@
 import {readFileSync,writeFileSync,mkdirSync,readdirSync,unlinkSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {bundleWithAreas} from './build-areas.mjs';
@@ -31,6 +32,24 @@ const harborCode='document.currentScript.areaData=function(ctx){const module={ex
 const digestHA=createHash('sha384').update(harborCode).digest();
 const havana={file:'areas/havana-'+digestHA.toString('hex').slice(0,16)+'.js',integrity:'sha384-'+digestHA.toString('base64')};
 const scenery={file:'areas/scenery-'+digest.toString('hex').slice(0,16)+'.js',integrity:'sha384-'+digest.toString('base64'),havana};
+// Separate script packs also work in the offline file:// distribution.
+const polarBodies=new Map();
+function polarPack(name,body){
+  const hash=createHash('sha384').update(body).digest();
+  const file='areas/polar-'+name+'-'+hash.toString('hex').slice(0,16)+'.js';
+  polarBodies.set(file,body);
+  return {file,integrity:'sha384-'+hash.toString('base64')};
+}
+function modelPack(name){
+  const data=gzipSync(readFileSync('assets/polar/'+name+'.glb'),{level:9}).toString('base64');
+  return polarPack(name,'document.currentScript.areaData="'+data+'";');
+}
+const polarCode=spawnSync(binary,['src/polar-scene.js','--bundle','--format=cjs','--minify',
+  '--external:three','--target=es2022','--define:POLAR_SHIP='+JSON.stringify(modelPack('icebreaker')),
+  '--define:POLAR_BASE='+JSON.stringify(modelPack('syowa'))],{encoding:'utf8'});
+if(polarCode.status!==0)throw polarCode.error||Error(polarCode.stderr);
+const polar=polarPack('scene','document.currentScript.areaData=function(T,ctx){const module={exports:{}},require=()=>T;\n'+
+  polarCode.stdout+'\nreturn module.exports.polarScene(T,ctx)};');
 // Independent, versioned packs. No chart downloads until the chart is opened.
 const chartIndex={},chartBodies=new Map();
 for(const kind of ['depth','details']){
@@ -47,6 +66,7 @@ for(const kind of ['depth','details']){
 const run=bundleWithAreas((areaModule,roofModule)=>{
   const result=spawnSync(binary,['src/main.js','--bundle','--format=iife','--minify','--charset=utf8','--target=es2022',
     '--define:OBSERVER_PACK='+JSON.stringify(observer),'--alias:#area-data='+areaModule,
+    '--define:POLAR_PACK='+JSON.stringify(polar),
     '--define:SCENERY_PACK='+JSON.stringify(scenery),'--define:CHART_PACKS='+JSON.stringify(chartIndex),'--alias:#roof-data='+roofModule,
     '--alias:three=./vendor/three.module.min.js','--alias:uraga-traffic=./src/training-traffic.js',
     '--legal-comments=inline'],{encoding:'utf8',maxBuffer:64*1024*1024});
@@ -78,6 +98,9 @@ writeFileSync('docs/index.html',html);
 writeFileSync('docs/.nojekyll','');
 writeFileSync('docs/'+observer.file,watch.stdout);
 writeFileSync('docs/'+scenery.file,js);
+for(const [name,body] of polarBodies)writeFileSync('docs/'+name,body);
+for(const file of readdirSync('docs/areas'))
+  if(/^polar-(icebreaker|syowa|scene)-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 writeFileSync('docs/'+havana.file,harborCode);
 for(const [file,body] of chartBodies)writeFileSync('docs/'+file,body);
 for(const file of readdirSync('docs/areas'))

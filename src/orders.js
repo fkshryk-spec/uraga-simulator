@@ -33,7 +33,7 @@ export function orders(p,knots=0){
     if(sign>0&&navy&&i===ahead.length-1)return {v,ja:'最大戦速',en:'Flank'};
     if(sign>0&&p.appearance==='kurofune'&&i>=3)return {v,ja:i===3?'航海速力':'前進一杯',en:i===3?'Cruise':'All ahead full'};
     if(merchantGear(p)){
-      if((p.appearance==='liner1912'||p.serviceKnots)&&sign>0&&i>=4)return {v,ja:i===4?'航海速力':'最大速力',en:i===4?'Cruise':'Max'};
+      if((p.appearance==='liner1912'||p.appearance==='icebreaker'||p.serviceKnots)&&sign>0&&i>=4)return {v,ja:i===4?'航海速力':'最大速力',en:i===4?'Cruise':'Max'};
       const ja=sign>0?['極微速力','微速力','半速力','港内全速力','航海全速力']:['極微速力','微速力','半速力','全速力'];
       return {v:v*sign,ja:ja[i],en:i===4?'Nav. full':en[i]};
     }

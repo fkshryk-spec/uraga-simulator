@@ -19,6 +19,11 @@ test('civilian and size restrictions and dormant concept model',()=>{
     assert.ok(itineraries[id]);
     for(const ship of ['escort','usCarrier','mikasa','asev','kurofune'])
       assert.equal(!!excluded(id,ship),!regions[id].domestic||!!regions[id].civilOnly,id+' '+ship);
+    if(id==='syowa'){
+      assert.equal(excluded(id,'icebreaker'),'');
+      for(const ship of ['container','pleasure'])assert.match(excluded(id,ship),/砕氷船専用/);
+      continue;
+    }
     assert.equal(excluded(id,'container'),'');
     assert.equal(!!excluded(id,'pleasure'),!!regions[id].commercial,id);
   }

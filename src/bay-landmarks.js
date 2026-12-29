@@ -303,6 +303,40 @@ function crane({box,beam,light},x,y,raised,palette){
   box(x,y+42,2,13,5,6,white);
   light(x,y+78,16,0xff462e); light(x,y+43,-2);
 }
+// The waterside row at Chiba is visible from the starboard bridge wing.
+// Separate levels, deep corner posts and door bars cast their own silhouettes.
+function chibaStack({box},near,x,base,z,levels,seed,front,door){
+  for(let k=0;k<levels;k++){
+    const y=base+1.3+k*2.6;
+    const color=tint[(seed+k*5)%tint.length];
+    box(x,y,z,12.16,2.54,2.44,color);
+    if(!near||!(front||door))continue;
+    near.push(({box})=>{
+      if(front){
+        // Large creases in geometry, with no alternating high-contrast texture.
+        for(let j=-13;j<=13;j++)box(x+j*.425,y,z-1.24,.213,2.28,.106,color);
+        for(const side of [-1,1]){
+          box(x+side*5.985,y,z-1.257,.19,2.57,.117,color);
+          box(x,y+side*1.202,z-1.258,11.89,.137,.118,color);
+        }
+      }
+      if(!door)return;
+      const u=x+door*6.09;
+      box(u,y,z,.05,2.48,2.38,0x2a3940);
+      for(const s of [-1,1]){
+        box(u+door*.034,y,z+s*.58,.085,2.35,1.103,color);
+        box(u+door*.057,y,z+s*1.16,.135,2.57,.112,color);
+        for(const j of [.24,.85]){
+          box(u+door*.114,y,z+s*j,.082,2.47,.062,0xbabdb6);
+          box(u+door*.157,y-.48,z+s*(j+.07),.067,.066,.204,steel);
+        }
+        for(const h of [-.81,0,.81])box(u+door*.117,y+h,z+s*1.086,.08,.085,.23,0x969f9b);
+        box(u+door*.076,y+s*1.206,z,.12,.127,2.44,color);
+      }
+      box(u+door*.081,y+.77,z+.53,.021,.295,.336,0xe5c270);
+    });
+  }
+}
 function terminal(d,row,sample,low,near){
   const {box,drum,beam,light}=d,[,kind,,,length]=row;
   const n=Math.max(1,Math.floor(length/145));
@@ -344,6 +378,15 @@ function terminal(d,row,sample,low,near){
           const t=17*i+7*j+5*a+3*b+i*a+j*b;
           if(t%11===0)continue;
           const h=2.6*(1+t%4);
+          if(row[0]==='千葉中央'&&!low){
+            const u=x+((a+.5)/cols-.5)*108;
+            for(const side of [-1,1]){
+              const face=side<0&&b===0;
+              const door=a===cols-1?1:a===0||face?-1:0;
+              chibaStack(d,near,u,base,z+b*7-7+side*1.35,1+t%4,t+3*a+(side>0?2:0),face,door);
+            }
+            continue;
+          }
           box(x+((a+.5)/cols-.5)*108,base+h/2,z+b*7-7,108/cols-.8,h,low?15:6,tint[t%tint.length]);
         }
       }else if(kind==='cars'){

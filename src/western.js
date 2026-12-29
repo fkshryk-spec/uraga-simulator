@@ -1,5 +1,6 @@
 import tokyoCoast from '../data/coast.json' with {type:'json'};
 import {voyageProjection,ikiEpoch} from './offshore.js';
+import {initSyowa,syowaEpoch,syowaPart} from './syowa.js';
 import {ikiAids} from './iki-ports.js';
 import {prepareOffshore,initOffshore,offshoreZone,offshoreInfo,seedPassage,groupDeparture} from './passage-ocean.js';
 import {savedWeather} from './preset.js';
@@ -45,6 +46,7 @@ export const itineraries={...westRoutes,...awajiRoutes,
     const data=world[pack??id];
     return [id,{id,name:label[0]+'　'+route[0],en:label[1]+' · '+route[1],
       get chart(){
+        if(id==='syowa')return {...data,key:id};
         if(id==='ikiTsushima')return {...data,marks:ikiAids};
         if(pack==='cuba')return {...data,...(id==='mariel'?data.mariel:null),key:pack,fairways:true};
         if(id==='cubaLoop')return {...data,key:id};
@@ -118,6 +120,10 @@ function currents(sim,ms,x,z){
   }
   if(v.route.chart){
     v.tide={inRoute:false};
+    if(sim.syowa){
+      v.nav=passage(own,v.path,.02);
+      return null;
+    }
     if(sim.mode==='ikiTsushima'){
       const quay=v.main[v.route.chart.stopover];
       // A vessel that skips mooring can still depart west of the quay,
@@ -233,7 +239,8 @@ export function startAt(mode,path,part){
   const mid=({kurushima:2,kurushimaEast:5,kanmon:5,kanmonEast:8,naruto:1,akashi:2})[mode]??Math.floor((path.length-1)/2);
   return part===2?Math.max(0,path.length-3):part===1?mid:0;
 }
-export function startWest(ships,mode,ship=mode==='ikiTsushima'?'cargoFerry121':mode==='ondoKure'?'pleasure':regions[mode]&&!regions[mode].domestic?'container':'escort',flow='archive',part=0,epoch=mode==='ikiTsushima'?ikiEpoch(part):fixedEpoch,groupKnots=12){
+export function startWest(ships,mode,ship=mode==='syowa'?'icebreaker':mode==='ikiTsushima'?'cargoFerry121':mode==='ondoKure'?'pleasure':regions[mode]&&!regions[mode].domestic?'container':'escort',flow='archive',part=0,epoch=mode==='syowa'?syowaEpoch(part):mode==='ikiTsushima'?ikiEpoch(part):fixedEpoch,groupKnots=12){
+  if(mode==='syowa')part=syowaPart(part);
   const reason=excluded(mode,ship);
   if(reason)throw new RangeError(reason);
   let route=itineraries[mode];
@@ -326,7 +333,7 @@ export function startWest(ships,mode,ship=mode==='ikiTsushima'?'cargoFerry121':m
     mode==='bosporus'||mode==='dardanelles'||mode==='redSea'&&part===2||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
   if(mode==='aden'&&part<2)epoch=Math.floor(epoch/86400000)*86400000+60000*groupDeparture(part,groupKnots);
   const knots=mode==='ikiTsushima'?(part===0?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
-  const own=setCruise(createBoat(ships[ship],pos.x,pos.z,heading),kimitsu?2:chibaQuay?0:knots);
+  const own=setCruise(createBoat(ships[ship],pos.x,pos.z,heading),mode==='syowa'?[6,5,6.65,0,3][part]:kimitsu?2:chibaQuay?0:knots);
   if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;
   const sim={ships,coast:index,own,traffic:[],mode,trip:{},trail:[{...pos}],time:0,frameRemainder:0,
     zone:{id:null,limit:false,distance:0},over:false,ended:null,
@@ -338,6 +345,7 @@ export function startWest(ships,mode,ship=mode==='ikiTsushima'?'cargoFerry121':m
     sim.west.plotTravel=(boat,x,z)=>plotTravel(regions.cuba,boat,x,z);
   }
   if(offshore||stage){initOffshore(sim,part);sim.ocean.groupKnots=groupKnots;}
+  if(mode==='syowa')initSyowa(sim,epoch);
   if(mode==='ikiTsushima'){
     sim.west.departGonoura=departGonoura;
     if(part===2)departGonoura(sim);

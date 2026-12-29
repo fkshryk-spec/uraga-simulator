@@ -30,7 +30,7 @@ export const reportSources={
   "KIncheon": "https://www.kcg.go.kr/kcg/si/sub/info.do?mi=2836&num=14&page=2836",
   "Indonesia": "https://hubla.dephub.go.id/storage/ppid-informasi/7524/Gk2QW7kWudv18Fkptvg0mBy5EtoSxvThEYTefF7N.pdf#page=1",
   "mumbai": "https://mumbaiport.gov.in/WriteReadData/RTF1984/1693803281.pdf#page=1",
-  "kolkata": "https://smportkolkata.shipping.gov.in/smpk/wp-content/uploads/2025/05/ilovepdf_merged-48.pdf#page=1",
+  "kolkata": "https://smportkolkata.shipping.gov.in/smpk/wp-content/uploads/2026/04/KOLKATA-June-2026-2.pdf#page=1",
   "chennai": "https://www.chennaiport.gov.in/contact-us",
   "Indian": "https://www.dgll.nic.in/about-DGLL/Service-reminders/vts",
   "aus": "https://www.amsa.gov.au/safety-navigation/navigating-coastal-waters/vts-areas-australia",
@@ -118,6 +118,7 @@ add('mundra','Gulf of Kutch VTS','Indian','カッチ湾を対象とするVTS','V
 add('sydney','Port Botany VTS · 12','KL','ボタニー湾の管制通信を聴守','Watch the working channel in Botany Bay.');
 for(const [key,station] of [['melbourne','Melbourne VTS'],['brisbane','Brisbane VTS'],['fremantle','Fremantle VTS'],['porthedland','Port Hedland VTS']])
   add(key,station,'aus','AMSAのVTS指定水域。個別通報線は未確認','AMSA listed area. Local reporting gates unverified.');
+add('syowa','—','','フリーマントル港外を含む全航程の通報基準・通報線は未確認','Route-wide reporting requirements and limits unverified.');
 add('darwin','Darwin Harbour · 10','Dar','入港は2時間前、A点、B点、係留・錨泊時に通報。出港は逆順','Inbound reports at 2 h, A, B and anchoring / mooring. Reverse point order outbound.',true);
 add('cairns','Cairns VTS · 12','ausc','航行前にVTSへ連絡し移動予定を伝える','Contact VTS before movement.',true);
 

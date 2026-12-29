@@ -280,6 +280,8 @@ export function bayTransit(scene){
   root.name='東京湾・沿岸の駅と旅客施設（外観は推定）';
   scene.add(root);
   const geometry=new T.BoxGeometry(),material=new T.MeshLambertMaterial();
+  // Retain station footprints for the building mask. The continuous
+  // U01–U16 track has its own platforms, except on the compatibility path.
   const entries=sites.map(site=>({site,mesh:null}));
   const m=new T.Matrix4(),tint=new T.Color();
   function build(s,ground,low){
@@ -317,6 +319,7 @@ export function bayTransit(scene){
     const {x,z}=camera.position;
     for(const e of entries){
       const s=e.site,range=(s.path?3100:s.kind==='tower'?7900:5200)*(low?.74:1);
+      if(s.kind==='yuri'&&scene.userData.ariake?.visible){release(e);continue;}
       const distance=Math.hypot(x-s.x,z-s.z);
       if(distance>range+480){release(e);continue;}
       if(!e.mesh&&distance<range&&sim.coast.inland(s.x,s.z))e.mesh=build(s,ground,low);

@@ -41,7 +41,27 @@ export function coaster499(g,type,near){
       for(const z of [-.3*L,-.24*L,-.05*L,.12*L,.255*L,.318*L]){
         const x=s*(r-.57);
         box(ink,x,d+.085,z,.57,.17,1.24);
-        for(const dz of [-.35,.35])post(x,d+.15,z+dz,.43,.26,steel);
+        for(const dz of [-.35,.35]){
+          tube(steel,[x,d+.15,z+dz],[x,d+.58,z+dz],.136,9);
+          tube(ink,[x,d+.57,z+dz],[x,d+.625,z+dz],.169,9);
+        }
+      }
+      // Continuous scuppers, walkway edges, nonslip steel and access covers.
+      // No decals on coplanar surfaces. These are only on the near hull.
+      const rim=s*(r-.106);
+      box(ink,rim,d+.035,0,.124,.067,L*.68);
+      box(grey,rim,d+.093,0,.109,.057,L*.68);
+      box(0xd1ac58,s*(r-.24),d+.011,0,.061,.021,L*.662);
+      for(let k=-4;k<=4;k++){
+        const z=k*.073*L;
+        box(0x36595a,s*(r-.52),d+.016,z,.79,.031,.063);
+        box(ink,s*(r-.135),d+.051,z-.68,.135,.09,.282);
+      }
+      for(const z of [.275*L,.344*L]){
+        const x=s*(r-.87);
+        box(0x1e4143,x,d+.021,z,.55,.04,.76);
+        box(0x4b726e,x,d+.053,z,.5,.044,.69);
+        for(const dz of [-.245,.245])box(grey,x,d+.085,z+dz,.13,.037,.045);
       }
       for(const z of [-.325*L,.29*L,.4*L]){
         const x=s*(z>.35*L?r*.94:r*.975);
@@ -137,11 +157,26 @@ function hatches({box,tube,quad},{deck:y,near}){
     const z=-23.3+j*3.6;
     box(j%3?0xb56349:0xc47554,0,y+2,z,9.36,.14,3.51);
     if(!near)continue;
-    for(const dz of [-1.66,-.5,.5,1.66])box(0x9c5039,0,y+2.09,z+dz,9.24,.078,.099);
+    // Raised transverse beams, recessed panel joints, darker channels and
+    // lifting eyes instead of a continuous orange plane across the hold.
+    const panel=[0xbe684e,0xb56146,0xbc6d52,0xaa563d][j%4];
+    for(const dz of [-1.66,-.5,.5,1.66]){
+      box(0x864533,0,y+2.098,z+dz,9.24,.115,.136);
+      box(0xd8875e,0,y+2.157,z+dz,9.284,.064,.173);
+    }
+    for(const x of [-3.54,-1.18,1.18,3.54]){
+      box(panel,x,y+2.077,z,2.285,.014,3.16);
+      box(0x94503b,x-.98,y+2.089,z,.063,.026,3.15);
+    }
     for(const s of sides){
       const x=s*4.57;
       quad(grey,[x,y,z],[x+s*.48,y,z],[x+s*.12,y+1.47,z],[x,y+1.47,z]);
       box(ink,s*4.73,y+1.86,z,.13,.21,.37);
+      for(const dz of [-1.17,1.17]){
+        box(0x683c30,s*3.99,y+2.104,z+dz,.56,.08,.28);
+        box(0xe6a578,s*3.99,y+2.149,z+dz,.38,.069,.106);
+        box(steel,s*4.55,y+2.104,z+dz,.24,.115,.38);
+      }
     }
   }
   for(const s of sides){
@@ -149,6 +184,13 @@ function hatches({box,tube,quad},{deck:y,near}){
     box(grey,x,y+.29,-3.5,.16,.44,43.7);
     box(safety,x,y+2.23,16,.42,4.1,.58);
     if(!near)continue;
+    box(0x5e3028,s*4.673,y+2.135,-3.5,.129,.182,43.42);
+    box(0xe4a25c,s*4.68,y+2.249,-3.5,.136,.052,43.43);
+    box(0x2e4549,s*4.89,y+.508,-3.5,.292,.099,43.58);
+    for(const dz of [-1.43,1.43]){
+      tube(ink,[x-.235,y+.61,16+dz],[x+.235,y+.61,16+dz],.254,10);
+      tube(grey,[x-.257,y+.61,16+dz],[x+.257,y+.61,16+dz],.132,8);
+    }
     box(ink,x,y+.57,16,.54,.27,3.52);
     tube(safety,[x,y+.73,14.4],[x,y+3.38,16],.13,4);
     tube(safety,[x,y+.73,17.6],[x,y+3.38,16],.13,4);

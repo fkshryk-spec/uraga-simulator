@@ -52,9 +52,9 @@ test('Fitted guides, branches and pilot approaches use whole degrees apart from 
   for(const id of Object.keys(itineraries)){
     if(['cubaLoop','havana','mariel'].includes(id))continue; // Pre-fitted, checked in the Cuba route tests.
     for(const part of [0,1,2,...extra.filter(m=>m[2]===id).map(m=>+m[1])]){
-      const sim=startWest(ships,id,['chaophraya','ondoKure'].includes(id)?'pleasure':'container','archive',part);
+      const sim=startWest(ships,id,id==='syowa'?'icebreaker':['chaophraya','ondoKure'].includes(id)?'pleasure':'container','archive',part);
       if(sim.freeSailing){assert.equal(channelCourse(sim),null);continue;}
-      inspect(id,sim.west.main);
+      inspect(id,id==='syowa'?sim.west.path:sim.west.main);
       inspect(id,sim.west.westPath);
       if(applyPilotBoarding(sim,part,rulesFor(id).fields.boarding)){
         inspect(id,sim.west.main);

@@ -197,6 +197,12 @@ def pack(mode, src):
         source, sample = ETOPO, src.noaa
         regions = [(-82.93, 22.94, -82.20, 23.32), (-80.24, 25.60, -79.98, 26.20)]
         coasts = coasts + area("miami")["polygons"] + area("cubaLoop")["polygons"]
+    elif mode == "syowa":
+        # The voyage's bounding box spans two hemispheres. Only extract
+        # Lützow-Holm Bay from the surface grid, not under-ice bed elevations.
+        source, sample = GEBCO, src.gebco
+        regions = [(39.15, -69.105, 39.72, -68.77)]
+        mask += "; also based on Natural Earth 1:10m (public domain)"
     elif mode in ISLANDS:
         source, sample = GEBCO, src.gebco
         # Keep the native spacing at named approaches instead of subsampling
@@ -236,7 +242,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     src = GridSource(args.cache, args.fetch)
     ports = re.findall(r"^  \['([a-z0-9]+)',", (DATA.parent / "src/ports.js").read_text(encoding="utf-8"), re.M)
-    modes = ["cuba", *[k for k in ports if k != "miami"], *ISLANDS]
+    modes = ["cuba", *[k for k in ports if k != "miami"], *ISLANDS, "syowa"]
     DEST.mkdir(exist_ok=True)
     for mode in args.areas or modes:
         if mode not in modes:

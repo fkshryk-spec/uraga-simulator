@@ -19,7 +19,7 @@ export const foreign=id=>!!regions[id]&&!regions[id].domestic;
 // not just to the currently selected start point.
 export const civilianOnly=id=>id==='ondoKure'||foreign(id)||!!regions[id]?.civilOnly;
 export const historicWarship=spec=>[spec?.appearance,spec?.id,spec?.model].some(id=>id==='kurofune'||id==='mikasa');
-export const civilianNotice=(mode,en=false)=>foreign(mode)
+export const civilianNotice=(mode,en=false)=>mode==='syowa'?(en?'Syowa course · Icebreaker only':'昭和基地コースは砕氷船専用です'):foreign(mode)
   ?(en?'Only civilian vessels can be selected overseas.':'海外海域では民間船のみ選択できます')
   :mode==='ondoKure'||regions[mode]?.civilOnly?(en?'Civilian vessels only':'この海域では民間船のみ選択できます'):'';
 export const cubaRoute=mode=>mode==='cubaLoop'||regions[mode]?.pack==='cuba';
@@ -37,6 +37,8 @@ export function operatingDraft(mode,id){
   return mode==='panama'&&id==='container'?12:ships[id]?.draft;
 }
 export function excluded(mode,id,en=false){
+  if(mode==='syowa')return id==='icebreaker'?'':ships[id]?.domesticOnly?domesticNote(en):civilianNotice(mode,en);
+  if(id==='icebreaker')return en?'Syowa course only':'昭和基地コース専用';
   // Only these small civilian game models are offered. This is not a real
   // vessel clearance test or a legal restriction on other ship types.
   if(mode==='ondoKure'){
@@ -80,6 +82,7 @@ export function limitNote(mode,en=false){
     (en?' · Suez regular transit':' · スエズ運河の通常枠'));
 }
 export function hiddenShip(mode,id){
+  if(mode==='syowa'||id==='icebreaker')return mode!=='syowa'||id!=='icebreaker';
   if(mode==='ondoKure')return !!excluded(mode,id);
   if(ships[id]?.domesticOnly)return !!excluded(mode,id);
   return civilianOnly(mode)&&(!civilian.has(id)||cubaRoute(mode)&&!!excluded(mode,id));
@@ -94,7 +97,7 @@ export function restrictSelect(select,mode,en){
     o.disabled=!!reason;o.title=reason;
     if(reason)o.textContent+=o.dataset.reason;
   }
-  if(!old||excluded(mode,old))select.value=mode==='chaophraya'||mode==='ondoKure'?'pleasure':'container';
+  if(!old||excluded(mode,old))select.value=mode==='syowa'?'icebreaker':mode==='chaophraya'||mode==='ondoKure'?'pleasure':'container';
 }
 export function limitText(mode,limit){
   return mode==='suez'?Math.round(limit*1.852)+' km/h':limit+' kt';

@@ -4,6 +4,8 @@
 import {project} from './coordinates.js';
 import {bayBridges,aquaAxis,approaches} from './bay-landmarks-data.js';
 import {yuri,rinkai} from './ariake-lines.js';
+import {yurikamome} from './yurikamome-track.js';
+import {yuriHeight} from './yurikamome.js';
 import {westBridges} from './west-routes.js';
 import {ondoSpans} from './ondo.js';
 import {jpClearances} from './jp-clearances.js';
@@ -35,9 +37,19 @@ function japan(){
     for(const axis of approaches[kind])linear(name,english[i],axis,kind==='truss'?24:28,spans);
   }
   linear('東京湾アクアブリッジ','Tokyo Bay Aqua-Line',aquaAxis,24,spans);
-  for(const [line,name,en,h] of [[yuri,'ゆりかもめ高架橋','Yurikamome',18],[rinkai,'りんかい線高架橋','Rinkai Line',13]]){
-    linear(name,en,line.map(([lon,lat])=>[lon,lat,h-2.04]),14,spans,true);
-  }
+  let last,distance=0;
+  const rail=yurikamome.map(([lon,lat])=>{
+    const p=project(lon,lat);
+    if(last)distance+=Math.hypot(p.x-last.x,p.z-last.z);
+    last=p;
+    return [lon,lat,yuriHeight(distance)-2.04];
+  });
+  // Keep the Shibaura loop. The short, straight approach at the quay
+  // (nodes 75–78) fits inside one 14 m deck. Nodes 122–127 share the
+  // Rainbow Bridge deck, whose published bands take precedence there.
+  for(const section of [rail.slice(0,76).concat(rail.slice(78,123)),rail.slice(127)])
+    linear('ゆりかもめ高架橋','Yurikamome',section,14,spans,true);
+  linear('りんかい線高架橋','Rinkai Line',rinkai.map(([lon,lat])=>[lon,lat,10.96]),14,spans,true);
   const p=project(139.78547,35.62706);
   const a=project(...yuri[17]),b=project(...yuri[18]),yaw=Math.atan2(b.x-a.x,a.z-b.z);
   spans.push(deck('あけみ橋','Akemi Bridge',{x:p.x-10*Math.cos(yaw),z:p.z-10*Math.sin(yaw)},

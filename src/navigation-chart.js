@@ -1,6 +1,6 @@
 // Full chart view. Every control delegates to the bridge. No timers advance the simulation here.
 import {readPack} from './area-loader.js';
-import {drawNavigation,palettes,contours,autoContour,ruler,isTokyo,isCuba} from './chart-portrayal.js';
+import {drawNavigation,palettes,contours,autoContour,ruler,isTokyo,isCuba,syowaIslands} from './chart-portrayal.js';
 import {chartDepthAt} from './chart-bathy.js';
 import {courseText,offsetText} from './passage.js';
 import {project,positionText} from './coordinates.js';
@@ -30,6 +30,8 @@ const index=typeof CHART_PACKS==='undefined'?{}:CHART_PACKS;
 const fixed=(n,d=1,end='')=>Number.isFinite(n)?n.toFixed(d)+end:'—';
 const course=d=>Number.isFinite(d)?courseText(d):'—';
 const places={
+  syowa:[['昭和基地周辺','Syowa Station',39.58361,-69.00694,5.7],
+    ['リュツォ・ホルム湾東部','Eastern Lützow-Holm Bay',39.425,-69.003,10.8],...syowaIslands],
   tokyo:[['浦賀水道','Uraga',139.775,35.233,8.4],['磯子・根岸湾','Isogo',139.667,35.398,4.3],['東京湾','Tokyo Bay',139.799,35.39,31]],
   cuba:[['ハバナ港','Havana',-82.351,23.15,3.9],['マリエル港','Mariel',-82.758,23.015,5.8]]
 };
@@ -318,7 +320,8 @@ export function navigationChart(api){
     put('feed',feed?.real?t('AIS 初期配置','AIS initial positions'):feed?.failed?t('AIS取得失敗・架空交通','AIS failed · simulated'):t('模擬交通','Simulated traffic'));
     const attribution=frame.w<640?'© OSM · ODbL':'© OpenStreetMap contributors · ODbL';
     if($('.ncFoot a').textContent!==attribution)$('.ncFoot a').textContent=attribution;
-    put('credit',layers.bottom&&details?.bottomSource?t('底質  九都県市 R5','Sediment 2023'):'');
+    put('credit',area==='syowa'&&layers.names?t('島名概略 · SCAR / AADC','Labels approx. · SCAR / AADC'):
+      layers.bottom&&details?.bottomSource?t('底質  九都県市 R5','Sediment 2023'):'');
     const rate=(api.paused()?'▶  ':'Ⅱ  ')+api.rate()+'×';
     if(button('pause').textContent!==rate)button('pause').textContent=rate;
     button('pause').title=api.paused()?t('再開','Resume'):t('一時停止','Pause');

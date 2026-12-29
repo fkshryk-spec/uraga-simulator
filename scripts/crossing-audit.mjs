@@ -139,7 +139,7 @@ export function inventory(){
     if(!r.points?.length)throw Error('Missing route '+id);
     const flows=r.chart?['archive']:['N','S'];
     for(const flow of flows)for(const part of guideParts(id,r)){
-      const sim=startWest(ships,id,['chaophraya','ondoKure'].includes(id)?'pleasure':'container',flow,part);
+      const sim=startWest(ships,id,id==='syowa'?'icebreaker':['chaophraya','ondoKure'].includes(id)?'pleasure':'container',flow,part);
       const via=({9:'ニューアーク入港',10:'ニューアーク出港',11:'多目的港方面',12:'多目的港発',13:'旧港方面',14:'旧港発',15:'岸壁発',16:'岸壁発',17:'ジブチ発',18:'マンデブ海峡発',19:'波止浜へ',20:'波止浜から'})[part];
       const suffix=via??(regions[id]?.long?regions[id].starts?.[part]?.[0]:part===2?'出港':'');
       const label=r.name+(suffix?'（'+suffix+'）':part?'（開始設定 '+part+'）':'');

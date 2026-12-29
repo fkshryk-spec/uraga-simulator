@@ -219,6 +219,7 @@ export function foreignScene(scene,line,suspension){
       if(aids.length)addMarks(group,null,aids,!!chart.waterLevels);
       const placeholders=[];
       for(const port of ports){
+        if(chart.key==='syowa')continue; // Port-specific geometry and fast ice, no generic pier.
         if(port.landmark==='liberty'){group.add(liberty(port));continue;}
         if(port.landmark==='barrier'){group.add(openBarrier(port));continue;}
         if(port.landmark)continue;
@@ -240,7 +241,7 @@ export function foreignScene(scene,line,suspension){
       active.shore.position.y=-shift;
       active.group.userData.tideOffset=shift;
     }
-    const pending=active.land(camera,sim.own,true,plan,shift,low);
+    const pending=active.land(camera,sim.own,!(chart.key==='syowa'&&sim.own.z< -800000&&sim.syowa?.leg&&sim.syowa.remaining<150000),plan,shift,low);
     for(const m of active.placeholders)m.visible=!active.land.equippedAt?.(m.position.x,m.position.z);
     if(chart.equipment){
       active.quays??=commercialQuays(chart.equipment,active.shore,frame,active.land,sim.coast);

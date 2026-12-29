@@ -1,0 +1,32 @@
+{
+  "accessed": "2026-12-29",
+  "iceDate": "2026-12-28",
+  "iceExtent": 6177000,
+  "iceMonth": "2026-11",
+  "iceMonthlyArea": 10290000,
+  "forecast": {
+    "current": {
+      "time": "2026-12-29T11:30",
+      "interval": 900,
+      "temperature_2m": -2.2,
+      "wind_speed_10m": 2.85,
+      "wind_direction_10m": 349,
+      "cloud_cover": 92,
+      "precipitation": 0,
+      "weather_code": 3,
+      "visibility": 44840
+    },
+    "current_units": {
+      "time": "iso8601",
+      "interval": "seconds",
+      "temperature_2m": "°C",
+      "wind_speed_10m": "m/s",
+      "wind_direction_10m": "°",
+      "cloud_cover": "%",
+      "precipitation": "mm",
+      "weather_code": "wmo code",
+      "visibility": "m"
+    },
+    "utc_offset_seconds": 0
+  }
+}

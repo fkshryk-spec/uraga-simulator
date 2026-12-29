@@ -8,7 +8,9 @@ export {withinDeadline};
 const tokyo=[35,139.6,35.7,140];
 const [w,s,e,n]=west.bounds,western=[s,w,n,e];
 const boxes=Object.fromEntries(Object.entries(world).map(([id,{bounds:[w,s,e,n]}])=>[id,[s,w,n,e]]));
-const overseas=Object.values(boxes).filter(b=>b!==boxes.bay);
+// The expedition spans three oceans. It has no live feed and its bounding
+// rectangle must never catch an unrelated Japanese/Asian AIS request.
+const overseas=Object.values(boxes).filter(b=>b!==boxes.bay&&b!==boxes.syowa);
 export function boundsAt(origin){
   if(!origin)return tokyo;
   if(origin.chartKey==='cubaLoop'){

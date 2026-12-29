@@ -1033,3 +1033,18 @@ body.clean main #dash #deckTools{display:none!important}
 #trackPilot[aria-pressed=true]{color:#092c3e;background:#86efdd}
 
 body.watching #dash,body:has(#airPick:not([hidden])) #dash {display:none!important}
+#polarPanel{position:absolute;top:clamp(78px,10vh,110px);left:50%;transform:translateX(-50%);color:#e8f8ff;background:#072639e8;border:1px solid #7299aa73;padding:10px 15px;border-radius:10px;z-index:4;font:500 13px/1.6 var(--type);font-variant-numeric:tabular-nums;max-width:min(93%,380px)}
+#polarPanel{width:max-content;pointer-events:auto}
+#polarPanel section{font-size:12px}
+@media(min-width:1280px){#polarPanel{left:calc(var(--edge) + 308px);transform:none;max-width:290px;top:clamp(90px,11vh,121px)}}
+@media(min-width:1600px){#polarPanel{max-width:314px}}
+#polarPanel strong,#polarPanel span{display:block}
+#polarPanel strong{font-size:15px;color:#84f1d5}
+#polarPanel.alert strong{color:#ffbc7f}
+#polarPanel summary{cursor:pointer;color:#cde5f0}
+#polarPanel section{white-space:pre-line;padding-top:5px;margin-top:4px;border-top:1px solid #83bdd650}
+#polarPanel footer{position:static;display:block;width:auto;transform:none;text-align:left;font-size:12px}
+#polarPanel a{color:#ace3f1;pointer-events:auto}
+body:is(.clean,.usingOptics) #polarPanel,#polarPanel[hidden],body:has(#chart[open]) #polarPanel{display:none}
+@media(max-width:900px),(max-height:620px){#polarPanel{top:61px;font-size:11px;padding:4px 8px;max-width:245px}#polarPanel strong{font-size:12px}}
+@media(max-width:560px){#polarPanel{top:auto;bottom:33%;left:8px;transform:none}}

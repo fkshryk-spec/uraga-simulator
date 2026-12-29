@@ -33,6 +33,7 @@
 | 欧州・カリブ海 | ロッテルダムの固定灯は[オランダ水路部 HP2A 2025年版](https://english.defensie.nl/site/binaries/site-content/collections/documents/2022/07/27/download-hp2a/HP2A_lichtenlijst_2025_01.pdf#page=48)。同港の浮標や[ハバナの港口灯](../data/cuba.json)にはOpenStreetMapの標識属性を使用。 |
 | マラッカ・シンガポール・スンダ・ジブチ | [シンガポール海事港湾庁の港湾資料](https://file.go.gov.sg/spi2025may1.pdf#page=65)、[マレーシア海事局の通報番号とURL](../data/malacca.json)、NGA、[ジブチ港湾案内](https://www.portdedjibouti.com/wp-content/uploads/2015/07/Finale.pdf#page=7)。[港別の採用項目](../HARBOURS.md) |
 | ハイフォン | [VMSA HPG-38-2020](https://vmsa.vn/thong-bao-hang-hai-247/hai-phong-253/ve-tam-hieu-luc-ban-ngay-cua-he-thong-bao-hieu-hang-hai-cac-doan-lach-huyen-kenh-ha-nam-bach-dang-song-cam-vat-cach-luong-hang-hai-hai-phong-8591-2.html) のWGS 84座標を使用。昼間の視認距離と夜の光達距離は区別し、灯質の参照先は[ベトナム海事当局](https://enc.vinamarine.gov.vn/ChiTietTuyenLuong.aspx?ID=1)。 |
+| インド | [ムンバイ・チェンナイ・コルカタ・ムンドラの収録座標と確認範囲](india-ports.md)。コルカタの河川浮標はOSM参照。 |
 | 豪州・南太平洋 | [豪州水路部の通報](https://www.hydro.gov.au/notices-to-mariners)、[ケアンズ港規程第5章](https://www.msq.qld.gov.au/shipping/port-procedures/port-procedures-cairns)、[豪州2港の推定範囲](../AUSTRALIA.md)。ホニアラは[英国水路部 2025年第38週 K4936](https://msi.admiralty.co.uk/NoticesToMariners/DownloadFile?batchId=d843c835-be61-4a2b-9e95-8ce649872211&fileName=38wknm25.pdf&frequency=Weekly&mimeType=application%2Fpdf#page=100)、ポートモレスビーとスバはNGAとOSM。 |
 
 ## 確認範囲と利用条件

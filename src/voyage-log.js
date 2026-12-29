@@ -41,6 +41,9 @@ export function snapshot(sim,controls={},now=performance.now()){
 // touching the live vessel, her controls, the feed, or the radio.
 export function resumeRestriction(sim,entry,en=false){
   const saved=entry.state;
+  const polar=saved.own.spec?.appearance==='icebreaker';
+  if([saved,sim].some(state=>(state.mode==='syowa')!==polar))
+    return en?'Icebreaker / Syowa only':'昭和基地コースは砕氷船専用です';
   if(domesticHull(saved.own.spec)&&[saved,sim].some(state=>
     [state.mode,state.own.chartKey,state.west?.route?.chart?.key].some(id=>foreign(id)||id==='world')))
     return domesticNote(en);

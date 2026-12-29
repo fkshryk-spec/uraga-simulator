@@ -173,6 +173,7 @@ export function sailConvoy(sim){
 }
 
 export function fallbackTraffic(sim,reserve){
+  if(sim.syowa){sim.traffic=[];return;}
   if(sim.mode==='aden'&&!reserve.length)reserve=sim.traffic;
   const origin=trafficOrigin(sim),foreign=trafficFilter(origin.chartKey);
   const all=origin.chartKey==='djibouti'||cubaChart(origin.chartKey)?[]:reserve.filter(t=>
@@ -268,7 +269,10 @@ export function renderFeeds(sim,t,tr,now,busy,defaultWind=8){
     f.real?tr('取得時の遅れ ','Age at capture ')+min+'–'+max+tr(' 分 · 更新なし',' min · frozen'):'');
   const c=sim.current;
   const dir=c?.direction==null?'—':deg(c.direction);
-  t('projectionNote',busy?'':sim.traffic.some(t=>t.fishingRun)?tr('操業漁船は模擬・避航は推算','Simulated fishing and avoidance'):sim.mode==='encounter'&&!f.real&&!f.morning?tr('大型コンテナ船・巡視船は模擬船','Simulated container ship / JCG'):tr('航路追従・避航は推算','Simulated tracks'));
+  const nearRail=Math.hypot(sim.own?.x-3180,sim.own?.z+41740)<8500;
+  const note=sim.traffic.some(t=>t.fishingRun)?tr('操業漁船は模擬・避航は推算','Simulated fishing and avoidance'):
+    sim.mode==='encounter'&&!f.real&&!f.morning?tr('大型コンテナ船・巡視船は模擬船','Simulated container ship / JCG'):tr('航路追従・避航は推算','Simulated tracks');
+  t('projectionNote',busy?'':note+(nearRail?tr(' · ゆりかもめは時刻表から推定',' · Yurikamome estimated from timetable'):''));
   t('currentStatus',busy?'':c?(foreign?tr('推定流 ','Model '):c.live?tr('表層流予報 ','Forecast '):tr('表層流・保存予報 ','Saved forecast '))+dir+'  '+(c.speed/KNOT).toFixed(2)+' kt':
     tr('表層流　予報範囲外・未適用','Current unavailable · not applied'));
   const coords=p=>Math.abs(p.lat).toFixed(4)+(p.lat<0?'°S ':'°N ')+Math.abs(p.lon).toFixed(4)+(p.lon<0?'°W':'°E');

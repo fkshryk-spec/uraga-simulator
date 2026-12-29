@@ -57,9 +57,29 @@ function build(group){
     box(x,9.03,0,.72,12.94,2*l-.12,pale);
     box(x,21.13,0,.74,11.26,2*l-.12,green);
     box(side*(w+.03),23.3,0,.37,1.78,2*l,0xbec1b8);
-    for(let i=-15;i<=15;i++){
-      const z=(l-1)*i/15;
-      box(side*(w+.045),14.42,z,.23,23.4,.145,i%4?0xafa997:trim);
+    // Recessed spandrels, upper ventilation slots and coloured returns
+    // under the eaves remain legible outside the small dynamic shadow map.
+    const bay=(2*l-.32)/16;
+    for(let i=0;i<16;i++){
+      const z=(i-7.5)*bay;
+      box(side*(w-.051),8.91,z,.143,11.27,bay-.12,[0xc0b49d,0xccbea5,0xb7ad98,0xc2b69f][i%4]);
+      box(side*(w+.071),14.96,z,.39,.90,bay-.01,0x5a645d);
+      box(side*(w+.26),15.52,z,.64,.28,bay-.01,0xd5d1c2);
+      box(side*(w+.139),14.43,z,.213,.36,bay-.05,0x968c7a);
+      box(side*(w+.055),26.21,z,.37,1.04,bay-.012,0x49655e);
+      box(side*(w+.029),23.27,z,.56,1.32,bay-.56,0x32494b);
+      for(const h of [22.9,23.26,23.62])box(side*(w+.35),h,z,.128,.103,bay-.57,0x9daea3);
+      for(let j=-3;j<=3;j++){
+        const u=z+j*bay/8;
+        box(side*(w+.095),8.9,u,.193,11.15,.188,0xcabfa9);
+        box(side*(w+.006),19.1,u,.28,6.78,.20,0x80ad9a);
+      }
+      box(side*(w+.014),14.42,z-bay*.50,.49,23.4,.62,0x747e71);
+      box(side*(w+.183),14.42,z-bay*.50,.54,23.4,.235,i%4?0xb0ab9d:trim);
+      if(i%4===0){
+        post(side*(w+.55),14.12,z-bay*.50,.275,23.3,steel);
+        for(let k=0;k<4;k++)post(side*(w+.55),4.1+6.55*k,z-bay*.50,.37,.18,0x454e4e);
+      }
     }
     box(side*(w+.05),2.92,0,.36,.77,2*l,steel);
     // Loading-side gables follow the roof pitch. The steel portal header
@@ -145,9 +165,15 @@ function build(group){
   apron(-3.2,-52.2,-.7,155);
   // A few dark stacks are visible through the landside service opening.
   for(let i=0;i<4;i++)box(13,3.48+i*.64,7.65,8.62,.53,22.6,0x66534b);
-  const material=new T.MeshLambertMaterial();
+  const material=new T.MeshLambertMaterial({vertexColors:true});
   batches.forEach((rows,i)=>{
     const geometry=i?new T.CylinderGeometry(.5,.5,1,12):new T.BoxGeometry();
+    const {position,normal}=geometry.attributes,shade=[];
+    for(let j=0;j<position.count;j++){
+      const light=.84+.13*normal.getY(j)+.27*position.getY(j)-.06*normal.getZ(j);
+      shade.push(light,light,light);
+    }
+    geometry.setAttribute('color',new T.Float32BufferAttribute(shade,3));
     const mesh=new T.InstancedMesh(geometry,material,rows.length);
     rows.forEach(([matrix,color],j)=>{
       mesh.setMatrixAt(j,matrix);

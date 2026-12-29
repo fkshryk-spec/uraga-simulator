@@ -672,6 +672,18 @@ const civilModels=new Map([
   ['liner1912', [269.1,28.2,oceanLiner]],
   ['ferry', [79, 18, g => bayFerry(g, false)]],
   ['cargoFerry121',[121,16.5,cargoFerry121]],
+  // Small silhouette while the full Blender mesh streams in, also used offline
+  // if a content pack is missing. Same envelope and air draft as the GLB.
+  ['icebreaker',[138,28,({hull,box})=>{
+    hull([[-69,.4,10,10],[-59,9,9,6],[-40,13,8],[-23,14,8],[53,14,8],[69,11,8]],
+      [[-1,.62],[0,.94,0x942f25],[.095,1,0x30353b],[1,1,0xe6572d]],0x67787e,-9.2);
+    box(white,0,13,-3,22,10,51);
+    box(white,0,19,-11,22,4,13);
+    box(white,0,22,-11,26,2,8);
+    box(glass,0,22.2,-15.05,25,1.4,.15);
+    box(0xf0af36,0,22,4,5,9,7);
+    box(steel,0,29,-5,.65,20,.65);
+  }]],
   ['ferry144',[144,23,g=>civilFerry(g,false)]],
   ['ferry224',[224.5,26,g=>civilFerry(g,true)]],
   ['shirahama', [79.1, 18, g => bayFerry(g, true)]],

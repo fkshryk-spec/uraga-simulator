@@ -52,15 +52,23 @@ const paint=`
   }
 `;
 
-function coastMaterial(base,grids){
+function coastMaterial(base,grids,gonoura){
   const uniforms={...base.uniforms};
   for(const [name,area,grid] of [['coastWide','wideArea',grids[0]],['coastTown','townArea',grids[1]],['coastClose','closeArea',grids[2]]]){
     uniforms[name]={value:grid.texture};
     uniforms[area]={value:grid.rect};
   }
   const marker='float air=d*fogDensity;';
+  // The apron uses lamp pools. Lift only the unlit slope behind it, grading
+  // into the unmodified terrain and leaving daylight and all other ports alone.
+  const hill=gonoura?`
+    float localHill=1.-smoothstep(980.,2240.,length(wp.xz-vec2(${gonoura.x.toFixed(2)},${gonoura.z.toFixed(2)})));
+    float rise=smoothstep(2.5,15.,wp.y);
+    float bounce=localHill*rise*(1.-smoothstep(.0,.34,daylight));
+    col+=bounce*vec3(.63,.51,.37)*(.66+.28*max(n.y,0.)+.33*(crowns.a-.5)+.25*n.z);
+  `:'';
   return new T.ShaderMaterial({uniforms,side:base.side,fog:true,vertexShader:base.vertexShader,
-    fragmentShader:samples+base.fragmentShader.replace(marker,paint+'\n  '+marker)});
+    fragmentShader:samples+base.fragmentShader.replace(marker,paint+hill+'\n  '+marker)});
 }
 
 // Split by the centroid in tile coordinates. Tile buffers overlap by design.
@@ -101,7 +109,8 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
   const ferry=ferryEdges?(x,z)=>ferryEdges.some(p=>Math.hypot(x-p.x,z-p.z)<410):
     mode==='west'?(x,z)=>nearUkoBerth(...ll(x,z)):null;
   const grids=[atlas(orthoPack?6:2),atlas(3),atlas(2)];
-  const home=env.land.material,material=coastMaterial(home,grids);
+  const gonoura=mode==='ikiTsushima'?{x:ox+(129.67834-lon)*kx,z:oz+(lat-33.74621)*kz}:null;
+  const home=env.land.material,material=coastMaterial(home,grids,gonoura);
   const facades=scene.userData.uragaCity.material;
   const saved=new Map(),cells=new Map(),requests=new Map(),jobs=[];
   const known=Object.values(sim.west?.route.chart?.equipment??{}).flat().filter(p=>p?.lon).map(p=>project(p.lon,p.lat));

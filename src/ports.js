@@ -94,6 +94,10 @@ export const portAreas=Object.fromEntries(portNames.map(id=>{
 }));
 
 const approaches={
+  mumbai:[['ムンバイ港沖へ・推定','Off Mumbai · estimated'],['港への北上区間','Northbound approach'],['ムンバイ港沖から南へ','Southbound from Mumbai']],
+  chennai:[['ベンガル湾からチェンナイ港へ・推定','Bay of Bengal to Chennai · estimated'],['防波堤北方から','North of breakwaters'],['チェンナイ港から北東へ','Northeast from Chennai']],
+  kolkata:[['フーグリー川を遡る・推定','Up the Hooghly · estimated'],['河川港手前から','River approach'],['港沖からフーグリー川を下る','Down the Hooghly']],
+  mundra:[['カッチ湾からムンドラ港へ・推定','Gulf of Kutch to Mundra · estimated'],['港口付近','Harbour approach'],['ムンドラ港からカッチ湾へ','Mundra to Gulf of Kutch']],
   portmoresby:[['パプア湾側からモツケアへ','Approach to Motukea'],['港口付近','Approach'],['モツケア沖から出港','From Motukea']],
   honiara:[['ポイントクルーズ沖へ','Approach to Point Cruz'],['港口付近','Approach'],['ホニアラ沖から出港','From Honiara']],
   suva:[['礁の切れ目からキングス埠頭沖へ','Reef passage to Kings Wharf'],['港口付近','Approach'],['スバ港から出港','From Suva']],

@@ -210,6 +210,11 @@ test('fallback has traffic beyond the current 1,000 yd circle on Tokyo and weste
   }
   check(startSim(ships,simulated,makeCoast(coast),'cargo'));
   for(const id of Object.keys(itineraries))for(const part of [0,1,2]){
+    if(id==='syowa'){
+      const sim=startWest(ships,id,'icebreaker','N',part);
+      fallbackTraffic(sim,[]);assert.deepEqual(sim.traffic,[]);
+      continue;
+    }
     check(startWest(ships,id,['chaophraya','ondoKure'].includes(id)?'pleasure':'container','N',part));
   }
 });

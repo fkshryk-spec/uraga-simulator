@@ -1,4 +1,5 @@
 import {riverCheck} from './black-rivers.js';
+import {polarPilot} from './syowa.js';
 import {KNOT} from './dynamics.js';
 import {project,unproject} from './coordinates.js';
 import {courseOf} from './guide-path.js';
@@ -50,7 +51,7 @@ export function nearestShore(geo,p,hit=null){
 }
 export function prepareOffshore(mode,path,part,chart){
   if(!part)return 0;
-  if(mode==='ikiTsushima')return chart.starts[part]??0;
+  if(mode==='ikiTsushima'||mode==='syowa')return chart.starts[part]??0;
   if(mode==='redSea')return chart.zones[part===1?'suez':'dardanelles'][0];
   const starts={blackFree:[4,12],sadoRun:[0,2],tsushimaRun:[4,5],izuRun:[0,7],ogasawara:[7,9],iwoto:[2,3]};
   if(starts[mode])return starts[mode][part-1];
@@ -71,6 +72,7 @@ function manualApproach(sim){
 const takeHelm=['入港・航路追従を解除。手動で減速・操船してください','Port approach · pilot off. Slow down and steer manually'];
 export function setPilot(sim,on){
   if(!sim.ocean)return;
+  if(sim.syowa)return polarPilot(sim,on);
   if(on&&manualApproach(sim))return reduce(sim,takeHelm);
   sim.ocean.pilot=on;
   if(!on){
@@ -128,6 +130,11 @@ export function engageFast(sim,rate=1000){
   if(!sim.ocean||![1000,2000].includes(rate))return false;
   setPilot(sim,true);
   if(!sim.ocean.pilot)return false;
+  if(sim.syowa){
+    if(sim.syowa.warning)return false;
+    Object.assign(sim.ocean,{fast:true,rate,note:null});
+    return true;
+  }
   const msg=check(sim);
   if(msg)return reduce(sim,msg[0]==='陸が見えた'?['沿岸のため'+rate+'倍は使えません','Offshore only']:msg);
   Object.assign(sim.ocean,{fast:true,rate,scan:sim.time,note:null});

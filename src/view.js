@@ -10,6 +10,7 @@ import {openRenderer,releaseRenderer,renderRatio,sailingBuffers,tryFullRenderer}
 import {makeCompatRenderer} from './compat-view.js';
 import {opticFov} from './optics.js';
 import {bridgeLook,panBridge,bridgePose,sightLabel} from './bridge-camera.js';
+import {showWheelhouse,wheelhouse} from './wheelhouse.js';
 import * as T from 'three';
 import {Group,CanvasTexture,Vector4,ShaderMaterial,MeshLambertMaterial,Object3D,
   Color,BoxGeometry,CylinderGeometry,InstancedMesh} from 'three';
@@ -106,9 +107,11 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const scene=new T.Scene();
   const drawAircraft=aircraftScene(T,scene,canvas);
   const islandRoot=new T.Group();scene.add(islandRoot);
+  let polarView,polarLoading=false;
   const quayRoot=new T.Group();scene.add(quayRoot);
   const fittings=quayFittings(quayRoot);
   let islandPorts;
+  let interior;
   const bayScenery=bayLandmarks(scene),bayRail=bayTransit(scene),kimitsu=kimitsuShed(scene);
   const ariake=ariakeWaterfront(scene);
   const rainField=rainfall(scene),weatherTint=new T.Color();
@@ -152,7 +155,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   function surroundings(sim,overview){
     // Uraga has its own photo atlas. Stream only outside its inner extent.
     const {x,z}=camera.position;
-    const wanted=!sim.cover&&!renderer.compat&&(sim.west||z< -13400||z>10800||x< -11500||x>14100);
+    const wanted=!sim.cover&&!renderer.compat&&sim.mode!=='syowa'&&(sim.west||z< -13400||z>10800||x< -11500||x>14100);
     if(!wanted){
       portLayer?.dispose();portLayer=null;
       return false;
@@ -510,6 +513,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     env.uniforms.extraHaze.value=plan?0:Math.max(0,2.8/visibility-.00021);
     hemi.intensity=(.23+1.42*day)*(1-.25*wet);
     sun.intensity=(.08+2.26*day)*(1-.75*Math.max(0,(cloud-.5)*2))*(1-.83*veil);
+    if(sim.syowa)hemi.intensity+=day*(sim.syowa.thickness ? .62:.3);
     // Keep the whole silhouette while concentrating texels around small ferries.
     const shadowSize=Math.max(42,Math.hypot(b.spec.length,b.spec.beam)*.57);
     if(lightCamera.right!==shadowSize){
@@ -555,7 +559,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const ownId='own-'+b.spec.model;
     const domestic=!foreign(sim.mode)&&!foreign(sim.own.chartKey);
     if(!parked)place(b,ownId,time,domestic);
-    const direction=bow&&!film&&!clean?sightLabel(look,en):'';
+    const cabin=showWheelhouse(look,bow,optics,film||sim.cover||renderer.compat);
+    const side=bow&&!film&&!clean?sightLabel(look,en):'';
+    const direction=cabin?[side,en?'Bridge · estimated layout':'船橋 · 推定配置'].filter(Boolean).join(' · '):side;
     if(sight.textContent!==direction){sight.textContent=direction;sight.hidden=!direction;}
     if(film){
       const yaw=h+film.yaw*RAD;
@@ -629,6 +635,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!inBay);
     const guide=clean||sim.hideRoutes?null:courseGuide(sim);
     streaming=western(sim,camera,clean,overview,reduced,guide)||streaming;
+    if(sim.mode==='syowa'&&!renderer.compat&&!polarLoading&&polarView===undefined&&typeof POLAR_PACK!=='undefined'){
+      polarLoading=true;
+      readPack(POLAR_PACK).then(factory=>{polarView=factory(T,{scene,readPack});})
+        .catch(err=>{polarView=false;console.warn('Polar scene',err);})
+        .finally(()=>{polarLoading=false;});
+    }
+    if(polarView)streaming=polarView.update(sim,b,camera,groups.get(ownId),plan,day)||streaming;
+    if(polarLoading)streaming=true;
     bayScenery(sim,camera,day,offset,plan,reduced||renderer.compat);
     bayRail(sim,camera,day,offset,plan,reduced||renderer.compat);
     kimitsu(sim,camera,day,offset,plan,reduced||renderer.compat);
@@ -640,7 +654,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       islandPorts??=ikiScenery(islandRoot);
       islandPorts.update(b,1-day);
     }
-    ariake(camera,b,sim.time,offset,inBay&&!sim.cover&&!plan&&!renderer.compat);
+    ariake(camera,b,sim.time,offset,inBay&&!sim.cover&&!plan&&!renderer.compat,sim.epoch);
     streaming=env.surface.updateAriake(scene.userData.ariake?.visible,reduced||canvas.clientWidth<820)||streaming;
     streaming=surroundings(sim,overview)||streaming;
     streaming=coastSun.update(renderer,camera,inBay&&!sim.cover&&!renderer.compat,offset,plan,reduced)||streaming;
@@ -728,7 +742,15 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         motion,day,visibility,plan,sun:light.toArray(),seaY:0,time,wind,wave,rain,cloud,
         fog:scene.fog.color.clone().convertLinearToSRGB().toArray().map(x=>255*x)
       },env.land);
-    }else renderer.render(scene,camera);
+    }else{
+      // Keep the inside of the bridge out of the water reflection pass.
+      if(cabin){
+        interior??=wheelhouse(scene);
+        interior.update(camera,look,b,contacts,day,!toolbar&&!clean,shift/canvas.clientHeight);
+      }
+      renderer.render(scene,camera);
+      if(cabin)interior.cabin.visible=false;
+    }
     channelGuide(sim,camera,canvas,en,clean,plan,guide);
     if(!clean) {
       markers(near,sim,en,bow,offersWestExit(sim.mode),tracks,guide);

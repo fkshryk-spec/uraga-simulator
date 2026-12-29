@@ -13,8 +13,9 @@ import {cleanTraffic} from '../src/safety.js';
 
 test('every packed chart assigns directed lanes or holds moving reports, including small river craft',()=>{
   for(const mode of Object.keys(itineraries)){
-    const sim=startWest(ships,mode,['chaophraya','ondoKure'].includes(mode)?'pleasure':'container');
+    const sim=startWest(ships,mode,mode==='syowa'?'icebreaker':['chaophraya','ondoKure'].includes(mode)?'pleasure':'container');
     fallbackTraffic(sim,[]);
+    if(mode==='syowa'){assert.deepEqual(sim.traffic,[]);continue;}
     const lanes=regionalLanes(sim);
     assert.ok(lanes.length>=2,mode);
     const moving=sim.traffic.filter(t=>t.active&&t.speed>0);

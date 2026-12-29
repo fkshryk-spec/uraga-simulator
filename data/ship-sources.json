@@ -162,6 +162,25 @@
         }
       ]
     },
+    "icebreaker": {
+      "name": ["しらせ型砕氷船", "Shirase-class icebreaker"],
+      "note": [
+        "昭和基地コース専用。操縦性能、氷厚分布、上限19.5 kt、船橋位置は模擬用の推定です。平坦氷1.5 mで連続砕氷3 kt。厚い氷では自動で後退して砕氷します。",
+        "Syowa course only. Handling, ice distribution, the 19.5 kt cap and bridge viewpoint are estimates. Continuous icebreaking at 3 kt in 1.5 m level ice. Automatic ramming in thicker ice."
+      ],
+      "refs": [
+        {
+          "title": ["海上自衛隊｜しらせ型", "JMSDF · Shirase class"],
+          "url": "https://www.mod.go.jp/msdf/equipment/ships/agb/shirase/",
+          "scope": ["全長・幅・喫水・砕氷方法", "Length, beam, draft and icebreaking methods"]
+        },
+        {
+          "title": ["国立極地研究所｜第68次隊の接岸", "NIPR · JARE 68 arrival"],
+          "url": "https://nipr-blog.nipr.ac.jp/jare/20261222post-792.html",
+          "scope": ["年別のラミング回数と接岸の定義", "Recorded ramming counts and the fast-ice mooring"]
+        }
+      ]
+    },
     "cargoFerry121": {
       "name": ["貨物フェリー121m級", "121 m cargo ferry"],
       "note": [

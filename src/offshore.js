@@ -12,6 +12,10 @@ export function ikiEpoch(part=0){
   return Date.parse(day+'T00:00:00+09:00')+60000*(h*60+m);
 }
 export const offshore={
+  syowa:course(['南極・昭和基地','Antarctica · Syowa'],
+    ['横須賀 → フリーマントル → 昭和基地沖','Yokosuka → Fremantle → Syowa'],
+    [['横須賀出港','Yokosuka departure'],['フリーマントル出港','Fremantle departure'],['南緯55°・初氷山','55°S · first iceberg'],['定着氷・ラミング','Fast ice · ramming'],['昭和基地沖接岸前','Syowa approach']],
+    {...international,direction:['南極観測航海','Antarctic expedition']}),
   tsushimaRun:course(['対馬コース','Tsushima'],['博多 → 厳原 → 比田勝','Hakata → Izuhara → Hitakatsu'],[['博多沖','Hakata'],['壱岐の東','East of Iki'],['厳原沖','Izuhara']]),
   ikiTsushima:course(['壱岐・対馬 深夜便','Iki & Tsushima · Night ferry'],
     ['博多 → 郷ノ浦新港 → 厳原','Hakata → Gonoura New Port → Izuhara'],
@@ -29,11 +33,32 @@ export const offshore={
 // Separate northing bands keep the original projections unchanged.
 // Each voyage uses a local equirectangular chart centred on its mean latitude.
 const bands=[[140,32],[36,28],[34.5,44],[49,13.2]];
+// Three local metric charts joined continuously over the open ocean.
+// Piecewise eastings keep parallels straight; each endpoint uses its own
+// metres per degree. Actual mileage between waypoints is computed on Earth.
+function axis(origin,rows){
+  let from=origin,offset=0;
+  const scales=rows.map(([until,k])=>{
+    const a={from,offset,k,until,end:offset+(until-from)*k};
+    offset=a.end;from=until;return a;
+  });
+  return {
+    local(value){const a=scales.find(r=>value<=r.until);return a.offset+(value-a.from)*a.k;},
+    inverse(value){const a=scales.find(r=>value<=r.end);return a.from+(value-a.offset)/a.k;}
+  };
+}
+const east=axis(39.615,[[41,40004],[55,48300],[108,53000],[114,72500],[117,94432],[125,109000],[134,106000],[Infinity,90945]]);
+const north=axis(-69.005,[[-67,111551],[-36,111285],[-28,110888],[25,110635],[Infinity,110946]]);
+const antarctic={
+  local:(lon,lat)=>({x:east.local(lon),z:-1000000-north.local(lat)}),
+  inverse:({x,z})=>({lon:east.inverse(x),lat:north.inverse(-1000000-z)})
+};
 export function voyageProjection(id){
+  if(id==='syowa')return antarctic;
   const n=({redSea:1,blackFree:2,aden:3})[id]??0;
   const [x,y]=bands[n],base=n?4800000:1550000,offset=n===2?-2600000:n===3?2700000:0,scale=111320*Math.cos(y*Math.PI/180);
   return {local:(lon,lat)=>({x:offset+(lon-x)*scale,z:base+(y-lat)*110950}),
     inverse:({x:u,z:v})=>({lon:x+(u-offset)/scale,lat:y-(v-base)/110950})};
 }
 const japan=voyageProjection('izuRun'),world=voyageProjection('redSea'),black=voyageProjection('blackFree'),aden=voyageProjection('aden');
-export const offshorePosition=p=>(p.z<=2500000?japan:p.x< -1700000?black:p.x>2000000?aden:world).inverse(p);
+export const offshorePosition=p=>(p.z< -800000?antarctic:p.z<=2500000?japan:p.x< -1700000?black:p.x>2000000?aden:world).inverse(p);
