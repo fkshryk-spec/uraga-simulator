@@ -72,6 +72,23 @@ body.clean #bridgeReadout,#bridgeReadout[hidden]{display:none}
 }
 #dash.compact #orders{gap:2px;padding-block:3px 6px}
 #dash.compact #rudderGauge{margin-bottom:0}
+/* Rate of turn below the rudder gauge, where the helm has room. Port is left of zero on both. */
+#rotGauge{display:none;align-items:flex-start;gap:10px;margin:0 12px;font:700 9px/1 var(--type);color:#bad1db;opacity:.7}
+#rotGauge.turning{opacity:1}
+#rotScale{position:relative;flex:1;height:22px}
+#rotScale:before{content:"";position:absolute;inset:2px 0 auto;height:3px;background:linear-gradient(90deg,#ff877870 0%,#ca756570 49.9%,#79ddbc70 50%,#68e8bd70)}
+#rotScale:after{content:"";position:absolute;inset:2px 0 auto;height:5px;background:repeating-linear-gradient(90deg,#cee2ef90 0 1px,transparent 1px calc(100%/60));pointer-events:none}
+#rotFill{position:absolute;inset:1px 0 auto;height:5px;background:linear-gradient(90deg,#ff8778 50%,#68e8bd 50%);clip-path:inset(0 50%)}
+#rotTicks span{position:absolute;top:13px;transform:translateX(-50%);color:#c8dce7;font:600 9px/1 var(--type)}
+#rotTicks span:before{content:"";position:absolute;left:50%;top:-11px;width:1px;height:8px;background:currentColor}
+#rotTicks .figure:before{height:11px}
+#rotTicks .zero{color:#fff;font-weight:800}
+#rotTicks .zero:before{top:-13px;width:2px;height:13px}
+#rotNeedle{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:2;width:4px;height:13px;background:white;border-radius:1px;box-shadow:0 0 2px 1px #052235cf;pointer-events:none}
+/* Beyond full scale the needle stays at the end, with a chevron pointing outwards. */
+#rotGauge.over #rotNeedle{background:#ffcf68}
+#rotGauge.over #rotNeedle:after{content:"";position:absolute;top:0;left:5px;width:5px;height:9px;background:#ffcf68;clip-path:polygon(0 0,45% 0,100% 50%,45% 100%,0 100%,55% 50%)}
+#rotGauge.over[aria-valuenow^="-"] #rotNeedle:after{left:auto;right:5px;transform:scaleX(-1)}
 #dash #trim .noTrim:before{display:none}
 #dash #trim .noTrim{gap:0}
 @media(min-width:681px) and (min-height:531px){
@@ -83,7 +100,7 @@ body.clean #bridgeReadout,#bridgeReadout[hidden]{display:none}
   @container helm (min-width:690px){
     body:not(.clean) #dash #orders{grid-template-columns:minmax(0,1fr) clamp(448px,56%,540px);align-items:center}
     #dash #orders>.strip{grid-column:1/-1}
-    #dash #orders #rudderGauge{margin:0 9px 0 0;gap:6px}
+    #dash #orders :is(#rudderGauge,#rotGauge){margin:0 9px 0 0;gap:6px}
     #dash #orders #correction{gap:4px;font-size:11px}
     #dash #orders #correction :is(button,select){font-size:12px;letter-spacing:0;padding-inline:2px}
     #dash #orders #correction label{display:none}
@@ -95,6 +112,24 @@ body.clean #bridgeReadout,#bridgeReadout[hidden]{display:none}
   @container helm (max-width:590px){
     #dash.showEngine #rudderGauge{display:none}
   }
+}
+@media(min-width:681px) and (min-height:651px){
+  /* A common caption width keeps the two zero marks in line. */
+  :is(#rudderGauge,#rotGauge)>span{flex:0 0 24px;white-space:nowrap}
+  :is(#rudderGauge,#rotGauge)>span:last-child{text-align:right}
+  html[lang=en] :is(#rudderGauge,#rotGauge)>span{flex-basis:28px}
+  body.clean:not(.bridgeView) #rotGauge{display:flex}
+  /* Beside the heading controls it adds little height, and from this width the helm stands clear of the route panel. */
+  @container helm (min-width:710px){
+    #dash #orders #rudderGauge{grid-area:1/1}
+    #dash #orders #rotGauge{display:flex;grid-area:2/1}
+    #dash #orders #correction{grid-area:1/2/3}
+  }
+}
+/* Outside Tokyo Bay the route panel is wider and stands clear of the helm only from 1480 px. */
+@media(max-width:1479px){
+  body.western:not(.clean) #dash #orders #rotGauge{display:none}
+  body.western #dash #orders #correction{grid-area:auto}
 }
 @media(min-width:681px) and (min-height:531px) and (max-width:1160px),
        (min-width:681px) and (min-height:531px) and (max-height:650px){
