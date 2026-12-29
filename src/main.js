@@ -54,6 +54,7 @@ import {compass, makeChart} from './instruments.js';
 import {changeHeading,plannedHeading} from './steady.js';
 import {oysterStatus} from './oysters.js';
 import {setupRadio} from './radio-panel.js';
+import {setupPlot} from './ebl-menu.js';
 import {presetWeather,seaConditions} from './weather.js';
 import {bisanLaunch,bisanInfo,bisanRoute,inBisanArea} from './bisan-rules.js';
 import {bisanStarts} from './bisan-ports.js';
@@ -184,7 +185,6 @@ function run(){
   },()=>{
     last=performance.now();mapDirty=true;feedClock=-1;
   });
-  const chart=makeChart($('map'),coast);
   const keys=new Set();
   const manual=$('manual');
   let paused=false,bow=false,en=false,orderBase=indicated(sim.own);
@@ -193,10 +193,12 @@ function run(){
   const aisPanel=setupAIS({getSim:()=>sim,isEnglish:()=>en});
   aisPanel.addEventListener('close',()=>{last=performance.now();keys.clear();mapDirty=true;});
   const tr=(ja,eng)=>en?eng:ja;
+  const plot=setupPlot({getSim:()=>sim,tr});
+  const chart=makeChart($('map'),coast,plot.overlay);
   const navMap=navigationChart({
-    getSim:()=>sim,coast,tr,isEnglish:()=>en,paused:()=>paused,rate:()=>rate,
+    getSim:()=>sim,coast,tr,isEnglish:()=>en,paused:()=>paused,rate:()=>rate,plot,
     toggle:()=>toggleHold(!paused),step:stepCommand,mid:()=>helm(0),stop:()=>engine(0),
-    refresh:()=>{mapDirty=true;last=performance.now();keys.clear();}
+    refresh:()=>{mapDirty=true;last=performance.now();keys.clear();plot.close();}
   });
   const panels=[
     ['training','航行ルート','Route'],['oceanData','気象・AIS','Weather / AIS'],
@@ -536,7 +538,7 @@ function run(){
     }
     sim=itineraries[id]?startWest(ships,id,$('westShip').value,flow,Number($('westPart').value),departure,Number($('launchGroupSpeed').value)||12):startSim(ships,ais,coastIndex,id);
     applyPilotBoarding(sim,sim.west?Number(acceptedPart):0,rulesFor(id).fields.boarding);
-    keepCharts(id);
+    keepCharts(id);plot.reset(id);
     if(!sim.west)$('westShip').value=situations[id][0];
     silenceBugle();
     sim.atPark=id==='mikasa';

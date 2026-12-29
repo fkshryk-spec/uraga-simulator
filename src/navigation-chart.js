@@ -45,7 +45,7 @@ function structure(t){
     btn('layers',icon('M2 7 12 2 22 7 12 12Z M2 12 12 17 22 12 M2 17 12 22 22 17')+t('レイヤー','Layers'))+
     '<div class="ncSpace"></div>'+seg('theme',[t('昼','Day'),t('夕方','Dusk'),t('夜','Night')])+
     btn('instruments',t('計器','Data'))+btn('pause','Ⅱ')+btn('back',t('操船に戻る','Bridge')+' ↗','G / Esc')+'</div>'+
-    '<div class="ncMap"><canvas tabindex="0" aria-label="'+t('航海図・ドラッグで移動、ホイールで拡大縮小','Drag to pan, scroll to zoom')+'"></canvas>'+
+    '<div class="ncMap"><canvas tabindex="0" aria-label="'+t('航海図・ドラッグで移動、ホイールで拡大縮小、右クリックでEBL・VRM','Drag to pan, scroll to zoom, right-click for EBL and VRM')+'"></canvas>'+
     '<div class="ncTools">'+btn('plus','＋',t('拡大','Zoom in'))+btn('minus','−',t('縮小','Zoom out'))+
     btn('follow',icon('M12 1V6 M12 18V23 M1 12H6 M18 12H23 M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12Z')+t('自船','Ship'),t('自船を追従','Follow own ship'))+
     btn('measure',icon('M3 16 16 3 21 8 8 21Z M7 12 10 15 M10 9 12 11 M13 6 16 9')+t('計測','Rule'),t('2点間の距離と方位','Range and bearing'))+'</div>'+
@@ -97,6 +97,7 @@ export function navigationChart(api){
     span=next;dirty=true;
   }
   function tap(p){
+    if(api.plot.tap()){dirty=true;return;}
     if(measure){
       if(measure.length===2)measure=[];
       measure.push(toWorld(p));dirty=true;return;
@@ -174,7 +175,7 @@ export function navigationChart(api){
     canvas.addEventListener('pointermove',e=>{
       if(!e.isPrimary||!frame)return;
       pointer=pixel(e);
-      if(drag){
+      if(drag&&!api.plot.owns()){
         const dx=pointer.x-drag.x,dy=pointer.y-drag.y;
         if(drag.moved||Math.hypot(dx,dy)>4){
           drag.moved=true;center={x:drag.cx-dx/drag.m,z:drag.cz-dy/drag.m};
@@ -194,6 +195,7 @@ export function navigationChart(api){
       e.preventDefault();zoom(Math.exp(Math.max(-.52,Math.min(.52,e.deltaY*.0018))),pixel(e));
     },{passive:false});
     new ResizeObserver(()=>{dirty=true;}).observe(canvas);
+    api.plot.attach(canvas,()=>{dirty=true;});
   }
   async function load(){
     const r=++revision;
@@ -365,6 +367,7 @@ export function navigationChart(api){
       full:true,mini:false,selected:target?.selected?target.ship:null};
     const result=drawNavigation(ctx,session,frame);
     hits=result.hits;markHits=result.markHits;
+    api.plot.draw(ctx,frame,session);
     overlays();readouts(result.guide,draft);
   }
   return {get active(){return active;},toggle:()=>active?close():open(),close,escape,draw};

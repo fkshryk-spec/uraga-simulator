@@ -1,0 +1,15 @@
+/* EBL and VRM on the full chart: a menu at the pointer and the readout above the scale bar. */
+#plotMenu{position:absolute;z-index:3;width:max-content;max-width:calc(100% - 12px);max-height:calc(100% - 12px);overflow:auto;padding:11px 13px 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);box-shadow:0 4px 18px #0004;outline:0}
+#plotMenu p{margin:0 0 8px;padding:0 2px 8px;border-bottom:1px solid var(--line);color:var(--dim);font-size:12px;white-space:pre-wrap}
+#plotMenu div{display:grid;grid-template-columns:76px repeat(3,1fr);align-items:center;gap:4px;margin-top:4px}
+#plotMenu b{padding-left:2px;font-size:13px;font-weight:700}
+#navigationChart #plotMenu button{min-height:29px;padding:0 10px;font-size:12px}
+#navigationChart #plotMenu button:disabled{opacity:.4;border-color:var(--line)}
+#navigationChart #plotMenu>button{display:flex;margin:9px 0 0 auto}
+#plotList{position:absolute;left:13px;bottom:58px;display:grid;gap:3px;padding:7px 11px;border-radius:6px;background:var(--bg);color:var(--text);font-size:12px;white-space:nowrap;box-shadow:0 1px 6px #0002;pointer-events:none}
+#plotList span{display:flex;align-items:center;gap:8px}
+#plotList svg{flex:none;width:28px;height:8px;border-radius:2px;stroke-linecap:butt}
+#plotList small{color:var(--accent);font-size:11px}
+/* A short chart has the tools down its left edge. */
+@media(max-height:520px){#plotList{left:66px}}
+@media(pointer:coarse){#navigationChart #plotMenu button{min-height:36px}}
