@@ -4,7 +4,7 @@ import {placeLabels,atlasPoints,exampleTraffic,sailingAt,trails} from './globe-l
 import {globeProjection,earthZoom,smooth,flight,restricted} from './globe-geo.js';
 import atlasCSS from './globe.css';
 import {airAtlas} from './air-globe.js';
-import {observerAIS,observerSource} from './observer-ais.js';
+import {observerAIS,observerSource,labelViewerReports,snapshotLabel} from './observer-ais.js';
 import {watchMap} from './watch-map.js';
 import {cubaStops,cubaFit,cubaBounds,nearCuba,inCuba,cubaClear} from './watch-cuba.js';
 import {camera,clamp,mercator,latitude,longitude,wrap,metres,motion,trackPoints} from './watch-geo.js';
@@ -95,13 +95,13 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     <button id="obsNames" aria-pressed="false">${tr('船の表示','Labels')}</button>
   </div>
   <div id="obsScale"></div>
-  <div id="obsPhotoCredit"><a href="https://cloudless.eox.at" target="_blank" rel="noreferrer">EOxCloudless</a> by <a href="https://eox.at" target="_blank" rel="noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Mapzen Terrain</a></div>
+  <div id="obsPhotoCredit"><a href="https://cloudless.eox.at" target="_blank" rel="noreferrer">EOxCloudless https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Mapzen Terrain</a> · <a target="_blank" rel="noreferrer" href="https://maps.gsi.go.jp/development/ichiran.html">${tr('国内近景に地理院タイルを加工','Japan · GSI tiles, processed')}</a></div>
   <div id="obsFooter"><span>${tr('α版　実航海には使用不可','Alpha · Not for navigation')}</span>
    ${sailing?'':'<a class="geo" target="_blank" rel="noreferrer" href="globe-data.md">GEBCO · Natural Earth · NASA</a>'}
    <a target="_blank" rel="noreferrer" href="https://openwaters.io/ais/">Open Waters AIS</a>
    <a class="push" target="_blank" rel="noreferrer" href="https://openfreemap.org/">OpenFreeMap</a>
    <a target="_blank" rel="noreferrer" href="https://openmaptiles.org/">© OpenMapTiles</a>
-   <a target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+   <a class="osm" target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
    <button id="obsCredits">${tr('出典','Info')}</button>
   </div>
   <div id="obsMore" class="glass" hidden>
@@ -115,7 +115,8 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     <p><a target="_blank" rel="noreferrer" href="https://github.com/shiwaku/mlit-plateau-bldg-pmtiles">PLATEAU 2023 LOD0</a> © MLIT Project PLATEAU / Pacific Spatial Solutions / shiwaku · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> ${tr('沿岸部を抽出・加工','Coastal subset, processed')}</p>
     <p>${tr('地形はMapzen標高、建物はOpenFreeMapの外形・高さを簡略化。衛星画像は2016年の合成画像を海岸線で切り抜き、色を調整。建物高・船種・寸法・外観には推定が含まれます。鑑賞モードでは時刻に合わせて明暗を調整します。','Mapzen relief. Simplified OpenFreeMap buildings. The 2016 satellite mosaic is masked and shaded. Building heights, ship types, dimensions and appearance may be estimated. The viewer uses approximate solar illumination.')}</p>
     <p><a target="_blank" rel="noreferrer" href="https://maps.gsi.go.jp/development/ichiran.html">${tr('国土地理院 全国最新写真（シームレス）','GSI Japan seamless aerial photos')}</a> ${tr('を近景に加工使用。岸壁・港湾設備の種類、色、配置は推定です。','processed for nearby land. Quays, equipment, colours and placement are estimates.')}</p>
-    <p><a target="_blank" rel="noreferrer" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles · USGS / NOAA / Copernicus · ${tr('地域別出典','Regional credits')}</a></p>
+    <p><a target="_blank" rel="noreferrer" href="https://openfreemap.org/">OpenFreeMap</a> · <a target="_blank" rel="noreferrer" href="https://openmaptiles.org/">© OpenMapTiles</a> · Data from <a target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a></p>
+    <p><a target="_blank" rel="noreferrer" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles · USGS / NOAA / Copernicus · ${tr('地域別出典','Regional credits')}</a> · <a target="_blank" rel="noreferrer" href="https://cloudless.eox.at/documentation/faq">EOxCloudless 2016 · CC BY 4.0</a></p>
     <p>${tr('AISは表示範囲を移動したときに照会。取得後の動きは報告速力と針路を用いた短時間の推定で、実際の現在位置や将来の航路を示しません。船型・寸法には推定を含み、遠景は拡大しています。地図の収録範囲とAISの受信状況は異なります。','AIS snapshots are fetched when the view changes. Motion is extrapolated from reports, not live or predictive. Models and sizes may be estimated. Distant ships are enlarged. Map and radio coverage vary.')}</p>
     <a href="https://openwaters.io/ais/faq/license/" target="_blank" rel="noreferrer">Open Waters AIS · ${tr('利用条件','Terms')}</a><p id="obsSources"></p>
   </div>`;
@@ -359,6 +360,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     if(globe&&cam.zoom<7.1){
       clearTimeout(debounce);clearTimeout(tilesTimer);query?.abort();loading=false;
       if(!chosen&&!result?.atlas&&(!result?.ships?.length||result?.fallback))worldFleet();
+      else if(result)showSnapshot(result);
       if(cam.zoom>=6)tilesTimer=setTimeout(boundSync,120);
       return;
     }
@@ -384,7 +386,13 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     ships=exampleTraffic(at);
     result={atlas:true,fallback:true,total:ships.length,ships,at};
     el('Find').replaceChildren(new Option(tr('一覧','List'),''),...ships.map(s=>new Option(s.name,s.id)));
-    state(tr('広域 · 架空交通　拡大でAIS取得','Simulated · Zoom for AIS'));
+    showSnapshot(result);
+  }
+  function showSnapshot(r){
+    if(r.atlas)return state(tr('広域 · 架空交通　拡大でAIS取得','Simulated · Zoom for AIS'));
+    if(r.tooWide)return state(tr('拡大すると船が表示されます','Zoom in to load vessels'));
+    if(!r.fallback)return state(snapshotLabel(r,en),r.truncated);
+    state(r.reason==='rate'?tr('照会上限 · 架空交通','Rate limit · simulated'):r.reason==='empty'?tr('AIS該当なし · 架空交通','No AIS · simulated'):tr('AIS取得失敗 · 架空交通','AIS unavailable · simulated'),true);
   }
   async function refresh(){
     debounce=null;
@@ -399,7 +407,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     const r=await observerAIS(bounds,ctrl.signal,map.water).catch(()=>null);
     if(!r||ctrl.signal.aborted||signal.aborted)return;
     loading=false;
-    if(globe&&r.tooWide){if(!chosen)worldFleet();return;}
+    if(globe&&r.tooWide){if(!chosen)worldFleet();else if(result)showSnapshot(result);return;}
     const was=chosen,remain=follow;
     const previous=ships;
     result=r;result.total=r.ships.length;
@@ -407,11 +415,11 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     // Refresh the viewport, not the tracked ship's clock. Preserve its motion on a camera change.
     const keep=was&&was.observed===!r.fallback&&!r.tooWide;
     if(!keep){at=r.at;seconds=0;}
-    if(globe)for(const [i,s] of r.ships.entries())if(s.observed)s.name='AIS '+String(i+1).padStart(3,'0');
+    if(!sailing)labelViewerReports(r.ships,keep?was:null);
     ships=keep&&r.fallback&&remain?previous:r.ships.map(s=>{
       if(keep&&s.id===was.id)return was;
       const origin=mercator(s.lon,s.lat);
-      return {...prepareHull(s),origin,...origin};
+      return {...prepareHull(s),origin,...origin,acquiredAt:r.at};
     });
     if(keep&&!ships.includes(was)&&remain)ships.push(was);
     if(keep&&r.fallback)result.total=ships.length;
@@ -420,9 +428,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     text('Sources',[...notes].join(' '));
     if(!ships.includes(was))choose(null);
     else {el('Find').value=String(was.id);if(remain)follow=true;}
-    const status=r.reason==='rate'?tr('照会上限 · 架空交通','Rate limit · simulated'):r.reason==='empty'?tr('AIS該当なし · 架空交通','No AIS · simulated'):tr('AIS取得失敗 · 架空交通','AIS unavailable · simulated');
-    state(r.tooWide?tr('拡大すると船が表示されます','Zoom in to load vessels'):r.fallback?status:
-      (r.truncated?tr('AIS一部取得','Partial AIS'):'AIS')+' '+stamp(r.at)+tr(' 取得 · 以後は推定',' UTC · estimated motion'),r.fallback||r.truncated);
+    showSnapshot(r);
     controls();
   }
   function place(i,auto=false){
@@ -513,7 +519,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     const estimated=s.observed&&(s.kind==='container'||s.kind==='ferry'||s.kind==='tug'&&s.type!==52);
     text('Type',tr(...labels[s.kind])+(estimated?tr('型（推定）',' (est.)'):'')+(status?' · '+tr(...status):''));
     el('Type').style.color=s.color;
-    text('Id',s.observed?(globe?tr('受信 ','Report '):'MMSI '+s.id+' · ')+stamp(s.seen)+' UTC'+(at-s.seen>900000?tr(' · 15分以上前',' · older than 15 min'):''):tr('架空交通','Simulated traffic'));
+    text('Id',s.observed?(!sailing?tr('受信 ','Report '):'MMSI '+s.id+' · ')+stamp(s.seen)+' UTC'+(s.acquiredAt-s.seen>=900000?tr(' · 15分以上前',' · 15+ min old'):''):tr('架空交通','Simulated traffic'));
     text('Speed',s.observed&&s.reportedSog==null?'—':s.sog.toFixed(1)+' kt');
     text('Course',s.observed&&s.reportedCog==null?tr('不明','Unknown'):deg(s.cog));
     text('Dest',s.destination||tr('未報告','Not reported'));

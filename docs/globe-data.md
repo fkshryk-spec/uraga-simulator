@@ -43,7 +43,20 @@ NASAの資料は[画像・メディア利用ガイドライン](https://www.nasa
 
 Three.js のシェーダーで球面と視線の交点を求め、表示とクリックで同じ投影を使います。ACES、sRGB、アンチエイリアスを有効にし、遠景から地域の地図を経て港の立体地形へ移ります。画像は既存のローカル起動方式に合わせて WebP を別々のスクリプトに格納します。上表の元画像と配布サイズは異なります。検査用 land.png は実行時に読みません。
 
-拡大時は [OpenFreeMap](https://openfreemap.org/)・[OpenMapTiles](https://openmaptiles.org/)・[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) の地形と建物を利用します。地名には本体の港湾索引と航路名を使います。近景は [EOxCloudless](https://cloudless.eox.at/)、[国土地理院](https://maps.gsi.go.jp/development/ichiran.html)、[標高タイル](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)を加工します。外部タイルの取得に失敗した地域では、収録済みの海岸線、地形、PLATEAU などの建物、土地利用を使える範囲で表示します。未収録地点は詳細が省略されます。[地域ごとの出典・利用条件](scenery-sources.md)と[航路標識の出典](aid-sources.md)も参照してください。
+地名には本体の港湾索引と航路名を使います。[地域ごとの出典・利用条件](scenery-sources.md)と[航路標識の出典](aid-sources.md)も参照してください。
+
+### 外部タイルと通信できないときの表示
+
+配布物には下記の配信タイルを同梱しません。ブラウザーから表示地域を直接照会するため、提供元には要求したタイルの位置と接続情報が伝わります。サービスの継続や応答時間は保証されません。画面下部と「出典」に帰属を表示します。
+
+| 提供元と利用条件 | 用途 | 取得できない場合 |
+| --- | --- | --- |
+| [OpenFreeMap](https://openfreemap.org/quick_start/) · [© OpenMapTiles](https://openmaptiles.org/) · [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（ODbL）。[配信規約](https://openfreemap.org/tos/)に従い対話表示に利用 | 水域と海岸線、建物外形を抽出して描画 | 広域は地球儀を維持。近景は収録済みの海岸線と建物があれば代用。未収録の場所では地形の詳細が欠ける場合があります。 |
+| EOxCloudless [https://cloudless.eox.at](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2016)。[2016年版の利用条件](https://cloudless.eox.at/documentation/faq)は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 2016年合成画像を陸域で切り抜き、色と陰影を調整。画像や動画の公開時も出典表示を残してください。 | 地形に応じた配色、東京湾では収録済みの土地利用を使います。 |
+| [国土地理院・全国最新写真（シームレス）](https://maps.gsi.go.jp/development/ichiran.html)（seamlessphoto）。[国土地理院コンテンツ利用規約](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)及び地理院タイル一覧のリアルタイム読込条件に基づき出典を表示 | 国内の一部の近景でズーム14を読み込み、水域を除き着色 | EOxCloudless 2016を試し、両方取得できない場合は写真を省略します。 |
+| [Mapzen Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/)。[原典別の帰属表示・利用条件](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)を適用 | Terrarium 標高から陸上の高さを補間。USGS、NOAA、欧州のCopernicusなど地域ごとに異なるデータを含みます。 | 収録済みの標高で補い、未収録の場所は平坦に表示します。 |
+
+外部データを取得できない場所でも海が描かれることがあります。海岸線の欠落を航行可能な水面と判断できません。実航海には使用できません。
 
 船は遠景で拡大した針路表示、近景では船型別の立体表示です。画面上で船長が115pxを超えると対応する既存の Blender 製 GLB と船用共通テクスチャを遅延読込します。船型・色・寸法・建物高さには推定を含みます。岸壁や灯台の見通し、標識の位置、地図からの測距に使用できません。
 

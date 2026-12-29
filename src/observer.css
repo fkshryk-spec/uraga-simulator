@@ -104,7 +104,7 @@
 @media(max-width:360px){#observer #obsTools button{font-size:11px;padding-inline:3px;min-width:28px}#observer #obsFooter{font-size:9px}}
 #observer [hidden],#observer:not(.realView) #obsPhotoCredit,#observer.realView :is(#obsScale,#obsLegend){display:none!important}
 #obsPhotoCredit{position:absolute;bottom:calc(var(--bottom) + 22px);left:0;right:0;text-align:center;color:#d5e6ea;font:10px/14px system-ui;background:#062031d9;padding:2px 6px}
-#obsPhotoCredit a{color:#e4f8fb}
+#obsPhotoCredit a{color:#e4f8fb;white-space:nowrap}
 #observer.realView #obsTools {bottom:calc(var(--bottom) + 47px)}
 #observer.realView #obsHelp{bottom:calc(var(--bottom) + 116px)}
 #observer #obsMore{z-index:5}
@@ -160,4 +160,7 @@
 @media(max-height:510px){
  #observer:not(.worldRun) #obsInfo{max-height:calc(100dvh - 185px);overflow:auto}
  #observer.realView:not(.worldRun) #obsCam{bottom:calc(var(--bottom) + 112px)}
+}
+@media(max-width:420px){
+ #observer.realView:not(.worldRun) #obsTools,#observer.realView.worldRun #obsPilot{bottom:calc(var(--bottom) + 64px)}
 }

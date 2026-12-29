@@ -18,6 +18,24 @@ const sourceCredits=new Map([
 ]);
 export const observerSource=source=>sourceCredits.get(String(source).split(':',1)[0].toLowerCase())||'';
 
+// Keep the selected report's anonymous number even if a viewport refresh
+// changes the order of the results or drops the tracked vessel from the list.
+export function labelViewerReports(ships,selected){
+  let next=1;
+  for(const s of ships){
+    if(!s.observed)continue;
+    if(next===selected?.alias)next++;
+    s.alias=selected?.alias&&s.id===selected.id?selected.alias:next++;
+    s.name='AIS '+String(s.alias).padStart(3,'0');
+  }
+}
+
+export function snapshotLabel(r,en){
+  const utc=new Date(r.at).toISOString().slice(11,19)+' UTC';
+  if(en)return (r.truncated?'Partial AIS':'AIS')+' '+utc+' · estimated motion';
+  return 'AIS '+utc+(r.truncated?' 一部取得':' 取得')+' · 以後は推定';
+}
+
 const wrap=x=>x-360*Math.floor((x+180)/360);
 const validAngle=x=>Number.isFinite(x)&&x>=0&&x<360?x:null;
 const clean=x=>typeof x==='string'?x.replace(/[\u0000-\u001f\u007f]/g,'').replace(/[@ ]+$/,'').trim().slice(0,80):'';

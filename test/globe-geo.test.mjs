@@ -1,10 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {camera,mercator,longitude,latitude} from '../src/watch-geo.js';
-import {sunPosition,earthZoom,globeProjection,flight,restricted,nearestArea} from '../src/globe-geo.js';
+import {sunPosition,earthZoom,globeProjection,flight,restricted,nearestArea,omitTerrain,omittedRects} from '../src/globe-geo.js';
 import {atlasPoints,sailingAt} from '../src/globe-labels.js';
 import {globeAreas} from '../src/globe-areas.js';
 import {observerAIS} from '../src/observer-ais.js';
+
+test('excluded islands are masked in neighbouring views, including partial tiles',()=>{
+ for(const [x,y,r,b] of omittedRects){
+   for(const n of [4096,16384]){
+     assert.ok(omitTerrain(Math.floor(x*n),Math.floor(y*n),n));
+     assert.ok(omitTerrain(Math.floor(r*n),Math.floor(b*n),n));
+     assert.ok(!omitTerrain(Math.floor(x*n)-1,Math.floor(y*n),n));
+   }
+ }
+ for(const g of globeAreas){
+   const p=mercator(g.lon,g.lat);
+   assert.ok(!omitTerrain(Math.floor(p.x*4096),Math.floor(p.y*4096),4096),g.name);
+ }
+});
 
 test('orthographic picking respects limb, rotation, date line and polar latitudes',()=>{
  for(const [lon,lat] of [[138,22],[179.9,30],[-177,79],[0,-69]]){

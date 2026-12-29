@@ -2,7 +2,15 @@ import {mercator,longitude,latitude,rad,clamp,wrap} from './watch-geo.js';
 
 export const smooth=x=>{const v=clamp(x,0,1);return v*v*(3-2*v);};
 export const earthZoom=(w,h)=>Math.log2(Math.min(h*.80,w*.89)*Math.PI/512);
-export const restricted=(lo,la)=>(la>25.64&&la<26.1&&lo>123.3&&lo<124.7)||(la>37.18&&la<37.31&&lo>131.77&&lo<131.98);
+const omissions=[[123.3,25.64,124.7,26.1],[131.77,37.18,131.98,37.31]];
+export const restricted=(lo,la)=>omissions.some(([w,s,e,n])=>lo>=w&&lo<=e&&la>=s&&la<=n);
+// Project once for both the flat chart and 3D tile queues. Suppress even
+// partially intersecting terrain tiles, regardless of the camera centre.
+export const omittedRects=omissions.map(([w,s,e,n])=>{
+  const a=mercator(w,n),b=mercator(e,s);
+  return [a.x,a.y,b.x,b.y];
+});
+export const omitTerrain=(i,j,n)=>omittedRects.some(([l,t,r,b])=>i<r*n&&i+1>l*n&&j<b*n&&j+1>t*n);
 // Approximate subsolar point for illumination, including equation of time.
 export function sunPosition(ms){
   const days=ms/86400000-10957.5;

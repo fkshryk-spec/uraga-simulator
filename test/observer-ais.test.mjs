@@ -1,9 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {observerAIS,observerSource} from '../src/observer-ais.js';
+import {observerAIS,observerSource,labelViewerReports,snapshotLabel} from '../src/observer-ais.js';
 import {vesselKind} from '../src/vessel-kind.js';
 
 const box=[8,58,10,60],permittedSource='aishub',unverifiedSource='aisstream';
+test('viewer keeps a unique anonymous number for a tracked vessel across reordered and partial responses',()=>{
+  const make=id=>({id,observed:true,name:'PRIVATE'});
+  const ships=[make(7),make(8)];
+  labelViewerReports(ships);
+  const selected=ships[1];
+  assert.equal(selected.name,'AIS 002');
+  const updated=[make(8),make(7),make(9),{name:'SIM 01',observed:false}];
+  labelViewerReports(updated,selected);
+  assert.deepEqual(updated.map(s=>s.name),['AIS 002','AIS 001','AIS 003','SIM 01']);
+  const missing=[make(10),make(11),make(12)];
+  labelViewerReports(missing,selected);
+  assert.equal(new Set([...missing,selected].map(s=>s.name)).size,4);
+});
+test('snapshot notices label the acquisition clock as UTC and identify estimated motion in both languages',()=>{
+  const r={at:Date.parse('2026-01-02T03:04:05+09:00')};
+  assert.equal(snapshotLabel(r,false),'AIS 18:04:05 UTC 取得 · 以後は推定');
+  assert.equal(snapshotLabel({...r,truncated:true},false),'AIS 18:04:05 UTC 一部取得 · 以後は推定');
+  assert.equal(snapshotLabel({...r,truncated:true},true),'Partial AIS 18:04:05 UTC · estimated motion');
+});
 function sample(id,lon=9,extra={},lat=59){
   return {type:'Feature',id,geometry:{type:'Point',coordinates:[lon,lat]},
     properties:{source:permittedSource,kind:'vessel',seen:new Date().toISOString(),...extra}};

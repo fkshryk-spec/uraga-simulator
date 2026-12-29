@@ -1,3 +1,4 @@
+import {omitTerrain} from './globe-geo.js';
 import {sceneryFeatures} from './watch-vector.js';
 import {portFittings} from './port-fittings.js';
 import {plateau,combineRoofs} from './port-plateau.js';
@@ -370,7 +371,7 @@ export function watchLand(T,scene,map,signal){
       const n=2**z,cx=Math.floor(wrap(cam.x)*n),cy=Math.floor(cam.y*n);
       for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){
         const i=(cx+a+n)%n,j=cy+b;
-        if(j<0||j>=n)continue;
+        if(j<0||j>=n||omitTerrain(i,j,n))continue;
         const id=z+'/'+i+'/'+j;
         // Promote a distant row of buildings when the camera reaches it.
         const existing=tiles.get(id);

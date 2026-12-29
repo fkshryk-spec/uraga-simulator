@@ -1,3 +1,4 @@
+import {restricted,omittedRects} from './globe-geo.js';
 import {tilesFor,mercator,longitude,latitude,wrap} from './watch-geo.js';
 import {vectorTile,ocean} from './watch-vector.js';
 import {cubaCoast,cubaTerrainOnly,nearCuba} from './watch-cuba.js';
@@ -138,9 +139,17 @@ export function watchMap(signal,coast,dirty,loadCuba,atlas){
       if(left> w||top>h||left+size< -w||top+size< -h)continue;
       ctx.drawImage(e.data.tile,left-.45,top-.45,size+.9,size+.9);
       for(const p of e.data.places){
+        if(restricted(longitude(wrap((t.i+p.point[0]/512)/t.n)),latitude((t.j+p.point[1]/512)/t.n)))continue;
         const [i,j]=view.project((t.i+p.point[0]/512)/t.n,(t.j+p.point[1]/512)/t.n);
         if(i>15&&j>24&&i<w-15&&j<h-22)labels.push({...p,i,j});
       }
+    }
+    // A regional vector tile can also include islands outside coverage.
+    // Mask only the excluded extent, retaining adjacent mainland and ports.
+    ctx.fillStyle=ocean;
+    for(const [l,t,r,b] of omittedRects){
+      if(view.extent[0]>r||view.extent[2]<l||view.extent[1]>b||view.extent[3]<t)continue;
+      ctx.fillRect((l-x)*scale-1,(t-y)*scale-1,(r-l)*scale+2,(b-t)*scale+2);
     }
     ctx.restore();
     if(missing&&!atlas){
@@ -168,7 +177,9 @@ export function watchMap(signal,coast,dirty,loadCuba,atlas){
     }
     ctx.restore();
     const bay=onBay(longitude(x),latitude(y));
-    if(atlas&&(failed||missing)&&view.zoom<10.25)return 'loading';
+    // Keep the globe behind an incomplete regional map. A failed source
+    // must end the loading indicator even when there are no local tiles.
+    if(atlas&&(failed||missing)&&view.zoom<10.25)return failed||errors?'offline':'loading';
     return errors||failed?(bay||chart||cuba&&nearCuba(view.bounds)?'bay':'offline'):missing?'loading':'';
   }
   signal.addEventListener('abort',()=>{init.abort();for(const e of tiles.values())e.ctrl.abort();tiles.clear();},{once:true});
