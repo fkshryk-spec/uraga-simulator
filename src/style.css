@@ -1046,7 +1046,9 @@ body.clean main #dash #deckTools{display:none!important}
 
 body.watching #dash,body:has(#airPick:not([hidden])) #dash {display:none!important}
 #polarPanel{position:absolute;top:clamp(78px,10vh,110px);left:50%;transform:translateX(-50%);color:#e8f8ff;background:#072639e8;border:1px solid #7299aa73;padding:10px 15px;border-radius:10px;z-index:4;font:500 13px/1.6 var(--type);font-variant-numeric:tabular-nums;max-width:min(93%,380px)}
-#polarPanel{width:max-content;pointer-events:auto}
+#polarPanel{width:max-content;pointer-events:auto;gap:3px}
+#polarPanel details{margin:2px 0}
+#polarPanel:has(#ramMode:not([hidden])){min-width:min(235px,92vw)}
 #polarPanel section{font-size:12px}
 @media(min-width:1280px){#polarPanel{left:calc(var(--edge) + 308px);transform:none;max-width:290px;top:clamp(90px,11vh,121px)}}
 @media(min-width:1600px){#polarPanel{max-width:314px}}
@@ -1058,8 +1060,14 @@ body.watching #dash,body:has(#airPick:not([hidden])) #dash {display:none!importa
 #polarPanel footer{position:static;display:block;width:auto;transform:none;text-align:left;font-size:12px}
 #polarPanel a{color:#ace3f1;pointer-events:auto}
 #polarPanel>div{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:3px}
+#ramMode{display:block;width:100%;margin-top:6px;border:1px solid #6bcdb477;background:#11464e;border-radius:6px;color:#abffeb;font:600 13px/1.3 var(--type);padding:6px 10px;min-height:32px}
+#ramMode:hover{background:#1e6265}
+#ramMode:disabled{opacity:.55;cursor:default}
+#ramMode[hidden],#ramGuide[hidden]{display:none}
+#ramGuide{margin:5px 0 0;color:#ffe0a1;font-weight:600}
 #treatyZone{color:#adecde;font-size:12px}
 #stationGuide{font-size:13px;min-height:24px;color:#bdfaf0;background:#174557;border:1px solid #689794;border-radius:6px;padding:2px 9px;margin-left:auto}
 body:is(.clean,.usingOptics) #polarPanel,#polarPanel[hidden],body:has(#chart[open]) #polarPanel{display:none}
 @media(max-width:900px),(max-height:620px){#polarPanel{top:61px;font-size:11px;padding:4px 8px;max-width:245px}#polarPanel strong{font-size:12px}}
-@media(max-width:560px){#polarPanel{top:auto;bottom:33%;left:8px;transform:none}}
+@media(max-width:560px){#polarPanel{top:54px;bottom:auto;left:8px;transform:none;max-height:42vh;overflow:auto}}
+@media(max-height:520px){#polarPanel{max-height:46vh;overflow:auto}}

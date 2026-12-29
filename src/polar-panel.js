@@ -3,6 +3,7 @@ import {skyText} from './weather.js';
 import {openStation} from './harbour-guide.js';
 import {treatyArea} from './antarctic-info.js';
 import {unproject} from './coordinates.js';
+import {iceControlAvailable} from './manual-ice.js';
 
 export function preparePolar(sim,sky,redraw){
   const s=sim.syowa;
@@ -33,11 +34,11 @@ export function polarLines(s,pilot,en=false){
   };
   const danger=s.warning==='slam'?tr('向かい波で船底に衝撃 · 減速','Slamming · slow down'):
     s.warning?tr('氷の衝撃 · 減速','Ice impact · slow down'):'';
-  const title=danger||[s.moored?'':pilot?tr('自動','Auto'):tr('手動','Manual'),phase[s.phase],
-    s.ramState?Math.round(s.ramProgress*100)+'%':''].filter(Boolean).join('　');
+  const title=danger||[s.moored?'':pilot?tr('自動','Auto'):tr('手動','Manual'),s.manualRam&&s.phase==='ice'&&s.ramCount<s.ramTotal?tr('定着氷','Fast ice'):phase[s.phase],
+    s.ramState&&(!s.manualRam||s.ramState==='crush')?Math.round(s.ramProgress*100)+'%':''].filter(Boolean).join('　');
   const second=[s.blizzard?tr('吹雪 ','Blizzard ')+Math.round(s.windMS)+' m/s':'',
     s.thickness>0?tr('推定氷厚 ','Est. ice ')+s.thickness.toFixed(2)+' m':'',
-    s.thickness>0?s.ramTotal===0?tr('ラミングなし','No ramming'):tr('ラミング ','Rams ')+s.ramCount+' / '+s.ramTotal+(!s.recorded?tr('（推定）',' (est.)'):''):
+    s.manualRam?tr('ラミング ','Rams ')+s.ramCount+tr('回',''):s.thickness>0?s.ramTotal===0?tr('ラミングなし','No ramming'):tr('ラミング ','Rams ')+s.ramCount+' / '+s.ramTotal+(!s.recorded?tr('（推定）',' (est.)'):''):
     tr('航路・操船性能は推定','Estimated track and handling')].filter(Boolean).join('　');
   const w=s.weatherNow;
   const area=x=>en?(x/1e6).toFixed(2)+'M km²':(x/1e4).toLocaleString('ja-JP')+'万 km²';
@@ -52,7 +53,21 @@ export function polarLines(s,pilot,en=false){
     (s.stationForecast&&s.leg&&s.remaining<=140000&&w?tr('予報を反映','Forecast applied'):tr('予報は参考表示','Forecast for reference'))+
       tr(' · 流氷の分布は推定',' · Estimated ice pattern')];
 }
-export function createPolarPanel(){
+export function ramGuide(s,en=false){
+  const m=s.manualRam;
+  if(!m)return '';
+  const tr=(ja,eng)=>en?eng:ja;
+  if(s.ramCount>=s.ramTotal)return tr('厚い氷を通過 · 航行を再開','Heavy ice cleared · resume passage');
+  if(m.bite)return tr('氷縁で ','Impact ')+m.impact.toFixed(1)+' kt';
+  if(m.result==='angle')return tr('後進し、船首を氷に向ける','Back off and face the ice');
+  if(m.result==='short')return tr('助走不足 · 後進してやり直す','Short run · back off and try again');
+  if(m.result==='broken')return tr('砕氷 ','Ice broken ')+m.last.toFixed(1)+' m · '+tr('再び後進','back off again');
+  if(s.ramState==='charge')return tr('氷まで ','Ice ahead ')+Math.round(m.gap)+' m';
+  if(m.gap>1)return tr('後退 ','Setback ')+Math.round(m.gap)+' m · '+
+      (m.gap<200?tr('目安 300 m','aim for 300 m'):tr('前進で助走','order ahead'));
+  return tr('機関を後進へ · 目安 300 m','Order astern · aim for 300 m');
+}
+export function createPolarPanel(toggleRam){
   const box=document.createElement('aside');
   box.id='polarPanel';box.hidden=true;
   box.innerHTML='<strong></strong><span></span><details><summary></summary><section></section><footer><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="https://nsidc.org/data/g02135/versions/4" target="_blank" rel="noopener">NSIDC</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></footer></details>';
@@ -60,12 +75,27 @@ export function createPolarPanel(){
   station.id='stationGuide';station.type='button';station.onclick=()=>openStation(station);
   zone.id='treatyZone';zone.hidden=true;
   const bar=document.createElement('div');bar.append(zone,station);box.append(bar);
+  const mode=document.createElement('button'),guide=document.createElement('p');
+  mode.id='ramMode';mode.type='button';guide.id='ramGuide';
+  mode.onclick=()=>{mode.blur();toggleRam();};
+  box.append(guide,mode);
   document.body.append(box);
   const nodes=box.querySelectorAll('strong,span,summary,section');
   return (sim,en,hide)=>{
     const s=sim.syowa;
     box.hidden=!s||hide;
     if(box.hidden)return;
+    mode.hidden=!iceControlAvailable(s);
+    if(mode.hidden)guide.hidden=true;
+    if(!mode.hidden){
+      mode.disabled=!!sim.anchor||s.ramState==='crush'||!!s.manualRam&&sim.west.nav.off>1852;
+      const text=s.manualRam?(en?'Resume auto ramming':'自動ラミングへ'):(en?'Manual ramming':'手動ラミングへ');
+      if(mode.textContent!==text)mode.textContent=text;
+      const line=sim.anchor?(en?'Weigh anchor':'抜錨してから切替'):
+        s.manualRam&&sim.west.nav.off>1852?(en?'Return to track':'参考線に戻ってから切替'):ramGuide(s,en);
+      if(guide.textContent!==line)guide.textContent=line;
+      guide.hidden=!line;
+    }
     zone.hidden=!treatyArea(unproject(sim.own).lat);
     const label=en?'Syowa Station ›':'昭和基地 ›',region=en?'Antarctic Treaty area':'南極条約地域';
     if(station.textContent!==label)station.textContent=label;

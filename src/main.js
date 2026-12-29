@@ -4,7 +4,7 @@ import {sailConvoy} from './feeds.js';
 import {startFlights,airStatus} from './air-traffic.js';
 import {setPilot,engageFast} from './passage-ocean.js';
 import {ikiEpoch,viaAshibe} from './offshore.js';
-import {syowaEpoch} from './syowa.js';
+import {syowaEpoch,setManualRam} from './syowa.js';
 import {preparePolar,applyStationForecast,createPolarPanel} from './polar-panel.js';
 import {readyBugle,soundBugle,silenceBugle} from './bugle.js';
 import {formatDistance,distanceScale,useDistanceFor} from './distance.js';
@@ -805,7 +805,15 @@ function run(){
   const oceanRates=presets.filter(el=>Number(el.dataset.rate)>=1000);
   const pace=$('pace');
   pace.max=presets.length-1-oceanRates.length;
+  function toggleRam(){
+    if(!sim.syowa||sim.ended)return;
+    if(!setManualRam(sim,!sim.syowa.manualRam))return;
+    if(dockingActive(sim))setDocking(sim,false);
+    if(rate>=1000)setRate(0);
+    orderBase=indicated(sim.own);refreshTrim();mapDirty=true;
+  }
   $('trackPilot').onclick=()=>{if(sim.ocean){
+    if(sim.syowa?.manualRam){toggleRam();return;}
     if(dockingActive(sim))setDocking(sim,false);
     setPilot(sim,!sim.ocean.pilot);if(!sim.ocean.pilot)setRate(0);mapDirty=true;
   }};
@@ -1131,11 +1139,20 @@ function run(){
   window.addEventListener('resize',()=>{view.resize();if($('voyagePanel').open)drawVoyage($('voyageMap'),sim,en);mapDirty=true;});
   clicks('lockSkip',()=>{if(releasePassage(sim)||skipLock(sim))mapDirty=true;});
   let chartStamp=-Infinity,frames=0,elapsed=0;
-  const polarPanel=createPolarPanel();
+  const polarPanel=createPolarPanel(toggleRam);
   function hud(){
     driveHUD.refresh();
     polarPanel(sim,en,clean||sim.ended||navMap.active||previewEpoch!==null);
-    if(sim.ocean)pressed('trackPilot',!!sim.ocean.pilot);
+    if(sim.ocean){
+      pressed('trackPilot',!!sim.ocean.pilot);
+      const manual=!!sim.syowa?.manualRam;
+      for(const btn of oceanRates)if(btn.disabled!==manual)btn.disabled=manual;
+      const max=presets.length-1-(manual?oceanRates.length:0);
+      if(+pace.max!==max){
+        pace.max=max;
+        setRate(Math.min(+pace.value,max));
+      }
+    }
     sim.airChart=$('airChart').checked;
     const air=airStatus(sim,tr);
     if($('airInfo').textContent!==air)t('airInfo',air);

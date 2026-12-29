@@ -3,6 +3,7 @@
 import {KNOT} from './units.js';
 import {unproject} from './coordinates.js';
 import {courseOf} from './guide-path.js';
+import {iceControlAvailable,manualIce,inRunway} from './manual-ice.js';
 const rad=Math.PI/180;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(v,hi));
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -60,7 +61,8 @@ function refresh(s){
   s.remaining=Math.max(0,s.m.at(-1)-s.at);
   s.phase=phase(s);
   const cover=s.leg?clamp((140000-s.remaining)/115000):0;
-  s.thickness=s.ramState?s.peak:cover*Math.min(1.5,s.peak);
+  const thick=s.manualRam?s.ramCount<s.ramTotal&&s.manualRam.gap<1200:s.ramState;
+  s.thickness=thick?s.peak:cover*Math.min(1.5,s.peak);
 }
 export function initSyowa(sim,epoch){
   const {ocean:o,own:b,west:v}=sim,part=syowaPart(o.part),starts=v.route.chart.starts;
@@ -93,9 +95,26 @@ function drive(sim,speed){
   b.thrust=b.throttle*Math.abs(b.throttle);b.shaft=Math.sign(speed);
   b.steady=null;
 }
+export function setManualRam(sim,on){
+  const {own:b,syowa:s,ocean:o}=sim;
+  if(!s||sim.ended||sim.anchor||s.moored||!!s.manualRam===on||s.ramState==='crush')return false;
+  if(on){
+    if(!iceControlAvailable(s))return false;
+    s.manualRam=manualIce(sim);
+    if(o.pilot)b.throttle=0; // coast on handover, keep actual speed and thrust
+    polarPilot(sim,false);
+    s.join=false;
+  }else{
+    if(sim.west.nav.off>1852)return false;
+    s.manualRam=null;
+  }
+  s.ramState='';s.ramTime=s.ramProgress=0;
+  refresh(s);
+  return on||polarPilot(sim,true);
+}
 export function polarPilot(sim,on){
   const {own:b,ocean:o,syowa:s}=sim;
-  if(!on||sim.anchor||s.moored){
+  if(!on||sim.anchor||s.moored||s.manualRam){
     o.pilot=o.fast=false;
     return false;
   }
@@ -167,7 +186,7 @@ function seaState(sim,dt){
   s.slamCycle+=dt*impact/11;
   s.slam=Math.max(0,s.slam-dt*.65);
   if(s.slamCycle>=1){s.slamCycle--;s.slamCount++;s.slam=impact;}
-  const risk=!s.ramState&&s.thickness>1&&knots>5||impact>.82;
+  const risk=!(s.manualRam?inRunway(sim):s.ramState)&&s.thickness>1&&knots>5||impact>.82;
   s.danger=clamp(s.danger+(risk?dt:-dt*2),0,90);
   s.warning=risk?(impact>.82?'slam':'ice'):'';
   if(s.warning)sim.ocean.fast=false;
@@ -186,7 +205,7 @@ export function polarStep(sim,dt){
   if(sim.ended)return true;
   if(o.pilot&&(b.throttle!==s.order||b.steady||b.helm||sim.anchor))polarPilot(sim,false);
   if(!o.pilot){
-    if(s.ramState){
+    if(s.ramState&&!s.manualRam){
       // Interruption releases the helm immediately. A later return must
       // first reach the unbroken edge, never jump to the old cycle phase.
       s.ramState='';s.ramTime=0;s.ramProgress=0;
@@ -203,10 +222,10 @@ export function polarStep(sim,dt){
       refresh(s);
     }else if(!s.leg&&dist(b,v.path.at(-1))<60&&Math.abs(b.speed)<KNOT){
       polarPilot(sim,true);
-    }else if(s.leg&&s.ramCount<s.ramTotal&&s.at>=s.iceStart+s.ramCount*s.increment&&s.at<s.iceStart+s.increment*s.ramTotal&&v.nav.off<25&&b.speed>0&&b.speed<=3.2*KNOT){
+    }else if(!s.manualRam&&s.leg&&s.ramCount<s.ramTotal&&s.at>=s.iceStart+s.ramCount*s.increment&&s.at<s.iceStart+s.increment*s.ramTotal&&v.nav.off<25&&b.speed>0&&b.speed<=3.2*KNOT){
       polarPilot(sim,true);
     }else if(s.leg&&dist(b,v.path.at(-1))<20&&Math.abs(b.speed)<KNOT){
-      s.moored=true;drive(sim,0);refresh(s);return true;
+      s.moored=true;s.manualRam=null;drive(sim,0);refresh(s);return true;
     }
     if(!o.pilot)return false;
   }

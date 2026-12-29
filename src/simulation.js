@@ -3,6 +3,7 @@ import {checkKurushima} from './kurushima-traffic.js';
 import {monitorPassage,releasePassage} from './passage-control.js';
 import {oceanStep,riverGate} from './passage-ocean.js';
 import {polarStep} from './syowa.js';
+import {iceContact} from './manual-ice.js';
 import {windStep} from './wind-drift.js';
 import {trafficFilter,civilianContact,cubaChart,merchantAppearance,reportType} from './merchant-port.js';
 import {vesselKind,vesselDimensions} from './vessel-kind.js';
@@ -399,6 +400,7 @@ export function tick(sim,dt=STEP) {
     if(sim.current&&!sim.anchor&&!guided&&!sim.mooring){own.x+=dt*sim.current.vx;own.z+=dt*sim.current.vz;}
   }
   if(sim.anchor)anchorStep(sim,dt);
+  else if(sim.syowa?.manualRam)iceContact(sim);
   if(sim.berthFace&&!sim.mooring&&!guided&&fender(sim,oldX,oldZ,oldHeading,dt)&&own.docking)resetDocking(own);
   if(sim.mode==='blackFree')riverGate(sim,oldX,oldZ);
   bridgeStep(sim,oldX,oldZ,oldHeading);

@@ -280,8 +280,12 @@ export function polarScene(T,{scene,readPack,decode,loadSurface}){
         }
         snow.attributes.position.needsUpdate=true;
       }
-      const f=Math.sin(b.heading),g=-Math.cos(b.heading);
-      const back=s.ramState==='back'?150*(1-Math.cos(Math.PI*s.ramProgress)):s.ramState==='charge'?300*(1-s.ramProgress**2):0;
+      // Keep the open channel aimed along the fixed ice approach while the
+      // player steers, including astern and after a short run.
+      const manual=s.manualRam&&s.ramCount<s.ramTotal?s.manualRam:null;
+      const f=manual?manual.fx:Math.sin(b.heading),g=manual?manual.fz:-Math.cos(b.heading);
+      const back=manual?Math.min(1200,manual.gap/manual.scale):
+        s.ramState==='back'?150*(1-Math.cos(Math.PI*s.ramProgress)):s.ramState==='charge'?300*(1-s.ramProgress**2):0;
       const height=.21+Math.min(s.thickness,2.5)*.19;
       const cx=Math.round(b.x/512)*512,cz=Math.round(b.z/512)*512;
       plate.position.set(cx,height,cz);
