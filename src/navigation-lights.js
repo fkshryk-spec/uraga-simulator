@@ -3,6 +3,7 @@ import * as T from 'three';
 import {seaConditions} from './weather.js';
 import {vesselLighting} from './vessel-signals.js';
 import {makeDayShapes} from './day-shapes.js';
+import {coasterLayouts} from './coaster499.js';
 export {vesselLighting};
 
 // Basic underway sectors and nominal ranges. 海上衝突予防法第20〜23条、第30条
@@ -13,6 +14,8 @@ export {vesselLighting};
 // Reference length, beam, [local z as fraction of LOA, height at template
 // scale] for forward mast, after mast, sidelights, then stern light height.
 const profile={
+  ...Object.fromEntries(Object.entries(coasterLayouts).map(([key,{length,beam,fore,eye,bridge,deck}])=>
+    [key,[length,beam,[-.423,fore],[(bridge+4)/length,eye+7.4],[(bridge+2)/length,eye-.8],deck+1.17]])),
   escort248:[248,38,[-.15,31],[.12,43],[-.13,17],15.1],
   escort161:[161,21,[-.21,22],[-.09,45],[-.18,16],6.3],
   escort133:[133,16.3,[-.20,19],[-.09,33],[-.16,14],5.1],

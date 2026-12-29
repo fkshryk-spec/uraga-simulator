@@ -15,6 +15,7 @@ import {beginTurn,recordTurn} from './turn.js';
 import {createBoat, setCruise, stepBoat, KNOT} from './dynamics.js';
 
 import {breakwaterContact} from './port-marks.js';
+import {berthAt,lowSpeedStep,fender} from './coastal-berth.js';
 export const RAD = Math.PI/180;
 export const STEP = 1/60;
 export const LIMIT = 12;
@@ -57,6 +58,7 @@ import {passengerTraffic,updateSchedule} from './scheduled.js';
 import {advanceCourse,initTrafficTrack,updateTrack} from './traffic-route.js';
 import {radioTick} from './radio.js';
 import {shipLabel} from './ship-label.js';
+import {coastalAppearanceFor,coastalKeys} from './coastal-fleet.js';
 import {planTraffic} from './giveway.js';
 import {checkHayatomo} from './hayatomo-traffic.js';
 import {prepareVoyages} from './voyage.js';
@@ -152,7 +154,13 @@ export function makeCoast({polygons,bounds,closed=[]}) {
     return inland(x,z);
   }
   const outside = p => availableSpace(p,bounds,closed)<0;
-  return {inland,ground,outside,bounds,closed};
+  function nearbyEdges({x,z},span){
+    const found=new Set();
+    for(let k=row(z-span);k<=row(z+span);k++)
+      for(const a of bands.get(k)??[])if(a.left<=x+span&&a.right>=x-span)found.add(a);
+    return found;
+  }
+  return {inland,ground,outside,bounds,closed,nearbyEdges};
 }
 
 // Separating-axis test on oriented rectangles in the local east/south plane.
@@ -221,6 +229,10 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
     if(allow&&!allow(p))continue;
     const type=allow?reportType(p):p.type;
     const spec=trafficModel(allow?{...p,type:Number(type)}:p,id);
+    if(!allow&&!spec.jcg&&['cargo','tanker'].includes(spec.model)){
+      const appearance=coastalAppearanceFor(p,id);
+      if(appearance){spec.appearance=appearance;spec.appearanceEstimate=true;}
+    }
     if(merchant)merchantAppearance(p,spec);
     if(Number.isFinite(p.draught)&&p.draught>0&&p.draught<=25.5)spec.draft=p.draught;
     const course=[p.cog,p.heading].find(a=>Number.isFinite(a)&&a>=0&&a<360);
@@ -264,9 +276,9 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
 
 // Keep each civilian ship independent of the geographic exercise.
 export const merchantRoutes=[];
-for(const [id,key] of [['cargo','container'],['container364','container364'],['lng','lng'],['cape290','cape290'],['ropax','ropax'],['ferry144','ferry144'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
+for(const [id,key] of [['cargo','container'],['container364','container364'],['lng','lng'],['cape290','cape290'],...coastalKeys.map(id=>[id,id]),['ropax','ropax'],['ferry144','ferry144'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
   for(const route of ['north','south','inbound','outbound','harumiRun']){
-    if(route==='harumiRun'&&!['cargo','ropax'].includes(id))continue;
+    if(route==='harumiRun'&&!['cargo','ropax',...coastalKeys].includes(id))continue;
     const scenario=route==='north'?id:id+'-'+route;
     situations[scenario]=[key,...situations[route].slice(1)];
     merchantRoutes.push({scenario,key,route});
@@ -347,7 +359,8 @@ export function tick(sim,dt=STEP) {
       else{groundMotion(sim,0,0);return;}
     }
   }
-  const oldX=own.x,oldZ=own.z;
+  const oldX=own.x,oldZ=own.z,oldHeading=own.heading;
+  if(own.spec.coastal499)sim.berthFace=berthAt(sim);
   const guided=sim.west?.locks&&stepLock(sim,dt);
   if(sim.ocean)oceanStep(sim);
   if(!sim.anchor&&!guided){
@@ -357,6 +370,7 @@ export function tick(sim,dt=STEP) {
   stepBoat(own,dt,waveDrag,sim.driftOff?0:sim.current?.gradient);settleHelm(own);
   recordTurn(own,own.x-oldX,own.z-oldZ);
   tugStep(sim,dt);
+  if(own.spec.coastal499)lowSpeedStep(sim,dt);
   }
   if(sim.currentAt) {
     if(sim.time>=sim.refreshAt) {
@@ -367,6 +381,7 @@ export function tick(sim,dt=STEP) {
     if(sim.current&&!sim.anchor&&!guided){own.x+=dt*sim.current.vx;own.z+=dt*sim.current.vz;}
   }
   if(sim.anchor)anchorStep(sim,dt);
+  if(own.spec.coastal499)fender(sim,oldX,oldZ,oldHeading,dt);
   if(sim.mode==='blackFree')riverGate(sim,oldX,oldZ);
   // The tow is time-compressed. Never extrapolate its cinematic velocity
   // as a physical speed for the instruments or contact prediction.

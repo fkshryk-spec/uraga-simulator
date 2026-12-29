@@ -6,6 +6,7 @@ import {METRES_PER_NM,METRES_PER_YARD} from './units.js';
 import {isMerchant} from './dynamics.js';
 import {setWater,START_CLEARANCE_YD} from './simulation.js';
 import {regions} from './world.js';
+import {coastalKeys} from './coastal-fleet.js';
 
 const jcg='https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/';
 const uragaSource='https://www.tokyobay-pilot.jp/guide/yosei_yokosuka.html';
@@ -62,6 +63,7 @@ const grounds={
 };
 export function pilotBoarding(id){
   if(Object.hasOwn(grounds,id))return grounds[id];
+  if(coastalKeys.includes(String(id).replace(/-harumiRun$/,'')))return uraga;
   if(/^(cargo|container364|lng|cape290|ferry144|ferry224|ropax|tanker|vlcc|liner1912)(-harumiRun)?$/.test(id))return uraga;
   return null;
 }

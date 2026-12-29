@@ -1,4 +1,5 @@
 import {regions} from './world.js';
+import {domesticHull} from './coastal-fleet.js';
 
 // Positive class allowlist. Djibouti retains cargo and tankers only.
 // Neither AIS class 35 nor unclassified or official vessels qualify.
@@ -28,7 +29,7 @@ export function trafficFilter(key){
   return regions[key]&&!regions[key].domestic?civilianReport:null;
 }
 export function civilianContact(t){
-  return !!t?.spec&&civilianReport(t)&&civilianReport(t.spec);
+  return !!t?.spec&&!domesticHull(t.spec)&&civilianReport(t)&&civilianReport(t.spec);
 }
 
 // A stale chart key in an older checkpoint cannot downgrade an overseas

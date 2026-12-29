@@ -25,8 +25,11 @@ function stopTrial(spec,knots){
   return null;
 }
 function turnTrial(spec){
-  const b=setCruise(createBoat(spec),12);
-  const angle=trialHelm(spec);
+  // Compare each coastal model at its own service speed with full helm.
+  // Existing models retain their original 12 kt / 30° trials.
+  const knots=spec.coastal499?spec.serviceKnots:12;
+  const b=setCruise(createBoat(spec),knots);
+  const angle=spec.coastal499?rudderRange(spec):trialHelm(spec);
   commandHelm(b,angle);
   let advance,transfer;
   // At 000° the original course is along -z and starboard is +x.
@@ -41,7 +44,7 @@ function turnTrial(spec){
     }
     if(b.heading>=Math.PI){
       const part=(Math.PI-heading)/(b.heading-heading);
-      return {angle,advance,transfer,tactical:x+part*(b.x-x)};
+      return {knots,angle,advance,transfer,tactical:x+part*(b.x-x)};
     }
   }
   return null;
@@ -49,14 +52,21 @@ function turnTrial(spec){
 export function performanceTrials(spec){
   if(!spec?.reverseKnots)return null; // traffic-only contact
   if(!cache.has(spec)){
-    const stop12=stopTrial(spec,12);
-    cache.set(spec,{turn:turnTrial(spec),stop12,
-      stopMax:spec.maxKnots===12?stop12:stopTrial(spec,spec.maxKnots)});
+    // setCruise limits a 12 kt request to the ship's maximum. Never label
+    // the 11.5 kt tanker as having actually run 12 kt. Use 11 kt to compare.
+    const stop12=stopTrial(spec,Math.min(12,spec.maxKnots));
+    const compareKnots=spec.maxKnots<12?Math.floor(spec.maxKnots):12;
+    cache.set(spec,{turn:turnTrial(spec),stop12,compareKnots,
+      compareStop:compareKnots===12?stop12:stopTrial(spec,compareKnots),
+      stopMax:spec.maxKnots<=12?stop12:stopTrial(spec,spec.maxKnots)});
   }
   return cache.get(spec);
 }
 
 function propulsor(p,tr){
+  if(p.coastal499)return p.joystick?
+    tr('1軸・ベクツイン舵とバウスラスター（接岸時ジョイスティック）','Single shaft · Vectwin rudders and bow thruster (docking joystick)'):
+    tr('1軸・通常舵とバウスラスター','Single shaft · conventional rudder and bow thruster');
   if(p.appearance==='lng')return tr('蒸気タービン1基・推力1系統','One steam turbine · one thrust channel');
   if(p.appearance==='ferry144')return tr('等価2軸（参考船は1軸・可変ピッチ）','Twin equivalent (reference ship: single CPP)');
   if(p.appearance==='ferry224')return tr('等価2軸（参考船は反転式ポッド併用）','Twin equivalent (reference ship: CRP pod)');
@@ -79,14 +89,16 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
   if(!data)return '';
   const tr=(ja,english)=>en?english:ja;
   const name=sourceLedger.vessels[id]?.name[en?1:0]??p.name;
-  const {turn,stop12,stopMax}=data;
+  const {turn,compareKnots,compareStop,stopMax}=data;
   const row=(label,value)=>'<tr><th scope="row">'+label+'</th><td>'+value+'</td></tr>';
   const measure=metres=>Number.isFinite(metres)?formatDistance(metres):'—';
   const stop=(speed,result)=>row(tr('停止距離・時間','Stop')+' · '+speed+' kt',
     result?measure(result.metres)+' / '+result.seconds.toFixed(1)+tr(' 秒',' s'):'—');
   const helm=rudderRange(p)+'°'+(p.model==='escort'?tr('（20 kt以上は20°）',' (20° at 20 kt or above)'):'');
   const direction=tr('未反映（舵中央・静水では回頭なし）','Not modelled · no swing in still water at midships');
-  const note=p.appearance==='cape290'?tr(
+  const note=p.coastal499?tr(
+    '国内専用の模擬船です。航海速力を上限とし、船型別の旋回・停止・機関応答は推定です。接岸補助を使わずに計測しました。',
+    'Domestic simulation model. Speed is capped at service speed. Estimated turning, stopping and engine response measured without berthing assistance.'):p.appearance==='cape290'?tr(
     '夏期満載を想定し、航海速力を演習上限に採用。旋回・停止・機関応答は、ばら積み船190m級とVLCC 330m級から全長に応じて補間した推定です。プロペラの回転方向は未確認です。',
     'Summer load draft with speed capped at service speed. Handling is estimated by length interpolation between the 190 m bulker and 330 m VLCC. Propeller handedness is unverified.'):p.appearance==='lng'?tr(
     '満載時を想定し、航海速力を演習上限に採用。操船性能はタンカー180m級とVLCC 330m級の設定から全長に応じて補間した推定です。軸数と回転方向は未確認です。',
@@ -97,17 +109,18 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
     tr('静水でのシミュレーション推定値。実航海には使用不可。','Estimates from still-water simulations. Not for navigation.')+
     '</p><table><tbody>'+
     row(tr('全長 × 幅 / 基準喫水','Length × beam / nominal draft'),p.length+' × '+p.beam+' m / '+p.draft+' m')+
+    (p.coastal499?row(tr('総トン数 / 水面上高（推定）','Gross tonnage / estimated air draft'),'499 GT / '+p.airDraft+' m'+(p.teu?' · '+p.teu+' TEU':'')):'')+
     row(tr('推進方式（演習）','Propulsion model'),propulsor(p,tr))+
     row(tr('最大舵角 / 転舵速度上限','Helm limit / peak rate'),helm+' / '+p.rudderRate+tr('°/秒','°/s'))+
     row(tr('前進 / 後進上限','Ahead / astern limits'),p.maxKnots+' / '+p.reverseKnots+' kt')+
     row(tr('推力時定数 / 反転待ち','Thrust lag / reversing delay'),p.thrustLag+' / '+p.shiftDelay+tr(' 秒',' s'))+
     row(tr('進出距離 / 横距（90°）','Advance / transfer (90°)'),measure(turn?.advance)+' / '+measure(turn?.transfer))+
     row(tr('戦術旋回径（180°）','Tactical diameter (180°)'),measure(turn?.tactical))+
-    stop(12,stop12)+(p.maxKnots===12?'':stop(p.maxKnots,stopMax))+
+    stop(compareKnots,compareStop)+(p.maxKnots===compareKnots?'':stop(p.maxKnots,stopMax))+
     row(tr('後進時の横圧力','Prop walk astern'),direction)+
     '</tbody></table><p>'+tr(
-      '旋回は対水12 ktから右舵'+trialHelm(p)+'°。停止は舵中央で最大後進を指示し、前進速力がゼロになるまでの航跡長と時間です。',
-      'Turn at 12 kt through water with '+trialHelm(p)+'° starboard helm. Stops show track reach and time from full astern order at midships to zero headway.')+
+      '旋回は対水'+turn.knots+' ktから右舵'+turn.angle+'°。停止は舵中央で最大後進を指示し、前進速力がゼロになるまでの航跡長と時間です。',
+      'Turn at '+turn.knots+' kt through water with '+turn.angle+'° starboard helm. Stops show track reach and time from full astern order at midships to zero headway.')+
     '</p>'+(note?'<p>'+note+'</p>':'')+'<p>'+tr(
       '無風・無波・無流。通常航行の風圧による横流れを除外。浅水による操縦性の変化と船体沈下は未反映。資料は「出典」の「船舶の諸元と出典」に掲載。',
       'No wind, waves or current. Trials exclude wind drift. Shallow-water handling and squat are not modelled. See Sources › Vessel specifications and sources.')+

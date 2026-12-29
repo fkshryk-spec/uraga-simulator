@@ -7,12 +7,14 @@ const sizes={
 };
 export const vesselKinds=Object.keys(sizes);
 const positive=value=>Number.isFinite(value)&&value>0;
+const coastalTypes=new Map([['coastal499','cargo'],['box499','container'],['oil499','tanker'],['cement499','cargo']]);
 
 export function vesselKind(ship){
   const p=ship?.properties??ship??{},spec=p.spec??p;
   // Prefer explicit variants on scheduled, synthetic and classified reports.
   const model=spec.appearance??spec.model;
   if(spec.jcg)return 'generic';
+  if(coastalTypes.has(model))return coastalTypes.get(model);
   if(model==='container364'||model==='container')return 'container';
   if(model==='generalCargo')return 'cargo';
   if(model==='jetfoil'||spec.model==='passenger'||model==='ferry'||model==='shirahama')return 'ferry';
@@ -51,6 +53,8 @@ export function trafficAppearance(ship,distance,compat=false){
   }
   const kind=vesselKind(ship);
   if(distance>(compat?1600:3200))return 'traffic-'+kind;
+  const model=spec.appearance??spec.model;
+  if(coastalTypes.has(model))return model+(distance>(compat?460:1100)?'Mid':'');
   if(kind==='cargo')return 'generalCargo';
   if(kind==='container'){
     const large=spec.length>=330;

@@ -65,6 +65,7 @@ import {entryEstimate} from './harbour-space.js';
 import {rulesFor} from './regulatory-audit.js';
 import {applyPilotBoarding} from './pilot-boarding.js';
 import {pilotPanel} from './pilot-display.js';
+import {berthPanel} from './berth-panel.js';
 import {createLaunch} from './launch.js';
 import {transitFor,prepareKanmonTransits} from './kanmon-transits.js';
 import {channelCourse,courseText,transitBearingText,offsetText,atGoal,continueAfterGoal} from './passage.js';
@@ -325,6 +326,7 @@ function run(){
     }
   }
   const pilotHUD=pilotPanel();
+  const berthHUD=berthPanel();
   $('ambienceToggle').addEventListener('click',pilotHUD.cancel);
   $('ambienceVolume').addEventListener('input',pilotHUD.cancel);
   function pilotCheck(id,key,epoch,part){
@@ -1071,7 +1073,7 @@ function run(){
     if(ready){
       const block=Math.abs(speed)>split.maxEntryKt;
       $('pivotPort').disabled=$('pivotStbd').disabled=block;
-      const rot=b.yawRate/RAD*60;
+      const rot=(b.yawRate+(sim.berthing?.turn??0))/RAD*60;
       t('pivotState',block?tr('対水','STW ≤')+split.maxEntryKt+tr(' kt以下',' kt'):
         (Math.abs(rot)<.05?'':rot<0?tr('左 ','P '):tr('右 ','S '))+Math.abs(rot).toFixed(1)+'°/min');
     }
@@ -1238,7 +1240,7 @@ function run(){
   }
   function frame(now){
     if(navMap.active&&(sim.ended||launch.isOpen()||sim.atPark||observing))navMap.close();
-    if(observing){pilotHUD.cancel();last=now;requestAnimationFrame(frame);return;}
+    if(observing){berthHUD(sim,tr,false);pilotHUD.cancel();last=now;requestAnimationFrame(frame);return;}
     const activeSeconds=sim.atPark?0:Math.max(0,(now-last)/1000);last=now;
     const dt=Math.min(.20,activeSeconds);
     if(sim.atPark){
@@ -1349,6 +1351,7 @@ function run(){
       mapDirty=false;
     }
     else if(!navMap.active&&sim.signal&&!clean&&!$('chart').classList.contains('folded'))chart.draw(sim,en);
+    berthHUD(sim,tr,sim.own.spec.coastal499&&!clean&&!sim.atPark&&!navMap.active&&previewEpoch===null&&!paused&&!hasModal());
     if(navMap.active)navMap.draw(now);
     if(!checkpoints.isOpen())radio.update();
     requestAnimationFrame(frame);

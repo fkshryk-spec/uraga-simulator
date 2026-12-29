@@ -2,6 +2,7 @@ import {project,unproject} from './coordinates.js';
 import {inBoundary} from './passage-rules.js';
 import {regions} from './world.js';
 import {safeWater} from './traffic-water.js';
+import {simulatedCoaster} from './coastal-fleet.js';
 
 const compiled=new WeakMap();
 export function crossings(route){
@@ -93,7 +94,9 @@ export function foreignFleet(sim){
       const a=path[i-1],b=path[i],heading=Math.atan2(b.x-a.x,a.z-b.z);
       for(const offset of [580,-520,1250,-1020]){
         const pos={x:b.x+offset*Math.cos(heading),z:b.z+offset*Math.sin(heading)};
-        const spec={length:84,beam:15,model:'cargo'};
+        const spec=regions[sim.mode].domestic&&fleet.length%2
+          ?simulatedCoaster(sim.ships,Math.floor(fleet.length/2))
+          :{length:84,beam:15,model:'cargo'};
         const chart=sim.west.route.chart;
         if(chart.fairways){
           const ll=unproject(pos);
@@ -137,14 +140,16 @@ export function foreignFleet(sim){
         const pos={x:a.x+next*dx/len,z:a.z+next*dz/len};
         if(locks&&!side&&lane.points[i][1]>8.91)continue;
         if(sim.ocean&&Math.hypot(pos.x-sim.own.x,pos.z-sim.own.z)>80000)continue;
-        const spec=ferry?{model:'passenger',length:sim.mode==='sunda'?108:45,beam:sim.mode==='sunda'?18:10}:river?{model:'pleasure',length:11,beam:3}:
+        const coastal=regions[sim.mode].domestic&&!sim.ocean&&!ferry&&fleet.length%4===0;
+        const spec=coastal?simulatedCoaster(sim.ships,fleet.length/4):
+          ferry?{model:'passenger',length:sim.mode==='sunda'?108:45,beam:sim.mode==='sunda'?18:10}:river?{model:'pleasure',length:11,beam:3}:
           {length:120+(i%3)*24,beam:22+(i%3)*3,model:i%3?'cargo':'tanker'};
         if(Math.hypot(pos.x-sim.own.x,pos.z-sim.own.z)<1750||sim.coast.ground({...pos,spec,heading}))continue;
         if(florida&&(!safeWater(sim,{spec,heading},pos,5)||fleet.some(f=>Math.hypot(f.pos.x-pos.x,f.pos.z-pos.z)<1100)))continue;
         if(ferry&&(sim.coast.outside(pos)||fleet.some(f=>Math.hypot(f.pos.x-pos.x,f.pos.z-pos.z)<850)))continue;
         const id='sim-'+sim.mode+'-'+(fleet.length+1);
         fleet.push({id,name:'SIM '+lane.id+' '+(fleet.length+1),spec,pos,course:(360+heading*180/Math.PI)%360,
-          ...(ferry?{exercisePort:lane.id+'-end'}:{}),knots:ferry?11:canal?8.6:river?9:locks?8:sim.west.limitSOG&&sim.mode!=='malacca'?10:side?13:['malacca','magellan','dover'].includes(sim.mode)?14:12});
+          ...(ferry?{exercisePort:lane.id+'-end'}:{}),knots:coastal||ferry?11:canal?8.6:river?9:locks?8:sim.west.limitSOG&&sim.mode!=='malacca'?10:side?13:['malacca','magellan','dover'].includes(sim.mode)?14:12});
       }
       next-=len;
     }

@@ -1,11 +1,13 @@
 import {createBoat,setCruise,stepBoat,KNOT} from './dynamics.js';
 import {commandSpeed,commandHelm} from './orders.js';
 import {historicWarship} from './passage-rules.js';
+import {domesticHull,domesticNote} from './coastal-fleet.js';
 import {latitude,longitude,metres,wrap,rad,clamp} from './watch-geo.js';
 
 // An isolated free run. Only the single-vessel hydrodynamics are shared with
 // the scripted passages. No scenario, speed gate, traffic collision or UKC.
 export function newVoyage(spec,point,heading){
+  if(domesticHull(spec))throw new RangeError(domesticNote(false));
   if(historicWarship(spec))throw new RangeError('世界航行では民間船のみ選択できます');
   const b=createBoat(spec,0,0,heading*rad);
   setCruise(b,10);

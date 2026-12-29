@@ -1,4 +1,5 @@
 import {celestial} from './celestial.js';
+import {coastalKeys} from './coastal-fleet.js';
 import {unproject} from './coordinates.js';
 import {ports} from './destinations.js';
 import {network,projection} from './traffic-graph.js';
@@ -13,7 +14,7 @@ const inland=new Set(['akashi','akashiKure','awaji','bisan','mizushima','tamashi
   'kurushima','kurushimaEast','kanmon','kanmonEast','kureKanmon','hiroshima']);
 
 export function hasCalendarTraffic(mode){
-  return tokyo.has(mode)||inland.has(mode)||
+  return tokyo.has(mode)||inland.has(mode)||coastalKeys.includes(mode?.split('-')[0])||
     /^(cargo|container364|lng|cape290|ropax|ferry144|ferry224|tanker|vlcc|liner1912)(-south|-inbound|-outbound|-harumiRun)?$/.test(mode);
 }
 

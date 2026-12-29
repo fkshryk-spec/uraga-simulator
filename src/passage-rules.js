@@ -1,11 +1,12 @@
 import {regions} from './world.js';
+import {coastalKeys,domesticNote} from './coastal-fleet.js';
 import {fitLabel,fitReasons,waterDimensions} from './harbour-dimensions.js';
 import ships from '../data/ships.json' with {type:'json'};
 
 // Maximum envelope in this game. Air drafts are estimates for the simulated
 // civilian models, not the particulars of individual ships.
 const heights={container:48,container364:66,lng:56,cape290:46,tanker:37,vlcc:57,ropax:22,ferry144:32,ferry224:41,pleasure:3.5,liner1912:52,bulk190:35};
-export const estimatedAir=id=>heights[id];
+export const estimatedAir=id=>coastalKeys.includes(id)?ships[id].airDraft:heights[id];
 // Published regular-transit dimensions only. Estimated air drafts must
 // not disqualify a vessel. The Panamax voyage uses the original locks.
 export const envelopes={
@@ -36,6 +37,7 @@ export function operatingDraft(mode,id){
   return mode==='panama'&&id==='container'?12:ships[id]?.draft;
 }
 export function excluded(mode,id,en=false){
+  if(coastalKeys.includes(id))return foreign(mode)||mode==='world'?domesticNote(en):'';
   if(id==='bulk190'&&mode!=='djibouti')return en?'Djibouti only':'ジブチ港限定';
   // This bulker has a single, fully loaded condition. Filter against
   // published approach dimensions before an area chart has been loaded.
@@ -67,6 +69,7 @@ export function limitNote(mode,en=false){
     (en?' · Suez regular transit':' · スエズ運河の通常枠'));
 }
 export function hiddenShip(mode,id){
+  if(coastalKeys.includes(id))return !!excluded(mode,id);
   return civilianOnly(mode)&&(!Object.hasOwn(heights,id)||cubaRoute(mode)&&!!excluded(mode,id));
 }
 export function restrictSelect(select,mode,en){

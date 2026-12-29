@@ -1,5 +1,5 @@
 {
-  "recorded": "2026-12-28",
+  "recorded": "2026-12-29",
   "notice": [
     "船の諸元はインターネットで公開された資料を参考にしています。操縦性能には推定値と演習用の調整を含みます。",
     "Vessel specifications draw on publicly accessible online sources. Handling includes estimates and simulation adjustments."
@@ -226,6 +226,98 @@
           "scope": [
             "喫水7.4 m・試運転32.04 ktを32 ktに丸めた。全長は運航者公表値を採用",
             "Draft 7.4 m, trial speed 32.04 kt rounded to 32. Length from operator."
+          ]
+        }
+      ]
+    },
+    "coastal499": {
+      "name": [
+        "内航一般貨物船499総トン型",
+        "General cargo / steel · 499 GT"
+      ],
+      "note": [
+        "鋼材輸送を想定。接岸時にベクツイン舵とバウスラスターを組み合わせる方式です。国内専用。主要寸法、喫水、航海速力、船橋位置と操縦性能は模擬用の推定です。",
+        "Steel cargo configuration with twin Vectwin rudders and a bow thruster linked to one docking joystick. Japan only. Dimensions, draft, service speed, bridge position and handling are estimates for the simulation."
+      ],
+      "refs": [
+        {
+          "title": [
+            "内航船499総トン型の根拠資料（GitHub）",
+            "Coastal 499 GT sources (GitHub)"
+          ],
+          "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/docs/coastal499.md",
+          "scope": [
+            "国内外の参考資料・推定条件・シミュレーターでの試験",
+            "References, assumptions and simulator trials"
+          ]
+        }
+      ]
+    },
+    "box499": {
+      "name": [
+        "内航コンテナ船499総トン型",
+        "Coastal container ship · 499 GT"
+      ],
+      "note": [
+        "118 TEU級を想定。通常舵とバウスラスターを使います。国内専用。主要寸法、喫水、航海速力、船橋位置と操縦性能は模擬用の推定です。",
+        "Assumed capacity 118 TEU, conventional rudder and bow thruster. Japan only. Dimensions, draft, service speed, bridge position and handling are estimates for the simulation."
+      ],
+      "refs": [
+        {
+          "title": [
+            "内航船499総トン型の根拠資料（GitHub）",
+            "Coastal 499 GT sources (GitHub)"
+          ],
+          "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/docs/coastal499.md",
+          "scope": [
+            "国内外の参考資料・推定条件・シミュレーターでの試験",
+            "References, assumptions and simulator trials"
+          ]
+        }
+      ]
+    },
+    "oil499": {
+      "name": [
+        "内航ケミカル・油タンカー499総トン型",
+        "Coastal chemical / oil tanker · 499 GT"
+      ],
+      "note": [
+        "危険物積載を想定。通常舵とバウスラスターを使います。国内専用。主要寸法、喫水、航海速力、船橋位置と操縦性能は模擬用の推定です。",
+        "Dangerous cargo assumed. Conventional rudder and bow thruster. Japan only. Dimensions, draft, service speed, bridge position and handling are estimates for the simulation."
+      ],
+      "refs": [
+        {
+          "title": [
+            "内航船499総トン型の根拠資料（GitHub）",
+            "Coastal 499 GT sources (GitHub)"
+          ],
+          "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/docs/coastal499.md",
+          "scope": [
+            "国内外の参考資料・推定条件・シミュレーターでの試験",
+            "References, assumptions and simulator trials"
+          ]
+        }
+      ]
+    },
+    "cement499": {
+      "name": [
+        "内航セメント・石灰石船499総トン型",
+        "Coastal cement / limestone carrier · 499 GT"
+      ],
+      "note": [
+        "粉粒体・ばら積み輸送を想定。通常舵とバウスラスターを使います。国内専用。主要寸法、喫水、航海速力、船橋位置と操縦性能は模擬用の推定です。",
+        "Dry bulk trades assumed. Conventional rudder and bow thruster. Japan only. Dimensions, draft, service speed, bridge position and handling are estimates for the simulation."
+      ],
+      "refs": [
+        {
+          "title": [
+            "内航船499総トン型の根拠資料（GitHub）",
+            "Coastal 499 GT sources (GitHub)"
+          ],
+          "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/docs/coastal499.md",
+          "scope": [
+            "国内外の参考資料・推定条件・シミュレーターでの試験",
+            "References, assumptions and simulator trials"
           ]
         }
       ]

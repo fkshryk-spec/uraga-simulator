@@ -63,7 +63,12 @@ export function safetyScan(sim,vx,vz,touch,raft){
   for(let i=0;i<=8;i++){
     const sec=i*.25;
     h.x=b.x+vx*sec;h.z=b.z+vz*sec;h.heading=b.heading+(b.yawRate||0)*sec;
-    if(sim.coast.ground(h))return 'land';
+    if(sim.coast.ground(h)){
+      // A coast contact on a local berth is resolved by the fender on
+      // the actual step. Don't sample hypothetical depths inside a quay.
+      if(i&&b.spec.coastal499&&sim.berthFace?.gap<20)break;
+      return 'land';
+    }
     if(sim.west&&raft(p,touch))return 'raft';
     if(i%4===0&&hullTouches(h,pos=>{
       const {depth}=soundings(pos,sim.epoch+((sim.time??0)+sec)*1000,draft);

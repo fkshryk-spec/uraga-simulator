@@ -230,6 +230,7 @@ function renderRecord(area,sim,r,tr){
       box.append(el('div','aisNote',tr('漁法不明のため灯火は非トロール船と仮定。','Gear unknown. Non-trawling lights assumed.')));
     if(ship.exercise)box.append(el('div','aisNote',tr('演習用の仮想船です。実際の配置ではありません。','Exercise contact only. No reported position.')));
     else if(ship.spec?.jcg)box.append(el('div','aisNote',tr('AISの識別情報から海保と推定。船体は汎用モデルです。','JCG inferred from AIS identity. Generic patrol model.')));
+    if(ship.spec?.appearanceEstimate)box.append(el('div','aisNote',tr('外観は内航499総トン型で代用しています。総トン数と積荷は未確認です。','Estimated appearance using a 499 GT coaster. Tonnage and cargo not verified.')));
     if(ship.fishingRun)box.append(el('div','aisNote',tr('操業位置と動きは練習用の想定です。','Exercise fishing grounds and movements.')));
     else if(ship.line)box.append(el('div','aisNote',tr('定期航路のモデルで運航。AIS報告の船位は使用していません。','Scheduled model. Positions are independent of the AIS report.')));
     else if(ship.track&&!r.motion.route)box.append(el('div','aisNote',tr('航路に沿って針路を推算','Simulated track follows the route')));

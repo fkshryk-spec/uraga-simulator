@@ -2,6 +2,8 @@ import {centre,entrance,routes} from './zones.js';
 import {project} from './coordinates.js';
 import {westernLanes} from './traffic-west.js';
 import {foreignFleet} from './overseas.js';
+import ships from '../data/ships.json' with {type:'json'};
+import {simulatedCoaster} from './coastal-fleet.js';
 
 // An independent exercise, generated from route geometry and spacings in metres.
 // No ship identities, recorded fixes, or timestamps are inputs to this module.
@@ -9,6 +11,14 @@ const models=[
   ['cargo',167,26,11.8],['tanker',120,21,11.2],['cargo',93,15,11],
   ['cargo',215,32,11.7],['tanker',182,32,11.4],['cargo',147,25,11.5]
 ];
+// Reuse one of the smaller scheduled cargo slots on each lane. The
+// westbound outer approach retains the original coastal grab unloader.
+function scheduledHull(n,phase=0){
+  const slot=(n+phase)%models.length;
+  const [model,length,beam,knots]=models[slot];
+  const spec=slot===2&&phase!==5?simulatedCoaster(ships,Math.floor(n/models.length)+Math.min(phase,3)):{model,length,beam};
+  return {spec,knots};
+}
 const ports={
   N:['yokohama','chiba','tokyo','yokosuka','kawasaki'],
   E:['tokyo','negishi','chiba','kawasaki','yokohama'],
@@ -24,11 +34,11 @@ export function exerciseFleet(){
       while(next<len){
         // Keep a clear reach at bends and leave room at route junctions.
         if(next>230 && len-next>320){
-          const [model,length,beam,knots]=models[(n+phase)%models.length];
+          const {spec,knots}=scheduledHull(n,phase);
           const side=offset+((n*47+phase*29)%91)-45;
           const pos={x:a.x+(dx*next-dz*side)/len,z:a.z+(dz*next+dx*side)/len};
           const id=code+String(n+1).padStart(2,'0');
-          fleet.push({id:'sim-'+id,name:'SIM '+id,spec:{model,length,beam},pos,course,knots,
+          fleet.push({id:'sim-'+id,name:'SIM '+id,spec,pos,course,knots,
             exercisePort:ports[code][n%ports[code].length]});
           n++;
         }
@@ -59,8 +69,8 @@ export function westernFleet(sim,scheduled){
         const x=a.x+dx*d/len,z=a.z+dz*d/len;
         if(Math.hypot(x-sim.own.x,z-sim.own.z)>25000||
            occupied.some(t=>Math.hypot(t.x-x,t.z-z)<1100))continue;
-        const [model,length,beam,knots]=models[fleet.length%models.length];
-        const pos={x,z},spec={model,length,beam};
+        const {spec,knots}=scheduledHull(fleet.length);
+        const pos={x,z};
         if(sim.coast.outside(pos)||sim.coast.ground({x,z,heading,spec}))continue;
         const id='W'+String(fleet.length+1).padStart(3,'0');
         fleet.push({id:'sim-'+id,name:'SIM '+id,spec,pos,course,knots});

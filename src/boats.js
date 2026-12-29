@@ -8,6 +8,7 @@ import {patrolLarge,patrolSmall} from './coastguard.js';
 import { asev } from './asev.js';
 import { containerShip } from './container.js';
 import {coastalMerchant} from './coastal-merchant.js';
+import {coaster499,coasterLayouts} from './coaster499.js';
 import {bulkCarrier} from './bulk190.js';
 import {capeBulker} from './cape290.js';
 import {civilFerry} from './civil-ferries.js';
@@ -644,6 +645,8 @@ const models = new Map([
   ['asev', [190, 25, asev]],
 ]);
 const civilModels=new Map([
+  ...Object.entries(coasterLayouts).flatMap(([type,{length,beam}])=>[true,false].map(near=>
+    [type+(near?'':'Mid'),[length,beam,g=>coaster499(g,type,near)]])),
   ['pleasure', [10, 3.1, cruiser]],
   ['cargo', [200, 32, g => containerShip(g)]],
   ['cargoFar', [200, 32, g => containerShip(g,true)]],

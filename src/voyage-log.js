@@ -1,5 +1,6 @@
 import {copyRadio,restoreRadio} from './radio.js';
-import {civilianOnly,civilianNotice,historicWarship} from './passage-rules.js';
+import {civilianOnly,civilianNotice,historicWarship,foreign} from './passage-rules.js';
+import {domesticHull,domesticNote} from './coastal-fleet.js';
 import {screenRestoredTraffic} from './merchant-port.js';
 
 // One simulation only. No browser storage, file export, refetch or AIS reseeding.
@@ -40,6 +41,9 @@ export function snapshot(sim,controls={},now=performance.now()){
 // touching the live vessel, her controls, the feed, or the radio.
 export function resumeRestriction(sim,entry,en=false){
   const saved=entry.state;
+  if(domesticHull(saved.own.spec)&&[saved,sim].some(state=>
+    [state.mode,state.own.chartKey,state.west?.route?.chart?.key].some(id=>foreign(id)||id==='world')))
+    return domesticNote(en);
   if(!historicWarship(saved.own.spec))return '';
   for(const state of [saved,sim]){
     const mode=[state.mode,state.own?.chartKey,state.west?.route?.chart?.key].find(civilianOnly);
@@ -51,6 +55,14 @@ export function restore(sim,entry,now=performance.now()){
   const reason=resumeRestriction(sim,entry);
   if(reason)throw new RangeError(reason);
   const value=copyState(entry.state);
+  // A saved pointer or key press must not keep steering after a resume.
+  if(value.own.spec.coastal499&&value.berthing){
+    const h=value.berthing;
+    h.x=h.y=h.twist=0;
+    if(h.assisted){
+      value.own.throttle=0;h.assisted=false;h.braking=true;
+    }
+  }
   screenRestoredTraffic(value);
   if(value.signal)value.signal.start+=now;
   for(const ship of value.traffic)if(ship.hornArrivalMs!=null)ship.hornArrivalMs+=now;
