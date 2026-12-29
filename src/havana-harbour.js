@@ -4,11 +4,12 @@
 // JICA, National Transport Master Plan for Cuba, fig. 4.5.5 (Sierra Maestra).
 // No piloting, depth or navigation data is inferred from the artwork.
 import {crownGeometry} from './havana-city.js';
+import {eastBank} from './havana-neighbourhoods.js';
+import {homes as additionalHomes} from './havana-homes.js';
 
 const {sin,cos,hypot,atan2}=Math;
 const stone=0xe5d4ad,sun=0xffefc5,iron=0x364749,glass=0x28505c,rubber=0x2b3130;
 const roofs=[0x657b81,0xa36447,0x88675b];
-const chalk=[0xbfa986,0xd7ba88,0xc9cdbe,0xc88964,0x94b9b0,0xe0ce99,0xacb7b6];
 const ll=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 
 // Civil quays share vertices with the coast. Never span a recessed berth
@@ -63,6 +64,59 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
     return {...frame(a,atan2(z,x)),length:hypot(x,z)};
   }
   const walls=edgesOfHarbour(shore);
+  // Generic moving equipment only. A long dry commercial quay supplies
+  // a plausible apron, not a record of a particular machine at a site.
+  const equipment=[];
+  function fitting(f,L,y){
+    const {at,put,post}=f,u=L*.42,p=at(u,13);
+    const {lon,lat}=unproject({x:p[0]+o.x,z:p[1]+o.z});
+    if(lon<=-82.341||lat>23.143||lat<23.117||L<127||
+       equipment.length>=6||equipment.some(([x,z])=>hypot(x-p[0],z-p[1])<315))return;
+    for(const v of [-26,0,26])for(const t of [3,15,24]){
+      const q=at(u+v,t);
+      if(!dry(q)||Math.abs(level(q)-y)>1.2)return;
+    }
+    // Keep a clear space around buildings and the passenger ferry.
+    if(buildings.some(([x,z,w,d])=>hypot((x-lon)*101300,(z-lat)*110770)<26+hypot(w,d)*.5))return;
+    equipment.push(p);
+    const tint=equipment.length%2?0xc58c49:0x698e91;
+    put(u,y-.18,13,50,.65,21,0xa99d8a);
+    if(equipment.length%3===0){
+      // Short haul-out rails and supports on the apron, clear of water.
+      for(const sign of [-1,1]){
+        put(u+sign*3.1,y+.31,13,.37,.31,20,iron,1);
+        for(const v of [6,10,14,18]){
+          put(u+sign*3.1,y+.77,v,1.6,.82,1.93,0xa4683c,1);
+          put(u+sign*2.86,y+1.28,v,2.4,.44,1.6,iron,1,0,0,sign*.28);
+        }
+      }
+      return;
+    }
+    // The jib pivots in a vertical plane. Keep it over the apron.
+    const x=u-9;
+    for(const s of [-1,1]){
+      put(u,y+.23,13+s*3.6,46,.19,.28,iron,1);
+      for(const t of [-1,1]){
+        put(x+s*4,y+.9,13+t*3.6,3.64,1.37,1.16,iron,1);
+        put(x+s*3.27,y+5.61,13+t*3.6,1.1,9.52,1.16,tint,0,0,0,s*.165);
+      }
+    }
+    put(x,y+10.15,13,10,1.54,10,tint);
+    post(x,y+12.3,13,5.9,3.9,iron,0);
+    put(x-1.3,y+15.43,13,11,2.65,6.7,tint);
+    put(x+1.7,y+17.91,10.9,3.1,2.67,2.51,glass);
+    put(x+1.7,y+19.35,10.9,3.39,.37,2.89,stone,1);
+    put(x-5,y+18.37,13,3.6,3.66,6.8,0x62665d);
+    function beam(a,b,c,d,w,col,lod=0,z=13){
+      put(x+(a+c)/2,y+(b+d)/2,z,hypot(c-a,d-b),w,w,col,lod,0,0,atan2(d-b,c-a));
+    }
+    beam(-5,19,-1,28,.87,tint);beam(2,16,-1,28,.76,tint);
+    beam(-1,28,21,34.4,.2,iron,1);beam(3,16,21,34.4,.66,tint);
+    beam(3,18.6,21,35.1,.57,tint);
+    for(let j=0;j<9;j++)beam(3+2*j,16+j*2.04,5+2*j,20.43+j*1.83,.23,tint,1);
+    beam(21,34,21,24,.16,iron,1);
+    put(x+21,y+23.64,13,.68,1.19,.68,iron,1);
+  }
   for(const [a,b] of walls){
     const A=to(a),B=to(b);
     let f=axis(A,B);
@@ -75,10 +129,16 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
     put(L*.5,.12,-.30,L,.86,.15,0x485754,1);
     put(L*.5,y-.09,.35,L+.09,.45,1.58,0xcbc1a8);
     if(L<10)continue;
+    fitting(f,L,y);
     const n=Math.ceil(L/13);
     for(let k=0;k<n;k++){
       const u=(k+.5)*L/n;
       if(!dry(at(u,1.3)))continue;
+      if(L>25&&dry(at(u,3.15))&&Math.abs(level(at(u,3))-y)<.45){
+        put(u,y-.18,2.03,L/n+.02,.49,3,0xbab09e,1);
+        put(u,y+.071,2.94,L/n-.33,.061,.16,0xe4c677,2);
+        put(u,y-.71,-.32,.09,1.52,.13,0x534f47,2);
+      }
       put(u,1.05,-.55,1.15,2.38,.66,rubber,1);
       put(u,1.05,-.92,.75,1.88,.16,0x414a4b,2);
       put(u,y+.18,1.1,.83,.2,.66,iron,2);
@@ -180,7 +240,19 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
       put(i,.37,s*w*.52,1.35,.56,.43,rubber);
     }
   }
-  const green=[0x617c44,0x68834d,0x476039,0x4a7449];
+  // Distant abstract silhouettes for one broad OSM aggregation cell.
+  // No per-site locations, dimensions, contents, pipes or labels.
+  {
+    const f=frame(to([-82.325,23.135]),-.37);
+    for(let j=0;j<15;j++){
+      const p=f.at((j%5-2)*49+rand()*10,(Math.floor(j/5)-1)*51+rand()*10);
+      if(!dry(p)||edge(p)<26)continue;
+      const y=level(p),d=31+rand()*10,h=10+rand()*6;
+      part(p,y+h*.5-1,d,h+2,d,pick([0xe8e3d5,0xc8c9b8,0xdbd6c7]),0,0,1);
+      part(p,y+h+.25,d+.33,.56,d+.33,0x9a9b94,0,0,1);
+    }
+  }
+  const green=[0x617c44,0x68834d,0x476039,0x4a7449,0x738845,0x435a34,0x50734b];
   function tree(p){
     if(!dry(p)||edge(p)<4)return;
     const r=2.6+rand()*2.85,y=level(p);
@@ -191,42 +263,18 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
       part([p[0]+cos(a)*r*.69,p[1]+sin(a)*r*.69],y+4.9+rand()*2,w,w*.86,w,pick(green),rand()*6,1,2);
     }
   }
-  function district(lon,lat){
-    return lon< -82.324&&((lon> -82.341&&lat>23.117&&lat<23.14)||
-      (lon> -82.345&&lat>=23.14&&lat<23.151));
-  }
   function occupied(x,z){
     const {lon,lat}=unproject({x,z});
-    return district(lon,lat)||(lon> -82.3479&&lon< -82.345&&lat>23.135&&lat<23.1383);
+    return eastBank(lon,lat)||(lon> -82.3479&&lon< -82.345&&lat>23.135&&lat<23.1383);
   }
-  const homes=[];
-  for(const [lon,lat,W,D,H,brg] of buildings){
-    if(!district(lon,lat))continue;
-    const p=to([lon,lat]),f=frame(p,(brg-90)*Math.PI/180),{at,put}=f;
-    const w=Math.min(W,29),d=Math.min(D,23);
-    if(!dry(p)||[-1,1].some(i=>[-1,1].some(j=>!dry(at(i*w/2,j*d/2)))))continue;
-    homes.push([...p,hypot(w,d)/2]);
-    const n=Math.min(3,Math.max(1,Math.round(H/3.5))),h=n*3.35+.8,y=level(p);
-    put(0,y+(h-5)/2,0,w,h+5,d,pick(chalk));
-    put(0,y+h,0,w+.66,.5,d+.66,pick([0xad7d62,0x998470,0xcab9a0,0xb5ad94]));
-    put(0,y+h+.65,0,w*.4,1.3,d*.56,stone,1);
-    const columns=Math.max(1,Math.floor(w/3.9));
-    for(const side of [-1,1]){
-      const z=side*d*.5;
-      for(let k=0;k<n;k++){
-        put(0,y+.33+3.35*k,z,w,.36,.42,stone,1);
-        for(let i=0;i<columns;i++){
-          const x=((i+.5)/columns-.5)*w,door=!k&&i===0;
-          put(x,y+(door?1.42:2.1)+k*3.35,z,door?1.9:1.37,door?2.84:1.65,.31,glass,1);
-        }
-      }
-      if(rand()<.48)tree(at(side*(w*.5+3),d*.3));
-    }
-  }
+  // Walls now share the OSM facade atlas with the old town. Keep the
+  // same real lots clear when scattering trees further down the shore.
+  const homes=buildings.concat(additionalHomes).filter(([lon,lat])=>eastBank(lon,lat)&&lat<23.136&&lon< -82.325)
+    .map(([lon,lat,w,d])=>[...to([lon,lat]),hypot(w,d)/2]);
   // Small shaded streets and planted gaps along the Regla waterfront.
   // These are approximate streetscape elements, kept behind the quays.
   const waterfront=axis(to([-82.338126,23.134079]),to([-82.337475,23.133268]));
-  for(let j=0;j<850;j++){
+  for(let j=0;j<380;j++){
     const s=rand()*590-75,d=rand()*405+11,p=waterfront.at(s,-d);
     if(!dry(p)||edge(p)<9||homes.some(([x,z,r])=>hypot(p[0]-x,p[1]-z)<r+4))continue;
     tree(p);

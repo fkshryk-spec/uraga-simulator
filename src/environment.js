@@ -463,6 +463,12 @@ void main(){
     cover=mix(cover,forest,.19*scrub);
     cover*=.89+.24*mix(max(sun,0.),.17,overcast)+.15*(crowns.a-.5);
     cover*=1.+(.22*detail.a+.12*detail.g-.17)*(1.-smoothstep(30.,600.,d));
+    // The headland is close enough to resolve the upper canopy before
+    // individual silhouettes load. Keep a rocky strip at the foot.
+    float cape=(1.-smoothstep(620.,935.,length(wp.xz+vec2(650.,660.))))*field;
+    vec3 grove=mix(vec3(.109,.183,.132),vec3(.344,.418,.196),foliage);
+    grove*=.76+.38*max(0.,sun)+.52*(detail.a-.5)+.21*(nearRock.g-.5);
+    cover=mix(cover,grove,cape*smoothstep(5.,18.,wp.y)*.74);
     col=mix(col,clamp(cover,vec3(.025),vec3(.94)),.92*max(local,field)*valid*smoothstep(.19,.62,n.y));
   }
   float air=d*fogDensity;

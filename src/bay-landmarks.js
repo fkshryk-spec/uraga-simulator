@@ -4,6 +4,7 @@ import * as T from '../vendor/three.module.min.js';
 import {portPaint} from './paint.js';
 import {project} from './coordinates.js';
 import {aquaAxis,bayBridges,bayIcons,bayQuays,bayStacks} from './bay-landmarks-data.js';
+import {brickDetail,bridgeDetail,craneDetail,plantDetail,quayDetail,shedDetail,stackDetail} from './bay-detail.js';
 
 const steel=0x929ea5,white=0xe0e3dc,gray=0x596574,brick=0x964b3c,glass=0x49738a,
   orange=0xda4c2e,blue=0x346e8a,lit=0xffd694,rad=Math.PI/180;
@@ -14,6 +15,9 @@ function partBuilder(group,material){
   const put=(r,color)=>parts[r].push([new T.Matrix4().compose(p,q,s),color]);
   function box(x,y,z,w,h,d,color,r=0){
     p.set(x,y,z);s.set(w,h,d);q.identity();put(r,color);
+  }
+  function yawBox(x,y,z,w,h,d,color,angle){
+    p.set(x,y,z);s.set(w,h,d);q.setFromAxisAngle(up,-angle);put(0,color);
   }
   const drum=(x,y,z,d,h,color)=>box(x,y,z,d,h,d,color,1);
   function beam(a,b,w,color,d=w){
@@ -28,6 +32,15 @@ function partBuilder(group,material){
     parts.forEach((rows,i)=>{
       if(!rows.length)return;
       const g=i?new T.CylinderGeometry(.5,.5,1,12):new T.BoxGeometry();
+      // Bake diffuse occlusion in local space to keep the lower faces shaded
+      // even when a berth falls outside the short-range shadow map.
+      const {position,normal}=g.attributes,shade=[];
+      for(let k=0;k<position.count;k++){
+        const ny=normal.getY(k);
+        const f=ny>.5?1:ny<-.5?.56:.84+.23*position.getY(k);
+        shade.push(f,f,f);
+      }
+      g.setAttribute('color',new T.Float32BufferAttribute(shade,3));
       const mesh=new T.InstancedMesh(g,material,rows.length);
       rows.forEach(([matrix,color],j)=>{
         mesh.setMatrixAt(j,matrix);mesh.setColorAt(j,portPaint(c.setHex(color)));
@@ -46,7 +59,7 @@ function partBuilder(group,material){
       group.add(points);
     }
   }
-  return {box,beam,drum,light,finish};
+  return {box,yawBox,beam,drum,light,finish};
 }
 function bridge({box,beam,light},row){
   const [,kind,,,,length,span,height,soffit]=row;
@@ -307,7 +320,7 @@ function crane({box,beam,light},x,y,raised,palette){
   box(x,y+42,2,13,5,6,white);
   light(x,y+78,16,0xff462e); light(x,y+43,-2);
 }
-function terminal(d,row,sample,low){
+function terminal(d,row,sample,low,near){
   const {box,drum,beam,light}=d,[,kind,,,length]=row;
   const n=Math.max(1,Math.floor(length/145));
   for(let i=0;i<n;i++){
@@ -320,6 +333,7 @@ function terminal(d,row,sample,low){
     const container=kind==='box'||(kind==='cargo'&&i%2===0);
     if(container&&floor(22,29,34)!==null){
       crane(d,x+7,y,i%3===1,i%3===2?[blue,white]:[orange,white]);
+      near?.push(m=>craneDetail(m,x+7,y,i%3===1,i%3===2?blue:orange));
     }
     if(kind==='bulk'||kind==='grain'){
       if(floor(23,28,29)!==null){
@@ -346,8 +360,9 @@ function terminal(d,row,sample,low){
           box(x+5*a,base+.78,z+dz,4.5,1.6,2,a%5?white:gray);
         }
       }else if(kind==='tank'||kind==='grain'||kind==='bulk'){
+        const h=kind==='tank'?19:kind==='bulk'?24:37;
+        near?.push(m=>plantDetail(m,x,base,z,h,kind==='tank'));
         for(const k of [-1,0,1]){
-          const h=kind==='tank'?19:kind==='bulk'?24:37;
           drum(x+34*k,base+h/2,z,28,h,kind==='bulk'?0x8c7463:white);
           drum(x+34*k,base+h,z,28.5,1.8,steel);
           if(kind!=='tank')box(x+34*k,base+h+3,z,36,6,6,steel);
@@ -359,6 +374,7 @@ function terminal(d,row,sample,low){
     const base=floor(z,103,48);
     if(base===null)continue;
     const h=kind==='market'?26:kind==='ferry'?10:14+i%3*2;
+    near?.push(m=>shedDetail(m,x,base,z,h,i,kind==='ferry'));
     box(x,base+h*.5,z,103,h,48,kind==='ferry'?white:0xb5b2a7);
     for(const f of [-1,1]){
       beam([x,base+h,z+f*26],[x,base+h+3,z],106,kind==='ferry'?blue:steel,1);
@@ -394,7 +410,7 @@ export function bayLandmarks(scene){
     ...bayQuays.map(row=>atSite('terminal',row,7900))
   ];
   const berths=sites.filter(s=>s.type==='terminal'&&s.row[1]!=='lights');
-  const material=new T.MeshLambertMaterial();
+  const material=new T.MeshLambertMaterial({vertexColors:true});
   const root=new T.Group();root.name='東京湾・沿岸の目印';scene.add(root);
   const stats=scene.userData.bayScenery={sites:0,terminals:0};
   scene.userData.bayFittings=(x,z)=>berths.some(b=>{
@@ -403,16 +419,35 @@ export function bayLandmarks(scene){
     const depth=dz*b.cs-dx*b.sn;
     return depth>=-14&&depth<224&&Math.abs(dx*b.cs+dz*b.sn)<b.row[4]/2;
   });
-  function release(s){
-    if(!s.group)return;
-    root.remove(s.group);
-    for(const m of s.group.children){
+  function dispose(group){
+    root.remove(group);
+    for(const m of group.children){
       m.geometry.dispose();
       if(m.isPoints)m.material.dispose();
       else m.dispose();
     }
+  }
+  function release(s){
+    if(!s.group)return;
+    if(s.detail)dispose(s.detail);
+    dispose(s.group);
     stats.sites--;if(s.type==='terminal')stats.terminals--;
-    s.group=null;
+    s.group=s.detail=s.near=null;
+  }
+  function updateDetail(site,dist){
+    if(!site.near?.length)return;
+    const range=site.type==='terminal'?1500+site.row[4]/2:site.type==='bridge'?3400:2100;
+    if(site.detail){
+      if(dist>range+420){dispose(site.detail);site.detail=null;}
+      return;
+    }
+    if(dist>range)return;
+    const g=site.detail=new T.Group();
+    g.position.copy(site.group.position);g.rotation.copy(site.group.rotation);
+    g.name=site.group.name+'・近景';
+    const d=partBuilder(g,material);
+    for(const add of site.near)add(d);
+    d.finish();root.add(g);
   }
   function build(site,sim,low){
     const {x,z,row,type,sn,cs}=site;
@@ -420,9 +455,11 @@ export function bayLandmarks(scene){
     group.position.set(x,0,z);group.rotation.y=-site.angle;
     group.name=row[0];
     const d=partBuilder(group,material);
+    const near=site.near=low?null:[];
     const ground=scene.userData.uragaCity?.terrainAt?.();
     const yAt=(u,v)=>Math.max(1,ground?.(u,v)??2.1);
-    const dry=(u,v)=>sim.coast.inland(x+u*cs-v*sn,z+u*sn+v*cs);
+    const localCoast=sim.coast;
+    const dry=(u,v)=>localCoast.inland(x+u*cs-v*sn,z+u*sn+v*cs);
     function sample(u,v,w=0,h=0){
       if(!dry(u,v))return null;
       if(w&&h)for(const a of [-.5,.5])for(const b of [-.5,.5])if(!dry(u+a*w,v+b*h))return null;
@@ -430,14 +467,18 @@ export function bayLandmarks(scene){
     }
     if(type==='bridge'){
       bridge(d,row);
+      near?.push(m=>bridgeDetail(m,row));
       for(const axis of approaches[row[1]])roadway(d,site,axis,row[1]==='truss'?24:28,108);
     }else if(type==='terminal'){
-      terminal(d,row,sample,low);stats.terminals++;
+      near?.push(m=>quayDetail(m,site,sample));
+      terminal(d,row,sample,low,near);stats.terminals++;
     }else if(type==='stack'){
       group.position.y=yAt(x,z);stack(d,row);
+      near?.push(m=>stackDetail(m,row));
     }else{
       if(!['road','island','sails'].includes(row[1]))group.position.y=yAt(x,z);
       icon(d,row,site);
+      if(row[1]==='brick')near?.push(m=>brickDetail(m,row[5]));
     }
     d.finish();root.add(group);stats.sites++;
   }
@@ -459,6 +500,7 @@ export function bayLandmarks(scene){
       const dist=Math.hypot(s.x-x,s.z-z);
       if(dist>range+480){release(s);continue;}
       if(!s.group&&dist<=range)build(s,sim,low);
+      if(s.group)updateDetail(s,dist);
       const lights=s.group?.userData.lamps;
       if(lights){
         lights.visible=opacity>0;

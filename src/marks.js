@@ -69,10 +69,10 @@ function shape(){
     g.computeVertexNormals();
     return g;
   }
-  return {tier,gallery,finish};
+  return {tier,gallery,finish,face};
 }
 
-function channelMark(color,fixed,regionA,tidal,southCardinal=false){
+function channelMark(color,fixed,regionA,tidal,southCardinal=false,bayDetail=false){
   const {tier,gallery,finish}=shape();
   const head=topmark(regionA?({red:'green',green:'red'}[color]??color):color);
   const centre=head==='sphere',paint=color==='green'?green:color==='yellow'?0xfac53b:color==='white'?white:red;
@@ -93,6 +93,27 @@ function channelMark(color,fixed,regionA,tidal,southCardinal=false){
     tier(pattern,1.72,y,r*.52,r*.37,8);
   }
   gallery(centre?white:paint,y,fixed?2.12:1.52);
+  if(bayDetail){
+    // The skirts, access gear and reinforcing collars are scenic estimates.
+    // Keep the physical topmark, focal plane and signal timing independent.
+    const r=centre?2.73:1.94;
+    if(fixed){
+      tier(steel,1.52,1.68,1.93,1.93);
+      tier(paint,y-.83,y-.22,1.03,2.01);
+      tier(dark,2.41,2.62,1.32,1.32);
+      for(const x of [-.32,.32])tier(steel,2.41,y,.065,.065,5,x,-1.32);
+      for(let i=0;i<12;i++)tier(steel,2.63+i*.5,2.73+i*.5,.35,.35,4,0,-1.29);
+    }else{
+      tier(dark,.21,.43,r+.055,r+.055);
+      tier(pattern,1.27,1.49,r+.055,r+.055);
+      for(let i=0;i<4;i++){
+        const a=Math.PI*(i+.5)/2;
+        tier(steel,1.55,y-.2,.075,.075,5,Math.cos(a)*1.42,Math.sin(a)*1.42);
+      }
+      tier(pattern,y-.63,y-.28,r*.38,1.48);
+    }
+    tier(steel,y+.59,y+.69,.54,.54);
+  }
   tier(dark,y,y+.68,.5,.5);
   tier(centre?0xffe7aa:paint,y+.68,y+1.24,.39,.39);
   tier(steel,y+1.24,y+1.93,.11,.11,6);
@@ -113,8 +134,8 @@ function channelMark(color,fixed,regionA,tidal,southCardinal=false){
   return geometry;
 }
 
-function tower(name,m){
-  const {tier,gallery,finish}=shape();
+function tower(name,m,bayDetail=false){
+  const {tier,gallery,finish,face}=shape();
   if(m.tower){
     const {n,base,accent,band,lattice}=towerPaint(m);
     const shaft=lattice?1.38:1.94;
@@ -155,7 +176,26 @@ function tower(name,m){
     const a=i*Math.PI/4;
     tier(steel,y+1.15,y+3.53,.088,.088,4,r*.765*Math.cos(a),r*.765*Math.sin(a));
   }
-  tier(white,y+3.48,y+4.85,r*.92,.36);
+  if(bayDetail){
+    // Recessed panes along the tapered sides and weathering under the ledges.
+    // Work in the tower's local coordinate frame, with the lamp left in place.
+    for(const [lo,hi,ra,rb] of [[1.6,y*.45,.7,.43],[y*.45,y*.75,.43,.16],[y*.75,y-.45,.16,0]]){
+      for(let i=0;i<n;i+=n/4){
+        const a=(i+.5)*2*Math.PI/n;
+        const at=(t,w)=>{
+          const dist=(r+ra+(rb-ra)*t)*Math.cos(Math.PI/n)+.052;
+          return [dist*Math.cos(a)-w*Math.sin(a),lo+(hi-lo)*t,dist*Math.sin(a)+w*Math.cos(a)];
+        };
+        const w=Math.min(.41,r*Math.sin(Math.PI/n)*.68);
+        const p=at(.21,-w),q=at(.21,w),s=at(.74,w),t=at(.74,-w);
+        face(p,q,s,0x3b5362);face(p,s,t,0x3b5362);
+      }
+    }
+    tier(steel,y-.32,y-.17,r+.67,r+1,n);
+    tier(steel,y+3.45,y+3.63,r*.94,r*.94);
+    const cap=i=>Math.max(.36,r*.92*Math.cos(i*Math.PI/10));
+    for(let i=0;i<5;i++)tier(white,y+3.63+i*.244,y+3.63+(i+1)*.244,cap(i),cap(i+1));
+  }else tier(white,y+3.48,y+4.85,r*.92,.36);
   tier(dark,y+4.85,y+5.56,.078,.078,6);
   const geometry=finish();
   geometry.userData.lamp={height:y+2.335,radius:r*.765+.2};
@@ -288,8 +328,9 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false){
   const profiles=new Map();
   for(const [key,rows] of buckets){
     const {m}=rows[0];
-    const profile=key.split(':')[0];
-    if(!profiles.has(profile))profiles.set(profile,isTower(m)?tower(m.name,m):channelMark(m.color,m.type!=='buoy',m.regionA,tidal,m.southCardinal));
+    const bayDetail=inventory===bayMarks&&!m.bayAid;
+    const profile=key.split(':')[0]+(bayDetail?'-uraga':'');
+    if(!profiles.has(profile))profiles.set(profile,isTower(m)?tower(m.name,m,bayDetail):channelMark(m.color,m.type!=='buoy',m.regionA,tidal,m.southCardinal,bayDetail));
     const geometry=profiles.get(profile);
     // A distant buoy can occupy less than a pixel. The software renderer
     // uses this silhouette and keeps the same, independent signal lamp.

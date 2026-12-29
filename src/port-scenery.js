@@ -342,7 +342,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
     // City geometry is in local metres to retain centimetre precision at
     // large false eastings. Keep the same facades as the core channel.
     const gx=Math.floor(b.x),gz=Math.floor(b.z);
-    const site={ground:(x,z)=>ground(gx+x,gz+z),tanks:new Set()};
+    const site={ground:(x,z)=>ground(gx+x,gz+z),tanks:new Set(),gables:!cuba};
     for(let i=0;i<limit;i+=100){
       const batch=rows.slice(i,Math.min(i+100,limit)).map(({row,pm})=>{
         if(pm)cell.plateau++;

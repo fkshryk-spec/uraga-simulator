@@ -26,6 +26,10 @@ function quay({box},length,h,fine,tidal){
     }
     if(!fine)continue;
     box(u,h-1.16,-.92,1.04,1.65,.09,0x384045);
+    // A recessed apron joint and dark scuff marks above the tidal line.
+    // No additional materials or calls: all parts share the quay batch.
+    box(u+step*.47,h*.52,-.18,.12,h*.91,.08,0x59594e);
+    if(k%3!==1)box(u-step*.24,.92,-.18,.56,.68,.08,0x6f7167);
     box(u,h*.48,-.18,.13,h,.07,steel);
     for(let i=0;i<4;i++)box(u+step*(i-1.5)/4,h+.09,-.12,step/4-.03,.2,.44,i%2?iron:amber);
     if(k%5===2){
@@ -75,6 +79,16 @@ function gantry({box,beam},fine,seed){
   box(0,rise+.83,end,7.35,2.9,1.61,amber);
   box(0,39.82,-16,8.18,2.3,5,iron);
   if(fine){
+    for(const side of [-1,1]){
+      box(side*4.7,42.04,23,.76,.32,13.8,steel);
+      box(side*4.9,43.15,23,.13,.14,13.65,cream);
+      box(side*3.37,48.7,-10.12,.67,1.58,1.05,cream);
+      // Triangular stay behind the cab and a suspended carriage.
+      beam(side*1.5,37.9,-7.8,27,-9.5,.18,steel);
+      box(side*2.17,27.05,-9.5,.7,1.05,2.5,iron);
+    }
+    box(0,45.66,23,5.6,.73,3.58,steel);
+    box(0,35.12,-8,4.98,.39,5.49,iron);
     for(let i=0;i<9;i++)box(0,40+(rise-40)*i/9,-18+(end+18)*i/9,6.4,.43,.43,steel,slope);
     for(const s of [-2,2])box(s,31,-8,.12,9.4,.12,iron);
     box(0,26,-8,6.5,1.14,2.7,amber);
@@ -159,14 +173,25 @@ function tanks({box,drum},fine){
 }
 
 function warehouse({box},fine,seed){
-  const roof=seed%2?0x687e8a:0xa9b3ad;
-  box(0,5.9,0,56,11.8,22,0xbebfb5);
+  const roof=[0x748b96,0xa9b3ad,0x637a82,0x996651][seed%4];
+  box(0,5.9,0,56,11.8,22,[0xc3beb2,0xc3cdd0,0xd5c6a9][seed%3]);
   for(const sign of [-1,1]){
     box(0,12.24,sign*5.71,57.8,.55,11.78,roof,sign*.123);
     for(const x of [-16,0,16])box(x,13,sign*4,7.6,.3,2,cream,sign*.123);
   }
   box(0,9.4,-11.1,54,1.68,.18,0x586975);
   box(0,7.68,-12.1,54,.4,3,steel);
+  if(fine){
+    box(0,12.99,0,57.85,.29,.86,steel);
+    for(const u of [-21,0,21]){
+      box(u,13.32,0,3.4,.81,2.31,0x586971);
+      box(u,13.82,0,3.9,.22,2.67,cream);
+    }
+    for(const x of [-26,-15,-5,5,15,26]){
+      box(x,5.56,-11.22,.4,11,.51,cream);
+      box(x,.63,-11.6,.89,1.23,.63,iron);
+    }
+  }
   for(let i=-2;i<=2;i++){
     const x=i*10;
     box(x,3.3,-11.21,7.6,6.6,.21,0x585e5d);

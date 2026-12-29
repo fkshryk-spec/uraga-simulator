@@ -75,6 +75,14 @@ export function facade(daylight={value:1}) {
             c=mix(vec3(.37,.446,.51),vec3(.82,.826,.803),fract(seed*35.));
             c*=1.-.17*band(st.x/2.,.07,fp.x/2.);
             c=mix(c,trim,.44*band(st.y/12.,.16,fp.y/12.));
+            if(N.y<.9999){
+              // Distances follow the eaves and ridge, even on rotated sheds.
+              // Integrate seams over each pixel and fade the narrow ridge cap.
+              float crisp=1.-smoothstep(.38,2.,fp.y);
+              float cap=(1.-smoothstep(.15,.48,st.y))*crisp;
+              c*=mix(vec3(.61,.69,.78),vec3(1.23,1.16,1.10),sun);
+              c=mix(c,vec3(.77,.78,.76),.71*cap);
+            }
           }else{
             float cap=1.-smoothstep(.4,.65,h-st.y);
             float doors=band(st.x/10.,.46,fp.x/10.)*(1.-smoothstep(3.8,4.2,st.y));
@@ -179,6 +187,24 @@ export function facade(daylight={value:1}) {
   });
 }
 
+// Only an estimated roof profile. Reject non-convex, skew or narrow plans.
+// Ridge endpoints lie on the two shorter sides of the measured footprint.
+function warehousePitch(ring,height,seed){
+  if(ring.length!==4||height<6.5||seed>.78)return null;
+  const side=ring.map((p,i)=>ring[(i+1)%4].clone().sub(p));
+  const len=side.map(s=>s.length());
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4;
+    if(len[i]<12||side[i].cross(side[j])<.99*len[i]*len[j])return null;
+    if(len[i]>1.11*len[(i+2)%4])return null;
+  }
+  const axis=len[0]>len[1]?0:1;
+  const width=(len[1-axis]+len[3-axis])*.5;
+  if(len[axis]<1.24*width||len[axis]>8*width)return null;
+  const rise=Math.min(4.2,height*.26,width*(.065+.033*seed));
+  return {axis,rise};
+}
+
 export function cityBlock(rows,material,site=null,roofDetail=true){
   const pos=[],dir=[],uv=[],profile=[],indices=[];
   function vertex(x,y,z,nx,ny,nz,u,v,id,h){
@@ -187,17 +213,34 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
     uv.push(u,v);
     profile.push(id,h);
   }
-  function shell(ring,base,height,seed,skirt=0,tank=null){
+  function shell(ring,base,height,seed,skirt=0,tank=null,pitch=null){
     const start=pos.length/3;
+    const eave=height-(pitch?.rise??0);
     let longest=0,longSide;
     for(let i=0;i<ring.length;i++){
       const a=ring[i],b=ring[(i+1)%ring.length];
-      vertex(a.x,base+height,a.y,0,1,0,a.x,a.y,seed,height);
+      if(!pitch)vertex(a.x,base+height,a.y,0,1,0,a.x,a.y,seed,height);
       const len=a.distanceTo(b);
       if(len>longest){longest=len;longSide=[a,b];}
     }
-    for(const [a,b,c] of T.ShapeUtils.triangulateShape(ring,[])){
-      indices.push(start+a,start+c,start+b);
+    if(pitch){
+      for(let i=pitch.axis;i<4;i+=2){
+        const a=ring[i],b=ring[(i+1)%4];
+        const p=a.clone().lerp(ring[(i+3)%4],.5),q=b.clone().lerp(ring[(i+2)%4],.5);
+        const k=pos.length/3,len=a.distanceTo(b);
+        const half=(a.distanceTo(p)+b.distanceTo(q))*.5;
+        const slope=Math.hypot(half,pitch.rise),scale=pitch.rise/(slope*len);
+        const nx=(b.y-a.y)*scale,ny=half/slope,nz=(a.x-b.x)*scale;
+        vertex(a.x,base+eave,a.y,nx,ny,nz,0,slope,seed,height);
+        vertex(p.x,base+height,p.y,nx,ny,nz,0,0,seed,height);
+        vertex(q.x,base+height,q.y,nx,ny,nz,len,0,seed,height);
+        vertex(b.x,base+eave,b.y,nx,ny,nz,len,slope,seed,height);
+        indices.push(k,k+1,k+2,k,k+2,k+3);
+      }
+    }else{
+      for(const [a,b,c] of T.ShapeUtils.triangulateShape(ring,[])){
+        indices.push(start+a,start+c,start+b);
+      }
     }
     let s=0;
     for(let i=0;i<ring.length;i++){
@@ -212,11 +255,16 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
         bx=(b.x-tank[1])/rb; bz=(b.y-tank[2])/rb;
       }
       const k=pos.length/3;
-      vertex(a.x,base-skirt,a.y,ax,0,az,s,-skirt,seed,height);
-      vertex(a.x,base+height,a.y,ax,0,az,s,height,seed,height);
-      vertex(b.x,base+height,b.y,bx,0,bz,s+length,height,seed,height);
-      vertex(b.x,base-skirt,b.y,bx,0,bz,s+length,-skirt,seed,height);
+      const gable=pitch&&i%2!==pitch.axis,h=gable?height:eave;
+      vertex(a.x,base-skirt,a.y,ax,0,az,s,-skirt,seed,h);
+      vertex(a.x,base+eave,a.y,ax,0,az,s,eave,seed,h);
+      vertex(b.x,base+eave,b.y,bx,0,bz,s+length,eave,seed,h);
+      vertex(b.x,base-skirt,b.y,bx,0,bz,s+length,-skirt,seed,h);
       indices.push(k,k+1,k+2,k,k+2,k+3);
+      if(gable){
+        vertex((a.x+b.x)/2,base+height,(a.y+b.y)/2,nx,0,nz,s+length/2,height,seed,height);
+        indices.push(k+1,k+4,k+2);
+      }
       s+=length;
     }
     return longSide;
@@ -243,9 +291,10 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
       if(site.ground.bounds)[bottom,top]=site.ground.bounds(ring,bottom,top);
       const base=site.ground.bounds?top+.04:Math.max(ground,top-height+.6);
       const hall=area>1050 && height<20;
-      edge=shell(ring,base,height,tank?-1-seed:hall?3+seed:seed,base-bottom+.65,tank?row:null);
+      const pitch=roofDetail&&site.gables!==false&&hall&&!tank?warehousePitch(ring,height,seed):null;
+      edge=shell(ring,base,height,tank?-1-seed:hall?3+seed:seed,base-bottom+.65,tank?row:null,pitch);
       roof=base+height;
-      if(!roofDetail||tank||height<13||area<1200)continue;
+      if(pitch||!roofDetail||tank||height<13||area<1200)continue;
     }else{
       edge=shell(ring,.3,height+2.9,seed);
       roof=height+3.2;
@@ -575,13 +624,17 @@ function* hillsideCanopy(terrain,roofs,daylight={value:1}){
     if(Math.max(p[a+1],p[b+1],p[c+1])<9)continue;
     const dx=p[b]-p[a],dz=p[b+2]-p[a+2],ex=p[c]-p[a],ez=p[c+2]-p[a+2];
     const area=Math.abs(dx*ez-ex*dz)*.5;
-    const count=Math.min(4,Math.floor(area/1750+random()));
+    // Keep extra stands local to the wooded headland. This is a visual
+    // density estimate on the existing DEM, not surveyed individual trees.
+    const cape=Math.hypot(p[a]+650,p[a+2]+660)<910;
+    const count=Math.min(cape?22:4,Math.floor(area/(cape?108:1750)+random()));
     for(let j=0;j<count;j++){
       let u=random(),v=random();
       if(u+v>1){u=1-u;v=1-v;}
       const x=p[a]+dx*u+ex*v,z=p[a+2]+dz*u+ez*v;
       const h=p[a+1]*(1-u-v)+p[b+1]*u+p[c+1]*v;
       if(h<9||occupied.has(cell(x,z)))continue;
+      if(cape&&Math.hypot(x+430,z+678)<21)continue;
       const ix=Math.floor(x/side),iz=Math.floor(z/side),key=ix*128+iz;
       let tile=tiles.get(key);
       if(!tile)tiles.set(key,tile={x:(ix+.5)*side,z:(iz+.5)*side,seeds:[]});
@@ -619,7 +672,9 @@ function* hillsideCanopy(terrain,roofs,daylight={value:1}){
         float u=uvh.x,v=uvh.y,id=uvh.z;
         float top=.888-.495*u*u+.065*cos(11.*u+id*81.)+.043*sin(21.*u-id*37.)+.018*cos(79.*u);
         if(v>top)discard;
-        float sunlit=smoothstep(.28,.95,id)*.33+.45*smoothstep(.38,top+.06,v);
+        float sunlit=smoothstep(.28,.95,id)*.33+.45*smoothstep(.38,max(.4,top+.06),v);
+        float clusters=sin(14.*u+9.*v+id*37.)*cos(11.*v-7.*u);
+        sunlit+=.135*clusters*(1.-smoothstep(.04,.17,fwidth(u)));
         vec3 col=mix(vec3(.049,.115,.102),vec3(.281,.37,.155),sunlit);
         col*=mix(vec3(.108,.156,.244),vec3(1.),daylight);
         col=mix(col,sRGBTransferOETF(vec4(fogColor,1.)).rgb,haze);

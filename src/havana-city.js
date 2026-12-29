@@ -1,3 +1,4 @@
+import {addNeighbourhoods} from './havana-neighbourhoods.js';
 // Western bank of Havana. Streets, shore vertices and building envelopes
 // © OpenStreetMap contributors, ODbL (data/cuba.json). Architectural reference:
 // https://whc.unesco.org/en/list/204/ and https://archimages.uprrp.edu/items/show/34
@@ -98,7 +99,7 @@ export function crownGeometry(T){
   foliage.setIndex(indices);foliage.computeVertexNormals();
   return foliage;
 }
-export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=[],canopy}){
+export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=[],canopy,terrain}){
   const pivot=project(-82.355,23.142),east=project(-82.345,23.142),south=project(-82.355,23.132);
   const metresX=(east.x-pivot.x)*100,metresZ=(south.z-pivot.z)*100;
   function occupied(x,z){
@@ -144,12 +145,12 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
   const batch=()=>({v:[],uv:[],c:[],ix:[]});
   const fronts=batch(),blocks=batch(),leaves=batch();
   const colour=new T.Color();
-  function quad(buf,points,tint,style=0,n=4,f=3,ambient=.7){
+  function quad(buf,points,tint,style=0,n=4,f=3,ambient=.7,skipArcade=false){
     const start=buf.v.length/3;
     const u=(style%2*512+4)/1024;
     const u2=u+Math.min(n,12)*42/1024;
     // Atlas rows run down in canvas coordinates, up in WebGL.
-    const low=.75-Math.floor(style/2)/4+.002;
+    const low=.75-Math.floor(style/2)/4+.002+(skipArcade&&f<5?50/1024:0);
     const high=low+Math.min(f,5)*50/1024;
     buf.uv.push(u,low,u2,low,u2,high,u,high);
     colour.set(tint);
@@ -196,30 +197,37 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
   function reserved([x,z],r){
     return avoid.some(([a,b,d])=>(a-x)**2+(b-z)**2<(d+r)**2);
   }
-  function building(p,w,d,h,theta,front=false){
-    const {at,put}=street(p,theta),y=height(p),top=y+h;
+  function building(p,w,d,h,theta,front=false,hillside=null){
+    const {at,put}=street(p,theta),y=height(p);
     const corners=[at(w/2,-d/2),at(-w/2,-d/2),at(-w/2,d/2),at(w/2,d/2)];
     if(!corners.every(dry))return;
-    const tint=pick(colours),style=Math.floor(random()*8);
-    const bottom=Math.min(y-.6,...corners.map(height))-.12;
+    const tint=hillside?.tint??pick(colours),style=Math.floor(random()*8);
+    const levels=corners.map(height);
+    const bottom=Math.min(y-.6,...levels)-.12;
+    const top=hillside?Math.max(y+h,Math.max(...levels)+2):y+h;
     const point=([x,z],elev)=>[x,elev,z];
+    // The uphill wall can be much shorter than the downhill one. Leave
+    // the foundation solid so the field of windows is never stretched.
+    const sill=hillside?Math.max(bottom,top-h-.25):bottom;
     for(let j=0;j<4;j++){
       const a=corners[j],b=corners[(j+1)%4],width=j%2?d:w;
-      const tiers=Math.ceil(h/21),rise=(top-bottom)/tiers;
+      if(sill>bottom)quad(leaves,[point(a,bottom),point(b,bottom),point(b,sill),point(a,sill)],0x998978);
+      const tiers=Math.ceil(h/21),rise=(top-sill)/tiers;
       for(let k=0;k<tiers;k++){
-        const y0=bottom+rise*k,y1=y0+rise;
+        const y0=sill+rise*k,y1=y0+rise;
         quad(front?fronts:blocks,[point(a,y0),point(b,y0),point(b,y1),point(a,y1)],
-          tint,style,Math.max(1,Math.round(width/3.8)),Math.max(1,Math.round(h/tiers/3.6)),k ? .93 : .57);
+            tint,style,Math.max(1,Math.round(width/(hillside?3.05+style*.26:3.8))),
+            Math.max(1,Math.round(h/tiers/3.6)),k ? .93 : .57,hillside&&style<5);
       }
     }
-    const roof=pick([0xb1a48e,0xbba592,0xc98862,0xe1cfab,0xb98d76,0x998b7b]);
+    const roof=hillside?.roof??pick([0xb1a48e,0xbba592,0xc98862,0xe1cfab,0xb98d76,0x998b7b]);
     // Top face points up.
     quad(leaves,corners.map(p=>point(p,top)),roof,0,1,1,.94);
-    const oldRoof=w>=8&&d>=6&&h<18&&p[0]>-1250&&p[1]<830&&ornament()<.38;
-    if(oldRoof&&d<24&&ornament()<.54){
+    const oldRoof=hillside?hillside.trim:w>=8&&d>=6&&h<18&&p[0]>-1250&&p[1]<830&&ornament()<.38;
+    if(hillside?hillside.gable:oldRoof&&d<24&&ornament()<.54){
       // Weathered tile roofs. Close both gables and keep the ridge parallel
       // to the street. Use the double-sided surface batch, including at LOD.
-      const rise=Math.min(2.4,d*.12),tile=ornament()<.47?0xb67759:0xc68a6b;
+      const rise=Math.min(2.4,d*.12),tile=hillside?roof:ornament()<.47?0xb67759:0xc68a6b;
       const ridge=x=>point(at(x,0),top+rise);
       for(const sign of [-1,1]){
         const eave=x=>point(at(x,sign*d/2),top);
@@ -235,6 +243,25 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
       if(oldRoof&&ornament()<.6){
         put(.33*w,top+1.05,.23*d,1.6,1.45,1.6,0x626b6c,1);
         put(.33*w,top+1.86,.23*d,1.34,.22,1.34,0x92918b,2);
+      }
+    }
+    if(hillside&&hillside.trim){
+      put(0,top-.17,0,w+.46,.32,d+.46,0xffebc5);
+      if(hillside.balcony&&h>6.3){
+        const step=h/Math.round(h/3.45),width=w*.78;
+        put(0,top-step, d*.5+.44,width,.22,1.22,chalk,2);
+        put(0,top-step+.96,d*.5+1,width,.13,.13,ink,2);
+        for(let j=0;j<6;j++)put((j/5-.5)*width,top-step+.49,d*.5+1,.11,.9,.11,ink,2);
+      }else if(w<35){
+        // Sloping sunshade and box lintels on the seaward wall. Derive
+        // details from the existing style, independent of the old town RNG.
+        const span=Math.min(9,w*.63),run=d*.5+.44;
+        put(-.11*w,top-1,run,span,.18,1.28,style%2?0x557e79:0xd28b6c,2,0,.19);
+        for(const end of [-.46,.46])put(-.11*w+end*span,top-1.48,run,.083,.96,.09,ink,2,0,-.82);
+      }
+      if(!hillside.gable&&style%3===1&&w>=9&&d>=8){
+        put(w*.24,top+.98,-d*.18,2.6,1.83,2.6,0x685e51,1);
+        put(w*.24,top+1.94,-d*.18,2.7,.21,2.7,0xe8d4b0,1);
       }
     }
     if(!front)return;
@@ -710,6 +737,9 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
     if(front)building(p,front[0],front[1],h,front[2],true);
     else building(p,w,d,h,angle);
   }
+  if(terrain)addNeighbourhoods({local,height,street,dry,building,buildings,box,tree,palm,
+    face:(points,colour)=>quad(leaves,points,colour,0,1,1,.92),
+    edge:([x,z])=>terrain.range(x+pivot.x,z+pivot.z)});
   // Keep shell, roof and skyline extents synchronized. Drop the geometric
   // balcony rails in the distance, retain baked ones.
   surface(fronts,walls,7200);

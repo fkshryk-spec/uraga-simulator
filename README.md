@@ -4,6 +4,8 @@
 
 ### [ブラウザーで遊ぶ · Play in your browser](https://uraga-sim-dev.github.io/uraga-simulator/)
 
+[景観の出典と利用条件](docs/scenery-sources.md) · [東京湾と浦賀水道](docs/scenery-tokyo.md) · [ハバナ湾](docs/scenery-havana.md)
+
 200 m級コンテナ船で浦賀水道を北へ。AISは出航時に取得した船位を初期配置に使用。航法法規を一部再現したα版です。実航海には使用できません。
 
 Steer a 200 m container ship north through the Uraga Channel. This alpha uses AIS positions fetched at departure to place ships and models selected navigation rules. Not for navigation.
