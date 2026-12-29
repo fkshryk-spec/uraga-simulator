@@ -45,7 +45,20 @@ test('Havana stowage stays on the own model and reverts for distant, reduced and
   assert.ok(near.boundingBox.equals(original.boundingBox));
   assert.ok(near.attributes.uv.array.every(x=>x>=0&&x<=1));
   const rgb=near.attributes.color.array;
-  for(let i=0;i<rgb.length;i+=3)assert.ok(Math.min(rgb[i],rgb[i+1],rgb[i+2])<.32);
+  let white=0,red=0,blue=0;
+  const p=near.attributes.position.array;
+  for(let i=0;i<rgb.length;i+=3){
+    const lo=Math.min(rgb[i],rgb[i+1],rgb[i+2]);
+    assert.ok(lo<.95);
+    if(p[i+1]>25)white=Math.max(white,lo);
+    if(p[i+1]>11&&p[i+1]<23&&Math.abs(p[i+2])<40){
+      red=Math.max(red,rgb[i]-rgb[i+2]);
+      blue=Math.max(blue,rgb[i+2]-rgb[i]);
+    }
+  }
+  // Warm ivory has a lower blue component than pure white.
+  assert.ok(white>.70,'light accommodation');
+  assert.ok(red>.48&&blue>.31,'red and blue boxes remain distinct under the atlas');
   for(const attr of Object.values(near.attributes)){
     assert.equal(attr.count,near.attributes.position.count);
     assert.ok(attr.array.every(Number.isFinite));

@@ -57,7 +57,7 @@ varying mediump float height,fog;
 uniform vec3 sun,fogColor,emission;
 uniform vec4 paint;
 uniform float day,minHeight,opacity;
-uniform bool unlit,terrain,signal,facade;
+uniform bool unlit,terrain,signal,facade,hull;
 uniform int mapped;
 uniform sampler2D image;
 void main(){
@@ -91,6 +91,12 @@ void main(){
   float direct=max(dot(n,sun),0.);
   vec3 ambient=mix(vec3(.26,.29,.32),vec3(.66,.73,.83),.5+.5*n.y);
   vec3 light=mix(vec3(.034,.045,.073),ambient+vec3(.69,.62,.52)*direct,day);
+  if(hull){
+    // This path outputs sRGB without ACES. Preserve both sides of a
+    // white hull even when it faces the sun.
+    light=mix(vec3(.081,.091,.119),vec3(.65,.68,.71)+.10*n.y+
+      vec3(.28,.24,.19)*direct,day);
+  }
   vec3 rgb=albedo*(unlit?vec3(1.):light)+glow;
   if(!unlit&&!terrain)rgb+=day*paint.a*direct*pow(max(dot(reflect(-sun,n),normalize(E)),0.),26.);
   rgb=max(vec3(0.),1.055*pow(max(rgb,vec3(0.)),vec3(.416667))-.055);
@@ -163,7 +169,7 @@ export function makeGL1(canvas){
   }
   try{
     sky=program(gl,backgroundVS,backgroundFS,'image');
-    mesh=program(gl,meshVS,meshFS,'clip model normalMatrix eyeHeight haze sun fogColor day paint emission minHeight opacity unlit mapped terrain facade signal image');
+    mesh=program(gl,meshVS,meshFS,'clip model normalMatrix eyeHeight haze sun fogColor day paint emission minHeight opacity unlit mapped terrain facade hull signal image');
     screen=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,screen);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
@@ -346,6 +352,7 @@ export function makeGL1(canvas){
         gl.uniform3f(mesh.emission,(e?.r??0)*k,(e?.g??0)*k,(e?.b??0)*k);
         gl.uniform1i(mesh.terrain,land&&!a.profile&&!a.color&&!part.instanceColor&&(!c||c.r+c.g+c.b===3)?1:0);
         gl.uniform1i(mesh.facade,a.profile?1:0);
+        gl.uniform1i(mesh.hull,mat.userData?.hullEnamel?1:0);
         gl.uniform1i(mesh.unlit,mat.isMeshBasicMaterial||part.isLine?1:0);
         if(mat.transparent||opacity<1)gl.enable(gl.BLEND);else gl.disable(gl.BLEND);
         gl.depthMask(mat.depthWrite!==false);

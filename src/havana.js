@@ -46,18 +46,20 @@ function canopy(T,env){
   const mat=new T.MeshLambertMaterial();
   mat.onBeforeCompile=s=>{
     s.uniforms.speckle=env.land.material.uniforms.tex;
-    s.vertexShader='varying vec3 leaf;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+    s.vertexShader='varying vec3 leaf;varying float leafLight;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       leaf=(instanceMatrix*vec4(position,1.)).xyz;
-      transformed*=.98+.139*sin(dot(leaf,vec3(.67,1.57,1.74)));
+      leafLight=smoothstep(-.46,.40,normal.y*.54);
+      transformed*=1.+.09*sin(dot(leaf,vec3(.67,1.57,1.74)));
     `);
-    s.fragmentShader='varying vec3 leaf;uniform sampler2D speckle;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    s.fragmentShader='varying vec3 leaf;varying float leafLight;uniform sampler2D speckle;\n'+s.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       vec2 a=vec2(leaf.x+leaf.z*.426,leaf.y-.653*leaf.z);
       vec4 large=texture2D(speckle,a*.024);
       vec4 fine=texture2D(speckle,a*.141+large.xy*.015);
       float spots=clamp(.57*large.a+.22*large.r+.46*fine.a+.32*fine.g-.29,.0,1.);
-      diffuseColor.rgb*=mix(vec3(.32,.39,.31),vec3(1.95,1.7,1.38),spots);
+      diffuseColor.rgb*=mix(vec3(.32,.39,.31),vec3(1.95,1.7,1.38),spots)
+        *mix(vec3(.45,.51,.53),vec3(1.1,1.05,.98),leafLight);
     `);
   };
   return mat;
@@ -147,7 +149,7 @@ function headland({T,project,unproject,root,ground,inland,terrain,shore,chart,en
     for(let i=1;i<e;i+=3.7)add(houses,x,y+i,z,w+.27,.53,d+.32,0x786c57,a);
     for(let j=0;j<w/18;j++)add(houses,x+Math.cos(a)*(j*18-w*.4),y+e+1,z-Math.sin(a)*(j*18-w*.4),3,1.2,2.6,c,a);
   }
-  const g=crownGeometry(T).scale(1.95,1.95,1.95);
+  const g=crownGeometry(T,5).scale(1.95,1.95,1.95);
   mesh(crowns,g,5900,'海岸林');
   mesh(houses,new T.BoxGeometry(),6200,'東岸の建物');
   mesh(blocks,new T.DodecahedronGeometry(1),3500,'海食岩');

@@ -12,7 +12,7 @@ import {coaster499,coasterLayouts} from './coaster499.js';
 import {bulkCarrier} from './bulk190.js';
 import {capeBulker} from './cape290.js';
 import {civilFerry} from './civil-ferries.js';
-import {matteEnamel,finishHull} from './paint.js';
+import {hullEnamel,finishHull} from './paint.js';
 import {vehicleCarrier} from './vehicle-carrier.js';
 import {lngCarrier} from './lng-carrier.js';
 import { oceanLiner } from './ocean-liner.js';
@@ -42,7 +42,7 @@ paint.onBeforeCompile=s=>{
     diffuseColor.rgb*=1.-dot(line*(1.-smoothstep(vec2(.035),vec2(.22),w)),vec2(.07,.09));
   `);
 };
-matteEnamel(paint);
+hullEnamel(paint);
 const white = 0xf5f5ed, pearl = 0xd1dce1, steel = 0x92a8b3, dark = 0x152738;
 const blue = 0x164373, glass = 0x245068, trim = 0x485d6b, red = 0xb34432;
 const sides = [-1, 1];
@@ -326,7 +326,7 @@ function merchant(g, tanker) {
   const deck = tanker ? 8 : 10;
   hull([[-90,.29,deck+2,7],[-83,7.95,deck+1,4],[-72,12.41,deck,1.35],[-56,14.5,deck],
     [63,14.5,deck],[86,13.68,deck],[90,11,deck]],
-    [[-.45,.79],[.26,.945,red],[.92,.998,tanker ? 0x3b3732 : 0x2b5a4e],[1,1,pearl]],
+    [[-.45,.79],[.26,.945,red],[.92,.998,tanker ? 0x625557 : 0x2b5a4e],[1,1,pearl]],
     tanker ? 0x994b39 : trim);
   if (tanker) {
     for (const s of sides) {
@@ -593,7 +593,7 @@ function harbourTug(g){
 // and beam are scaled per contact by makeBoat, independently of the LOD.
 function trafficSilhouette({hull,box},kind){
   const [paint,deck]={
-    fishing:[0x1b6b7f,7],tanker:[0x3b3732,4.6],container:[0x19384d,5],
+    fishing:[0x1b6b7f,7],tanker:[0x625557,4.6],container:[0x245e86,5],
     ferry:[0xe9f0ef,6],cargo:[0x2b5a4e,5.5],tug:[0x18394e,7],generic:[0x667884,6]
   }[kind];
   hull([[-50,kind==='tug'?3:.18,deck*1.25],[-33,8,deck],[38,8,deck],[50,6.5,deck]],
@@ -687,7 +687,7 @@ function addSternName(mesh,kind,name){
     paintStern(canvas.getContext('2d'),spec,name);
     const map=new THREE.CanvasTexture(canvas);map.anisotropy=8;
     map.minFilter=THREE.LinearMipmapLinearFilter;map.magFilter=THREE.LinearFilter;
-    const material=matteEnamel(new THREE.MeshPhongMaterial({alphaMap:map,color:spec.colour,transparent:true,depthWrite:false}));
+    const material=hullEnamel(new THREE.MeshPhongMaterial({alphaMap:map,color:spec.colour,transparent:true,depthWrite:false}));
     sternPaint.set(key,{geometry:new THREE.PlaneGeometry(spec.width,spec.height),material});
   }
   const {geometry,material}=sternPaint.get(key);

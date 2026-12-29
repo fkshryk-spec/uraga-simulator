@@ -151,6 +151,10 @@ function tower(name,m,bayDetail=false){
     gallery(base,9.32,2.18);
     tier(base,9.25,10.4,1.35,1.22,10);
     tier(0x283f50,10.4,12.68,1.19,1.19,10);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      tier(base,10.39,12.69,.068,.068,4,1.19*Math.cos(a),1.19*Math.sin(a));
+    }
     tier(base,12.68,14.12,1.47,.29,10);
     tier(steel,14.12,14.81,.07,.07,5);
     const geometry=finish();

@@ -37,7 +37,7 @@ export function makeRasterizer(){
   let buffer,width,height,camera,depth,modelView,instance,world;
   let halfX,halfY,focalX,focalY,near,far,water,day,fog,sun,haze;
   let vertices=new Float32Array(0),flags=new Uint8Array(0),cells=new Int32Array(0);
-  let opacity,side,solid;
+  let opacity,side,solid,hull;
   let image,rows,pending;
   const lettering=[];
   const a=new Float64Array(32),b=new Float64Array(32);
@@ -194,12 +194,15 @@ export function makeRasterizer(){
     const base=za-x*dx-y*dy;
     const sign=area<0?1:-1;
     const ambient=.46+.14*up*sign;
-    const lit=solid?1:ambient+Math.max(0,diffuse*sign)*.72;
+    const direct=Math.max(0,diffuse*sign);
+    // The software renderer shades sRGB bytes, so use a restrained
+    // daylight range here instead of the linear RGB shader multipliers.
+    const lit=solid?1:hull?.82+.05*up*sign+.14*direct:ambient+direct*.72;
     const air=(da+db+dc)*haze/3,transmission=Math.exp(-air*air);
     const weight=lit*transmission,mist=1-transmission;
-    const r=baseR*weight*(solid?1:.12+.88*day)+fog[0]*mist;
-    const g=baseG*weight*(solid?1:.17+.83*day)+fog[1]*mist;
-    const blue=baseB*weight*(solid?1:.26+.74*day)+fog[2]*mist;
+    const r=baseR*weight*(solid?1:hull?.31+.69*day:.12+.88*day)+fog[0]*mist;
+    const g=baseG*weight*(solid?1:hull?.34+.66*day:.17+.83*day)+fog[1]*mist;
+    const blue=baseB*weight*(solid?1:hull?.40+.60*day:.26+.74*day)+fog[2]*mist;
     let temp;
     if(y>t){temp=y;y=t;t=temp;temp=x;x=u;u=temp;}
     if(t>Y){temp=t;t=Y;Y=temp;temp=u;u=X;X=temp;}
@@ -283,6 +286,7 @@ export function makeRasterizer(){
       const group=multi?g.groups[part]:null,mat=multi?material[group.materialIndex]:material;
       if(!mat||mat.visible===false||mat.opacity<=0||mat.map&&mat.transparent)continue;
       side=land?2:mat.side;solid=mat.isMeshBasicMaterial;
+      hull=mat.userData?.hullEnamel;
       opacity=mat.transparent?mat.opacity:1;
       const col=mat.color,cr=(col?.r??1)*ir,cg=(col?.g??1)*ig,cb=(col?.b??1)*ib;
       const rgb=mat.vertexColors&&attrs.color,colors=rgb?.array,stride=rgb?.itemSize;

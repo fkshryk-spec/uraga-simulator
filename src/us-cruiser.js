@@ -1,11 +1,11 @@
 import * as T from 'three';
-import {matteEnamel} from './paint.js';
+import {hullEnamel} from './paint.js';
 
 // Civilian ship-handling simulator. Original exterior silhouette in metres.
 // Published length/beam: https://www.surfpac.navy.mil/Warships/By-Class/Cruiser/
 // Deck stations and eye heights are approximate. No moving equipment.
 let geometry;
-const paint=matteEnamel(new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide}));
+const paint=hullEnamel(new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide}));
 export function makeCruiser(builder){
   if(!geometry){
     model(builder);

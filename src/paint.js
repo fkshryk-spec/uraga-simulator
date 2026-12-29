@@ -10,7 +10,9 @@ function paintScale(white,knee,rolloff){
 export function finishHull(geometry){
   const rgb=geometry.attributes.color.array;
   for(let i=0;i<rgb.length;i+=3){
-    const scale=paintScale(Math.min(rgb[i],rgb[i+1],rgb[i+2]),.09,3.3);
+    // Keep white enamel near its source albedo. Glare is limited after
+    // lighting, not by painting every accommodation block a dark grey.
+    const scale=paintScale(Math.min(rgb[i],rgb[i+1],rgb[i+2]),.36,.32);
     rgb[i]*=scale;rgb[i+1]*=scale;rgb[i+2]*=scale;
   }
   return geometry;
@@ -22,12 +24,36 @@ export function portPaint(color){
   return color.multiplyScalar(paintScale(Math.min(color.r,color.g,color.b),.32,2.4));
 }
 
-export function matteEnamel(base){
+// Lift diffuse skylight on shadowed hull sides, retaining the actual
+// day/night cycle. Compress only the sunlit shoulder. One factor for all
+// channels keeps coloured containers saturated, even without tone mapping.
+const hullDiffuse=`
+  reflectedLight.indirectDiffuse *= vec3(2.55,2.17,1.96);
+  #if NUM_HEMI_LIGHTS > 0
+    // A small low-light adaptation on diffuse paint only. No emission
+    // and no boost to lamps, reflections, signs or the rest of the port.
+    float dimSky=1.-smoothstep(.18,.94,hemisphereLights[0].skyColor.b);
+    reflectedLight.indirectDiffuse *= 1.+.74*dimSky*dimSky;
+  #endif
+  vec3 finishLit=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
+  float finishPeak=max(max(finishLit.r,finishLit.g),finishLit.b);
+  float finishHigh=max(finishPeak-.60,0.);
+  float finishGain=1.-finishHigh*finishHigh/((.36+finishHigh)*max(.60,finishPeak));
+  reflectedLight.indirectDiffuse *= finishGain;
+  reflectedLight.directDiffuse *= finishGain;
+`;
+
+export function hullEnamel(base){
+  return matteEnamel(base,true);
+}
+
+export function matteEnamel(base,hull=false){
   const plate=base.onBeforeCompile;
   base.shininess=6;
   base.specular.setHex(0x090b0d);
   base.reflectivity=0;
   base.userData.matteEnamel=true;
+  base.userData.hullEnamel=hull;
   base.onBeforeCompile=(shader,renderer)=>{
     plate.call(base,shader,renderer);
     // Back-facing plates on double-sided hulls need the normal offset on
@@ -38,15 +64,15 @@ export function matteEnamel(base){
       #endif
       #include <shadowmap_vertex>
     `);
-    // Reduce sky fill and bound even grazing Fresnel highlights. Navigation
+    // Bound grazing Fresnel highlights separately from paint colour. Navigation
     // lights and the emissive term of deck work lights are separate.
     shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
       #include <lights_fragment_end>
-      reflectedLight.indirectDiffuse *= .82;
+      ${hull?hullDiffuse:'reflectedLight.indirectDiffuse *= .82;'}
       reflectedLight.directSpecular *= .25/(1.+90.*reflectedLight.directSpecular);
     `);
   };
-  const shaderKey=plate.toString()+'-matte';
+  const shaderKey=plate.toString()+(hull?'-hull-matte':'-matte');
   base.customProgramCacheKey=()=>shaderKey;
   return base;
 }

@@ -1,5 +1,7 @@
 # 景観の出典と収録範囲
 
+[港の基本情報・座標と出典一覧](harbour-guide.md) ／ [建物位置の照合例](harbour-footprints.md) ／ [海岸線と標高の照合例](harbour-terrain-check.md)
+
 港や海峡の名前でこのページを検索すると、使用した地理データまでたどれます。地形・建物には省略、年代の違い、推定を含みます。**実航海、測深、入港・接岸の可否の判断には使えません。**
 
 - 今回変更した場所と描画方法は [東京湾](scenery-tokyo.md)・[ハバナ港](scenery-havana.md)・[各地の共通処理](scenery-general.md) に記載しています。
@@ -237,6 +239,8 @@ Natural Earthの陸域、OSM、Mapzenの標高を併用。港名があっても�
 | 港湾当局・公的機関の資料 | 例として[横浜市・南本牧ふ頭](https://www.city.yokohama.lg.jp/kanko-bunka/minato/yokohamako/gaiyo/minamihonmoku.html)、[東京港の施設](https://www.tptc.co.jp/guide/container/institution)、[ジブチ港の公表諸元](https://www.portdedjibouti.com/doraleh-multi-purpose-port/)。位置関係や施設種別・規模を照合 | 個別資料の記載範囲で参照。公開されていることから写真・平面図等の再配布許諾は推定しない |
 
 ## 今回取り込んでいない資料
+
+以下は新たな配布素材には含めていません。このうちGoogle Open BuildingsとOvertureは[プンタ・アレナスの建物133件](harbour-footprints.md)、LandsatとCopernicus DEMは[ハバナ湾と浦賀水道の岸線・標高](harbour-terrain-check.md)の照合に使いました。照合結果は各対象範囲に限られます。
 
 候補資料の利用可否と、実際にこの版の地理データへ組み込んだかを分けます。既存の配布物の作成者が利用した原典と、本作が直接取得したものも区別しています。
 

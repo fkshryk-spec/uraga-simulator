@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
-import {Color,Scene,ShaderLib} from '../vendor/three.module.min.js';
+import {Color,Scene,ShaderLib,MeshPhongMaterial} from '../vendor/three.module.min.js';
 import ships from '../data/ships.json' with {type:'json'};
 import {vesselKinds} from '../src/vessel-kind.js';
-import {finishHull,portPaint} from '../src/paint.js';
+import {finishHull,portPaint,matteEnamel,hullEnamel} from '../src/paint.js';
 
 const url=new URL('../vendor/three.module.min.js',import.meta.url).href;
 const hook=registerHooks({resolve(id,context,next){
@@ -34,7 +34,7 @@ test('ferry paint has daylight headroom without bleaching the dark windows or st
       white=Math.max(white,Math.min(c.r,c.g,c.b));
       palette.add(c.getHex());
     }
-    assert.ok(white>.29&&white<.32,kind+' retains its lightest paint without bleaching');
+    assert.ok(white>.74&&white<.90,kind+' retains white paint with headroom');
     assert.ok(palette.has(0x234253)&&palette.has(stripe));
     assert.equal(geometry,makeBoat(kind).children[0].geometry);
     const shader=compile(material);
@@ -51,15 +51,17 @@ function checkFinish(boat,name){
     count++;
     const {material,geometry}=part;
     assert.ok(material.userData.matteEnamel,name);
+    assert.ok(material.userData.hullEnamel,name);
     assert.equal(material.reflectivity,0,name);
     assert.ok(Math.max(...material.specular.toArray())<.005,name);
     const shader=compile(material);
-    assert.match(shader.fragmentShader,/reflectedLight\.indirectDiffuse \*= /);
+    assert.match(shader.fragmentShader,/hemisphereLights\[0\]\.skyColor/);
+    assert.match(shader.fragmentShader,/reflectedLight\.directDiffuse \*= finishGain/);
     assert.match(shader.fragmentShader,/reflectedLight\.directSpecular \*=/);
     const v=geometry.attributes.color;
     let peak=0;
     for(let i=0;i<v.count;i++)peak=Math.max(peak,Math.min(v.getX(i),v.getY(i),v.getZ(i)));
-    assert.ok(peak>0&&peak<.32,name+' peak '+peak);
+    assert.ok(peak>0&&peak<.90,name+' peak '+peak);
   });
   assert.ok(count>0,name);
 }
@@ -82,6 +84,20 @@ test('paint rolloff preserves hue, dark glass and saturated safety colours',()=>
   assert.deepEqual(array.slice(3),original.slice(3));
   assert.equal(portPaint(new Color(0xda4c2e)).getHex(),0xda4c2e);
   assert.ok(portPaint(new Color(0xffffff)).r<.6);
+});
+
+test('white topsides keep diffuse colour independently of reflection and shore materials',()=>{
+  const array=new Float32Array([1,1,1, .35,.39,.55]);
+  finishHull({attributes:{color:{array}}});
+  assert.ok(array[0]>.86&&array[0]<.90);
+  assert.equal(array[0],array[1]);assert.equal(array[1],array[2]);
+  assert.deepEqual(array.slice(3),new Float32Array([.35,.39,.55]));
+  const ship=hullEnamel(new MeshPhongMaterial()),pier=matteEnamel(new MeshPhongMaterial());
+  assert.notEqual(ship.customProgramCacheKey(),pier.customProgramCacheKey());
+  assert.equal(ship.reflectivity,0);
+  assert.deepEqual(ship.specular.toArray(),pier.specular.toArray());
+  assert.match(compile(ship).fragmentShader,/finishPeak/);
+  assert.doesNotMatch(compile(pier).fragmentShader,/finishPeak/);
 });
 
 test('anchored ferry keeps its soft highlights and independent night lighting',()=>{

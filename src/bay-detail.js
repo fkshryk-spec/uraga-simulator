@@ -53,6 +53,12 @@ export function quayDetail({yawBox},site,sample){
     fit(0,h-1.16,-1.05,1.65,1.96,.18,iron);
     fit(0,h+.46,.85,.63,.64,.65,iron);
     fit(0,h+.8,.85,1.2,.21,.79,amber);
+    // Mounting plate and paired fender chains on the existing quay face.
+    fit(0,h+.21,.85,1.39,.16,1.19,metal);
+    for(const side of [-1,1]){
+      fit(side*.96,h-1.13,-1.05,.12,1.74,.2,rubber);
+      fit(side*1.15,h-.19,-.52,.22,.23,.79,metal);
+    }
     if(i%4===2){
       for(const u of [4,4.8])fit(u,h-1,-.45,.14,3.55,.16,amber);
       for(let j=0;j<7;j++)fit(4.4,h+.35-j*.43,-.45,.8,.11,.12,amber);
@@ -82,6 +88,8 @@ export function craneDetail({box,beam},x,y,raised,coat){
   }
   for(let i=1;i<7;i++)box(x,y+46+(tip-46)*i/7,out*i/7,12,.91,1.03,metal);
   const trolley=raised?23:-17,drop=raised?7:15;
+  box(x+4,y+42.4,trolley,2.6,2.7,3.6,ivory);
+  box(x+4,y+42.7,trolley,2.7,1.56,3.7,window);
   box(x,y+45,trolley,13.2,2.5,5,iron);
   for(const u of [-4.6,4.6])for(const v of [-1.1,1.1])
     box(x+u,y+44-drop*.5,trolley+v,.23,drop,.23,iron);
@@ -99,6 +107,17 @@ export function shedDetail({box},x,y,z,h,index,ferry){
   }
   box(x,y+6.8,z-25.8,100,.57,4.53,ferry?ivory:metal);
   box(x,y+6.15,z-24.6,99,.5,1,iron);
+  if(ferry){
+    for(let i=-3;i<=3;i++){
+      box(x+i*14,y+4.81,z-26.5,.48,9.6,.49,ivory);
+      box(x+i*14,y+8.1,z-25.35,13.1,2.45,1.2,window);
+    }
+  }else{
+    for(let i=-3;i<=3;i++){
+      box(x+i*13,y+2.72,z-24.46,7.5,5.34,.4,i%3===0?iron:metal);
+      box(x+i*13,y+.62,z-25.1,8,.84,1.6,rubber);
+    }
+  }
   box(x,y+h+3.1,z,103,.7,1.62,coat);
   for(let j=-1;j<=1;j++){
     const u=x+j*32+5*(index%2);

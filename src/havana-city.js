@@ -85,14 +85,17 @@ function plaster(T){
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;return map;
 }
 
-export function crownGeometry(T){
+export function crownGeometry(T,segments=7){
   const foliage=new T.BufferGeometry();
-  // Two offset rings share ten vertices across the whole canopy.
-  const vertices=[0,.51,0,0,-.51,0],indices=[];
-  for(let j=0;j<4;j++){
-    const a=j*pi/2,b=a+pi/4;
-    vertices.push(.5*Math.cos(a),.18,.5*Math.sin(a),.5*Math.cos(b),-.18,.5*Math.sin(b));
-    const u=2+2*j,v=2+2*((j+1)%4);
+  // Stagger the two rings so that each crown has shoulders instead of
+  // four identical straight edges. All trees still share one mesh.
+  const vertices=[.044,.47,.015,-.032,-.5,.018],indices=[];
+  for(let j=0;j<segments;j++){
+    const a=j*2*pi/segments,b=a+pi/segments;
+    const top=.436+.036*Math.sin(3*a+1.2),low=.45+.042*Math.cos(2*b-.45);
+    vertices.push(top*Math.cos(a),.243+.044*Math.cos(a*3),top*Math.sin(a),
+      low*Math.cos(b),-.136+.051*Math.sin(b*2),low*Math.sin(b));
+    const u=2+2*j,v=2+2*((j+1)%segments);
     indices.push(0,v,u,1,u+1,v+1,u,v,u+1,v,v+1,u+1);
   }
   foliage.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
@@ -170,9 +173,21 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
     publish(new T.Mesh(geo,material),range);
   }
   const crownMaterial=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true});
+  // One shared, soft contact patch follows the slope under each trunk.
+  // Its height and tangent are sampled once on creation, never per frame.
+  const roots=[];
+  function rootShade(p,h,r){
+    const [x,z]=p,dx=height([x+r,z])-h,dz=height([x,z+r])-h;
+    if(Math.max(Math.abs(dx),Math.abs(dz))>.64*r)return;
+    const m=obj.matrix.clone().makeScale(r,1,r);
+    m.elements[1]=dx;m.elements[9]=dz;
+    m.setPosition(x,h+.12,z);
+    roots.push(m);
+  }
   function palm(p,h){
     if(!dry(p))return;
     const base=height(p),lean=random()*.9-.45;
+    rootShade(p,base,h*.17);
     box(p,base+h/2-.3,.44,h+.8,.4,0x705338,0,0,0,-lean/h);
     const top=base+h;
     for(let j=0;j<11;j++){
@@ -186,10 +201,20 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
   }
   function tree(p,r){
     if(!dry(p))return;
-    const h=height(p)+r*1.45;
-    box(p,h-r,.56,r*2,.52,0x594832,0,0);
-    box(p,h,r*2.1,r*1.64,r*2,pick([0x506839,0x637b49,0x354f34,0x58733d]),random()*pi,3,.22);
-    box([p[0]+.7*r,p[1]],h+.1*r,r*1.5,r*1.25,r*1.5,0x688048,random()*pi,3,.37);
+    // Consume exactly the original three samples: reworking a tree must
+    // not move any street, house or later tree in the seeded layout.
+    const tone=pick([0x425f3e,0x67814b,0x385b3b,0x507547,0x7d8d46,0x527054]);
+    const u=random(),v=random(),a=v*pi*2;
+    const y=height(p),h=y+r*(.89+.74*u),w=r*(1.76+.45*v),d=r*(1.65+.4*u);
+    const trunk=Math.min(.56,.16+.059*r);
+    rootShade(p,y,.88*r);
+    box(p,y+(h-y)*.47,trunk,h-y+.44,trunk,0x493b2c,a,0,.075*(2*u-1));
+    box(p,h,w,r*(1.27+.85*u),d,tone,a,3,.37*(u-.5),.35*(v-.5));
+    if(v>.3){
+      const lobe=r*(.84+.53*u),offset=.56*r;
+      box([p[0]+Math.cos(a)*offset,p[1]+Math.sin(a)*offset],
+        h-r*(.10+.33*v),lobe,lobe*.82,lobe*1.13,tone,a+2,3,.5*u);
+    }
   }
 
   const avoid=[],ornament=sequence(1828);
@@ -745,6 +770,24 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
   surface(fronts,walls,7200);
   surface(blocks,walls,7200);
   surface(leaves,crownMaterial,7200);
+  let contact,patch;
+  if(roots.length){
+    patch=new T.BufferGeometry();
+    patch.setAttribute('position',new T.Float32BufferAttribute([-1,0,-1,-1,0,1,1,0,1,1,0,-1],3));
+    patch.setIndex([0,1,2,0,2,3]);patch.computeVertexNormals();
+    contact=new T.MeshLambertMaterial({transparent:true,depthWrite:false,color:0x0e2319,
+      polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    contact.onBeforeCompile=s=>{
+      s.vertexShader='varying vec2 rootUV;\n'+s.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nrootUV=position.xz;');
+      s.fragmentShader='varying vec2 rootUV;\n'+s.fragmentShader.replace('#include <color_fragment>',
+        '#include <color_fragment>\ndiffuseColor.a*=.46*(1.-smoothstep(.0,.94,length(rootUV)));');
+    };
+    const shadow=new T.InstancedMesh(patch,contact,roots.length);
+    roots.forEach((m,i)=>shadow.setMatrixAt(i,m));
+    publish(shadow,3200);
+    shadow.layers.disable(12);
+  }
   draws.forEach((rows,i)=>{
     if(!rows.length)return;
     // Only submit fine meshes for blocks near the ship, not the entire
@@ -778,7 +821,7 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
         mesh.removeFromParent();
         if(mesh.isInstancedMesh)mesh.dispose();else mesh.geometry.dispose();
       }
-      for(const item of [map,walls,plain,lit,crownMaterial,cube,tube,foliage,trees])item?.dispose();
+      for(const item of [map,walls,plain,lit,crownMaterial,cube,tube,foliage,trees,contact,patch])item?.dispose();
     }
   };
 }

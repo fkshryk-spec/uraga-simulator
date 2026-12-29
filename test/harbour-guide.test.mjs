@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {harbours,harbourFacts,harbourKeys,nearbyPorts,coordinates} from '../src/harbour-directory.js';
+
+const find=id=>harbours.find(p=>p.id===id);
+const read=name=>readFileSync(new URL('../docs/harbour-'+name+'.md',import.meta.url),'utf8');
+
+test('Harbour directory has a unique, locatable entry for each indexed place',()=>{
+  const index=read('guide');
+  assert.ok(harbours.length>=187);
+  assert.equal(new Set(harbours.map(p=>p.id.toLowerCase())).size,harbours.length);
+  for(const p of harbours){
+    assert.ok(p.name&&Math.abs(p.lat)<90&&Math.abs(p.lon)<180,p.id);
+    const id='<a id="'+p.id.toLowerCase()+'"></a>';
+    assert.ok(index.includes(id)&&index.includes(coordinates(p)),p.id);
+    if(p.doc)assert.ok(read(p.doc).includes(id),p.id);
+    assert.equal(nearbyPorts(p,.001).some(e=>e.p===p&&e.metres===0),true,p.name);
+  }
+});
+test('Each displayed harbour fact has a grade and one or more real source references',()=>{
+  for(const p of harbours){
+    const {fields,sources,status}=harbourFacts(p);
+    for(const [name,[v,grade,refs]] of Object.entries(fields)){
+      assert.ok(harbourKeys[name]&&v.trim()&&refs.length,p.id+'/'+name);
+      assert.ok(['一部確認','確認済み'].includes(grade));
+      for(const i of refs){
+        assert.ok(sources[i-1]?.[0],p.name);
+        assert.match(new URL(sources[i-1][1]).protocol,/^https?:$/);
+      }
+    }
+    if(status==='確認済み')for(const key of Object.keys(harbourKeys))assert.equal(fields[key][1],'確認済み');
+  }
+});
+test('Actual berths stay separate from WPI port maxima and missing data',()=>{
+  const empty=harbourFacts({id:'no-berth',wpi:[999,'Test',0,null,null,null,false,false,[]]});
+  assert.equal(empty.status,'未確認');
+  assert.deepEqual(empty.fields,{});
+  const sample={id:'local',wpi:[999,'Test',14,380,52,12,true,true,[3]]};
+  const generic=harbourFacts(sample);
+  assert.match(generic.fields.depth[0],/最深値 14/);
+  assert.equal(generic.fields.length,undefined);
+  assert.equal(generic.status,'一部確認');
+  const terminal=harbourFacts({...sample,fields:{berth:['A','確認済み',[1]]},sources:[['test','https://example.org']]});
+  for(const k of ['length','depth','draft','loa'])assert.equal(terminal.fields[k],undefined);
+  assert.equal(harbourFacts(find('havana')).fields.loa[1],'一部確認');
+  for(const p of harbours)if(p.wpi)for(const n of p.wpi.slice(2,6))assert.ok(n===null||n>0);
+});
+test('All six Tokyo Bay ports include berth, pilot, traffic and speed references',()=>{
+  for(const id of ['yokohama','tokyo','kawasaki','yokosuka','chiba','kisarazu']){
+    const f=harbourFacts(find(id));
+    for(const k of ['berth','length','depth','pilot','vts','speed'])assert.ok(f.fields[k],id+' '+k);
+  }
+  assert.ok(nearbyPorts({lat:35.45,lon:139.7},8).some(v=>v.p.id==='yokohama'));
+  assert.deepEqual(nearbyPorts({lat:23.148,lon:-82.355},12).map(v=>v.p.id),['havana']);
+});
+test('Panel and map keep the same facts when switching between sailing areas',()=>{
+  for(const key of ['aomori','hakodate','maizuruEast','niigata','sendai','oarai','moji','takamatsu','osaka','nagoya','havana','everglades','mariel','miami','odesa','mariupol','darwin','cairns']){
+    const p=find(key);
+    const first=harbourFacts(p);
+    assert.ok(Object.keys(first.fields).length,key);
+    assert.deepEqual(harbourFacts(p),first);
+  }
+});

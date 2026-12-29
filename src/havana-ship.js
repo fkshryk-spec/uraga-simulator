@@ -138,7 +138,7 @@ function shipGeometry(T,source){
       const x=vectors[j],y=vectors[j+1],z=vectors[j+2];
       pos.push(x,y,z);
       nor.push(normal[j],normal[j+1],normal[j+2]);
-      const k=shell?.69+Math.max(0,y)*.033:1;
+      const k=shell?.88+Math.max(0,y)*.017:1;
       rgb.push(colours[j]*k,colours[j+1]*k,colours[j+2]*k);
       if(shell)uv.push((12+(z+101)*4.95)/1024,1-(680+Math.max(1,Math.min(311,311-y*32)))/1024);
       else uv.push(...whiteUV);
@@ -176,10 +176,12 @@ function shipGeometry(T,source){
   }
   const sides=[-1,1];
   // Already rolled off to the matte hull palette (linear neutral < .32).
-  const cream=0x97a6a5,boot=0x182f39,steel=0x74868b,rail=0x929e9b,glass=0x50829b;
+  const cream=0xe8e8de,boot=0x182f39,steel=0x82959c,rail=0xb6c5c2,glass=0x50829b;
   const tiers=[3,4,4,4,5,5,5,5,4,4,4,3];
-  const cargoColours=[0x984536,0x9d4934,0x425969,0x1e6c70,0x2c6a80,0xa39976,
-    0xb35038,0x964339,0x2a526d,0x378179,0x875645,0xb6924e,0x296377,0x9b3632];
+  // Corrugations and door recesses in the mipmapped atlas darken the
+  // underlying paint. Match the perceived brightness of the normal LOD.
+  const cargoColours=[0xd96247,0xd77148,0x567b99,0x259ea2,0x3398be,0xdbc98a,
+    0xe87445,0xd45242,0x3b80b3,0x3dad9b,0xb97a5c,0xe9b453,0x348bb2,0xd04239];
   let seed=103;
   const rnd=()=>((seed=seed*48271%2147483647)/2147483647);
   for(const [j,z] of bays.entries()){
@@ -198,7 +200,7 @@ function shipGeometry(T,source){
         const pair=(j===3||j===7||j===10)&&i%4<2;
         const load=rnd(),reefer=load<.112;
         const tint=()=>cargoColours[Math.floor(rnd()*cargoColours.length)];
-        const primary=reefer?0x95a6a2:tint();
+        const primary=reefer?0xe8ece4:tint();
         const shade=.87+.21*rnd(),ends=pair?[-6.096,0,6.096]:[-6.096,6.096];
         for(let m=1;m<ends.length;m++){
           const f=z+ends[m-1]+.022,b=z+ends[m]-.022;
@@ -210,12 +212,12 @@ function shipGeometry(T,source){
           for(const s of sides){
             if((heights[i+s]||0)<=k){
               const a=x+s*1.219,u=s<0?f:b,v=s<0?b:f;
-              face(color,[a,y,u],[a,y,v],[a,h,v],[a,h,u],'side',shade*.68,shade);
+              face(color,[a,y,u],[a,y,v],[a,h,v],[a,h,u],'side',shade*.85,shade);
             }
             if((s===1&&m<ends.length-1)||(s===-1&&m>1))continue;
             const u=s>0?lo:hi,v=s>0?hi:lo,at=s>0?b:f;
             face(color,[u,y,at],[v,y,at],[v,h,at],[u,h,at],
-              s>0?'doors':reefer?'reefer':'front',.58*shade,shade);
+              s>0?'doors':reefer?'reefer':'front',.76*shade,shade);
             // Exposed door rods, catches and small safety plates. Leave
             // the other locking hardware to the mipmapped door texture.
             if(s<0||(!top&&j!==9&&j!==11&&i!==0&&i!==count-1))continue;

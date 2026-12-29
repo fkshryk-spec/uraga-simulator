@@ -1,0 +1,188 @@
+import {harbours,nearbyPorts,harbourKeys,harbourFacts,coordinates} from './harbour-directory.js';
+import {unproject} from './coordinates.js';
+import {bayQuays} from './bay-landmarks-data.js';
+
+const $=name=>document.getElementById(name);
+const make=(tag,cls,label)=>{
+  const el=document.createElement(tag);
+  if(cls)el.className=cls;
+  if(label!=null)el.textContent=label;
+  return el;
+};
+function link(text,url){
+  const a=make('a','',text);
+  a.href=url;a.rel='noopener noreferrer';a.target='_blank';
+  return a;
+}
+const directory='https://github.com/uraga-sim-dev/uraga-simulator/blob/main/docs/harbour-';
+const key='uraga.harbour.labels';
+let enabled=true,openCard;
+// One label per harbour. Use a visible pier if the representative berth
+// is behind the viewer. The specification always names its actual berth.
+const pierSites=bayQuays.map(([area,,lon,lat])=>{
+  const id=/本牧|大黒|山下|大さん橋/.test(area)?'yokohama':
+    /大井|青海|晴海|豊洲/.test(area)?'tokyo':area.startsWith('川崎')?'kawasaki':
+    /千葉|船橋/.test(area)?'chiba':/木更津|君津|富津/.test(area)?'kisarazu':
+    area.startsWith('横須賀')?'yokosuka':null;
+  return {p:harbours.find(v=>v.id===id),lon,lat};
+}).filter(v=>v.p);
+// Secondary label at East Arm Wharf, data/darwin.json ports[3].
+pierSites.push({p:harbours.find(v=>v.id==='darwin'),lon:130.8812,lat:-12.49025});
+export function installHarbourGuide(current){
+  const pane=$('harbourGuide'),toggle=$('portNames'),open=$('portList');
+  try{enabled=localStorage.getItem(key)!=='off';}catch{}
+  const pressed=()=>toggle.setAttribute('aria-pressed',String(enabled));
+  pressed();
+  toggle.onclick=()=>{
+    enabled=!enabled;pressed();
+    try{localStorage.setItem(key,enabled?'on':'off')}catch{}
+    if(!enabled){close();document.querySelectorAll('.portTag').forEach(b=>b.hidden=true);}
+  };
+  function close(){
+    pane.hidden=true;pane.replaceChildren();
+    if(document.activeElement===document.body&&pane.trigger?.isConnected&&!pane.trigger.hidden)pane.trigger.focus({preventScroll:true});
+    pane.trigger=null;
+  }
+  function show(name,meta,trigger){
+    pane.trigger=trigger||pane.trigger||open;
+    pane.replaceChildren();
+    const head=make('div','portHead'),caption=make('div'),title=make('h2','',name);
+    caption.append(make('small','',meta),title);
+    const dismiss=make('button','portClose','×');
+    dismiss.setAttribute('aria-label','港の情報を閉じる');dismiss.onclick=close;
+    head.append(caption,dismiss);
+    const body=make('div','portBody');
+    pane.append(head,body);pane.hidden=false;
+    pane.setAttribute('aria-label',name);dismiss.focus({preventScroll:true});
+    return body;
+  }
+  function list(filter,trigger){
+    const origin=unproject(current().own);
+    const items=filter??nearbyPorts(origin,21000).map(v=>v.p);
+    const body=show(filter?'周辺の港':'港を選ぶ',filter?'近くの港をまとめて表示':'現在地から近い順　·　'+items.length+'地点',trigger);
+    const search=make('input','portSearch');
+    search.placeholder='港名で検索';search.setAttribute('aria-label',search.placeholder);
+    const opts=make('div','portOptions');
+    body.append(search,opts);
+    function refresh(){
+      const q=search.value.trim().toLowerCase();
+      opts.replaceChildren();
+      for(const p of items){
+        if(q&&!(p.name+' '+p.en).toLowerCase().includes(q))continue;
+        const b=make('button','',p.name);
+        b.append(make('span','',harbourFacts(p).status+'  ›'));b.onclick=()=>showPort(p);
+        opts.append(b);
+      }
+      if(!opts.childElementCount)opts.append(make('p','','該当する港はありません'));
+    }
+    search.oninput=refresh;refresh();
+    search.onkeydown=e=>{if(e.key!=='Escape')e.stopPropagation()};
+  }
+  function showPort(p,trigger){
+    const {fields,sources,status}=harbourFacts(p);
+    const body=show(p.name,'港の基本情報　/　'+status,trigger);
+    const position=make('div','portCoord',coordinates(p));
+    position.append(make('small','',p.point));
+    body.append(position);
+    const dl=make('dl');
+    for(const [field,name] of Object.entries(harbourKeys)){
+      const data=fields[field];
+      const dt=make('dt','',name),dd=make('dd',data?'':'missing',data?.[0]??'未確認');
+      if(data){
+        const badge=make('span',data[1]==='確認済み'?'verified':'partial',data[1]);
+        dt.append(badge);
+        for(const i of data[2]){
+          const [title,url]=sources[i-1];
+          const ref=link('['+i+']',url);
+          ref.title=title;ref.setAttribute('aria-label',title);dd.append(ref);
+        }
+      }
+      dl.append(dt,dd);
+    }
+    body.append(dl,make('p','portNote','対象岸壁・資料時点での情報です。未確認は制限なしを意味しません。実航海不可。'));
+    if(sources.length){
+      body.append(make('strong','','参照資料'));
+      sources.forEach(([name,url],i)=>body.append(link((i+1)+'　'+name+' ↗',url)));
+    }
+    const nav=make('div','portNav'),back=make('button','','港一覧');
+    back.onclick=()=>list();
+    nav.append(back,link('位置・利用条件 ↗',directory+(p.doc??'guide')+'.md#'+p.id.toLowerCase()));
+    pane.append(nav);
+  }
+  openCard=(group,el)=>group.length===1?showPort(group[0],el):list(group,el);
+  open.onclick=()=>pane.hidden?list(null,open):close();
+  window.addEventListener('keydown',e=>{
+    if(!pane.hidden&&e.key==='Escape'&&!document.querySelector('dialog[open]')){
+      e.preventDefault();e.stopPropagation();close();
+    }
+  },true);
+  return close;
+}
+
+// Project each label from the current chart plane. The inverse basis also
+// works for the long-range passage charts, which have a separate origin.
+export function harbourMarkers(layer){
+  let cache=[],last,scaleX,scaleZ,origin;
+  const tags=[];
+  function tag(i){
+    const btn=make('button','portTag');
+    btn.type='button';
+    btn.onclick=()=>openCard(btn.ports,btn);
+    layer.append(btn);tags[i]=btn;return btn;
+  }
+  return function draw({own,cover,atPark},vector,vp,w,h,drawn,rects,blocked,base,en,bow){
+    let used=0;
+    if(enabled&&!cover&&!atPark&&openCard){
+      if(!last||Math.hypot(own.x-last.x,own.z-last.z)>400){
+        last={x:own.x,z:own.z};origin=unproject(last);
+        scaleX=1/(unproject({x:last.x+1,z:last.z}).lon-origin.lon);
+        scaleZ=1/(origin.lat-unproject({x:last.x,z:last.z+1}).lat);
+        cache=nearbyPorts(origin,30).map(({p})=>({p,lon:p.lon,lat:p.lat}))
+          .concat(pierSites.filter(site=>Math.abs(site.lat-origin.lat)<.29&&Math.abs(site.lon-origin.lon)<.36))
+          .map(({p,lon,lat})=>{
+            const dx=(lon-origin.lon)*scaleX,dz=(origin.lat-lat)*scaleZ;
+            return {p,metres:Math.hypot(dx,dz),x:last.x+dx,z:last.z+dz};
+          }).filter(v=>v.metres<30000).sort((a,b)=>a.metres-b.metres);
+      }
+      const groups=[],compact=w<850||h<540,placed=new Set();
+      for(const {p,x,z,metres} of cache){
+        vector.set(x,7,z).applyMatrix4(vp);
+        const a=Math.round((1+vector.x)*w/2),b=Math.round((1-vector.y)*h/2);
+        if(!(vector.z>0&&vector.z<1&&a>26&&a<w-26&&b>22&&b<h))continue;
+        const prior=groups.find(g=>Math.abs(a-g.a)<(metres>8000?180:100)&&Math.abs(b-g.b)<60);
+        if(prior){if(!prior.ports.includes(p))prior.ports.push(p);continue;}
+        groups.push({ports:[p],a,b,far:metres>12000});
+      }
+      const reserved=[];
+      for(const g of groups){
+        const {a,b,far}=g,ports=g.ports.filter(p=>!placed.has(p));
+        if(!ports.length)continue;
+        if(used>=(compact?2:5))break;
+        const x=Math.max(86,Math.min(w-86,a));
+        const minY=compact?67:83;
+        const y=[46,75,105,27,-33].map(offset=>b-offset).find(y=>
+          y>minY&&y<Math.min(h-45,base-22)&&!blocked(x,y)
+          &&(bow||Math.abs(x-w*.5)>w*.105||y<h*.39)
+          &&!drawn.some(d=>Math.abs(x-d.x)<176&&Math.abs(y-d.y)<50)
+          &&!rects.some(d=>Math.abs(x-d.x)<185&&Math.abs(y-d.y)<d.dh+24)
+          &&!reserved.some(d=>Math.abs(x-d.x)<162&&Math.abs(y-d.y)<37));
+        if(y===undefined)continue;
+        ports.forEach(p=>placed.add(p));
+        const btn=tags[used]??tag(used);
+        const first=ports[0],name=en&&first.en?first.en:first.name;
+        const caption=name+(ports.length>1?' +'+(ports.length-1):'');
+        if(btn.textContent!==caption)btn.textContent=caption;
+        if(ports.length!==btn.ports?.length||ports.some((p,i)=>p!==btn.ports[i])){
+          btn.title=ports.map(p=>p.name).join('・')+'　港の情報を開く';
+          btn.dataset.port=first.id;
+        }
+        btn.ports=ports;btn.classList.toggle('far',far);
+        btn.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
+        btn.classList.toggle('below',y>b);
+        btn.style.setProperty('--pin',Math.min(46,Math.abs(b-y)-15)+'px');
+        btn.hidden=false;reserved.push({x,y});used++;
+      }
+    }
+    for(let n=used;n<tags.length;n++)tags[n].hidden=true;
+  };
+}

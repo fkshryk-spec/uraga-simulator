@@ -8,6 +8,7 @@ const cargo=[0x315c77,0x9d4832,0xbb583b,0x44605e,0xb7bdad,0x486b89,0x26504e,0x92
 
 function quay({box},length,h,fine,tidal){
   const n=Math.max(2,Math.round(length/15)),step=length/n;
+  const twin=Math.round(length)%3===1;
   const toe=tidal?11:2;
   box(0,(h-toe)/2,.16,length,h+toe,.63,concrete);
   if(tidal){
@@ -19,13 +20,22 @@ function quay({box},length,h,fine,tidal){
   box(0,.03,-.2,length,1.25,.09,0x494c47);
   for(let k=0;k<n;k++){
     const u=(k+.5)*step-length/2;
-    box(u,h-1.16,-.53,1.55,2,.71,0x20282b);
+    if(twin&&fine){
+      for(const side of [-.66,.66]){
+        box(u+side,h-1.16,-.47,.7,2.01,.63,0x19252c);
+        box(u+side,h-1.16,-.88,.48,1.82,.26,0x30404a);
+      }
+    }else box(u,h-1.16,-.53,1.55,2,.71,0x20282b);
     if(k%2===0){
       box(u,h+.43,.8,.55,.67,.52,iron);
       box(u,h+.79,.8,1.09,.2,.7,amber);
     }
     if(!fine)continue;
-    box(u,h-1.16,-.92,1.04,1.65,.09,0x384045);
+    if(!twin)box(u,h-1.16,-.92,1.04,1.65,.09,0x384045);
+    if(k%2===0){
+      box(u,h+.22,.8,1.14,.19,1.07,0x53585a);
+      for(const s of [-.39,.39])box(u+s,h+.67,.8,.26,.36,.63,iron);
+    }
     // A recessed apron joint and dark scuff marks above the tidal line.
     // No additional materials or calls: all parts share the quay batch.
     box(u+step*.47,h*.52,-.18,.12,h*.91,.08,0x59594e);
@@ -61,7 +71,7 @@ function gantry({box,beam},fine,seed){
   box(0,43.15,23,9.4,1.55,12.1,steel);
   box(0,37.3,-8,4.5,3.3,5,cream);
   box(0,37.3,-9,4.59,1.41,3.1,iron);
-  const slope=seed%3===0?1.16:.055;
+  const slope=seed%3===0?1.16:seed%7===2?.68:.055;
   const end=-18-49*Math.cos(slope),rise=40+49*Math.sin(slope);
   for(const r of [-3.2,3.2]){
     beam(r,41,-11,65,-8,1.41,coat);
@@ -154,54 +164,26 @@ function clashes(sites,x,z,tx,tz,a,b){
   return false;
 }
 
-function tanks({box,drum},fine){
+function tanks({box,drum},fine,seed){
   for(const s of [-11,11]){
     drum(s,8,0,9.3,16,cream);
     drum(s,1,0,9.37,2,0x7d8c93);
     drum(s,16.2,0,9.59,.7,0xb1b1a4);
     drum(s,16.67,0,8.95,.36,0xeae8d9);
-    drum(s,17.3,0,1.6,1.03,steel);
+    if(seed%2)drum(s,17.3,0,1.6,1.03,steel);
+    else drum(s,16.94,0,7.4,.26,0xb2c3c3);
     if(fine){
       for(const dx of [-.44,.44])box(s+dx,8.51,-9.52,.11,17,.11,steel);
       for(let j=0;j<24;j++)box(s,.55+j*.69,-9.52,1,.078,.1,steel);
       box(s,16.94,-8.1,3,.35,3.9,iron);
       box(s+2,7,-9.28,.41,14,.41,0xb69265);
+      for(const y of [4,11.8])drum(s,y,0,9.39,.21,0x849394);
     }
   }
   box(0,1,-10.28,32,.47,.49,steel);
   for(let i=-14;i<=14;i+=7)box(i,.56,-10.28,.44,1.1,.67,iron);
 }
 
-function warehouse({box},fine,seed){
-  const roof=[0x748b96,0xa9b3ad,0x637a82,0x996651][seed%4];
-  box(0,5.9,0,56,11.8,22,[0xc3beb2,0xc3cdd0,0xd5c6a9][seed%3]);
-  for(const sign of [-1,1]){
-    box(0,12.24,sign*5.71,57.8,.55,11.78,roof,sign*.123);
-    for(const x of [-16,0,16])box(x,13,sign*4,7.6,.3,2,cream,sign*.123);
-  }
-  box(0,9.4,-11.1,54,1.68,.18,0x586975);
-  box(0,7.68,-12.1,54,.4,3,steel);
-  if(fine){
-    box(0,12.99,0,57.85,.29,.86,steel);
-    for(const u of [-21,0,21]){
-      box(u,13.32,0,3.4,.81,2.31,0x586971);
-      box(u,13.82,0,3.9,.22,2.67,cream);
-    }
-    for(const x of [-26,-15,-5,5,15,26]){
-      box(x,5.56,-11.22,.4,11,.51,cream);
-      box(x,.63,-11.6,.89,1.23,.63,iron);
-    }
-  }
-  for(let i=-2;i<=2;i++){
-    const x=i*10;
-    box(x,3.3,-11.21,7.6,6.6,.21,0x585e5d);
-    if(fine){
-      box(x,3.57,-11.37,7.23,6,.18,0x999e9c);
-      for(const s of [-4,4])box(x+s,.63,-11.79,.26,1.26,.26,amber);
-      box(x,9.4,-11.27,.18,1.8,.19,cream);
-    }
-  }
-}
 
 // Illustrative vehicle lanes, passenger canopies and trailers at ferry berths.
 function ferryApron({box},fine,seed){
@@ -214,6 +196,11 @@ function ferryApron({box},fine,seed){
     box(-20.5,2.55,v,5.2,.95,1.72,0x254656);
   }
   if(!fine)return;
+  for(const v of [-8.85,8.85]){
+    box(-20.5,5.36,v,12.25,.24,11.98,seed%2?0x317e94:0xc48053);
+    box(-20.5,5.65,v,8,.33,1.32,cream);
+    for(const s of [-1,1])box(-20.5,2.05,v+s*4.87,7.2,.84,.19,0x305260);
+  }
   for(let i=0;i<6;i++){
     const z=(i-2.5)*2.95;
     if((i+seed)%4===0)continue;
@@ -300,7 +287,7 @@ export function portFittings({T,edges,ground,land,industrial,occupied,contains,d
     if(handled){
       for(const u of [-30,30])site('stacks',containers,u,75,52,15);
     }else if(seed%3===0)site('tanks',tanks,0,29,45,25);
-    else if(!site('warehouses',warehouse,0,27,61,30))site('stacks',containers,0,20,52,15);
+    else site('stacks',containers,0,20,52,15);
     // Existing cranes can occupy the waterfront in the base scenery. Their
     // backland is eligible even where no new crane can be placed.
     if(L>=96)berths.push({world,site,L,seed});
@@ -323,8 +310,8 @@ export function portFittings({T,edges,ground,land,industrial,occupied,contains,d
       if(tries++>=(detail?135:78)||count>=(detail?64:44))break rowsOfYards;
       const u=(i-(n-1)*.5)*34,salt=1+i*73+row*347;
       if(!land(...world(u,v*.5))||!land(...world(u,v-56)))continue;
-      if(i+1<n&&row>0&&(seed+i+row*3)%9===0&&
-         site('warehouses',warehouse,u+17,v,62,32,salt)){i++;count++;continue;}
+      // Keep service aisles open. Actual sheds come from building outlines.
+      if(row>0&&(seed+i+row*3)%9===0)continue;
       if(site('stacks',yard,u,v,30,81,salt))count++;
     }
   }

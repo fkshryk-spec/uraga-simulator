@@ -25,7 +25,7 @@ const port=(name,pilot=tokyo,vts=bayVts)=>({name,pilot,vts});
 const control=(site,name)=>field('https://www6.kaiho.mlit.go.jp/tokyowan/control_'+site+'.html',name+'の港内管制信号。現示は演習用。');
 const local={
   havana:{
-    pilot:field('https://faolex.fao.org/docs/pdf/cub79900.pdf#page=2','ハバナ港の外国商船は原則水先。免除あり。入港演習は乗船済みで開始。'),
+    pilot:field('https://msi.nga.mil/api/publications/download?key=16694491%2FSFH00000%2FPub147bk.pdf#page=59','ハバナ港の外国商船は原則水先。免除あり。入港演習は乗船済みで開始。'),
     speed:field('https://msi.nga.mil/api/publications/download?key=16694491%2FSFH00000%2FPub147bk.pdf#page=59','NGA Pub.147 ハバナ港。港内は安全に操船できる最低速力、上限6 kt。入港前にモロ信号所へ連絡。'),
     extra:'米国の許可・適用除外等を前提とする模擬航路。曳船の一律条件は未確認。建物・要塞の外観、浮標位置と水色は景観用の推定。'},
   mariel:{

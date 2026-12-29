@@ -70,10 +70,12 @@ import {createLaunch} from './launch.js';
 import {transitFor,prepareKanmonTransits} from './kanmon-transits.js';
 import {channelCourse,courseText,transitBearingText,offsetText,atGoal,continueAfterGoal} from './passage.js';
 
+import {installHarbourGuide} from './harbour-guide.js';
 const $=id=>document.getElementById(id);
 function run(){
   const coastIndex=makeCoast(coast);
   let sim=startSim(ships,ais,coastIndex,'cargo');
+  const closePortGuide=installHarbourGuide(()=>sim);
   const cover=startSim(ships,ais,coastIndex,'cargo');
   cover.cover=true;
   useSample(cover,ais);cover.traffic=publicEdition?[]:cover.traffic.filter(t=>t.spec.model!=='escort');
@@ -372,6 +374,7 @@ function run(){
   }});
   const ambience=setupAmbience(tr);
   function returnHome(){
+    closePortGuide();
     navMap.close();
     pilotHUD.cancel();
     $('airPick').hidden=true;
@@ -507,6 +510,7 @@ function run(){
   }
   let acceptedPart='0';
   function restart(mode='restart'){
+    closePortGuide();
     navMap.close();
     bridgeChoice++;
     const id=$('situation').value;
@@ -656,6 +660,7 @@ function run(){
   clicks('voyageClose',()=>$('voyagePanel').close());
   $('voyagePanel').addEventListener('close',()=>{last=performance.now();mapDirty=true;});
   function setClean(hide){
+    if(hide)closePortGuide();
     if(hide)ambience.close();
     clean=hide;
     document.body.classList.toggle('clean',clean);

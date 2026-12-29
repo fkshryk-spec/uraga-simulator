@@ -49,6 +49,13 @@ export function facade(daylight={value:1}) {
         float warm=fract(id*13.31);
         vec3 wall=mix(vec3(.66,.719,.76),vec3(.949,.841,.711),warm);
         wall*=.74+.34*fract(id*31.);
+        // Plaster, tile and darker stone. Use the same palette in every
+        // frame, and retain a single colour across neighbouring tower faces.
+        float finish=fract(id*53.);
+        if(h<22.&&id>=0.&&id<1.){
+          vec3 pigment=mix(vec3(.47,.64,.64),vec3(.84,.50,.36),smoothstep(.28,.77,finish));
+          wall=mix(wall,pigment,.64*smoothstep(.44,.81,fract(id*107.)));
+        }
         vec3 c,emission=vec3(0.);
         if(id<0.){
           // Smooth, painted steel storage tanks with horizontal seams.
@@ -75,6 +82,8 @@ export function facade(daylight={value:1}) {
             c=mix(vec3(.37,.446,.51),vec3(.82,.826,.803),fract(seed*35.));
             c*=1.-.17*band(st.x/2.,.07,fp.x/2.);
             c=mix(c,trim,.44*band(st.y/12.,.16,fp.y/12.));
+            float lightwell=band(st.x/9.,.66,fp.x/9.)*band(st.y/15.+.6,.16,fp.y/15.);
+            c=mix(c,vec3(.37,.56,.61),lightwell*.7*step(.32,finish));
             if(N.y<.9999){
               // Distances follow the eaves and ridge, even on rotated sheds.
               // Integrate seams over each pixel and fade the narrow ridge cap.
@@ -85,7 +94,8 @@ export function facade(daylight={value:1}) {
             }
           }else{
             float cap=1.-smoothstep(.4,.65,h-st.y);
-            float doors=band(st.x/10.,.46,fp.x/10.)*(1.-smoothstep(3.8,4.2,st.y));
+            float spacing=7.8+4.*fract(seed*11.);
+            float doors=band(st.x/spacing,.46,fp.x/spacing)*(1.-smoothstep(3.8,4.2,st.y));
             float strip=band(st.x/2.45,.85,fp.x/2.45)*(1.-smoothstep(.58,1.2,abs(st.y-h*.73)));
             c=mix(wall,trim,cap);
             c*=1.-.17*band(st.x/.59,.21,fp.x/.59);
@@ -94,7 +104,7 @@ export function facade(daylight={value:1}) {
             c=mix(c,wall*.56,doors);
             // Rolled shutter ribs, recessed loading bays and a low sill.
             float nearBay=doors*(1.-smoothstep(.09,.58,fp.y));
-            float edge=band(st.x/10.,.414,fp.x/10.);
+            float edge=band(st.x/spacing,.414,fp.x/spacing);
             c*=1.-nearBay*(.27*(1.-edge)+.17*band(st.y/.32,.24,fp.y/.32));
             c+=.074*nearBay*edge*band((st.y-.09)/5.,.036,fp.y/5.);
             c*=mix(vec3(.61,.673,.76),vec3(1.18,1.13,1.04),sun);
@@ -106,11 +116,12 @@ export function facade(daylight={value:1}) {
           vec2 sheets=st/vec2(2.2,4.4);
           vec2 fp=max(fwidth(sheets),vec2(.002));
           c*=1.-.165*max(band(sheets.x,.045,fp.x),band(sheets.y,.028,fp.y));
-          c*=.96+.08*rand2(floor(st/6.));
+          c*=.96+.08*mix(rand2(floor(st/6.)),.5,smoothstep(.25,.9,max(fp.x,fp.y)));
+          if(N.y<.9999)c*=mix(vec3(.63,.69,.76),vec3(1.21,1.14,1.08),sun);
         }else{
           bool glass=(id<.26 || h>142.&&id<.58) && h>23.;
           bool balcony=!glass && h>14. && id>.43;
-          float floorHt=glass?3.95:3.1;
+          float floorHt=glass?3.95:2.87+.58*finish;
           floorHt=h/max(1.,floor(h/floorHt+.5));
           vec2 tile=st/vec2(glass?1.75:2.72+fract(id*9.)*.9,floorHt);
           vec2 fp=max(fwidth(tile),vec2(.002));
@@ -154,6 +165,16 @@ export function facade(daylight={value:1}) {
           }
           float seam=band(tile.y,.04,fp.y);
           c*=1.-.20*seam;
+          if(!glass&&h>5.){
+            // Recesses at street level, masonry piers, and shop awnings.
+            float cover=1.-smoothstep(.11,.52,max(fp.x,fp.y));
+            float bays=band(tile.x*.5+.5,.78,fp.x*.5);
+            float shade=(1.-smoothstep(2.4,3.1,st.y))*cover*bays;
+            vec3 shutters=mix(vec3(.23,.30,.32),vec3(.39,.30,.24),finish);
+            c=mix(c,shutters,shade*.62);
+            float awning=(1.-smoothstep(.14,.5,abs(st.y-2.88)))*bays*cover;
+            c=mix(c,mix(vec3(.18,.46,.51),vec3(.68,.33,.21),warm),awning*.83);
+          }
           // Roof fascia and shadow under the cantilevered lip.
           float top=h-st.y;
           c=mix(c,wall*1.17,1.-smoothstep(.32,1.15,top));
@@ -274,7 +295,7 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
     const ring=[];
     for(let k=3;k<row.length;k+=2)ring.push(new T.Vector2(cx+row[k]/2,cz+row[k+1]/2));
     // Neighbouring roof patches often form parts of the same tower.
-    const scale=site?15:48;
+    const scale=height<18?9:site?15:48;
     const seed=((Math.imul(Math.floor(cx/scale),73856093)^Math.imul(Math.floor(cz/scale),19349663))>>>0)%65521/65521;
     const area=T.ShapeUtils.area(ring);
     let roof,edge;
@@ -291,14 +312,16 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
       if(site.ground.bounds)[bottom,top]=site.ground.bounds(ring,bottom,top);
       const base=site.ground.bounds?top+.04:Math.max(ground,top-height+.6);
       const hall=area>1050 && height<20;
-      const pitch=roofDetail&&site.gables!==false&&hall&&!tank?warehousePitch(ring,height,seed):null;
+      const pitch=roofDetail&&site.gables!==false&&!tank&&(hall||height<14&&area>180&&seed<.47)?warehousePitch(ring,height,seed):null;
       edge=shell(ring,base,height,tank?-1-seed:hall?3+seed:seed,base-bottom+.65,tank?row:null,pitch);
       roof=base+height;
       if(pitch||!roofDetail||tank||height<13||area<1200)continue;
     }else{
-      edge=shell(ring,.3,height+2.9,seed);
+      const hall=area>1050&&height<20;
+      const pitch=roofDetail&&height<20&&(hall||height<13&&area>180&&seed<.47)?warehousePitch(ring,height,seed):null;
+      edge=shell(ring,.3,height+2.9,hall?3+seed:seed,0,null,pitch);
       roof=height+3.2;
-      if(!roofDetail||height<18)continue;
+      if(!roofDetail||height<18||pitch)continue;
     }
     if(!edge||height>195)continue;
     if(area<780)continue;
@@ -656,8 +679,9 @@ function* hillsideCanopy(terrain,roofs,daylight={value:1}){
         float fade=(1.-smoothstep(5600.,8200.,d))*smoothstep(.62,.85,side/d);
         vec2 right=vec2(diff.z,-diff.x)/max(side,.01);
         vec3 q=stand.xyz;
-        q.xz+=right*position.x*(8.+stand.w*7.);
-        q.y+=mix(-5.,(7.+4.*stand.w)*fade,position.y);
+        float habit=fract(stand.w*67.71);
+        q.xz+=right*(position.x*(8.+stand.w*7.)+(habit-.5)*2.3*position.y);
+        q.y+=mix(-5.,(6.+2.9*stand.w+3.4*habit)*fade,position.y);
         uvh=vec3(position.xy,stand.w);
         float air=d*fogDensity;
         haze=1.-exp(-air*(.47+.27*air));
@@ -670,12 +694,16 @@ function* hillsideCanopy(terrain,roofs,daylight={value:1}){
       varying float haze;
       void main(){
         float u=uvh.x,v=uvh.y,id=uvh.z;
-        float top=.888-.495*u*u+.065*cos(11.*u+id*81.)+.043*sin(21.*u-id*37.)+.018*cos(79.*u);
+        float habit=fract(id*67.71);
+        float top=.89-(.35+.28*habit)*u*u+.086*cos((8.+5.*habit)*u+id*81.)
+          +.05*sin(21.*u-id*37.)+.018*cos(69.*u+id*56.)*(1.-smoothstep(.01,.06,fwidth(u)));
         if(v>top)discard;
         float sunlit=smoothstep(.28,.95,id)*.33+.45*smoothstep(.38,max(.4,top+.06),v);
         float clusters=sin(14.*u+9.*v+id*37.)*cos(11.*v-7.*u);
         sunlit+=.135*clusters*(1.-smoothstep(.04,.17,fwidth(u)));
         vec3 col=mix(vec3(.049,.115,.102),vec3(.281,.37,.155),sunlit);
+        col*=mix(vec3(.51,.57,.62),vec3(1.),smoothstep(.04,.57,v));
+        col*=mix(vec3(.82,.98,1.06),vec3(1.16,1.,.84),habit);
         col*=mix(vec3(.108,.156,.244),vec3(1.),daylight);
         col=mix(col,sRGBTransferOETF(vec4(fogColor,1.)).rgb,haze);
         if(cameraPosition.y<0.)col*=col;

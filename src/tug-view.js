@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {tugPoint} from './tug.js';
-import {matteEnamel,finishHull} from './paint.js';
+import {hullEnamel,finishHull} from './paint.js';
 
 // Fictional 36 m harbour tug. One shared indexed geometry for all stations.
 // Local -Z is the bow, +X starboard. No vessel names or company marks.
@@ -60,7 +60,7 @@ export function tugView(scene){
   let shared,paint;
   const add=()=>{
     shared??=finishHull(harbourTug());
-    paint??=matteEnamel(new T.MeshPhongMaterial({vertexColors:true}));
+    paint??=hullEnamel(new T.MeshPhongMaterial({vertexColors:true}));
     const body=new T.Mesh(shared,paint);
     const vertices=new T.BufferAttribute(new Float32Array(17*3),3);
     vertices.setUsage(T.DynamicDrawUsage);

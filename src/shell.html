@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/src/handset.css">
 <link rel="stylesheet" href="/src/bridge-readout.css">
 <link rel="stylesheet" href="/src/navigation-chart.css">
+<link rel="stylesheet" href="/src/harbour-guide.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:fixed" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -47,6 +48,7 @@
  <div><button id="retryView" data-en="Retry 3D">3Dを再試行</button><button id="chartOnly" data-en="Use chart view">海域図に切替</button></div>
 </dialog>
 <div id="shade"></div><div id="labels"></div>
+<section id="harbourGuide" aria-label="港の情報" hidden></section>
 <header>
  <div class="brand">
   <svg viewBox="0 0 52 52" class="logo"><circle cx="26" cy="26" r="23.5" stroke-width="1.45"/>
@@ -244,7 +246,9 @@
  <section id="chart" class="panel">
   <canvas id="map" aria-label="海域図"></canvas>
   <button type="button" id="navMapOpen" title="航海図を開く (G)" data-en="Chart ↗">海図 ↗</button>
+  <button type="button" id="portList" title="港の基本情報 / Port directory" data-en="Ports">港一覧</button>
   <div class="seaLines">
+   <button id="portNames" type="button" aria-pressed="true" title="3Dの港名を切替 / Port labels" data-en="Names">港名</button>
    <button id="routeOverlay" type="button" aria-pressed="true" title="3Dの航路線を切替 / Toggle 3D routes" data-en="3D routes">3D航路線</button>
    <button id="ownMotion" type="button" aria-pressed="true" title="3Dの自船航跡・黄の船首線・水色の対地針路（3分）を切替 / Own track, heading and 3 min COG vector" data-en="Track">実航跡</button>
   </div>

@@ -1,10 +1,10 @@
 import * as T from 'three';
-import {matteEnamel,finishHull} from './paint.js';
+import {hullEnamel,finishHull} from './paint.js';
 
 // One baked mesh, reusable for the memorial and the sailing interpretation.
 // Metres, origin amidships at water level, bow along -Z. See 三笠モデル.md.
 const cache=new Map();
-const paint=matteEnamel(new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide}));
+const paint=hullEnamel(new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide}));
 const sides=[-1,1],tau=Math.PI*2;
 const steel=0x707980,light=0x969ea2,mid=0x626d75,gun=0x515d65,edge=0x3e494e,
   dark=0x222930,black=0x11171c,chain=0x35373a,glass=0x182d37,

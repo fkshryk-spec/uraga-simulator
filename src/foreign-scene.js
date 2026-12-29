@@ -1,4 +1,5 @@
 import {addBlackTerminals} from './black-terminals.js';
+import {harbourGeometry,harbourMaterial} from './harbour-buildings.js';
 import * as T from 'three';
 import {portPaint} from './paint.js';
 import {lockView} from './lock-view.js';
@@ -68,6 +69,10 @@ function crossing(b){
       if(b.kind==='beam'||b.kind==='cable'){
         const girder=b.kind==='beam',y=b.height+1.6,h=y+Math.min(180,b.span*.23);
         beam([0,y,0],[x*1.9,y,0],3.2,16,gray);
+        for(const z of [-7.8,7.8]){
+          beam([0,y+2,z],[x*1.9,y+2,z],.86,.63,ivory);
+          beam([0,y-1.9,z],[x*1.9,y-1.9,z],1.12,.98,steel);
+        }
         beam([x,-3,0],[x,y,0],6,15,ivory);
         if(girder)continue;
         for(const z of [-8,8]){
@@ -109,6 +114,13 @@ function terminal(port,coast){
       beam([x-32,43,0],[x+44,43,0],4,7,0xebe7da);
       beam([x-32,43,0],[x,62,0],1,2,0xe4c792);
       beam([x+44,43,0],[x,62,0],1,2,0xe4c792);
+      beam([x-12,47,0],[x-24,47,0],5,8,0x526a72);
+      for(const side of [-9,9]){
+        beam([x-6,20,side],[x,40,-side],1.25,1.25,0xe8d6b6);
+        beam([x-11,2,side],[x-2,2,side],2.68,2.71,0x2d3e4b);
+        beam([x+24,42,side*.31],[x+24,26,side*.31],.31,.31,0x36434b);
+      }
+      beam([x+24,26,-5],[x+24,26,5],1.6,2,0xd7a853);
     }
   });
 }
@@ -127,7 +139,7 @@ function liberty(p){
     beam([-5,71,0],[-8,65,-3],3,3,bronze);beam([-6,64,-4],[-8,71,-4],4,1.3,bronze);
   });
 }
-function waterfront(chart,group,land,coast){
+function waterfront(chart,group,land,coast,daylight){
   const cells=new Map(),part=new T.Object3D();
   const stone=[0xddd4c4,0xb7b9b9,0xe1dacb,0xc8bdb1,0xaaa9a6];
   // Approximate sun-faded plaster near Havana, distinct from industrial quays.
@@ -144,7 +156,7 @@ function waterfront(chart,group,land,coast){
   for(const rows of cells.values()){
     // Taller silhouettes are drawn first, so distant districts need only one reduced draw.
     rows.sort((a,b)=>b.h-a.h);
-    const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),rows.length);
+    const mesh=new T.InstancedMesh(harbourGeometry(),harbourMaterial(daylight),rows.length);
     rows.forEach(({x,z,w,d,h,bearing,palette},i)=>{
       part.position.set(x,land.ground(x,z)+h/2-.4,z);
       part.scale.set(w,h+.8,d);
@@ -234,7 +246,7 @@ export function foreignScene(scene,line,suspension){
       active.quays??=commercialQuays(chart.equipment,active.shore,frame,active.land,sim.coast);
       active.quays(camera.position);
     }
-    active.buildings??=waterfront(chart,active.shore,active.land,sim.coast);
+    active.buildings??=waterfront(chart,active.shore,active.land,sim.coast,scene.userData.daylight);
     active.buildings(sim.own,low);
     active.blackTerminals?.(sim.own,low);
     active.locks?.(v,sim.own);

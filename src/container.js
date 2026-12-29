@@ -1,7 +1,7 @@
 // Generic gearless container ships, 200 x 32 m and 364 x 51 m.
 export function containerShip({quad,box,hull,loft,tube},far=false,large=false,coastal=false){
   const slate=0x466278,charcoal=0x263845,silver=0xb9c7cb;
-  const steel=0x71818a,navy=large?slate:coastal?0x254a51:0x19384d,boot=0x172832,red=0x9a402f,deck=coastal?0x388172:0x65776f;
+  const steel=0x71818a,navy=large?slate:coastal?0x256869:0x245e86,boot=0x172832,red=0x9a402f,deck=coastal?0x388172:0x65776f;
   const enamel=0xf1f0e5,shaded=0xb6c2c2,deep=0x142a36,glass=0x234455,orange=0xea6b22;
   const sides=[-1,1];
   const line=(a,b,r=.058,c=enamel,n=5)=>tube(c,a,b,r,n);
@@ -18,8 +18,8 @@ export function containerShip({quad,box,hull,loft,tube},far=false,large=false,co
   else loft(0,[[-5,-92,4,9,1,red],[-2.3,-93.5,5,10,2,red],[-.05,-91,3,6,1,red]]);
   // Hatches carry up to 12 or 20 standard-width rows. Each exposed roof and
   // corrugated side is drawn once. Internal faces are omitted for traffic.
-  const palette=[0x9b4333,0x287177,0x956044,0x355d79,0x377a6b,0x973c31,0xc8c9be,
-    0xb95535,0x9b3632,0x316a8d,0xb4af90,0x46595d,0x487c86,0xd1d4cd,0x983232,0xc38b39];
+  const palette=[0xbc513d,0x328991,0xad7654,0x44799b,0x3b957e,0xb8493b,0xe1e1d7,
+    0xcf6238,0xb84037,0x3983ab,0xd7cc9d,0x526e76,0x5297a1,0xebede5,0xba3935,0xdb9f46];
   const tone=(c,k)=>Math.min(255,(c>>16)*k)<<16|Math.min(255,((c>>8)&255)*k)<<8|Math.min(255,(c&255)*k)|0;
   const skin=(col,point,a,b,u,v)=>quad(col,point(a,u),point(b,u),point(b,v),point(a,v));
   const tiers=large?[5,6,7,7,8,8,8,8,9,9,9,8,8,9,9,8,9,8,8,7,7,6,5]:[3,4,4,4,5,5,5,5,4,4,4,3];

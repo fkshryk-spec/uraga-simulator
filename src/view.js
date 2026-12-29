@@ -1,4 +1,5 @@
 import {bayLandmarks} from './bay-landmarks.js';
+import {harbourMarkers} from './harbour-guide.js';
 import {aircraftScene} from './air-scene.js';
 import {openRenderer,releaseRenderer,renderRatio,sailingBuffers,tryFullRenderer} from './webgl.js';
 import {makeCompatRenderer} from './compat-view.js';
@@ -272,6 +273,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
 
   const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere();
   const labels=[],layer=document.getElementById('labels');
+  const portsInView=harbourMarkers(layer);
   let inSight=[],labelled=[];
   // Use the hull's projected centre line for touch hits even on a single-pixel
   // silhouette. Never hit a ship behind the camera or outside the frustum.
@@ -455,6 +457,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       w,h,bow,plan,drawn,rects,panels:[status,ocean,contact],
       bottom:mobile?bottom:controls.getBoundingClientRect().top
     });
+    portsInView(sim,vector,vp,w,h,drawn,rects,blocked,mobile?bottom:controls.getBoundingClientRect().top,en,bow);
   }
 
   const poseAt=renderPoses();
