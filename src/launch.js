@@ -2,6 +2,7 @@ import {rulesButton} from './pilot-display.js';
 import {thrusterControls} from './berth-panel.js';
 import vesselSpecs from '../data/ships.json' with {type:'json'};
 import {groupDeparture} from './passage-ocean.js';
+import {ikiNight} from './offshore.js';
 // Keep selection local until the user starts. A route change on the active
 // bridge normally restarts the simulation, so no synthetic change events.
 import {publicEdition} from './edition.js';
@@ -26,7 +27,11 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   const berthStart=new Option('日物岸壁側 → 全天候岸壁付近（概略・内航499型）',kisarazuPart);
   Object.assign(berthStart.dataset,{route:'bayKisarazu',ja:berthStart.textContent,en:'Kimitsu · covered berth (approx., 499 GT)'});
   berthStart.hidden=berthStart.disabled=true;
-  byId('westPart').append(berthStart);
+  const quayStart=new Option('千葉中央ふ頭・右舷接岸（内航499型）',127);
+  Object.assign(quayStart.dataset,{route:'chiba',ja:quayStart.textContent,en:'Chiba Chuo · starboard berth (499 GT)'});
+  quayStart.hidden=quayStart.disabled=true;
+  byId('westPart').append(berthStart,quayStart);
+  const coasterPart=()=>['126','127'].includes($('Part').value);
   const tr=(ja,en)=>english()?en:ja;
   const dialog=document.createElement('dialog');
   dialog.id='launchDialog';
@@ -130,6 +135,18 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     return 'seto';
   }
   let region,mode,bonus=false,areaState='',selection=0;
+  // Suggest a night crossing only for an untouched clock. Preserve manual
+  // edits as the user tries the three start points or changes language.
+  let beforeNight=null,dateEdited=false,timeEdited=false;
+  function nightClock(){
+    const ferry=$('Route').value==='ikiTsushima';
+    if(!ferry&&!beforeNight)return;
+    beforeNight??=[$('Date').value,+$('Hour').value,+$('Minute').value];
+    const [day,h,m]=ferry?ikiNight[+$('Part').value]??ikiNight[0]:beforeNight;
+    if(!dateEdited)$('Date').value=day;
+    if(!timeEdited){$('Hour').value=h;$('Minute').value=m;}
+    if(!ferry)beforeNight=null;
+  }
   const secondary=o=>/^(liner1912|escort248|escort161|escort133|asev|usCarrier|usCruiser|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
   function section(extra){
     bonus=extra;
@@ -200,6 +217,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     selected($('Capture'),mode==='capture');
     if(regions[$('Route').value]?.long){
       $('Hint').textContent=tr('架空交通・参考線は推定です。','Synthetic traffic · estimated routes.');
+      if(id==='ikiTsushima')set('Hint','深夜便の模擬コース。入港時刻と経路は推定。貨物フェリー121m級は右舷で荷役。','Night ferry · estimated approaches and times. 121 m freight ferry loads to starboard only.');
       if($('Route').value==='aden'){
         const speed=$('GroupSpeed').value||'12',part=+$('Part').value;
         set('GroupLabel','船団速力・集合時刻','Convoy speed · meeting time');
@@ -228,7 +246,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const gear=thrusterControls(vesselSpecs[$('Ship').value],tr);
     const docking=gear&&gear+tr('（岸壁付近・4 kt未満）',' (near a quay, below 4 kt)');
     const berthNote=id==='bayKisarazu'&&+$('Part').value===kisarazuPart?
-      tr('内航499型の練習用。位置は概略、水深は未確認。','499 GT exercise. Approximate position, depth unknown.'):'';
+      tr('県資料の西岸壁7〜12号は水深11 m。奥の現況水深は未確認。','West 7–12 published depth 11 m. Inner depth unknown.'):id==='chiba'&&+$('Part').value===127?
+      tr('県公表の所定水深はA〜Eが10 m、F〜Hが12 m。接岸位置は推定。','Published design depths A–E 10 m, F–H 12 m. Berth location estimated.'):'';
     box.textContent=[box.dataset.note,result?.message,berthNote,docking].filter(Boolean).join('　');
     box.hidden=!box.textContent;
     $('Form').classList.toggle('hasPassageNote',!!result?.message||bonus);
@@ -243,6 +262,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const id=$('Route').value;
     $('Current').parentNode.hidden=id==='ondoKure';
     options($('Part'),launchParts(byId('westPart').options,id),'0');
+    nightClock();
     const starts=id==='ondoKure'?ondoStarts:regions[id]?.starts??bisanStarts[id];
     if(starts)for(const o of $('Part').options)if(starts[+o.value])o.textContent=tr(...starts[+o.value]);
     if(regions[id]?.port){
@@ -251,6 +271,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(region!=='tokyo'){
       populateShips($('Ship').value,id);
       restrictSelect($('Ship'),id,english());
+      if(id==='ikiTsushima')$('Ship').value='cargoFerry121';
       if($('Ship').value==='container'){
         if(id==='aomori'||id==='hakodate')$('Ship').value='ferry144';
         if(id==='maizuruEast')$('Ship').value='ferry224';
@@ -410,25 +431,30 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     section(state.bonus);remembered.set(state.region,state.route);
     choose(state.region);
     $('Ship').value=state.ship;routes(state.ship);$('Part').value=state.part;
+    $('Ship').value=state.ship;nightClock();
     conditions(state.mode);
     loadSelection();
     $('Language').focus({preventScroll:true});
   };
   $('Ship').onchange=()=>{
-    if($('Route').value==='bayKisarazu'&&+$('Part').value===kisarazuPart&&!vesselSpecs[$('Ship').value]?.coastal499)$('Part').value='0';
+    if(coasterPart()&&!vesselSpecs[$('Ship').value]?.coastal499)$('Part').value='0';
     if(region==='tokyo')routes($('Ship').value);
     conditions(mode);check();
   };
   $('Route').onchange=()=>{remembered.set(region,$('Route').value);parts();conditions(mode);loadSelection();};
   $('Part').onchange=()=>{
-    if($('Route').value==='bayKisarazu'&&+$('Part').value===kisarazuPart&&!vesselSpecs[$('Ship').value]?.coastal499)$('Ship').value='coastal499';
+    nightClock();
+    if(coasterPart()&&!vesselSpecs[$('Ship').value]?.coastal499)$('Ship').value='coastal499';
     conditions(mode);check();
   };
   $('GroupSpeed').onchange=()=>conditions(mode);
-  const linkedTime=next=>{$('Weather').value='auto';conditions(next);check();};
+  const linkedTime=next=>{timeEdited=true;if(next==='capture')dateEdited=true;$('Weather').value='auto';conditions(next);check();};
   $('Weather').onchange=()=>{conditions(mode);check();};
   for(const [key,h] of [['Fixed',8],['Noon',12],['Dusk',16],['Night',20]])$(key).onclick=()=>{$('Hour').value=h;$('Minute').value=0;linkedTime('fixed');};
-  for(const id of ['Date','Hour','Minute'])$(id).oninput=()=>{conditions('fixed');check();};
+  for(const id of ['Date','Hour','Minute'])$(id).oninput=()=>{
+    if(id==='Date')dateEdited=true;else timeEdited=true;
+    conditions('fixed');check();
+  };
   $('Simulated').onchange=()=>{
     choices[trafficGroup($('Route').value)]=$('Simulated').checked;
     conditions(mode);

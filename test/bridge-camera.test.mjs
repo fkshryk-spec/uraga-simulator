@@ -3,13 +3,36 @@ import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import * as T from '../vendor/three.module.min.js';
 import ships from '../data/ships.json' with {type:'json'};
-import {panBridge,bridgePose,sightLabel} from '../src/bridge-camera.js';
+import {bridgeLook,panBridge,bridgePose,sightLabel} from '../src/bridge-camera.js';
 
 const hook=registerHooks({resolve(spec,context,next){
   return spec==='three'?{url:new URL('../vendor/three.module.min.js',import.meta.url).href,shortCircuit:true}:next(spec,context);
 }});
 const {makeBoat}=await import('../src/boats.js');
 hook.deregister();
+
+test('fixed wing viewpoints stay beside the bridge while panning on both sides of every player vessel',()=>{
+  const ray=new T.Raycaster();
+  for(const [id,spec] of Object.entries(ships)){
+    const hull=makeBoat(spec.appearance??spec.model,spec.length,spec.beam,spec.variant,spec.sternMark);
+    hull.updateMatrixWorld(true);
+    const central=bridgePose(spec,bridgeLook());
+    for(const side of [-1,1]){
+      const look=bridgeLook(side),eye=bridgePose(spec,look);
+      assert.equal(sightLabel(look,false),side>0?'右舷ウイング':'左舷ウイング');
+      assert.ok(side*eye.x>spec.beam/2&&side*eye.yaw>Math.PI/2&&eye.pitch<0,id);
+      assert.deepEqual([eye.y,eye.z],[central.y,central.z],id);
+      ray.ray.origin.set(eye.x,eye.y,eye.z);
+      ray.ray.direction.set(0,0,-1).applyEuler(new T.Euler(eye.pitch,-eye.yaw,0,'YXZ'));
+      assert.equal(ray.intersectObject(hull,true).length,0,id+' · clear view');
+      panBridge(look,-430*side,-530,840,500);
+      const next=bridgePose(spec,look);
+      assert.deepEqual([next.x,next.y,next.z],[eye.x,eye.y,eye.z],id);
+      assert.ok(next.pitch<-Math.PI*.45&&next.pitch>-Math.PI/2,id);
+      assert.equal(bridgePose(spec,look,.8).y,central.y+.8);
+    }
+  }
+});
 
 test('touch and pointer offsets pan through both beams, astern and back to the bridge',()=>{
   for(const [width,height] of [[393,852],[852,393],[393,500],[1920,1080]]){

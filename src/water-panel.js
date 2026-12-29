@@ -24,7 +24,7 @@ export function sampleLevel(sim,t,tr){
   const {tide,ukc,bottom,depth,estimated,ondo,kisarazu}=panelSoundings(sim,unproject(sim.own),draft);
   sim.level=tide;
   if(kisarazu){
-    t('tideStatus',tr('君津地区　水深・船底余裕は未確認','Kimitsu · depth and UKC unknown'));
+    t('tideStatus',tr('西岸壁7〜12号 公表11 m · 現地点は未確認','West 7–12 · 11 m published, local depth unknown'));
     const btn=document.getElementById('waterDetails');btn.classList.remove('urgent');
     btn.title=tr('岸壁の水深は未確認','Quay depth unknown');return;
   }
@@ -112,9 +112,9 @@ export function waterPanel(getSim,tr,refresh){
     }
     if(kisarazu){
       dialog.querySelector('h2').textContent=tr('木更津港・君津地区','Kisarazu · Kimitsu');
-      $('depthNote').textContent=tr('岸壁奥の現況水深は未確認です。この水域には粗い海底格子や最寄りの水深を適用していません。実航海には使用できません。','Actual depth at the inner quay is unknown. The coarse grid and nearby estimates are omitted. Not for navigation.');
+      $('depthNote').textContent=tr('千葉県の資料で日本製鉄西岸壁7〜12号は水深11 m。全天候岸壁と進入水域の現況水深は未確認です。この水域には粗い海底格子や最寄りの水深を適用していません。実航海には使用できません。','Chiba Prefecture gives 11 m for west quays 7–12 only. Inner berth depth unknown. The coarse grid and nearby estimates are omitted. Not for navigation.');
     }
-    const cells=kisarazu?[['現況水深','Depth',tr('未確認','Unknown')],['船底余裕','UKC',tr('未確認','Unknown')]]:ondo?[
+    const cells=kisarazu?[['西岸壁7〜12号・県公表','West 7–12 · published','11 m'],['現況水深','Depth',tr('未確認','Unknown')],['船底余裕','UKC',tr('未確認','Unknown')]]:ondo?[
       ['本航路の整備幅','Design width','60 m'],['本航路の整備水深','Main design depth','5 m'],
       ['補助航路の整備水深','Side design depth','3 m'],['現況・船底余裕','Actual depth / UKC',tr('未確認','Unknown')]
     ]:au?(tide?[
@@ -129,6 +129,16 @@ export function waterPanel(getSim,tr,refresh){
       estimated?['想定水深（補正後）','Adjusted depth',num(depth)]:['推算水深','Est. depth',num(depth)],
       ['船底余裕（概算）','Est. static UKC',num(ukc)]
     ];
+    const chiba=pos.lon>=140.088&&pos.lon<=140.102&&pos.lat>=35.591&&pos.lat<=35.595;
+    if(chiba){
+      cells.unshift(['中央ふ頭 A〜E・所定水深','A–E design depth','10 m'],['中央ふ頭 F〜H・所定水深','F–H design depth','12 m']);
+      $('depthNote').textContent=tr('千葉県公表の岸壁諸元です。接岸位置は推定です。格子による推定値と実際の水深は異なる場合があります。実航海不可。','Chiba Prefecture design values. Berth position and local readings are estimates. Not for navigation.');
+    }
+    if(kisarazu||chiba){
+      const a=document.createElement('a');a.target='_blank';a.rel='noopener';
+      a.href=kisarazu?'https://www.pref.chiba.lg.jp/kouwan/shingikai/chiba-cnp/documents/260331cnpkeikaku.pdf#page=10':'https://www.pref.chiba.lg.jp/kouwan/futou/chiba/dezu.html';
+      a.textContent=tr(' 千葉県の資料',' Chiba Prefecture');$('depthNote').append(a);
+    }
     $('waterReadings').replaceChildren(...cells.map(([jp,en,value])=>{
       const cell=document.createElement('div'),b=document.createElement('b');
       b.textContent=value;cell.append(tr(jp,en),b);return cell;

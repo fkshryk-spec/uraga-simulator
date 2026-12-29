@@ -3,8 +3,8 @@
 // AIS code ranges: https://www.navcen.uscg.gov/sites/default/files/pdf/waterways/nsra/navcen_work_instruction_2022-01.pdf#page=6
 export const coastalKeys=['coastal499','box499','oil499','cement499'];
 export const domesticHull=s=>s?.domesticOnly===true||s?.coastal499===true||
-  [s?.id,s?.model,s?.appearance].some(id=>coastalKeys.includes(id));
-export const domesticNote=en=>en?'Japanese coastal ships are available in Japan only.':'内航499総トン型は国内海域のみ選択できます';
+  [s?.id,s?.model,s?.appearance].some(id=>coastalKeys.includes(id)||id==='cargoFerry121');
+export const domesticNote=en=>en?'Japanese coastal ships are available in Japan only.':'内航船は国内海域のみ選択できます';
 
 // Use only an explicit flag or a ship station MID. Exclude contradictory
 // records, other station formats, missing lengths and unknown classes.

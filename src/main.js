@@ -3,6 +3,7 @@ import {releasePassage,waitText} from './passage-control.js';
 import {sailConvoy} from './feeds.js';
 import {startFlights,airStatus} from './air-traffic.js';
 import {setPilot,engageFast} from './passage-ocean.js';
+import {ikiEpoch} from './offshore.js';
 import {readyBugle,soundBugle,silenceBugle} from './bugle.js';
 import {formatDistance,distanceScale,useDistanceFor} from './distance.js';
 import {selectContact} from './traffic-labels.js';
@@ -365,7 +366,8 @@ function run(){
     ambience.depart();
     sky=weather;
     previewEpoch=null;drift=enabled;chosenEpoch=at??Date.now();
-    request={at:chosenEpoch,ids:morningIds,calendar:mode==='morning',simulated};
+    request={at:chosenEpoch,ids:morningIds,calendar:mode==='morning',simulated,
+      nightFerry:select.value==='ikiTsushima'&&at===ikiEpoch(+$('westPart').value)};
     radio.reset();flow='archive';setRate(0);
     if(narrowWindow.matches){
       $('dash').classList.remove('showEngine');
@@ -419,11 +421,12 @@ function run(){
     $('hold').title=on?tr('再開（Space）','Resume (Space)'):tr('一時停止（Space）','Pause (Space)');
     pressed('hold',on); mapDirty=true;
   }
-  function setBow(v,internal=false){
+  function setBow(v,internal=false,side=0){
     if(!internal)optics.close();
     drag=null;
-    view.resetLook();
-    bow=v; pressed('bow',v);pressed('overhead',!v);
+    view.resetLook(side);
+    bow=v; pressed('bow',v&&!side);pressed('overhead',!v);
+    pressed('wingPort',side<0);pressed('wingStarboard',side>0);
     document.body.classList.toggle('bridgeView',v);
     if(!v) view.center();
     mapDirty=true;
@@ -452,7 +455,7 @@ function run(){
     const starts=sim.mode==='ondoKure'?ondoStarts:regions[sim.mode]?.starts??bisanStarts[sim.mode];
     for(const o of $('westPart').options)if(+o.value<3)o.textContent=starts?tr(...starts[+o.value]):regions[sim.mode]?.port?
       portStart(sim.mode,+o.value,en):en?o.dataset.en:o.dataset.ja;
-    for(const option of $('westPart').querySelectorAll('[data-route]'))option.hidden=option.disabled=option.dataset.route!==sim.mode||option.value==='126'&&!sim.own.spec.coastal499;
+    for(const option of $('westPart').querySelectorAll('[data-route]'))option.hidden=option.disabled=option.dataset.route!==sim.mode||['126','127'].includes(option.value)&&!sim.own.spec.coastal499;
     $('tideChoice').hidden=!v?.westPath;
     pressed('flowarchive',flow==='archive');pressed('flowN',flow==='N');pressed('flowS',flow==='S');
     t('flowN',tr('模擬 北流','Sim N'));t('flowS',tr('模擬 南流','Sim S'));
@@ -529,7 +532,7 @@ function run(){
     }
     const departure=mode==='morning'?request.at:mode==='capture'?Date.now():mode==='restart'&&!changed&&captured?(captured.epoch??captured.target??captured.fetched):chosenEpoch;
     restrictSelect($('westShip'),id,en);
-    if($('westPart').value==='126'&&(id!=='bayKisarazu'||!ships[$('westShip').value]?.coastal499))$('westPart').value='0';
+    if(['126','127'].includes($('westPart').value)&&(id!==$('westPart').selectedOptions[0]?.dataset.route||!ships[$('westShip').value]?.coastal499))$('westPart').value='0';
     const pilot=pilotCheck(id,$('westShip').value,departure,+$('westPart').value);
     if(pilot.blocked){
       $('situation').value=sim.mode;
@@ -635,9 +638,17 @@ function run(){
       select.value=id;
     }
     $('westPart').value='0';flow='archive';
+    if(id==='ikiTsushima'){
+      $('westShip').value='cargoFerry121';
+      if(!request.calendar&&!request.history)request={at:ikiEpoch(),ids:morningIds,calendar:true,nightFerry:true};
+    }else if(request.nightFerry)request={at:fixedEpoch,ids:morningIds,custom:false};
     restart(id==='encounter'?'fixed':'restart');
   };
-  for(const id of ['westShip','westPart'])$(id).onchange=()=>{$(id).blur();restart('fixed');};
+  for(const id of ['westShip','westPart'])$(id).onchange=()=>{
+    $(id).blur();
+    if(id==='westPart'&&sim.mode==='ikiTsushima'&&request.nightFerry)request.at=ikiEpoch(+$('westPart').value);
+    restart('fixed');
+  };
   for(const key of ['archive','N','S'])clicks('flow'+key,()=>{if(flow!==key){flow=key;restart('fixed');}});
   clicks('voyage',()=>{
     if(!sim.west)return;
@@ -701,6 +712,8 @@ function run(){
   $('creditPanel').addEventListener('close',()=>{last=performance.now();mapDirty=true;});
   clicks('hold',()=>toggleHold(!paused));
   clicks('bow',()=>setBow(true)); clicks('overhead',()=>setBow(false));
+  clicks('wingPort',()=>setBow(true,false,-1));
+  clicks('wingStarboard',()=>setBow(true,false,1));
   clicks('language',()=>{
     en=!en;document.documentElement.lang=en?'en':'ja';
     ambience.labels();
@@ -1030,6 +1043,7 @@ function run(){
     if(k==='KeyB'){e.preventDefault();routeSignals.cancel();horn.play(e.shiftKey);}
     if(k==='KeyV'){setClean(!clean);}
     if(k==='KeyC') setBow(!bow);
+    if(!navMap.active&&(k==='BracketLeft'||k==='BracketRight'))setBow(true,false,k==='BracketLeft'?-1:1);
     if(k==='KeyM') wideView();
     if(k==='KeyN')engine(0);
     if(k==='KeyX')helm(0);
@@ -1314,7 +1328,9 @@ function run(){
       // Helm and engine remain responsive while traffic loads. Do not skip
       // minutes at high acceleration, or log an empty traffic snapshot.
       const activeRate=waiting?1:rate;
+      const islandPilot=sim.mode==='ikiTsushima'&&sim.ocean?.pilot;
       advanceFrame(sim,dt,activeRate,waiting?null:checkpoints.log);
+      if(islandPilot&&!sim.ocean.pilot&&rate>1)setRate(0);
       if(sim.crossing?.reason&&rate>1)setRate(0);
       if(sim.crossing?.stop&&sim.own.throttle===0&&orderBase!==0){orderBase=0;refreshTrim();}
       if(sim.mode==='redSea')sailConvoy(sim);
@@ -1393,7 +1409,7 @@ function run(){
       mapDirty=false;
     }
     else if(!navMap.active&&sim.signal&&!clean&&!$('chart').classList.contains('folded'))chart.draw(sim,en);
-    berthHUD(sim,tr,sim.own.spec.coastal499&&!clean&&!sim.atPark&&!navMap.active&&previewEpoch===null&&!paused&&!hasModal());
+    berthHUD(sim,tr,!clean&&!sim.atPark&&!navMap.active&&previewEpoch===null&&!paused&&!hasModal());
     if(navMap.active)navMap.draw(now);
     if(!checkpoints.isOpen())radio.update();
     requestAnimationFrame(frame);

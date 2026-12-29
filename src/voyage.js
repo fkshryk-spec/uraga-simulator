@@ -1,3 +1,4 @@
+import {forwardAim} from './contact-helm.js';
 import {tokyoLanes} from './traffic-tokyo.js';
 import {suffix,network,along,projection,buildPath,pointAhead,label} from './traffic-graph.js';
 import {prepareWestVoyages} from './traffic-regional.js';
@@ -116,7 +117,7 @@ export function steerVoyage(t,travel){
   if(v.merge&&(distance(t,v.merge)<v.look*.9||along(t,l)>along(v.merge,l)))v.merge=null;
   const lead=pointAhead(path,v.i,Math.max(0,along(t,l))+v.look);
   if(v.merge&&v.i>0)v.merge=null;
-  const p=v.merge??lead;
+  const p=forwardAim(t,v.merge??lead,l,v.look);
   const dx=p.x-t.x,dz=p.z-t.z;
   const k=2*(Math.cos(t.heading)*dx+Math.sin(t.heading)*dz)/Math.max(1,dx*dx+dz*dz);
   t.heading+=travel*clamp(k,-1/v.radius,1/v.radius);

@@ -3,6 +3,7 @@ import {routes,zone} from './zones.js';
 import {oysterStatus} from './oysters.js';
 import {whistleAt} from './whistle.js';
 import {arrivalFactor,adjustKurushima} from './voyage.js';
+import {helmStep,limitedOrder} from './contact-helm.js';
 import {safeWater} from './traffic-water.js';
 export const WATCH_RANGE=1000*METRES_PER_YARD; // advisory distance in metres, not a legal threshold
 
@@ -212,9 +213,16 @@ function encounter(a,b,alerted=false){
 function turnRight(a,sim){
   if(a.plan||a.boat.line)return null;
   const heading=Math.atan2(a.ux,-a.uz)+(a.area.id||a.narrow?16:25)*R;
+  // Probe the achievable turn instead of a ray at the final heading.
+  // The prediction runs on a copy, preserving measured course and yaw.
+  const {x,z,spec,curvature}=a.boat;
+  const p={x,z,spec,curvature,speed:a.speed,heading:a.boat.heading};
+  const step=Math.max(35,a.speed*10)/10;
   for(let i=1;i<=6;i++){
-    const d=i*Math.max(35,a.speed*10);
-    const p={x:a.boat.x+d*Math.sin(heading),z:a.boat.z-d*Math.cos(heading),heading,spec:a.boat.spec};
+    for(let j=0;j<10;j++){
+      helmStep(p,step,limitedOrder(p,heading,step));
+      p.x+=step*Math.sin(p.heading);p.z-=step*Math.cos(p.heading);
+    }
     if(!safeWater(sim,a.boat,p))return null;
     const at=zone(p);
     if(at.id!==a.area.id||at.id&&at.north!==a.area.north)return null;

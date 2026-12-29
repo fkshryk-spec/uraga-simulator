@@ -50,6 +50,7 @@ export function nearestShore(geo,p,hit=null){
 }
 export function prepareOffshore(mode,path,part,chart){
   if(!part)return 0;
+  if(mode==='ikiTsushima')return chart.starts[part]??0;
   if(mode==='redSea')return chart.zones[part===1?'suez':'dardanelles'][0];
   const starts={blackFree:[4,12],sadoRun:[0,2],tsushimaRun:[4,5],izuRun:[0,7],ogasawara:[7,9],iwoto:[2,3]};
   if(starts[mode])return starts[mode][part-1];
@@ -62,8 +63,15 @@ export function prepareOffshore(mode,path,part,chart){
 export function initOffshore(sim,part){
   sim.ocean={part,fast:false,pilot:false,scan:0,target:0,shore:Infinity};
 }
+// The general offshore pilot looks 430 m ahead. Release it before the
+// tight harbour turns, leaving the helm and engine to the player.
+function manualApproach(sim){
+  return sim.mode==='ikiTsushima'&&dist(sim.own,sim.west.path.at(-1))<550;
+}
+const takeHelm=['入港・航路追従を解除。手動で減速・操船してください','Port approach · pilot off. Slow down and steer manually'];
 export function setPilot(sim,on){
   if(!sim.ocean)return;
+  if(on&&manualApproach(sim))return reduce(sim,takeHelm);
   sim.ocean.pilot=on;
   if(!on){
     sim.ocean.fast=false;
@@ -119,6 +127,7 @@ function reduce(sim,message){
 export function engageFast(sim,rate=1000){
   if(!sim.ocean||![1000,2000].includes(rate))return false;
   setPilot(sim,true);
+  if(!sim.ocean.pilot)return false;
   const msg=check(sim);
   if(msg)return reduce(sim,msg[0]==='陸が見えた'?['沿岸のため'+rate+'倍は使えません','Offshore only']:msg);
   Object.assign(sim.ocean,{fast:true,rate,scan:sim.time,note:null});
@@ -135,6 +144,7 @@ export function riverGate(sim,x,z){
 export function oceanStep(sim){
   const o=sim.ocean;
   if(!o.pilot)return;
+  if(manualApproach(sim))return reduce(sim,takeHelm);
   if(o.fast&&(sim.anchor||sim.own.throttle<0||sim.shallowWarning||!sim.own.steady?.ocean||sim.time>=o.scan)){
     const msg=check(sim);if(msg)return reduce(sim,msg);
     o.scan=sim.time+2;

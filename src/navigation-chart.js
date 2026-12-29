@@ -24,7 +24,7 @@ export function chartArea(sim){
   if(isTokyo(sim))return 'tokyo';
   if(isCuba(sim)||sim.mode==='miami')return 'cuba';
   const id=(sim.mode??'').toLowerCase();
-  return ({maizurueast:'maizuru',singaporestrait:'singapore'})[id]??id;
+  return ({maizurueast:'maizuru',singaporestrait:'singapore',ikitsushima:'tsushimarun'})[id]??id;
 }
 const index=typeof CHART_PACKS==='undefined'?{}:CHART_PACKS;
 const fixed=(n,d=1,end='')=>Number.isFinite(n)?n.toFixed(d)+end:'—';

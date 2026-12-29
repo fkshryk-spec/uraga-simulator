@@ -1,4 +1,4 @@
-import {berthStatus,demand,effect} from './coastal-berth.js';
+import {berthStatus,demand,effect,cargoStatus,releaseLines} from './coastal-berth.js';
 
 export function thrusterControls(spec,tr){
   if(!spec?.coastal499)return '';
@@ -21,7 +21,21 @@ export function berthPanel(){
     <div class="berthText"><strong></strong><small></small><div class="berthKeys">
     <button type="button" data-dir="-1"></button><button type="button" data-dir="1"></button></div>
     <output></output></div>`;
-  document.body.append(box);
+  const panel=document.createElement('section'),line=document.createElement('b'),cast=document.createElement('button');
+  panel.id='moorPanel';panel.className='panel';panel.hidden=true;
+  cast.type='button';cast.id='castOff';
+  panel.append(line,cast);
+  document.body.append(box,panel);
+  let moored;
+  cast.onclick=()=>{if(moored)releaseLines(moored);};
+  const messages={
+    ashibe:['芦辺港には着岸できません · 郷ノ浦新港へ','No berthing at Ashibe · use Gonoura'],
+    iki:['壱岐では郷ノ浦新港だけに着岸できます','Iki · Gonoura new quay only'],
+    bow:['舳先付け · 荷役不可','Bow-to · no loading'],stern:['艫付け · 荷役不可','Stern-to · no loading'],
+    port:['左舷横付け · 荷役不可','Port side · no loading'],
+    pending:['船尾右舷ランプ · 係留後に荷役可','Starboard stern ramp · secure lines first'],
+    ready:['右舷横付け · 荷役可','Starboard alongside · loading available']
+  };
   const gear=document.createElement('div');
   gear.id='thruster499';gear.hidden=true;
   const mode=document.createElement('strong'),condition=document.createElement('span');
@@ -86,6 +100,22 @@ export function berthPanel(){
   const set=(el,t)=>{if(el.textContent!==t)el.textContent=t};
   return function refresh(sim,tr,enabled){
     const show=enabled&&sim.own.spec.coastal499&&!sim.ended&&!sim.anchor&&sim.berthFace&&effect(sim.own.speed)>0;
+    const cargo=cargoStatus(sim),stateNow=berthStatus(sim);
+    const notice=messages[cargo],secured=!!sim.mooring;
+    const hard=stateNow==='hard',gap=sim.berthFace?.gap;
+    const close=gap<18&&Math.abs(sim.own.speed)<2.1;
+    panel.hidden=!enabled||sim.ended!=null||!(hard||notice||secured||close);
+    moored=secured?sim:null;
+    if(!panel.hidden){
+      const bits=[hard&&tr('強い接触・減速してください','Firm contact · slow down'),
+        secured?tr('もやい係留中','Moored'):close&&tr('岸壁まで 約 ','Quay ~')+gap.toFixed(1)+' m',
+        notice&&tr(...notice)];
+      set(line,bits.filter(Boolean).join('　'));
+      panel.classList.toggle('warning',hard||!!cargo&&!['ready','pending'].includes(cargo));
+      cast.hidden=!secured;set(cast,tr('もやいを外す','Cast off'));
+      const extra=show?box.offsetHeight:0;
+      panel.style.bottom=Math.round(innerHeight-document.getElementById('dash').getBoundingClientRect().top+extra+17)+'px';
+    }
     gear.hidden=!sim.own.spec.coastal499||!!sim.ended||sim.atPark===true;
     if(!gear.hidden){
       set(mode,thrusterControls(sim.own.spec,tr));
@@ -99,7 +129,7 @@ export function berthPanel(){
     const joy=!!sim.own.spec.joystick;
     const state=berthStatus(sim);
     box.classList.toggle('combined',joy);
-    set(name,joy?tr('ジョイスティック・接岸','Docking joystick'):tr('船首スラスター','Bow thruster'));
+    set(name,joy?tr('接岸スラスター・ジョイスティック','Docking joystick'):tr('船首スラスター','Bow thruster'));
     set(hint,joy?tr('左右で横移動　前後で微速','L/R crab · Up/down creep'):tr('長押しで船首を左右へ','Hold to swing the bow'));
     stick.setAttribute('aria-label',hint.textContent);
     set(left,joy?tr('↶ 左回頭','↶ Port'):tr('◀ 船首 左','◀ Bow port'));

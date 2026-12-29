@@ -64,7 +64,7 @@ const grounds={
 export function pilotBoarding(id){
   if(Object.hasOwn(grounds,id))return grounds[id];
   if(coastalKeys.includes(String(id).replace(/-harumiRun$/,'')))return uraga;
-  if(/^(cargo|container364|lng|cape290|ferry144|ferry224|ropax|tanker|vlcc|liner1912)(-harumiRun)?$/.test(id))return uraga;
+  if(/^(cargo|container364|lng|cape290|cargoFerry121|ferry144|ferry224|ropax|tanker|vlcc|liner1912)(-harumiRun)?$/.test(id))return uraga;
   return null;
 }
 function matches(s,{length,draft}){

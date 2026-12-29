@@ -162,6 +162,30 @@
         }
       ]
     },
+    "cargoFerry121": {
+      "name": ["貨物フェリー121m級", "121 m cargo ferry"],
+      "note": [
+        "国内航路の模擬船。右舷船尾に荷役用ランプを備えます。操船性能・外観・船橋位置は推定。公表資料で速力の区分が異なるため、航海19 ktと上限21.5 ktは模擬用の推定です。",
+        "Domestic model with an aft starboard vehicle ramp. Appearance, bridge and handling are estimates. Published speed categories vary, so 19 kt cruise and 21.5 kt maximum are simulation assumptions."
+      ],
+      "refs": [
+        {
+          "title": ["運航事業者｜就航船一覧", "Operator · fleet particulars"],
+          "url": "https://iki-tsushima.com/service/",
+          "scope": ["全長121 m、幅16.5 m、2,558総トン、旅客定員12名、喫水欄5.3 m、1軸可変ピッチ、速度21.5 kt。", "121 m length, 16.5 m beam, 2,558 GT, 12 passengers, 5.3 m draft entry, single CPP and listed speed of 21.5 kt."]
+        },
+        {
+          "title": ["運航事業者｜速力基準表", "Operator · speed table"],
+          "url": "https://iki-tsushima.com/wp-content/themes/ikitsushima/assets/pdf/f03.pdf#page=9",
+          "scope": ["前進の低速域と全速の参考。", "Reference for ahead bells and full speed."]
+        },
+        {
+          "title": ["貨物フェリーの模型と操船設定", "Model and handling assumptions"],
+          "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/CARGO121.md",
+          "scope": ["資料ごとの速力区分と模型の推定箇所。", "Speed categories and estimates used by the model."]
+        }
+      ]
+    },
     "ferry144": {
       "name": [
         "フェリー144m級",

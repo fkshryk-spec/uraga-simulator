@@ -1,4 +1,9 @@
 *{box-sizing:border-box}
+#moorPanel:not([hidden]){display:flex;align-items:center;gap:12px;position:fixed;left:50%;transform:translateX(-50%);z-index:5;padding:7px 13px;border:1px solid #74d7cc;background:#082535f2;color:#b3fff1;font:14px/1.4 var(--type);max-width:90vw;width:max-content}
+#moorPanel.warning{color:#ffd09a;border-color:#ffad65}
+#castOff{pointer-events:auto;padding:5px 12px;white-space:nowrap;color:#082535;background:#7ae8d5;border-radius:6px}
+body.usingOptics #moorPanel{visibility:hidden}
+@media(max-width:780px){#moorPanel:not([hidden]){font-size:11px;gap:4px;padding:4px 6px}}
 #berth499:not([hidden]){position:fixed;z-index:4;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:15px;font:13px/1.4 var(--type);padding:10px 15px;color:white;background:#061e2dee;border:1px solid #80fff68a;pointer-events:auto}
 #berth499 .berthText{min-width:186px;display:grid;gap:3px}
 #berth499 strong{letter-spacing:.035em}
@@ -143,6 +148,10 @@ aside{width:var(--side);display:grid;gap:10px}
 #views{padding:5px;display:flex;border-radius:12px}
 #views button{flex:1;border-radius:8px;height:35px;letter-spacing:.045em}
 #views button[aria-pressed=true]{background:var(--sea);color:#092735}
+#wingControls{display:none}
+body.bridgeView #views:not(.folded){flex-wrap:wrap}
+body.bridgeView #views:not(.folded) #wingControls{flex:0 0 100%;display:flex;gap:3px;padding-top:3px;border-top:1px solid #88d8e542}
+#views #wingControls button{min-width:0;padding:0 1px;white-space:nowrap;font-size:clamp(11px,.85vw,13px);letter-spacing:-.04em}
 #rate{padding:13px 17px 11px;font-size:13px;font-weight:600;color:var(--soft);border-radius:12px}
 #factor{margin-left:auto;font:600 17px var(--type);color:var(--sea)}
 #rate svg{width:16px;height:16px}

@@ -1,4 +1,6 @@
 import {bayTransit} from './bay-transit.js';
+import {quayFittings} from './quay-fittings.js';
+import {ikiScenery} from './iki-scenery.js';
 import {kimitsuShed} from './kimitsu-shed.js';
 import {bayLandmarks} from './bay-landmarks.js';
 import {ariakeWaterfront} from './ariake.js';
@@ -7,7 +9,7 @@ import {aircraftScene} from './air-scene.js';
 import {openRenderer,releaseRenderer,renderRatio,sailingBuffers,tryFullRenderer} from './webgl.js';
 import {makeCompatRenderer} from './compat-view.js';
 import {opticFov} from './optics.js';
-import {panBridge,bridgePose,sightLabel} from './bridge-camera.js';
+import {bridgeLook,panBridge,bridgePose,sightLabel} from './bridge-camera.js';
 import * as T from 'three';
 import {Group,CanvasTexture,Vector4,ShaderMaterial,MeshLambertMaterial,Object3D,
   Color,BoxGeometry,CylinderGeometry,InstancedMesh} from 'three';
@@ -103,6 +105,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   let streaming=false;
   const scene=new T.Scene();
   const drawAircraft=aircraftScene(T,scene,canvas);
+  const islandRoot=new T.Group();scene.add(islandRoot);
+  const quayRoot=new T.Group();scene.add(quayRoot);
+  const fittings=quayFittings(quayRoot);
+  let islandPorts;
   const bayScenery=bayLandmarks(scene),bayRail=bayTransit(scene),kimitsu=kimitsuShed(scene);
   const ariake=ariakeWaterfront(scene);
   const rainField=rainfall(scene),weatherTint=new T.Color();
@@ -216,7 +222,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const ownWake=wake(scene,env.uniforms);
   const trails=Array.from({length:6},()=>wake(scene,env.uniforms,36));
   let orbit=0,zoom=1,pitch=0,overview=false;
-  const look={yaw:0,rise:0};
+  const look=bridgeLook();
   let lastSpec, optics=1,wing=1,normalTilt=0;
   function resize(previewRatio=0,level=0,mirrorOnly=false){
     const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -562,7 +568,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       const hull=groups.get(ownId);
       const pose=bridgePose(b.spec,look,b.spec.model==='jetfoil'?hull.children[0].position.y:0);
       normalTilt=look.rise-pose.pitch;
-      if(optics===20)pose.x=wing*(b.spec.beam*.51+.35);
+      if(optics===20&&!look.wing)pose.x=wing*(b.spec.beam*.51+.35);
       camera.position.set(pose.x,pose.y,pose.z).applyQuaternion(hull.quaternion).add(hull.position);
       camera.rotation.order='YXZ';
       camera.quaternion.copy(hull.quaternion);
@@ -626,6 +632,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     bayScenery(sim,camera,day,offset,plan,reduced||renderer.compat);
     bayRail(sim,camera,day,offset,plan,reduced||renderer.compat);
     kimitsu(sim,camera,day,offset,plan,reduced||renderer.compat);
+    quayRoot.visible=!plan&&!sim.cover;
+    if(quayRoot.visible)fittings.update(sim,offset,day,groups.get(ownId));
+    islandRoot.visible=!plan&&sim.mode==='ikiTsushima';
+    if(islandRoot.visible){
+      islandRoot.position.y=-offset;
+      islandPorts??=ikiScenery(islandRoot);
+      islandPorts.update(b,1-day);
+    }
     ariake(camera,b,sim.time,offset,inBay&&!sim.cover&&!plan&&!renderer.compat);
     streaming=env.surface.updateAriake(scene.userData.ariake?.visible,reduced||canvas.clientWidth<820)||streaming;
     streaming=surroundings(sim,overview)||streaming;
@@ -780,6 +794,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     },
     dispose(){
       try{
+        fittings.dispose();islandPorts?.dispose();
         portLayer?.dispose();
         coastSun.dispose();
         rainField.dispose();shoals.dispose();
@@ -800,12 +815,12 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         for(const resource of resources)resource.dispose();
       }finally{releaseView(renderer);}
     },
-    saveSight(){return {yaw:look.yaw,rise:look.rise,overview,orbit,pitch,zoom};},
-    restoreSight(s){look.yaw=s.yaw;look.rise=s.rise;({overview,orbit,pitch,zoom}=s);},
+    saveSight(){return {...look,overview,orbit,pitch,zoom};},
+    restoreSight(s){look.wing=s.wing??0;look.yaw=s.yaw;look.rise=s.rise;({overview,orbit,pitch,zoom}=s);},
     opticalZoom(n){
       if(optics===1&&n>1){
         const spec=lastSpec;
-        if(look.rise===0)look.rise=spec?-bridgePose(spec,look).pitch:normalTilt;
+        if(!look.wing&&look.rise===0)look.rise=spec?-bridgePose(spec,look).pitch:normalTilt;
         wing=look.yaw<0?-1:1;
       }
       optics=n;
@@ -819,7 +834,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       const p=new T.Vector3(t.x,Math.min(16,t.spec.length*.066),t.z).project(camera);
       return Math.abs(p.z)<=1&&field.contains(p.x*canvas.clientWidth/2,p.y*canvas.clientHeight/2);
     },
-    resetLook(){look.yaw=look.rise=0;},
+    resetLook(side=0){Object.assign(look,bridgeLook(side));},
     orbit(dx,dy,bridge=false){
       if(bridge){panBridge(look,dx/optics,dy/optics,canvas.clientWidth,canvas.clientHeight);return;}
       overview=false;orbit+=dx*.005; pitch=clamp(pitch+dy*.003,portLayer?.lowSea?-.273:-.156,1.05);

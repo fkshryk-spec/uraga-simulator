@@ -23,9 +23,10 @@ export const EAST_HARBOURS=[
   {
     id:'kimitsu',name:'木更津港・君津地区',en:'Kisarazu · Kimitsu',...quayPoint('君津・西'),
     sources:[['千葉県｜地区ごとの概要（木更津港）','https://www.pref.chiba.lg.jp/cs-kisarazu-k/shoukai/gaiyou/chiku.html'],
-      ['千葉県｜木更津港・君津地区','https://www.pref.chiba.lg.jp/kouwan/news/documents/26kisarazuall.pdf#page=6']],
+      ['千葉県｜木更津港・君津地区','https://www.pref.chiba.lg.jp/kouwan/news/documents/26kisarazuall.pdf#page=6'],
+      ['千葉県｜木更津港の主要施設（10ページ）','https://www.pref.chiba.lg.jp/kouwan/shingikai/chiba-cnp/documents/260331cnpkeikaku.pdf#page=10']],
     fields:{
-      berth:partial('製鉄所・関連企業の専用岸壁。個別の延長と水深は未確認',1,2),
+      berth:partial('専用岸壁のうち西岸壁7〜12号は計1,495 m・水深11 m。全天候岸壁奥は未確認',1,2,3),
       cargo:checked('鉄鉱石・石炭の輸入、薄板材の輸出',1)
     }
   },

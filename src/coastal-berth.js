@@ -1,28 +1,10 @@
-// Domestic 499 GT coasters only. All actuator gains, quay recognition
+// Thruster inputs are for domestic coasters only. All actuator gains, quay recognition
 // tolerances and fender response here are simulator estimates.
 import {KNOT} from './units.js';
-import {project,unproject} from './coordinates.js';
-import {kimitsuBasin} from './kisarazu.js';
-import places from '../data/places.json' with {type:'json'};
-
+import {nearbyQuays,ikiRestriction} from './quay-edges.js';
+export {nearbyQuays};
 const rad=Math.PI/180,clamp=x=>Math.min(1,Math.max(-1,x));
 const follow=(v,target,t,dt)=>v+(target-v)*(1-Math.exp(-dt/t));
-const portNames=/港|ふ頭|埠頭|桟橋|岸壁|船着場/;
-const ports=places.filter(p=>portNames.test(p.ja)).map(p=>project(p.lon,p.lat));
-const portsFor=new WeakMap();
-const edgeCache=new WeakMap();
-function portVicinity(sim){
-  if(kimitsuBasin(unproject(sim.own)))return true;
-  const chart=sim.west?.route?.chart;
-  if(!portsFor.has(sim)){
-    const points=[...ports];
-    for(const p of chart?.ports??[])if(portNames.test(p.name)&&Number.isFinite(p.lon)&&Number.isFinite(p.lat))points.push(project(p.lon,p.lat));
-    for(const [p] of chart?.wharfEdges??[])points.push(project(...p));
-    portsFor.set(sim,points);
-  }
-  return portsFor.get(sim).some(p=>Math.hypot(p.x-sim.own.x,p.z-sim.own.z)<4000);
-}
-
 // Distance to the closest sufficiently straight section of the local
 // shoreline in a port. Distances are to the oriented hull, not the GPS fix.
 export function nearestFace(b,segments){
@@ -35,33 +17,67 @@ export function nearestFace(b,segments){
     const ex=Math.max(0,-along,along-len);
     const side=((b.x-x)*dz-(b.z-z)*dx)/len;
     const sign=side<0?-1:1,nx=dz/len*sign,nz=-dx/len*sign;
+    if(edge.nx!=null&&nx*edge.nx+nz*edge.nz<0)continue;
     const across=Math.abs(s*nx-c*nz),beam=Math.abs(c*nx+s*nz);
     const lateral=Math.abs(side)-(across*b.spec.length+beam*b.spec.beam)*.5;
     const beyond=ex-(beam*b.spec.length+across*b.spec.beam)*.5;
-    const gap=Math.max(lateral,beyond,0);
+    // Project onto hull axes as well. The nearest point on a short quay
+    // must lie on the ship, not on a distant extension of its side.
+    const rx=(x+u)/2-b.x,rz=(z+v)/2-b.z;
+    const fore=Math.abs(rx*s-rz*c)-(b.spec.length+Math.abs(dx*s-dz*c))*.5;
+    const sideGap=Math.abs(rx*c+rz*s)-(b.spec.beam+Math.abs(dx*c+dz*s))*.5;
+    const gap=Math.max(lateral,beyond,fore,sideGap,0);
     if(gap>185||best&&gap>=best.gap)continue;
-    best={gap,nx,nz,parallel:across<.43&&ex<1};
+    best={gap,nx,nz,edge,along,len,side:c*nx+s*nz<0?1:-1,
+      end:s*nx-c*nz<0?'bow':'stern',parallel:across<.43&&ex<1,across};
   }
   return best;
 }
 
-export function berthAt(sim){
+export function landingAt(sim){
   const b=sim.own;
-  if(!b.spec.coastal499||!sim.coast.nearbyEdges)return null;
-  let dock=edgeCache.get(sim);
-  if(!dock||sim.time>=dock.expires||Math.hypot(dock.x-b.x,dock.z-b.z)>35){
-    const edges=portVicinity(sim)?sim.coast.nearbyEdges(b,250):[];
-    // Refresh the subset rather than walking every polygon on every tick.
-    dock={x:b.x,z:b.z,expires:sim.time+2,edges};
-    edgeCache.set(sim,dock);
-  }
-  return nearestFace(b,dock.edges);
+  return nearestFace(b,nearbyQuays(sim,Math.max(300,b.spec.length+200)));
+}
+export function berthAt(sim){
+  return sim.own.spec.coastal499?landingAt(sim):null;
+}
+export function releaseLines(sim){
+  if(!sim.mooring)return;
+  if(sim.mooring.edge.key==='gonoura')sim.west?.departGonoura?.(sim);
+  sim.mooring=null;sim.castOff=true;sim.tieSince=null;
+}
+export function updateLines(sim){
+  const b=sim.own,f=sim.berthFace,h=sim.berthing;
+  sim.noLanding=ikiRestriction(sim);
+  if(!f||f.gap>6)sim.castOff=false;
+  const stopped=f&&f.gap<=3.8&&f.parallel&&f.across<.14&&
+    Math.min(f.along,f.len-f.along)>=b.spec.length*.4&&
+    !sim.noLanding&&!sim.castOff&&!sim.anchor&&
+    !b.throttle&&!h?.x&&!h?.twist&&!(h?.warningUntil>sim.time)&&
+    Math.abs(b.speed)<.3*KNOT&&Math.abs(h?.sway||0)<.10&&sim.groundSpeed<.35*KNOT;
+  if(!stopped){sim.tieSince=null;return;}
+  sim.tieSince??=sim.time;
+  if(sim.time-sim.tieSince<1.5)return;
+  sim.mooring={edge:f.edge,side:f.side};
+  b.speed=b.yawRate=b.thrust=b.rudder=b.helm=0;
+  b.counter=b.steady=null;b.routeSpeed=false;
+  if(h)h.sway=h.turn=0;
+}
+export function cargoStatus(sim){
+  if(sim.own.spec.appearance!=='cargoFerry121')return '';
+  if(sim.noLanding)return sim.noLanding;
+  const face=sim.berthFace;
+  if(!face||face.gap>100)return '';
+  if(!face.parallel)return face.end;
+  if(face.side<0)return 'port';
+  return sim.mooring?.side===1?'ready':'pending';
 }
 
 export const effect=speed=>Math.max(0,1-(Math.abs(speed)/(4*KNOT))**2);
 export function demand(sim,x=0,y=0,yaw=0){
   const b=sim.own;
   if(!b.spec.coastal499)return;
+  if(x||y||yaw)releaseLines(sim);
   const state=sim.berthing??={};
   const active=!sim.anchor&&!sim.ended&&effect(b.speed)>0&&berthAt(sim);
   state.x=active?clamp(x):0;
@@ -119,7 +135,7 @@ export function fender(sim,x,z,heading,dt){
   const h=sim.berthing??={};
   h.warningUntil=hard?sim.time+7:h.warningUntil;
   h.contactUntil=sim.time+3;
-  h.sway=h.turn=0;
+  h.x=h.y=h.twist=h.sway=h.turn=0;
   demand(sim);
   b.heading=heading;
   b.x=x+face.nx*.28;b.z=z+face.nz*.28;

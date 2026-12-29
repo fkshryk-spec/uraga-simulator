@@ -12,6 +12,7 @@ import {coaster499,coasterLayouts} from './coaster499.js';
 import {bulkCarrier} from './bulk190.js';
 import {capeBulker} from './cape290.js';
 import {civilFerry} from './civil-ferries.js';
+import {cargoFerry121} from './cargo-ferry121.js';
 import {hullEnamel,finishHull,topsidePaint} from './paint.js';
 import {vehicleCarrier} from './vehicle-carrier.js';
 import {lngCarrier} from './lng-carrier.js';
@@ -670,6 +671,7 @@ const civilModels=new Map([
   ['passenger', [90, 18, ferry]],
   ['liner1912', [269.1,28.2,oceanLiner]],
   ['ferry', [79, 18, g => bayFerry(g, false)]],
+  ['cargoFerry121',[121,16.5,cargoFerry121]],
   ['ferry144',[144,23,g=>civilFerry(g,false)]],
   ['ferry224',[224.5,26,g=>civilFerry(g,true)]],
   ['shirahama', [79.1, 18, g => bayFerry(g, true)]],

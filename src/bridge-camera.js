@@ -5,12 +5,19 @@ function blend(angle,from,to){
   return u*u*(3-2*u);
 }
 
+// A selected wing is a fixed lookout point over the rail. Only the viewing
+// direction changes when panning. Initially look down the side towards the quay.
+export function bridgeLook(wing=0){
+  const side=Math.sign(wing);
+  return {wing:side,yaw:side*166*rad,rise:0};
+}
+
 // View angles are relative to the deck. Keep them independent of heading,
 // helm orders and the aerial camera. One long swipe can look straight aft.
 export function panBridge(look,dx,dy,width,height){
   const yaw=look.yaw+dx*Math.PI/clamp(width*.68,180,540);
   look.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
-  look.rise=clamp(look.rise+dy*(80*rad)/clamp(height*.46,115,300),-58*rad,90*rad);
+  look.rise=clamp(look.rise+dy*(80*rad)/clamp(height*.46,115,300),look.wing?-70*rad:-58*rad,look.wing?102*rad:90*rad);
 }
 
 export function bridgePose(spec,look,foilLift=0){
@@ -19,6 +26,11 @@ export function bridgePose(spec,look,foilLift=0){
   const [forward,eye,tilt]=spec.bridgeView??(
     spec.model==='container'?[-54.5,29.8,6.8]:
     spec.model==='jetfoil'?[8.9,5.65,8.5]:[1.48,2.58,8.5]);
+  if(look.wing){
+    const offset=spec.beam/2+Math.min(.45,spec.beam*.04);
+    return {x:look.wing*offset,y:eye+foilLift,z:-forward,yaw,
+      pitch:clamp(rise-18*rad,-88*rad,84*rad)};
+  }
   // Move out to the wing before tracking aft. Only return to the centreline
   // once the camera is beyond the transom, even on long, multi-masted ships.
   const wing=blend(angle,12,66);
@@ -31,6 +43,7 @@ export function bridgePose(spec,look,foilLift=0){
 }
 
 export function sightLabel(look,en){
+  if(look.wing)return en?(look.wing>0?'Starboard wing':'Port wing'):(look.wing>0?'右舷ウイング':'左舷ウイング');
   const angle=Math.abs(look.yaw)/rad,right=look.yaw>0;
   if(angle<12)return look.rise>40*rad?(en?'Looking up':'上方'):'';
   if(angle>=165)return en?'Astern':'後方';

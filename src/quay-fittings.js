@@ -1,0 +1,205 @@
+import * as T from 'three';
+import {nearbyQuays} from './coastal-berth.js';
+import {coasterLayouts} from './coaster499.js';
+
+// Illustrative fixtures. Work in a local frame even for long offshore runs.
+const length=e=>Math.hypot(e.u-e.x,e.v-e.z);
+function quayside(e,t,sea){
+  return {x:e.x+(e.u-e.x)*t+e.nx*sea,z:e.z+(e.v-e.z)*t+e.nz*sea};
+}
+function pitch(e){
+  return Math.max(2,Math.round(length(e)/17));
+}
+// Modelled hardware, not an inventory of the equipment at a real berth.
+// A short quay takes suspended cylinders, a broad one takes cell fenders.
+export function fenderLayout(e,L){
+  const span=length(e),target=T.MathUtils.clamp(.17*L,5,20);
+  const count=Math.max(1,Math.round(span/target),Math.ceil(span/T.MathUtils.clamp(.20*L,5,20)));
+  const form=span<95?'cylinder':span>=225?'cell':'V';
+  return {form,count,spacing:span/count};
+}
+export function lineEnds(b,{edge:e,side},offset,body){
+  const {length:L,beam:B,appearance}=b.spec,st=Math.sin(b.heading),ct=Math.cos(b.heading);
+  // Pick the outer post of each paired bitt, not the gap between them.
+  const layout=coasterLayouts[appearance];
+  const gear=appearance==='cargoFerry121'?[[6.35,8.55,-43.39],[7.2,8.55,52.39]]:
+    layout?[[B/2-.57,layout.deck+.36,-.30*L-.35],[B/2-.57,layout.deck+.36,.318*L+.35]]:
+    [[.35*B,Math.max(1.12,.057*L),-.37*L],[.42*B,Math.max(1.12,.057*L),.4*L]];
+  const span=length(e),n=pitch(e),sx=e.u-e.x,sz=e.v-e.z;
+  return gear.map(([x,y,z])=>{
+    const ship=body?new T.Vector3(side*x,y,z).applyQuaternion(body.quaternion).add(body.position):
+      {x:b.x+side*x*ct-z*st,y,z:b.z+side*x*st+z*ct};
+    const t=((ship.x-e.x)*sx+(ship.z-e.z)*sz)/(span*span);
+    const dir=Math.sign((st*sx-ct*sz)*-z);
+    const post=Math.min(n-1,Math.max(0,Math.round((t+dir*Math.min(15,L*.13)/span)*n-.5)));
+    return {ship,post,shore:{...quayside(e,(post+.5)/n,-1),y:e.height+.42-offset}};
+  });
+}
+
+// Scale the floating fender to the vessel and the actual gap to its hull.
+// A tug alongside needs clearance, too. The fixed rubber pads stay put.
+export function rollerDemand(b,offset,tugs){
+  const smooth=T.MathUtils.smoothstep;
+  return Math.max(smooth(b.spec.length,100,170),smooth(Math.abs(offset),.9,1.65),tugs?.boats?.length?1:0);
+}
+
+function release(mesh){
+  mesh.removeFromParent();
+  mesh.geometry.dispose();mesh.material.dispose();mesh.dispose();
+}
+
+export function quayFittings(root){
+  const fixed=new T.Group(),floating=new T.Group();
+  fixed.name='防舷材・係船柱';floating.name='浮遊防舷材';
+  root.add(fixed,floating);
+  let last,origin,rope,ropesAt,rollers=[],deployed=0,lastTime;
+  const temp=new T.Object3D(),tint=new T.Color();
+  const axis=new T.Vector3(0,1,0),delta=new T.Vector3();
+  function rebuild(sim,offset){
+    const b=sim.own;
+    origin={x:b.x,z:b.z,spec:b.spec};
+    fixed.position.set(b.x,0,b.z);floating.position.set(b.x,0,b.z);
+    for(const mesh of [...fixed.children,...floating.children])release(mesh);
+    const blocks=[],bitts=[],floats=[],cylinders=[],cells=[];
+    rollers=[];
+    function add(rows,p,y,w,h,d,angle,c){
+      rows.push([p.x-b.x,y,p.z-b.z,w,h,d,angle,c]);
+    }
+    for(const e of nearbyQuays(sim)){
+      const n=pitch(e),h=e.height,yaw=-Math.atan2(e.v-e.z,e.u-e.x);
+      for(let j=0;j<n;j++){
+        const t=(j+.5)/n,p=quayside(e,t,-1);
+        if((p.x-b.x)**2+(p.z-b.z)**2>980**2)continue;
+        add(blocks,p,h+.08,.91,.16,.87,yaw,0x403f3a);
+        add(bitts,p,h+.39,.46,.62,.46,0,0x252c31);
+        add(bitts,p,h+.75,.7,.18,.7,0,0xdaa643);
+        if(j%2===0){
+          const f=quayside(e,(j+.93)/n,0);
+          rollers.push({x:f.x,z:f.z,nx:e.nx,nz:e.nz,yaw,amount:-1});
+          add(floats,f,.31,1.64,4.32,1.64,yaw,0x1e272d);
+          for(const s of [-1,1])
+            add(floats,quayside(e,(j+.93)/n+s*1.32/length(e),0),.31,1.76,.26,1.76,yaw,0x333b3d);
+        }
+      }
+      const {form,count}=fenderLayout(e,b.spec.length),len=length(e);
+      const normal=Math.sign((e.v-e.z)*e.nx-(e.u-e.x)*e.nz);
+      for(let j=0;j<count;j++){
+        const t=(j+.5)/count,q=quayside(e,t,.44);
+        if((q.x-b.x)**2+(q.z-b.z)**2>980**2)continue;
+        if(form==='cylinder'){
+          add(cylinders,q,h-1.68,.94,2.45,.94,yaw,0x22272a);
+          for(const s of [-1,1]){
+            add(blocks,quayside(e,t+s*.9/len,.3),h-.94,.065,1.42,.065,yaw,0x626764);
+            add(cylinders,quayside(e,t+s*1.23/len,.44),h-1.68,.51,.045,.51,yaw,0x0e161d);
+          }
+        }else if(form==='V'){
+          for(const s of [-1,1])
+            add(blocks,quayside(e,t+s*.45/len,.35),h-1.86,.27,3.14,.96,yaw+s*.49*normal,0x282f33);
+          add(blocks,quayside(e,t,.77),h-1.86,.84,3.14,.24,yaw,0x151b21);
+          add(blocks,quayside(e,t,.77),h-.45,.91,.16,.27,yaw,0xd19034);
+        }else{
+          add(cells,quayside(e,t,.34),h-1.91,1.7,.62,1.7,yaw,0x192129);
+          add(cells,quayside(e,t,.1),h-1.91,2.12,.23,2.12,yaw,0x293137);
+          add(blocks,quayside(e,t,.65),h-1.91,2.18,3.36,.21,yaw,0x303539);
+          for(const s of [-1,0,1])
+            add(blocks,quayside(e,t+s*.68/len,.80),h-1.91,.57,3.02,.11,yaw,0x1b2229);
+        }
+      }
+    }
+    function batch(rows,parent,box=false,across=false,outward=false){
+      if(!rows.length)return;
+      const geo=box?new T.BoxGeometry():new T.CylinderGeometry(.5,.5,1,10);
+      const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial(),rows.length);
+      rows.forEach(([x,y,z,w,h,d,yaw,c],i)=>{
+        temp.position.set(x,y,z);temp.rotation.set(outward?Math.PI*.5:0,yaw,across?Math.PI*.5:0,'YXZ');
+        temp.scale.set(w,h,d);temp.updateMatrix();
+        mesh.setMatrixAt(i,temp.matrix);mesh.setColorAt(i,tint.set(c));
+      });
+      mesh.computeBoundingSphere();parent.add(mesh);
+    }
+    batch(blocks,fixed,true);batch(bitts,fixed);
+    batch(cylinders,fixed,false,true);batch(cells,fixed,false,false,true);
+    batch(floats,floating,false,true);
+    if(last!==sim){lastTime=sim.time;deployed=rollerDemand(b,offset,sim.tugs);}
+    last=sim;ropesAt=undefined;
+  }
+  function floatAlongside(sim,offset){
+    const b=sim.own,target=rollerDemand(b,offset,sim.tugs);
+    const dt=Math.min(1,Math.max(0,(sim.time??0)-(lastTime??0)));
+    lastTime=sim.time;
+    deployed+=(target-deployed)*(1-Math.exp(-dt/1.4));
+    floating.visible=deployed>.001&&rollers.length>0;
+    if(!floating.visible)return;
+    const ct=Math.cos(b.heading),st=Math.sin(b.heading),mesh=floating.children[0];
+    let changed=false;
+    for(let i=0;i<rollers.length;i++){
+      const f=rollers[i],dx=f.x-b.x,dz=f.z-b.z;
+      const fore=Math.max(0,Math.abs(dx*st-dz*ct)-b.spec.length*.5);
+      const beam=Math.max(0,Math.abs(dx*ct+dz*st)-b.spec.beam*.5);
+      const amount=deployed*(1-T.MathUtils.smoothstep(Math.hypot(fore,beam),10,195));
+      if(Math.abs(amount-f.amount)<.002)continue;
+      f.amount=amount;changed=true;
+      const reach=.87*amount,scale=Math.max(.001,amount);
+      temp.rotation.set(0,f.yaw,Math.PI*.5,'YXZ');
+      for(let k=0;k<3;k++){
+        const arm=k?(k===1?-1:1)*1.32*scale:0;
+        temp.position.set(f.x-origin.x+f.nx*reach+arm*Math.cos(f.yaw),.31*scale,
+          f.z-origin.z+f.nz*reach-arm*Math.sin(f.yaw));
+        temp.scale.set(k?1.76:1.64,k?.26:4.32,k?1.76:1.64).multiplyScalar(scale);
+        temp.updateMatrix();mesh.setMatrixAt(i*3+k,temp.matrix);
+      }
+    }
+    if(changed)mesh.instanceMatrix.needsUpdate=true;
+  }
+  function rig(sim,offset,body){
+    const b=sim.own,segments=12;
+    if(!rope){
+      rope=new T.InstancedMesh(new T.CylinderGeometry(.08,.08,1,7),
+        new T.MeshLambertMaterial({color:0xf7d5a1}),segments*2);
+      rope.name='船首索・船尾索';root.add(rope);
+    }
+    rope.visible=true;
+    const m=sim.mooring;
+    if(!body&&ropesAt&&ropesAt.x===b.x&&ropesAt.z===b.z&&ropesAt.h===b.heading&&
+      ropesAt.key===m.edge.key&&ropesAt.side===m.side&&Math.abs(ropesAt.offset-offset)<.01)return;
+    ropesAt={x:b.x,z:b.z,h:b.heading,key:m.edge.key,side:m.side,offset};
+    rope.position.set(b.x,0,b.z);
+    let i=0;
+    for(const {ship:a,shore:end} of lineEnds(b,m,offset,body)){
+      // A taut line passes over the quay lip before turning down to a low
+      // shipboard bitt. Keep short leads clear of the vertical fender face.
+      const dy=end.y-a.y,sag=Math.min(.20,.013*Math.hypot(a.x-end.x,a.z-end.z));
+      const inlandLead=(a.x-end.x)*m.edge.nx+(a.z-end.z)*m.edge.nz;
+      let x=a.x-b.x,y=a.y,z=a.z-b.z;
+      for(let j=1;j<=segments;j++){
+        const t=j/segments,u=a.x-b.x+(end.x-a.x)*t,w=a.z-b.z+(end.z-a.z)*t;
+        const distance=(1-t)*inlandLead-1;
+        const lip=end.y-.28-Math.max(0,distance)*.2;
+        const v=Math.max(a.y+dy*t-4*sag*t*(1-t),Math.min(lip,a.y+4*t));
+        delta.set(u-x,v-y,w-z);
+        temp.position.set((x+u)/2,(y+v)/2,(z+w)/2);temp.scale.set(1,delta.length()+.014,1);
+        temp.quaternion.setFromUnitVectors(axis,delta.normalize());temp.updateMatrix();
+        rope.setMatrixAt(i++,temp.matrix);x=u;y=v;z=w;
+      }
+    }
+    rope.instanceMatrix.needsUpdate=true;rope.computeBoundingSphere();
+  }
+  return {
+    update(sim,offset=0,day=1,body){
+      const b=sim.own;
+      if(last!==sim||origin.spec!==b.spec||Math.hypot(b.x-origin.x,b.z-origin.z)>150)rebuild(sim,offset);
+      fixed.position.y=-offset;
+      floatAlongside(sim,offset);
+      if(sim.mooring){
+        rig(sim,offset,body);
+        rope.material.emissive.setRGB(.24,.16,.07).multiplyScalar(1-day);
+      }else if(rope)rope.visible=false;
+    },
+    dispose(){
+      for(const mesh of [...fixed.children,...floating.children])release(mesh);
+      fixed.removeFromParent();floating.removeFromParent();
+      if(rope)release(rope);
+      last=rope=ropesAt=undefined;
+    }
+  };
+}

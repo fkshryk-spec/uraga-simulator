@@ -46,7 +46,7 @@ export function excluded(mode,id,en=false){
     if(air>=jpClearances['音戸大橋'].height)return en?'Too tall for Ondo Bridge':'音戸大橋の高さ制限';
     return id==='pleasure'||coastalKeys.includes(id)?'':en?'Small civilian models only':'音戸瀬戸は小型の民間船のみ';
   }
-  if(coastalKeys.includes(id))return foreign(mode)||mode==='world'?domesticNote(en):'';
+  if(ships[id]?.domesticOnly)return foreign(mode)||mode==='world'?domesticNote(en):'';
   if(id==='bulk190'&&mode!=='djibouti')return en?'Djibouti only':'ジブチ港限定';
   // This bulker has a single, fully loaded condition. Filter against
   // published approach dimensions before an area chart has been loaded.
@@ -81,7 +81,7 @@ export function limitNote(mode,en=false){
 }
 export function hiddenShip(mode,id){
   if(mode==='ondoKure')return !!excluded(mode,id);
-  if(coastalKeys.includes(id))return !!excluded(mode,id);
+  if(ships[id]?.domesticOnly)return !!excluded(mode,id);
   return civilianOnly(mode)&&(!civilian.has(id)||cubaRoute(mode)&&!!excluded(mode,id));
 }
 export function restrictSelect(select,mode,en){

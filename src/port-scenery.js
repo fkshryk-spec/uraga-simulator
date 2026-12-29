@@ -82,7 +82,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
   const local=source===env.land;
   const geo=sim.west?.geography??coast;
   const mode=local?'uraga':geo.mode||'west';
-  const japan=['uraga','west','bay','irago','miyako','tsugaru','aomori','hakodate','niigata','maizuru','maizuruEast','sendai','oarai','tsushimaRun','sadoRun','izuRun','ogasawara','iwoto','minamitori'].includes(mode);
+  const japan=['uraga','west','bay','irago','miyako','tsugaru','aomori','hakodate','niigata','maizuru','maizuruEast','sendai','oarai','tsushimaRun','ikiTsushima','sadoRun','izuRun','ogasawara','iwoto','minamitori'].includes(mode);
   const {inland}=sim.coast;
   // Black Sea ports have a screened civil footprint layer. Use broad
   // terrain only near restricted islands and avoid reintroducing details.

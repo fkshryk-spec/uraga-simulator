@@ -132,7 +132,8 @@ export function foreignFleet(sim){
   for(const [side,lane] of tracks.entries()){
     const ferry=side>=main.length;
     const line=lane.points.map(q=>(sim.west.route.chart.toLocal??project)(...q));
-    const spacing=ferry?8700:sim.ocean?150000:florida?32000:canal?3900:river?1700:sim.mode==='magellan'?28000:sim.mode==='malacca'?5250:5100;
+    // Keep synthetic contacts in the open stretches between the ports.
+    const spacing=ferry?8700:sim.mode==='ikiTsushima'?55000:sim.ocean?150000:florida?32000:canal?3900:river?1700:sim.mode==='magellan'?28000:sim.mode==='malacca'?5250:5100;
     let next=sim.ocean?13000:florida?2600:side?1350:2250;
     for(let i=1;i<line.length;i++){
       const a=line[i-1],b=line[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);

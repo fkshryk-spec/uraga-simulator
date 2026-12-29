@@ -264,7 +264,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
       try{engine?.resize(undefined,level);}catch(error){lost('resize',error);}
     },
     zoom:n=>engine?.zoom(n),orbit:(x,y,bridge)=>engine?.orbit(x,y,bridge),
-    resetLook:()=>engine?.resetLook(),
+    resetLook:side=>engine?.resetLook(side),
     saveSight:()=>engine?.saveSight(),
     restoreSight:s=>s&&engine?.restoreSight(s),
     opticalZoom:n=>engine?.opticalZoom(n),

@@ -2,6 +2,7 @@
 // directly on a guide line. Its reported position and COG are the initial state.
 import {centre, entrance, entranceInfo, routes} from './zones.js';
 import {KNOT} from './dynamics.js';
+import {helmStep,limitedOrder} from './contact-helm.js';
 import {steerVoyage} from './voyage.js';
 
 const northAxis=[entrance[0], ...centre];
@@ -72,16 +73,16 @@ export function initTrafficTrack(t){
 // Pure pursuit, bounded by the turning radius. On a straight reach keep
 // the initial COG until the bend comes within sight or lateral drift builds.
 export function advanceCourse(t,travel){
-  const g=t.track;
+  const g=t.track,initial=t.heading;
+  let tracking=false;
   if(t.giveWayHeading!=null&&(t.track||t.voyage)){
-    const error=t.giveWayHeading-t.heading,step=travel/Math.max(130,t.spec.length*2.2);
-    t.heading+=clamp(Math.atan2(Math.sin(error),Math.cos(error)),-step,step);
+    t.heading+=limitedOrder(t,t.giveWayHeading,travel);
   }else if(steerVoyage(t,travel)){
-    // Course and base heading now refer to the same planned leg.
+    tracking=true;
   }else if(!g){
     t.baseHeading??=t.heading;
-    if(t.giveWayHeading==null && t.heading===t.baseHeading)return;
-    t.heading=t.giveWayHeading??t.baseHeading;
+    if(t.giveWayHeading==null && t.heading===t.baseHeading&&!t.curvature)return;
+    t.heading+=limitedOrder(t,t.giveWayHeading??t.baseHeading,travel);
   }else{
     const {path,look,radius}=g;
     let l=path[g.i];
@@ -89,18 +90,20 @@ export function advanceCourse(t,travel){
     let target=along(t,l)+look;
     const next=path[g.i+1];
     const bend=next && target>=l.length && l.x*next.x+l.z*next.z<Math.cos(Math.PI/180);
-    if(!g.steering && !bend && Math.abs(across(t,l))<80 &&
+    if(!t.curvature && !g.steering && !bend && Math.abs(across(t,l))<80 &&
        Math.abs(Math.sin(t.heading)*l.z+Math.cos(t.heading)*l.x)<.14)return;
     g.steering=true;
-    if(target>l.length && g.i+1<path.length){
-      target-=l.length;
-      l=path[g.i+1];
-    }
+    let j=g.i;
+    while(target>l.length && j+1<path.length){target-=l.length;l=path[++j];}
     const dx=l.a.x+target*l.x-t.x, dz=l.a.z+target*l.z-t.z;
     const curvature=2*(Math.cos(t.heading)*dx+Math.sin(t.heading)*dz)/Math.max(1,dx*dx+dz*dz);
-    t.heading+=travel*clamp(curvature,-1/radius,1/radius);
-    t.baseHeading=t.heading;
+    if(dx*Math.sin(initial)-dz*Math.cos(initial)>0)t.heading+=travel*clamp(curvature,-1/radius,1/radius);
+    tracking=true;
   }
+  const delta=t.heading-initial;
+  t.heading=initial;
+  helmStep(t,travel,delta);
+  if(tracking)t.baseHeading=t.heading;
   t.dx=Math.sin(t.heading)*t.speed;
   t.dz=-Math.cos(t.heading)*t.speed;
 }
