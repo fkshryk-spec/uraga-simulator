@@ -64,7 +64,7 @@ def bake(name):
                 for ray in rays:
                     loc,normal,k,d=bvh.ray_cast(v+ray*.027,ray,5)
                     if d!=None:occ+=max(0,1-d/5)
-                shade=1-.3*occ/len(rays)
+                shade=1-(.46 if name=='Syowa research station' else .3)*occ/len(rays)
                 c=tuple(round(k*shade*32)/32 for k in c[:3])+(1,)
             attr.data[i].color_srgb=c
     obj=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(obj)
@@ -247,6 +247,90 @@ for path in site['paths']:
             return [(x+s*r*sin(ang),y-s*r*cos(ang),elev(x,y)+(.66 if r<1 else .25)) for s in [-1,1]]
         face(0x4f5558 if r<1 else 0xa39589,*ends(x,y),*ends(a,b)[::-1])
 bake('Rock and snow')
+
+# Panels, snow cap, standing seams and glazing are generated in each mapped
+# building's frame, with a separate seed so that the original paint is stable.
+def roof(L,B,z,color,levels,i):
+    x=L/2+.32; y=B/2+.34
+    rise=min(1.35,(.17 if levels==1 else .08)*y)
+    coat=[0xe1ebef,0xc3d4dc,0xd7e2e7,0xabbfc9][(i*3)%4]
+    box(0x394f59,0,0,z+.006,L+.38,B+.46,.22)
+    def seam(x0,x1,t):
+        return ((x0,t*y,z+.18),(x1,t*y,z+.18),(x1,0,z+.18+rise),(x0,0,z+.18+rise))
+    for s in (-1,1):
+        # Avoid stacks of coplanar stripes; shade the panels individually.
+        n=max(1,round(2*x/1.47))
+        for j in range(n):
+            a=-x+2*x*j/n; b=-x+2*x*(j+1)/n
+            points=seam(a,b,s)
+            face(coat if (i+5*j)%13 else 0xc6d8df,*points)
+            if j and L>7 and B>2.8:
+                face(0x7e949f,points[0],points[3],(a+.068,0,z+.26+rise),(a+.068,s*y,z+.26))
+                face(0xebf4f6,(a+.068,0,z+.26+rise),(a+.068,s*y,z+.26),(a+.15,s*y,z+.18),(a+.15,0,z+.18+rise))
+        face(color,(s*L/2,-y,z+.08),(s*L/2,y,z+.08),(s*L/2,0,z+.18+rise))
+        box(0xc0cdd0,0,s*y,z+.054,L+.68,.16,.27)
+        for k in (-1,1):
+            face(0xf1f5f6,(k*x,s*y,z-.08),(k*x,s*y,z+.18),(k*x,0,z+.18+rise),(k*x,0,z+rise-.08))
+        if L>10 and B>4:box(0x6e8287,0,s*(B/2+.06),z-.29,L+.08,.16,.17)
+    box(0x9baeb4,0,0,z+.221+rise,L+.73,.26,.115)
+    if B>4.5 and L>12:
+        # Leeward roof plant and insulated ducting.
+        u=-.31*L; v=B*.19; h=z+.2+rise*(1-v/y)
+        box(steel,u,v,h+.26,2.2,1.6,.86)
+        box(0xd1ddd8,u,v,h+.68,2.34,1.72,.17)
+        for a in (-1,1):
+            box(0x324751,u,v+a*.82,h+.34,1.77,.09,.33)
+        if L>16:
+            box(0x6a818a,u+.134*L,v,h+.16,L*.27,.68,.57)
+            box(gray,u+.134*L,v,h+.47,L*.27,.75,.1)
+    if levels>1 and L>15:
+        for j in range(2):
+            u=L*.29-2.8*j
+            h=z+.2+rise*.61
+            cyl(steel,u,-B*.22,h-.23,.47,1.02,8)
+            cyl(0xe1eaed,u,-B*.22,h+.69,.58,.22,8)
+    return z+.18+rise
+
+def glazing(u,v,z,w,h,side,seed,end=False):
+    # Thin extruded reveals with a recessed coloured pane and an outer sill.
+    def point(i,j,k):
+        return (side*(v+j),u+i,z+k) if end else (u+i,side*(v+j),z+k)
+    def quad(c,a,b,h1,h2,y):
+        face(c,point(a,y,h1),point(b,y,h1),point(b,y,h2),point(a,y,h2))
+    a=w*.5; b=h*.5
+    quad(0x26373f,-a-.11,a+.11,-b-.105,b+.12,.038)
+    tint=[0x19465c,0x254459,0x477285,0x304658,0x285068,0x365864,0x3d5864,0x976e44][seed%8]
+    quad(tint,-a,a,-b,b,.069)
+    quad(0x86a4ac if seed%8!=7 else 0xd7b97a,-a,a,b*(.6-.14*(seed%4)),b,.096)
+    if w>1.28:quad(0xabc1c4,-.048,.048,-b,b,.105)
+    face(0xd8e1df,point(-a-.15,.04,-b),point(a+.15,.04,-b),point(a+.15,.275,-b-.06),point(-a-.15,.275,-b-.06))
+    if end:
+        quad(0xd8e5e7,-a-.16,a+.16,-b-.18,-b-.05,.255)
+        quad(0xc7d6db,-a-.16,a+.16,b+.06,b+.18,.2)
+
+def ends(L,B,H,floor,levels,i):
+    for side in (-1,1):
+        u=side*(L/2+.05)
+        for j in [-1,1]:
+            box(0xa4b3b3,u,j*B*.39,floor+H/2,.21,.137,H-.03)
+        for lv in range(levels):
+            h=floor+3.15*lv
+            box(0x728489,u,0,h+.1,.14,B,.135)
+            if B>8:
+                w=min(1.63,B*.089)
+                for j in (-1,1):
+                    glazing(j*B*.275,L/2,h+1.7,w,1.05,side,i*7+lv+side+3*j,True)
+                    if B>13 and lv>0:
+                        glazing(j*B*.126,L/2,h+1.7,w,1.05,side,i+lv+side+5*j,True)
+        if B>5:
+            box(0xc5c8bd,side*(L/2+.23),-.42,floor+1.19,.09,1.35,2.1)
+            box(coal,side*(L/2+.3),-.42,floor+1.66,.07,.7,.63)
+            box(steel,side*(L/2+.71),-.42,floor+2.55,1.5,2.33,.18)
+            box(white,side*(L/2+.71),-.42,floor+2.67,1.57,2.41,.095)
+            for j in (-1,1):
+                box(steel,side*(L/2+1.29),-.42+j*1.02,floor+1.24,.117,.117,2.48)
+                box(gold,side*(L/2+.79),-.42+j*1.02,floor+1.12,1.2,.09,.097)
+
 for i,(name,kind,x,y,L,B,r) in enumerate(site['objects']):
     frame=(x,y,elev(x,y),r)
     if kind=='hut':
@@ -279,27 +363,38 @@ for i,(name,kind,x,y,L,B,r) in enumerate(site['objects']):
                     box(steel,side*(L/2+1.53+j*.28),-.38,floor-.28*j,.38,1.24,.19)
                 for j in [-1,1]:
                     tube(gold,(side*(L/2+1.43),-.38+j*.57,floor+1),(side*(L/2+2.83),-.38+j*.57,floor-.28),.071,4)
-        box(gray,0,0,floor+H,L+.61,B+.48,.3)
-        if levels==1 and B>4:
-            for s in [-1,1]:
-                face(0xabc2ca,(-L/2-.3,s*(B/2+.3),floor+H),(L/2+.3,s*(B/2+.3),floor+H),
-                     (L/2+.3,0,floor+H+1.6),(-L/2-.3,0,floor+H+1.6))
-                face(color,(s*L/2,-B/2,floor+H),(s*L/2,B/2,floor+H),(s*L/2,0,floor+H+1.6))
+        ridge=roof(L,B,floor+H,color,levels,i)
         if L>7:
-            box(white,L*.23,0,floor+H+1.4,1.23,1.3,2.6)
-            box(dark,L*.23,0,floor+H+2.74,1.45,1.5,.24)
+            if B>3:
+                box(0xc5ced1,L*.23,0,ridge+.6,.97,1.01,1.74)
+                box(dark,L*.23,0,ridge+1.48,1.09,1.1,.24)
+                box(white,L*.23,0,ridge+1.68,1.26,1.26,.12)
+            ends(L,B,H,floor,levels,i)
             for s in [-1,1]:
                 for lv in range(levels):
                     z=floor+lv*3.15+1.82
-                    for j in range(max(1,int(L/2.6))):
-                        box(glass,L/2-1.5-2.54*j,s*(B/2+.035),z,1.48,.12,1.18)
+                    n=max(1,int(L/(4 if '倉庫' in name else 2.93)))
+                    for j in range(n):
+                        if n>5 and (j+i)%8==2:continue
+                        span=1.05 if '発電' in name or '倉庫' in name else 1.36+(i%3)*.18
+                        glazing(L*((j+.5)/n-.5),B/2,z,span,.88+.14*(i%3),s,i+lv*3+5*j+s)
                     box(white,0,s*(B/2+.13),z-.72,L,.26,.14)
                 box(dark,s*(L/2+.09),-.42,floor+1.18,.23,1.79,2.32)
                 box(steel,s*(L/2+.8),-.42,floor,1.6,2.4,.31)
             if levels==3:
-                box(white,0,0,H+floor+1.3,8,8,2.55)
-                cyl(white,0,0,H+floor+2.5,.16,6)
-                for j in range(4):box(white,0,0,H+floor+4+j*.92,4,.1,.13,j*.8)
+                box(0xc1cac7,0,0,ridge+.63,8,8,2.41)
+                box(steel,0,0,ridge+1.92,8.55,8.55,.28)
+                box(white,0,0,ridge+2.12,8.65,8.65,.16)
+                for s in (-1,1):
+                    for k in range(4):
+                        glazing(k*1.86-2.79,4,ridge+.99,1.48,.99,s,k+1,True)
+                        glazing(k*1.86-2.79,4,ridge+.99,1.48,.99,s,k+3)
+                    for axis in (0,1):
+                        def fence(t,h):return (s*4.19,t,h+ridge) if axis else (t,s*4.19,h+ridge)
+                        for h in (2.74,3.28):tube(0xe5ae43,fence(-4.19,h),fence(4.19,h),.045,4)
+                        for j in range(5):tube(steel,fence(j*1.98-3.96,2.14),fence(j*1.98-3.96,3.29),.07,4)
+                cyl(steel,0,0,ridge+2.14,.16,6)
+                for j in range(4):box(white,0,0,ridge+4.6+j*.92,4,.13,.14,j*.8)
     if kind=='tank':
         r=B*.49;h=max(4,min(11,L*.88))
         cyl(coal,0,0,-2,r+.34,3)

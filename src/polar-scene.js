@@ -45,7 +45,7 @@ function softenSnow(node,T,structures){
   // The same snow field spans every triangle on the island.
   const m=node.material=node.material.clone();
   const shade=stationShade(structures,T);
-  m.customProgramCacheKey=()=> 'polar-terrain-2';
+  m.customProgramCacheKey=()=> 'polar-terrain-3';
   m.onBeforeCompile=shader=>{
     shader.uniforms.contactMask={value:shade};
     shader.vertexShader='varying vec3 fieldPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -73,6 +73,7 @@ function softenSnow(node,T,structures){
         diffuseColor.rgb=mix(snow,rock,exposed);
         vec2 st=(fieldPos.xz+vec2(888.,512.))/vec2(1536.,1024.);
         float shade=texture2D(contactMask,st,1.).a*.32+texture2D(contactMask,st,2.5).a*.45;
+        shade*=1.-smoothstep(.46,.5,max(abs(st.x-.5),abs(st.y-.5)));
         diffuseColor.rgb*=1.-vec3(1.,.89,.7)*shade;
       }`);
   };
@@ -195,29 +196,50 @@ export function polarScene(T,{scene,readPack}){
           vec2 i=floor(uv),u=fract(uv);u=u*u*(3.-2.*u);
           return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
         }
+        float tension(float along,float lane){
+          float j=floor(along);
+          return mix(hash(vec2(j,lane)),hash(vec2(j+1.,lane)),fract(along))-.5;
+        }
+        // Each line changes angle at independent joints. Bound its sideways
+        // excursions to avoid jumps where one fracture band meets another.
+        float fissure(vec2 s,float stepM,float id){
+          float lane=floor(s.x/stepM)+id;
+          float y=s.y+hash(vec2(lane,id))*stepM;
+          float k=tension(y/71.,lane)*.43+tension(y/24.,lane-22.)*.18
+                 +tension(y/6.3,lane+78.)*.061+tension(y/1.7,lane+19.)*.018;
+          return (fract(s.x/stepM)-.5-k)*stepM;
+        }
+        float coverage(float seam,float radius){
+          float aa=max(.025,fwidth(seam)*.54);
+          return (1.-smoothstep(max(0.,radius-aa),radius+aa,abs(seam)))*min(1.,radius/aa);
+        }
         void main(){
           vec2 uv=p+base, d=p-nose;
           float distanceEye=length(eyeVector);
-          float grit=rough(uv*.23)*.46+rough(uv*.045)*.54;
+          vec2 wind=mat2(.8,.6,-.6,.8)*uv;
+          float windSnow=rough(wind*vec2(.029,.245));
+          float grain=rough(uv*.39);
+          float crust=rough(wind*vec2(.055,.099));
+          float grit=grain*.3+crust*.5+windSnow*.2;
           float wake=dot(d,dir);
           float width=abs(dot(d,vec2(-dir.y,dir.x)));
           float packNoise=rough(uv*.0056);
+          float mottle=rough(uv*.018);
+          vec2 offset=wind+vec2(grain,windSnow)*.58;
+          float stress=fissure(offset,101.,17.);
+          float branch=fissure(mat2(.44,-.9,.9,.44)*offset,71.,92.);
+          float secondary=smoothstep(.21,.61,crust*.3+mottle*.7)*(1.-smoothstep(18.,43.,abs(stress)));
+          float nearWeight=1.-smoothstep(280.,1450.,distanceEye);
+          float widthA=.08+.66*smoothstep(.31,.91,packNoise*.51+grit*.49);
+          float cut=max(coverage(stress,widthA),coverage(branch,.17+.26*grain)*secondary);
+          float ridge=(1.-smoothstep(widthA,3.,abs(stress)))*smoothstep(.25,.85,mottle);
+          float fill=pack*.98-.62*packNoise-.215*mottle-.12*grit;
           if(wake<2.+grit*5. && width < min(16.,5.+(6.-wake)*.35)+grit*5.+2.*sin(wake*.04))discard;
-          vec2 u=uv*.022+grit*.14;
-          vec2 cell=floor(u);
-          float first=5.,second=5.;
-          for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
-            vec2 g=vec2(i,j)+cell,delta=g-u+vec2(hash(g),hash(g+900.))*.78;
-            float l=dot(delta,delta);second=min(second,max(first,l));first=min(first,l);
-          }
-          float edge=second-first;
-          float fill=pack*.98-.64*packNoise-.24*rough(uv*.018);
-          float farFade=smoothstep(160.,700.,distanceEye);
-          if(fill<.05||edge<(.005+.13*max(0.,.55-fill)*grit)*(1.-farFade))discard;
-          float fade=smoothstep(0.,.08,edge);
-          vec3 ice=mix(vec3(.25,.51,.65),vec3(.72,.85,.94),fade);
-          ice=mix(ice,vec3(.93,.96,.99),smoothstep(.18,.85,grit)*.83);
-          ice=mix(ice,vec3(.64,.78,.91)+.13*packNoise,farFade);
+          if(fill<.015)discard;
+          vec3 ice=mix(vec3(.59,.73,.83),vec3(.95,.974,.99),smoothstep(.17,.86,grit*.63+mottle*.37));
+          ice+=vec3(.093,.078,.059)*(windSnow-.42+ridge*sign(stress));
+          ice=mix(ice,vec3(.092,.29,.4),clamp(cut*nearWeight*.85+ridge*.19+(1.-smoothstep(.0,.09,fill))*.9,0.,1.));
+          ice=mix(ice,vec3(.64,.78,.91)+.13*packNoise,1.-nearWeight);
           float hull=length(vec2(width,max(0.,abs(wake+62.)-46.)));
           ice*=.78+.22*smoothstep(11.,26.,hull);
           ice*=vec3(.075,.108,.152)+day*vec3(.89,.85,.83);
@@ -257,7 +279,9 @@ export function polarScene(T,{scene,readPack}){
       const height=.21+Math.min(s.thickness,2.5)*.19;
       const cx=Math.round(b.x/512)*512,cz=Math.round(b.z/512)*512;
       plate.position.set(cx,height,cz);
-      uniforms.base.value.set(cx%65536,cz%65536);
+      // Keep the fracture field in one continuous frame across ramming
+      // reversals. A modulo on the moving tile origin jumps at x=0.
+      uniforms.base.value.set(cx,cz+1000000);
       uniforms.nose.value.set(b.x-cx+(62+back)*f,b.z-cz+(62+back)*g);
       uniforms.dir.value.set(f,g);uniforms.pack.value=density;uniforms.day.value=day;
       uniforms.haze.value=scene.fog.density;
@@ -358,16 +382,17 @@ export function polarScene(T,{scene,readPack}){
     };
   }
   function addIslands(geo,centre){
-    // The inner island comes from the GLB. Accrete rock rims and a snow
-    // surface on the outlying coastlines from the same OSM extract.
-    const vertices=[],colors=[];
-    function tri(a,b,c,col){
-      vertices.push(...a,...b,...c);
-      const color=new T.Color(col);
-      for(let j=0;j<3;j++)colors.push(color.r,color.g,color.b);
-    }
+    // Keep the chart coast fixed. Outside East Ongul there are no sampled
+    // heights in this pack. Fade the inferred relief into the waterline.
+    const vertices=[],colors=[],indices=[];
+    const point=(x,h,z,c)=>{
+      colors.push(c.r,c.g,c.b);
+      vertices.push(x,h,z);
+      return vertices.length/3-1;
+    };
+    const snow=new T.Color(0xd6e3ef);
     for(const poly of geo.polygons){
-      if(!poly.length||Math.abs(poly[0][0]-centre.x)>30000||Math.abs(poly[0][1]-centre.z)>30000)continue;
+      if(poly.length<3||Math.abs(poly[0][0]-centre.x)>30000||Math.abs(poly[0][1]-centre.z)>30000)continue;
       const p=poly.map(([x,z])=>new T.Vector2(x-centre.x,z-centre.z));
       let inside=false;
       for(let i=0,j=p.length-1;i<p.length;j=i++){
@@ -375,19 +400,64 @@ export function polarScene(T,{scene,readPack}){
         if((a.y>0)!==(b.y>0)&&a.x<a.y*(b.x-a.x)/(b.y-a.y))inside=!inside;
       }
       if(inside)continue;
+      const boundary=T.ShapeUtils.triangulateShape(p,[]);
       const mainland=p.some(a=>a.x>10000);
-      const v=p.map(({x,y})=>[x,mainland?35+14*Math.sin(x*.0062)+9*Math.cos(y*.0018):2.65+2*Math.sin(x*.005)*Math.cos(y*.003),y]);
-      for(const [a,b,c] of T.ShapeUtils.triangulateShape(p,[]))tri(v[a],v[b],v[c],0xd2e3ed);
-      for(let i=0;i<v.length;i++){
-        const a=v[i],b=v[(i+1)%v.length],u=[a[0],-1,a[2]],w=[b[0],-1,b[2]];
-        const rock=mainland?0x98c8dc:0x6e7274;
-        tri(a,b,u,rock);tri(u,w,b,rock);
+      const size=new T.Box2().setFromPoints(p).getSize(new T.Vector2());
+      const spacing=Math.max(13,size.length()/34);
+      const rim=mainland?new T.Color(0x9ec8dc):new T.Color(0x736b65);
+      const shore=p.map(({x,y},i)=>{
+        const q=p[(i+1)%p.length],dx=q.x-x,dy=q.y-y;
+        return {x,y,dx,dy,inv:1/Math.max(.001,dx*dx+dy*dy)};
+      });
+      function elevation(x,y){
+        let r2=1e8;
+        for(const a of shore){
+          const u=x-a.x,v=y-a.y,t=clamp((u*a.dx+v*a.dy)*a.inv);
+          const dx=u-t*a.dx,dy=v-t*a.dy;
+          r2=Math.min(r2,dx*dx+dy*dy);
+        }
+        const relief=Math.sin(x*.017+y*.012)+.52*Math.cos(y*.033-x*.011)+.28*Math.sin(x*.061+y*.022);
+        const top=mainland?74:33,edge=(mainland?5:1.23)+relief*.32;
+        const d=Math.sqrt(r2);
+        return edge+Math.min(1,d/35)*relief*1.7+top*(1-Math.exp(-d*.225/top))*(.85+.16*Math.cos(x*.013+y*.007));
       }
+      const samples=p.slice(),v=p.map(({x,y})=>point(x,elevation(x,y),y,snow));
+      const mids=new Map();
+      function mid(a,b){
+        const k=Math.min(a,b)*65536+Math.max(a,b);
+        if(mids.has(k))return mids.get(k);
+        const t=samples[a].clone().lerp(samples[b],.5);
+        const i=samples.push(t)-1;
+        v.push(point(t.x,elevation(t.x,t.y),t.y,snow));
+        mids.set(k,i);
+        return i;
+      }
+      function split(a,b,c){
+        const ab=samples[a].distanceToSquared(samples[b]),bc=samples[b].distanceToSquared(samples[c]),ca=samples[c].distanceToSquared(samples[a]);
+        const max=Math.max(ab,bc,ca);
+        if(max<=spacing*spacing){indices.push(v[a],v[c],v[b]);return;}
+        if(max===bc)[a,b,c]=[b,c,a];else if(max===ca)[a,b,c]=[c,a,b];
+        const m=mid(a,b);
+        split(a,m,c);split(m,b,c);
+      }
+      function skirt(a,b){
+        const u=samples[a],w=samples[b];
+        if(u.distanceToSquared(w)>spacing*spacing){
+          const m=mid(a,b);skirt(a,m);skirt(m,b);return;
+        }
+        const i=point(u.x,vertices[v[a]*3+1],u.y,rim),j=point(w.x,vertices[v[b]*3+1],w.y,rim);
+        const k=point(u.x,-2,u.y,rim),l=point(w.x,-2,w.y,rim);
+        indices.push(i,j,k,k,j,l);
+      }
+      for(const t of boundary)split(...t);
+      for(let i=0;i<p.length;i++)skirt(i,(i+1)%p.length);
     }
     const geoMesh=new T.BufferGeometry();
+    geoMesh.setIndex(indices);
     geoMesh.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
     geoMesh.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-    geoMesh.computeVertexNormals();coast.add(new T.Mesh(geoMesh,glacier));
+    geoMesh.computeVertexNormals();
+    coast.add(new T.Mesh(geoMesh,station.model.getObjectByName('Rock_and_snow').material));
   }
   let floes,logistics,fre;
   function update(sim,b,camera,body,plan,day){

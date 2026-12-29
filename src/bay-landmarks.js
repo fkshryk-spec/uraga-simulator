@@ -9,6 +9,7 @@ import {brickDetail,bridgeDetail,craneDetail,plantDetail,quayDetail,stackDetail}
 const steel=0x929ea5,white=0xe0e3dc,gray=0x596574,brick=0x964b3c,glass=0x49738a,
   orange=0xda4c2e,blue=0x346e8a,lit=0xffd694,rad=Math.PI/180;
 const tint=[0x8f4232,0x943c2f,0x406980,0xb1b6ad,0x317f7c,0x224863,0x965445,0xd09946];
+const reserved=typeof YARD_MASKS==='undefined'?{}:YARD_MASKS;
 function partBuilder(group,material){
   const parts=[[],[]],flares=[],colors=[],up=new T.Vector3(0,1,0);
   const q=new T.Quaternion(),v=new T.Vector3(),s=new T.Vector3(),p=new T.Vector3(),c=new T.Color();
@@ -374,7 +375,9 @@ function terminal(d,row,sample,low,near){
       if(base===null)continue;
       if(container){
         const rows=low?1:3,cols=low?4:8;
+        const blocked=reserved[row[0]]?.[i*3+j]??0;
         for(let a=0;a<cols;a++)for(let b=0;b<rows;b++){
+          if(blocked&(1<<(low?24+a:b*8+a)))continue;
           const t=17*i+7*j+5*a+3*b+i*a+j*b;
           if(t%11===0)continue;
           const h=2.6*(1+t%4);

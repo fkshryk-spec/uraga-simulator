@@ -229,6 +229,10 @@ function warehousePitch(ring,height,seed){
 
 export function cityBlock(rows,material,site=null,roofDetail=true){
   const pos=[],dir=[],uv=[],profile=[],indices=[];
+  // Preserve the exact triangle span for reversible near-field replacements.
+  // A roof patch keeps its existing terrain height and map registration.
+  const lots=[];
+  let pending;
   function vertex(x,y,z,nx,ny,nz,u,v,id,h){
     pos.push(x,y,z);
     dir.push(nx,ny,nz);
@@ -292,6 +296,7 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
     return longSide;
   }
   for(const row of rows){
+    if(pending){pending.end=indices.length;pending=null;}
     const [height,cx,cz]=row;
     const ring=[];
     for(let k=3;k<row.length;k+=2)ring.push(new T.Vector2(cx+row[k]/2,cz+row[k+1]/2));
@@ -299,6 +304,10 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
     const scale=height<18?9:site?15:48;
     const seed=((Math.imul(Math.floor(cx/scale),73856093)^Math.imul(Math.floor(cz/scale),19349663))>>>0)%65521/65521;
     const area=T.ShapeUtils.area(ring);
+    if(roofDetail&&area>=340&&area<22000&&height>=5&&height<=38&&ring.length<=10&&!site?.tanks?.has(row)){
+      pending={row,start:indices.length,area,seed};
+      lots.push(pending);
+    }
     let roof,edge;
     if(site){
       const tank=site.tanks.has(row);
@@ -312,6 +321,7 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
       // A level terrace on sloping ground, measured against the visible mesh.
       if(site.ground.bounds)[bottom,top]=site.ground.bounds(ring,bottom,top);
       const base=site.ground.bounds?top+.04:Math.max(ground,top-height+.6);
+      if(pending){pending.base=bottom-.42;pending.height=height+base-pending.base;}
       const hall=area>1050 && height<20;
       const pitch=roofDetail&&site.gables!==false&&!tank&&(hall||height<14&&area>180&&seed<.47)?warehousePitch(ring,height,seed):null;
       edge=shell(ring,base,height,tank?-1-seed:hall?3+seed:seed,base-bottom+.65,tank?row:null,pitch);
@@ -319,6 +329,7 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
       if(pitch||!roofDetail||tank||height<13||area<1200)continue;
     }else{
       const hall=area>1050&&height<20;
+      if(pending){pending.base=.3;pending.height=height+2.9;}
       const pitch=roofDetail&&height<20&&(hall||height<13&&area>180&&seed<.47)?warehousePitch(ring,height,seed):null;
       edge=shell(ring,.3,height+2.9,hall?3+seed:seed,0,null,pitch);
       roof=height+3.2;
@@ -357,7 +368,10 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
   }
   geom.setIndex(indices);
   geom.computeBoundingSphere();
-  return new T.Mesh(geom,material);
+  const block=new T.Mesh(geom,material);
+  if(pending)pending.end=indices.length;
+  if(lots.length)block.userData.harborPlots=lots;
+  return block;
 }
 
 // The coastline is also the collision line. Keep the coping and deck on the

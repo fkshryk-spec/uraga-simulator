@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {project} from './src/coordinates.js';
+import {bayQuays} from './src/bay-landmarks-data.js';
 const load=id=>JSON.parse(readFileSync(new URL('./data/'+id+'.json',import.meta.url)));
 const cell=2600;
 const key=([,x,z])=>x+','+z;
@@ -91,10 +92,48 @@ export function compileRoofs(kind){
   }
   return {tiles:[...tiles.values()],water,total};
 }
-export function roofManifest(pack){
+// Match terminal() in bay-landmarks.js. The normal and low detail versions
+// use 3 x 8 and 1 x 4 slots. Store only affected groups as 28-bit masks.
+export function reserveYardSpace(tiles,masks={},quays=bayQuays){
+  for(const [name,kind,lon,lat,length,angle] of quays){
+    if(kind!=='box'&&kind!=='cargo')continue;
+    const p=project(lon,lat),sn=Math.sin(angle*Math.PI/180),cs=Math.cos(angle*Math.PI/180);
+    const n=Math.max(1,Math.floor(length/145));
+    for(const tile of tiles){
+      if(Math.hypot(tile.x-p.x,tile.z-p.z)>tile.side*.71+length/2+500)continue;
+      for(const row of tile.rows){
+        let left=Infinity,right=-Infinity,back=-Infinity,front=Infinity;
+        for(let k=3;k<row.length;k+=2){
+          const x=row[1]+row[k]/2-p.x,z=row[2]+row[k+1]/2-p.z;
+          const u=x*cs+z*sn,v=z*cs-x*sn;
+          left=Math.min(left,u);right=Math.max(right,u);front=Math.min(front,v);back=Math.max(back,v);
+        }
+        if(front>163||back<54||left>length/2||right< -length/2)continue;
+        for(let i=0;i<n;i+=kind==='box'?1:2){
+          const cx=length*((i+.5)/n-.5);
+          if(left>cx+55||right<cx-55)continue;
+          for(let j=0;j<3;j++){
+            let bits=0;
+            for(let slot=0;slot<28;slot++){
+              const low=slot>=24,cols=low?4:8;
+              const u=cx+((slot%cols+.5)/cols-.5)*108;
+              const v=63+j*40+(low?0:Math.floor(slot/8)*7);
+              if(u+54/cols+1<left||u-54/cols-1>right||v+(low?9:4)<front||v-(low?9:4)>back)continue;
+              bits|=1<<slot;
+            }
+            if(bits)(masks[name]??={})[i*3+j]|=bits;
+          }
+        }
+      }
+    }
+  }
+  return masks;
+}
+export function roofManifest(pack,masks={}){
   const index={};
   for(const name of ['shore','tokyo','west','bay']){
     const {tiles,water,total}=compileRoofs(name);
+    if(name!=='west')reserveYardSpace(tiles,masks);
     console.log(name,tiles.length,'tiles,',total,'roofs,',water,'water overlaps omitted');
     index[name]=tiles.map(({x,z,side,max,rows,tanks})=>({x,z,side,max,...pack({rows,tanks})}));
   }

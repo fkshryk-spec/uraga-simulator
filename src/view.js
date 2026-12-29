@@ -151,6 +151,24 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const shore=makeShore(scene,terrain);
   const coastSun=uragaSun(scene,env);
   let portLayer,portFactory,loading=false;
+  let harbor,harborLoading=false,finished=false;
+  function portDetails(sim,plan,inBay){
+    // The Antarctic landing has its own materials. Yokosuka and Fremantle
+    // on that same passage still receive the port layer.
+    const coast=sim.mode==='syowa'&&sim.own.z< -800000?null:inBay?'tokyo':sim.mode;
+    const wanted=coast&&!sim.cover&&!plan&&!renderer.compat&&!reduced;
+    if(wanted&&harbor===undefined&&!harborLoading&&typeof HARBOR_PACK!=='undefined'){
+      harborLoading=true;
+      readPack(HARBOR_PACK).then(factory=>factory(T,{scene,readPack})).then(value=>{
+        if(finished){value.dispose();return;}
+        harbor=value;
+        // Rebuild only the local Havana layer if it beat the model cache.
+        if(portLayer&&scene.userData.coastalStats?.mode==='cuba'){portLayer.dispose();portLayer=null;}
+      }).catch(err=>{harbor=false;console.warn('Port models',err);}).finally(()=>{harborLoading=false;});
+    }
+    if(harbor)harbor.update(wanted?coast:null,camera,sim.time);
+    return !!wanted&&harborLoading;
+  }
   let havanaFactory,loadingHavana=false;
   function surroundings(sim,overview){
     // Uraga has its own photo atlas. Stream only outside its inner extent.
@@ -647,7 +665,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     bayRail(sim,camera,day,offset,plan,reduced||renderer.compat);
     kimitsu(sim,camera,day,offset,plan,reduced||renderer.compat);
     quayRoot.visible=!plan&&!sim.cover;
-    if(quayRoot.visible)fittings.update(sim,offset,day,groups.get(ownId));
+    if(quayRoot.visible&&fittings.update(sim,offset,day,groups.get(ownId)))streaming=true;
     islandRoot.visible=!plan&&sim.mode==='ikiTsushima';
     if(islandRoot.visible){
       islandRoot.position.y=-offset;
@@ -657,6 +675,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     ariake(camera,b,sim.time,offset,inBay&&!sim.cover&&!plan&&!renderer.compat,sim.epoch);
     streaming=env.surface.updateAriake(scene.userData.ariake?.visible,reduced||canvas.clientWidth<820)||streaming;
     streaming=surroundings(sim,overview)||streaming;
+    streaming=portDetails(sim,plan,inBay)||streaming;
     streaming=coastSun.update(renderer,camera,inBay&&!sim.cover&&!renderer.compat,offset,plan,reduced)||streaming;
     // Place the terminal after the selected port's ground mesh is available.
     const dock=!!sim.west&&dist(b,kurePort)<11000;
@@ -816,6 +835,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     },
     dispose(){
       try{
+        finished=true;harbor?.dispose?.();
         fittings.dispose();islandPorts?.dispose();
         portLayer?.dispose();
         coastSun.dispose();

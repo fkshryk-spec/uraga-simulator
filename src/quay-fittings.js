@@ -2,6 +2,7 @@ import * as T from 'three';
 import {nearbyQuays} from './coastal-berth.js';
 import {coasterLayouts} from './coaster499.js';
 import {lineHandlers} from './line-handlers.js';
+import {readPack} from './area-loader.js';
 
 // Illustrative fixtures. Work in a local frame even for long offshore runs.
 const length=e=>Math.hypot(e.u-e.x,e.v-e.z);
@@ -51,7 +52,16 @@ function release(mesh){
 
 export function quayFittings(root){
   const fixed=new T.Group(),floating=new T.Group();
-  const handlers=lineHandlers(root);
+  let handlers,crew,pending=false,disposed=false;
+  function requestCrew(){
+    if(crew!==undefined||pending||typeof CREW_PACK==='undefined')return;
+    pending=true;
+    readPack(CREW_PACK).then(factory=>factory(T,{readPack})).then(model=>{
+      if(disposed){model.dispose();return;}
+      crew=model;root.add(crew.root);
+    }).catch(err=>{crew=false;console.warn('Mooring crew',err);})
+      .finally(()=>{pending=false;});
+  }
   fixed.name='防舷材・係船柱';floating.name='浮遊防舷材';
   root.add(fixed,floating);
   let last,origin,rope,ropesAt,rollers=[],deployed=0,lastTime;
@@ -72,9 +82,17 @@ export function quayFittings(root){
       for(let j=0;j<n;j++){
         const t=(j+.5)/n,p=quayside(e,t,-1);
         if((p.x-b.x)**2+(p.z-b.z)**2>980**2)continue;
-        add(blocks,p,h+.08,.91,.16,.87,yaw,0x403f3a);
+        add(blocks,p,h+.076,.91,.15,.87,yaw,0x403f3a);
+        add(blocks,p,h+.15,.885,.034,.84,yaw,0x56544d);
+        add(bitts,p,h+.18,.55,.06,.55,0,0x202932);
         add(bitts,p,h+.39,.46,.62,.46,0,0x252c31);
-        add(bitts,p,h+.75,.7,.18,.7,0,0xdaa643);
+        add(bitts,p,h+.639,.52,.054,.52,0,0x192027);
+        add(bitts,p,h+.665,.662,.045,.662,0,0x94642d);
+        add(bitts,p,h+.75,.7,.156,.7,0,0xd39a32);
+        add(bitts,p,h+.831,.674,.018,.674,0,0xe0ac44);
+        for(const along of [-.32,.32])for(const inland of [-.3,.3]){
+          add(bitts,quayside(e,t+along/length(e),-1+inland),h+.187,.073,.048,.073,0,0x252d32);
+        }
         if(j%2===0){
           const f=quayside(e,(j+.93)/n,0);
           rollers.push({x:f.x,z:f.z,nx:e.nx,nz:e.nz,yaw,amount:-1});
@@ -110,7 +128,7 @@ export function quayFittings(root){
     }
     function batch(rows,parent,box=false,across=false,outward=false){
       if(!rows.length)return;
-      const geo=box?new T.BoxGeometry():new T.CylinderGeometry(.5,.5,1,10);
+      const geo=box?new T.BoxGeometry():new T.CylinderGeometry(.5,.5,1,rows===bitts?24:10);
       const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial(),rows.length);
       rows.forEach(([x,y,z,w,h,d,yaw,c],i)=>{
         temp.position.set(x,y,z);temp.rotation.set(outward?Math.PI*.5:0,yaw,across?Math.PI*.5:0,'YXZ');
@@ -205,7 +223,14 @@ export function quayFittings(root){
       floatAlongside(sim,offset);
       const approach=sim.berthFace;
       const face=sim.mooring||(!sim.noLanding&&approach?.parallel&&approach.gap<24?approach:null);
+      if(face||(!sim.noLanding&&approach?.gap<90))requestCrew();
       const ends=face&&lineEnds(b,face,offset,body);
+      if(crew||pending){
+        if(crew)crew.update(sim,face,ends,day);
+        return pending;
+      }
+      if(!handlers&&!face)return;
+      handlers??=lineHandlers(root);
       handlers.update(sim,face,ends,day);
       if(sim.mooring){
         rig(sim,offset,body,ends);
@@ -213,9 +238,11 @@ export function quayFittings(root){
       }else if(rope)rope.visible=false;
     },
     dispose(){
+      disposed=true;
+      if(crew)crew.dispose();
       for(const mesh of [...fixed.children,...floating.children])release(mesh);
       fixed.removeFromParent();floating.removeFromParent();
-      handlers.dispose();
+      handlers?.dispose();
       if(rope)release(rope);
       last=rope=ropesAt=undefined;
     }

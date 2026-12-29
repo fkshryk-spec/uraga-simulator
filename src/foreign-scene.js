@@ -139,7 +139,63 @@ function liberty(p){
     beam([-5,71,0],[-8,65,-3],3,3,bronze);beam([-6,64,-4],[-8,71,-4],4,1.3,bronze);
   });
 }
-function waterfront(chart,group,land,coast,daylight){
+// Replace only the nearest chart envelopes. Detailed footprint tiles take
+// precedence over both versions, including when a tile arrives mid-frame.
+function harborDetail(group,land,districts){
+  const batches=[],selected=new Map();
+  let lastKit,lastRevision,cx,cz;
+  function clear(){
+    // Geometry and material belong to the kit, shared by all ports.
+    for(const mesh of batches){mesh.removeFromParent();mesh.dispose();}
+    batches.length=0;
+    for(const district of selected.values())district.dirty=true;
+    selected.clear();
+  }
+  function update(kit,{x,z}){
+    const changed=lastKit!==kit;
+    if(!changed&&(!kit||lastRevision===land.revision&&Math.hypot(x-cx,z-cz)<36))return;
+    cx=x;cz=z;lastKit=kit;lastRevision=land.revision;
+    if(!kit){clear();return;}
+    const candidates=[];
+    for(const district of districts){
+      const rows=district.rows;
+      // A district spans at most the diagonal of a 1,200 m square.
+      if(Math.hypot(rows[0].x-x,rows[0].z-z)>3000)continue;
+      for(const row of rows){
+        const {w,d,h}=row;
+        const dist=Math.hypot(row.x-x,row.z-z)-(selected.has(row)?85:0);
+        if(dist>1150||land.detailedAt?.(row.x,row.z))continue;
+        const width=Math.max(w,d),depth=Math.min(w,d);
+        const seed=Math.abs(Math.sin(row.x*.19+row.z*.44)*9743.7)%1;
+        const name=kit.fit(width,depth,h,seed);
+        if(name)candidates.push({row,district,name,dist,width,depth,seed});
+      }
+    }
+    candidates.sort((a,b)=>a.dist-b.dist);
+    const nearest=candidates.slice(0,18);
+    if(!changed&&nearest.length===selected.size&&nearest.every(p=>selected.has(p.row)))return;
+    clear();
+    const models=new Map();
+    for(const {row,name,width,depth,seed} of nearest){
+      if(!models.has(name))models.set(name,[]);
+      const {x,z,w,d,h,bearing}=row;
+      const angle=(90-bearing+(w<d?90:0))*Math.PI/180;
+      models.get(name).push({x,z,width,depth,angle,seed,base:land.ground(x,z)-.8,height:h+.8});
+    }
+    for(const [name,plots] of models){
+      const mesh=kit.batch(name,plots);
+      if(!mesh)continue;
+      mesh.layers.enable(12);
+      group.add(mesh);batches.push(mesh);
+      for(const item of nearest)if(item.name===name){
+        selected.set(item.row,item.district);
+        item.district.dirty=true;
+      }
+    }
+  }
+  return {update,clear,has:r=>selected.has(r)};
+}
+export function waterfront(chart,group,land,coast,daylight){
   const cells=new Map(),part=new T.Object3D();
   const stone=[0xddd4c4,0xb7b9b9,0xe1dacb,0xc8bdb1,0xaaa9a6];
   // Approximate sun-faded plaster near Havana, distinct from industrial quays.
@@ -169,18 +225,21 @@ function waterfront(chart,group,land,coast,daylight){
     group.add(mesh);districts.push({mesh,rows,tall:rows.filter(r=>r.h>=15).length,
       matrix:mesh.instanceMatrix.array.slice(),rgb:mesh.instanceColor.array.slice()});
   }
-  return ({x,z},low)=>{
+  const detail=harborDetail(group,land,districts);
+  function update({x,z},low,kit,camera){
+    detail.update(low?null:kit,camera??{x,z});
     for(const district of districts){
       const {mesh,rows,matrix,rgb}=district;
       const range=Math.hypot(rows[0].x-x,rows[0].z-z);
       // Streamed footprints replace just the corresponding low-detail
       // district instances. Restore them on eviction or loss of coverage.
-      if(district.revision!==land.revision){
+      if(district.dirty||district.revision!==land.revision){
+        district.dirty=false;
         district.revision=land.revision;
         let n=0,tall=0;
         for(let i=0;i<rows.length;i++){
           const r=rows[i];
-          if(land.detailedAt?.(r.x,r.z))continue;
+          if(detail.has(r)||land.detailedAt?.(r.x,r.z))continue;
           mesh.instanceMatrix.array.set(matrix.subarray(i*16,i*16+16),n*16);
           mesh.instanceColor.array.set(rgb.subarray(i*3,i*3+3),n*3);
           if(r.h>=15)tall++;
@@ -192,7 +251,9 @@ function waterfront(chart,group,land,coast,daylight){
       mesh.count=range>(low?6500:11000)?0:range>(low?2300:4500)?district.tall:district.count??rows.length;
       mesh.visible=mesh.count>0;
     }
-  };
+  }
+  update.dispose=detail.clear;
+  return update;
 }
 export function foreignScene(scene,line,suspension){
   let active;
@@ -200,6 +261,7 @@ export function foreignScene(scene,line,suspension){
     // Tokyo shares the main scene, including its height field, bridges and roof tiles.
     const v=sim.west,bay=v?.geography.mode==='bay',chart=bay?null:v?.route.chart;
     if(active&&(active.path!==chart?.route||active.fromCuba!==v?.fromCuba)){
+      active.buildings?.dispose();
       active.group.removeFromParent();
       active.group.traverse(o=>{
         o.geometry?.userData.silhouette?.dispose();
@@ -248,7 +310,7 @@ export function foreignScene(scene,line,suspension){
       active.quays(camera.position);
     }
     active.buildings??=waterfront(chart,active.shore,active.land,sim.coast,scene.userData.daylight);
-    active.buildings(sim.own,low);
+    active.buildings(sim.own,low,plan||camera.position.y>1200?null:scene.userData.harborKit,camera.position);
     active.blackTerminals?.(sim.own,low);
     active.locks?.(v,sim.own);
     active.group.userData.updateLights?.(sim.time,camera,sim.epoch+sim.time*1000,sim.feed?.weather);

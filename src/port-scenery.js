@@ -113,6 +113,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
   const home=env.land.material,material=coastMaterial(home,grids,gonoura);
   const facades=scene.userData.uragaCity.material;
   const saved=new Map(),cells=new Map(),requests=new Map(),jobs=[];
+  root.userData.roadTiles=cells;
   const known=Object.values(sim.west?.route.chart?.equipment??{}).flat().filter(p=>p?.lon).map(p=>project(p.lon,p.lat));
   const ground=local?(x,z)=>scene.userData.uragaCity.terrainAt()?.(x,z)??2.1:source.ground;
   const port=detail?.({scene,env,source,sim,project,unproject,root,ground,inland,chart,material});
@@ -308,9 +309,10 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
     const {key,b,ctrl}=e;
     if(ctrl.signal.aborted)return;
     const zone=new Path2D(),built=new Path2D(),list=[];
+    const roads={street:new Path2D(),main:new Path2D()};
     let outlines=[];
     if(e.buf){
-      try{({outlines}=sceneryFeatures(e.buf,true,zone));}
+      try{({outlines}=sceneryFeatures(e.buf,true,zone,null,roads));}
       catch{stats.errors++;}
       e.buf=null;
       yield;
@@ -318,7 +320,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
     if(e.pm){
       outlines=combineRoofs(outlines,e.pm);e.pm=null;
     }
-    const cell={key,b,list,count:0,drawn:false,plateau:0};
+    const cell={key,b,list,roads,count:0,drawn:false,plateau:0};
     cells.set(key,cell);
     const old=localRoofs();
     const within=(x,z)=>has(b,x,z);

@@ -79,17 +79,18 @@ export function bundleWithAreas(bundle){
   const surface=packFile('ariake',load('ariake-ground'));
   manifest.ariake={file:'areas/'+surface.file,integrity:surface.integrity};
   artifacts.set(surface.file,surface.body);
+  const masks={};
   const tiles=roofManifest(data=>{
     const {file,integrity,body}=packFile('roof',data);
     artifacts.set(file,body);
     return {file:'areas/'+file,integrity};
-  });
+  },masks);
   const temp=mkdtempSync('.area-build-'),modulePath='./'+temp+'/data.mjs',roofModule='./'+temp+'/roofs.mjs';
   try{
     writeFileSync(roofModule,'const tiles='+JSON.stringify(tiles)+'; export const tilesFor=id=>tiles[id];');
     writeFileSync(modulePath,Object.entries({...initial,areaPacks:manifest})
       .map(([name,value])=>'export const '+name+'='+JSON.stringify(value)+';').join('\n'));
-    const result=bundle(modulePath,roofModule);
+    const result=bundle(modulePath,roofModule,masks);
     mkdirSync('docs/areas',{recursive:true});
     for(const [file,data] of artifacts){
       writeFileSync('docs/areas/'+file,data);

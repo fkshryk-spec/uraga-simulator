@@ -89,7 +89,7 @@ export function plateauFeatures(buf,visit){
 export const ocean='#123c54';
 // Read only the geometry the perspective renderer needs. Polygon coordinates
 // stay local to a tile to retain precision anywhere on the globe.
-export function sceneryFeatures(buf,blocks,industry,edges){
+export function sceneryFeatures(buf,blocks,industry,edges,roads){
   const shore=new Path2D(),outlines=[];
   let current;
   const recorder={moveTo(x,y){current=[x,y];outlines.push(current);},
@@ -97,6 +97,14 @@ export function sceneryFeatures(buf,blocks,industry,edges){
   fields(new Uint8Array(buf),(key,v)=>{
     if(key!==3)return;
     readLayer(v,(layer,props,type,put)=>{
+      if(roads&&layer==='transportation'&&type===2){
+        if(!props.brunnel){
+          const c=props.class;
+          if(['motorway','trunk','primary','secondary','tertiary'].includes(c))put(roads.main);
+          else if(['minor','service','unclassified','residential'].includes(c))put(roads.street);
+        }
+        return;
+      }
       if(type!==3)return;
       if(!blocks){if(layer==='water')put(shore);return;}
       if(edges&&layer==='water'){

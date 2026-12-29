@@ -43,6 +43,36 @@ test('Syowa keeps survey point and footprint records distinct from estimated str
   assert.ok(site.objects.every(o=>o.slice(2).every(Number.isFinite)&&o[4]>=o[5]&&o[5]>0));
 });
 
+test('Blender station has pitched roof panels and articulated walls on each side of the administration building',()=>{
+  const b=readFileSync(new URL('../assets/polar/syowa.glb',import.meta.url));
+  const jsonLength=b.readUInt32LE(12);
+  const gltf=JSON.parse(b.toString('utf8',20,20+jsonLength));
+  const mesh=gltf.meshes.find(m=>m.name==='Syowa research station');
+  const pos=gltf.accessors[mesh.primitives[0].attributes.POSITION];
+  const view=gltf.bufferViews[pos.bufferView];
+  const offset=28+jsonLength+(view.byteOffset??0)+(pos.byteOffset??0);
+  const [,,x,y,w,d,r]=site.objects.find(o=>o[0]==='管理棟');
+  const sides=Array.from({length:4},()=>new Set());
+  const ridge=[],eaves=[];
+  for(let i=0;i<pos.count;i++){
+    const k=offset+(view.byteStride??12)*i;
+    const east=b.readFloatLE(k)-x,north=-b.readFloatLE(k+8)-y,h=b.readFloatLE(k+4);
+    const u=east*Math.cos(r)+north*Math.sin(r),v=north*Math.cos(r)-east*Math.sin(r);
+    if(Math.abs(u)>w/2+1||Math.abs(v)>d/2+1)continue;
+    // Repeated profiles across the centre and the eaves, clear of roof plant.
+    if(Math.abs(u)>w*.3&&Math.abs(u)<w*.46){
+      if(Math.abs(v)<.03)ridge.push(h);
+      if(Math.abs(v)>d/2+.29&&Math.abs(v)<d/2+.5)eaves.push(h);
+    }
+    for(const [side,depth] of [[u<0?0:1,Math.abs(u)-w/2],[v<0?2:3,Math.abs(v)-d/2]]){
+      if(depth>.02&&depth<.3)sides[side].add(Math.round(depth*100));
+    }
+  }
+  assert.ok(ridge.length>8&&eaves.length>8);
+  assert.ok(Math.max(...ridge)>Math.max(...eaves)+.4);
+  assert.ok(sides.every(profile=>profile.size>=4));
+});
+
 test('Only automatic weather at Syowa applies the forecast and preserves independent ice thickness',()=>{
   const weather={preset:'rough',wind:45};
   const s={...polarSnapshot(),leg:1,remaining:1000,ramTotal:20,ramCount:0,ramState:'back',ramProgress:.25,phase:'ramming',thickness:1.82};

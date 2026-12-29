@@ -102,7 +102,7 @@ export function crownGeometry(T,segments=7){
   foliage.setIndex(indices);foliage.computeVertexNormals();
   return foliage;
 }
-export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=[],canopy,terrain}){
+export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=[],canopy,terrain,scene}){
   const pivot=project(-82.355,23.142),east=project(-82.345,23.142),south=project(-82.355,23.132);
   const metresX=(east.x-pivot.x)*100,metresZ=(south.z-pivot.z)*100;
   function occupied(x,z){
@@ -222,7 +222,22 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
   function reserved([x,z],r){
     return avoid.some(([a,b,d])=>(a-x)**2+(b-z)**2<(d+r)**2);
   }
-  function building(p,w,d,h,theta,front=false,hillside=null){
+  const oldTown=[];
+  function building(p,w,d,h,theta,front=false,hillside=null,nearQuay=false){
+    if(!nearQuay||!scene?.userData.harborKit||oldTown.length>=18||w<12||w>=35||d<9||d>=26||h<8||h>21)
+      return shell(p,w,d,h,theta,front,hillside,false);
+    // Consume the original seeded detail choices so replacing one house
+    // never recolours neighbouring blocks or moves their rooftop fixtures.
+    const used=oldTown.length,counts=draws.map(list=>list.length);
+    const geometry=[fronts,blocks,leaves].flatMap(o=>[o.v,o.uv,o.c,o.ix]);
+    const offsets=geometry.map(list=>list.length);
+    shell(p,w,d,h,theta,front,hillside,true);
+    if(oldTown.length>used){
+      draws.forEach((list,i)=>list.length=counts[i]);
+      geometry.forEach((list,i)=>list.length=offsets[i]);
+    }
+  }
+  function shell(p,w,d,h,theta,front,hillside,nearQuay){
     const {at,put}=street(p,theta),y=height(p);
     const corners=[at(w/2,-d/2),at(-w/2,-d/2),at(-w/2,d/2),at(w/2,d/2)];
     if(!corners.every(dry))return;
@@ -230,6 +245,9 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
     const levels=corners.map(height);
     const bottom=Math.min(y-.6,...levels)-.12;
     const top=hillside?Math.max(y+h,Math.max(...levels)+2):y+h;
+    if(nearQuay&&Math.max(...levels)-bottom<2.4){
+      oldTown.push({x:p[0],z:p[1],angle:-theta,width:w,depth:d,base:bottom,height:top-bottom,tint});
+    }
     const point=([x,z],elev)=>[x,elev,z];
     // The uphill wall can be much shorter than the downhill one. Leave
     // the foundation solid so the field of windows is never stretched.
@@ -759,9 +777,11 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
     if(!occupied(p[0]+pivot.x,p[1]+pivot.z)||!dry(p)||reserved(p,Math.min(w,d)*.5))continue;
     if(w<3||d<3||h<2)continue;
     const angle=(heading-90)*pi/180,front=streetside(p,w,d,angle);
-    if(front)building(p,front[0],front[1],h,front[2],true);
-    else building(p,w,d,h,angle);
+    const nearQuay=lon> -82.3523&&lat>23.134;
+    if(front)building(p,front[0],front[1],h,front[2],true,null,nearQuay);
+    else building(p,w,d,h,angle,false,null,nearQuay);
   }
+  const homes=oldTown.length?scene.userData.harborKit.oldTown(oldTown,publish):null;
   if(terrain)addNeighbourhoods({local,height,street,dry,building,buildings,box,tree,palm,
     face:(points,colour)=>quad(leaves,points,colour,0,1,1,.92),
     edge:([x,z])=>terrain.range(x+pivot.x,z+pivot.z)});
@@ -817,6 +837,7 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
       }
     },
     dispose(){
+      homes?.();
       for(const {mesh} of meshes){
         mesh.removeFromParent();
         if(mesh.isInstancedMesh)mesh.dispose();else mesh.geometry.dispose();
