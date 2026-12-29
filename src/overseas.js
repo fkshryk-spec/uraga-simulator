@@ -3,6 +3,7 @@ import {inBoundary} from './passage-rules.js';
 import {regions} from './world.js';
 import {safeWater} from './traffic-water.js';
 import {simulatedCoaster} from './coastal-fleet.js';
+import {timberLight} from './bay-aids.js';
 
 const compiled=new WeakMap();
 export function crossings(route){
@@ -165,7 +166,10 @@ export function foreignFeatures(chart){
   const locate=p=>({...p,...toLocal(p.lon,p.lat)});
   const ports=(chart.ports??[]).map(locate);
   const bridges=(chart.bridges??[]).map(locate);
-  const marks=[...(chart.marks??[]),...(chart.survey??[]),...(chart.locks??[])].map(locate);
+  // The island runs also contain the approach to Tokyo. Use JCG's
+  // second-resolution position here as well as on the bay chart.
+  const marks=[...(chart.marks??[]),...(chart.survey??[]),...(chart.locks??[])]
+    .map(p=>locate(p.source==='NGA · M 6427.80'?timberLight:p));
   const [w]=chart.bounds;
   if(w>-7&&w< -5)marks.push({...project(-5.345,36.132),name:'ジブラルタルの岩山',en:'Rock of Gibraltar'});
   if(w>31&&w<33)marks.push({...project(32.403,30.34),name:'大苦湖',en:'Great Bitter Lake'});

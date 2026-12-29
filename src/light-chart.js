@@ -1,17 +1,21 @@
 // Chart light cards use the same records and projected positions as the
 // physical aids. Labels may be decluttered; every visible symbol is pickable.
 import {project} from './coordinates.js';
+import {aidSources} from './aid-sources.js';
 const hits=new WeakMap();
 const colours={red:'R',green:'G',yellow:'Y',white:'W',blue:'Bu',amber:'Y'};
 const localNames={'NGA · M 5533':'鍋島灯台','NGA · M 5538':'男木島灯台','NGA · M 5740':'宇野港'};
 const named=(m,en)=>en?m.en??m.name:localNames[m.source]??m.name??m.en;
 export const isAid=m=>m.type!=='virtual'&&
   (m.light||['buoy','lighthouse','beacon','leading','light'].includes(m.type));
+// Chart captions, toast and details must not disagree on unverified signals.
+const unconfirmed=m=>m.unverifiedLight||m.light?.estimated||
+  (m.name&&m.type&&m.type!=='virtual'&&!aidSources(m).officialRecord);
 export function chartLight(m,en=false){
   const l=m.light;
-  if(m.unverifiedLight||!l)return en?'Light unconfirmed':'灯質未確認';
+  if(unconfirmed(m)||!l&&!m.rhythm)return en?'Light unconfirmed':'灯質未確認';
   if(m.rhythm)return m.rhythm;
-  if(l.character)return l.character+(l.estimated?' ≈':'');
+  if(l.character)return l.character;
   const flashes=l.flashes?.filter(Boolean)??[];
   const sequence=flashes.length?flashes:[l.tint,...(l.intervals??[]).map(i=>i[2])];
   const colors=[...new Set(sequence.map(t=>colours[t]).filter(Boolean))].join('');
@@ -21,30 +25,74 @@ export function chartLight(m,en=false){
     pulses.length===1&&duration*2===l.period?'Iso':duration*2>l.period?'Oc':'Fl');
   if(count>1&&['Fl','LFl','Oc','Q'].includes(type))type+='('+count+')';
   if(!type)return en?'Light unconfirmed':'灯質未確認';
-  const period=l.period&&type!=='F'&&!/\d\s*s\b/i.test(type)?l.period+'s':'';
+  const period=l.period&&!['F','F(neon)','Q','VQ'].includes(type)&&!/\d\s*s\b/i.test(type)?l.period+'s':'';
   return [type,colors,period].filter(Boolean).join(' ');
 }
-export function lightDetails(m,en=false){
+const coloursJa={W:'白',R:'赤',G:'緑',Y:'黄',Bu:'青',Or:'橙'};
+const rhythmsJa={F:'不動光','F(neon)':'不動光',FFl:'連成不動閃光',LFl:'長閃光',
+  Iso:'等明暗光',Oc:'明暗光',Q:'急閃光',VQ:'超急閃光',Al:'互光','Al.Fl':'互閃光',
+  'Q(6)+LFl':'急閃光6回と長閃光1回','Dir F':'指向不動光'};
+function characteristic(m,en){
+  const code=chartLight(m,en);
+  if(en||code==='灯質未確認')return code;
+  const parts=code.replace('Al Fl R W','Al.Fl RW').match(/^(.+?) ((?:[WRGY]|Bu|Or)+)(?: ([\d.]+)s)?$/);
+  if(!parts)return code;
+  const [,pattern,colour,period]=parts;
+  const tint=colour.match(/[WRGY]|Bu|Or/g).map(c=>coloursJa[c]).join('・');
+  const [,kind,count]=pattern.match(/^([\w.]+)\(([\d+]+)\)$/)??[null,pattern];
+  const time=period?'毎'+period+'秒':'';
+  let description;
+  if(kind==='Fl')description=(count?'群閃':'単閃')+tint+'光'+(time?'　'+time+'に'+(count||1)+'閃光':'');
+  else if(/^Mo\(/.test(kind))description=tint+'色 モールス符号 '+kind[3]+'　'+time;
+  else if(rhythmsJa[kind])description=tint+'色 '+rhythmsJa[kind]+(count?'（'+count+'回）':'')+(time?'　'+time:'');
+  return description?description+'　'+code:code;
+}
+function appearance(m,en){
+  // Hull/mesh colours can be copied from the light colour in the renderer.
+  // Only the published structure text describes the paint on the actual aid.
+  if(typeof m.tower!=='string')return '';
+  const tower=m.tower.replace(/;\s*[\d.]+$/,'').replace(/,?\s*&ldquo$/,'').trim();
+  if(!tower||/^[-. ]+$/.test(tower))return '';
+  if(en)return tower;
+  const simple=tower.match(/^(White|Red|Green|Yellow|Black) (round )?(stone |concrete |metal )?tower\.?$/i);
+  if(!simple)return tower;
+  return ({white:'白',red:'赤',green:'緑',yellow:'黄',black:'黒'})[simple[1].toLowerCase()]+'色'+
+    (simple[2]?'・円形':'')+({'stone ':'石造','concrete ':'コンクリート造','metal ':'金属製'}[simple[3]]??'')+'塔形';
+}
+export function aidCard(m,en=false){
   const txt=(ja,eng)=>en?eng:ja,unknown=txt('未確認','Unconfirmed'),l=m.light;
-  const source=m.source??(m.llno?'USCG Light List · LLNR '+m.llno:m.lon>139&&m.lon<141&&m.lat>34&&m.lat<36?
-    txt('海上保安庁・水路通報等（MARKS.md）','JCG notices · MARKS.md'):txt('収録標識表','Simulator mark inventory'));
-  const d=(v,k)=>Number.isFinite(v)?v+' '+k:unknown;
-  const structure=typeof m.tower==='string'?m.tower.replace(/;\s*[\d.]+\.?$/,''):'';
-  const description=txt('形状・寸法の一部と閃光幅、霧信号の音色・到達範囲は推定。実航海には使用不可。','Some geometry, pulse widths, sound and audibility are estimated. Not for navigation.');
-  return [
-    [txt('灯質','Characteristic'),chartLight(m,en)],
-    [txt('位置','Position'),Number.isFinite(m.lat)&&Number.isFinite(m.lon)?
-      Math.abs(m.lat).toFixed(5)+'°'+(m.lat>=0?'N':'S')+'  '+Math.abs(m.lon).toFixed(5)+'°'+(m.lon>=0?'E':'W'):unknown],
-    [txt('光達距離','Nominal range'),l?.rangeNm&&!m.rangeEstimate?d(l.rangeNm,'NM')+(l.estimated?' ≈':''):unknown],
-    [txt('灯高','Focal height'),d(m.focusHeight??m.height,'m')+(m.focusEstimated?' ≈':'')],
-    [txt('塔高','Tower height'),d(m.towerHeight,'m')],
-    [txt('構造','Structure'),!en&&/White round stone tower/i.test(structure)?'白色・円形石造塔':
-      structure&&!/^-+$/.test(structure)?structure:txt('外観は推定','Estimated appearance')],
-    l?.arc&&[txt('光弧','Visible arc'),l.arc.join('° – ')+'°'],
-    [txt('霧信号','Fog signal'),m.fog?(m.fog+(m.fogOnRequest?txt('（要求時のみ・表示のみ）',' · on request, text only'):'')):unknown],
-    [txt('出典','Source'),source],
-    [txt('注記','Notes'),description]
+  const ref=aidSources(m,en);
+  const dimension=(v,k)=>Number.isFinite(v)&&v>0?v+' '+k:unknown;
+  const statusLight=ref.officialRecord?characteristic(m,en):txt('灯質未確認','Light unconfirmed');
+  const displayHeight=ref.focus?m.listedHeight??m.focal??m.focusHeight??m.height:null;
+  const range=ref.range?l?.rangeNm??m.range:null;
+  const tower=ref.officialRecord?m.towerHeight??(m.focal?m.height:null):null;
+  const structure=ref.officialRecord?appearance(m,en):'';
+  const position=Number.isFinite(m.lat)&&Number.isFinite(m.lon);
+  const verified=ref.checked&&position&&!ref.positionEstimate&&structure&&
+    statusLight!==txt('灯質未確認','Light unconfirmed')&&range>0&&displayHeight>0&&tower>0;
+  const state=verified?'verified':ref.officialRecord?'partial':'unverified';
+  const status=verified?txt('確認済み','Verified'):ref.officialRecord?txt('一部確認','Partial'):unknown;
+  const note=txt('資料掲載時点。点灯時間幅・外観は一部推定。実航海不可。','As listed. Pulse widths and appearance partly estimated. Not for navigation.');
+  const rows=[
+    [txt('灯質','Characteristic'),statusLight],
+    [txt('位置','Position'),position?
+      Math.abs(m.lat).toFixed(5)+'°'+(m.lat>=0?'N':'S')+'  '+Math.abs(m.lon).toFixed(5)+'°'+(m.lon>=0?'E':'W')+
+      (ref.positionEstimate?txt('（推定）',' (estimated)'):''):unknown],
+    [txt('光達距離','Nominal range'),dimension(range,'NM')],
+    [txt('灯高','Focal height'),dimension(displayHeight,'m')],
+    [txt('塔高','Tower height'),dimension(tower,'m')],
+    [txt('形状・塗色','Structure'),structure||unknown],
+    ref.officialRecord&&l?.arc&&[txt('光弧','Visible arc'),l.arc.join('° – ')+'°'],
+    ref.officialRecord&&(l?.redSector||l?.sectorRed)&&[txt('赤色分弧','Red sector'),(l.redSector??l.sectorRed).join('° – ')+'°'],
+    m.fog&&[txt('霧信号','Fog signal'),m.fog+(m.fogOnRequest?txt('（要求時のみ・表示のみ）',' · on request, text only'):'')],
+    [txt('出典','Source'),ref.label||unknown],
+    [txt('注記','Notes'),note]
   ].filter(Boolean);
+  return {rows,links:ref.links,state,status};
+}
+export function lightDetails(m,en=false){
+  return aidCard(m,en).rows;
 }
 export function lightLabels(ctx,marks,w,h,m,x,y,en,full=false,occupied=[]){
   const entries=[];
@@ -96,18 +144,32 @@ export function openLight(event,en){
   const canvas=event.currentTarget,box=canvas.getBoundingClientRect();
   const item=chartPick(canvas,(event.clientX-box.left)*canvas.clientWidth/box.width,
     (event.clientY-box.top)*canvas.clientHeight/box.height);
-  if(!item)return false;
+  return showAid(item,en);
+}
+export function showAid(item,en=false){
+  if(!item||!isAid(item))return false;
   const get=id=>document.getElementById(id);
-  const details=get('aidDetails');
+  const details=get('aidDetails'),dialog=get('aidPanel');
+  const {rows,links,state,status}=aidCard(item,en);
   get('aidName').textContent=named(item,en);
+  get('aidStatus').textContent=status;
+  dialog.dataset.verification=state;
   details.replaceChildren();
-  for(const [title,value] of lightDetails(item,en)){
+  for(const [title,value] of rows){
     const key=document.createElement('dt'),val=document.createElement('dd');
     key.textContent=title;
     val.textContent=value;
+    if(title===(en?'Source':'出典')){
+      for(const [label,url] of links){
+        const a=document.createElement('a');
+        a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;
+        if(label===value)val.replaceChildren(a);
+        else val.append(' ',a);
+      }
+    }
     details.append(key,val);
   }
-  const dialog=get('aidPanel');
-  dialog.showModal();dialog.scrollTop=0;
+  if(!dialog.open)dialog.showModal();
+  dialog.scrollTop=0;
   return true;
 }

@@ -4,7 +4,7 @@ import {drawNavigation,palettes,contours,autoContour,ruler,isTokyo,isCuba} from 
 import {chartDepthAt} from './chart-bathy.js';
 import {courseText,offsetText} from './passage.js';
 import {project,positionText} from './coordinates.js';
-import {chartLight} from './light-chart.js';
+import {chartLight,showAid} from './light-chart.js';
 import {selectContact} from './traffic-labels.js';
 import {bridgeContact,contactBearing,timeToCPA} from './bridge-readout.js';
 import {shipLabel} from './ship-label.js';
@@ -105,6 +105,7 @@ export function navigationChart(api){
     const target=pick(hits);
     mark=target?null:pick(markHits)?.mark;
     if(!mark)selectContact(session,target?.ship.id);
+    else if(mark.type!=='virtual')showAid(mark,isEnglish());
     if(target&&window.innerWidth<=880)instruments(true);
     dirty=true;
   }
@@ -259,7 +260,7 @@ export function navigationChart(api){
     warn.hidden=!text;
     if(warn.textContent!==text)warn.textContent=text;
     let msg='';
-    if(mark)msg=(isEnglish()?mark.en??mark.name:mark.name??mark.en)+'   ·   '+chartLight(mark,isEnglish());
+    if(mark)msg=(isEnglish()?mark.en??mark.name:mark.name??mark.en)+(mark.type==='virtual'?'':'   ·   '+chartLight(mark,isEnglish()));
     if(measure){
       const a=measure[0],b=measure[1]??(pointer&&toWorld(pointer));
       msg=a?t('終点を指定','Set end'):t('計測する始点を指定','Set start');

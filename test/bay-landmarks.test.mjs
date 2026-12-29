@@ -70,12 +70,21 @@ test('Tokyo Bay light records carry the source, chart label and a valid rhythm',
   for(const m of newBayAids){
     const key=m.lon+','+m.lat;
     assert.ok(!unique.has(key));unique.add(key);
-    assert.ok(m.name&&m.source&&chartLight(m)===m.light.character);
+    assert.ok(m.name&&m.source);
     assert.deepEqual({x:m.x,z:m.z},project(m.lon,m.lat));
+    if(m.type==='virtual'){
+      assert.equal(m.en,'V/TOKYO-WEST-NO6');
+      assert.equal(m.ais,m.en);
+      assert.equal(m.ais.at(-1),'6'); // minimap ID
+      assert.equal(m.light,undefined);
+      continue;
+    }
+    assert.equal(chartLight(m),m.source.includes('OpenStreetMap')?'灯質未確認':m.light.character);
     assert.ok(m.light.rangeNm>0&&m.focusHeight>0);
     for(const [start,end] of m.light.intervals)assert.ok(start>=0&&start<end&&end<=m.light.period,m.name);
   }
   assert.equal(newBayAids.filter(m=>m.type==='leading').length,8);
+  assert.equal(newBayAids.filter(m=>m.type==='virtual').length,1);
   assert.equal(newBayAids.filter(m=>m.name.startsWith('東京西航路')).length,8);
   const scene=new Scene();
   addMarks(scene,null);

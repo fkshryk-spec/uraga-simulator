@@ -26,7 +26,7 @@ import {daylight as observerSun} from './marks.js';
 import {setupRouteSignals} from './route-signals.js';
 import {drawVoyage} from './west-chart.js';
 import {navigationChart} from './navigation-chart.js';
-import {chartLight,openLight} from './light-chart.js';
+import {chartLight,openLight,showAid} from './light-chart.js';
 import {setupHistory,setupHorn} from './bridge.js';
 import {setupAmbience} from './ambient-controls.js';
 import {harborLights} from './port-marks.js';
@@ -141,6 +141,7 @@ function run(){
   const departureFeeds=createDepartureFeeds(undefined,trackRequests);
   let pendingDeparture=null;
   let request={at:fixedEpoch,ids:morningIds,custom:false};
+  let en=false;
   const named=[...projectedMarks,...PLACES.filter(p=>p.feature)];
   function listMark(m){
     const row=document.createElement('li');
@@ -148,7 +149,7 @@ function run(){
     pos.textContent=positionText(m);
     pos.title=m.lat.toFixed(7)+', '+m.lon.toFixed(7);
     row.append(m.name||m.feature,pos);
-    if(m.light?.character)row.firstChild.textContent+='  '+m.light.character+(m.light.estimated?'（灯質推定 / est.）':'');
+    if(m.light?.character)row.firstChild.textContent+='  '+chartLight(m,en);
     if(m.rhythm){pos.title+=' · '+m.rhythm+' · '+m.precision;
       row.firstChild.textContent+='  '+m.rhythm;$(harborLights.includes(m)?'marks':'westMarks').appendChild(row);
     }else if(westernMarks.includes(m)){
@@ -190,7 +191,7 @@ function run(){
   const chart=makeChart($('map'),coast);
   const keys=new Set();
   const manual=$('manual');
-  let paused=false,bow=false,en=false,orderBase=indicated(sim.own);
+  let paused=false,bow=false,orderBase=indicated(sim.own);
   let drag=null;
   let rate=1,visualTime=0,last=performance.now(),lastMap=-1,mapDirty=true;
   const aisPanel=setupAIS({getSim:()=>sim,isEnglish:()=>en});
@@ -715,7 +716,7 @@ function run(){
   $('map').title='標識を選んで詳細・他の場所で俯瞰 / Select a light or zoom out (M)';
   $('voyageMap').addEventListener('click',event=>openLight(event,en));
   clicks('aidClose',()=>$('aidPanel').close());
-  $('aidPanel').addEventListener('close',()=>{last=performance.now();keys.clear();mapDirty=true;});
+  $('aidPanel').addEventListener('close',()=>{delete $('aidPanel').dataset.side;last=performance.now();keys.clear();mapDirty=true;});
   clicks('routeOverlay',()=>{
     sim.hideRoutes=!sim.hideRoutes;
     pressed('routeOverlay',!sim.hideRoutes);
@@ -947,7 +948,15 @@ function run(){
     if(drag?.id!==e.pointerId)return;
     const tap=e.type==='pointerup'&&!drag.moved&&!drag.label&&Math.hypot(drag.sx-e.clientX,drag.sy-e.clientY)<6;
     drag=null;
-    if(tap)pinContact(view.pickContact(e.clientX,e.clientY));
+    if(!tap||observing||hasModal()||sim.ended||navMap.active)return;
+    const ship=view.pickContact(e.clientX,e.clientY);
+    if(ship!=null&&!clean){pinContact(ship);return;}
+    const aid=view.pickAid(e.clientX,e.clientY);
+    if(aid){
+      keys.clear();
+      $('aidPanel').dataset.side=e.clientX<innerWidth/2?'right':'left';
+      showAid(aid,en);
+    }
   }
   document.addEventListener('pointerup',endLook);
   document.addEventListener('pointercancel',endLook);
@@ -978,7 +987,7 @@ function run(){
   const navKeys={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',
     KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down'};
   window.addEventListener('keydown',e=>{
-    if(observing||document.querySelector('dialog.portReview[open]'))return;
+    if(observing||$('aidPanel').open||document.querySelector('dialog.portReview[open]'))return;
     if(checkpoints.isOpen()||$('graphicsPanel').open||$('instrumentPanel').open)return;
     if(sim.atPark){
       if(['Escape','Space','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat)leavePark();}

@@ -246,6 +246,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
     get chartMode(){return offline;},
     get visibleContacts(){return offline?null:engine?.visibleContacts;},
     pickContact:(x,y)=>offline?null:engine?.pickContact(x,y),
+    pickAid:(x,y)=>offline?null:engine?.pickAid(x,y),
     highlightContact:id=>{if(!offline)engine?.highlightContact(id);},
     get streaming(){return !offline&&!!engine?.streaming;},
     prepareDeparture,

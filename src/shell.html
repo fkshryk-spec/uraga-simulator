@@ -211,6 +211,7 @@
 </section>
 <dialog id="aidPanel" class="panel" aria-labelledby="aidName">
  <div><strong id="aidName"></strong><button id="aidClose" type="button" data-en="Close">閉じる</button></div>
+ <span id="aidStatus"></span>
  <dl id="aidDetails"></dl>
 </dialog>
 <dialog id="voyagePanel" class="panel">
@@ -485,7 +486,10 @@
  <p data-en="For Yokosuka, stay in the northbound lane up to the gold 235° line from Dai-Ichi Kaiho. No restart is needed, including from the default northbound start. The west edge beyond that line is highlighted in green. Give way to traffic following the route. The green lateral No. 5 is different from red-and-white Centre No. 5.">標準の北航のまま横須賀へ向かえます。コンテナ船とE線からの北航でも同様です。横須賀向けは施行規則別表第一第3号の航海を想定。第一海堡南西端から235°に引いた金色の線まで航路に沿って北航します。西端の目印は緑の第5号灯浮標付近です。赤白の中央第5号とは別です。金線を通過したら南航側を経て、西端の緑線から離脱できます。制限は航路を出るまで対水12 ktです。進路を知らせ、航路に沿う船を避けます。緑は安全確認や出航許可を意味しません。</p>
  <p data-en="When applicable, display first substitute over P by day from abeam of Kannon Saki to leaving the route. This exercise does not transmit an AIS destination.">該当船の昼間の行先信号は、観音埼灯台に並航した時から航路外に出るまで、第一代表旗の下にP旗です。画面内の表示だけで、AISによる行先の送信は行いません。</p>
  <p data-en="Tokyo Bay marks use published positions. Model dimensions, flash widths and phase are estimates. Estimated patterns are marked est.">東京湾の灯標・灯浮標は公表位置を使用。寸法・閃光幅・位相は推定です。灯質の推定は一覧に明記しています。<a href="https://www1.kaiho.mlit.go.jp/KAN3/tuho/2007/pdffile/200729.pdf#page=5" target="_blank" rel="noopener">三管区水路通報</a>・<a href="https://www.lighthouse-japan.com/kanagawa/uragasuidokourodai1gotofuhyo/uragasuidokourodai1gotofuhyo.html" target="_blank" rel="noopener">日本の灯台</a></p>
- <details><summary data-en="Lights, marks and landmarks · Positions and characteristics">灯台・標識・陸標の座標と灯質</summary><ul id="marks"></ul></details>
+ <details><summary data-en="Lights, marks and landmarks · Positions and characteristics">灯台・標識・陸標の座標と灯質</summary>
+ <p data-en="Tap a lighthouse, beacon or buoy in the 3D view or on the chart to inspect the light and its sources.">操船画面の灯台・灯標・灯浮標や海図の記号をタップすると、灯質や出典を確認できます。</p>
+ <a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/docs/aid-sources.md" target="_blank" rel="noopener noreferrer" data-en="Light sources and terms">航路標識の出典と利用条件</a>
+ <ul id="marks"></ul></details>
  <p>来島海峡　<a href="https://www6.kaiho.mlit.go.jp/kurushima/info/tab/riyou/riyou.pdf#page=5" target="_blank" rel="noopener">来島海峡海上交通センター 利用の手引き（2025年7月、3〜4頁）</a>・<a href="https://www6.kaiho.mlit.go.jp/kurushima/info/tab/guide/guide_j/kouhou.htm" target="_blank" rel="noopener">海上交通安全法20条</a>・施行規則5条の2、9条。追越し禁止は漁ろう従事・許可工事等、著しく遅い船舶等を除く。転流時の個別管制指示は模擬しません。水道外では周囲を確認し、できる限り速やかに新しい指定側へ。西口のa線を通る場合はb線を横切らない。経路線は演習用推定。</p>
  <p>東京湾　錨地は横浜海上保安部「錨地参考図」、検疫区域は厚生省告示第299号。湾奥の地表は地理院タイル（全国最新写真）を加工。倉庫・タンクは© OpenStreetMap contributors。高さ未登録は用途と面積による推定。航路標識は海上保安庁 灯台表・水路通報、東京都港湾局 東京港港勢、NGA Pub.112、© OpenStreetMap contributors。港湾設備の個別位置、閃光幅、一部の灯高・光達距離は推定。</p>
  <p>瀬戸内海の8航路　<a href="https://laws.e-gov.go.jp/law/348CO0000000005/" target="_blank" rel="noopener">海上交通安全法施行令 別表第二</a>と<a href="https://laws.e-gov.go.jp/law/340CO0000000219/" target="_blank" rel="noopener">港則法施行令 別表第一</a>の基準点・方位・距離を加工。大槌島・小瀬居島の島頂は<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院の標高タイル</a>から推定。境界は近似、中央線は作図上の目安です。<a href="https://www6.kaiho.mlit.go.jp/bisan/info/tab/kouhou.htm" target="_blank" rel="noopener">備讃瀬戸の通航方法</a>・<a href="https://www.kaiho.mlit.go.jp/06kanku/safety/kurushima-keiroshitei.html" target="_blank" rel="noopener">来島海峡航路西口の経路指定</a>。</p>

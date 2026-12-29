@@ -71,6 +71,9 @@ function seawalls(parent,material){
 function buildTower(lamp,material){
   const root=new T.Group(),{box,round,finish}=parts(root,material);
   root.name=lamp.name;root.position.set(lamp.x,0,lamp.z);
+  const item={...lamp,type:'lighthouse',towerHeight:lamp.height,focusHeight:lamp.focal,
+    rhythm:lamp.character,light:{rangeNm:lamp.range},source:'海上保安庁・灯台表 '+lamp.number};
+  root.userData.aidTargets=[{item,x:lamp.x,z:lamp.z,base:lamp.focal-lamp.height,top:lamp.focal+1,radius:2.5}];
   const h=lamp.focal,paint=lamp.color==='green'?white:red;
   function gallery(y,r){
     round(paint,0,y-.12,0,r,.24);

@@ -2,6 +2,7 @@ import {towerPaint,towerDimensions,aidVisible} from './aid-profile.js';
 import {seaConditions} from './weather.js';
 import * as T from 'three';
 import {bayMarks} from './bay-aids.js';
+import {timberTower} from './timber-tower.js';
 import {METRES_PER_NM} from './units.js';
 import {project,unproject} from './coordinates.js';
 import {signalAt,topmark} from './mark-signals.js';
@@ -246,6 +247,7 @@ function installSignals(scene,lamps){
       }`
   });
   const points=new T.Points(g,mat);
+  points.userData.signalTargets=lamps.map(l=>l.item);
   points.name='Lighthouse signals';
   points.visible=false;
   scene.add(points);
@@ -308,13 +310,14 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false){
     if(m.type==='virtual')continue;
     const {x,z}=Number.isFinite(m.x)&&Number.isFinite(m.z)?m:project(m.lon,m.lat);
     if(m.fixture){
-      lamps.push({x,y:m.focusHeight,z,radius:1.1,light:m.light,fixed:true});
+      lamps.push({item:m,x,y:m.focusHeight,z,radius:1.1,light:m.light,fixed:true});
       continue;
     }
     const coastal=isTower(m);
     // Cull distant buoy groups on long port approaches without culling their lights.
     const cell=(m.type==='buoy'&&m.focusHeight)||m.bayAid?':'+Math.floor(x/2100)+':'+Math.floor(z/2100):'';
-    const profile=coastal?(m.tower?'tower-'+Object.values(towerPaint(m)).join('-'):m.name):m.southCardinal?'southCardinal':m.type+'-'+m.color;
+    const profile=m.source==='NGA Pub. 112 · M 6427.80'?'timberWest':
+      coastal?(m.tower?'tower-'+Object.values(towerPaint(m)).join('-'):m.name):m.southCardinal?'southCardinal':m.type+'-'+m.color;
     const key=coastal?profile+':'+Math.floor(x/3000)+':'+Math.floor(z/3000):profile+cell;
     let y=0;
     if(coastal&&m.bayAid){
@@ -334,7 +337,8 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false){
     const {m}=rows[0];
     const bayDetail=inventory===bayMarks&&!m.bayAid;
     const profile=key.split(':')[0]+(bayDetail?'-uraga':'');
-    if(!profiles.has(profile))profiles.set(profile,isTower(m)?tower(m.name,m,bayDetail):channelMark(m.color,m.type!=='buoy',m.regionA,tidal,m.southCardinal,bayDetail));
+    if(!profiles.has(profile))profiles.set(profile,profile==='timberWest'?timberTower(shape()):
+      isTower(m)?tower(m.name,m,bayDetail):channelMark(m.color,m.type!=='buoy',m.regionA,tidal,m.southCardinal,bayDetail));
     const geometry=profiles.get(profile);
     // A distant buoy can occupy less than a pixel. The software renderer
     // uses this silhouette and keeps the same, independent signal lamp.
@@ -346,12 +350,16 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false){
     }
     const mesh=new T.InstancedMesh(geometry,material,rows.length);
     mesh.name=key;
+    mesh.userData.aidTargets=[];
     rows.forEach(({x,y,z,m},i)=>{
       const lamp=geometry.userData.lamp;
       const sy=m.bayAid?(m.focusHeight-y)/lamp.height:isTower(m)?towerDimensions(m,lamp.height).scale:
         m.focusHeight&&lamp?m.focusHeight/lamp.height:1;
       mesh.setMatrixAt(i,new T.Matrix4().makeScale(1,sy,1).setPosition(x,y,z));
-      if(lamp&&m.light)lamps.push({x,y:m.focusHeight??(y+lamp.height*sy),z,radius:lamp.radius,light:m.light,fixed:m.type!=='buoy'});
+      const focal=m.focusHeight??(y+lamp.height*sy);
+      const towerTop=profile==='timberWest'?0.23:3;
+      mesh.userData.aidTargets.push({item:m,x,z,base:y,top:focal+sy*(isTower(m)?towerTop:2.3),radius:isTower(m)?2.4:1.6});
+      if(lamp&&m.light)lamps.push({item:m,x,y:focal,z,radius:lamp.radius,light:m.light,fixed:m.type!=='buoy'});
     });
     if(m.type!=='buoy')(scene.userData.fixedMarks??=[]).push(mesh);
     if(isTower(m)||m.bayAid){

@@ -292,6 +292,8 @@ export function havanaMorro({T,root,project,ground,inland}){
   }
   const core=mass.finish(),masonry=stone.finish(),details=trim.finish(),lamp=light.finish(),crag=rock.finish();
   const parts=[core,masonry,details,lamp,crag];
+  const item={name:'モロ灯台',en:'El Morro',type:'lighthouse',lon:lightAt[0],lat:lightAt[1],unverifiedLight:true};
+  lamp.userData.aidTargets=[{item,...base,base:19,top:45,radius:3}];
   return {
     update(pos,low,plan,time=0){
       const d=hypot(pos.x-base.x,pos.z-base.z);

@@ -34,6 +34,7 @@ import {seaTracks,ownSeaTracks} from './sea-tracks.js';
 import {speedLabel,sampleSynthetic} from './traffic-traces.js';
 import {seaConditions} from './weather.js';
 import {daylight} from './marks.js';
+import {pickAid} from './aid-pick.js';
 import {drawRouteFlags} from './route-flags.js';
 import {navigationLights} from './navigation-lights.js';
 import {tugView} from './tug-view.js';
@@ -745,6 +746,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   }
   return {draw,resize,upgrade,defaultWind,windOverride:env.windOverride,
     pickContact,
+    pickAid:(x,y)=>pickAid(scene,camera,canvas.getBoundingClientRect(),x,y),
     get visibleContacts(){return labelled.length?labelled:inSight;},
     highlightContact(id){
       for(const {el} of labels)if(!el.hidden)el.classList.toggle('target',id!=null&&el.dataset.shipId===String(id));

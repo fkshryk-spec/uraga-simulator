@@ -86,11 +86,21 @@ main{bottom:39px;align-items:flex-end;gap:18px}
 }
 body:has(#ownMotion[aria-pressed=true]) #courseMetric output{color:#ffda87}
 body:has(#ownMotion[aria-pressed=true]) #groundMetric #cog{color:#68e6ff}
-#aidPanel{position:fixed;inset:0;margin:auto;width:min(456px,94vw);height:max-content;max-height:90dvh;padding:15px;background:#071f31fa;color:#e6f4fd;overflow:auto;user-select:text}
-#aidPanel::backdrop{background:#001520aa}
+#aidPanel{position:fixed;inset:0;margin:auto;width:min(456px,94vw);height:max-content;max-height:90dvh;padding:18px;background:#071f31fa;color:#e6f4fd;overflow:auto;user-select:text;box-shadow:0 12px 48px #00152355}
+#aidPanel::backdrop{background:#00152026;backdrop-filter:none}
+@media(min-width:980px){
+ #aidPanel[data-side=right]{margin-right:3vw}
+ #aidPanel[data-side=left]{margin-left:3vw}
+}
+#aidStatus{display:inline-block;padding:3px 9px;margin-top:6px;font:600 13px/1.4 var(--type);color:#ffe1a0;background:#503821;border-radius:5px}
+#aidPanel[data-verification=verified] #aidStatus{background:#104b4b;color:#9af3db}
+#aidPanel[data-verification=unverified] #aidStatus{background:#354757;color:#d4dfeb}
 #aidPanel>div{display:flex;align-items:center;justify-content:space-between;gap:12px;font:bold 17px/1.4 var(--type)}
 #aidClose{padding:7px 12px;border:1px solid #7393a5;background:#274b60;color:#fff;border-radius:6px;white-space:nowrap}
-#aidDetails{display:grid;grid-template-columns:auto 1fr;margin:12px 0 0;font:600 13px/1.55 var(--type)}
+#aidDetails{display:grid;grid-template-columns:minmax(min-content,max-content) minmax(0,1fr);margin:12px 0 0;font:500 14px/1.5 var(--type);font-variant-numeric:tabular-nums}
+#aidDetails a{color:#95e6fb;text-underline-offset:3px;display:inline-block;max-width:100%}
+#aidDetails dd:first-of-type{font-size:17px;font-weight:700;color:#fff1be}
+#aidDetails dd:last-of-type{font-size:12px;color:#b7cbd9}
 #aidDetails>*{border-top:1px solid #59879460;margin:0;padding:6px 4px;overflow-wrap:anywhere}
 #aidDetails>dt{color:#91ecdb;padding-right:14px}
 #voyageMap{cursor:help}

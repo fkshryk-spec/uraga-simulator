@@ -22,6 +22,7 @@ function pulses(pattern,period,colors){
 }
 const abbr={white:'W',green:'G',red:'R',yellow:'Y',orange:'Or'};
 function make({period,pattern,signal,rangeNm,arc,fixedRangeNm,greenRangeNm,...m}){
+  if(m.type==='virtual')return {...m,...project(m.lon,m.lat),bayAid:true};
   const colors=signal.split(';');
   const light={
     period,tint:colors[0],intervals:pulses(pattern,period,colors),arc,
@@ -43,5 +44,6 @@ function make({period,pattern,signal,rangeNm,arc,fixedRangeNm,greenRangeNm,...m}
   return {...m,...project(m.lon,m.lat),light,bayAid:true};
 }
 export const newBayAids=entries.map(make);
+export const timberLight=newBayAids.find(m=>m.source.endsWith('M 6427.80'));
 export const bayMarks=[...marks.map(m=>({...m,...project(m.lon,m.lat)})),...newBayAids];
 
