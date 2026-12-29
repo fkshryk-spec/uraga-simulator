@@ -49,7 +49,7 @@ export function nearestShore(geo,p,hit=null){
   return Math.sqrt(best);
 }
 export function prepareOffshore(mode,path,part,chart){
-  if(!part)return 0;
+  if(!part||mode==='nansei')return 0;
   if(mode==='ikiTsushima')return chart.starts[part]??0;
   if(mode==='redSea')return chart.zones[part===1?'suez':'dardanelles'][0];
   const starts={blackFree:[4,12],sadoRun:[0,2],tsushimaRun:[4,5],izuRun:[0,7],ogasawara:[7,9],iwoto:[2,3]};
@@ -66,6 +66,7 @@ export function initOffshore(sim,part){
 // The general offshore pilot looks 430 m ahead. Release it before the
 // tight harbour turns, leaving the helm and engine to the player.
 function manualApproach(sim){
+  if(sim.mode==='nansei')return sim.west.route.chart.ports.some(p=>dist(sim.own,sim.west.route.chart.toLocal(p.lon,p.lat))<1200);
   return sim.mode==='ikiTsushima'&&dist(sim.own,sim.west.path.at(-1))<550;
 }
 const takeHelm=['入港・航路追従を解除。手動で減速・操船してください','Port approach · pilot off. Slow down and steer manually'];
@@ -107,7 +108,7 @@ function check(sim){
   if(o.shore<=o.range)return sim.feed?.weather?.visibility<o.shore?['陸岸に接近・視程注意','Land near · low visibility']:['陸が見えた','Land ahead'];
   const chart=west.route.chart,local=west.geography.toLocal??project;
   if(chart.ports?.some(q=>dist(local(q.lon,q.lat),b)<5*nm))return ['港に接近','Port ahead'];
-  if(sim.mode==='cubaLoop'){
+  if(sim.mode==='cubaLoop'||sim.mode==='nansei'){
     if(hazardNear(chart,b,2*nm))return ['浅瀬・サンゴ礁に接近','Shoal or reef ahead'];
     if(availableSpace(b,west.geography.bounds)<2*nm)return ['航行エリア端に接近','Chart edge near'];
   }

@@ -7,7 +7,7 @@ import ships from '../data/ships.json' with {type:'json'};
 // Physics and launch checks can run without loading Three.js or allocating hulls.
 const metres={
   pleasure:3.658,escort:48.36,asev:55.4,container:44.91,container364:60.482,
-  liner1912:52.018,ropax:24.94,cargoFerry121:27.6,ferry144:32,ferry224:41,
+  liner1912:52.018,ropax:24.94,cargoFerry121:27.6,ferry145:35,ferry144:32,ferry224:41,
   coastal499:18.8,box499:21.4,oil499:18.3,cement499:19.5,
   bulk190:35,cape290:46,lng:56,tanker:38.045,vlcc:70.318,
   mikasa:42.63,kurofune:35.936,shimakaze:24.925,yukikaze:23.413,hibiki:22.932,

@@ -131,6 +131,13 @@ function run(){
     $('situation').append(group);
   }
   $('situation').value=sim.mode;
+  for(const [id,[ja,en]] of Object.entries(regions.nansei.starts)){
+    if(+id<3)continue;
+    const o=new Option(ja,id);
+    Object.assign(o.dataset,{route:'nansei',ja,en});
+    o.hidden=o.disabled=true;
+    $('westPart').append(o);
+  }
   for(const [id,[ja,en]] of Object.entries(regions.cubaLoop.starts).sort(([a],[b])=>(b>=62)-(a>=62))){
     if(+id<3)continue;
     const o=new Option(ja,id);
@@ -638,6 +645,7 @@ function run(){
       select.value=id;
     }
     $('westPart').value='0';flow='archive';
+    if(id==='nansei')$('westShip').value='ferry145';
     if(id==='ikiTsushima'){
       $('westShip').value='cargoFerry121';
       if(!request.calendar&&!request.history)request={at:ikiEpoch(),ids:morningIds,calendar:true,nightFerry:true};
@@ -659,13 +667,14 @@ function run(){
     if(sim.mode==='blackFree')note.textContent=tr('黒海・アゾフ海　自由航行。斜線はエリア外、白破線は推定参考線。現実の情勢を反映していません。','Black Sea & Sea of Azov · Free sailing. Hatched area outside bounds. Simulation only.');
     if(chart?.ortho)note.textContent=tr('白破線は練習用の参考航路、斜線はエリア外。標識位置は一部推定。実航海には使用不可。','White dashes show the practice route. Hatching marks the area outside. Some positions are estimated. Not for navigation.');
     if(chart?.avoidance)note.textContent=tr('橙はフロリダキーズ船舶回避区域。白と水色は模擬往復コースで、法定分離通航帯を示すものではありません。実航海には使用不可。','Amber · Florida Keys Areas To Be Avoided. White and cyan · simulated tracks, no TSS implied. Not for navigation.');
-    if(sim.mode==='cubaLoop')note.textContent=tr('白破線は選択区間。水色は浅瀬の推定範囲、橙は礁の概略。未収録の浅瀬・礁もあります。実航海には使用不可。','White · selected track. Turquoise · estimated shoals. Amber · approximate reefs. Incomplete coverage. Not for navigation.');
+    if(sim.mode==='nansei')note.textContent=tr('黄線は選択区間。経路・接岸位置は推定。礁と標識は拡大海図で確認。港内は手動操船。実航海不可。','Gold · selected leg. Tracks and berths estimated. See local chart for reefs and lights. Manual control in port. Not for navigation.');
+    else if(sim.mode==='cubaLoop')note.textContent=tr('白破線は選択区間。水色は浅瀬の推定範囲、橙は礁の概略。未収録の浅瀬・礁もあります。実航海には使用不可。','White · selected track. Turquoise · estimated shoals. Amber · approximate reefs. Incomplete coverage. Not for navigation.');
     if(sim.west.geography?.mode==='bay')note.textContent=tr('赤線は航路境界、紫は京浜港の錨地（概略）、橙は検疫区域、白破線は練習経路。実航海には使用不可。','Red · fairway boundaries. Violet · Keihin anchorages. Amber · quarantine. White dashes · training track. Not for navigation.');
     if(bisanRoute(sim.mode))note.textContent=tr('水色破線は推定中央線、白破線は練習経路。標識を選ぶと灯質などを表示します。実航海には使用不可。','Cyan dashes · estimated centre lines. White dashes · exercise track. Select an aid for details. Not for navigation.');
     $('tideVectors').hidden=!sim.west.westPath;
     tideCaption();
     keys.clear();$('voyagePanel').showModal();
-    t('voyageTitle',sim.mode==='cubaLoop'?tr(...regions.cubaLoop.starts[sim.west.part]):tr(sim.west.route.name,sim.west.route.en));
+    t('voyageTitle',sim.mode==='nansei'?tr(...regions.nansei.starts[sim.west.part]):sim.mode==='cubaLoop'?tr(...regions.cubaLoop.starts[sim.west.part]):tr(sim.west.route.name,sim.west.route.en));
     drawVoyage($('voyageMap'),sim,en);
   });
   function tideCaption(){

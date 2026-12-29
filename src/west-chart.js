@@ -1,5 +1,6 @@
 import {drawFlights} from './air-chart.js';
 import {drawBanks} from './cuba-coast.js';
+import {islandOverview} from './nansei-chart.js';
 import {ondoSpans} from './ondo.js';
 import {bridges,signals,itineraries} from './western.js';
 import {chartTracks} from './track-paths.js';
@@ -46,6 +47,7 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
       coast.closePath();
     }
   }
+  if(full&&sim.mode==='nansei')return islandOverview(ctx,w,h,sim,en,coast);
   const {own,west:v}=sim,guide=courseGuide(sim);
   // Keep source waypoint numbers and the next target intact. The fitted
   // reference can have extra bends which are not new navigation marks.

@@ -1473,3 +1473,33 @@
 ### バイア・チロタ港
 
 53.3047°S  70.4348°W　未確認 ／ [収録地点](../data/magellan.json)
+
+## 鹿児島・沖縄航路（試作）
+
+<a id="nansei-kagoshima"></a>
+
+[鹿児島新港](harbour-nansei.md#nansei-kagoshima)　31.5805°N  130.5671°E　岸壁前（概略）
+
+<a id="nansei-naze"></a>
+
+[名瀬港](harbour-nansei.md#nansei-naze)　28.3866°N  129.4962°E　岸壁前（概略）
+
+<a id="nansei-kametoku"></a>
+
+[亀徳港](harbour-nansei.md#nansei-kametoku)　27.7377°N  129.0248°E　岸壁前（概略）
+
+<a id="nansei-wadomari"></a>
+
+[和泊港](harbour-nansei.md#nansei-wadomari)　27.3973°N  128.6652°E　岸壁前（概略）
+
+<a id="nansei-yoron"></a>
+
+[与論港](harbour-nansei.md#nansei-yoron)　27.0364°N  128.4014°E　岸壁前（概略）
+
+<a id="nansei-motobu"></a>
+
+[本部港](harbour-nansei.md#nansei-motobu)　26.6397°N  127.8788°E　岸壁前（概略）
+
+<a id="nansei-naha"></a>
+
+[那覇港](harbour-nansei.md#nansei-naha)　26.2103°N  127.6691°E　岸壁前（概略）

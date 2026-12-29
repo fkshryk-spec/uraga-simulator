@@ -1,3 +1,4 @@
+import {nanseiScenery} from './nansei-scenery.js';
 import {addBlackTerminals} from './black-terminals.js';
 import {harbourGeometry,harbourMaterial} from './harbour-buildings.js';
 import * as T from 'three';
@@ -200,6 +201,7 @@ export function foreignScene(scene,line,suspension){
     // Tokyo shares the main scene, including its height field, bridges and roof tiles.
     const v=sim.west,bay=v?.geography.mode==='bay',chart=bay?null:v?.route.chart;
     if(active&&(active.path!==chart?.route||active.fromCuba!==v?.fromCuba)){
+      active.nansei?.dispose();
       active.group.removeFromParent();
       active.group.traverse(o=>{
         o.geometry?.userData.silhouette?.dispose();
@@ -245,6 +247,10 @@ export function foreignScene(scene,line,suspension){
     if(chart.equipment){
       active.quays??=commercialQuays(chart.equipment,active.shore,frame,active.land,sim.coast);
       active.quays(camera.position);
+    }
+    if(sim.mode==='nansei'){
+      active.nansei??=nanseiScenery(active.shore,chart,active.land.ground);
+      active.nansei.update(sim.own,1-(scene.userData.daylight?.value??1));
     }
     active.buildings??=waterfront(chart,active.shore,active.land,sim.coast,scene.userData.daylight);
     active.buildings(sim.own,low);

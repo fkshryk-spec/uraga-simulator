@@ -1,3 +1,4 @@
+import {NANSEI_HARBOURS} from './harbour-nansei.js';
 import points from '../data/harbour-index.json' with {type:'json'};
 import {auditRegistry} from './regulatory-audit.js';
 import {WEST_HARBOURS} from './harbour-west.js';
@@ -14,7 +15,7 @@ const english={tokyo:'Tokyo',yokohama:'Yokohama',kawasaki:'Kawasaki',chiba:'Chib
 const basic=points.map(([id,name,lon,lat,source,en,wpi])=>({id,name,lon,lat,source,en,wpi,
   point:source==='WPI'?'世界港湾索引の港代表点':'収録地図の代表点（概略）'}));
 const entries=new Map(basic.map(v=>[v.id,v]));
-for(const [doc,items] of Object.entries({west:WEST_HARBOURS,east:EAST_HARBOURS,japan:JAPAN_HARBOURS,overseas:OVERSEAS_HARBOURS})){
+for(const [doc,items] of Object.entries({west:WEST_HARBOURS,east:EAST_HARBOURS,japan:JAPAN_HARBOURS,nansei:NANSEI_HARBOURS,overseas:OVERSEAS_HARBOURS})){
   for(const p of items)entries.set(p.id,{...entries.get(p.id),en:english[p.id]??entries.get(p.id)?.en,...p,doc});
 }
 export const harbours=[...entries.values()];

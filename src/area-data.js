@@ -28,4 +28,9 @@ import {worldNames} from './world.js';
 const path=id=>new URL('../data/'+id+'.json',import.meta.url);
 export const world=Object.fromEntries(worldNames.filter(id=>existsSync(path(id))).map(id=>[id,JSON.parse(readFileSync(path(id),'utf8'))]));
 
+// Same offline assets as the browser's lazily loaded island pack.
+if(world.nansei){
+  const asset=file=>readFileSync(new URL('../data/nansei-assets/'+file,import.meta.url)).toString('base64');
+  Object.assign(world.nansei,{model:asset('ferry.glb'),concrete:asset('concrete.webp')});
+}
 for(const [id,chart] of Object.entries(world))if(survey[id]?.length)chart.survey=survey[id];

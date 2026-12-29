@@ -37,6 +37,7 @@ export function operatingDraft(mode,id){
   return mode==='panama'&&id==='container'?12:ships[id]?.draft;
 }
 export function excluded(mode,id,en=false){
+  if(id==='ferry145')return mode==='nansei'?'':en?'145 m ferry · Kagoshima–Okinawa only':'鹿児島・沖縄航路のみ';
   // Only these small civilian game models are offered. This is not a real
   // vessel clearance test or a legal restriction on other ship types.
   if(mode==='ondoKure'){
@@ -80,6 +81,7 @@ export function limitNote(mode,en=false){
     (en?' · Suez regular transit':' · スエズ運河の通常枠'));
 }
 export function hiddenShip(mode,id){
+  if(id==='ferry145')return mode!=='nansei';
   if(mode==='ondoKure')return !!excluded(mode,id);
   if(ships[id]?.domesticOnly)return !!excluded(mode,id);
   return civilianOnly(mode)&&(!civilian.has(id)||cubaRoute(mode)&&!!excluded(mode,id));
@@ -94,7 +96,7 @@ export function restrictSelect(select,mode,en){
     o.disabled=!!reason;o.title=reason;
     if(reason)o.textContent+=o.dataset.reason;
   }
-  if(!old||excluded(mode,old))select.value=mode==='chaophraya'||mode==='ondoKure'?'pleasure':'container';
+  if(!old||excluded(mode,old))select.value=mode==='nansei'?'ferry145':mode==='chaophraya'||mode==='ondoKure'?'pleasure':'container';
 }
 export function limitText(mode,limit){
   return mode==='suez'?Math.round(limit*1.852)+' km/h':limit+' kt';

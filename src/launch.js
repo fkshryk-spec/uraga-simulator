@@ -2,7 +2,8 @@ import {rulesButton} from './pilot-display.js';
 import {thrusterControls} from './berth-panel.js';
 import vesselSpecs from '../data/ships.json' with {type:'json'};
 import {groupDeparture} from './passage-ocean.js';
-import {ikiNight} from './offshore.js';
+import nanseiPorts from '../data/nansei-ports.json' with {type:'json'};
+import {nanseiIndex,nanseiStarts,ikiNight} from './offshore.js';
 // Keep selection local until the user starts. A route change on the active
 // bridge normally restarts the simulation, so no synthetic change events.
 import {publicEdition} from './edition.js';
@@ -104,6 +105,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       <div class="launchKicker" id="launchArrived"></div>
       <h2 id="launchGoalTitle"></h2>
       <div class="launchDecision">
+          <button type="button" id="launchNextPort" hidden></button>
         <button type="button" class="launchPrimary" id="launchContinue"></button>
         <button type="button" id="launchHome"></button>
       </div>
@@ -217,6 +219,13 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     selected($('Capture'),mode==='capture');
     if(regions[$('Route').value]?.long){
       $('Hint').textContent=tr('架空交通・参考線は推定です。','Synthetic traffic · estimated routes.');
+      if(id==='nansei'){
+        const stop=nanseiPorts[nanseiIndex($('Part').value)];
+        const vessel=vesselSpecs[$('Ship').value];
+        const outside=nanseiIndex($('Part').value)<6&&vessel&&(vessel.length>145||vessel.beam>24||vessel.draft>6.3);
+        set('Hint',(outside?'この船型は港外から開始。':'')+stop.berth+'　'+stop.law+'。'+stop.caution,
+          (outside?'This vessel starts outside the harbour. ':'')+stop.summary);
+      }
       if(id==='ikiTsushima')set('Hint','深夜便の模擬コース。入港時刻と経路は推定。貨物フェリー121m級は右舷で荷役。','Night ferry · estimated approaches and times. 121 m freight ferry loads to starboard only.');
       if($('Route').value==='aden'){
         const speed=$('GroupSpeed').value||'12',part=+$('Part').value;
@@ -271,6 +280,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(region!=='tokyo'){
       populateShips($('Ship').value,id);
       restrictSelect($('Ship'),id,english());
+      if(id==='nansei')$('Ship').value='ferry145';
       if(id==='ikiTsushima')$('Ship').value='cargoFerry121';
       if($('Ship').value==='container'){
         if(id==='aomori'||id==='hakodate')$('Ship').value='ferry144';
@@ -283,7 +293,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const notice=cubaNotice(id,english());
     const note=[limitNote(id,english()),notice?.ships].filter(Boolean).join('　');
     $('Convoy').hidden=id!=='aden';
-    const warning=['iwoto','minamitori'].includes(id)?tr('一般の立ち入りは制限されています。沖合までのコースです。','Restricted access · offshore only.'):['hormuz','blacksea','blackFree','redSea','aden'].includes(id)?tr('シミュレーターであり、実航海には使用不可。現実の情勢を反映していません。','Simulation only. Not for navigation. Current events are not modelled.'):'';
+    const warning=id==='nansei'?tr('汎用フェリーの喫水6.3 m。港内は手動。経路・岸壁位置は推定。礁は概略。信号は実際の管制と非連動。実航海不可。','Ferry draft 6.3 m. Manual control in port. Estimated tracks and berths. Incomplete reefs. No live signals. Not for navigation.'):['iwoto','minamitori'].includes(id)?tr('一般の立ち入りは制限されています。沖合までのコースです。','Restricted access · offshore only.'):['hormuz','blacksea','blackFree','redSea','aden'].includes(id)?tr('シミュレーターであり、実航海には使用不可。現実の情勢を反映していません。','Simulation only. Not for navigation. Current events are not modelled.'):'';
     const cuba=notice?notice.cargo+tr('（31 CFR §515.207、例外 §515.550）',' (31 CFR §515.207, exceptions §515.550)')+
       (id==='cubaLoop'?'':tr('経路・海流は推定です。',' Route and current estimated.')):'';
     const island=id==='cubaLoop'?tr('高速航行は開始地点で「沖合一周」を選択。外洋では航路追従で1000倍・2000倍、陸岸や他船に近づくと1倍に戻ります。礁は概略、浅瀬・コースは推定です。','Select an offshore loop for 1000× or 2000× track pilot. It returns to 1× near land or traffic. Reefs approximate, shoals and tracks estimated.'):'';
@@ -418,6 +428,19 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     $('PrimaryBay').focus({preventScroll:true});
   }
   function goal(title){
+    const part=byId('westPart');
+    const next=source.value==='nansei'&&Object.keys(nanseiStarts)[nanseiIndex(part.value)+1];
+    const button=$('NextPort');
+    button.hidden=!next||next==='204';
+    if(!button.hidden){
+      title=tr(...nanseiStarts[part.value]);
+      button.textContent=tr('次の区間へ　','Next leg · ')+tr(...nanseiStarts[next]);
+      button.onclick=()=>{
+        close();
+        part.value=next;
+        part.dispatchEvent(new Event('change',{bubbles:true}));
+      };
+    }else button.onclick=null;
     set('Arrived','目的地に到達しました','Destination reached');
     $('GoalTitle').textContent=title;
     set('Continue','このまま操船する','Continue sailing');

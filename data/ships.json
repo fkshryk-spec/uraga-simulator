@@ -372,6 +372,65 @@
     "lowSpeedGain": 0.45,
     "rudderOrders": "merchant"
   },
+  "ferry145": {
+    "name": "汎用フェリー145m級",
+    "model": "passenger",
+    "appearance": "ferry145",
+    "color": "#f4f6f7",
+    "length": 145,
+    "beam": 24,
+    "draft": 6.3,
+    "draftEstimate": false,
+    "propulsion": "diesel-cpp",
+    "bridgeView": [
+      51.6,
+      24.6,
+      8
+    ],
+    "maxKnots": 20,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        14,
+        20
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 10.2,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "turnRatio": 3.2,
+    "rudderExponent": 0.66,
+    "stopRatio": 3.6,
+    "thrustLag": 6.8,
+    "shiftDelay": 2.7,
+    "yawLag": 8.1,
+    "rudderRate": 3,
+    "followLag": 0.45,
+    "flowLag": 0.1,
+    "aheadGain": 1.45,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "rudderOrders": "merchant",
+    "serviceKnots": 20,
+    "handlingEstimate": true,
+    "approximateSpeed": true,
+    "shafts": 2
+  },
   "ferry144": {
     "name": "フェリー144m級",
     "model": "passenger",

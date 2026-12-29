@@ -1,11 +1,13 @@
+import {voyageProjection} from './offshore.js';
 import {project} from './coordinates.js';
 
 // Both the marine tint and the chart refer to the same approximate polygons.
 // Do not turn a simplified grid or an unclassified reef into a legal limit.
 const cache=new WeakMap();
 function banks(source){
-  if(!cache.has(source))cache.set(source,source.map(({ring,type})=>{
-    const path=ring.map(([lon,lat])=>project(lon,lat));
+  if(!cache.has(source))cache.set(source,source.map(({ring,type,projection})=>{
+    const local=projection?voyageProjection(projection).local:project;
+    const path=ring.map(([lon,lat])=>local(lon,lat));
     const x=path.map(p=>p.x),z=path.map(p=>p.z);
     return {type,path,w:Math.min(...x),e:Math.max(...x),n:Math.min(...z),s:Math.max(...z)};
   }).sort((a,b)=>Number(b.type==='reef')-Number(a.type==='reef')));
@@ -45,6 +47,7 @@ export function drawBanks(ctx,source,x,y,w,h,full,en,mask=false){
   if(!mask){
     ctx.font='bold '+(full?14:11)+'px sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
     for(let i=0;i<2;i++){
+      if(!i&&source[0]?.projection==='nansei')continue;
       const t=i?(en?'Reefs (approx.)':'礁・サンゴ礁（概略）'):(en?'Shoals (est.)':'浅瀬（推定）');
       const tx=10,ty=full?30+i*21:28+i*16;
       ctx.fillStyle='#062034ed';ctx.fillRect(tx,ty,ctx.measureText(t).width+18,full?21:16);
@@ -65,7 +68,8 @@ export function shelfWater(T,water){
     delete mat.defines.CUBA_SHELF;
     if(active){
       const mask=document.createElement('canvas');
-      const w=mask.width=2048,h=mask.height=832;
+      const islands=geo.mode==='nansei';
+      const w=mask.width=2048,h=mask.height=islands?3072:832;
       const [left,top,right,bottom]=geo.bounds;
       const c=mask.getContext('2d');
       drawBanks(c,active,p=>w*(p.x-left)/(right-left),p=>h*(p.z-top)/(bottom-top),w,h,false,false,true);

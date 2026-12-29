@@ -83,10 +83,31 @@ function partition(geo){
 
 // GSI DEM pixel centres on a Web Mercator tile grid. The projected northing
 // step varies by latitude. Search each axis once per sampled vertex.
+// Blend an estimated flat apron into the DEM without moving the coastline.
+function wharfTerrain(height,fronts){
+  if(!fronts)return height;
+  const sample=(x,z,bank)=>{
+    const h=height(x,z,bank);
+    if(h<=2.4)return h;
+    for(const [[a,b],[c,d]] of fronts){
+      if(Math.abs(x-a)>565||Math.abs(z-b)>565)continue;
+      const f=Math.min(1,Math.max(0,((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2)));
+      const r=Math.hypot(x-a-(c-a)*f,z-b-(d-b)*f);
+      if(r<175)return 2.4+(h-2.4)*T.MathUtils.smoothstep(r,85,175);
+    }
+    return h;
+  };
+  sample.nearPort=height.nearPort;
+  return sample;
+}
+
 function terrainHeight({lon,lat,h,grids},projectPoint=project){
   if(grids){
     const tiles=grids.map(g=>({a:projectPoint(g.lon[0],g.lat[0]),b:projectPoint(g.lon.at(-1),g.lat.at(-1)),sample:terrainHeight(g,projectPoint)}));
-    return (x,z,bank)=>tiles.find(t=>t.a.x<=x&&t.a.z<=z&&x<=t.b.x&&z<=t.b.z)?.sample(x,z,bank)??2.1;
+    const sample=(x,z,bank)=>tiles.find(t=>t.a.x<=x&&t.a.z<=z&&x<=t.b.x&&z<=t.b.z)?.sample(x,z,bank)??2.1;
+    const detailed=tiles.filter((t,i)=>grids[i].portDetail);
+    if(detailed.length)sample.nearPort=(x,z)=>detailed.some(t=>x+256>=t.a.x&&z+256>=t.a.z&&x<=t.b.x&&z<=t.b.z);
+    return sample;
   }
   const xs=lon.map(a=>projectPoint(a,lat[0]).x),zs=lat.map(b=>projectPoint(lon[0],b).z);
   const width=xs.length;
@@ -152,8 +173,8 @@ function build(tile,height,mode,detail){
   function descend(rings,x,z,w,d,fine=false){
     if(!rings.length)return;
     if(w===256&&d===256)fine=mode==='gibraltar'?
-      Math.abs(x-463000)<2600&&Math.abs(z+14500)<3900:chalkCoast(x,z,256)||kanmon.cell(x,z)||kure.cell(x,z)||(!mode&&ondoCell(x,z));
-    const cell=detail?detail.spacing(x,z,w,d):!mode&&w<=256&&d<=256&&ondoCell(x,z)?16:['izuRun','iwoto','ogasawara','minamitori'].includes(mode)?128:fine?(mode?64:32):256;
+      Math.abs(x-463000)<2600&&Math.abs(z+14500)<3900:height.nearPort?.(x,z)||chalkCoast(x,z,256)||kanmon.cell(x,z)||kure.cell(x,z)||(!mode&&ondoCell(x,z));
+    const cell=detail?detail.spacing(x,z,w,d):!mode&&w<=256&&d<=256&&ondoCell(x,z)?16:['izuRun','iwoto','ogasawara','minamitori'].includes(mode)?128:fine?(mode&&mode!=='nansei'?64:32):256;
     if(w<=cell&&d<=cell){for(const ring of rings)patch(ring);return;}
     const left=[],right=[],axis=w>d?0:1;
     const line=axis?z+d/2:x+w/2;
@@ -176,7 +197,8 @@ function build(tile,height,mode,detail){
       const x=xyz[i],z=xyz[i+2],y=xyz[i+1],slope=Math.abs(normals.getY(i/3));
       const bare=slope<.78||y>280||y<3;
       const white=chalkCoast(x,z)&&slope<.97&&y>=2;
-      c.set(desert?(y<2.15?0xba905e:0xe9c78c):white?0xfffaef:bare?0xb6aa91:0x728958);
+      const apron=mode==='nansei'&&y>=2.05&&y<6&&height.nearPort?.(x,z);
+      c.set(apron?0xadafa9:desert?(y<2.15?0xba905e:0xe9c78c):white?0xfffaef:bare?0xb6aa91:0x728958);
       const grain=Math.sin(.0052*x+.001*z)+Math.cos(.012*z-.003*x)+.45*Math.sin(.061*x-.003*z);
       c.multiplyScalar(.96+.082*grain);
       colors.push(c.r,c.g,c.b);
@@ -261,7 +283,7 @@ export function westLand(scene,geo,material){
     tiles??=partition(geo);
     scene.userData.coastalLand=update;
     update.tiles=tiles;
-    height??=terrainHeight(geo.elevation,geo.toLocal);
+    height??=wharfTerrain(terrainHeight(geo.elevation,geo.toLocal),geo.fronts);
     ground??=buildingGround(tiles);
     if(!geo.mode){
       scene.userData.kureGround=ground;

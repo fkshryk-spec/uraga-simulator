@@ -42,6 +42,11 @@ export function splitAreas(){
   for(const id of worldNames){
     if(!files.includes(id+'.json'))continue;
     const {bounds,...chart}=load(id);
+    if(id==='nansei'){
+      // Keep downloads and file:// support scoped to the selected chart.
+      chart.model=readFileSync('data/nansei-assets/ferry.glb').toString('base64');
+      chart.concrete=readFileSync('data/nansei-assets/concrete.webp').toString('base64');
+    }
     if(survey[id]?.length)chart.survey=survey[id];
     initial.world[id]={bounds};
     packs[id]={['world.'+id]:chart};

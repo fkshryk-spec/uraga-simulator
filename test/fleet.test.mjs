@@ -125,7 +125,7 @@ test('each ship can start at every selectable western waypoint and current branc
           assert.equal(sim.own.spec,ships[id],label);
           const canalSpeed=ships[id].model==='tanker'&&ships[id].draft>44*.3048?7.5:8.6;
           const strait=['bosporus','dardanelles'].includes(mode)||mode==='blacksea'&&part==='0'||mode==='redSea'&&part==='2';
-          assert.equal(indicated(sim.own),mode==='ikiTsushima'?(part==='0'?3:4):mode==='ondoKure'?6:id==='pleasure'||['15','16'].includes(part)?0:regions[mode]?.port?6:id==='kurofune'?8:mode==='suez'||mode==='redSea'&&part==='1'?canalSpeed:mode==='panama'?8.5:strait?10:Math.min(12,ships[id].maxKnots),label);
+          assert.equal(indicated(sim.own),mode==='nansei'?(id==='pleasure'?0:3):mode==='ikiTsushima'?(part==='0'?3:4):mode==='ondoKure'?6:id==='pleasure'||['15','16'].includes(part)?0:regions[mode]?.port?6:id==='kurofune'?8:mode==='suez'||mode==='redSea'&&part==='1'?canalSpeed:mode==='panama'?8.5:strait?10:Math.min(12,ships[id].maxKnots),label);
           advanceFrame(sim,1);
           assert.equal(sim.ended,null,label);
           assert.ok(sim.time>0&&Number.isFinite(sim.own.x+sim.own.z+sim.own.speed),label);

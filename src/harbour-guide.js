@@ -126,7 +126,7 @@ export function installHarbourGuide(current){
     body.append(make('p','portNote','資料時点の情報です。実航海には使えません。'));
     const nav=make('div','portNav'),back=make('button','','港一覧');
     back.onclick=()=>list();
-    nav.append(back,link('詳細・出典を開く ↗',directory+(p.doc??'guide')+'.md#'+p.id.toLowerCase()));
+    nav.append(back,link('詳細・出典を開く ↗',p.doc==='nansei'?'https://github.com/uraga-sim-dev/uraga-simulator/blob/feature/kagoshima-okinawa/data/nansei-assets/PORTS.md':directory+(p.doc??'guide')+'.md#'+p.id.toLowerCase()));
     pane.append(nav);
   }
   openCard=(group,el)=>group.length===1?showPort(group[0],el):list(group,el);

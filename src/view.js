@@ -1,3 +1,4 @@
+import {mountFerry} from './nansei-ferry.js';
 import {bayTransit} from './bay-transit.js';
 import {quayFittings} from './quay-fittings.js';
 import {ikiScenery} from './iki-scenery.js';
@@ -249,7 +250,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     return ghostMaterials.get(material);
   }
-  function place(b,id,t,domestic,distance=null){
+  function place(b,id,t,domestic,distance=null,chart=null){
     const previous=groups.get(id);
     const base=distance===null?(b.spec.appearance??b.spec.model):trafficAppearance(b,distance,renderer.compat);
     const appearance=domestic?coastalAppearance(base,b.spec.length,distance===null?null:id,
@@ -273,6 +274,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       groups.set(id,body); scene.add(body);
     }
     const body=groups.get(id);
+    if(appearance==='ferry145'&&chart?.model&&!body.userData.ferryRequested){
+      body.userData.ferryRequested=true;
+      mountFerry(body,chart);
+    }
     body.visible=true;
     body.userData.setLift?.(Math.abs(b.speed)*(b.giveWayFactor??1)/KNOT);
     body.userData.turnPaddles?.(b.speed,t);
@@ -554,7 +559,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     for(const body of groups.values())body.visible=false;
     const ownId='own-'+b.spec.model;
     const domestic=!foreign(sim.mode)&&!foreign(sim.own.chartKey);
-    if(!parked)place(b,ownId,time,domestic);
+    if(!parked)place(b,ownId,time,domestic,null,sim.west?.route.chart);
     const direction=bow&&!film&&!clean?sightLabel(look,en):'';
     if(sight.textContent!==direction){sight.textContent=direction;sight.hidden=!direction;}
     if(film){

@@ -11,7 +11,18 @@ export function ikiEpoch(part=0){
   const [day,h,m]=ikiNight[part]??ikiNight[0];
   return Date.parse(day+'T00:00:00+09:00')+60000*(h*60+m);
 }
+export const nanseiStarts={
+  0:['鹿児島新港 → 名瀬','Kagoshima → Naze'],
+  1:['名瀬 → 亀徳','Naze → Kametoku'],
+  2:['亀徳 → 和泊','Kametoku → Wadomari'],
+  201:['和泊 → 与論','Wadomari → Yoron'],
+  202:['与論 → 本部','Yoron → Motobu'],
+  203:['本部 → 那覇','Motobu → Naha'],
+  204:['那覇ふ頭 入港','Naha final approach']
+};
+export const nanseiIndex=part=>Math.max(0,Object.keys(nanseiStarts).indexOf(String(part)));
 export const offshore={
+  nansei:course(['鹿児島・沖縄航路','Kagoshima–Okinawa'],['鹿児島新港 → 名瀬 → 亀徳 → 和泊 → 与論 → 本部 → 那覇','Kagoshima → Naze → Kametoku → Wadomari → Yoron → Motobu → Naha'],nanseiStarts,{direction:['南航・7港','Southbound · 7 ports']}),
   tsushimaRun:course(['対馬コース','Tsushima'],['博多 → 厳原 → 比田勝','Hakata → Izuhara → Hitakatsu'],[['博多沖','Hakata'],['壱岐の東','East of Iki'],['厳原沖','Izuhara']]),
   ikiTsushima:course(['壱岐・対馬 深夜便','Iki & Tsushima · Night ferry'],
     ['博多 → 郷ノ浦新港 → 厳原','Hakata → Gonoura New Port → Izuhara'],
@@ -28,12 +39,12 @@ export const offshore={
 };
 // Separate northing bands keep the original projections unchanged.
 // Each voyage uses a local equirectangular chart centred on its mean latitude.
-const bands=[[140,32],[36,28],[34.5,44],[49,13.2]];
+const bands=[[140,32],[36,28],[34.5,44],[49,13.2],[129,29]];
 export function voyageProjection(id){
-  const n=({redSea:1,blackFree:2,aden:3})[id]??0;
-  const [x,y]=bands[n],base=n?4800000:1550000,offset=n===2?-2600000:n===3?2700000:0,scale=111320*Math.cos(y*Math.PI/180);
+  const n=({redSea:1,blackFree:2,aden:3,nansei:4})[id]??0;
+  const [x,y]=bands[n],base=n&&n!==4?4800000:1550000,offset=n===4?-2800000:n===2?-2600000:n===3?2700000:0,scale=111320*Math.cos(y*Math.PI/180);
   return {local:(lon,lat)=>({x:offset+(lon-x)*scale,z:base+(y-lat)*110950}),
     inverse:({x:u,z:v})=>({lon:x+(u-offset)/scale,lat:y-(v-base)/110950})};
 }
-const japan=voyageProjection('izuRun'),world=voyageProjection('redSea'),black=voyageProjection('blackFree'),aden=voyageProjection('aden');
-export const offshorePosition=p=>(p.z<=2500000?japan:p.x< -1700000?black:p.x>2000000?aden:world).inverse(p);
+const nansei=voyageProjection('nansei'),japan=voyageProjection('izuRun'),world=voyageProjection('redSea'),black=voyageProjection('blackFree'),aden=voyageProjection('aden');
+export const offshorePosition=p=>(p.z<=2500000?(p.x<-2000000?nansei:japan):p.x< -1700000?black:p.x>2000000?aden:world).inverse(p);

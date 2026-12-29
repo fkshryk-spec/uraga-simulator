@@ -704,6 +704,12 @@ export function makeBoat(kind, length, beam, variant = 0,sternMark='') {
   if(kind==='usCruiser')return makeCruiser(builder());
   if(kind==='usCarrier')return makeCarrier();
   if (kind === 'mikasa') return makeMikasa(false);
+  // The unmarked ferry proxy remains available during GLB decoding.
+  if(kind==='ferry145'){
+    const body=makeBoat('ferry144',144,23);
+    body.children[0].scale.set(beam/23,35/32,length/144);
+    return body;
+  }
   if (kind === 'container') kind = 'cargo';
   if (kind === 'ferry' && (variant === 1 || variant === 'shirahama')) kind = 'shirahama';
   if (!models.has(kind)&&!civilModels.has(kind)) kind = 'utility';
