@@ -1,5 +1,6 @@
 import {KNOT,rudderRange} from './dynamics.js';
 import {localThrusters,releaseLines} from './coastal-berth.js';
+import {screwProfile,walkFactor,washFactor} from './harbour-force.js';
 
 // Independent low-speed port controls. RPM, torque arms, motor lag and hull
 // response are simulation estimates; these values do not alter sea trials.
@@ -12,7 +13,7 @@ const groups={
   ferry:['twin',210],ferry144:['twin',150],roro:['twin',135],cable:['twin',165],
   ferry145:['singleDual',145],ferry224:['pod',120,130],
   cargoFerry121:['single',170],container:['single',100],container364:['single',80],
-  tanker:['single',100],lng:['single',85],bulk190:['single',100],cape290:['single',80]
+  tanker:['single',100],lng:['single',85],bulk190:['single',100],cape290:['single',80],pctc:['single',95]
 };
 // Trial fits only. Neither two shafts nor a military hull implies two
 // independent rudders. Leave single-rudder and pod vessels on their own gear.
@@ -24,14 +25,13 @@ export function dockingGear(spec){
   if(!spec||spec.coastal499)return null;
   const id=spec.appearance??spec.model;
   if(Object.hasOwn(unassistedTwins,id)){
-    const fixed=id==='icebreaker';
     return {kind:'twin',bow:false,stern:false,maxRudder:rudderRange(spec),
-      pitch:fixed?'FPP':'CPP',rotation:fixed?'outward':'inward',rpm:unassistedTwins[id],podRpm:0};
+      ...screwProfile(spec),rpm:unassistedTwins[id],podRpm:0};
   }
   if(!Object.hasOwn(groups,id))return null;
   const [kind,rpm,podRpm=0]=groups[id];
   return {kind,bow:true,stern:kind==='twin'||kind==='singleDual',maxRudder:kind==='pod'?0:rudderRange(spec),
-    ...(kind==='twin'?{pitch:'CPP',rotation:'inward'}:{}),
+    ...screwProfile(spec),
     rpm:id==='tanker'&&spec.length>300?75:rpm,podRpm};
 }
 export const dockingActive=sim=>!!sim?.own?.docking;
@@ -56,12 +56,12 @@ export function resetDocking(b){
   stopActuators(b);
   d.order=blank(d);d.actual=blank(d);
   d.jet={bow:0,stern:0};
-  d.sway=b.actualRudder=0;d.powered=false;
+  d.sway=b.harbourSway=b.actualRudder=0;d.powered=false;
 }
 export function setDocking(sim,on){
   const b=sim.own;
   if(!on){
-    if(b.docking){stopActuators(b);delete b.docking;}
+    if(b.docking){b.harbourSway=b.docking.sway;stopActuators(b);delete b.docking;}
     return true;
   }
   const gear=dockingGear(b.spec);
@@ -74,7 +74,7 @@ export function setDocking(sim,on){
   if(kind==='twin')actual.portRudder=actual.starboardRudder=b.actualRudder;
   if(kind==='single'||kind==='singleDual')actual.rudder=b.actualRudder;
   if(kind==='pod')b.actualRudder=0;
-  b.docking={...gear,order,actual,sway:0,powered:false,jet:{bow:0,stern:0},...localThrusters(b,sim)};
+  b.docking={...gear,order,actual,sway:b.harbourSway||0,powered:false,jet:{bow:0,stern:0},...localThrusters(b,sim)};
   return true;
 }
 // Motor orders are signed fractions. Positive thrusters push their end of
@@ -153,10 +153,15 @@ export function dockingStep(b,dt,waveDrag=0,currentGradient=0,sim){
     surge=(port+stbd)*.5;
     const span=p.twinShaft?.spacingM??p.beam*.44;
     moment+=drive*(port-stbd)*span*.25;
-    // Only an ahead propeller drives water onto the blade behind it.
-    const wash=Math.max(0,port)*Math.sin(left*pi180)+Math.max(0,stbd)*Math.sin(right*pi180);
-    const inflow=square(v/(5*KNOT))*(Math.sin(left*pi180)+Math.sin(right*pi180));
-    const side=-drive*(.24*wash+.085*inflow);
+    const u=Math.sin(left*pi180),w=Math.sin(right*pi180);
+    // Resolve the common ahead component separately. With opposed shafts
+    // only the ahead blade gets wash, retaining the calibrated V-helm model.
+    const ahead=Math.min(Math.max(0,port),Math.max(0,stbd));
+    const wash=(Math.max(0,port)-ahead)*u+(Math.max(0,stbd)-ahead)*w;
+    const normal=.5*washFactor(d)*ahead;
+    surge-=normal*(u*u+w*w);
+    const inflow=square(v/(5*KNOT))*(u+w);
+    const side=-drive*(normal*(u*Math.cos(left*pi180)+w*Math.cos(right*pi180))+.24*wash+.085*inflow);
     lateral+=side;moment-=.42*L*side;
     if(pair&&port*stbd<0){
       // In a crab away from the backing side, that propeller's side jet
@@ -168,10 +173,8 @@ export function dockingStep(b,dt,waveDrag=0,currentGradient=0,sim){
       const slip=drive*backing*cross*(assists?.031:-.031);
       lateral+=slip;moment-=.4*L*slip;
     }
-    // Illustrative right-handed, fixed-pitch single screw. Astern walk
-    // acts at the stern. Never force a heading or snap to the quay.
-    if(!pair&&surge<0){
-      const walk=drive*surge*.175;
+    if(!pair){
+      const walk=drive*port*walkFactor(d,port<0);
       lateral+=walk;moment-=.4*L*walk;
     }
   }

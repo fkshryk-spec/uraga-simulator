@@ -25,7 +25,7 @@ export const ondoBuoys=[
 // The slope and foliage are illustrative, never used as chart heights.
 // Keep the base inside the fixed tower instance, with one uninterrupted skin
 // to avoid flicker where adjacent rings meet. Local Y is scaled with the tower.
-export function ondoHeadland({tier,face},scale){
+export function ondoHeadland({tier,face},scale,kamishima=false){
   const count=17;
   const band=(height,width)=>{
     const points=[];
@@ -35,8 +35,14 @@ export function ondoHeadland({tier,face},scale){
     }
     return points;
   };
-  let below=band(-30,28);
+  // The coarsened terrain beneath Kamishima is only ~51 m ASL. Blend
+  // its lighthouse foundation (~105 m) into the hillside on every side.
+  let below=kamishima?band(-101,104):band(-30,28);
   for(const [height,width,palette] of [
+    ...(kamishima?[
+      [-54,78,[0x536646,0x636556,0x58604d,0x666e51]],
+      [-30,49,[0x51603e,0x4b6140,0x5d6d4f,0x64734e]]
+    ]:[]),
     [-12,20,[0x596f43,0x596643,0x666e49,0x617441]],
     [-5,13,[0x416039,0x546e3e,0x536b3b,0x4c6639]],
     [-1,5,[0x687f4b,0x536f43,0x5a733f,0x668445]]

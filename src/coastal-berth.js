@@ -55,7 +55,7 @@ export function updateLines(sim){
   const stopped=f&&f.gap<=3.8&&f.parallel&&f.across<.14&&
     Math.min(f.along,f.len-f.along)>=b.spec.length*.4&&
     !sim.noLanding&&!sim.castOff&&!sim.anchor&&
-    !b.docking?.powered&&Math.abs(b.docking?.sway||0)<.10&&
+    !b.docking?.powered&&Math.abs(b.docking?.sway??b.harbourSway??0)<.10&&
     !b.throttle&&!h?.x&&!h?.twist&&!(h?.warningUntil>sim.time)&&
     Math.abs(b.speed)<.3*KNOT&&Math.abs(h?.sway||0)<.10&&sim.groundSpeed<.35*KNOT;
   if(!stopped){sim.tieSince=null;return;}
@@ -71,7 +71,7 @@ export function updateLines(sim){
       tug.mode='stop';tug.force=tug.tension=tug.delay=0;tug.checkBow=false;
     }
   }
-  b.speed=b.yawRate=b.thrust=b.rudder=b.helm=0;
+  b.speed=b.harbourSway=b.yawRate=b.thrust=b.rudder=b.helm=0;
   b.counter=b.steady=null;b.routeSpeed=false;
   if(h)h.sway=h.turn=0;
 }
@@ -179,7 +179,7 @@ export function fender(sim,x,z,heading,dt){
   b.heading=heading;
   b.x=x+face.nx*.28;b.z=z+face.nz*.28;
   if(sim.coast.ground(b)){b.x=x;b.z=z;}
-  b.throttle=b.speed=b.yawRate=b.thrust=0;
+  b.throttle=b.speed=b.harbourSway=b.yawRate=b.thrust=0;
   b.steady=null;b.routeSpeed=false;
   return true;
 }

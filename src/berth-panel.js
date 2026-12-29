@@ -1,6 +1,7 @@
 import {berthStatus,demand,effect,cargoStatus,releaseLines} from './coastal-berth.js';
 import {workLabel,castSequence,workTime,approachGuide} from './mooring-work.js';
 import {indicated} from './orders.js';
+import {quayReadout} from './quay-readout.js';
 
 export function thrusterControls(spec,tr){
   if(!spec?.coastal499)return '';
@@ -18,6 +19,7 @@ export function thrusterCondition(sim,tr){
 // A retained setting lets a single pointer tend the helm and telegraph too.
 // Never carry it across a pause, hidden panel, or restored voyage.
 export function berthPanel(engine,helm){
+  const readout=quayReadout();
   const box=document.createElement('section');
   box.id='berth499';box.className='panel';box.hidden=true;
   box.innerHTML=`<div class="pad"><button class="stick" type="button"><i></i></button></div>
@@ -150,11 +152,12 @@ export function berthPanel(engine,helm){
   document.addEventListener('visibilitychange',reset);
   const set=(el,t)=>{if(el.textContent!==t)el.textContent=t};
   return function refresh(sim,tr,enabled){
+    const hasGaps=readout(sim,tr,enabled);
     const show=enabled&&sim.own.spec.coastal499&&!sim.ended&&!sim.anchor&&sim.berthFace&&effect(sim.own.speed)>0;
     const cargo=cargoStatus(sim),stateNow=berthStatus(sim);
     const notice=messages[cargo==='ready'&&sim.mooring?.work&&workTime(sim)<32?'pending':cargo],secured=!!sim.mooring;
     const hard=stateNow==='hard',gap=sim.berthFace?.gap;
-    const close=gap<18&&Math.abs(sim.own.speed)<2.1;
+    const close=!hasGaps&&gap<18&&Math.abs(sim.own.speed)<2.1;
     const approach=approachGuide(sim,tr);
     panel.hidden=!enabled||sim.ended!=null||!(hard||notice||secured||close||approach);
     moored=secured?sim:null;

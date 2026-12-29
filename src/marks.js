@@ -139,7 +139,7 @@ function channelMark(color,fixed,regionA,tidal,southCardinal=false,bayDetail=fal
 
 function tower(name,m,bayDetail=false){
   const {tier,gallery,finish,face}=shape();
-  if(m.ondoTower)ondoHeadland({tier,face},towerDimensions(m).scale);
+  if(m.ondoTower||name==='神島灯台')ondoHeadland({tier,face},towerDimensions(m).scale,name==='神島灯台');
   if(m.tower){
     const {n,base,accent,band,lattice}=towerPaint(m);
     const shaft=lattice?1.38:1.94;
@@ -321,7 +321,7 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false){
     const coastal=isTower(m);
     // Cull distant buoy groups on long port approaches without culling their lights.
     const cell=(m.type==='buoy'&&m.focusHeight)||m.bayAid?':'+Math.floor(x/2100)+':'+Math.floor(z/2100):'';
-    const profile=m.ondoTower?'ondoHeadland':m.source==='NGA Pub. 112 · M 6427.80'?'timberWest':
+    const profile=m.name==='神島灯台'?'kamishimaHeadland':m.ondoTower?'ondoHeadland':m.source==='NGA Pub. 112 · M 6427.80'?'timberWest':
       coastal?(m.tower?'tower-'+Object.values(towerPaint(m)).join('-'):m.name):m.southCardinal?'southCardinal':m.type+'-'+m.color;
     const key=coastal?profile+':'+Math.floor(x/3000)+':'+Math.floor(z/3000):profile+cell;
     let y=0;
@@ -347,7 +347,7 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false){
     const geometry=profiles.get(profile);
     // A distant buoy can occupy less than a pixel. The software renderer
     // uses this silhouette and keeps the same, independent signal lamp.
-    if(m.focusHeight&&!m.ondoTower&&!geometry.userData.silhouette){
+    if(m.focusHeight&&!m.ondoTower&&profile!=='kamishimaHeadland'&&!geometry.userData.silhouette){
       const {tier,finish}=shape(),y=geometry.userData.lamp.height;
       const paint=m.color==='green'?green:m.color==='red'?red:white;
       tier(paint,tidal&&m.type==='beacon'&&!isTower(m)?-20:-1,y,isTower(m)?2.7:1.9,.8,5);

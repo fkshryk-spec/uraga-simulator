@@ -1,5 +1,6 @@
 // SI units. Heading is clockwise from north, +x east and +z south.
 import {KNOT} from './units.js';
+import {screwProfile,walkFactor,washFactor} from './harbour-force.js';
 export {KNOT};
 // Existing yaw, resistance and turning-circle trials use 30° as their scale.
 export const MAX_RUDDER = 30;
@@ -19,7 +20,7 @@ const follow = (from, to, dt, tau) => from + (to - from) * (1 - Math.exp(-dt / t
 
 export function createBoat(spec, x = 0, z = 0, heading = 0) {
   return {
-    spec, x, z, heading, speed: 0, yawRate: 0,
+    spec, x, z, heading, speed: 0, yawRate: 0, harbourSway:0,
     throttle: 0, helm: 0, rudder: 0, actualRudder: 0, rudderVelocity: 0, counter: null,
     rudderTorqueKNm: 0, loadPressureBar: 0, thrust: 0, shaft: 0, neutralTime: 0, steady: null,
     pivot: 0, portThrust: 0, starboardThrust: 0, starboardShaft: 0, starboardNeutralTime: 0
@@ -31,6 +32,7 @@ export function setCruise(boat, knots) {
   const max = knots < 0 ? boat.spec.reverseKnots : boat.spec.maxKnots;
   boat.throttle = limit(knots / max);
   boat.speed = boat.throttle * max * KNOT;
+  boat.harbourSway=0;
   if(boat.spec.steam){
     boat.steamRequest=boat.accepted=boat.throttle;boat.steamWait=0;
     boat.draught=knots>boat.spec.steam.naturalKt?1:0;
@@ -187,6 +189,12 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
   const reverse = v / (p.reverseKnots * KNOT);
   const demand=p.steam?steamControl(boat,dt):boat.throttle;
   const common = signedSquare(limit(demand));
+  const close=Math.max(0,1-Math.abs(v)/(3*KNOT));
+  const gear=close?screwProfile(p):null;
+  // A short bell from rest does not need the time constant for reaching
+  // ocean service power. Limit this correction to small delivered thrust.
+  const starting=gear&&!p.steam?close*Math.max(0,1-Math.abs(boat.thrust)/.22):0;
+  const lagSeconds=p.thrustLag-starting*Math.max(0,p.thrustLag-(1.7+p.length*.018));
   const pair = p.twinShaft;
   let drive, angularAccel = 0;
   if (pair) {
@@ -199,7 +207,7 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
     const right = boat.pivot ? (boat.pivot > 0 ? back : forward) : common;
     const port = engineOrder(boat, dt, left);
     const starboard = engineOrder(boat, dt, right, 'starboardShaft', 'starboardNeutralTime');
-    const lag=(from,to)=>p.steam&&(from*to<0||Math.abs(to)<Math.abs(from))?p.steam.cutoff:p.thrustLag;
+    const lag=(from,to)=>p.steam&&(from*to<0||Math.abs(to)<Math.abs(from))?p.steam.cutoff:boat.pivot?p.thrustLag:lagSeconds;
     boat.portThrust = follow(boat.portThrust, port, dt, lag(boat.portThrust,port));
     boat.starboardThrust = follow(boat.starboardThrust, starboard, dt, lag(boat.starboardThrust,starboard));
     boat.thrust = (boat.portThrust + boat.starboardThrust) / 2;
@@ -210,7 +218,7 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
     // from the centreline. Izz = mass * radiusOfGyration², so mass cancels.
     angularAccel = accel * (fp - fs) * pair.spacingM / (4 * (p.length * pair.yawRadiusRatio) ** 2);
   } else {
-    boat.thrust = follow(boat.thrust, engineOrder(boat, dt, common), dt, p.thrustLag);
+    boat.thrust = follow(boat.thrust, engineOrder(boat, dt, common), dt, lagSeconds);
     drive = driveGain(p, boat.thrust, ahead);
   }
   const drag = v >= 0 ? p.aheadGain * ahead ** 2 : -p.asternGain * reverse ** 2;
@@ -218,7 +226,19 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
   // both terms preserves the equilibrium speed at each lever setting.
   const hullFactor = 1 + p.lowSpeedGain * (1 - Math.abs(boat.thrust)) ** 3
     * Math.max(0, 1 - Math.abs(ahead)) ** 2;
-  boat.speed += accel * hullFactor * (drive - drag * (1 + 0.65 * helm ** 2 + waveDrag)) * dt;
+  // Resolve forces at the stern, including the kick of ahead wash with
+  // hard helm while nearly stopped. Preserve both sway and yaw on STOP.
+  const low=gear&&!boat.pivot?close:0;
+  const angle=(previous+boat.actualRudder)*Math.PI/360;
+  const sin=Math.sin(angle);
+  const wash=low*washFactor(gear)*(gear?.pitch==='outboard'||gear?.pitch==='pod'?drive:Math.max(0,drive));
+  const factor=accel*hullFactor*(1+2*starting*(1-Math.abs(common)));
+  // Cruise starts are already trimmed for steady ahead thrust. Walk on
+  // starting ahead follows the excess thrust above that equilibrium.
+  const unbalanced=drive<0?drive:Math.max(0,drive-Math.max(0,drag));
+  const lateral=factor*(low*unbalanced*walkFactor(gear,drive<0)-wash*sin*Math.cos(angle));
+  angularAccel-=.42*p.length*lateral/(.25*p.length)**2;
+  boat.speed += factor * (drive - wash*sin*sin - drag * (1 + 0.65 * helm ** 2 + waveDrag)) * dt;
 
   const midSpeed = (v + boat.speed) / 2;
   let radius = turningRadius(p,midSpeed);
@@ -234,14 +254,8 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
   const tau = yawTime(p,midSpeed);
   const steerage=p.telegraph?.steerageKt;
   const gain=steerage?Math.min(1,Math.abs(midSpeed)/(steerage*KNOT)):1;
-  // Coasters retain the normal helm during thruster operation. Ahead
-  // propeller wash can reach a deflected rudder before hull speed builds.
-  // Estimated extra inflow fades out at steerage way, not at jet cut-off.
   const response=helmResponse(p,helm);
-  let rudderTurn=gain*response*midSpeed/radius;
-  if(p.coastal499&&boat.thrust>0&&gain<1){
-    rudderTurn+=response*(1-gain)*Math.sqrt(boat.thrust)*steerage*KNOT/radius;
-  }
+  const rudderTurn=gain*response*midSpeed/radius;
   // The local water rotation drives the same first-order response as the
   // rudder. Keep the helm order and actual blade angle independent.
   boat.yawRate = follow(oldYaw, rudderTurn + angularAccel*tau + currentGradient, dt, tau);
@@ -249,6 +263,10 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
   const drift = -0.07 * limit(yaw * radius / top);
   const course = boat.heading + yaw * dt / 2 + drift;
   boat.heading += yaw * dt;
-  boat.x += Math.sin(course) * midSpeed * dt;
-  boat.z -= Math.cos(course) * midSpeed * dt;
+  const prev=boat.harbourSway||0;
+  const swayTime=Math.max(1.5,Math.min(18,10*Math.sqrt(p.length/145)));
+  boat.harbourSway=prev||lateral?follow(prev,lateral*swayTime,dt,swayTime):0;
+  const side=.5*(prev+boat.harbourSway);
+  boat.x += (Math.sin(course)*midSpeed+Math.cos(course)*side)*dt;
+  boat.z += (-Math.cos(course)*midSpeed+Math.sin(course)*side)*dt;
 }

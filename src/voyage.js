@@ -132,6 +132,9 @@ export function arrivalFactor(t){
   // A through vessel leaves the exercise at the seaward end of the
   // shipping lane. It must not anchor in the path of all following ships.
   const exit=['ocean','kii','kanmon','malacca-exit-0','malacca-exit-1','sunda-exit-0','sunda-exit-1'].includes(v.id)
+    // Both ends at Irago are through points. In particular the end off
+    // Kinjo is still mid-channel. Keep individual berth destinations intact.
+    ||v.id==='irago-exit-0'||v.id==='irago-exit-1'
     ||['havana','mariel','cubaLoop'].includes(v.edges?.[0]?.route);
   if(v.remaining<=stopAt){v.arrived=true;if(exit)t.active=false;return 0;}
   if(exit)return 1;

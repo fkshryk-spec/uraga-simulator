@@ -4,8 +4,9 @@ import {cubaStarts} from './cuba-stages.js';
 // queries without applying the projection of Tokyo Bay at foreign latitudes.
 // Offsets from UTC are for the preset date in December only.
 import {portAreas} from './ports.js';
+export const nagoyaDeparture={part:147,ja:'名古屋港・金城ふ頭沖 → 太平洋',en:'Nagoya · off Kinjo Pier to Pacific'};
 export const regions={
-  irago:{domestic:true,label:['伊良湖水道・伊勢湾','Irago Suido / Ise Bay'],route:['太平洋 → 名古屋港（金城ふ頭沖）','Pacific to Nagoya (off Kinjo Pier)'],
+  irago:{domestic:true,label:['伊良湖水道・伊勢湾','Irago Suido / Ise Bay'],route:['太平洋 ↔ 名古屋港（金城ふ頭沖）','Pacific ↔ Nagoya (off Kinjo Pier)'],
     starts:[['太平洋から','From the Pacific'],['伊良湖水道航路から','Irago Suido'],['名古屋港の手前から','Nagoya approach']],
     direction:['北航','Northbound'],tz:'Asia/Tokyo',utc:9,lon:136.92,lat:34.59,x:3400000,kx:91740,kz:110930,span:.36},
   bay:{domestic:true,label:['東京湾全域','Tokyo Bay'],tz:'Asia/Tokyo',utc:9},

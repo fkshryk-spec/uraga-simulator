@@ -1,0 +1,94 @@
+import {KNOT} from './units.js';
+import {nearbyQuays} from './quay-edges.js';
+import {dockingGear,DOCK_ENTRY_KT} from './docking-drive.js';
+
+// Use the same oriented rectangle as makeCoast.ground. At each end cast
+// abeam, from the outboard corner, onto finite quay faces. A quay ending
+// amidships must not give an invented reading for the overhanging end.
+export function quayClearance(boat,side,edges){
+  const {x,z,heading,spec:{beam,length}}=boat;
+  const c=Math.cos(heading),s=Math.sin(heading);
+  const clearance=fore=>{
+    let best=Infinity;
+    for(const e of edges){
+      const dx=e.u-e.x,dz=e.v-e.z;
+      const len=dx*s-dz*c;
+      if(!len||Math.abs(len)<.7*Math.hypot(dx,dz))continue;
+      if(e.nx!=null&&side*(c*e.nx+s*e.nz)>=0)continue;
+      const t=(fore-(e.x-x)*s+(e.z-z)*c)/len;
+      if(t< -1e-8||t>1+1e-8)continue;
+      const dist=side*((e.x-x+t*dx)*c+(e.z-z+t*dz)*s)-beam/2;
+      if(dist>=-1e-6&&dist<=300)best=Math.min(best,Math.max(0,dist));
+    }
+    return Number.isFinite(best)?best:null;
+  };
+  return {side,bow:clearance(length/2),stern:clearance(-length/2)};
+}
+
+export function berthingRange(sim){
+  const b=sim.own,f=sim.mooring??sim.berthFace;
+  if(!f||sim.ended||Math.abs(b.speed)>DOCK_ENTRY_KT*KNOT)return null;
+  if(!sim.mooring&&(f.gap>150||f.across>.7))return null;
+  const edges=nearbyQuays(sim,Math.max(300,b.spec.length+200));
+  const reading=quayClearance(b,f.side,edges.includes(f.edge)?edges:[f.edge,...edges]);
+  return reading.bow==null&&reading.stern==null?null:reading;
+}
+
+export function berthInstruments(sim,tr){
+  const b=sim.own,d=b.docking,g=d??dockingGear(b.spec),a=d?.actual;
+  const paired=d?.kind==='twin',pod=d?.kind==='pod';
+  const direction=n=>(n<0?tr('左','P'):n>0?tr('右','S'):'')+Math.abs(n);
+  const angle=n=>direction(Math.round(n))+'°';
+  const sideways=n=>direction(Math.round(n*100))+'%';
+  const pct=n=>{const v=Math.round(n*100);return (v>0?'+':'')+v+'%'};
+  const rudder=paired?angle(a.portRudder)+' / '+angle(a.starboardRudder):
+    angle(a?.podAngle??a?.rudder??b.actualRudder);
+  let engine=pct(a?.main??b.throttle),name=tr('主機指示','Engine order');
+  if(paired){
+    name=d.pitch==='CPP'?tr('主機翼角 左 / 右','Pitch P / S'):tr('主軸回転 左 / 右','RPM % P / S');
+    engine=pct(a.port)+' / '+pct(a.starboard);
+  }else if(pod){
+    name=tr('主機 / ポッド','Main / pod');
+    engine+=' / '+pct(a.pod);
+  }else if(d)name=d.pitch==='CPP'?tr('主機翼角比','Main pitch'):tr('主軸回転比','Main RPM %');
+  else if(b.spec.twinShaft&&b.pivot){
+    name=tr('推力 左 / 右','Thrust P / S');
+    engine=pct(b.portThrust)+' / '+pct(b.starboardThrust);
+  }
+  let jets=tr('スラスター','Thruster'),jet='—';
+  if(b.spec.coastal499){
+    jets=b.spec.joystick?tr('横移動指示','Crab order'):tr('船首スラ指示','Bow order');
+    jet=sideways(sim.berthing?.x??0);
+  }else if(g?.bow){
+    jets=g.stern?tr('スラ 首 / 尾','Jets F / A'):tr('船首スラ','Bow thruster');
+    jet=sideways(a?.bow??0)+(g.stern?' / '+sideways(a?.stern??0):'');
+  }
+  return [paired?tr('舵角 左 / 右','Helm P / S'):pod?tr('ポッド角','Pod angle'):tr('舵角','Rudder'),rudder,name,engine,jets,jet];
+}
+
+export function quayReadout(){
+  const box=document.createElement('section');
+  box.id='quayReadout';box.hidden=true;
+  const slots=[];
+  for(let i=0;i<7;i++){
+    const pair=document.createElement('div'),key=document.createElement('span'),value=document.createElement('b');
+    slots.push(key,value);
+    pair.append(key,value);
+    box.append(pair);
+  }
+  document.body.append(box);
+  const metres=n=>n==null?'—':n.toFixed(1)+' m';
+  return function update(sim,tr,enabled){
+    const r=enabled&&berthingRange(sim);
+    box.hidden=!r;
+    if(!r)return false;
+    const port=r.side<0;
+    box.classList.toggle('port',port);
+    const values=[tr('水空き · 推定','Gap · est.'),port?tr('左舷','PORT'):tr('右舷','STBD'),
+      tr('船首','Bow'),metres(r.bow),tr('船尾','Stern'),metres(r.stern),
+      tr('対地速力','SOG'),Number.isFinite(sim.groundSpeed)?(sim.groundSpeed/KNOT).toFixed(2)+' kt':'—',
+      ...berthInstruments(sim,tr)];
+    values.forEach((text,i)=>{if(slots[i].textContent!==text)slots[i].textContent=text});
+    return true;
+  };
+}

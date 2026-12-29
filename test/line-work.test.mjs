@@ -62,8 +62,8 @@ test('An early release does not wait for a missing spring or swing on it',()=>{
   const s=berth();s.time=1;castSequence(s);s.time=1.5;
   assert.ok(tendLines(s,.1));assert.equal(s.own.heading,0);
 });
-function entry(tug){
-  const s=startWest(ships,'bayTokyo','ferry145','archive',132);
+function entry(tug,id='ferry145'){
+  const s=startWest(ships,'bayTokyo',id,'archive',132);
   s.driftOff=true;s.traffic=[];
   assert.ok(setDocking(s,true));
   if(tug)assert.ok(checkPortBow(s));
@@ -71,14 +71,19 @@ function entry(tug){
   for(let t=0;t<49;t++){
     if(t===32)dockingOrder(s,{main:-.85});
     advanceFrame(s,1);
-    if(t===2)assert.match(approachGuide(s,ja),/15–20/);
+    if(t===2&&id==='ferry145')assert.match(approachGuide(s,ja),/15–20/);
   }
   return {s,yaw:s.own.heading-h,h};
 }
-test('Astern on a single screw and a delayed head tug act in opposite directions',()=>{
-  const a=entry(false),b=entry(true);
+test('Astern on a right-handed FPP and a delayed head tug act in opposite directions',()=>{
+  const a=entry(false,'container'),b=entry(true,'container');
   assert.ok(a.yaw>b.yaw&&b.yaw>0);
   assert.ok(b.s.tugs.boats[0].force>0);
+});
+test('Astern with a right-handed CPP swings the stern right and the starboard bow check waits',()=>{
+  const a=entry(false),b=entry(true);
+  assert.ok(a.yaw<0&&b.yaw===a.yaw);
+  assert.equal(b.s.tugs.boats[0].force,0);
 });
 test('Shibaura · angled approach, braking, both jets, six lines, cast off and leave',()=>{
   const {s,h}=entry(true),b=s.own;

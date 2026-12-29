@@ -151,7 +151,8 @@ export function foreignFleet(sim){
         if(ferry&&(sim.coast.outside(pos)||fleet.some(f=>Math.hypot(f.pos.x-pos.x,f.pos.z-pos.z)<850)))continue;
         const id='sim-'+sim.mode+'-'+(fleet.length+1);
         fleet.push({id,name:'SIM '+lane.id+' '+(fleet.length+1),spec,pos,course:(360+heading*180/Math.PI)%360,
-          ...(ferry?{exercisePort:lane.id+'-end'}:{}),knots:coastal||ferry?11:canal?8.6:river?9:locks?8:sim.west.limitSOG&&sim.mode!=='malacca'?10:side?13:['malacca','magellan','dover'].includes(sim.mode)?14:12});
+          // Irago's reciprocal through lane also passes the 12 kt sector.
+          ...(ferry?{exercisePort:lane.id+'-end'}:{}),knots:coastal||ferry?11:canal?8.6:river?9:locks?8:sim.west.limitSOG&&sim.mode!=='malacca'?10:sim.mode==='irago'?12:side?13:['malacca','magellan','dover'].includes(sim.mode)?14:12});
       }
       next-=len;
     }

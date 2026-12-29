@@ -25,7 +25,7 @@ export function dockingPanel(getSim,tr,changed){
     const row=el('div'),label=el('label',name),bar=el('input'),read=el('output'),zero=el('button','0');
     row.className='driveChannel';row.dataset.control=id;
     const angle=type==='angle',power=type==='power',twin=config.kind==='twin';
-    const pitch=power&&twin&&config.pitch==='CPP';
+    const pitch=power&&config.pitch==='CPP';
     const targetText=el('span'),spin=el('span');
     if(twin&&power){
       spin.className='driveSpin';spin.setAttribute('role','img');label.append(spin);
@@ -57,7 +57,7 @@ export function dockingPanel(getSim,tr,changed){
       const useRpm=power&&!pitch;
       const val=Math.round(actual*(useRpm?rpm:scale));
       const measured=twin?short(val)+Math.abs(val)+(useRpm?' rpm':angle?'°':'%'):
-        power?sign(val)+Math.abs(val)+' rpm':format(val);
+        useRpm?sign(val)+Math.abs(val)+' rpm':format(val);
       const target=format(order);
       if(twin){
         set(targetText,short(order)+Math.abs(order)+(angle?'°':'%'));
@@ -87,7 +87,7 @@ export function dockingPanel(getSim,tr,changed){
   function layout(gear){
     const twin=gear.kind==='twin',pod=gear.kind==='pod';
     const rotation=gear.rotation==='inward'?tr('内回り','Inward'):tr('外回り','Outward');
-    const title=el('strong',pod?tr('CRP ポッド','CRP pod'):twin?tr('2軸2舵 ','Twin ')+gear.pitch+' · '+rotation:tr('単軸・単舵','Single screw'));
+    const title=el('strong',pod?tr('CRP ポッド','CRP pod'):twin?tr('2軸2舵 ','Twin ')+gear.pitch+' · '+rotation:tr('単軸・単舵 ','Single ')+gear.pitch);
     panel.classList.toggle('driveTwin',twin);
     const head=el('div'),fields=el('div'),actions=el('div');
     head.className='driveTop';fields.className='driveFields';actions.className='driveActions';
@@ -101,7 +101,7 @@ export function dockingPanel(getSim,tr,changed){
     if(twin)fields.append(power('port',tr('左主機','P eng')),power('starboard',tr('右主機','S eng')),
       rudder('portRudder',tr('左舷舵','P rudder')),rudder('starboardRudder',tr('右舷舵','S rudder')));
     else if(pod)fields.append(power('main',tr('主軸','Main')),power('pod',tr('ポッド','Pod')),control('podAngle',tr('旋回角','Pod angle'),'angle',180));
-    else fields.append(power('main',tr('主軸','Main')),rudder('rudder',tr('舵角','Rudder')));
+    else fields.append(power('main',gear.pitch==='CPP'?tr('翼角比','Pitch'):tr('主軸','Main')),rudder('rudder',tr('舵角','Rudder')));
     for(const id of ['bow','stern']){
       const name=id==='bow'?tr('船首スラ','Bow'):tr('船尾スラ','Stern');
       if(gear[id])fields.append(control(id,name,'thrust',100));
@@ -124,7 +124,7 @@ export function dockingPanel(getSim,tr,changed){
       preset('driveCrabR',tr('右へ横移動','Crab R'),{bow:.65,stern:.65});
     }
     preset('driveStop',tr('全指示を中立','All neutral'),Object.fromEntries([...channels.keys()].map(k=>[k,0])));
-    if(!twin)actions.append(el('small',tr('回転数・出力は推定','Estimated')));
+    if(!twin)actions.append(el('small',gear.pitch==='CPP'?tr('翼角比・出力は推定','Estimated pitch & output'):tr('回転数・出力は推定','Estimated')));
     panel.replaceChildren(head,fields,actions);
     if(twin){
       const selection=el('div');selection.className='driveRudders';

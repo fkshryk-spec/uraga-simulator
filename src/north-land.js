@@ -1,0 +1,420 @@
+// GSHHG shoreline polygons and 2 arc-minute GMT/GEBCO elevations. The
+// independent regional packages, licences and calibration are in NORTH-LAND.md.
+const M=111195,rad=Math.PI/180,wrap=x=>x-360*Math.floor((x+180)/360);
+const key=(x,y)=>y*360+wrap(x);
+const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
+let active={region:null,tiles:new Map()},serial=0;
+
+export function decodeLand(region,raw){
+  const tiles=new Map(),view=new DataView(raw);
+  let at=0;
+  const uint=()=>{const v=view.getUint16(at,true);at+=2;return v;};
+  const int=()=>{const v=view.getInt16(at,true);at+=2;return v;};
+  const overview=[];
+  const count=uint();
+  for(let j=0;j<count;j++){
+    const xy=new Float32Array(uint()*2);
+    for(let i=0;i<xy.length;i++)xy[i]=int()*.01;
+    overview.push(xy);
+  }
+  while(at<raw.byteLength){
+    const x=int(),y=int(),n=uint(),rings=[];
+    const heights=new Uint8Array(raw,at,900);at+=900;
+    for(let j=0;j<n;j++){
+      const count=uint(),xy=new Float64Array(count*2);
+      let minX=181,maxX=-181,minY=91,maxY=-91;
+      for(let i=0,X=0;i<count;i++){
+        X=(X+uint())&65535;
+        const u=x+X/65535;
+        xy[i*2]=u;
+        if(u<minX)minX=u;if(u>maxX)maxX=u;
+      }
+      for(let i=0,Y=0;i<count;i++){
+        Y=(Y+uint())&65535;
+        const v=y+Y/65535;
+        xy[i*2+1]=v;
+        if(v<minY)minY=v;if(v>maxY)maxY=v;
+      }
+      rings.push({xy,minX,minY,maxX,maxY});
+    }
+    tiles.set(key(x,y),{x,y,rings,heights});
+  }
+  return {region,tiles,overview};
+}
+export async function loadLand(region,readPack,packs=NORTH_LAND){
+  const run=++serial;
+  if(active.region===region)return active;
+  const data=await readPack(packs[region]);
+  const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const next=decodeLand(region,await new Response(stream).arrayBuffer());
+  if(serial===run)active=next;
+  return next;
+}
+export function isLand(lon,lat){
+  lon=wrap(lon);
+  const t=active.tiles.get(key(Math.floor(lon),Math.floor(lat)));
+  if(!t)return false;
+  for(const {xy,minX,minY,maxX,maxY} of t.rings){
+    if(lon<minX||lon>maxX||lat<minY||lat>maxY)continue;
+    let inRing=false;
+    for(let i=0,j=xy.length-2;i<xy.length;j=i,i+=2){
+      const a=xy[i+1],b=xy[j+1];
+      if((a>lat)!==(b>lat)&&lon<(xy[j]-xy[i])*(lat-a)/(b-a)+xy[i])inRing=!inRing;
+    }
+    if(inRing)return true;
+  }
+  return false;
+}
+function visit(w,s,e,n,fn){
+  const x0=Math.floor(w),x1=Math.min(Math.floor(e),x0+359);
+  for(let y=Math.floor(Math.max(-90,s));y<=Math.min(89,n);y++)for(let x=x0;x<=x1;x++){
+    const t=active.tiles.get(key(x,y));
+    if(!t)continue;
+    const shift=x-t.x;
+    for(const r of t.rings)
+      if(r.maxX+shift>=w&&r.minX+shift<=e&&r.minY<=n&&r.maxY>=s)fn(r.xy,shift);
+  }
+}
+function nearby(lon,lat,radius,fn){
+  const d=radius/M,dx=Math.min(180,d/Math.max(.05,Math.cos(lat*rad)));
+  visit(lon-dx,lat-d,lon+dx,lat+d,fn);
+}
+const seam=(a,b)=>a===b&&Number.isInteger(a);
+export function nearestShore(lon,lat,radius=5000){
+  const kx=M*Math.cos(lat*rad);
+  let best=null;
+  nearby(lon,lat,radius,(xy,shift)=>{
+    for(let i=0,j=xy.length-2;i<xy.length;j=i,i+=2){
+      if(seam(xy[i],xy[j])||seam(xy[i+1],xy[j+1]))continue;
+      const x=(xy[i]+shift-lon)*kx,y=(xy[i+1]-lat)*M;
+      const dx=(xy[j]-xy[i])*kx,dy=(xy[j+1]-xy[i+1])*M;
+      const sq=dx*dx+dy*dy;if(sq<1)continue;
+      const f=clamp(-(x*dx+y*dy)/sq);
+      const a=x+f*dx,b=y+f*dy,d=Math.hypot(a,b);
+      if(d<radius){
+        radius=d;
+        best={lon:wrap(lon+a/kx),lat:lat+b/M,distance:d,bearing:(Math.atan2(dx,dy)/rad+360)%360};
+      }
+    }
+  });
+  return best;
+}
+// Full-route projections stay stationary under ship and label updates.
+// Cache at canvas resolution, preserving high-DPI sharpness on zoom changes.
+const backdrops=new WeakMap();
+export function drawLand(ctx,project,lon,lat,radius=100000){
+  if(radius<1e7||typeof document==='undefined'||!ctx.canvas||!ctx.getTransform)
+    return paint(ctx,project,lon,lat,radius);
+  const {width,height}=ctx.canvas,transform=ctx.getTransform();
+  const token=[active.region,width,height,transform.a,transform.d,
+    ...project(lon,lat),...project(lon+1,lat+1)].join('/');
+  let saved=backdrops.get(ctx);
+  if(saved?.token!==token){
+    const canvas=document.createElement('canvas');
+    canvas.width=width;canvas.height=height;
+    const layer=canvas.getContext('2d');
+    layer.setTransform(transform);
+    paint(layer,project,lon,lat,radius);
+    backdrops.set(ctx,saved={token,canvas});
+  }
+  ctx.save();ctx.resetTransform();ctx.drawImage(saved.canvas,0,0);ctx.restore();
+}
+function paint(ctx,project,lon,lat,radius){
+  ctx.save();
+  ctx.fillStyle=active.region==='cu'?'#486f5b':'#456475';
+  ctx.strokeStyle='rgba(190,222,218,.75)';ctx.lineWidth=.85;
+  const skip=radius>2000000?12:radius>500000?5:radius>90000?2:1;
+  ctx.beginPath();
+  if(radius>90000&&active.overview){
+    ctx.beginPath();
+    for(const xy of active.overview){
+      for(let i=0;i<xy.length;i+=2){
+        const p=project(xy[i],xy[i+1]),x=p[0]??p.x,y=p[1]??p.y;
+        if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.closePath();
+    }
+    ctx.fill();
+  }
+  const shores=[];
+  nearby(lon,lat,radius,(xy,shift)=>{
+    const n=xy.length;
+    let first=true;
+    // Rectangles clipped wholly inland have just four vertices. Do not
+    // discard them as tiny islands when backing away from the coast.
+    if(skip>2&&n<skip*2&&!xy.some(Number.isInteger))return;
+    for(let i=0;i<n;i+=2){
+      const j=i===0?n-2:i-2;
+      if(i% (skip*2)&&!Number.isInteger(xy[i])&&!Number.isInteger(xy[i+1])&&i!==n-2)continue;
+      const p=project(xy[i]+shift,xy[i+1]);
+      const x=p[0]??p.x,y=p[1]??p.y;
+      if(first)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      first=false;
+      shores.push(x,y,seam(xy[i],xy[j])||seam(xy[i+1],xy[j+1])?0:1);
+    }
+    ctx.closePath();
+    if(!first)shores.push(0,0,-1);
+  });
+  ctx.fill();ctx.beginPath();
+  let first=true;
+  for(let i=0;i<shores.length;i+=3){
+    if(shores[i+2]===-1){first=true;continue;}
+    if(first||!shores[i+2])ctx.moveTo(shores[i],shores[i+1]);else ctx.lineTo(shores[i],shores[i+1]);
+    first=false;
+  }
+  ctx.stroke();ctx.restore();
+}
+
+// The global elevation grid is pixel registered. Interpolate across, never
+// duplicate, tile edges. Missing neighbours are ocean in this display mesh.
+function height(x,y){
+  const i=Math.floor(x/30),j=Math.floor(y/30),tile=active.tiles.get(key(i,j));
+  if(!tile)return 0;
+  const v=tile.heights[(29-y+j*30)*30+x-i*30];
+  return v*v/16;
+}
+export function landElevation(lon,lat){
+  const x=lon*30-.5,y=lat*30-.5,i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+  return (height(i,j)*(1-u)+height(i+1,j)*u)*(1-v)+(height(i,j+1)*(1-u)+height(i+1,j+1)*u)*v;
+}
+
+// Rasterise each small, fixed geographic patch by scanline. A halo extends
+// across neighbouring patches, so the coastal profile and snow line continue
+// around a headland even when only one side is in view.
+function coverage(lon,lat,dx,dy,n,halo){
+  const width=n+1+2*halo,kx=n/dx,ky=n/dy,x0=lon-halo/kx,y0=lat+halo/ky;
+  const dist=new Float32Array(width*width);
+  let land=false,distinct=0;
+  visit(x0,y0-width/ky,x0+width/kx,y0,(xy,shift)=>{
+    const rows=[];
+    for(let i=0,h=xy.length-2;i<xy.length;h=i,i+=2){
+      const a=(y0-xy[h+1])*ky,b=(y0-xy[i+1])*ky;
+      const lo=Math.max(Math.ceil(Math.min(a,b)),0),hi=Math.min(Math.ceil(Math.max(a,b)),width);
+      if(hi<=lo)continue;
+      const x=(xy[h]+shift-x0)*kx,slope=(xy[i]-xy[h])*kx/(b-a);
+      for(let j=lo;j<hi;j++)(rows[j]??=[]).push(x+slope*(j-a));
+    }
+    rows.forEach((row,j)=>{
+      row.sort((a,b)=>a-b);
+      for(let k=0;k<row.length-1;k+=2){
+        const from=Math.max(0,Math.ceil(row[k])),until=Math.min(width,Math.ceil(row[k+1]));
+        if(until<=from)continue;
+        dist.fill(1e5,j*width+from,j*width+until);
+        if(j>=halo&&j<=halo+n&&until>halo&&from<=halo+n)land=true;
+        distinct++;
+      }
+    });
+  });
+  if(!land||!distinct)return null;
+  const xstep=dx*M*Math.cos(lat*rad)/n,zstep=dy*M/n,hyp=Math.hypot(xstep,zstep);
+  for(let i=width+1;i<dist.length-width-1;i++)if(dist[i]>0)
+    dist[i]=Math.min(dist[i],dist[i-1]+xstep,dist[i-width]+zstep,dist[i-width-1]+hyp,dist[i-width+1]+hyp);
+  for(let i=dist.length-width-2;i>=width+1;i--)if(dist[i]>0)
+    dist[i]=Math.min(dist[i],dist[i+1]+xstep,dist[i+width]+zstep,dist[i+width+1]+hyp,dist[i+width-1]+hyp);
+  return {dist,width,xstep,zstep};
+}
+
+// Preserve even the narrow docks which fall between terrain samples. These
+// shoreline triangles are only needed in the two nearest levels of detail.
+// Clip in local metres before triangulation, not at the date line.
+function beach(T,lon,lat,dx,dy,L,H,vertices,colors,indices,base,colour){
+  function clip(poly,axis,bound,greater){
+    const result=[];
+    if(!poly.length)return result;
+    let a=poly[poly.length-1];
+    for(const b of poly){
+      const inA=greater?a[axis]>=bound:a[axis]<=bound;
+      const inB=greater?b[axis]>=bound:b[axis]<=bound;
+      if(inA!==inB){
+        const f=(bound-a[axis])/(b[axis]-a[axis]);
+        result.push(new T.Vector2(a.x+f*(b.x-a.x),a.y+f*(b.y-a.y)));
+      }
+      if(inB)result.push(b);
+      a=b;
+    }
+    return result;
+  }
+  visit(lon,lat-dy,lon+dx,lat,(xy,shift)=>{
+    let poly=[];
+    for(let j=0;j<xy.length;j+=2)poly.push(new T.Vector2((xy[j]+shift-lon)*L/dx,(lat-xy[j+1])*H/dy));
+    poly=clip(clip(clip(clip(poly,'x',0,true),'x',L,false),'y',0,true),'y',H,false);
+    if(poly.length<3)return;
+    const faces=T.ShapeUtils.triangulateShape(poly,[]);
+    if(!faces.length)return;
+    const k=base+vertices.length/3;
+    for(const p of poly){
+      vertices.push(p.x,1.55,p.y);colors.push(...colour);
+    }
+    for(const [a,b,c] of faces)indices.push(k+a,k+c,k+b);
+    for(let j=0,last=poly.length-1;j<poly.length;last=j++){
+      const a=poly[last],b=poly[j];
+      if((a.x===b.x&&(a.x===0||a.x===L))||(a.y===b.y&&(a.y===0||a.y===H)))continue;
+      const i=base+vertices.length/3;
+      vertices.push(a.x,-5,a.y,b.x,-5,b.y);
+      colors.push(.03,.033,.035,.03,.033,.035);
+      indices.push(i,k+j,k+last,i,i+1,k+j);
+    }
+  });
+}
+function reliefPatch(T,lon,lat,dx,dy,n,material){
+  const halo=Math.ceil(n*.23);
+  const mask=coverage(lon,lat,dx,dy,n,halo);
+  if(!mask)return null;
+  const {dist,width,xstep,zstep}=mask;
+  const points=new Float32Array((n+1)**2*3),colors=new Float32Array(points.length);
+  const faces=[],stride=n+1,step=Math.min(xstep,zstep);
+  const tropical=active.region==='cu',basalt=active.region==='is',tussock=active.region==='fk';
+  const low=tropical?[.083,.19,.054]:basalt?[.153,.19,.113]:tussock?[.26,.23,.118]:[.171,.17,.138];
+  const rock=tropical?[.2,.24,.127]:basalt?[.092,.105,.11]:[.13,.137,.145];
+  for(let z=0,k=0;z<=n;z++)for(let x=0;x<=n;x++,k+=3){
+    const d=dist[(z+halo)*width+x+halo];
+    points[k]=x*xstep;points[k+2]=z*zstep;
+    if(!d){points[k+1]=-Math.max(6,.15*step);continue;}
+    const a=lon+x*dx/n,b=lat-z*dy/n,e=landElevation(a,b);
+    const u=a*120,v=b*360;
+    const wave=.5*Math.sin(.67*u+v)+.26*Math.cos(1.3*v-1.29*u)+.16*Math.cos(2.58*u+2.3*v)+.08*Math.sin(8*u-6*v);
+    const rough=.45*Math.sin(17*u+12*v)+.4*Math.cos(10*u-24*v)+.15*Math.sin(36*u+28*v);
+    const inland=clamp((d-step*.66)/1150);
+    const h=2.2+(e*(1+.12*wave+.04*rough)+(basalt?42:tropical?6:tussock?20:15)*(1+.77*wave+.17*rough))*Math.pow(inland,.69);
+    points[k+1]=n>=48&&d<step*1.18?1:h;
+    const t=clamp(h/330+.11*rough+(tropical?-.3:0));
+    const cover=clamp((h-(basalt?420:tropical?2800:tussock?940:300)+wave*130+rough*55)/185);
+    const value=(.90+.22*wave+.115*rough)*(.68+.32*clamp((d-step)/45));
+    for(let j=0;j<3;j++)colors[k+j]=value*((low[j]*(1-t)+rock[j]*t)*(1-cover)+(.63+j*.06)*cover);
+  }
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    const a=i*stride+j,b=a+stride;
+    if(points[3*a+1]<0&&points[3*b+1]<0&&points[3*a+4]<0&&points[3*b+4]<0)continue;
+    faces.push(a,b,a+1,b,b+1,a+1);
+  }
+  // A narrow skirt hides T-junctions between levels of detail on land.
+  const skirt=[],tints=[];
+  function edge(a,b){
+    const A=3*a,B=3*b;
+    if(points[A+1]<0&&points[B+1]<0)return;
+    const i=(points.length+skirt.length)/3;
+    for(const j of [A,B])for(const h of [points[j+1],-15]){
+      skirt.push(points[j],h,points[j+2]);
+      tints.push(colors[j],colors[j+1],colors[j+2]);
+    }
+    faces.push(i,i+1,i+2,i+2,i+1,i+3);
+  }
+  for(let i=0;i<n;i++){
+    edge(i,i+1);edge(n*stride+i+1,n*stride+i);
+    edge((i+1)*stride,i*stride);edge(i*stride+n,(i+1)*stride+n);
+  }
+  if(n>=48)beach(T,lon,lat,dx,dy,xstep*n,zstep*n,skirt,tints,faces,points.length/3,
+    tropical?[.325,.31,.205]:[.117,.112,.093]);
+  function append(a,b){
+    const data=new Float32Array(a.length+b.length);
+    data.set(a);data.set(b,a.length);return new T.BufferAttribute(data,3);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',append(points,skirt));g.setAttribute('color',append(colors,tints));
+  const p=g.attributes.position,uv=new Float32Array(p.count*2);
+  for(let i=0;i<p.count;i++){
+    uv[i*2]=(lon+p.getX(i)/xstep*dx/n)*49000;
+    uv[i*2+1]=(lat-p.getZ(i)/zstep*dy/n)*M;
+  }
+  g.setAttribute('uv',new T.BufferAttribute(uv,2));
+  g.setIndex(faces);g.computeVertexNormals();
+  const mesh=new T.Mesh(g,material);
+  mesh.receiveShadow=true;
+  return {mesh,lon,lat,dx,dy,n};
+}
+
+// Sample the same triangle diagonal as the visible land mesh. This keeps
+// buildings on steep fjord slopes from floating or disappearing underground.
+let displayed=null;
+export function landMeshHeight(lon,lat){
+  if(!displayed||active!==displayed.area)return null;
+  for(const patch of displayed.tiles.values())if(patch){
+    const {dx,dy,n,mesh}=patch;
+    const u=wrap(lon-patch.lon)*n/dx,v=(patch.lat-lat)*n/dy;
+    if(u<0||u>n||v<0||v>n)continue;
+    const i=Math.min(n-1,Math.floor(u)),j=Math.min(n-1,Math.floor(v));
+    const f=u-i,g=v-j,a=j*(n+1)+i,b=a+n+1;
+    const p=mesh.geometry.attributes.position;
+    const h=f+g<=1?p.getY(a)*(1-f-g)+p.getY(a+1)*f+p.getY(b)*g:
+      p.getY(b+1)*(f+g-1)+p.getY(a+1)*(1-g)+p.getY(b)*(1-f);
+    if(n>=48&&h<1.55&&isLand(lon,lat))return 1.55;
+    return h<0?null:h;
+  }
+  return null;
+}
+
+export function northLand(T,scene){
+  const snow={value:0};
+  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.shoreSnow=snow;
+    shader.vertexShader='varying vec3 shoreP;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nshoreP=vec3(uv.x,position.y,uv.y);');
+    shader.fragmentShader=`
+    varying vec3 shoreP;
+    uniform float shoreSnow;
+    float rockHash(vec2 p){
+      vec3 q=fract(p.xyx*vec3(.113,.159,.173));
+      q+=dot(q,q.yzx+19.19);
+      return fract((q.x+q.y)*q.z);
+    }
+    float rockGrain(vec2 p){
+      vec2 f=fract(p),a=f*f*(3.-2.*f),q=floor(p);
+      return mix(mix(rockHash(q),rockHash(q+vec2(1.,0.)),a.x),
+                 mix(rockHash(q+vec2(0.,1.)),rockHash(q+1.),a.x),a.y)-.5;
+    }
+    `+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec2 u=shoreP.xz;
+      float folds = rockGrain(u*.005)+.52*rockGrain(u*.027)+.35*rockGrain(u*.09);
+      float detail = 1.-smoothstep(1.,10.,length(fwidth(u)));
+      float band = mix(0.,rockGrain(u*.28)+.5*rockGrain(u*.8),detail);
+      float cover = smoothstep(.025,.9,shoreSnow*(1.+.77*folds))*smoothstep(-1.,10.,shoreP.y+shoreSnow*8.);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.71,.78,.83),cover);
+      diffuseColor.rgb*=1.+.22*folds+.21*band;
+    `);
+  };
+  let cache=new Map(),last=null,previous=active;
+  function remove(piece){
+    if(piece){scene.remove(piece.mesh);piece.mesh.geometry.dispose();}
+  }
+  function clear(){
+    cache.forEach(remove);cache.clear();
+  }
+  function update(lon,lat,snowAmount=0){
+    if(active!==previous){clear();previous=active;last=null;}
+    snow.value=clamp(snowAmount);
+    const cos=Math.max(.1,Math.cos(lat*rad)),cols=active.region==='cu'?10:active.region==='fk'?8:5;
+    const dx=1/cols,dy=1/12,hx=M*cos*dx,hz=M*dy;
+    if(!last||Math.abs(wrap(lon-last.lon))*M*cos+Math.abs(lat-last.lat)*M>450){
+      const next=new Map(),r=39000;
+      for(let x=Math.floor((lon-r/(M*cos))*cols);x<=(lon+r/(M*cos))*cols;x++){
+        for(let y=Math.ceil((lat-r/M)*12);y<=(lat+r/M)*12+1;y++){
+          const X=x*dx,Y=y*dy;
+          const d=Math.hypot(Math.max(0,Math.abs((X+dx*.5-lon)*M*cos)-hx*.5),
+            Math.max(0,Math.abs((Y-dy*.5-lat)*M)-hz*.5));
+          if(d>=r)continue;
+          const lod=d<1800?144:d<8500?48:d<19000?24:12;
+          const id=Math.round(wrap(X)*cols)+'/'+y+'/'+lod;
+          let piece=cache.get(id);
+          if(piece===undefined){
+            piece=reliefPatch(T,wrap(X),Y,dx,dy,lod,material);
+            if(piece)scene.add(piece.mesh);
+          }else cache.delete(id);
+          next.set(id,piece);
+        }
+      }
+      clear();cache=next;last={lon,lat};displayed={area:active,tiles:cache};
+    }
+    for(const piece of cache.values())if(piece){
+      const {mesh,lon:x,lat:y}=piece;
+      // Share one tangent plane across all rows. Scaling each row by its
+      // own northern latitude opens longitudinal cracks near the poles.
+      const k=cos*M;
+      mesh.position.set(wrap(x-lon)*k,0,(lat-y)*M);
+      mesh.scale.x=k/(M*Math.cos(y*rad));
+    }
+  }
+  return {update,dispose(){if(displayed?.tiles===cache)displayed=null;clear();material.dispose();}};
+}

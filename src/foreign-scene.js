@@ -172,7 +172,7 @@ function harborDetail(group,land,districts){
       for(const row of rows){
         const {w,d,h}=row;
         const dist=Math.hypot(row.x-x,row.z-z)-(selected.has(row)?85:0);
-        if(dist>1150||land.detailedAt?.(row.x,row.z))continue;
+        if(dist>1150||land.detailedAt?.(row.x,row.z)||land.iragoOccupied?.(row.x,row.z))continue;
         const width=Math.max(w,d),depth=Math.min(w,d);
         const seed=Math.abs(Math.sin(row.x*.19+row.z*.44)*9743.7)%1;
         const name=kit.fit(width,depth,h,seed);
@@ -258,13 +258,14 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
       }
       // Streamed footprints replace just the corresponding low-detail
       // district instances. Restore them on eviction or loss of coverage.
-      if(district.dirty||district.revision!==land.revision){
+      if(district.dirty||district.revision!==land.revision||district.yards!==land.iragoOccupied){
+        district.yards=land.iragoOccupied;
         district.dirty=false;
         district.revision=land.revision;
         let n=0,tall=0;
         for(let i=0;i<rows.length;i++){
           const r=rows[i];
-          if(detail.has(r)||land.detailedAt?.(r.x,r.z))continue;
+          if(detail.has(r)||land.detailedAt?.(r.x,r.z)||land.iragoOccupied?.(r.x,r.z))continue;
           mesh.instanceMatrix.array.set(matrix.subarray(i*16,i*16+16),n*16);
           mesh.instanceColor.array.set(rgb.subarray(i*3,i*3+3),n*3);
           if(r.h>=15)tall++;

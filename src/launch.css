@@ -51,6 +51,9 @@ html[lang=en] #launchTitle{font-size:clamp(35px,4.8vw,93px);letter-spacing:0}
   font-size:13px;letter-spacing:.12em;font-weight:700;
 }
 .launchGroup,#launchWest,.launchDecision{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#launchDialog #launchMain{grid-template-columns:1fr 1.6fr 1fr}
+#launchDialog #launchNorth{color:#a8e8ff}
+@media(max-width:520px){#launchDialog #launchMain button{font-size:11px;padding-inline:2px;letter-spacing:0}}
 #waterDetails{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:4px;background:#14526477;color:#aaf4ef;font:inherit;padding:3px 6px;text-align:left;border:1px solid #599ba454;border-radius:4px;letter-spacing:0}
 #waterDetails:hover{background:#1b535c}
 #waterDetails.urgent{color:#ffe4b3;background:#784032}

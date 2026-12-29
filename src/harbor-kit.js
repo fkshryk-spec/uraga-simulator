@@ -177,7 +177,7 @@ export async function harborKit(T,{scene,readPack,decode}){
     ctx.globalCompositeOperation='source-over';apron.needsUpdate=true;
   }
   function shade(m){
-    if(!m?.isShaderMaterial||modified.has(m))return;
+    if(!m?.isShaderMaterial||modified.has(m)||m.fragmentShader.includes('uniform sampler2D portSurfaces;'))return;
     const land=m.fragmentShader.includes('vec2 quayUV=');
     const key=land?'vec2 quayUV=':'float d=dist*fogDensity;';
     if(!m.fragmentShader.includes(key)||(!land&&!m.fragmentShader.includes('float id=meta.x')))return;
@@ -201,13 +201,15 @@ export async function harborKit(T,{scene,readPack,decode}){
         `+key);
     }
     m.needsUpdate=true;
-    const remove=()=>{modified.delete(m);m.removeEventListener('dispose',remove);};
-    m.addEventListener('dispose',remove);
-    modified.set(m,()=>{
+    // Three.js can recompile the same material after dispose() as shore
+    // tiles switch LOD. Restore its source as well as removing the registry entry.
+    const restore=()=>{
       m.fragmentShader=prev;delete m.uniforms.portSurfaces;
       delete m.uniforms.apronMap;delete m.uniforms.apronOrigin;
-      m.needsUpdate=true;remove();
-    });
+      m.needsUpdate=true;modified.delete(m);m.removeEventListener('dispose',restore);
+    };
+    m.addEventListener('dispose',restore);
+    modified.set(m,restore);
   }
   const active=new Map();
   function release(mesh,record){

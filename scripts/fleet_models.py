@@ -292,6 +292,7 @@ profiles = {
  'passenger':(5.96,5.8,'p'), 'shirahama':(7.48,7.2,'p'), 'jetfoil':(2.52,1.95,'p'),
  'lng':(18.8,15.1,'t'), 'bulk190':(7.34,5.49,'b'), 'cape290':(10,6.5,'b'),
  'vehicleCarrier':(12,12,'r'), 'liner1912':(12.98,11,'h'),
+ 'pctc':(12,9.5,'r'), 'polarCruise':(7.5,4.7,'r'),
  'escort':(8.55,5.65,'n'), 'escort133':(8.35,5.48,'n'), 'escort161':(9.52,5.8,'n'),
  'escort248':(11.4,11.6,'n'), 'asev':(9.6,8.6,'n'),
  'usCarrier':(14.43,13.52,'n'), 'usCruiser':(8.63,7.55,'n'),
@@ -374,7 +375,93 @@ def project_fittings(key,pos):
                 eye(d*.89,z,r*.37)
                 panel(trim,d*.808,z,.046*d,.047*r,.034)
 
+def exporter():
+    iron=0x3c505c
+    # Vertical stiffeners and safety edge on a folded quarter ramp.
+    for i in range(10):
+        box(cream,1.4+i*1.29,14.65,99.89,.21,22.7,.12)
+    for i in range(7):
+        box(grey,7.2,4.0+i*3.51,99.87,12.47,.16,.09)
+    for s in sides:
+        x=s*18.4
+        rail(x,29.36,-66,90)
+        for k in range(9):
+            z=-36+k*13.6
+            for h in (31.27,31.63,31.94):
+                box(pearl,s*16.28,h,z,.13,.1,4.9)
+            for dz in (-1.3,1.3):
+                box(dark,s*18.993,26.6,z+dz,.026,.84,2.1)
+            box(iron,s*18.991,6.1,z,.045,.64,3.9)
+            for dz in (-1,0,1):
+                box(pearl,s*18.998,6.1,z+dz,.034,.66,.14)
+        for z in [-38.6,-46.5]:
+            box(white,s*11.5,31.43,z,1.17,4.2,.39)
+            rod(pearl,(s*11.5,33.5,z),(s*14.1,33.5,z),.21)
+            rod(ink,(s*14,33.45,z),(s*14,30,z),.08)
+        for k in range(9):
+            box(glass,s*15.51,31,-62+k*2,.08,1,1.22)
+        for k in range(7):
+            box(white,s*18.98,5.1+k*1.47,19,.036,.17,9.85)
+        for z in [-15,6,30,76]:
+            box(pearl,s*7,29.88,z,5,1,6)
+            for dz in [-2,-1,0,1,2]:
+                box(grey,s*7,30.39,z+dz,4.58,.09,.43)
+        for i in range(9):
+            box(pearl,s*(.3+i*1.99),34.58,-63.54,.14,2.35,1.36)
+        rod(grey,(s*3.7,29.4,72),(0,45,72),.19)
+        drum(s*6,30.2,87,2.9,.8)
+        # Starboard midship shell door, quarter ramp chains and guide tracks.
+        rod(ink,(7.2+s*6,27,99.37),(7.2+s*6,10,99.62),.105)
+        box(iron,s*10,34.56,-64.29,.2,.2,.28)
+    for i in range(4):
+        stack(-9+i*2,40,57,.72,1.31,iron)
+    for i in range(9):
+        box(grey,-6,32.2+i*.61,63.9,7.5,.18,.41)
+    mast(36.4,-57,7,8.5)
+
+def expedition():
+    iron=0x3c505c
+    for s in sides:
+        for n in range(4):
+            y,w,l,z=7.5+n*3.05,17.4-n*.48,89-n*6,3-n*1.4
+            rail(s*(w*.5-.12),y+3.05,z-l*.5+3,z+l*.5-3)
+            for j in range(34):
+                zz=z+(l-6.5)*(j/33-.5)
+                box(cream,s*w/2,y+1.48,zz,.21,1.87,.24)
+            for j in range(7):
+                box(white,(j-3)*1.45,y+1.5,z+l/2,.13,2,.16)
+        for zz in [2,12,22]:
+            for dz in [-3,3]:
+                box(pearl,s*8.7,11.22,zz+dz,.35,3.7,.24)
+            box(iron,s*8.99,10.42,zz,.12,.38,4.4)
+        for j in range(19):
+            box(ink,s*9,5.6,-29+3.9*j,.07,.62,.68)
+        rod(white,(s*4,19.7,-9),(s*4,22.1,-9),1.19,12)
+        rod(white,(s*4,22.1,-9),(s*4,23.4,-9),1.19,12,.41)
+        for j in range(11):
+            box(white,(j-5)*1.44,21.55,-32,.13,2.16,1.22)
+        for z in [2,9]:
+            box(pearl,s*4,20,z,4.3,.65,4.6)
+            box(white,s*4,20.38,z,4.5,.2,4.7)
+    mast(23.25,-26,7,5.5)
+
 def outfit(key,pos):
+    if key=='oceanYacht':
+        for s in sides:
+            for z in (-2.4,1.7):
+                rod(grey,(s*1.88,1.22,z),(s*1.7,7,-1),.024)
+                rod(grey,(s*1.7,7,-1),(s*1.7,12,-1),.024)
+                rod(grey,(s*1.7,12,-1),(0,17.79,-1),.024)
+            for j in range(8):
+                x,z=s*1.8,-3+j*1.3
+                rod(pearl,(x,1.2,z),(x,1.99,z),.028)
+                if j:rod(pearl,(x,1.97,z-1.3),(x,1.97,z),.018)
+            box(cream,s*1.15,1.39,4.64,.69,.43,2.75)
+        for z in (-.53,.61,1.75,2.89,4.03,5):
+            rod(cream,(0,3,z),(0,3,z+.08),.26,8)
+        return
+    if key=='pctc':exporter()
+    if key=='polarCruise':expedition()
     if key=='ferry145':
         island_ferry()
     if key in ('roro','cable'):

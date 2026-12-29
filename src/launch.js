@@ -8,7 +8,7 @@ import {polarTimes,iceYear,syowaPart} from './syowa.js';
 // bridge normally restarts the simulation, so no synthetic change events.
 import {publicEdition} from './edition.js';
 import {limitNote,restrictSelect,civilianOnly,cubaNotice,excluded,hiddenShip,syowaBlocked} from './passage-rules.js';
-import {regions} from './world.js';
+import {regions,nagoyaDeparture} from './world.js';
 import {portStart} from './ports.js';
 import {viaAshibe} from './offshore.js';
 import {allDockingStarts as dockingStarts} from './docking-starts.js';
@@ -34,7 +34,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   const quayStart=new Option('千葉中央ふ頭・右舷接岸（内航499型）',127);
   Object.assign(quayStart.dataset,{route:'chiba',ja:quayStart.textContent,en:'Chiba Chuo · starboard berth (499 GT)'});
   quayStart.hidden=quayStart.disabled=true;
-  byId('westPart').append(berthStart,quayStart);
+  const nagoya=new Option(nagoyaDeparture.ja,nagoyaDeparture.part);
+  Object.assign(nagoya.dataset,{route:'irago',ja:nagoyaDeparture.ja,en:nagoyaDeparture.en});
+  nagoya.hidden=nagoya.disabled=true;
+  byId('westPart').append(berthStart,quayStart,nagoya);
   for(const {mode,part,ja,en} of dockingStarts){
     const start=new Option(ja,part);
     Object.assign(start.dataset,{route:mode,ja,en});
@@ -65,7 +68,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
           <button type="button" id="launchLanguage"></button>
         </div>
         <div class="launchVessel">
-          <fieldset><legend id="launchAreaLabel"></legend><div class="launchGroup" id="launchMain"><button type="button" id="launchPrimaryBay"></button><button type="button" id="launchBonus"></button></div><div class="launchGroup" id="launchAreas"></div></fieldset>
+          <fieldset><legend id="launchAreaLabel"></legend><div class="launchGroup" id="launchMain"><button type="button" id="launchPrimaryBay"></button><button type="button" id="launchBonus"></button><button type="button" id="launchNorth"></button></div><div class="launchGroup" id="launchAreas"></div></fieldset>
           <div id="launchWest">
             <label><span id="launchShipLabel"></span><select id="launchShip"></select></label>
             <label><span id="launchPartLabel"></span><select id="launchPart"></select></label>
@@ -268,7 +271,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const gear=thrusterControls(vesselSpecs[$('Ship').value],tr);
     const docking=gear&&gear+tr('（岸壁付近・4 kt未満）',' (near a quay, below 4 kt)');
     const berthNote=id==='irago'?
-      tr('伊良湖水道は横断時を除き対水12 kt以下。伊勢湾第4〜6号は左舷側（500総トン以上への航行指導）。名古屋港の経路は推定。','Irago 12 kt STW except crossing. JCG guidance for 500+ GT · leave Ise Nos. 4–6 to port. Simulated Nagoya approach.'):id==='bayKisarazu'&&+$('Part').value===kisarazuPart?
+      tr('伊良湖水道航路は横断時を除き対水12 kt以下。伊勢湾第4〜6号は左舷側（500総トン以上への航行指導）。名古屋港の経路は推定。','Irago 12 kt STW except crossing. JCG guidance for 500+ GT · leave Ise Nos. 4–6 to port. Simulated Nagoya approach.')+
+      (vesselSpecs[$('Ship').value]?.draft>=10?tr(' 喫水に注意。北航路の公表水深は10〜12 m。船底余裕は未確認。',' Check draft. North Channel published depth 10–12 m. Clearance unknown.'):''):id==='bayKisarazu'&&+$('Part').value===kisarazuPart?
       tr('県資料の西岸壁7〜12号は水深11 m。奥の現況水深は未確認。','West 7–12 published depth 11 m. Inner depth unknown.'):id==='chiba'&&+$('Part').value===127?
       tr('県公表の所定水深はA〜Eが10 m、F〜Hが12 m。接岸位置は推定。','Published design depths A–E 10 m, F–H 12 m. Berth location estimated.'):'';
     const exercise=dockingStarts.some(x=>x.mode===id&&x.part===+$('Part').value);
@@ -316,6 +320,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
         $('Ship').value='';
       }
       if($('Ship').value==='container'){
+        if(id==='irago'&&vesselSpecs.pctc)$('Ship').value='pctc';
         if(id==='aomori'||id==='hakodate')$('Ship').value='ferry144';
         if(id==='maizuruEast')$('Ship').value='ferry224';
         if(['okayama','uno','takamatsu'].includes(id))$('Ship').value='ropax';
@@ -420,6 +425,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     set('Language','EN','日本語');
     set('Observe','世界マップ鑑賞','Explore the globe');
     set('World','世界航行','World sailing');
+    set('North','遠洋・北極海','Ocean routes · JP');
     $('Language').hidden=!byId('language');
     set('AreaLabel','航行モード','Sailing mode');
     set('PrimaryBay','浦賀水道','Uraga Channel');
@@ -533,6 +539,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   $('Home').onclick=home;
   $('Observe').onclick=()=>{close();observe();};
   $('World').onclick=()=>{close();observe(true);};
+  $('North').onclick=()=>{close();observe('north');};
   dialog.oncancel=e=>e.preventDefault();
   function locate({id,part}){
     const route=[...source.options].find(o=>o.value===id);

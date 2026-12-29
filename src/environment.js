@@ -577,6 +577,8 @@ export function environment(scene,terrain,coast) {
   water.rotation.x=-Math.PI/2;
   scene.add(skyBox,water);
 
+  let land,lightY,surface;
+  if(terrain){
   const geo=new T.BufferGeometry();
   const xyz=terrain.positions.slice(), indices=terrain.indices.slice();
   for(let i=1;i<xyz.length;i+=3){
@@ -602,15 +604,17 @@ export function environment(scene,terrain,coast) {
   geo.setIndex(indices); geo.computeVertexNormals();
   const yokoReady={value:0},yokoImage={value:typeof document==='undefined'?new T.Texture():new T.TextureLoader().load(yoko.photo,()=>{yokoReady.value=1;})};
   yokoImage.value.flipY=false;yokoImage.value.colorSpace=T.NoColorSpace;yokoImage.value.anisotropy=4;
-  const surface=uragaSurface(scene),pierMap=ariakeSurface(scene),bay=baySurface();
+  surface=uragaSurface(scene);
+  const pierMap=ariakeSurface(scene),bay=baySurface();
   const quayShade=scene.userData.quayShade={value:null};
-  const land=new T.Mesh(geo,new T.ShaderMaterial({vertexShader:landVertex,fragmentShader:landFragment,
+  land=new T.Mesh(geo,new T.ShaderMaterial({vertexShader:landVertex,fragmentShader:landFragment,
     uniforms:{...uniforms,quayShade,yokoReady,yokoImage,...surface.uniforms,...bay.uniforms,...pierMap.uniforms,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide}));
   land.material.addEventListener('dispose',()=>{surface.dispose();pierMap.dispose();bay.dispose();yokoImage.value.dispose();});
   surface.updateAriake=pierMap.update;
   surface.updateBay=bay.update;
   scene.add(land);
-  const lightY=addMarks(scene,land);
+  lightY=addMarks(scene,land);
+  }
   // Single entry point for weather/UI wiring: m/s, clamped to 0..30.
   function setWind(ms,wave=null,from=null) {
     windSpeed=clamp(Number(ms)||0,0,30);

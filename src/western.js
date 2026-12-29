@@ -7,7 +7,7 @@ import {ikiAids} from './iki-ports.js';
 import {prepareOffshore,initOffshore,offshoreZone,offshoreInfo,seedPassage,groupDeparture} from './passage-ocean.js';
 import {savedWeather} from './preset.js';
 import {westWeather as weather,westCoast as raw,world} from '#area-data';
-import {regions,sailingRegions} from './world.js';
+import {regions,sailingRegions,nagoyaDeparture} from './world.js';
 import {floridaCurrent} from './cuba-current.js';
 import {courseOf,plotTravel} from './guide-path.js';
 import {closedAreas,availableSpace} from './limits.js';
@@ -265,6 +265,15 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   const reason=excluded(mode,ship);
   if(reason)throw new RangeError(reason);
   let route=itineraries[mode];
+  // Keep both navigable lanes, the visual guide and traffic aligned. The
+  // outbound guide follows its own simulated track on the other side.
+  if(mode==='irago'){
+    const chart=route.chart;
+    if(part===nagoyaDeparture.part){
+      route={...route,name:nagoyaDeparture.ja,en:nagoyaDeparture.en,fromNagoya:true,
+        points:chart.opposite,chart:{...chart,route:chart.opposite,opposite:chart.route}};
+    }else route={...route,name:'伊良湖水道・伊勢湾　太平洋 → 名古屋港（金城ふ頭沖）',en:'Irago · Pacific to Nagoya (off Kinjo Pier)'};
+  }
   const exercise=dockingStarts.find(e=>e.mode===mode&&e.part===part);
   if(exercise)route=alongsideRoute(route,exercise,ships[ship]);
   const chibaQuay=mode==='chiba'&&part===127;
@@ -359,7 +368,7 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   const limit=mode==='suez'||mode==='redSea'&&part===1?(ships[ship].model==='tanker'&&ships[ship].draft>44*.3048?14:16)/1.852:
     mode==='bosporus'||mode==='dardanelles'||mode==='redSea'&&part===2||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
   if(mode==='aden'&&part<2)epoch=Math.floor(epoch/86400000)*86400000+60000*groupDeparture(part,groupKnots);
-  const knots=mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
+  const knots=mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
   const own=setCruise(createBoat(ships[ship],pos.x,pos.z,heading),mode==='syowa'?[6,5,6.65,0,3][part]:kimitsu?2:exercise?.approach?2:chibaQuay||exercise?0:knots);
   if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;
   const sim={ships,coast:index,own,traffic:[],mode,trip:{},trail:[{...pos}],time:0,frameRemainder:0,
@@ -423,16 +432,36 @@ export function westInfo(sim,tr){
     const nearby=v.route.chart.bridges?.find(b=>dist(sim.own,(v.route.chart.toLocal??project)(b.lon,b.lat))<(sim.mode==='chaophraya'?850:2600));
     status=tr(...regions[sim.mode].direction)+(v.speedLimit?' · '+limitText(sim.ocean?.zone??sim.mode,v.speedLimit)+(v.limitSOG?' SOG':' STW'):'');
     if(sim.mode==='irago'){
+      const outbound=v.route.fromNagoya,{lat}=unproject(sim.own);
+      if(outbound)status=tr('南航','Outbound')+(v.speedLimit?' · '+v.speedLimit+' kt STW':'');
       if(v.nagoyaChannel>=0){
-        status=v.nagoyaChannel===0?tr('名古屋港・東航路','Nagoya · East Channel'):tr('名古屋港・北航路','Nagoya · North Channel');
-        cue=tr('港則法・他船を危険にさらさない速力で。現況水深は未確認','Port rules · safe speed. Actual depth unknown.');
-      }else if(unproject(sim.own).lat>34.9184){
-        cue=tr('名古屋港へ · 東航路から北航路、金城ふ頭沖まで','Nagoya · East and North Channels to Kinjo Pier');
-      }else if(unproject(sim.own).lat>34.59){
-        cue=tr('航行指導 · 500総トン以上は伊勢湾第4〜6号を左舷に','JCG guidance · 500 GT and above, leave Ise Nos. 4–6 to port');
+        const east=v.nagoyaChannel===0;
+        status=(east?tr('名古屋港・東航路','Nagoya · East Channel'):tr('名古屋港・北航路','Nagoya · North Channel'))+
+          (outbound?tr(' 出港',' outbound'):tr(' 入港',' inbound'));
+        if(!east)cue=outbound?
+          tr('東航路へ合流 · 東航路を航行中の船を優先','Joining East Channel · give way to its traffic'):
+          tr('金城ふ頭沖 · 目安は北航路第3・4号の手前','Off Kinjo Pier · approach North Nos. 3 and 4');
+        else if(lat>35.014&&!outbound)cue=tr('北航路へ · 左舷に北第1号、行き会いは右側','North Channel ahead · No. 1 to port, keep right when meeting');
+        else if(outbound&&lat<34.993)cue=tr('東航路南口へ · 右舷に緑の奇数標','South entrance · green odd numbers to starboard');
+        else if(!outbound&&lat>34.998)cue=tr('北航路へ · 第11号と第12号の間を通過','North Channel ahead · pass between Nos. 11 and 12');
+        else cue=outbound?
+          tr('高潮防波堤へ · 第7号は右舷、第8号は左舷','Breakwater · No. 7 to starboard, No. 8 to port'):
+          tr('高潮防波堤へ · 第7号は左舷、第8号は右舷','Breakwater · No. 7 to port, No. 8 to starboard');
+        if((!east||!outbound&&lat>35.014)&&sim.own.spec.draft>=10)
+          cue+=tr(' · 北航路10〜12 m、船底余裕未確認',' · North 10–12 m, clearance unknown');
+      }else if(lat>34.9184){
+        cue=outbound?tr('伊勢湾へ · 第6号から第4号を左舷に（500総トン以上への指導）','Ise Bay · Nos. 6–4 to port (guidance for 500+ GT)'):
+          tr('名古屋港・東航路南口へ · 第2号の赤い灯標は右舷','Nagoya East Channel · red No. 2 to starboard');
+      }else if(lat>(outbound?34.62:34.59)){
+        cue=outbound?tr('航行指導 · 500総トン以上は伊勢湾第6・5・4号を左舷に','JCG guidance · 500+ GT leave Nos. 6, 5, 4 to port'):
+          tr('航行指導 · 500総トン以上は伊勢湾第4〜6号を左舷に','JCG guidance · 500+ GT leave Nos. 4–6 to port');
+      }else if(outbound&&lat<34.554){
+        cue=tr('太平洋へ · 伊勢湾第2号、第1号を左舷に','Pacific · leave Ise Nos. 2 and 1 to port');
       }else cue=sim.own.spec.length>=200?
         tr('伊良湖水道へ · 巨大船の通航は個別指示。現示は未再現','Irago · giant ship instructions not simulated'):
-        tr('伊良湖水道へ · 130 m以上200 m未満は管制信号に従う。現示は未再現','Irago · 130 to under 200 m obey control signals. Indications not simulated');
+        sim.own.spec.length>=130?
+          tr('伊良湖水道へ · 130 m以上200 m未満は管制信号に従う。現示は未再現','Irago · 130 to under 200 m obey control signals. Indications not simulated'):
+          tr('伊良湖水道へ · 航路内はできる限り右側、横断時を除き対水12 kt以下','Irago · keep right where possible, 12 kt STW except crossing');
     }else if(sim.mode==='ryukyu'){
       const [from,to]=v.route.chart.ports.slice(v.ryukyuLeg,v.ryukyuLeg+2);
       status=tr(from.name,from.en)+' → '+tr(to.name,to.en);
@@ -473,7 +502,8 @@ export function westInfo(sim,tr){
       cue=tr('接岸位置は模擬・水深未確認','Simulated berth · unverified depth');
     }
     if(sim.ocean)cue=offshoreInfo(sim,tr)||cue;
-    warn=v.wrongLane||nav.off>(canal?120:2600);
+    const nagoya=sim.mode==='irago'&&unproject(sim.own).lat>34.95;
+    warn=v.wrongLane||nav.off>(canal||nagoya?120:2600);
     if(v.channelRule){
       warn ||= v.channelRule.giant;
       cue=channelMessage(v.channelRule,tr);

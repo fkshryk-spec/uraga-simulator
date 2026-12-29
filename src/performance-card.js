@@ -101,7 +101,9 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
     result?measure(result.metres)+' / '+result.seconds.toFixed(1)+tr(' 秒',' s'):'—');
   const helm=rudderRange(p)+'°'+(p.model==='escort'?tr('（20 kt以上は20°）',' (20° at 20 kt or above)'):'');
   const direction=tr('未反映（舵中央・静水では回頭なし）','Not modelled · no swing in still water at midships');
-  const note=p.appearance==='roro'?tr(
+  const note=p.appearance==='pctc'?tr(
+    '名古屋港から完成車を運ぶ大型船です。7,000台は基準車換算。喫水・速力・操船性能と船首スラスターは推定です。',
+    'Vehicle exports from Nagoya. Capacity in standard cars. Draft, speed, handling and bow thruster are estimated.'):p.appearance==='roro'?tr(
     '車両を運ぶ貨物船です。航海速力を上限とし、停止は別の167m級RORO船、旋回・機関応答は既存船型から推定しました。',
     'Vehicle cargo ship. Speed capped at service speed. Stopping estimated from another 167 m ro-ro ship. Turning and engine response from existing models.'):p.appearance==='cable'?tr(
     '通常航行を想定し、旧資料の計画満載喫水を採用。航海速力を上限とし、操船性能は推定です。敷設作業と自動定点保持は未実装です。',
@@ -123,7 +125,7 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
     row(tr('模型の水面上高','Model air draft'),(shipHeight(p).height??'—')+tr(' m（実船は未確認）',' m (real vessel unknown)'))+
     (p.coastal499?row(tr('総トン数','Gross tonnage'),'499 GT'+(p.teu?' · '+p.teu+' TEU':'')):'')+
     (p.appearance==='cargoFerry121'?row(tr('総トン数 / 旅客定員','Gross tonnage / passengers'),p.gt+' GT / '+p.passengerCapacity+tr('名','')):'')+
-    (p.appearance==='roro'||p.appearance==='ferry145'||p.appearance==='cable'?row(tr('総トン数','Gross tonnage'),p.gt.toLocaleString('en-US')+' GT'):'')+
+    (p.appearance==='roro'||p.appearance==='ferry145'||p.appearance==='cable'||p.appearance==='pctc'?row(tr('総トン数','Gross tonnage'),p.gt.toLocaleString('en-US')+' GT'):'')+
     row(tr('推進方式（演習）','Propulsion model'),propulsor(p,tr))+
     row(tr('最大舵角 / 転舵速度上限','Helm limit / peak rate'),helm+' / '+p.rudderRate+tr('°/秒','°/s'))+
     row(tr('前進 / 後進上限','Ahead / astern limits'),p.maxKnots+' / '+p.reverseKnots+' kt')+

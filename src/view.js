@@ -110,6 +110,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   let polarView,polarLoading=false;
   const loopCentre=project(139.7564,35.63735);
   let shibaura,shibauraLoading=false;
+  let nagoya,nagoyaLoading=false;
   let ryukyuHarbors,ryukyuLoading=false;
   const quayRoot=new T.Group();scene.add(quayRoot);
   // Share one GLTFLoader/Meshopt runtime, even if the crew and port are
@@ -744,6 +745,15 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     if(shibauraLoading)streaming=true;
     if(shibaura)shibaura.update(nearLoop,loopCentre,offset,day);
+    const irago=sim.mode==='irago'&&!sim.cover&&!plan&&!renderer.compat;
+    if(irago&&!nagoyaLoading&&nagoya===undefined&&typeof NAGOYA_PACK!=='undefined'){
+      nagoyaLoading=true;
+      loadModelLayer(NAGOYA_PACK).then(layer=>{
+        if(finished)layer.dispose();else nagoya=layer;
+      }).catch(e=>{nagoya=false;console.warn('Ise Bay',e);}).finally(()=>{nagoyaLoading=false;});
+    }
+    if(nagoyaLoading)streaming=true;
+    if(nagoya)nagoya.update(irago,camera.position,day,sim.time,reduced,project);
     const ryukyuChart=sim.mode==='ryukyu'&&!sim.cover&&!plan&&!renderer.compat&&sim.west?.route.chart;
     if(ryukyuChart&&!ryukyuLoading&&ryukyuHarbors===undefined&&typeof RYUKYU_HARBORS!=='undefined'){
       ryukyuLoading=true;
@@ -916,6 +926,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       try{
         finished=true;harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
         shibaura?.dispose?.();
+        nagoya?.dispose?.();
         ryukyuHarbors?.dispose?.();
         if(decoder){hullSurface(null);decoder.dispose();}
         fittings.dispose();islandPorts?.dispose();

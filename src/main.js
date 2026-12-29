@@ -23,6 +23,8 @@ import {westernMarks,prepareWesternMarks} from './west-marks.js';
 import {createAreaLoader,readPack} from './area-loader.js';
 import {makeBoat as watchBoat} from './boats.js';
 import {watchKit} from './watch-kit.js';
+import * as northThree from 'three';
+import {environment as northSea,wake as northWake} from './environment.js';
 import tokyoShore from '../data/coast.json' with {type:'json'};
 import watchMarks from '../data/marks.json' with {type:'json'};
 import {daylight as observerSun} from './marks.js';
@@ -348,6 +350,15 @@ function run(){
     document.body.append(loading);
     controller.signal.addEventListener('abort',()=>loading.remove(),{once:true});
     try{
+      if(sailing==='north'){
+        loading.textContent='遠洋航海を準備中…';
+        const start=await readPack(NORTH_PACK);
+        if(observing!==controller)return;
+        await start(northThree,{signal:controller.signal,home:returnHome,readPack,makeBoat:watchBoat,
+          environment:northSea,wake:northWake,runtime:MODEL_RUNTIME,harbor:HARBOR_PACK,fleet:FLEET_PACK,crew:CREW_PACK});
+        loading.remove();
+        return;
+      }
       const open=await (watchModule??=readPack(OBSERVER_PACK));
       if(observing!==controller)return;
       useDistanceFor(ships.container);
@@ -359,7 +370,7 @@ function run(){
       watchModule=null;
       if(observing!==controller)return;
       console.warn('AIS viewer',error);
-      loading.textContent=tr('観賞モードを開けませんでした。','Could not load viewer.');
+      loading.textContent=sailing==='north'?tr('遠洋航海を開けませんでした。','Could not load ocean passages.'):tr('観賞モードを開けませんでした。','Could not load viewer.');
       const retry=document.createElement('button');
       retry.textContent=tr('再試行','Retry');
       retry.onclick=()=>{controller.abort();observe(sailing);};

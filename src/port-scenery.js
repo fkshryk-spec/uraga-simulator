@@ -339,7 +339,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
       for(let j=2;j<p.length;j+=2)built.lineTo(p[j],p[j+1]);
       built.closePath();
       const {area,row}=block,[h,x,z]=row;
-      if(cuba?.occupied(x,z)||fromLocal(x,z)||!inland(x,z))continue;
+      if(cuba?.occupied(x,z)||source.iragoOccupied?.(x,z)||fromLocal(x,z)||!inland(x,z))continue;
       if((mode==='bay'||mode==='uraga')&&scene.userData.uragaCity?.occupied?.(x,z))continue;
       if(area<(detail?35:185)&&h<(detail?8:12))continue;
       if(!detail&&h<9&&area<350)continue;
@@ -372,7 +372,8 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
       const industrial=(x,z)=>test.isPointInPath(zone,u(x),v(z))||nearDocks(mode,...ll(x,z));
       const occupied=(x,z)=>cuba?.occupied(x,z)||scene.userData.bayFittings?.(x,z)||known.some(p=>Math.hypot(x-p.x,z-p.z)<72)||test.isPointInPath(built,u(x),v(z));
       const dockEdges=port?.replacesQuay?edges.filter(([x,z,u,v])=>!port.replacesQuay((x+u)/2,(z+v)/2)):edges;
-      const docks=portFittings({T,edges:dockEdges,ground,industrial,occupied,contains:within,land:inland,detail,material:fittings,tidal:!!orthoPack,ferry});
+      const visibleEdges=mode==='irago'?dockEdges.filter(([x,z,u,v])=>!source.iragoQuay?.((x+u)/2,(z+v)/2)):dockEdges;
+      const docks=portFittings({T,edges:visibleEdges,ground,industrial,occupied,contains:within,land:inland,detail,material:fittings,tidal:!!orthoPack,ferry});
       cell.docks=docks;
       root.add(docks);
     }

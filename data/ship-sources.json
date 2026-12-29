@@ -181,6 +181,22 @@
         }
       ]
     },
+    "pctc": {
+      "name": ["自動車専用船 7,000台積み級","Car carrier · 7,000 CEU"],
+      "note": ["名古屋港の完成車輸送を想定した外航船です。喫水、速力、機関・旋回・停止、船橋やランプの形は模擬用の推定です。","A generic vehicle export vessel at Nagoya. Draft, speed, propulsion, handling, bridge and ramp layout are estimates."],
+      "refs": [
+        {
+          "title": ["2023年7月25日 名古屋初入港時の本船概要","Nagoya first call · 25 July 2023"],
+          "url": "https://www.nyk.com/news/2023/20230725_01.html",
+          "scope": ["全長199.90 m、全幅38 m、71,846総トン、基準車7,000台。","Length, beam, gross tonnage and maximum capacity of 7,000 standard cars."]
+        },
+        {
+          "title": ["名古屋港管理組合 わたしたちの名古屋港 利用の手引き","Nagoya Port Authority · port guide"],
+          "url": "https://www.port-of-nagoya.jp/_res/projects/default_project/_page_/001/003/490/202603131.pdf#page=14",
+          "scope": ["名古屋港の自動車輸出と積出基地。","Vehicle exports and loading facilities."]
+        }
+      ]
+    },
     "roro": {
       "name": [
         "RORO船180m級",

@@ -42,6 +42,7 @@ export function excluded(mode,id,en=false){
   if(mode==='syowa')return id==='icebreaker'?'':syowaBlocked(en)+(ships[id]?.domesticOnly?
     (en?' · ':'。')+domesticNote(en):(en?'':'（砕氷船専用コース）'));
   if(id==='icebreaker')return en?'Syowa course only':'昭和基地コース専用';
+  if(id==='pctc')return mode==='irago'?'':en?'Nagoya passage only':'伊良湖水道・名古屋港コース専用';
   // Only these small civilian game models are offered. This is not a real
   // vessel clearance test or a legal restriction on other ship types.
   if(mode==='ondoKure'){
@@ -85,6 +86,7 @@ export function limitNote(mode,en=false){
     (en?' · Suez regular transit':' · スエズ運河の通常枠'));
 }
 export function hiddenShip(mode,id){
+  if(id==='pctc')return mode!=='irago';
   if(mode==='syowa'||id==='icebreaker')return mode!=='syowa'||id!=='icebreaker';
   if(mode==='ondoKure')return !!excluded(mode,id);
   if(ships[id]?.domesticOnly)return !!excluded(mode,id);

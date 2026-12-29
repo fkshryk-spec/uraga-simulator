@@ -11,9 +11,10 @@ test('still-water trials measure advance, transfer, tactical diameter and stoppi
   close(turn.advance,485.17);
   close(turn.transfer,368.70);
   close(turn.tactical,758.21);
-  close(stop12.metres,818.62);
+  // Track length includes lateral motion from the backing FPP at low way.
+  close(stop12.metres,818.73);
   close(stop12.seconds,183.25);
-  close(stopMax.metres,1668.87);
+  close(stopMax.metres,1668.97);
   close(stopMax.seconds,229.98);
 });
 

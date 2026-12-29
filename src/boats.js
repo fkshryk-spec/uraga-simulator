@@ -9,6 +9,7 @@ import { containerShip } from './container.js';
 import {coastalMerchant} from './coastal-merchant.js';
 import {coaster499,coasterLayouts} from './coaster499.js';
 import {bulkCarrier} from './bulk190.js';
+import {carExporter,sloop,cruise} from './ocean-vessels.js';
 import {capeBulker} from './cape290.js';
 import {civilFerry} from './civil-ferries.js';
 import {islandFerry} from './ferry145.js';
@@ -716,6 +717,7 @@ const models = new Map([
   ['asev', [190, 25, asev]],
 ]);
 const civilModels=new Map([
+  ['pctc',[199.9,38,carExporter]],['oceanYacht',[15,4,sloop]],['polarCruise',[108,18,cruise]],
   ['roro',[180.3,27,g=>freightHull(g,false)]],
   ['cable',[133.5,19.6,g=>freightHull(g,true)]],
   ...Object.entries(coasterLayouts).flatMap(([type,{length,beam}])=>[true,false].map(near=>
