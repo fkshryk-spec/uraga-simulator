@@ -72,6 +72,9 @@ export function bundleWithAreas(bundle){
   const inner=packFile('bayphoto',load('bay-photo'));
   manifest.bayphoto={file:'areas/'+inner.file,integrity:inner.integrity};
   artifacts.set(inner.file,inner.body);
+  const surface=packFile('ariake',load('ariake-ground'));
+  manifest.ariake={file:'areas/'+surface.file,integrity:surface.integrity};
+  artifacts.set(surface.file,surface.body);
   const tiles=roofManifest(data=>{
     const {file,integrity,body}=packFile('roof',data);
     artifacts.set(file,body);

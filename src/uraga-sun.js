@@ -102,12 +102,37 @@ export function uragaSun(scene,env){
     uragaImage:{value:null},uragaReady:{value:0},uragaExtent:{value:new T.Vector4()}},
     {yokoImage:land.uniforms.yokoImage,yokoReady:land.uniforms.yokoReady});
   Object.assign(land.uniforms,uniforms);
-  land.fragmentShader=shaders+land.fragmentShader.replace('float air=d*fogDensity;',
-    'col*=1.-vec3(.455,.385,.31)*litAt(wp-vec3(0.,uLevel,0.),n);\n  float air=d*fogDensity;');
+  land.fragmentShader=shaders+land.fragmentShader.replace('float aerial=1.-exp(-air*(.47+.27*air));',
+    'col*=1.-vec3(.455,.385,.31)*litAt(wp-vec3(0.,uLevel,0.),n);\n  float aerial=1.-exp(-air*(.47+.27*air));');
   material.fragmentShader=shaders+photo+material.fragmentShader
     .replace('normalize(vec3(-.78,.89,-1.))','uLight')
     .replace('float d=dist*fogDensity;',finish+'\nfloat d=dist*fogDensity;');
   const depth=new T.MeshDepthMaterial({side:T.DoubleSide,colorWrite:false});
+  // The close-up Ariake structures reuse the coast depth pass. Render
+  // instanced architecture and the paved concourse in the same sun frame.
+  scene.userData.shadeAriake=mat=>{
+    mat.customProgramCacheKey=()=> 'ariake-coast';
+    mat.onBeforeCompile=s=>{
+      Object.assign(s.uniforms,uniforms);
+      s.vertexShader='varying vec3 vPierWorld;\n'+s.vertexShader.replace('#include <project_vertex>',`
+        #include <project_vertex>
+        vec4 pierP=vec4(transformed,1.);
+        #ifdef USE_INSTANCING
+          pierP=instanceMatrix*pierP;
+        #endif
+        vPierWorld=(modelMatrix*pierP).xyz;
+      `);
+      s.fragmentShader=shaders+'varying vec3 vPierWorld;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 normalWS=inverseTransformDirection(normal,viewMatrix);
+        // A texel spans almost a metre. Shift receivers along the normal
+        // to avoid the shadow of a sloped wall striping its own surface.
+        float incidence=dot(normalWS,uLight);
+        float occ=litAt(vPierWorld+normalWS*1.18,normalWS)*smoothstep(.02,.34,incidence);
+        outgoingLight*=1.-occ*vec3(.54,.49,.42);
+        #include <opaque_fragment>
+      `);
+    };
+  };
   const direction=new T.Vector3(),center=new T.Vector3();
   const equipment=portFront(scene,scene.userData.uragaCity.terrainAt,uniforms,shaders);
   let rt,stamp=null;
@@ -139,11 +164,16 @@ export function uragaSun(scene,env){
       visible+=scene.userData.coastalStats.version;
       front=Math.min(850,Math.max(540,front));
     }
-    if(near>4400)return pending;
+    const ariake=scene.userData.ariake?.visible&&!coast;
+    const halls=ariake&&Math.hypot(eye.x-4011,eye.z+42156)<1650;
+    const terminal=ariake&&Math.hypot(eye.x-1924,eye.z+40744)<1050;
+    if(!halls&&!terminal&&near>4400)return pending;
     const range=Math.min(4100,Math.max(220,front===Infinity?390:front,Math.min(900,eye.y*1.9)));
     const step=128;
     center.set(Math.round((eye.x+range*direction.x)/step)*step,26,
                Math.round((eye.z+range*direction.z)/step)*step);
+    if(halls)center.set(4011,22,-42156);
+    else if(terminal)center.set(1924,22,-40744);
     const key=[coast?.id,visible,center.x,center.z,Math.round(offset*2),Math.round(sun.x*640),
       Math.round(sun.y*640),Math.round(sun.z*640),equipment.version].join('/');
     if(!rt){

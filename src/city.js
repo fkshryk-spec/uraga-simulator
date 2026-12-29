@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {portPaint} from './paint.js';
+import {hasAriakeModel} from './ariake.js';
 import {roofStream} from './roof-stream.js';
 import coast from '../data/coast.json' with {type:'json'};
 
@@ -487,7 +488,9 @@ function removeTile(group,tile){
 export function makeCity(scene){
   const group=new T.Group(),material=facade(scene.userData.daylight);
   group.name='東京湾岸・PLATEAU 2020';
-  const stream=roofStream('tokyo',group,(rows,detailed)=>cityBlock(rows,material,null,detailed));
+  // Retain the footprint data for shadows, replacing only the massing above it.
+  const stream=roofStream('tokyo',group,(rows,detailed)=>cityBlock(
+    rows.filter(([,x,z])=>!hasAriakeModel(x,z)),material,null,detailed));
   let shadeVersion=-1;
   const shade=scene.userData.quayShade;
   let quay,quayJob,job,shadow,failed=false;

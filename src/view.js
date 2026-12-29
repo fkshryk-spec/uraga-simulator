@@ -1,4 +1,5 @@
 import {bayLandmarks} from './bay-landmarks.js';
+import {ariakeWaterfront} from './ariake.js';
 import {harbourMarkers} from './harbour-guide.js';
 import {aircraftScene} from './air-scene.js';
 import {openRenderer,releaseRenderer,renderRatio,sailingBuffers,tryFullRenderer} from './webgl.js';
@@ -99,6 +100,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const scene=new T.Scene();
   const drawAircraft=aircraftScene(T,scene,canvas);
   const bayScenery=bayLandmarks(scene);
+  const ariake=ariakeWaterfront(scene);
   const rainField=rainfall(scene),weatherTint=new T.Color();
   const camera=new T.PerspectiveCamera(47,1,.12,32000);
   scene.fog=new T.FogExp2(0xb4d2e3,.00020);
@@ -612,6 +614,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const guide=clean||sim.hideRoutes?null:courseGuide(sim);
     streaming=western(sim,camera,clean,overview,reduced,guide)||streaming;
     bayScenery(sim,camera,day,offset,plan,reduced||renderer.compat);
+    ariake(camera,b,sim.time,offset,inBay&&!sim.cover&&!plan&&!renderer.compat);
+    streaming=env.surface.updateAriake(scene.userData.ariake?.visible,reduced||canvas.clientWidth<820)||streaming;
     streaming=surroundings(sim,overview)||streaming;
     streaming=coastSun.update(renderer,camera,inBay&&!sim.cover&&!renderer.compat,offset,plan,reduced)||streaming;
     // Place the terminal after the selected port's ground mesh is available.
