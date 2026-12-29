@@ -270,7 +270,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
     opticalZoom:n=>engine?.opticalZoom(n),
     opticalState:()=>engine?.opticalState(),
     get opticalContacts(){return engine?.opticalContacts??[];},
-    inScope:(t,r)=>!!engine?.inScope(t,r),
+    inScope:(t,field)=>!!engine?.inScope(t,field),
     wide:()=>engine?.wide(),center:()=>engine?.center(),
     draw(...args){
       lastFrame=args;

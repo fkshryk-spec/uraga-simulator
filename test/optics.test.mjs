@@ -1,7 +1,32 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import ships from '../data/ships.json' with {type:'json'};
-import {TICK,MAJOR,tickLength,milPixel,opticFov,rangeByLength,rangeByMil,canUseWing} from '../src/optics.js';
+import {TICK,MAJOR,tickLength,milPixel,opticFov,rangeByLength,rangeByMil,canUseWing,binocularField,reticleLimits} from '../src/optics.js';
+
+test('Binoculars · both sides of the horizon share one uninterrupted field',()=>{
+  for(const [w,h] of [[1440,900],[1920,1080],[844,390],[390,844]]){
+    const field=binocularField(w,h);
+    for(let i=-48;i<=48;i++)assert.ok(field.contains(i*w/100,0));
+    for(const s of [-1,1]){
+      assert.ok(field.contains(s*field.offset,h*.48));
+      assert.ok(!field.contains(s*w/2,h/2));
+      assert.ok(field.contains(0,s*(field.centreHeight-1)));
+      assert.ok(!field.contains(0,s*(field.centreHeight+1)));
+    }
+  }
+});
+test('Binoculars · extended lateral scale covers a broadside ship at both magnifications',()=>{
+  for(const [w,h] of [[1440,900],[1920,1080],[844,390]]){
+    for(const zoom of [7,20]){
+      const focal=h*.5/Math.tan(opticFov(55,zoom)*Math.PI/360);
+      const {horizontal,vertical}=reticleLimits(w,h,binocularField(w,h),focal);
+      assert.ok(horizontal>vertical);
+      assert.ok(horizontal>=(zoom===7?50:22));
+      assert.ok(milPixel(vertical,focal)<h/2-55);
+      assert.equal(milPixel(-horizontal,focal),-milPixel(horizontal,focal));
+    }
+  }
+});
 
 test('Reticle · 5 mrad minor ticks, 10 mrad major ticks, true angular projection',()=>{
   assert.deepEqual([TICK,MAJOR],[5,10]);

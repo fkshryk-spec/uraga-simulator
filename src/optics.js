@@ -31,46 +31,75 @@ function compass(canvas,az){
   ctx.fillStyle='#f6bc7c';ctx.fillRect(159,0,2,12);
   ctx.restore();
 }
+// One angular projection for both eyes. Only the periphery is shaded.
+export function binocularField(w,h){
+  const halfWidth=w*.496,ry=h*.496;
+  const offset=halfWidth*(w<h ? .27 : .34),rx=halfWidth-offset;
+  const centreHeight=ry*Math.sqrt(1-(offset/rx)**2);
+  return {offset,rx,ry,halfWidth,centreHeight,
+    contains:(x,y)=>Math.abs(x)<=w/2&&Math.abs(y)<=h/2&&
+      ((Math.abs(x)-offset)/rx)**2+(y/ry)**2<=1};
+}
+export function reticleLimits(w,h,field,focal){
+  // Keep the horizontal scale clear of the side panels, and the vertical
+  // scale above the compass. Both use the same camera focal length.
+  const compact=w<740||h<=530||w/h<=1.3;
+  const x=Math.min(field.halfWidth-20,compact?w*.32:w/2-Math.max(190,Math.min(.17*w,246))-40);
+  const y=Math.min((field.centreHeight-16)*.9,h/2-(compact?60:82));
+  const ticks=px=>Math.max(0,Math.floor(1000*Math.atan(px/focal)));
+  return {horizontal:ticks(x),vertical:ticks(y)};
+}
+function shadeEdges(c,w,h,field){
+  const {offset,rx,ry}=field;
+  c.save();
+  c.fillStyle='rgba(3,15,24,.21)';
+  c.fillRect(-w/2,-h/2,w,h);
+  c.globalCompositeOperation='destination-out';
+  for(const x of [-offset,offset]){
+    c.save();
+    c.translate(x,0);c.scale(rx,ry);
+    const fade=c.createRadialGradient(0,0,.91,0,0,1.015);
+    fade.addColorStop(0,'#000');
+    fade.addColorStop(.55,'rgba(0,0,0,.88)');
+    fade.addColorStop(1,'transparent');
+    c.fillStyle=fade;c.fillRect(-1.02,-1.02,2.04,2.04);
+    c.restore();
+  }
+  c.restore();
+}
 function drawGlass(canvas,fov){
   const w=innerWidth,h=innerHeight,scale=Math.min(devicePixelRatio||1,2);
   canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
-  const c=canvas.getContext('2d'),r=Math.floor(Math.min(w*.464,h*(w<740?.335:.431)));
+  const c=canvas.getContext('2d'),field=binocularField(w,h);
   const focal=h*.5/Math.tan(fov/(2*degrees));
   c.scale(scale,scale);c.translate(w/2,h/2);
-  c.fillStyle='#050e15';c.fillRect(-w/2,-h/2,w,h);
-  c.beginPath();c.arc(0,0,r,0,Math.PI*2);
-  c.globalCompositeOperation='destination-out';c.fill();
-  c.globalCompositeOperation='source-over';c.strokeStyle='#32424d';c.lineWidth=2;c.stroke();
-  const vignette=c.createRadialGradient(0,0,r*.75,0,0,r);
-  vignette.addColorStop(0,'#08132000');vignette.addColorStop(.8,'#020c1314');vignette.addColorStop(1,'#04111c94');
-  c.fillStyle=vignette;c.fill();
-  const step=TICK,major=MAJOR;
-  const ticks=Math.floor(1000*Math.atan((r-16)*.9/focal));
+  shadeEdges(c,w,h,field);
+  const {horizontal,vertical}=reticleLimits(w,h,field,focal);
   c.textAlign='center';c.textBaseline='middle';
-  c.font='bold '+Math.max(10,Math.min(15,r*.039))+'px Consolas,monospace';
+  c.font='bold '+Math.max(10,Math.min(15,field.centreHeight*.039))+'px Consolas,monospace';
   const labels=[];
   c.beginPath();
-  for(let i=-ticks;i<=ticks;i++){
-    if(!i||i%step)continue;
-    const p=milPixel(i,focal);
-    const l=tickLength(i);
-    c.moveTo(p,-l);c.lineTo(p,l);
-    c.moveTo(-l,p);c.lineTo(l,p);
-    if(!(i%major)){
-      labels.push([Math.abs(i),p,19],[Math.abs(i),-22,p]);
-    }
-  }
-  const end=milPixel(ticks,focal);
   for(const s of [-1,1]){
-    c.moveTo(3*s,0);c.lineTo(end*s,0);
-    c.moveTo(0,3*s);c.lineTo(0,end*s);
+    for(let i=TICK;i<=Math.max(horizontal,vertical);i+=TICK){
+      const p=s*milPixel(i,focal),l=tickLength(i);
+      if(i<=horizontal){
+        c.moveTo(p,-l);c.lineTo(p,l);
+        if(i%MAJOR===0)labels.push([i,p,19]);
+      }
+      if(i<=vertical){
+        c.moveTo(-l,p);c.lineTo(l,p);
+        if(i%MAJOR===0)labels.push([i,-22,p]);
+      }
+    }
+    c.moveTo(3*s,0);c.lineTo(milPixel(horizontal,focal)*s,0);
+    c.moveTo(0,3*s);c.lineTo(0,milPixel(vertical,focal)*s);
   }
   c.lineWidth=2.45;c.strokeStyle='rgba(241,250,249,.64)';c.stroke();
   c.lineWidth=1.25;c.strokeStyle='#0b1922';c.stroke();
   c.lineWidth=2.2;c.strokeStyle='#f1f7f4b0';c.fillStyle='#0a171d';
   for(const [n,x,y] of labels){c.strokeText(n,x,y);c.fillText(n,x,y);}
   c.beginPath();c.arc(0,0,1.24,0,Math.PI*2);c.fill();
-  return {r,focal,step};
+  return {field,focal};
 }
 export function createOptics({view,getSim,getBow,switchBow,invalidate,tr}){
   const $=id=>document.getElementById(id);
@@ -154,7 +183,6 @@ export function createOptics({view,getSim,getBow,switchBow,invalidate,tr}){
       const {yaw,fov,eye}=state,key=[innerWidth,innerHeight,fov,devicePixelRatio].join(':');
       if(key!==lastKey){
         lastKey=key;lens=drawGlass(canvas,fov);
-        ui.style.setProperty('--lens',lens.r+'px');
         $('opticStep').textContent=tr('短 5・長 10 ミル','Short 5 · Long 10 mil');
       }
       const heading=(yaw*degrees%360+360)%360;
@@ -169,8 +197,8 @@ export function createOptics({view,getSim,getBow,switchBow,invalidate,tr}){
         if(!t.active)continue;
         const dx=t.x-eye.x,dz=t.z-eye.z,angle=Math.atan2(dx,-dz)-yaw;
         const range=Math.hypot(dx,dz),diff=Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle)));
-        if(diff>Math.atan2(lens.r,lens.focal)+Math.atan2(t.spec.length/2,range)||diff>=nearest)continue;
-        if(!view.inScope(t,lens.r))continue;
+        if(diff>Math.atan2(lens.field.halfWidth,lens.focal)+Math.atan2(t.spec.length/2,range)||diff>=nearest)continue;
+        if(!view.inScope(t,lens.field))continue;
         target=t;nearest=diff;
       }
       const el=$('opticContact');el.hidden=!target;

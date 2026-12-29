@@ -815,9 +815,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       const dir=camera.getWorldDirection(new T.Vector3());
       return {yaw:Math.atan2(dir.x,-dir.z),fov:camera.fov,eye:camera.position};
     },
-    inScope(t,r){
+    inScope(t,field){
       const p=new T.Vector3(t.x,Math.min(16,t.spec.length*.066),t.z).project(camera);
-      return Math.abs(p.z)<=1&&Math.hypot(p.x*canvas.clientWidth,p.y*canvas.clientHeight)<=r*2;
+      return Math.abs(p.z)<=1&&field.contains(p.x*canvas.clientWidth/2,p.y*canvas.clientHeight/2);
     },
     resetLook(){look.yaw=look.rise=0;},
     orbit(dx,dy,bridge=false){
