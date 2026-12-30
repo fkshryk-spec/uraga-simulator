@@ -9,6 +9,7 @@ const metres={
   icebreaker:39,
   roro:35.5,cable:31,pctc:48,
   pleasure:3.658,escort:48.36,asev:55.4,container:44.91,container364:60.482,
+  container400:68.222,
   liner1912:52.018,ropax:24.94,cargoFerry121:27.6,ferry144:32,ferry145:35.5,ferry199:40.5,ferry224:41,
   coastal499:18.8,box499:21.4,oil499:18.3,cement499:19.5,
   bulk190:35,cape290:46,lng:56,tanker:38.045,vlcc:70.318,

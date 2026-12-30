@@ -1,5 +1,6 @@
 import tokyoCoast from '../data/coast.json' with {type:'json'};
 import {allDockingStarts as dockingStarts,alongsideRoute} from './docking-starts.js';
+import {ulcvStart,ulcvGuide} from './ulcv.js';
 import {tatsumiPart} from './tatsumi.js';
 import {voyageProjection,ikiEpoch} from './offshore.js';
 import {initSyowa,syowaEpoch,syowaPart} from './syowa.js';
@@ -260,7 +261,7 @@ export function startAt(mode,path,part){
   return part===2?Math.max(0,path.length-3):part===1?mid:0;
 }
 export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='syowa'?syowaEpoch(part):mode==='ikiTsushima'?ikiEpoch(part):fixedEpoch,groupKnots=12){
-  ship??=mode==='bayTokyo'&&tatsumiPart(part)?'coastal499':mode==='syowa'?'icebreaker':mode==='ikiTsushima'?(viaAshibe(part)?'ropax':'cargoFerry121'):
+  ship??=mode==='bayTokyo'&&ulcvStart(part)?'container400':mode==='bayTokyo'&&tatsumiPart(part)?'coastal499':mode==='syowa'?'icebreaker':mode==='ikiTsushima'?(viaAshibe(part)?'ropax':'cargoFerry121'):
     mode==='ryukyu'?'ferry145':mode==='ondoKure'?'pleasure':regions[mode]&&!regions[mode].domestic?'container':'escort';
   if(mode==='syowa')part=syowaPart(part);
   const reason=excluded(mode,ship);
@@ -276,6 +277,10 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
     }else route={...route,name:'伊良湖水道・伊勢湾　太平洋 → 名古屋港（金城ふ頭沖）',en:'Irago · Pacific to Nagoya (off Kinjo Pier)'};
   }
   const exercise=dockingStarts.find(e=>e.mode===mode&&e.part===part);
+  if(exercise?.ulcv){
+    if(ship!=='container400')throw new RangeError('400m級コンテナ船専用です');
+    if(exercise.light)ships={...ships,container400:{...ships.container400,draft:ships.container400.lightDraftM}};
+  }
   if(exercise)route=alongsideRoute(route,exercise,ships[ship]);
   const chibaQuay=mode==='chiba'&&part===127;
   if(chibaQuay){
@@ -503,7 +508,7 @@ export function westInfo(sim,tr){
     else cue=tr(...regions[sim.mode].route);
     if(v.route.exercise){
       status=tr(v.route.exercise.ja,v.route.exercise.en);
-      cue=v.route.exercise.fromShibaura?tr('青海の南を回り、辰巳の青い上屋前へ。参考線・水深欠測あり','Round Aomi to the south. Look for the blue shed. Simulated track with depth gaps.'):
+      cue=v.route.exercise.ulcv?ulcvGuide(v.route.exercise,tr(false,true)):v.route.exercise.fromShibaura?tr('青海の南を回り、辰巳の青い上屋前へ。参考線・水深欠測あり','Round Aomi to the south. Look for the blue shed. Simulated track with depth gaps.'):
         v.route.exercise.tatsumi?tr('青い上屋前へ・接岸位置は模擬、岸壁公表水深5 m','Blue shed · simulated berth, published depth 5 m'):
         tr('接岸位置は模擬・水深未確認','Simulated berth · unverified depth');
     }

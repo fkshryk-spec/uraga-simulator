@@ -4,6 +4,8 @@ import {KNOT} from './units.js';
 import {unproject} from './coordinates.js';
 import {soundings} from './depth.js';
 import {nearbyQuays,ikiRestriction} from './quay-edges.js';
+import {isUlcv} from './ulcv.js';
+import {fenderLift} from './fender-contact.js';
 export {nearbyQuays};
 const rad=Math.PI/180,clamp=x=>Math.min(1,Math.max(-1,x));
 const follow=(v,target,t,dt)=>v+(target-v)*(1-Math.exp(-dt/t));
@@ -52,13 +54,14 @@ export function updateLines(sim){
   const b=sim.own,f=sim.berthFace,h=sim.berthing;
   sim.noLanding=ikiRestriction(sim);
   if(!f||f.gap>6)sim.castOff=false;
+  if(isUlcv(b)&&(!sim.ulcv?.assisted||sim.ulcv.blocked)){sim.tieSince=null;return;}
   const stopped=f&&f.gap<=3.8&&f.parallel&&f.across<.14&&
     Math.min(f.along,f.len-f.along)>=b.spec.length*.4&&
     !sim.noLanding&&!sim.castOff&&!sim.anchor&&
     !b.docking?.powered&&Math.abs(b.docking?.sway??b.harbourSway??0)<.10&&
     !b.throttle&&!h?.x&&!h?.twist&&!(h?.warningUntil>sim.time)&&
     Math.abs(b.speed)<.3*KNOT&&Math.abs(h?.sway||0)<.10&&sim.groundSpeed<.35*KNOT;
-  if(!stopped){sim.tieSince=null;return;}
+  if(!stopped||f.gap<1&&fenderLift(b,f)>.001){sim.tieSince=null;return;}
   sim.tieSince??=sim.time;
   if(sim.time-sim.tieSince<1.5)return;
   const offset=sim.level?.offset??0;
@@ -164,21 +167,58 @@ export function lowSpeedStep(sim,dt){
   }
 }
 
-// At a berth only: cancel penetration at the last wet pose. Do not make
-// rocks, shoals or other vessels passable. Leave the helm available.
+// Only a hard hit asks the caller to reset the entire docking panel.
+// Otherwise let a live propeller keep driving along the face. Reduce
+// inward jet demand on contact, allowing the crew to take up the lines.
+function settleAgainstPad(b,h,side,closing){
+  const rebound=-side*Math.min(.035,closing*.095);
+  if(h.x*side>0)h.x=0;
+  if(h.sway*side>0)h.sway=rebound;
+  if(b.harbourSway*side>0)b.harbourSway=rebound;
+  const d=b.docking;
+  if(!d)return;
+  if(d.sway*side>0)d.sway=rebound;
+  for(const key of ['bow','stern']){
+    if(d.order[key]*side>0)d.order[key]=0;
+    if(d.jet[key]*side>0)d.jet[key]=d.actual[key]=0;
+  }
+  // A pod aimed athwartships serves as a stern jet. Only unload that
+  // direction, never a shaft with a longitudinal order.
+  for(const key of ['port','starboard','pod']){
+    const angle=d.order[key==='pod'?'podAngle':key+'PodAngle'];
+    if(Math.abs(angle)===90&&d.order[key]*angle*side<0)d.order[key]=0;
+  }
+  d.powered=!!(d.order.bow||d.order.stern||d.order.main||d.order.pod||d.order.port||d.order.starboard);
+}
+
+// At a berth only. A pad pushes normal to the quay, without displacing
+// the ship along it. Never pull a ship through land to reach the pad.
 export function fender(sim,x,z,heading,dt){
   const b=sim.own,face=sim.berthFace;
-  if(!face||face.gap>2||!sim.coast.ground(b))return;
-  const closing=Math.max(0,((x-b.x)*face.nx+(z-b.z)*face.nz)/dt)+Math.abs(heading-b.heading)*b.spec.length/(2*dt);
+  if(!face||face.gap>2)return;
+  const lift=face.parallel?fenderLift(b,face):0;
+  if(!lift&&!sim.coast.ground(b))return;
+  const rotation=Math.abs(Math.atan2(Math.sin(heading-b.heading),Math.cos(heading-b.heading)));
+  const closing=Math.max(0,((x-b.x)*face.nx+(z-b.z)*face.nz)/dt)+rotation*b.spec.length/(2*dt);
   const hard=closing>1.4*KNOT;
-  const h=sim.berthing??={};
+  const h=sim.berthing??={x:0,y:0,twist:0};
   h.warningUntil=hard?sim.time+7:h.warningUntil;
   h.contactUntil=sim.time+3;
+  if(lift){
+    // Correct this tick's penetration. For a save made inside a pad
+    // ease the previous overlap out at 8 cm/s instead of snapping.
+    const push=Math.min(lift+.00001,(closing+.08)*dt);
+    b.x+=face.nx*push;b.z+=face.nz*push;
+  }
+  if(!lift||sim.coast.ground(b)){
+    b.heading=heading;b.x=x;b.z=z;
+  }
+  if(!hard){
+    settleAgainstPad(b,h,face.side,closing);
+    return false;
+  }
   h.x=h.y=h.twist=h.sway=h.turn=0;
   demand(sim);
-  b.heading=heading;
-  b.x=x+face.nx*.28;b.z=z+face.nz*.28;
-  if(sim.coast.ground(b)){b.x=x;b.z=z;}
   b.throttle=b.speed=b.harbourSway=b.yawRate=b.thrust=0;
   b.steady=null;b.routeSpeed=false;
   return true;

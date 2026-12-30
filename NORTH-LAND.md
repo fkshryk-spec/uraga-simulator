@@ -9,6 +9,8 @@
 - ハバナ、マリエル、マイアミ、ポート・エバーグレーズ、ニューオーリンズの港口は [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) の海岸線を別区画で使用しています。[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 適用のデータは [data/cuba.json](data/cuba.json) と [data/neworleans.json](data/neworleans.json) の polygons です。五つの抽出範囲はスクリプト内の caribbean と mississippi を参照してください。この処理が使うのは海岸線のみです。
 - 陸上の大きな起伏は [GMT 配布の earth_gebco_02m_p](https://www.generic-mapping-tools.org/remote-datasets/earth-gebco.html) を基にしています。配布元資料にある原典は GEBCO Compilation Group (2025), [GEBCO 2025 Grid](https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29) です。[GEBCO の利用条件・免責事項](https://www.gebco.net/data-products/gridded-bathymetry-data)を参照してください。公開データの加工物で、GEBCO やデータ提供元による認証はありません。2 分格子は南北約3.7 km、東西は緯度により変わります。海面下の値は使いません。
 
+シエンフエゴス湾には[キューバ周遊用OSMの追加区画](ATLANTIC-QUAYS.md)を使用しています。米国湾岸の一部では[模擬水路](GULF.md)を加えています。
+
 ## 収録範囲と表現
 
 | 読込単位 | 詳細表示の範囲 | 特に考慮した部分 |

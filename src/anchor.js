@@ -17,6 +17,7 @@ const table={
   //  frontal and side windage m2, displacement tonnes] — exercise estimates
   pleasure:[22,10,3,1.2,6,15,5],escort:[3540,54,10,6,190,1410,5550],
   cargo:[7800,78,11,9,840,4420,48000],container364:[17800,111,13,14,1800,9500,170000],
+  container400:[21500,127,14,16.5,2820,15400,286000],
   liner1912:[8000,85,12,10,650,5100,52310],
   // LNG: linear LOA interpolation of the two exercise tanker gear sets.
   // Side windage includes the exposed domes; these are exercise estimates.

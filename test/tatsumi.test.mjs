@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import ships from '../data/ships.json' with {type:'json'};
 import {quayPoint,tatsumiStarts,tatsumiBed,inTatsumiYard,roadBridge} from '../src/tatsumi.js';
-import {soundings,depthAt} from '../src/depth.js';
+import {soundings,depthAt,missingHullDepth} from '../src/depth.js';
 import {unproject} from '../src/coordinates.js';
 import {routeDepthSections} from '../src/depth-chart.js';
 import {startWest} from '../src/western.js';
@@ -16,6 +16,14 @@ function start(part,id='coastal499'){
   s.driftOff=true;s.traffic=[];
   return s;
 }
+test('Tatsumi · flag partial missing depth even when centre has a value',()=>{
+  const b=start(150).own;
+  const edge={...b,x:3712.062,z:-38907.451,heading:-5.696256};
+  assert.ok(Number.isFinite(depthAt(unproject(edge))));
+  assert.equal(missingHullDepth(edge),3);
+  assert.equal(missingHullDepth({...b,x:3751.139,z:-38972.539,heading:-5.808305}),9);
+  assert.equal(missingHullDepth(start(148).own),0);
+});
 test('Tatsumi · shore, shed and chart refer to the same local metre frame',()=>{
   const p=quayPoint(345,0),pos=unproject(p),s=start(148);
   assert.ok(Math.abs(pos.lon-139.811883)<.00001&&Math.abs(pos.lat-35.640812)<.00001);

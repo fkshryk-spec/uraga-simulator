@@ -42,7 +42,9 @@ import coast from '../data/coast.json' with {type:'json'};
 import terrain from '../data/terrain.json' with {type:'json'};
 import shipRegister from '../data/ships.json' with {type:'json'};
 import {configure199} from './ferry199-drive.js';
+import {ulcvStart,ulcvHud,isUlcv} from './ulcv.js';
 import {fitsTatsumi,tatsumiPart} from './tatsumi.js';
+import {missingHullDepth} from './depth.js';
 const ships={...shipRegister};
 import ais from 'uraga-traffic';
 import {createOptics} from './optics.js';
@@ -343,7 +345,7 @@ function run(){
     openContact:id=>aisPanel.openFor(id),refresh:refreshEquipment});
   const anchors=anchorPanel(()=>sim,tr,refreshEquipment),tugs=tugPanel(()=>sim,tr,refreshEquipment);
   let observing=null,watchModule=null;
-  async function observe(sailing=false){
+  async function observe(sailing=false,gulfRoute){
     const controller=observing=new AbortController();
     document.body.classList.add('watching');
     view.releaseCover();
@@ -357,7 +359,12 @@ function run(){
         loading.textContent='遠洋航海を準備中…';
         const start=await readPack(NORTH_PACK);
         if(observing!==controller)return;
-        await start(northThree,{signal:controller.signal,home:returnHome,readPack,makeBoat:watchBoat,
+        await start(northThree,{signal:controller.signal,home:returnHome,readPack,makeBoat:watchBoat,gulfRoute,
+          openPanama:id=>{
+            if(excluded('panama',id))return;
+            returnHome();launch.locate({id:'panama',part:0});
+            $('launchShip').value=id;$('launchShip').dispatchEvent(new Event('change'));
+          },
           environment:northSea,wake:northWake,runtime:MODEL_RUNTIME,harbor:HARBOR_PACK,fleet:FLEET_PACK,crew:CREW_PACK});
         loading.remove();
         return;
@@ -367,7 +374,10 @@ function run(){
       useDistanceFor(ships.container);
       open({signal:controller.signal,en,trackRequests,distanceScale,coast:tokyoShore,home:returnHome,marks:watchMarks,daylight:observerSun,
         nearFleet:view.nearFleet,
-        sailing,goToArea:place=>{returnHome();launch.locate(place);},T:watchKit,makeBoat:watchBoat,spec:ships.container});
+        sailing,goToArea:place=>{
+          if(place.id?.startsWith('gulf-')){controller.abort();observe('north',place.id);return;}
+          returnHome();launch.locate(place);
+        },T:watchKit,makeBoat:watchBoat,spec:ships.container});
       loading.remove();
     }catch(error){
       watchModule=null;
@@ -376,7 +386,7 @@ function run(){
       loading.textContent=sailing==='north'?tr('遠洋航海を開けませんでした。','Could not load ocean passages.'):tr('観賞モードを開けませんでした。','Could not load viewer.');
       const retry=document.createElement('button');
       retry.textContent=tr('再試行','Retry');
-      retry.onclick=()=>{controller.abort();observe(sailing);};
+      retry.onclick=()=>{controller.abort();observe(sailing,gulfRoute);};
       loading.append(retry);
     }
   }
@@ -506,7 +516,7 @@ function run(){
     for(const o of $('westPart').options)if(+o.value<3)o.textContent=starts?tr(...starts[+o.value]):regions[sim.mode]?.port?
       portStart(sim.mode,+o.value,en):en?o.dataset.en:o.dataset.ja;
     for(const option of $('westPart').querySelectorAll('[data-route]'))option.hidden=option.disabled=option.dataset.route!==sim.mode||
-      ['126','127'].includes(option.value)&&!sim.own.spec.coastal499||tatsumiPart(option.value)&&!fitsTatsumi(sim.own.spec);
+      ['126','127'].includes(option.value)&&!sim.own.spec.coastal499||ulcvStart(option.value)&&!isUlcv(sim.own)||tatsumiPart(option.value)&&!fitsTatsumi(sim.own.spec);
     $('tideChoice').hidden=!v?.westPath;
     pressed('flowarchive',flow==='archive');pressed('flowN',flow==='N');pressed('flowS',flow==='S');
     t('flowN',tr('模擬 北流','Sim N'));t('flowS',tr('模擬 南流','Sim S'));
@@ -592,6 +602,7 @@ function run(){
     }
     const departure=mode==='morning'?request.at:mode==='capture'?Date.now():mode==='restart'&&!changed&&captured?(captured.epoch??captured.target??captured.fetched):chosenEpoch;
     restrictSelect($('westShip'),id,en);
+    if(ulcvStart($('westPart').value)&&(id!=='bayTokyo'||$('westShip').value!=='container400'))$('westPart').value='0';
     if(tatsumiPart($('westPart').value)&&(id!=='bayTokyo'||!fitsTatsumi(ships[$('westShip').value])))$('westPart').value='0';
     if(['126','127'].includes($('westPart').value)&&(id!==$('westPart').selectedOptions[0]?.dataset.route||!ships[$('westShip').value]?.coastal499))$('westPart').value='0';
     const pilot=pilotCheck(id,$('westShip').value,departure,+$('westPart').value);
@@ -656,6 +667,9 @@ function run(){
     pace.max=presets.length-1-(sim.ocean?0:oceanRates.length);
     setRate(0);chartChange(-4);
     if(id==='tugPractice')view.orbit(300,72);
+    // Start on the water side, clear of the bridge cables and gantry cranes.
+    const berth=sim.west?.route.exercise;
+    if((berth?.ulcv&&berth.part!==154)||(berth?.part===130&&sim.own.spec.appearance==='ferry199'))view.orbit(245,58);
     if(['kurofune','shimakaze','yukikaze','hibiki'].includes(id))view.orbit(-185,8);
   }
   function leavePark(){
@@ -1379,6 +1393,33 @@ function run(){
       t('spanReason',alongside?tr(span.b.name,span.b.en)+' · '+text.detail.split('\n')[0]:text.detail);
       barrier.classList.toggle('held',!!span.stop);
       $('notice').hidden=true;
+    }
+    // A route guide through a data gap is not an under-keel clearance.
+    const unknown=sim.west?.route.exercise?.tatsumi&&!sim.ended?missingHullDepth(b):0;
+    if(unknown){
+      const message=tr('水深未確認','Depth unknown')+' '+unknown+'/9';
+      if(!barrier.hidden){
+        t('spanReason',$('spanReason').textContent+'\n'+message);
+      }else{
+        const notice=$('notice');
+        if(notice.hidden){
+          notice.hidden=false;
+          notice.querySelector('b').textContent=message;
+          notice.querySelector('span').textContent=tr('船底余裕は不明','Clearance unknown');
+        }else{
+          notice.querySelector('b').textContent+=' · '+message;
+        }
+      }
+    }
+    const cargoNote=ulcvHud(sim,en);
+    if(cargoNote&&!clean){
+      const notice=$('notice');
+      if(!barrier.hidden)t('spanReason',$('spanReason').textContent+'\n'+cargoNote[0]);
+      else if(notice.hidden){
+        notice.hidden=false;
+        notice.querySelector('b').textContent=cargoNote[0];
+        notice.querySelector('span').textContent=cargoNote[1];
+      }else notice.querySelector('b').textContent+=' · '+cargoNote[0];
     }
     if(!clean)compass($('compass'),deg);
     if(!navMap.active&&!clean&&!$('chart').classList.contains('folded')&&(mapDirty||lastMap<0||

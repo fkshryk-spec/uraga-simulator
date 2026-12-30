@@ -4,9 +4,11 @@
 import {ondoBed,ondoReach} from './ondo.js';
 import {kimitsuBasin} from './kisarazu.js';
 import {dredgedDepth} from './harbor-depth.js';
+import {ulcvBed} from './ulcv.js';
 import {tatsumiBed} from './tatsumi.js';
 import {isDry,passageFloor} from './waterways.js';
 import {tideAt} from './tide.js';
+import {unproject} from './coordinates.js';
 import {depth as grid} from '#area-data';
 const masked=new WeakMap();
 
@@ -15,6 +17,8 @@ const masked=new WeakMap();
 export function transitFloor(point){
   if(!Number.isFinite(point?.lon)||!Number.isFinite(point.lat))return null;
   if(kimitsuBasin(point))return null;
+  const quay=ulcvBed(point);
+  if(quay!=null)return isDry(point)?null:quay;
   const tatsumi=tatsumiBed(point);
   if(tatsumi!=null)return isDry(point)?null:tatsumi;
   if(ondoReach(point))return isDry(point)?null:ondoBed(point);
@@ -22,18 +26,22 @@ export function transitFloor(point){
   return port==null?passageFloor(point):isDry(point)?null:Math.max(10.5,port);
 }
 export function depthAt(point){
-  if(point&&(ondoReach(point)||tatsumiBed(point)!=null))return transitFloor(point);
+  if(point&&(ondoReach(point)||tatsumiBed(point)!=null||ulcvBed(point)!=null))return transitFloor(point);
   const floor=transitFloor(point),base=gridDepth(point);
   return floor==null?base:Math.max(floor,base??0);
 }
 export function portEstimate(point){
   const floor=transitFloor(point);
-  if(tatsumiBed(point)!=null)return floor!=null;
+  if(tatsumiBed(point)!=null||ulcvBed(point)!=null)return floor!=null;
   return floor!=null&&floor>(gridDepth(point)??0);
 }
 // The 10 m chart contour is advisory. Apply the vessel-specific allowance
 // after the tide, and only on the model's navigable water, never on land.
 export function soundings(pos,epoch,draft){
+  if(ulcvBed(pos)!=null){
+    const bottom=transitFloor(pos);
+    return {tide:null,bottom,depth:bottom,ukc:bottom!=null&&draft>0?bottom-draft:null,estimated:bottom!=null};
+  }
   if(tatsumiBed(pos)!=null){
     const bottom=transitFloor(pos),tide=tideAt(epoch,pos);
     const depth=bottom==null?null:bottom+(tide?.offset??0);
@@ -56,6 +64,19 @@ export function depthWarning(depth,draft){
   if(!Number.isFinite(depth))return null;
   if(draft>0&&depth<draft)return 'shoal';
   return depth<10||draft>0&&depth<draft+1?'caution':null;
+}
+// Same nine samples as the Tatsumi passage audit. Unknown bottom at even
+// one end of the ship must not be masked by a value under the centre.
+export function missingHullDepth({x,z,heading,spec}){
+  const s=Math.sin(heading),c=Math.cos(heading);
+  let missing=0;
+  for(const along of [0,spec.length/2,-spec.length/2]){
+    for(const across of [0,spec.beam/2,-spec.beam/2]){
+      const p=unproject({x:x+along*s+across*c,z:z-along*c+across*s});
+      if(!Number.isFinite(depthAt(p)))missing++;
+    }
+  }
+  return missing;
 }
 export function gridDepth(point){
   if(kimitsuBasin(point))return null;

@@ -6,6 +6,8 @@ import {readPack} from './area-loader.js';
 import {fittingAt} from './equipment-points.js';
 import {leads,ropeSpec} from './mooring-work.js';
 import {finishChibaQuay} from './chiba-apron.js';
+import {fenderLayout,fixedPads} from './hull-gap.js';
+export {fenderLayout};
 
 // Illustrative fixtures. Work in a local frame even for long offshore runs.
 const length=e=>Math.hypot(e.u-e.x,e.v-e.z);
@@ -14,14 +16,6 @@ function quayside(e,t,sea){
 }
 function pitch(e){
   return Math.max(2,Math.round(length(e)/17));
-}
-// Modelled hardware, not an inventory of the equipment at a real berth.
-// A short quay takes suspended cylinders, a broad one takes cell fenders.
-export function fenderLayout(e,L){
-  const span=length(e),target=T.MathUtils.clamp(.17*L,5,20);
-  const count=Math.max(1,Math.round(span/target),Math.ceil(span/T.MathUtils.clamp(.20*L,5,20)));
-  const form=span<95?'cylinder':span>=225?'cell':'V';
-  return {form,count,spacing:span/count};
 }
 export function lineEnds(b,{edge:e,side},offset,body){
   const {length:L,beam:B,appearance}=b.spec,st=Math.sin(b.heading),ct=Math.cos(b.heading);
@@ -154,8 +148,8 @@ export function quayFittings(root,decode){
           add(cells,quayside(e,t,.34),h-1.91,1.7,.62,1.7,yaw,0x192129);
           add(cells,quayside(e,t,.1),h-1.91,2.12,.23,2.12,yaw,0x293137);
           add(blocks,quayside(e,t,.65),h-1.91,2.18,3.36,.21,yaw,0x303539);
-          for(const s of [-1,0,1])
-            add(blocks,quayside(e,t+s*.68/len,.80),h-1.91,.57,3.02,.11,yaw,0x1b2229);
+          for(const [shift,width,reach] of fixedPads.cell)
+            add(blocks,quayside(e,t+shift/len,reach-.055),h-1.91,width,3.02,.11,yaw,0x1b2229);
         }
       }
     }

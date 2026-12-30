@@ -1,5 +1,6 @@
 import {KNOT} from './units.js';
 import {nearbyQuays} from './quay-edges.js';
+import {hullGap} from './hull-gap.js';
 import {dockingGear,DOCK_ENTRY_KT} from './docking-drive.js';
 
 // Use the same oriented rectangle as makeCoast.ground. At each end cast
@@ -30,8 +31,8 @@ export function berthingRange(sim){
   if(!f||sim.ended||Math.abs(b.speed)>DOCK_ENTRY_KT*KNOT)return null;
   if(!sim.mooring&&(f.gap>150||f.across>.7))return null;
   const edges=nearbyQuays(sim,Math.max(300,b.spec.length+200));
-  const reading=quayClearance(b,f.side,edges.includes(f.edge)?edges:[f.edge,...edges]);
-  return reading.bow==null&&reading.stern==null?null:reading;
+  const reading=hullGap(b,f.side,edges.includes(f.edge)?edges:[f.edge,...edges]);
+  return [reading.bow,reading.mid,reading.stern,reading.fender].every(v=>v==null)?null:reading;
 }
 
 export function berthInstruments(sim,tr){
@@ -74,23 +75,26 @@ export function quayReadout(){
   const box=document.createElement('section');
   box.id='quayReadout';box.hidden=true;
   const slots=[];
-  for(let i=0;i<7;i++){
+  for(let i=0;i<9;i++){
     const pair=document.createElement('div'),key=document.createElement('span'),value=document.createElement('b');
     slots.push(key,value);
     pair.append(key,value);
     box.append(pair);
   }
   document.body.append(box);
-  const metres=n=>n==null?'—':n.toFixed(1)+' m';
+  const metres=n=>!Number.isFinite(n)?'—':(Math.abs(n)<.005?0:n).toFixed(Math.abs(n)<10?2:1);
   return function update(sim,tr,enabled){
     const r=enabled&&berthingRange(sim);
     box.hidden=!r;
     if(!r)return false;
     const port=r.side<0;
     box.classList.toggle('port',port);
-    const values=[tr('水空き · 推定','Gap · est.'),port?tr('左舷','PORT'):tr('右舷','STBD'),
-      tr('船首','Bow'),metres(r.bow),tr('船尾','Stern'),metres(r.stern),
-      tr('対地速力','SOG'),Number.isFinite(sim.groundSpeed)?(sim.groundSpeed/KNOT).toFixed(2)+' kt':'—',
+    box.dataset.section=r.source;
+    box.classList.toggle('nearFender',r.fender!=null&&r.fender<=.10);
+    const values=[tr('推定 m','Est. m'),port?tr('左舷','PORT'):tr('右舷','STBD'),
+      tr('船首','Bow'),metres(r.bow),tr('中央','Mid'),metres(r.mid),tr('船尾','Stern'),metres(r.stern),
+      tr('防舷材 最短','Fender'),metres(r.fender),
+      tr('対地 kt','SOG kt'),Number.isFinite(sim.groundSpeed)?(sim.groundSpeed/KNOT).toFixed(2):'—',
       ...berthInstruments(sim,tr)];
     values.forEach((text,i)=>{if(slots[i].textContent!==text)slots[i].textContent=text});
     return true;

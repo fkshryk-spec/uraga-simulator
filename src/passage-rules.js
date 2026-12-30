@@ -5,7 +5,7 @@ import ships from '../data/ships.json' with {type:'json'};
 
 import {shipHeight} from './ship-height.js';
 import {jpClearances} from './jp-clearances.js';
-const civilian=new Set(['container','container364','lng','cape290','roro','cable','tanker','vlcc','ropax','ferry144','ferry199','ferry224','pleasure','liner1912','bulk190']);
+const civilian=new Set(['container','container364','container400','lng','cape290','roro','cable','tanker','vlcc','ropax','ferry144','ferry199','ferry224','pleasure','liner1912','bulk190']);
 export const estimatedAir=id=>shipHeight(id).height;
 // Published regular-transit dimensions only. Estimated air drafts must
 // not disqualify a vessel. The Panamax voyage uses the original locks.
@@ -39,6 +39,8 @@ export function operatingDraft(mode,id){
   return mode==='panama'&&id==='container'?12:ships[id]?.draft;
 }
 export function excluded(mode,id,en=false){
+  if(mode==='koyoKure'&&id==='container400')return en?'The 400 m hull overlaps land at the course start (simulation only).':'コース開始地点で400 m級の船体が陸地に重なるため選択不可（模擬上の制限）';
+  if(mode==='panama'&&id==='container400')return en?'Too long even for the new locks (370.33 m).':'新閘門でも全長上限370.33 mを超えるため通航不可';
   if(mode==='syowa')return id==='icebreaker'?'':syowaBlocked(en)+(ships[id]?.domesticOnly?
     (en?' · ':'。')+domesticNote(en):(en?'':'（砕氷船専用コース）'));
   if(id==='icebreaker')return en?'Syowa course only':'昭和基地コース専用';

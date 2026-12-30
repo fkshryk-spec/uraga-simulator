@@ -179,3 +179,7 @@ Copyright (c) 2026 Uraga Simulator
 ### 星空の出典
 
 恒星は [HYG v4.1 © David Nash / Astronexus](https://github.com/astronexus/HYG-Database/blob/main/hyg/README.md) のうち太陽を除く6等までの5,070星を抽出し、座標を度に換算・量子化しました。[加工した星表データ](src/star-catalog.js)には [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) が適用されます。恒星時は[米海軍天文台](https://aa.usno.navy.mil/faq/GAST)、月は[NASA掲載の略算式](https://ntrs.nasa.gov/api/citations/19890004071/downloads/19890004071.pdf#page=90)を参照しました。光害・薄明の見え方や天の川の濃淡は演出用の推定です。
+
+## 港と操船の追加資料
+
+[芝浦から辰巳と水空き](TATSUMI.md) ・ [国際VHFの表示条件](VHF.md) ・ [米国湾岸の原油・LNG輸出航路](GULF.md) ・ [米国・キューバの港湾模型](ATLANTIC-QUAYS.md) ・ [24,000TEU級コンテナ船](CONTAINER400.md) ・ [横浜と大井の岸壁条件](ULCV-PORTS.md)

@@ -7,6 +7,8 @@ const inward={pitch:'CPP',rotation:'inward'};
 const outward={pitch:'FPP',rotation:'outward'};
 const profiles={
   container:right,container364:right,pctc:right,bulk190:right,cape290:right,lng:right,tanker:right,
+  // Combined transverse effect of a pair of bow tunnels on a full ULCS.
+  container400:{...right,jetScale:.72,jetLag:2.5,motorLag:9,driveScale:.9},
   box499:right,oil499:right,cement499:right,coastal499:{pitch:'vector',rotation:'right'},
   cargoFerry121:rightCpp,ferry145:rightCpp,
   ferry:inward,roro:inward,cable:inward,ferry144:inward,

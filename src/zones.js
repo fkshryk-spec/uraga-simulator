@@ -48,7 +48,7 @@ export const yokosukaLine=[cut(uraga[5],uraga[6]),cut(uraga[2],uraga[1])];
 export const westExit=[yokosukaLine[0],uraga[6]];
 // Northbound exercises can continue to the north gate OR leave for Yokosuka.
 // An inbound passage must still enter through the south gate first.
-export const offersWestExit=mode=>['north','asev','cargo','container364','encounter','inbound','yokosuka'].includes(mode);
+export const offersWestExit=mode=>['north','asev','cargo','container364','container400','encounter','inbound','yokosuka'].includes(mode);
 export function routeToYokosuka(previous,current,p,trip){
   if(trip.yokoExit)return current.id?'departed':null;
   const past=fromYokosukaLine(p)>=0;
@@ -158,7 +158,7 @@ export function trainingResult(mode,previous,current,p,trip){
     }
     mode=inbound?'north':'south';
   }
-  if(!['north','south','cargo','container364','encounter','asev'].includes(mode))return null;
+  if(!['north','south','cargo','container364','container400','encounter','asev'].includes(mode))return null;
   const north=mode!=='south';
   // Do not score crossing the centre during a westward departure as
   // wrong-way traffic. Keep the normal north-gate completion below.

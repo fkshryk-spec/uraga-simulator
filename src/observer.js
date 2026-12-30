@@ -14,7 +14,33 @@ import {worldControls} from './world-voyage.js';
 import {withinDeadline} from './deadline.js';
 import {prepareMarks,drawMarks,watchSignals} from './watch-signals.js';
 
-const globeAreas=document.currentScript.atlas;
+import {gulfPorts} from './gulf-ports.js';
+import {gulfExits,gulfHub,inlets} from './gulf-routes.js';
+const globeAreas=document.currentScript.atlas.concat(gulfPorts.map(p=>({...p,
+  kind:'port',id:'gulf-'+p.key+'-east',part:0})));
+const gulfOverview='米国湾岸・エネルギー航路（模擬）';
+function gulfLines(ctx,project){
+  ctx.save();ctx.lineWidth=1.65;ctx.lineJoin='round';ctx.setLineDash([6,4]);
+  const line=(color,points)=>{
+    ctx.strokeStyle=color;ctx.beginPath();
+    let pen=false;
+    for(const point of points){
+      const xy=project(point[0],point[1]);
+      if(!xy){pen=false;continue;}
+      if(pen)ctx.lineTo(...xy);else ctx.moveTo(...xy);
+      pen=true;
+    }
+    ctx.stroke();
+  };
+  for(const p of gulfPorts){
+    // At this scale the lower Mississippi is diagrammatic.
+    const approach=p.key==='plaquemines'?[[-89.25,29.15],[-89.47,28.81]]:inlets[p.key]??[];
+    line('#d6f6f6ab',[[p.lon,p.lat],...approach,gulfHub]);
+  }
+  line('#71ffe8',[gulfHub,...gulfExits.east]);
+  line('#ffd68d',[gulfHub,...gulfExits.west]);
+  ctx.restore();
+}
 const baseStops=[
  ['浦賀水道','Uraga Channel',139.753,35.271,12.45],
  ['横須賀','Yokosuka',139.672,35.299,14.4],
@@ -52,7 +78,11 @@ const times=[1,5,20,60];
 
 function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat,sailing,spec,distanceScale,goToArea,nearFleet}){
   const stops=baseStops.slice();
+  if(!sailing)stops.push([gulfOverview,'US Gulf · model energy routes',-86,19.7,3.95]);
   const points=sailing?[]:atlasPoints(stops,globeAreas);
+  const gulfDeparture={...points.find(p=>p.name===gulfOverview),id:'gulf-houston-east'};
+  // The regional camera centre is not a geographic feature or departure marker.
+  const labelPoints=points.filter(p=>p.name!==gulfOverview);
   for(const p of points)if(p.i==null){p.i=stops.length;stops.push([p.name,p.en||p.name,p.lon,p.lat,p.kind==='area'?10.4:13.4]);}
   const aids=prepareMarks(marks);
   const tr=(ja,eng)=>en?eng:ja;
@@ -330,15 +360,17 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     if(globe){
       trails(ctx,project,ships,seconds,chosen,clock);
       const proj=projection?projection.project:(lon,lat)=>{const p=mercator(lon,lat);return project(p.x,p.y);};
+      const gulfView=selectedPlace?.name===gulfOverview&&cam.zoom<7&&!transition;
+      if(gulfView)gulfLines(ctx,proj);
       const layout=[cam.width,cam.height,!!chosen,!!launchPlace,mode3].join('/');
       if(layout!==lastLayout||now-lastLayoutAt>700){
         blockers=[...root.querySelectorAll('.glass,#obsSail,#obsHelp,#obsFooter,#obsScale'),document.getElementById('homePort')].filter(o=>o&&!o.hidden&&o.offsetWidth).map(o=>{const r=o.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom];});
         lastLayout=layout;lastLayoutAt=now;
       }
       const avoid=hits.filter(p=>p.length>10).map(p=>[p.x-14,p.y-14,p.x+14,p.y+14]);
-      labelAt=placeLabels(ctx,cam,proj,points,[...aids,...map.marks()],en,blockers.concat(avoid),selectedPlace);
+      labelAt=placeLabels(ctx,cam,proj,labelPoints,[...aids,...map.marks()],en,blockers.concat(avoid),selectedPlace?.name===gulfOverview?null:selectedPlace);
       text('JST',new Date(clock+32400000).toISOString().slice(5,10).replace('-','/')+'  '+stamp(clock+32400000)+' JST');
-      if(!transition)offer(chosen?sailingAt(departures,longitude(wrap(chosen.x)),latitude(chosen.y)):pose.zoom>=9?sailingAt(departures,longitude(cam.x),latitude(cam.y)):null);
+      if(!transition)offer(gulfView?gulfDeparture:chosen?sailingAt(departures,longitude(wrap(chosen.x)),latitude(chosen.y)):pose.zoom>=9?sailingAt(departures,longitude(cam.x),latitude(cam.y)):null);
     }
     if(!globe||mode3)watchSignals(ctx,cam,hits,chosen,night);
     text('Clock',stamp(clock));
@@ -439,7 +471,8 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
       selectedPlace=points.find(p=>p.i===i);
       if(!selectedPlace)selectedPlace=null;
     }
-    moveTo(lon,lat,zoom,i);
+    const overviewZoom=Math.log2(Math.min(canvas.clientWidth*.87,canvas.clientHeight*.68)*360/(512*24));
+    moveTo(lon,lat,stops[i][0]===gulfOverview?overviewZoom:zoom,i);
   }
   function overview(){
     choose(null);selectedPlace=null;offer(null);

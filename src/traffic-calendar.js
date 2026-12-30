@@ -7,7 +7,7 @@ import {westernLanes} from './traffic-west.js';
 
 // Only routes with a local exercise fleet. Exclude scripted encounters and
 // other packed charts, which have their own departure and convoy logic.
-const tokyo=new Set(['cargo','container364','north','south','inbound','outbound',
+const tokyo=new Set(['cargo','container364','container400','north','south','inbound','outbound',
   'yokosuka','harumiRun','harumi','free']);
 const inland=new Set(['akashi','akashiKure','awaji','bisan','mizushima','tamashima',
   'okayama','uno','takamatsu','harima','himeji','kiiOsaka','kiiNaruto','naruto',
@@ -15,7 +15,7 @@ const inland=new Set(['akashi','akashiKure','awaji','bisan','mizushima','tamashi
 
 export function hasCalendarTraffic(mode){
   return tokyo.has(mode)||inland.has(mode)||coastalKeys.includes(mode?.split('-')[0])||
-    /^(cargo|container364|lng|cape290|roro|cable|ropax|cargoFerry121|ferry144|ferry145|ferry199|ferry224|tanker|vlcc|liner1912)(-south|-inbound|-outbound|-harumiRun)?$/.test(mode);
+    /^(cargo|container364|container400|lng|cape290|roro|cable|ropax|cargoFerry121|ferry144|ferry145|ferry199|ferry224|tanker|vlcc|liner1912)(-south|-inbound|-outbound|-harumiRun)?$/.test(mode);
 }
 
 // Match the actual exercise lane, not an assumed inbound compass direction.

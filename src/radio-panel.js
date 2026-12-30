@@ -3,7 +3,7 @@ import {timeFmt} from './coordinates.js';
 import {shipClock} from './feeds.js';
 
 const topics={
-  course:['進行方向','Direction'],limit:['航路','Fairway'],
+  course:['進行方向','Direction'],limit:['案内・制限区間（履歴のみ）','Speed zone · log only'],
   speed:['速力','Speed'],traffic:['他船接近','Traffic']
 };
 export function setupRadio({getSim,english}){
@@ -54,7 +54,7 @@ export function setupRadio({getSim,english}){
   function controls(){
     $('Title').textContent=tr('国際VHF','VHF radio');
     $('Close').ariaLabel=tr('無線を閉じる','Close radio');
-    $('Disclaimer').textContent=tr('自船に関係する模擬情報のみ・外部通信なし','Simulated for own ship · No transmission');
+    $('Disclaimer').textContent=tr('自船向け模擬情報。外部通信・相手船との合意なし。','Simulated notices only. No transmission or passing agreement.');
     toggle('Receive',tr('受信','Receive'),enabled);
     $('Captions').disabled=!enabled;
     toggle('Captions',tr('字幕','Subtitles'),enabled&&captions);

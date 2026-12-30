@@ -12,7 +12,7 @@ const square=x=>x*Math.abs(x);
 const groups={
   ferry:['twin',210],ferry144:['twin',150],roro:['twin',135],cable:['twin',165],
   ferry145:['singleDual',145],ferry224:['pod',120,130],
-  cargoFerry121:['single',170],container:['single',100],container364:['single',80],
+  cargoFerry121:['single',170],container:['single',100],container364:['single',80],container400:['single',76],
   tanker:['single',100],lng:['single',85],bulk190:['single',100],cape290:['single',80],pctc:['single',95]
 };
 // Trial fits only. Neither two shafts nor a military hull implies two

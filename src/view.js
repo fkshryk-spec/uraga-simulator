@@ -1,5 +1,6 @@
 import {bayTransit} from './bay-transit.js';
 import {quayFittings} from './quay-fittings.js';
+import {bindHullSection} from './hull-gap.js';
 import {ikiScenery} from './iki-scenery.js';
 import {kimitsuShed} from './kimitsu-shed.js';
 import {bayLandmarks} from './bay-landmarks.js';
@@ -640,6 +641,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(fleetPending||fleet?.pending)streaming=true;
     const domestic=!foreign(sim.mode)&&!foreign(sim.own.chartKey);
     if(!parked)place(b,ownId,time,domestic);
+    if(!parked&&!sim.cover&&(sim.berthFace||sim.mooring))bindHullSection(sim.own,groups.get(ownId));
     const cabin=showWheelhouse(look,bow,optics,film||sim.cover||renderer.compat,showInterior);
     const side=bow&&!film&&!clean?sightLabel(look,en):'';
     const direction=cabin?[side,en?'Bridge · estimated layout':'船橋 · 推定配置'].filter(Boolean).join(' · '):side;

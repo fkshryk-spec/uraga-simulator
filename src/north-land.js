@@ -107,7 +107,7 @@ export function drawLand(ctx,project,lon,lat,radius=100000){
   if(radius<1e7||typeof document==='undefined'||!ctx.canvas||!ctx.getTransform)
     return paint(ctx,project,lon,lat,radius);
   const {width,height}=ctx.canvas,transform=ctx.getTransform();
-  const token=[active.region,width,height,transform.a,transform.d,
+  const token=[active.region,width,height,lon,lat,transform.a,transform.d,
     ...project(lon,lat),...project(lon+1,lat+1)].join('/');
   let saved=backdrops.get(ctx);
   if(saved?.token!==token){
@@ -277,7 +277,12 @@ function reliefPatch(T,lon,lat,dx,dy,n,material){
     const rough=.45*Math.sin(17*u+12*v)+.4*Math.cos(10*u-24*v)+.15*Math.sin(36*u+28*v);
     const inland=clamp((d-step*.66)/1150);
     const h=2.2+(e*(1+.12*wave+.04*rough)+(basalt?42:tropical?6:tussock?20:15)*(1+.77*wave+.17*rough))*Math.pow(inland,.69);
-    points[k+1]=n>=48&&d<step*1.18?1:h;
+    // The relief grid is much coarser than the Cienfuegos terminal. Keep
+    // undulating grass below its deck and ease back to the city grade.
+    const terminal=tropical&&a>-80.46&&a<-80.453&&b>22.138&&b<22.145;
+    const apron=terminal?clamp((.0024-Math.abs(a+80.45636))/.0008)
+      *clamp((.0024-Math.abs(b-22.141))/.0008):0;
+    points[k+1]=n>=48&&d<step*1.18?1:h-Math.max(0,h-1.9)*apron;
     const t=clamp(h/330+.11*rough+(tropical?-.3:0));
     const cover=clamp((h-(basalt?420:tropical?2800:tussock?940:300)+wave*130+rough*55)/185);
     const value=(.90+.22*wave+.115*rough)*(.68+.32*clamp((d-step)/45));

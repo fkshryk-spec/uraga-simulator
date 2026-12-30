@@ -4,38 +4,41 @@
 #castOff{pointer-events:auto;padding:5px 12px;white-space:nowrap;color:#082535;background:#7ae8d5;border-radius:6px}
 body.usingOptics #moorPanel{visibility:hidden}
 @media(max-width:780px){#moorPanel:not([hidden]){font-size:11px;gap:4px;padding:4px 6px}}
-/* Read-only clearance to the collision shoreline. Keep the helm and view unobstructed. */
+/* Three hull sections to the quay and the minimum gap to an actual pad. */
 body:has(#quayReadout:not([hidden])){--quay-y:clamp(84px,10vh,111px)}
 body:has(#quayReadout:not([hidden])):has(.bridgeSight:not([hidden])){--quay-y:max(115px,10vh)}
 #quayReadout{position:fixed;z-index:2;left:50%;top:var(--quay-y);transform:translateX(-50%);
-  pointer-events:none;display:grid;grid-template-columns:repeat(12,1fr);width:clamp(416px,32vw,520px);
+  pointer-events:none;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));width:clamp(455px,38vw,570px);
   color:#f7fcff;background:#061e30e8;border:1px solid #a6d1e366;box-shadow:0 3px 12px #00182830;
   border-radius:10px;overflow:hidden;white-space:nowrap;text-align:center;
   font:600 12px/1.2 var(--type);font-variant-numeric:tabular-nums}
-#quayReadout>div{display:grid;grid-column:span 3;gap:2px;padding:5px 0}
-#quayReadout>div:nth-child(n+5){grid-column:span 4;background:#0c3748a8;border-top:1px solid #8ccddd42}
-#quayReadout>div:not(:first-child,:nth-child(5)){border-left:1px solid #8ccddd42}
+#quayReadout>div{display:grid;grid-column:span 2;gap:2px;padding:5px 0}
+#quayReadout>div:nth-child(n+7){grid-column:span 4;background:#0c3748a8;border-top:1px solid #8ccddd42}
+#quayReadout>div:not(:first-child,:nth-child(7)){border-left:1px solid #8ccddd42}
+#quayReadout>div:nth-child(5){background:#104d56}
+#quayReadout.nearFender>div:nth-child(5){background:#77401d;color:#fff5ce}
+#quayReadout>div:nth-child(5) span{font-size:.92em;color:inherit}
 #quayReadout span{color:#bed9e2}
 #quayReadout b{font-size:1.17em}
-#quayReadout>div:nth-child(-n+4) b{font-size:1.58em}
+#quayReadout>div:nth-child(-n+6) b{font-size:1.43em}
 #quayReadout>div:first-child b{color:#79f1d5}
 #quayReadout.port>div:first-child b{color:#ffb8a8}
-body:has(#quayReadout:not([hidden])) #notice{top:calc(var(--quay-y) + 104px)}
+body:has(#quayReadout:not([hidden])) :is(#notice,#spanWarning:not([hidden])){top:calc(var(--quay-y) + 104px)}
 body:has(#quayReadout:not([hidden])) :is(#havanaGuide,.pilotCaption){display:none}
 body:is(.clean,.usingOptics,.watching,.launching,.chartOnly,.navChartOpen) #quayReadout{display:none}
 @media(max-width:1200px),(max-height:730px){
-  #quayReadout{width:clamp(300px,100vw - 390px,360px);font-size:clamp(10px,1.4vw,11px)}
+  #quayReadout{width:clamp(330px,100vw - 390px,440px);font-size:clamp(10px,1.4vw,11px)}
   #quayReadout>div{padding:3px 0;gap:1px}
-  body:has(#quayReadout:not([hidden])) #notice{top:calc(var(--quay-y) + 86px)}
+  body:has(#quayReadout:not([hidden])) :is(#notice,#spanWarning:not([hidden])){top:calc(var(--quay-y) + 86px)}
 }
 @media(max-width:680px),(max-height:530px){
   body:has(#quayReadout:not([hidden])){--quay-y:var(--panel-y,50px)}
   body:has(#quayReadout:not([hidden])):has(.bridgeSight:not([hidden])){--quay-y:calc(var(--panel-y,50px) + 33px)}
   body:has(:is(#training,#oceanData,#chart,#rate,#views):not(.folded)) #quayReadout{display:none}
   #quayReadout{width:min(365px,100vw - 16px);font-size:clamp(9px,3vw,11px)}
-  #quayReadout>div:nth-child(-n+4) b{font-size:1.32em}
+  #quayReadout>div:nth-child(-n+6) b{font-size:1.27em}
   #quayReadout b{font-size:1.04em}
-  body:has(#quayReadout:not([hidden])) #notice{top:calc(var(--quay-y) + 77px)}
+  body:has(#quayReadout:not([hidden])) :is(#notice,#spanWarning:not([hidden])){top:calc(var(--quay-y) + 77px)}
 }
 @media(max-width:680px){
   body:has(#quayReadout:not([hidden])):has(#oceanData.folded:is(.aisLoading,.aisUnavailable)){--quay-y:calc(var(--panel-y,50px) + 43px)}

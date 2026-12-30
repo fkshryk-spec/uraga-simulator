@@ -1,3 +1,5 @@
+import {fenderLift} from './fender-contact.js';
+
 // A short, illustrative handover. Actual orders, leads and line selection
 // depend on the master, mooring plan, berth and weather.
 export const leads=[
@@ -58,8 +60,12 @@ export function castSequence(sim){
 function moveIfClear(sim,x,z,heading){
   const b=sim.own;
   const next={...b,x,z,heading};
+  const {edge}=sim.mooring,lift=fenderLift(next,sim.mooring);
+  if(lift){
+    next.x+=edge.nx*lift;next.z+=edge.nz*lift;
+  }
   if(sim.coast?.ground?.(next)||sim.coast?.outside?.(next))return;
-  Object.assign(b,{x,z,heading});
+  Object.assign(b,{x:next.x,z:next.z,heading});
 }
 // At walking pace and close alongside only. Shortened line-handling times
 // and a limited take-up travel; this is not an elastic line-load solver.

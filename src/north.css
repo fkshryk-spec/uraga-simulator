@@ -17,13 +17,16 @@
 .expHead{height:52px;margin-bottom:20px;justify-content:flex-end}
 .expHead span{font-size:12px;letter-spacing:.18em;color:#9dcdd5}
 .expHead b{font-size:26px;letter-spacing:.16em}
-.expTabs{display:grid;grid-template-columns:repeat(5,1fr);margin:12px auto 24px}
+.expTabs{display:grid;grid-template-columns:repeat(6,1fr);margin:12px auto 24px}
 #observer.expedition .expTabs button{height:46px;font-size:16px}
 .expBody{display:grid;grid-template-columns:1.17fr 1fr;gap:4%;align-items:start}
 .expOverview{display:grid;gap:12px;min-width:0}
 .expLabel{justify-content:space-between;flex-wrap:wrap;color:#add5dd}
 .expLabel strong{font-size:21px;color:#f0fcff}
 #expChart{width:100%;height:clamp(230px,39vh,500px);border-radius:12px;outline:1px solid var(--line);cursor:pointer}
+#gulfChartTools:not([hidden]){display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+#gulfChartTools small{flex:1 1 180px}
+#observer.expedition #gulfZoom{font-size:13px;color:var(--t);height:34px}
 #expRule,#expGuide,#shipSummary,#expPorts,#formationList,#expMore{white-space:pre-line;color:#c8dfeb}
 #expRule{font-size:13px;color:#afcad4}
 .expInputs{display:grid;gap:13px;min-width:0;padding:22px;background:#0d2c3d;border-radius:14px;border:1px solid var(--line)}

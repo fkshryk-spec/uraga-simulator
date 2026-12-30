@@ -14,6 +14,7 @@ import {viaAshibe} from './offshore.js';
 import {allDockingStarts as dockingStarts} from './docking-starts.js';
 import {dockingGear} from './docking-drive.js';
 import {configure199,driveChoices199} from './ferry199-drive.js';
+import {ulcvStart,ulcvGuide} from './ulcv.js';
 import {fitsTatsumi,tatsumiPart} from './tatsumi.js';
 import {ondoStarts} from './ondo.js';
 import {kisarazuPart} from './kisarazu.js';
@@ -270,7 +271,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const result=invalid||needsIcebreaker?null:checkPassage?.(id,$('Ship').value,at,$('Weather').value,+$('Part').value);
     rulesButton($('Audit'),id,english(),()=>result);
     const atTatsumi=id==='bayTokyo'&&tatsumiPart($('Part').value);
-    const oversize=atTatsumi&&!fitsTatsumi(vesselSpecs[$('Ship').value]);
+    const heavy=id==='bayTokyo'&&ulcvStart($('Part').value);
+    const oversize=!!heavy&&$('Ship').value!=='container400'||atTatsumi&&!fitsTatsumi(vesselSpecs[$('Ship').value]);
     const box=$('Restrictions'),button=$('Start'),blocked=invalid||oversize||!!result?.blocked||
       (region!=='tokyo'&&(!$('Ship').value||!!excluded(id,$('Ship').value)));
     const gear=thrusterControls(vesselSpecs[$('Ship').value],tr);
@@ -289,7 +291,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       electric:tr('電気推進・双ポッド・船首スラスター','Twin electric pods · bow thruster'),
       singleDual:tr('単軸・船首船尾スラスター','Single screw · bow and stern thrusters'),
       pod:tr('主軸・CRPポッド・船首スラスター','Main · CRP pod · bow thruster'),single:tr('単軸・船首スラスター','Single screw · bow thruster')})[type];
-    const guidance=atTatsumi?(oversize?tr('辰巳の接岸体験は全長80 m以下・喫水5 m未満の船を選択してください。','For this exercise select a ship up to 80 m with draft under 5 m.'):
+    const guidance=heavy?(oversize?tr('400m級コンテナ船を選んでください。','Select the 24,000 TEU ship.'):ulcvGuide(heavy,english())):atTatsumi?(oversize?tr('辰巳の接岸体験は全長80 m以下・喫水5 m未満の船を選択してください。','For this exercise select a ship up to 80 m with draft under 5 m.'):
       +$('Part').value===150?tr('右へ離岸し、南へ回頭。青海を南から回って辰巳の青い上屋へ。模擬経路・水深欠測あり。','Move off to starboard and turn south. Round Aomi to the south for the blue shed. Simulated track with depth gaps.'):
       tr('青い上屋が目印。岸壁の公表水深は5 m。接岸位置・水深の適用範囲は推定。','Look for the blue shed. Published quay depth 5 m. Berth position and depth coverage estimated.')):
       exercise?tr('開始位置は模擬。水深・受入可否は未確認。','Simulated start. Depth and berth suitability unverified.'):'';
@@ -511,6 +513,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if($('Route').value==='ikiTsushima'&&['ropax','cargoFerry121'].includes($('Ship').value))
       $('Ship').value=viaAshibe(+$('Part').value)?'ropax':'cargoFerry121';
     if($('Route').value==='bayTokyo'&&$('Part').value==='132')$('Ship').value='ferry145';
+    if($('Route').value==='bayTokyo'&&ulcvStart($('Part').value))$('Ship').value='container400';
     if($('Route').value==='bayTokyo'&&tatsumiPart($('Part').value)&&!fitsTatsumi(vesselSpecs[$('Ship').value]))$('Ship').value='coastal499';
     nightClock();
     if(coasterPart()&&!vesselSpecs[$('Ship').value]?.coastal499)$('Ship').value='coastal499';

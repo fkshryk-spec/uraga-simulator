@@ -56,13 +56,15 @@ export function shallowHull(b,read=depthAt){
 export function safetyScan(sim,vx,vz,touch,raft){
   const b=sim.own,h={spec:b.spec},p=sim.forecast??={coast:sim.coast,own:h};
   p.own=h;
-  const draft=sim.draft??b.spec.draft;
+  const draft=(sim.draft??b.spec.draft)+(sim.ulcv?.squat??0);
   sim.shallowWarning=false;
   const near=sim.traffic.filter(t=>t.active&&
     Math.hypot(t.x-b.x,t.z-b.z)<(b.spec.length+t.spec.length+b.spec.beam+t.spec.beam)/2+2*(Math.abs(t.speed)+Math.hypot(vx,vz))+10);
   for(let i=0;i<=8;i++){
-    const sec=i*.25;
-    h.x=b.x+vx*sec;h.z=b.z+vz*sec;h.heading=b.heading+(b.yawRate||0)*sec;
+    // Line take-up is bounded by moveIfClear. Extrapolating its instantaneous
+    // motion would put a restrained ship through the quay after it stops.
+    const sec=i*.25,freeTime=sim.mooring?0:sec;
+    h.x=b.x+vx*freeTime;h.z=b.z+vz*freeTime;h.heading=b.heading+(b.yawRate||0)*freeTime;
     if(sim.coast.ground(h)){
       // A coast contact on a local berth is resolved by the fender on
       // the actual step. Don't sample hypothetical depths inside a quay.

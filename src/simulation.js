@@ -12,6 +12,9 @@ import {stepLock} from './locks.js';
 import tokyoCoast from '../data/coast.json' with {type:'json'};
 import {anchorStep} from './anchor.js';
 import {stepBisan} from './bisan-rules.js';
+import {unproject} from './coordinates.js';
+import {depthAt} from './depth.js';
+import {isUlcv,ulcvStep} from './ulcv.js';
 import {tugStep} from './tug.js';
 import {safetyScan,cleanTraffic,validContact} from './safety.js';
 import {beginTurn,recordTurn} from './turn.js';
@@ -281,7 +284,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
 
 // Keep each civilian ship independent of the geographic exercise.
 export const merchantRoutes=[];
-for(const [id,key] of [['cargo','container'],['container364','container364'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],...coastalKeys.map(id=>[id,id]),['ropax','ropax'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry199','ferry199'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
+for(const [id,key] of [['cargo','container'],['container364','container364'],['container400','container400'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],...coastalKeys.map(id=>[id,id]),['ropax','ropax'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry199','ferry199'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
   for(const route of ['north','south','inbound','outbound','harumiRun']){
     if(route==='harumiRun'&&!['cargo','ropax',...coastalKeys].includes(id))continue;
     const scenario=route==='north'?id:id+'-'+route;
@@ -389,6 +392,7 @@ export function tick(sim,dt=STEP) {
   else{stepBoat(own,dt,waveDrag,sim.driftOff?0:sim.current?.gradient);settleHelm(own);}
   recordTurn(own,own.x-oldX,own.z-oldZ);
   tugStep(sim,dt);
+  if(isUlcv(own))ulcvStep(sim,dt,depthAt(unproject(own)));
   if(own.spec.coastal499)lowSpeedStep(sim,dt);
   }
   if(sim.currentAt) {

@@ -72,6 +72,33 @@
         }
       ]
     },
+    "container400": {
+      "name": [
+        "24,000TEU級コンテナ船",
+        "400 m container ship"
+      ],
+      "note": [
+        "24,346 TEU、横24列の公表例を参考にした汎用船です。236,000 GT、241,000 DWT、満載喫水16.5 m、試験軽載15.4 m、22〜22.5 kt、主機65,000 kW、右回り1軸・固定ピッチ、船首スラスター3,000 kW×2は模擬用の推定です。船首2基は一括操作。旋回・停止はゲーム内の静水試験です。",
+        "Generic 24,346 TEU, 24-row hull. Assumed values include 236,000 GT, 241,000 DWT, 16.5 m laden or 15.4 m test draft, 22–22.5 kt, 65 MW, one right-handed fixed-pitch propeller and two 3 MW bow thrusters under a common control. Handling figures are simulated."
+      ],
+      "refs": [
+        {
+          "title": ["上海市の港湾報道", "Shanghai port report"],
+          "url": "https://touch.shio.gov.cn/jsp/jrsh_detail.jsp?id=20230406232033126",
+          "scope": ["全長399.99 m、幅61.3 m、24,346 TEU", "399.99 m LOA, 61.3 m beam, 24,346 TEU"]
+        },
+        {
+          "title": ["大型コンテナ船の比較表", "Large containership comparison"],
+          "url": "https://dynamar.com/wp-content/uploads/2024/09/SampleDLTR.pdf#page=42",
+          "scope": ["横24列と同規模船の諸元。表の喫水17 mと模擬値は異なります。", "24 rows and comparable dimensions. The tabulated 17 m draught differs from the model."]
+        },
+        {
+          "title": ["IMO MSC.137(76) 操縦性基準", "IMO MSC.137(76) manoeuvrability standards"],
+          "url": "https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.137%2876%29.pdf",
+          "scope": ["試験用語と参考基準。実船性能の保証はありません。", "Definitions and criteria only. No certification of a real ship."]
+        }
+      ]
+    },
     "container364": {
       "name": [
         "コンテナ船364m級",

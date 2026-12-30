@@ -15,7 +15,7 @@ export function vesselKind(ship){
   const model=spec.appearance??spec.model;
   if(spec.jcg)return 'generic';
   if(coastalTypes.has(model))return coastalTypes.get(model);
-  if(model==='container364'||model==='container')return 'container';
+  if(model==='container364'||model==='container400'||model==='container')return 'container';
   if(model==='generalCargo'||model==='roro'||model==='pctc')return 'cargo';
   if(model==='cable')return 'generic';
   if(model==='jetfoil'||spec.model==='passenger'||model==='ferry'||model==='shirahama')return 'ferry';
@@ -59,6 +59,7 @@ export function trafficAppearance(ship,distance,compat=false){
   if(model==='roro'||model==='cable')return model;
   if(kind==='cargo')return 'generalCargo';
   if(kind==='container'){
+    if(model==='container400')return distance>(compat?500:1700)?'container400Far':'container400';
     const large=spec.length>=330;
     if(distance>(compat?500:1700))return large?'container364Far':'cargoFar';
     return large?'container364':'cargo';

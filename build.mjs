@@ -77,6 +77,7 @@ const crew=modelLoader('crew','crew-model','crewModel',{CREW_GLB:modelPack('moor
 const harborKit=modelLoader('harbor','harbor-kit','harborKit',{HARBOR_GLB:modelPack('kit','harbor'),
   HARBOR_TEXTURE:modelPack('materials','harbor','webp')});
 const north=modelLoader('north','north','openNorth',{
+  ATLANTIC_GLB:modelPack('atlantic','harbor'),
   BREAKER_MODEL:modelPack('icebreaker'),
   NORTH_LAND:Object.fromEntries(['ne','nw','is','fk','cu'].map(k=>[k,
     polarPack(k,'document.currentScript.areaData="'+readFileSync('assets/north/'+k+'.gz').toString('base64')+'";','northland')]))
@@ -137,7 +138,7 @@ writeFileSync('docs/'+observer.file,watch.stdout);
 writeFileSync('docs/'+scenery.file,js);
 for(const [name,body] of polarBodies)writeFileSync('docs/'+name,body);
 for(const file of readdirSync('docs/areas'))
-  if(/^(polar-(icebreaker|syowa|scene)|crew-(scene|mooring)|harbor-(scene|kit|materials)|models-scene|surfaces-marine|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene)|tatsumi-(quay|scene)|ryukyu-(scene|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
+  if(/^(polar-(icebreaker|syowa|scene)|crew-(scene|mooring)|harbor-(scene|kit|materials|atlantic)|models-scene|surfaces-marine|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene)|tatsumi-(quay|scene)|ryukyu-(scene|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 writeFileSync('docs/'+havana.file,harborCode);
 for(const file of readdirSync('docs/areas'))
   if(/^(northland-(ne|nw|is|fk|cu)|north-scene|nagoya-(harbor|scene))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);

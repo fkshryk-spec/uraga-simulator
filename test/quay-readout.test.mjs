@@ -29,7 +29,7 @@ test('A quay end is not extrapolated and a crossing wall is not counted as along
   assert.deepEqual(quayClearance(boat,1,[cross,pier]),{side:1,bow:null,stern:null});
 });
 
-test('Harumi port side run uses charted 464.94 m quay and the same hull as contact',()=>{
+test('Harumi port side run separates hull sections from rectangular contact bounds',()=>{
   const x=2070.3,z=-43960.1,u=1773.4,v=-44317.9;
   const len=Math.hypot(u-x,v-z),nx=(v-z)/len,nz=(x-u)/len;
   const coast=makeCoast(geometry),spec=ships.ferry144;
@@ -41,7 +41,10 @@ test('Harumi port side run uses charted 464.94 m quay and the same hull as conta
   for(const gap of [10,3.25,.94,.01]){
     const sim=pose(gap),reading=berthingRange(sim);
     assert.equal(reading.side,-1);
-    close(reading.bow,gap);close(reading.stern,gap);
+    const limits=quayClearance(sim.own,-1,[sim.berthFace.edge]);
+    close(limits.bow,gap);close(limits.stern,gap);
+    close(reading.mid,gap);
+    assert.ok(reading.bow>=gap-1e-6&&reading.stern>=gap-1e-6);
     assert.equal(coast.ground(sim.own),false);
   }
   assert.equal(coast.ground(pose(-.01).own),true);
@@ -81,6 +84,7 @@ test('Crab command closes both gaps while the display reports effective jet resp
   const now=berthingRange(sim);
   assert.equal(display(),'左65% / 左65%');
   assert.ok(now.bow<start.bow-1);
-  close(now.bow,now.stern);
+  close(now.mid,start.mid+own.x);
+  close(now.stern,start.stern+own.x);
   close(now.bow,start.bow+own.x);
 });

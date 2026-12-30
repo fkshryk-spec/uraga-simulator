@@ -68,14 +68,15 @@ const contact=`
 export function havanaWater({T,shore,project,terrain,material,env,scene}){
   const sea=env.water.material,refs=material.uniforms,saved=new Map();
   const map=edgeMap(T,project,terrain.origin,shore);
-  const params={havanaEdge:{value:map},havanaRect:{value:new T.Vector4(terrain.origin.x,terrain.origin.z,1950,950)},
-    uStrength:refs.uStrength,uShoreDepth:refs.uShoreDepth,worldToSun:refs.worldToSun};
+  // uragaSun owns the sea's depth sampler, strength and light matrix.
+  // Re-declaring them breaks WebGL, deleting them also breaks the next port.
+  const params={havanaEdge:{value:map},havanaRect:{value:new T.Vector4(terrain.origin.x,terrain.origin.z,1950,950)}};
   Object.assign(sea.uniforms,params);
   refs.havanaRect=params.havanaRect;
   // Keep this port's shaders and textures local to the active voyage.
   function install(m,s){saved.set(m,m.fragmentShader);m.fragmentShader=s;m.needsUpdate=true;}
   install(material,'uniform vec4 havanaRect;\n'+material.fragmentShader.replace('float air=d*fogDensity;',coast));
-  install(sea,'uniform sampler2D havanaEdge,uShoreDepth;uniform mat4 worldToSun;uniform float uStrength;uniform vec4 havanaRect;\n'+
+  install(sea,'uniform sampler2D havanaEdge;uniform vec4 havanaRect;\n'+
     sea.fragmentShader.replace('deep*=.9+.2*gust.b;',water)
     .replace('vec2 local=mat2',contact)
     .replace('obscured*intact','obscured*mix(intact,.89,hvNear)')
@@ -90,6 +91,7 @@ export function havanaWater({T,shore,project,terrain,material,env,scene}){
   return {dispose(){
     for(const [m,frag] of saved){m.fragmentShader=frag;m.needsUpdate=true;}
     for(const k of Object.keys(params))delete sea.uniforms[k];
+    delete refs.havanaRect;
     map.dispose();
   }};
 }

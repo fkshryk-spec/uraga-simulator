@@ -1,3 +1,4 @@
+import {ulcvStarts,ulcvRoute} from './ulcv.js';
 import {project,unproject} from './coordinates.js';
 import {quayExercise,tatsumiStarts} from './tatsumi.js';
 
@@ -9,9 +10,10 @@ export const dockingStarts=[
   {mode:'sendai',part:131,ja:'仙台港・フェリーふ頭右舷横付け',en:'Sendai · starboard side alongside',
     a:[141.008076,38.273141],b:[141.005806,38.273638],side:1}
 ];
-export const allDockingStarts=[...dockingStarts,...tatsumiStarts,
+export const allDockingStarts=[...dockingStarts,...tatsumiStarts,...ulcvStarts,
   {...dockingStarts[0],part:132,approach:true,ja:'芝浦ふ頭・斜め進入から左舷接岸',en:'Shibaura · angled port approach'}];
 export function alongsideRoute(route,exercise,spec){
+  if(exercise.ulcv)return ulcvRoute(route,exercise,spec);
   if(exercise.tatsumi){
     const points=quayExercise(exercise,spec).map(p=>{const {lon,lat}=unproject(p);return [lon,lat];});
     if(exercise.fromShibaura){

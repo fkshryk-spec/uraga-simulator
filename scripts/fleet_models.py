@@ -427,6 +427,7 @@ def freight(cable):
 profiles = {
  'roro':(11.5,7.6,'r'), 'cable':(10.5,4.6,'w'),
  'cargo':(11.45,9.3,'c'), 'jpFeeder':(11.45,9.3,'c'), 'container364':(15.85,13.7,'c'),
+ 'container400':(19.14,16.5,'c'),
  'tanker':(9.2,8,'t'), 'jpTanker':(11.2,8,'t'), 'generalCargo':(11.4,10,'c'),
  'jpCoaster':(13.2,10,'c'), 'jpGrab':(13.2,10,'c'),
  'coastal499':(3.94,2.15,'s'), 'box499':(4.04,2.35,'s'), 'oil499':(3.49,1.83,'s'),
@@ -613,6 +614,28 @@ def outfit(key,pos):
     if key in ('roro','cable'):
         freight(key=='cable')
     project_fittings(key,pos)
+    if key=='container400':
+        # 24 rows, with exposed reefer services, lashing platforms and
+        # diagonal bracing only at the outer edges of the central bays.
+        for s in sides:
+            for j in range(12):
+                z=-45+13.15*(j+.5)
+                x=s*29.93
+                for tier in range(1,4):
+                    y=17.8+2.64*tier
+                    box(grey,s*29.12,y,z,1.98,.15,.73)
+                    rod(pearl,(x,y-2.64,z),(x,y+.88,z),.075)
+                    rod(trim,(x,y-2.64,z),(s*28.23,y,z),.073)
+                    box(gold,x,y+.88,z,.11,.11,.75)
+            for k in (0,.19):
+                rod(gold if k else grey,(s*(30.32-k),16.81,-80),(s*(30.32-k),16.81,114),.075)
+            # Separate forecastle and stern mooring stations.
+            for x in (4,10):
+                drum(s*x,20.41,-177,2.5,.97,trim)
+                drum(s*x,17.8,196,2.5,.97,trim)
+            for z in (-185,194.4):
+                box(trim,s*8,19.39 if z<0 else 16.75,z,2.38,.4,1.15)
+                for j in (-.64,.64):stack(s*8+j,19.48 if z<0 else 16.93,z,.34,.73,ink)
     if key in ('cargo','jpFeeder','container364'):
         large=key=='container364'
         d=13.7 if large else 9.3

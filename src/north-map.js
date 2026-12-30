@@ -2,6 +2,7 @@ import {rad,m,clamp,offset,move,polar} from './north-voyage.js';
 import {wrap} from './north-weather.js';
 import {ports,marks} from './north-routes.js';
 import {drawLand,isLand} from './north-land.js';
+import {gulfTarget} from './gulf-targets.js';
 
 // Stereographic projection centred on the pole keeps local angles and has
 // no cut at the date line. The mini chart is true north up at own ship.
@@ -160,6 +161,29 @@ export function chartView(canvas,track,centre,scope,ready,active,ice){
       boxes.push([x-r-1,y-r-1,x+r+1,y+r+1]);
     }
     labels.push({x,y,name:p.name,accent,color});
+  }
+  const gulfPort=ready&&track.route.gulf&&!big&&scope<=1.5&&
+    ports.find(p=>p.gulf&&p.key===track.route.key);
+  if(gulfPort&&offset(gulfPort,centre).d<scope*1852){
+    const target=gulfTarget(gulfPort);
+    if(target){
+      const [x,y]=draw(target.point),start=draw(gulfPort),color='#ffa98d';
+      if(target.edge){
+        g.beginPath();g.moveTo(...draw(target.edge[0]));g.lineTo(...draw(target.edge[1]));
+        g.strokeStyle='#042331';g.lineWidth=5;g.stroke();
+        g.strokeStyle=color;g.lineWidth=2.6;g.stroke();
+      }
+      if(visible(x,y)){
+        g.beginPath();g.moveTo(x,y-6);g.lineTo(x+6,y);g.lineTo(x,y+6);g.lineTo(x-6,y);g.closePath();
+        g.fillStyle=color;g.fill();g.strokeStyle='#341e23';g.lineWidth=1.5;g.stroke();
+        boxes.push([x-7,y-7,x+7,y+7]);
+        labels.push({x,y,name:target.buoy?'沖合ブイ':'接岸目標',accent:true,color});
+      }
+      if(visible(...start)){
+        seen.add(gulfPort.name);
+        tag({...gulfPort,name:'出航点'},true);
+      }
+    }
   }
   for(const i of [0,stages.length-1,...stages.map((_,i)=>i).slice(1,-1)]){
     const p=stages[i];

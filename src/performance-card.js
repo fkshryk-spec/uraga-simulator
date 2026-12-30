@@ -66,6 +66,7 @@ export function performanceTrials(spec){
 }
 
 function propulsor(p,tr){
+  if(p.appearance==='container400')return tr('1軸・固定ピッチ、船首スラスター2基一括','Single FPP · paired bow thrusters, common control');
   if(p.coastal499)return p.joystick?
     tr('1軸・ベクツイン舵とバウスラスター（接岸時ジョイスティック）','Single shaft · Vectwin rudders and bow thruster (docking joystick)'):
     tr('1軸・通常舵とバウスラスター','Single shaft · conventional rudder and bow thruster');
@@ -103,7 +104,9 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
     result?measure(result.metres)+' / '+result.seconds.toFixed(1)+tr(' 秒',' s'):'—');
   const helm=rudderRange(p)+'°'+(p.model==='escort'?tr('（20 kt以上は20°）',' (20° at 20 kt or above)'):'');
   const direction=tr('未反映（舵中央・静水では回頭なし）','Not modelled · no swing in still water at midships');
-  const note=p.appearance==='pctc'?tr(
+  const note=p.appearance==='container400'?tr(
+    '横24列・24,346 TEU級。喫水16.5 m（試験軽載15.4 m）、主機65,000 kW、船首スラスター3,000 kW×2、操船性能は模擬用の推定です。',
+    '24 rows, 24,346 TEU class. Assumed draft 16.5 m (15.4 m light trial), 65 MW engine, two 3 MW bow thrusters and simulated manoeuvring.'):p.appearance==='pctc'?tr(
     '名古屋港から完成車を運ぶ大型船です。7,000台は基準車換算。喫水・速力・操船性能と船首スラスターは推定です。',
     'Vehicle exports from Nagoya. Capacity in standard cars. Draft, speed, handling and bow thruster are estimated.'):p.appearance==='roro'?tr(
     '車両を運ぶ貨物船です。航海速力を上限とし、停止は別の167m級RORO船、旋回・機関応答は既存船型から推定しました。',
@@ -125,6 +128,7 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
     '</p><table><tbody>'+
     row(tr('全長 × 幅 / 基準喫水','Length × beam / nominal draft'),p.length+' × '+p.beam+' m / '+p.draft+' m')+
     row(tr('模型の水面上高','Model air draft'),(shipHeight(p).height??'—')+tr(' m（実船は未確認）',' m (real vessel unknown)'))+
+    (id==='container400'?row(tr('総トン数 / 載貨重量','Gross tonnage / deadweight'),p.gt.toLocaleString('en-US')+' GT / '+p.deadweightTons.toLocaleString('en-US')+' DWT'):'')+
     (p.coastal499?row(tr('総トン数','Gross tonnage'),'499 GT'+(p.teu?' · '+p.teu+' TEU':'')):'')+
     (p.appearance==='cargoFerry121'?row(tr('総トン数 / 旅客定員','Gross tonnage / passengers'),p.gt+' GT / '+p.passengerCapacity+tr('名','')):'')+
     (p.appearance==='roro'||p.appearance==='ferry145'||p.appearance==='cable'||p.appearance==='pctc'?row(tr('総トン数','Gross tonnage'),p.gt.toLocaleString('en-US')+' GT'):'')+

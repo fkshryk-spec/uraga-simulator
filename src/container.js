@@ -1,7 +1,21 @@
-// Generic gearless container ships, 200 x 32 m and 364 x 51 m.
-export function containerShip({quad,box,hull,loft,tube},far=false,large=false,coastal=false){
+// Generic gearless container ships. The 24-row variant shares the twin
+// island detailing but keeps the ISO container dimensions in metres.
+export function ultraContainer(g,far=false){
+  const sx=61.3/51,sz=400/364;
+  const height=y=>y<0?y*1.205:y<13.7?y*16.5/13.7:16.5+(y-13.7)*1.1;
+  const point=([x,y,z])=>[x*sx,height(y),z*sz];
+  containerShip({
+    hull:(st,bands,deck)=>g.hull(st.map(([z,w,h,r=0])=>[z*sz,w*sx,height(h),r*sz]),bands,deck,-16.5),
+    loft:(x,rows)=>g.loft(x*sx,rows.map(([y,z,w,l,r,c])=>[height(y),z*sz,w*sx,l*sz,r*sz,c])),
+    box:(c,x,y,z,w,h,d)=>g.box(c,...point([x,y,z]),w*sx,h*1.1,d*sz),
+    tube:(c,a,b,r,n)=>g.tube(c,point(a),point(b),r*1.1,n),
+    quad:g.quad,stow:g
+  },far,true);
+}
+export function containerShip({quad,box,hull,loft,tube,stow},far=false,large=false,coastal=false){
+  const ultra=!!stow;
   const slate=0x466278,charcoal=0x263845,silver=0xb9c7cb;
-  const steel=0x71818a,navy=large?slate:coastal?0x256869:0x245e86,boot=0x172832,red=0x9a402f,deck=coastal?0x388172:0x65776f;
+  const steel=0x71818a,navy=ultra?0x315c6a:large?slate:coastal?0x256869:0x245e86,boot=0x172832,red=0x9a402f,deck=coastal?0x388172:0x65776f;
   const enamel=0xf1f0e5,shaded=0xb6c2c2,deep=0x142a36,glass=0x234455,orange=0xea6b22;
   const sides=[-1,1];
   const line=(a,b,r=.058,c=enamel,n=5)=>tube(c,a,b,r,n);
@@ -11,24 +25,28 @@ export function containerShip({quad,box,hull,loft,tube},far=false,large=false,co
     [-87,10.72,11.3,3.5],[-81,12.49,11.2,2.2],[-80.9,12.5,9.3,2.2],
     [-71,14.55,9.3,1],[-58,15.68,9.3],[-42,16,9.3],[58,16,9.3],
     [78,15.95,9.3,-1],[92,15.48,9.3,-3],[98,14.71,9.3,-4],[100,13.5,9.3,-4.75]];
+  if(ultra)st.splice(4,2,[-86,11.08,11.2,3.23],[-85.9,11.1,9.3,3.23]);
   if(large)for(const p of st){p[0]*=1.82;p[1]*=51/32;p[2]+=4.4;if(p[3])p[3]*=1.82;}
-  hull(st,[[-.8,.64],[-.04,.96,red],[.08,.98,red],[.103,.984,boot],[.9,1,navy],
+  hull(st,[[ultra?-1:-.8,.64],[-.04,.96,red],[.08,.98,red],[.103,.984,boot],[.9,1,navy],
     [.965,1,large?charcoal:0x23465a],[.99,1,large?silver:0xd5d6c3],[1,1,steel]],deck);
   if(large)loft(0,[[-7,-168,7,14,2,red],[-3,-171,7,15,3,red],[-.1,-166,5,12,2,red]]);
   else loft(0,[[-5,-92,4,9,1,red],[-2.3,-93.5,5,10,2,red],[-.05,-91,3,6,1,red]]);
-  // Hatches carry up to 12 or 20 standard-width rows. Each exposed roof and
+  // Hatches carry up to 12, 20 or 24 standard-width rows. Each exposed roof and
   // corrugated side is drawn once. Internal faces are omitted for traffic.
   const palette=[0xd65b42,0x339ca4,0xcb8959,0x508eb3,0x34a187,0xc95340,0xe1e1d7,
     0xe27542,0xd24e3b,0x3f96bd,0xd7cc9d,0x618893,0x56a6af,0xebede5,0xcd4b40,0xe5ae43];
   const tone=(c,k)=>Math.min(255,(c>>16)*k)<<16|Math.min(255,((c>>8)&255)*k)<<8|Math.min(255,(c&255)*k)|0;
   const skin=(col,point,a,b,u,v)=>quad(col,point(a,u),point(b,u),point(b,v),point(a,v));
-  const tiers=large?[5,6,7,7,8,8,8,8,9,9,9,8,8,9,9,8,9,8,8,7,7,6,5]:[3,4,4,4,5,5,5,5,4,4,4,3];
-  const dy=large?4.4:0;
+  const tiers=ultra?[4,6,6,7,7,8,8,8,9,10,10,11,11,10,10,11,10,11,10,9,9,8,9,8,7]:
+    large?[5,6,7,7,8,8,8,8,9,9,9,8,8,9,9,8,9,8,8,7,7,6,5]:[3,4,4,4,5,5,5,5,4,4,4,3];
+  const dy=ultra?7.2:large?4.4:0,base=stow?.box??box;
   for(let j=0;j<tiers.length;j++){
-    const z=large?(j<7?-146+j*12.85:j<19?-37+j*12.85-7*12.85:133+12.85*(j-19)):j<10?-73+j*12.85:77.45+12.88*(j-10);
-    const n=large?([16,16,18,18][j]??(j>=21?18:20)):j===0?10:12,span=n*2.49;
-    box(boot,0,9.86+dy,z,span,1.12,12.5);
-    box(steel,0,10.52+dy,z,span+.12,.2,12.54);
+    const z=ultra?(j<8?-164+j*12.85:j<21?-45+(j-8)*13.15:147+(j-21)*12.85):
+      large?(j<7?-146+j*12.85:j<19?-37+j*12.85-7*12.85:133+12.85*(j-19)):j<10?-73+j*12.85:77.45+12.88*(j-10);
+    const n=ultra?([14,18,20,22,22,22][j]??(j>=23?22:24)):
+      large?([16,16,18,18][j]??(j>=21?18:20)):j===0?10:12,span=n*2.49;
+    base(boot,0,9.86+dy,z,span,1.12,12.5);
+    base(steel,0,10.52+dy,z,span+.12,.2,12.54);
     const count=i=>i<0||i>=n?0:tiers[j]-Number((i===0||i===n-1)&&j%3!==0)-Number((j*11+i*7)%17===9);
     for(let i=0;i<n;i++){
       const x=(i-(n-1)/2)*2.49;
@@ -41,7 +59,7 @@ export function containerShip({quad,box,hull,loft,tube},far=false,large=false,co
           skin(tone(c,1.13),roof,-1.219,1.219,-6.096,6.096);
           if(!far){
             const rib=(u,v)=>[x+u,y+2.606,z+v];
-            for(let m=-5.65;m<=5.7;m+=large&&j>6?.84:.39)skin(tone(c,.92),rib,-1.04,1.04,m,m+.09);
+            for(let m=-5.65;m<=5.7;m+=ultra?1.5:large&&j>6?.84:.39)skin(tone(c,.92),rib,-1.04,1.04,m,m+.09);
             for(const t of sides)skin(tone(c,1.26),rib,t*1.15,t*1.205,-6.05,6.05);
           }
         }
@@ -51,20 +69,20 @@ export function containerShip({quad,box,hull,loft,tube},far=false,large=false,co
             skin(c,side,-6.096,6.096,0,2.591);
             if(!far){
               const rib=(u,v)=>[x+s*1.236,y+v,z+u];
-              for(let m=-5.78;m<5.8;m+=large?.54:.34)skin(tone(c,.77),rib,m,m+.1,.12,2.473);
+              for(let m=-5.78;m<5.8;m+=ultra?.91:large?.54:.34)skin(tone(c,.77),rib,m,m+.1,.12,2.473);
               skin(tone(c,1.15),rib,-6.096,6.096,2.48,2.582);
               skin(0xd4d1b6,rib,4.52,5.7,1.59,2.12);
             }
           }
-          const nearEnd=s>0?(large?(j===6||j===18||j===22):(j===9||j===11))||tiers[j+1]<=k:
-            j===0||(large?(j===7||j===19):j===10)||tiers[j-1]<=k;
+          const nearEnd=s>0?(ultra?(j===7||j===20||j===24):large?(j===6||j===18||j===22):(j===9||j===11))||tiers[j+1]<=k:
+            j===0||(ultra?(j===8||j===21):large?(j===7||j===19):j===10)||tiers[j-1]<=k;
           if(!nearEnd&&k<num-1&&i!==0&&i!==n-1)continue;
           const end=(u,v)=>[x+u,y+v,z+s*6.096];
           skin(c,end,-1.219,1.219,0,2.591);
           if(!far&&(nearEnd||k===num-1)){
             const trim=(u,v)=>[x+u,y+v,z+s*6.114];
             skin(tone(c,.59),trim,-.025,.025,0,2.59);
-            for(const u of [-.97,-.26,.26,.97])skin(0x888e86,trim,u-.027,u+.027,.06,2.52);
+            for(const u of (ultra&&j>0&&j<24?[-.26,.26]:[-.97,-.26,.26,.97]))skin(0x888e86,trim,u-.027,u+.027,.06,2.52);
             skin(0xd6d6bb,trim,.46,.89,1.75,2.35);
             skin(0xc3924a,trim,-.8,-.56,1.14,1.42);
           }

@@ -14,6 +14,11 @@ const civilian=[
  ['whale','観鯨船',26,7,2.3,11,'utility'],['bulk','ばら積み船',190,30,10,14,'bulk190']
 ];
 export function fleet(region){
+  if(region==='gulf')return [
+    {id:'crude',name:'原油タンカー180m級',length:180,beam:32.2,draft:11,speed:15.3,model:'tanker'},
+    {id:'lng',name:'LNG船290m級',length:289.5,beam:49,draft:11.9,speed:19.5,model:'lng'},
+    {id:'vlcc',name:'超大型原油船330m級',length:330,beam:60,draft:20,speed:15.8,model:'tanker'}
+  ];
   if(polar(region))return Object.entries(iceShips).filter(([id])=>region!=='nw'||id!=='lng')
     .map(([id,s])=>({...s,id,model:model[id]}));
   return civilian.filter(([id])=>region==='fk'?!['ferry','roro','whale','bulk'].includes(id):
@@ -54,9 +59,15 @@ export function chart(route){
   }
   return {points,stages,length:at,position,route};
 }
+export const groupFor=route=>route.gulf?'gulf':route.region;
+export function panamaHandoff(s,track){
+  // Existing playable canal uses the original locks, not the newer wider chambers.
+  return s.done&&track.route.gulf&&track.route.exit==='west'&&s.end===track.stages.length-1&&
+    s.ship.id==='crude'&&s.ship.length<=289.6&&s.ship.beam<=32.31&&s.ship.draft<=12.04?'tanker':null;
+}
 export function initial(track){
-  const {id,region}=track.route,ships=fleet(region);
-  const ship=({'ne-khatanga':'research','ne-yenisei':'research','is-ferry':'ferry','cu-coast':'pleasure'})[id]??
+  const {id,region}=track.route,ships=fleet(groupFor(track.route));
+  const ship=track.route.defaultShip??({'ne-khatanga':'research','ne-yenisei':'research','is-ferry':'ferry','cu-coast':'pleasure'})[id]??
     ({ne:'container',nw:'research',is:'cruise',fk:'cargo',cu:'cruise'})[region];
   return {id,region,ship:ships.find(s=>s.id===ship)??ships[0],season:region==='fk'?'winter':'summer',
     formation:'normal',role:'merchant',mode:'live',manual:5,weather:'live',phenomenon:'降雪',easy:true,
@@ -69,6 +80,14 @@ export function status(s,p,w,obs=null){
 export function limits(s,track){
   const {region,ship}=s;
   let {start,end}=s;
+  if(track.route.gulf){
+    if(!fleet('gulf').some(v=>v.id===ship.id))return {end,error:'原油タンカーかLNG船を選択してください。'};
+    const offshore=track.stages.findIndex(p=>p.name==='メキシコ湾');
+    if(ship.id==='vlcc'&&track.route.key!=='loop'&&start<offshore)
+      return {end,error:'喫水20 m級は港内対象外。海上原油港か、メキシコ湾以遠から出航してください。'};
+    if(track.route.exit==='west'&&end===track.stages.length-1&&ship.id!=='crude')
+      return {end,note:'この船型はコロン沖まで。模擬運河の旧閘門の寸法を超えます。'};
+  }
   if(region==='fk'&&(ship.length>165||ship.beam>26||ship.draft>5.5)){
     const gate=track.stages.findIndex(p=>p.name.includes('ポート・ウィリアム'));
     const inside=p=>/スタンリー港|ナローズ|Narrows|FIPASS/i.test(p.name);

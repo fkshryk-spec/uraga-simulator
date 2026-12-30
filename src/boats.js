@@ -5,7 +5,7 @@ import {escort133} from './escort133.js';
 import { escort } from './escort.js';
 import {patrolLarge,patrolSmall} from './coastguard.js';
 import { asev } from './asev.js';
-import { containerShip } from './container.js';
+import { containerShip,ultraContainer } from './container.js';
 import {coastalMerchant} from './coastal-merchant.js';
 import {coaster499,coasterLayouts} from './coaster499.js';
 import {bulkCarrier} from './bulk190.js';
@@ -740,6 +740,8 @@ const civilModels=new Map([
   ['tug',[30,11,harbourTug]],
   ['container364', [364, 51, g => containerShip(g,false,true)]],
   ['container364Far', [364, 51, g => containerShip(g,true,true)]],
+  ['container400', [400, 61.3, g => ultraContainer(g)]],
+  ['container400Far', [400, 61.3, g => ultraContainer(g,true)]],
   ['tanker', [180, 29, g => merchant(g, true)]],
   ['lng', [289.5,49,lngCarrier]],
   ['passenger', [90, 18, ferry]],

@@ -12,6 +12,7 @@ export function modelFigures(id, en=false){
   if(id==='cape290')parts.push(s.holdCount+(en?' holds':'船倉')+' · '+s.deadweightTons.toLocaleString('en-US')+' DWT');
   if(id==='roro'||id==='cable')parts.push(s.gt.toLocaleString('en-US')+' GT');
   if(id==='pctc')parts.push(s.gt.toLocaleString('en-US')+' GT',s.ceu.toLocaleString('en-US')+' CEU');
+  if(id==='container400')parts.push(s.gt.toLocaleString('en-US')+' GT',s.deadweightTons.toLocaleString('en-US')+' DWT',s.capacityTEU.toLocaleString('en-US')+' TEU');
   parts.push((en?'Cap ':'上限 ')+s.maxKnots+' kt');
   if(id==='lng')parts.push((en?'Moss tanks × ':'モス型球形タンク × ')+s.tankCount+' · '+s.cargoCapacityM3.toLocaleString('en-US')+' m³');
   return parts.join('　·　');

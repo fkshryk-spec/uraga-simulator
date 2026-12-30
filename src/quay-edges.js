@@ -2,6 +2,7 @@
 // Fixture locations are estimates. Natural coasts away from ports stay solid.
 import {project,unproject} from './coordinates.js';
 import {kimitsuBasin} from './kisarazu.js';
+import {ulcvBerth} from './ulcv.js';
 import {ikiPorts} from './iki-ports.js';
 import places from '../data/places.json' with {type:'json'};
 import directory from '../data/harbour-index.json' with {type:'json'};
@@ -37,7 +38,7 @@ export function nearbyQuays(sim,range=800){
   if(old&&old.coast===sim.coast&&old.range>=range&&Math.hypot(p.x-old.x,p.z-old.z)<80)return old.list;
   const {ports,piers}=portData(sim);
   const list=piers.filter(e=>edgeDistance(p,e)<range+120);
-  if(kimitsuBasin(unproject(p))||ports.some(q=>(p.x-q.x)**2+(p.z-q.z)**2<(4000+range)**2)){
+  if(ulcvBerth(p)||kimitsuBasin(unproject(p))||ports.some(q=>(p.x-q.x)**2+(p.z-q.z)**2<(4000+range)**2)){
     for(const e of sim.coast.nearbyEdges(p,range+120)){
       const {x,z,u,v}=e,dx=u-x,dz=v-z,l=Math.hypot(dx,dz);
       if(l<30||edgeDistance(p,e)>range+120)continue;

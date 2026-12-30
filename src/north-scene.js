@@ -1,4 +1,4 @@
-import {northLand,isLand} from './north-land.js';
+import {northLand,isLand,nearestShore} from './north-land.js';
 import {shape,clamp,rad,offset,polar,move,kt} from './north-voyage.js';
 import {floes,weatherGlass} from './north-effects.js';
 import {waterfront} from './north-quays.js';
@@ -63,11 +63,31 @@ export async function newScene(T,tools,canvas,glass,start){
   function nearPort(s){
     if(berthing||!ports.some(p=>p.region===s.region&&offset(s,p).d<34000))return;
     berthing=true;
-    readPack(tools.harbor).then(open=>open(T,ctx)).then(kit=>{
-      if(closed)kit.dispose();else pier=waterfront(T,scene,{...ctx,fleet,paint:mat},kit,coat);
+    readPack(tools.harbor).then(open=>open(T,ctx)).then(async kit=>{
+      let atlantic;
+      if(!closed&&s.region==='cu'&&typeof ATLANTIC_GLB!=='undefined'){
+        try{atlantic=await runtime.decode(ATLANTIC_GLB,readPack);}
+        catch(e){console.warn('Atlantic harbour detail',e);}
+      }
+      if(closed){
+        kit.dispose();atlantic?.traverse(o=>{if(o.isMesh){o.material.dispose();o.geometry.dispose();}});
+      }else pier=waterfront(T,scene,{...ctx,fleet,paint:mat,atlantic},kit,coat);
     }).catch(e=>console.warn('Harbour detail',e));
   }
   let bridge=false,yaw=start.region==='fk'?.59:start.region==='is'?-.56:-.85,pitch=.30,zoom=1.53,look=0,tilt=0,drag;
+  // Open on the seaward side so each departure shows its own terminal.
+  // This sets the initial view only. The first drag takes over immediately.
+  if(start.id?.startsWith('gulf-')&&start.at===0){
+    const offshore=start.id.startsWith('gulf-loop-');
+    const shore=offshore?null:nearestShore(start.lon,start.lat,2500);
+    // The floating buoy would otherwise be hidden by the aft deckhouse.
+    if(offshore){yaw=1.40;pitch=.66;zoom=1.26;}
+    if(shore){
+      const side=((offset(start,shore).heading-start.heading+540)%360-180)*rad;
+      yaw=clamp(side,-2.21,2.21);
+      pitch=.32;
+    }
+  }
   const controls=new AbortController(),signal=controls.signal;
   canvas.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);},{signal});
   canvas.addEventListener('pointermove',e=>{
@@ -190,7 +210,7 @@ export async function newScene(T,tools,canvas,glass,start){
     const clip=bridge?1.18:clamp(range*.022,1.6,12);
     if(clip!==camera.near){camera.near=clip;camera.updateProjectionMatrix();}
     if(bridge){
-      const cargo=['cargo','container','lng','bulk','tanker'].includes(s.ship.id);
+      const cargo=['cargo','container','lng','bulk','tanker','crude','vlcc'].includes(s.ship.id);
       const fwd=(cargo?-.20:.32)*len;
       const height=Math.max(s.ship.id==='pleasure'?3.5:8,Math.min(68,len*(cargo?.195:.225)));
       camera.position.set(Math.sin(h)*fwd,height,-Math.cos(h)*fwd);
