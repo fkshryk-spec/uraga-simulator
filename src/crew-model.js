@@ -75,6 +75,7 @@ export function rigCrew(T,source){
       const torso=(x,y,z)=>v(x,y,z).applyQuaternion(vest.quaternion).add(vest.position);
       head.position.copy(torso(0,.528,.016));
       head.rotation.set(.115+.2*a+.275*low,.095*Math.sin(t*.82)*(1-a),-.013);
+      const touches=[];
       for(const {sign:s,thigh,shin,boot,upper,cuff,hand,contactShadow} of limbs){
         const walking=p.step||0;
         const foot=v(s*.17,Math.max(0,s*walking)*.058,s*(.084+walking*.19));
@@ -94,7 +95,9 @@ export function rigCrew(T,source){
         orient(upper,elbow,shoulder);orient(cuff,wrist,elbow);orient(hand,grip,wrist);
         // The palm encloses the centre of the same strand used by the rope.
         hand.rotateY(-s*(1-a)*1.04);
+        touches.push(grip.clone().applyQuaternion(obj.quaternion).add(base));
       }
+      return touches;
     };
   }
 
@@ -339,7 +342,7 @@ export function rigCrew(T,source){
         g.addScaledVector(ashore,d*wave*pull*.147);g.y+=d*.073*pull*wave;
         return g;
       });
-      receivers[i](a<-.66||a>5.2?null:pierBase,ashore,phase,sim.time+i,hauling);
+      const contacts=receivers[i](a<-.66||a>5.2?null:pierBase,ashore,phase,sim.time+i,hauling);
       const tip=from.clone().lerp(centre,pass);
       const arc=4*pass*(1-pass);
       tip.y-=Math.min(1.4,post.distanceTo(ship)*.06)*arc;
@@ -351,6 +354,9 @@ export function rigCrew(T,source){
       far.y+=4*flying*(1-flying)*Math.min(3.7,1+from.distanceTo(receive)*.16);
       const carried=ramp(a,1.24,1.70);
       far.lerp(receive,carried);
+      // Reach is limited by the animated elbow. Lay the messenger through
+      // the realised glove position, not the original, unrestricted IK goal.
+      if(contacts)far.lerp(contacts[1],carried*(1-ramp(a,2.68,3.07)));
       h.pouch.visible=!back&&a>.32&&a<1.72;
       h.pouch.position.copy(far);
       h.pouch.rotation.set(.52+a*6,0,.3);
@@ -382,7 +388,33 @@ export function rigCrew(T,source){
       draw(h.line,1);if(h.back)draw(h.back,-1);
     }
   }
-  return {root,update,dispose(){
+  // Coastal ports use the same PPE and rig in local pier coordinates.
+  // One receiver per lead. Offset the waiting positions to avoid stepping
+  // through loaded lines or placing both crew inside a shared bollard.
+  function attend(points,lines,time){
+    if(!receivers){
+      for(const child of root.children)child.visible=false;
+      receivers=points.map(()=>person(true));
+    }
+    root.visible=true;
+    const grips=[];
+    for(const [i,[x,post]] of points.entries()){
+      const a=6*lines-i,side=x>post?-1:1;
+      const reach=ramp(a,.61,.84)-ramp(a,.968,1);
+      const down=ramp(a,.875,.993);
+      const step=ramp(a,.32,.81)-ramp(a,.97,1.14);
+      const base=v(post+side*(.56+.2*(1-step)),0,1.10+(1-step)*(1.23+i*.23));
+      const front=v(post-base.x,0,.75-base.z).normalize();
+      const center=v(post+side*.21,1.04-.61*down,.88);
+      const hands=[-.088,.088].map(r=>center.clone().add(v(r*front.z,0,-r*front.x)));
+      const pair=receivers[i](base,front,{
+        receive:reach,down,step:Math.sin(12*step)*Math.sin(Math.PI*step)
+      },time+i,hands);
+      grips.push(pair[0].lerp(pair[1],.5));
+    }
+    return grips;
+  }
+  return {root,update,attend,dispose(){
     root.removeFromParent();
     for(const lead of leads??[])lead.dispose();
     for(const geometry of [...parts.values(),...dynamic])geometry.dispose();

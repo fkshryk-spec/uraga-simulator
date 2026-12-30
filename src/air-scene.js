@@ -130,7 +130,26 @@ export function aircraftScene(T,scene,canvas){
     plume.rotation.x=-Math.PI/2;obj.add(plume);scene.add(obj);
     const flaps=[m.getObjectByName('flap-1'),m.getObjectByName('flap1')].filter(Boolean)
       .map(flap=>({flap,hinge:flap.quaternion.clone()}));
-    return {obj,m,lights,plume,surfaces,gear:m.getObjectByName('gear'),flaps};
+    // Landing gear, controllable flaps, spinning discs and lamps remain
+    // independent of the fixed airframe at both detail levels.
+    const fixed=m.children.filter(o=>o.isMesh&&!o.name.startsWith('flap')&&o.geometry.type!=='CircleGeometry');
+    return {obj,m,lights,plume,surfaces,gear:m.getObjectByName('gear'),flaps,fixed};
+  }
+  function airframe(row,type,d,fleet){
+    const reach=Math.max(1050,classes[type][1]*64);
+    const near=d<reach*(row.detail?.visible?1.16:1);
+    const key='air'+type[0].toUpperCase()+type.slice(1);
+    const geometry=near&&fleet?.geometryFor?.(key);
+    if(geometry&&!row.detail){
+      const paint=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+      row.surfaces.push([paint,1,false]);
+      row.detail=new T.Mesh(geometry,paint);
+      row.detail.name=key;row.m.add(row.detail);
+    }
+    if(!row.detail)return;
+    if(geometry)row.detail.geometry=geometry;
+    row.detail.visible=!!geometry;
+    for(const section of row.fixed)section.visible=!geometry;
   }
   let down;
   canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
@@ -142,7 +161,7 @@ export function aircraftScene(T,scene,canvas){
     label.hidden=!pick;
     if(pick){label.textContent=pick.text;label.style.left=Math.min(innerWidth-190,pick.x+10)+'px';label.style.top=Math.max(12,pick.y-36)+'px';}
   });
-  function draw(sim,camera,day,visibility,plan){
+  function draw(sim,camera,day,visibility,plan,fleet){
     for(const pool of fleets.values())for(const row of pool)row.obj.visible=false;
     hits.length=0;ramp.visible=false;
     if(sim.cover||plan||!sim.flights){const label=document.getElementById('airPick');if(label&&!label.hidden)label.hidden=true;return;}
@@ -173,6 +192,7 @@ export function aircraftScene(T,scene,canvas){
       }
       const alpha=smooth(.003,.12,trans)*smooth(.009,.105,day);
       m.visible=alpha>.001;
+      if(m.visible)airframe(row,f.type,d,fleet);
       for(const [mat,base,blend] of row.surfaces){
         const transparent=blend||alpha<.999;
         if(mat.transparent!==transparent){mat.transparent=transparent;mat.needsUpdate=true;}

@@ -23,6 +23,7 @@ import {createBoat, setCruise, stepBoat, KNOT} from './dynamics.js';
 
 import {breakwaterContact} from './port-marks.js';
 import {landingAt,lowSpeedStep,fender,updateLines,releaseLines} from './coastal-berth.js';
+import {serviceStep,receiverId} from './bunker-service.js';
 import {practiceHosts} from './alongside.js';
 import {nearbyQuays} from './quay-edges.js';
 import {tendLines} from './mooring-work.js';
@@ -81,6 +82,7 @@ export const DEFAULT_MODE='north';
 export const situations={
   cargo:['container',139.781,35.218,0,12],
   anchorPractice:['container',139.7092222,35.4462778,0,0],
+  bunkerPractice:['bunker95',139.7313333,35.4560556,0,0],
   tugPractice:['container',139.7313333,35.4560556,0,0],
   kurofune:['kurofune',139.781,35.218,0,8],
   yukikaze:['yukikaze',139.781,35.218,0,12],
@@ -300,7 +302,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
 
 // Keep each civilian ship independent of the geographic exercise.
 export const merchantRoutes=[];
-for(const [id,key] of [['cargo','container'],['container364','container364'],['container400','container400'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],...coastalKeys.map(id=>[id,id]),['ropax','ropax'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry199','ferry199'],['cruise230','cruise230'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
+for(const [id,key] of [['cargo','container'],['container364','container364'],['container400','container400'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],['bunker95','bunker95'],...coastalKeys.map(id=>[id,id]),['ropax','ropax'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry199','ferry199'],['cruise230','cruise230'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
   for(const route of ['north','south','inbound','outbound','harumiRun']){
     if(route==='harumiRun'&&!['cargo','ropax',...coastalKeys].includes(id))continue;
     const scenario=route==='north'?id:id+'-'+route;
@@ -335,6 +337,15 @@ export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const trip={position:entranceInfo(own),entered:false,exited:false,crossedE:false,offSide:false,advisory:false,
     yokoLeaving:false,yokoExit:false};
   const sim={ships,coast,own,traffic,scenario,mode,trip,trail:[{x,z}],zone:zone(own),time:0,frameRemainder:0,over:false,ended:null};
+  if(mode==='bunkerPractice'){
+    const spec=ships.ferry145;
+    const berth={x:x-(own.spec.beam+spec.beam)/2-8,z};
+    const host=contact(receiverId,'旅客フェリー（模擬）',spec,berth,0,0);
+    host.nameEn='Passenger ferry (exercise)';
+    traffic.length=0;
+    traffic.push({...host,seaSide:1,moored:true,exercise:true});
+    sim.freeSailing=true;
+  }
   if(mode==='yoshikura'||mode==='taura'){
     for(const host of practiceHosts(sim,nearbyQuays(sim,2200),clearAtStart)){
       const {id,name,spec,x,z,heading,seaSide}=host;
@@ -407,9 +418,10 @@ export function tick(sim,dt=STEP) {
   if(sim.mooring&&(own.throttle||sim.anchor||tendLines(sim,dt)))releaseLines(sim);
   sim.berthFace=landingAt(sim);
   const guided=sim.west?.locks&&stepLock(sim,dt);
+  const assisted=serviceStep(sim,dt);
   if(own.docking&&(sim.anchor||guided||sim.ocean?.pilot))setDocking(sim,false);
   if(sim.ocean)oceanStep(sim);
-  if(!sim.anchor&&!guided&&!sim.mooring){
+  if(!sim.anchor&&!guided&&!sim.mooring&&!assisted){
   if(own.steady)stepHeading(own,dt);
   beginTurn(own);
   const waveDrag=windStep(own,sim.feed?.weather,dt);
@@ -426,7 +438,7 @@ export function tick(sim,dt=STEP) {
       if(sim.driftOff)sim.current=null;
       sim.refreshAt=sim.time+1;
     }
-    if(sim.current&&!sim.anchor&&!guided&&!sim.mooring){own.x+=dt*sim.current.vx;own.z+=dt*sim.current.vz;}
+    if(sim.current&&!sim.anchor&&!guided&&!sim.mooring&&!assisted){own.x+=dt*sim.current.vx;own.z+=dt*sim.current.vz;}
   }
   if(sim.anchor)anchorStep(sim,dt);
   else if(sim.syowa?.manualRam)iceContact(sim);
@@ -441,6 +453,7 @@ export function tick(sim,dt=STEP) {
   groundMotion(sim,vx,vz);
   if(!sim.mooring&&!guided){
     updateLines(sim);
+    if(sim.mooring)delete sim.swayAssist;
     if(sim.mooring&&own.docking)resetDocking(own);
   }
   if(!sim.anchor)sim.west?.plotTravel?.(own,oldX,oldZ);

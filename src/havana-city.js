@@ -1,3 +1,4 @@
+import {portForm,portRound} from './pier-parts.js';
 import {addNeighbourhoods} from './havana-neighbourhoods.js';
 // Western bank of Havana. Streets, shore vertices and building envelopes
 // © OpenStreetMap contributors, ODbL (data/cuba.json). Architectural reference:
@@ -119,7 +120,7 @@ export function havanaCity({T,root,project,ground,inland,env,shore=[],buildings=
   const meshes=[],draws=[[],[],[],[],[]],obj=new T.Object3D();
   const map=plaster(T),walls=new T.MeshLambertMaterial({map,vertexColors:true});
   const plain=new T.MeshLambertMaterial(),lit=new T.MeshLambertMaterial({emissive:0xffc983});
-  const cube=new T.BoxGeometry(),tube=new T.CylinderGeometry(.5,.5,1,12),foliage=crownGeometry(T);
+  const cube=portForm(T,'LowRise'),tube=portRound(T,'Post',.5,.5,1),foliage=crownGeometry(T);
   const trees=canopy?.(T,env);
   const geom=[cube,tube,cube,foliage,cube];
   function publish(mesh,range,x=0,z=0){

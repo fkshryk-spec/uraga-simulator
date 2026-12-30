@@ -1,3 +1,4 @@
+import {portForm,portRound} from './pier-parts.js';
 // Only the Havana route loads this module. The scene is visual, not a chart.
 import {shorePaths,harbourTerrain} from './havana-terrain.js';
 import {havanaCity,crownGeometry} from './havana-city.js';
@@ -151,9 +152,9 @@ function headland({T,project,unproject,root,ground,inland,terrain,shore,chart,en
   }
   const g=crownGeometry(T,5).scale(1.95,1.95,1.95);
   mesh(crowns,g,5900,'海岸林');
-  mesh(houses,new T.BoxGeometry(),6200,'東岸の建物');
-  mesh(blocks,new T.DodecahedronGeometry(1),3500,'海食岩');
-  mesh(marks,new T.CylinderGeometry(1,1,1,10),4300,'湾口の浮標');
+  mesh(houses,portForm(T,'LowRise'),6200,'東岸の建物');
+  mesh(blocks,portForm(T,'Rock'),3500,'海食岩');
+  mesh(marks,portRound(T,'Post',1,1,1),4300,'湾口の浮標');
   return {
     update(pos,low,plan,time){
       const d=Math.hypot(pos.x-o.x,pos.z-o.z);

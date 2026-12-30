@@ -1,3 +1,4 @@
+import {portForm} from './pier-parts.js';
 import * as T from 'three';
 import {facade} from './city.js';
 
@@ -5,7 +6,7 @@ import {facade} from './city.js';
 // centre come from the instance rather than a new procedural street grid.
 // Midpoints on both axes let either long side support a pitched roof.
 export function harbourGeometry(){
-  return new T.BoxGeometry(1,1,1,2,1,2);
+  return portForm(T,'Masonry');
 }
 export function harbourMaterial(daylight){
   const material=facade(daylight);

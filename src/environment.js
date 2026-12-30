@@ -438,7 +438,8 @@ uniform sampler2D tex;
 uniform sampler2D quayShade,ariakeMap,ariakeInset;
 uniform float ariakeReady;
 uniform sampler2D yokoImage,uragaImage;
-uniform sampler2D shoreVectors;
+uniform sampler2D shoreVectors,groundRelief;
+uniform float groundReady;
 uniform vec4 shoreBounds;
 uniform float shoreReady;
 uniform float yokoReady,uragaReady;
@@ -535,6 +536,14 @@ void main(){
     col*=1.-vec3(.46,.39,.31)*shadow*(1.-.7*overcast)*(1.-pier);
   }
   if(chibaLight>0.)col=chibaApron(col,wp,n,d,sun);
+  if(groundReady>.5 && d<1650.){
+    vec2 metres=mix(q,wp.xz,smoothstep(.08,.65,abs(n.y)));
+    vec4 relief=texture2D(groundRelief,metres/12.);
+    float cover=smoothstep(.018,.1,col.g-max(col.r,col.b));
+    float road=1.-smoothstep(.18,.41,dot(col,vec3(.29,.58,.13)));
+    float surface=mix(mix(relief.b,relief.g,road),relief.r,cover);
+    col*=1.+(.26+.09*cover)*(surface-.5)*(1.-smoothstep(170.,1650.,d));
+  }
   col*=mix(vec3(.108,.156,.244),vec3(1.),daylight);
   vec3 fogTint=mix(mix(vec3(.089,.136,.192),vec3(.69,.818,.91),daylight),weatherFog,veil);
   col=mix(col,fogTint,mix(aerial,1.-exp(-air*air),veil));
@@ -581,6 +590,10 @@ export function environment(scene,terrain,coast) {
   if(terrain){
   const geo=new T.BufferGeometry();
   const xyz=terrain.positions.slice(), indices=terrain.indices.slice();
+  const groundRelief={value:null},groundReady={value:0};
+  // Compilation of this layer precedes departure and the optional model kit.
+  // Reuse these uniform objects in coastal tiles loaded before the kit arrives.
+  scene.userData.groundGrain={groundRelief,groundReady};
   for(let i=1;i<xyz.length;i+=3){
     xyz[i]=2.1+xyz[i]*1.48;
     // Avoid amplifying the coarse DEM through the flat exhibition apron.
@@ -608,7 +621,19 @@ export function environment(scene,terrain,coast) {
   const pierMap=ariakeSurface(scene),bay=baySurface();
   const quayShade=scene.userData.quayShade={value:null};
   land=new T.Mesh(geo,new T.ShaderMaterial({vertexShader:landVertex,fragmentShader:landFragment,
-    uniforms:{...uniforms,quayShade,yokoReady,yokoImage,...surface.uniforms,...bay.uniforms,...pierMap.uniforms,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide}));
+    uniforms:{...uniforms,quayShade,yokoReady,yokoImage,groundRelief,groundReady,...surface.uniforms,...bay.uniforms,...pierMap.uniforms,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide}));
+  scene.userData.useLandForms=kit=>{
+    scene.userData.landForms=kit;
+    groundRelief.value=kit.atlas;groundReady.value=1;
+    // Map the authored crest and toe onto each pair of coastline points.
+    // Never remesh the ground itself: moorings and terrain sampling share it.
+    const index=geo.index,pattern=kit.shore;
+    let base=terrain.positions.length/3;
+    for(let j=terrain.indices.length;j<index.count;j+=6,base+=4){
+      for(let v=0;v<6;v++)index.array[j+v]=base+pattern[v];
+    }
+    index.needsUpdate=true;
+  };
   land.material.addEventListener('dispose',()=>{surface.dispose();pierMap.dispose();bay.dispose();yokoImage.value.dispose();});
   surface.updateAriake=pierMap.update;
   surface.updateBay=bay.update;

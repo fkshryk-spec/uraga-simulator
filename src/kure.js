@@ -1,7 +1,9 @@
+import {portForm,portRound} from './pier-parts.js';
 // Kure harbour landscape. Sources, model limits and licence credits: 呉港.md.
 import * as T from 'three';
 import {matteEnamel} from './paint.js';
 import {project,unproject} from './coordinates.js';
+import {siteForms} from './site-forms.js';
 import {kureCity as city,kureTerrain as dem} from '#area-data';
 
 const [west,south,east,north]=dem.bounds,nw=project(west,north),se=project(east,south);
@@ -82,7 +84,7 @@ export function kureRoofs(rows){
 // Batch the small members of each structure into a single vertex-colour mesh.
 function assembly(){
   const pos=[],normal=[],rgb=[],index=[];
-  const cube=new T.BoxGeometry(),column=new T.CylinderGeometry(1,1,1,24),dome=new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2);
+  const cube=portForm(T,'Cabinet'),column=portRound(T,'Post',1,1,1),dome=portForm(T,'Dome',1,1,1);
   const v=new T.Vector3(),up=new T.Vector3(0,1,0),tint=new T.Color(),q=new T.Quaternion();
   const mat=new T.Matrix4(),nm=new T.Matrix3();
   function part(shape,p,size,c){
@@ -218,5 +220,7 @@ export function makeKure(scene){
     put('造船クレーン（景観）',crane,x,z,h,ground(x,z),k);
   put('港湾倉庫の採光屋根',hallRoof(),-654779,112772,-.710,ground(-654779,112772)+13);
   scene.add(group);
+  const keys=['Hall','Pier0','Pier1','Crane','Crane','Crane','Crane','Crane','Roof'];
+  siteForms(group,'kure',group.children.map((mesh,i)=>({mesh,key:keys[i]})));
   return group;
 }

@@ -1,3 +1,4 @@
+import {portForm,portRound} from './pier-parts.js';
 // GSI roof footprint and references in KISARAZU.md. Scenery only.
 // Local x points inland. The boat slot runs the length of the shed along z.
 import * as T from '../vendor/three.module.min.js';
@@ -167,7 +168,7 @@ function build(group){
   for(let i=0;i<4;i++)box(13,3.48+i*.64,7.65,8.62,.53,22.6,0x66534b);
   const material=new T.MeshLambertMaterial({vertexColors:true});
   batches.forEach((rows,i)=>{
-    const geometry=i?new T.CylinderGeometry(.5,.5,1,12):new T.BoxGeometry();
+    const geometry=i?portRound(T,'Post',.5,.5,1):portForm(T,'Steel');
     const {position,normal}=geometry.attributes,shade=[];
     for(let j=0;j<position.count;j++){
       const light=.84+.13*normal.getY(j)+.27*position.getY(j)-.06*normal.getZ(j);

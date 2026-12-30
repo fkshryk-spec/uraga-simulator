@@ -1,3 +1,4 @@
+import {portForm} from './pier-parts.js';
 // Coping, steel edges, fenders and ladders are estimates along selected
 // straight OSM edges. No changes to the land mesh or collision polygons.
 import * as T from 'three';
@@ -15,7 +16,7 @@ function batch(group,material,cast){
     if(!parts.length)return;
     // Bake contact darkening into the shared unit box. Upright faces
     // receive less sky at the base, and soffits stay in ambient shade.
-    const geometry=new T.BoxGeometry(),{position,normal}=geometry.attributes;
+    const geometry=portForm(T,'PierCap'),{position,normal}=geometry.attributes;
     const light=[];
     for(let i=0;i<position.count;i++){
       const ny=normal.getY(i);

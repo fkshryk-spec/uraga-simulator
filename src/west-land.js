@@ -113,7 +113,7 @@ function terrainHeight({lon,lat,h,grids},projectPoint=project){
 
 // Interpolate the same grid on both sides of each split. Only physical
 // shore segments receive a below-water skirt, never the interior cuts.
-function build(tile,height,mode,detail){
+function build(tile,height,mode,detail,forms){
   const xyz=[],triangles=[],grid=new Map();
   // Dover's chalk outcrops between the harbour and South Foreland.
   // Limit the finer mesh and pale rock colour to this stretch of coast.
@@ -147,7 +147,8 @@ function build(tile,height,mode,detail){
       const j=(i+1)%r.length,[x,z]=r[i],[u,v]=r[j],n=xyz.length/3;
       const toe=mode==='darwin'||mode==='cairns'?-11:-3;
       xyz.push(x,xyz[ids[i]*3+1],z,u,xyz[ids[j]*3+1],v,u,toe,v,x,toe,z);
-      triangles.push(n,n+1,n+2,n,n+2,n+3);
+      if(forms){for(const index of forms.shore)triangles.push(n+index);}
+      else triangles.push(n,n+1,n+2,n,n+2,n+3);
     }
   }
   function descend(rings,x,z,w,d,fine=false){
@@ -243,6 +244,21 @@ export function westLand(scene,geo,material){
   const shade=geo.mode?new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}):
     material??scene.children.find(m=>m.material?.uniforms?.quayShade)?.material??
     new T.MeshLambertMaterial({color:0x5e7951,side:T.DoubleSide});
+  if(geo.mode&&scene.userData.groundGrain){
+    shade.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,scene.userData.groundGrain);
+      shader.vertexShader='varying vec3 terrainLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nterrainLocal=position;');
+      shader.fragmentShader='varying vec3 terrainLocal;uniform sampler2D groundRelief;uniform float groundReady;\n'+
+        shader.fragmentShader.replace('#include <color_fragment>',`
+          #include <color_fragment>
+          vec4 sampleField=texture2D(groundRelief,terrainLocal.xz/12.);
+          float hillside=smoothstep(.016,.105,diffuseColor.g-diffuseColor.r);
+          float grains=mix(sampleField.b,sampleField.r,hillside);
+          diffuseColor.rgb*=1.+groundReady*(grains-.5)*.25;
+        `);
+    };
+  }
   let tiles,height,ports,photo,kurePhoto,ground;
   function update(camera,own,visible,overview,offset=0,low=false){
     root.position.y=-offset;
@@ -294,7 +310,7 @@ export function westLand(scene,geo,material){
           tile.mesh=null;
         }
         if(!tile.mesh){
-          const geometry=build(tile,tile.refine?.sample(height)??height,geo.mode,tile.refine);
+          const geometry=build(tile,tile.refine?.sample(height)??height,geo.mode,tile.refine,scene.userData.landForms);
           tile.detailed=local||atKure;
           if(local){
             mapKanmon(geometry);
@@ -328,7 +344,7 @@ export function westLand(scene,geo,material){
       tile.refine=detail;
       if(tile.mesh){
         const old=tile.mesh.geometry;
-        tile.mesh.geometry=build(tile,detail?.sample(height)??height,geo.mode,detail);
+        tile.mesh.geometry=build(tile,detail?.sample(height)??height,geo.mode,detail,scene.userData.landForms);
         old.dispose();
       }
     }

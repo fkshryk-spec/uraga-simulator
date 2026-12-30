@@ -40,6 +40,32 @@ export async function fleetModel(T,{readPack,decode,packs=FLEET_GLB}){
     if(closed||!Object.hasOwn(packs,name))return;
     return known.get(name)??((priority||loading<2)?start(name):undefined);
   }
+  // One small, lazily decoded pack for all the medium and distant traffic.
+  // Its loader never requests a detailed ship. Scale once per source frame,
+  // not once per contact, so AIS batches and moving traffic can share it.
+  const scaled=new Map();
+  let traffic;
+  function silhouette(style){
+    if(!style||closed||!Object.hasOwn(packs,'traffic'))return;
+    if(!traffic){
+      if(loading>=2)return;
+      traffic=new Map();
+      loading++;
+      decode(packs.traffic,readPack).then(scene=>{
+        scene.traverse(o=>{
+          if(!o.isMesh)return;
+          const geometry=mountFleet(T,o);
+          if(closed)geometry.dispose();
+          else traffic.set(o.name,geometry);
+        });
+      }).catch(e=>console.warn('Traffic silhouettes remain at base detail',e))
+        .finally(()=>{loading--;});
+    }
+    const source=traffic.get(style.key);
+    if(!source||!style.x||style.x===1&&style.z===1)return source;
+    if(!scaled.has(style))scaled.set(style,source.clone().scale(style.x,style.y,style.z));
+    return scaled.get(style);
+  }
   function restore(body){
     const mesh=body.children[0];
     if(mesh&&base.has(mesh)){
@@ -54,30 +80,38 @@ export async function fleetModel(T,{readPack,decode,packs=FLEET_GLB}){
     const state=body.userData;
     const name=state.fleetKey??state.appearance;
     const mesh=body.children[0];
-    // Forecast references and distant AIS targets only need their original
-    // silhouettes. Do not replace the independent icebreaker in polar-scene.
     const near=distance===null||distance<Math.min(1300,Math.max(230,state.length*5));
-    if(!near||!mesh?.isMesh||state.reference||!Object.hasOwn(packs,name)){
+    const reduced=state.silhouette?.direct||!near;
+    if(!mesh?.isMesh||state.reference||distance===Infinity||
+       (reduced?(!state.silhouette||!Object.hasOwn(packs,'traffic')):!Object.hasOwn(packs,name))){
       if(state.fleetReady)restore(body);
       return false;
     }
-    if(state.fleetReady===name)return false;
-    const item=request(name,distance===null);
-    if(!item)return false;
-    if(item.geometry){
-      if(!base.has(mesh))base.set(mesh,mesh.geometry);
-      mesh.geometry=item.geometry;state.fleetReady=name;
+    const key=reduced?state.silhouette.key:name;
+    if(state.fleetReady===key)return false;
+    if(state.fleetReady)restore(body);
+    const item=reduced?undefined:request(name,distance===null);
+    const geometry=reduced?silhouette(state.silhouette):item?.geometry;
+    if(geometry){
+      // Retain the original non-indexed silhouette if the Havana fallback
+      // happened to finish before the Blender package.
+      if(!base.has(mesh))base.set(mesh,mesh.userData?.havanaBase??mesh.geometry);
+      mesh.geometry=geometry;state.fleetReady=key;
       pool.add(body);
       for(const b of pool)if(!b.parent&&b!==body)restore(b);
     }
-    return item.loading;
+    return reduced?!geometry&&loading>0:!!item?.loading;
   }
   // Read-only lookup for the separate AIS renderer. Never put its batches
   // in the pool that swaps meshes on attached sailing vessels.
-  return {apply,geometryFor:name=>request(name)?.geometry,get pending(){return loading>0;},dispose(){
+  return {apply,silhouette,geometryFor:name=>/^traffic-|Mid$|Far$/.test(name)
+    ?silhouette({key:name}):request(name)?.geometry,get pending(){return loading>0;},dispose(){
     closed=true;
     for(const b of pool)restore(b);
     for(const {geometry} of known.values())geometry?.dispose();
+    for(const geometry of traffic?.values()??[])geometry.dispose();
+    for(const geometry of scaled.values())geometry.dispose();
+    traffic?.clear();scaled.clear();
     known.clear();
   }};
 }

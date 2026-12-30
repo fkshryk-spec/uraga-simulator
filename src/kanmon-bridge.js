@@ -1,3 +1,4 @@
+import {portForm,portRound} from './pier-parts.js';
 import * as T from 'three';
 import {pierLedges} from './equipment-points.js';
 
@@ -147,7 +148,7 @@ export function kanmonBridge(info){
     rows.forEach(([m,c],i)=>{result.setMatrixAt(i,m);result.setColorAt(i,color.set(c));});
     result.computeBoundingSphere();root.add(result);
   }
-  batch(new T.BoxGeometry(),cubes,'関門橋・補剛トラスと主塔');
-  batch(new T.CylinderGeometry(.5,.5,1,6,1,true),tubes,'関門橋・主ケーブルと吊材');
+  batch(portForm(T,'Steel'),cubes,'関門橋・補剛トラスと主塔');
+  batch(portRound(T,'Cable',.5,.5,1),tubes,'関門橋・主ケーブルと吊材');
   return root;
 }

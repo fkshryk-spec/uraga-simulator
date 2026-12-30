@@ -1,3 +1,4 @@
+import {portForm} from './pier-parts.js';
 import {addBlackTerminals} from './black-terminals.js';
 import {harbourGeometry,harbourMaterial} from './harbour-buildings.js';
 import * as T from 'three';
@@ -22,7 +23,7 @@ function frame(at,heading,paint){
     beams.push([part.matrix.clone(),new T.Color(color)]);
   };
   paint(beam);
-  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),beams.length);
+  const mesh=new T.InstancedMesh(portForm(T,'Steel'),new T.MeshLambertMaterial(),beams.length);
   beams.forEach(([mat,c],i)=>{mesh.setMatrixAt(i,mat);mesh.setColorAt(i,portPaint(c));});
   mesh.position.set(at.x,0,at.z);
   mesh.rotation.y=(90-heading)*Math.PI/180;
@@ -304,7 +305,7 @@ export function foreignScene(scene,line,suspension){
       for(const b of bridges)group.add(b.structure==='suspension'?
         suspension({...b,bearing:b.heading,length:b.length??b.span*2,clearance:b.height,tower:b.tower??210}):crossing(b));
       const aids=marks.filter(isAid);
-      if(aids.length)addMarks(group,null,aids,!!chart.waterLevels);
+      if(aids.length)addMarks(group,null,aids,!!chart.waterLevels,scene,'navigationWorld');
       const placeholders=[];
       for(const port of ports){
         if(chart.key==='syowa')continue; // Port-specific geometry and fast ice, no generic pier.

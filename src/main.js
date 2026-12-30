@@ -678,7 +678,7 @@ function run(){
     if(!sim.west)$('westShip').value=situations[id][0];
     silenceBugle();
     sim.atPark=id==='mikasa';
-    sim.freeSailing=!!regions[id]?.free||!!regions[id]?.port||['anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(sim.mode);
+    sim.freeSailing=!!regions[id]?.free||!!regions[id]?.port||['bunkerPractice','anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(sim.mode);
     sim.filmClock=0;sim.filmStart=null;
     $('parkIntro').hidden=!sim.atPark;
     if(sim.atPark){
@@ -694,9 +694,9 @@ function run(){
     if(sim.west&&!drift)resetWest(sim,false,sim.epoch);
     visualTime=0;lastMap=-1;last=performance.now();
     // Long-range steering is also available on the AIS-enabled Cuba chart.
-    const syntheticOnly=regions[id]?.long;
+    const syntheticOnly=regions[id]?.long||id==='bunkerPractice';
     waiting=!syntheticOnly&&(mode==='capture'||mode==='morning')?mode:false;
-    if(syntheticOnly){captured=null;fallbackTraffic(sim,sim.traffic);}
+    if(syntheticOnly){captured=null;if(id!=='bunkerPractice')fallbackTraffic(sim,sim.traffic);}
     if(mode!=='restart')captured=null;
     if(!sim.west)useSample(sim,ais,false,departure);
     if(captured){
@@ -705,7 +705,7 @@ function run(){
     }
     if(waiting)sampleNow(sim,mode);
     else{
-      if(request.scene)installScene(sim,request.scene);
+      if(request.scene&&id!=='bunkerPractice')installScene(sim,request.scene);
       chooseWeather(sim,captured?captured.weather:presetWeather(sky,sim.own,sim.epoch)??sim.feed.weather);
     }
     preparePolar(sim,sky,()=>{mapDirty=true;});
@@ -716,6 +716,7 @@ function run(){
     configureRates();
     setRate(0);chartChange(-4);
     if(id==='tugPractice')view.orbit(300,72);
+    if(id==='bunkerPractice')view.orbit(190,72);
     // Start on the water side, clear of the bridge cables and gantry cranes.
     const berth=sim.west?.route.exercise;
     if((berth?.ulcv&&berth.part!==154)||(berth?.part===130&&sim.own.spec.appearance==='ferry199'))view.orbit(245,58);
@@ -1636,7 +1637,10 @@ function run(){
         t('aisAge',waiting?tr('準備中…','Preparing…'):sim.traffic.filter(s=>s.active).length+tr('隻 · 実AIS不使用',' vessels · no live AIS'));
         t('aisDelay','');
       }
-      if(sim.trafficScene){
+      if(sim.mode==='bunkerPractice'){
+        t('aisStatus',tr('横浜沖・模擬補給','Yokohama · exercise'));
+        t('aisAge',tr('模擬船 · 実AISなし','Simulated ferry · no AIS'));
+      }else if(sim.trafficScene){
         const visible=sim.traffic.filter(ship=>ship.active);
         for(const ship of visible)ship.name=sceneTrafficLabel(ship,tr);
         t('aisStatus',tr('模擬 · ','Sim · ')+tr(...trafficScenes[sim.trafficScene]));

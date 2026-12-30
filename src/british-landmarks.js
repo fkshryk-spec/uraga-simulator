@@ -1,3 +1,4 @@
+import {portForm} from './pier-parts.js';
 import {landElevation,landMeshHeight,nearestShore,isLand} from './north-land.js';
 import {offset,move,rad} from './north-voyage.js';
 
@@ -87,7 +88,7 @@ export function britishLandmarks(T,scene,{runtime,readPack}={}){
   const models=new Map(),items=[];
   const paint=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   const lamp=new T.MeshBasicMaterial({color:0xfff5cc});
-  const lens=new T.SphereGeometry(1,8,6);
+  const lens=portForm(T,'Globe',1,1,1);
   function add(p){
     const mesh=new T.Mesh(models.get(p.model),paint);
     mesh.name=p.name||p.model;

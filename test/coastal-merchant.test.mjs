@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import ships from '../data/ships.json' with {type:'json'};
@@ -49,8 +50,19 @@ test('coastal deck layouts keep reported hull dimensions, shared geometry and lo
       assert.ok(mesh.material.userData.matteEnamel);
       for(const attr of Object.values(mesh.geometry.attributes))assert.ok(attr.array.every(Number.isFinite));
     }
-    assert.equal(near.geometry,makeBoat(key).children[0].geometry);
-    assert.ok(mid.geometry.attributes.position.count<near.geometry.attributes.position.count/3);
+    // The 330 m specialisation now shares its own template, and has a
+    // deliberately smaller loading placeholder than the default tanker.
+    const copy=makeBoat(key,length,beam);
+    assert.ok(near.geometry===copy.children[0].geometry,key+' template must be reused');
+    let nearCount=near.geometry.attributes.position.count;
+    if(key==='jpTanker'&&length===330){
+      assert.equal(copy.userData.fleetKey,'vlcc330');
+      assert.ok(near.geometry!==makeBoat(key).children[0].geometry);
+      const data=readFileSync(new URL('../assets/fleet/vlcc330.glb',import.meta.url));
+      const gltf=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)));
+      nearCount=gltf.accessors[gltf.meshes[0].primitives[0].attributes.POSITION].count;
+    }else assert.ok(near.geometry===makeBoat(key).children[0].geometry);
+    assert.ok(mid.geometry.attributes.position.count<nearCount/3);
     assert.ok(mid.geometry.attributes.position.count<3000);
   }
 });

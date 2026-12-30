@@ -1,3 +1,4 @@
+import {portRound} from './pier-parts.js';
 import * as T from 'three';
 import {inBisanArea,bisanOverlays} from './bisan-rules.js';
 
@@ -16,7 +17,7 @@ export function addBisanSignals(fixed,guidance,line){
   const group=new T.Group();
   group.visible=false;
   fixed.add(group);
-  const pole=new T.CylinderGeometry(.8,1.7,30,8);
+  const pole=portRound(T,'Post',.8,1.7,30);
   const steel=new T.MeshLambertMaterial({color:0xd3dadd});
   const glyphs=new Map();
   function glyph(letter){

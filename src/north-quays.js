@@ -1,7 +1,8 @@
+import {portForm,portRound} from './pier-parts.js';
 import {offset,move,rad,clamp} from './north-voyage.js';
 import {nearestShore,isLand,landMeshHeight} from './north-land.js';
 import {apronPlan,postXs} from './atlantic-plans.js';
-import {rig,couplings} from './gulf-rig.js';
+import {rig,couplings,docksideHandlers} from './gulf-rig.js';
 import {gulfTarget} from './gulf-targets.js';
 import {ports,marks} from './north-routes.js';
 import {snowPlow} from './north-plow.js';
@@ -22,16 +23,18 @@ function hash(i){const n=Math.sin(i*17.31+12.4)*183437;return n-Math.floor(n);}
 const usPorts=new Set(['キーウェスト','マイアミ','ポート・エバーグレーズ','タンパ','ニューオーリンズ','サンフアン']);
 const cuPorts=new Set(['ハバナ','マリエル','マタンサス','ヌエビタス','アンティージャ','シエンフエゴス','サンティアゴ・デ・クーバ','バタバノ']);
 export function waterfront(T,scene,tools,kit,snowCoat){
-  const cube=new T.BoxGeometry(),barrel=new T.CylinderGeometry(.5,.5,1,18),materials=new Map();
+  const cube=portForm(T,'PierCap'),barrel=portRound(T,'Post',.5,.5,1),materials=new Map();
   const active=new Map(),art=new Set();
   // Blender dimensions in metres. Share vertex-colour geometry across all berths.
   const models=new Map();
-  tools.atlantic?.updateMatrixWorld(true);
-  tools.atlantic?.traverse(o=>{
-    if(!o.isMesh)return;
-    models.set(o.name,o.geometry.applyMatrix4(o.matrixWorld));
-    o.material.dispose();
-  });
+  for(const source of [tools.atlantic,tools.fittings]){
+    source?.updateMatrixWorld(true);
+    source?.traverse(o=>{
+      if(!o.isMesh)return;
+      models.set(o.name,o.geometry.applyMatrix4(o.matrixWorld));
+      o.material.dispose();
+    });
+  }
   function fixtures(group,kind,poses){
     if(!models.has(kind)||!poses.length)return false;
     const inst=new T.InstancedMesh(models.get(kind),tools.paint,poses.length);
@@ -134,16 +137,14 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       if(!lots.has(kind))lots.set(kind,[]);
       lots.get(kind).push({x,z,width:w,depth:d,height:h,tint,angle,base});
     };
+    const padRows=[],postRows=[],slabs=[];
     if(barges){
       const pontoon=(x,z,w,d,colour)=>{
-        box(colour,x,-2.18,z,w,4.17,d);
-        box(0x563c38,x,-2.86,z,w+.1,1.38,d+.1);
-        box(0x9e9e95,x,-.10,z,w+.22,.2,d+.18);
-        box(0xe5b652,x,-.49,z-d/2-.07,w,.23,.14);
-        for(let k=6;k<w;k+=11){
-          const u=x-w/2+k;
-          box(0x313d42,u,-1.4,z-d/2-.13,.41,2.63,.32);
-        }
+        if(models.has('PontoonSection')){
+          const count=Math.ceil(w/12),step=w/count;
+          for(let j=0;j<count;j++)slabs.push([x-w/2+(j+.5)*step,0,z,[step/12,1,d/32]]);
+        }else box(colour,x,-2.08,z,w,4.16,d);
+        for(let k=6;k<w;k+=11)padRows.push([x-w/2+k,-1.4,z-d/2-.13,[.41,2.63,.32],Math.PI]);
       };
       const cols=[-125,-23,79];
       for(const [j,x] of cols.entries()){
@@ -156,6 +157,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
         if(j===0)for(let k=-36;k<=36;k+=9)box(0xac6341,x+k,-.36,-.12,4,.58,.18);
       }
       pontoon(151,39,32,78,0x384657);
+      fixtures(apron,'PontoonSection',slabs);
       box(0x6b7471,130,-.4,39,10.1,.71,56);
       for(let i=0;i<8;i++){
         const x=-51+(i%4)*13;
@@ -180,22 +182,21 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       const posts=postXs(width);
       fixtures(apron,'QuayPad',posts.map(x=>[x,-1.2,-.44]));
       fixtures(apron,'MooringPost',posts.map(x=>[x,0,.75]));
-    }else if(cien){
-      box(0x7d776c,0,-2.5,83,width,4.8,166);
-      box(0xc0bcae,0,-.25,83,width,.5,166);
-      box(0xd9b353,0,.025,1.36,width,.05,.26);
     }else if(!havana){
-      box(0x796d62,0,-2.4,34,width,4.4,68);
-      box(0x989c99,0,-.25,34,width+.8,.5,68.5);
-      box(0xe8c878,0,.012,1.65,width,.029,.25);
+      const n=Math.ceil(width/24),w=width/n,depth=cien?166:68;
+      if(!fixtures(apron,'ApronSection',Array.from({length:n},(_,j)=>
+        [-width/2+(j+.5)*w,0,0,[w/24,1,depth/68]]))){
+        box(0x99998f,0,-2.5,depth/2,width,5,depth);
+      }
     }
     for(let i=2;!plan&&!havana&&i<width;i+=12){
       const x=i-width*.5+(barges?28:0);
       if(barges&&x>23&&x<33)continue;
-      box(0x202c32,x,-1.2,target?.fenderZ??-.44,1.2,2.23,target?.fenderDepth??.69);
-      box(0x243239,x,.19,.75,.35,.4,.35,barrel);
-      box(0xe2a93e,x,.42,.75,.51,.14,.51,barrel);
+      padRows.push([x,-1.2,target?.fenderZ??-.44,[1.2,2.23,target?.fenderDepth??.69],Math.PI]);
+      postRows.push([x,0,.75,[.74,.73,.74]]);
     }
+    if(!fixtures(apron,'PierPad',padRows))for(const [x,y,z,dims] of padRows)box(0x202c32,x,y,z,...dims);
+    if(!fixtures(apron,'ShorePost',postRows))for(const [x] of postRows)box(0xe2a93e,x,.26,.75,.45,.52,.45,barrel);
     for(let x=-width*.42;!havana&&x<width*.46;x+=55){
       if(barges&&(x<-69||x>23&&x<33))continue;
       box(0x778998,x,6,15,.16,12,.16);
@@ -430,7 +431,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       const inst=kit.batch(kind,rows);snowCoat(inst.material);apron.add(inst);art.add(inst);
     }
     const plow=!cuba&&!barges?snowPlow(T,apron,width,tools):null;
-    let coaster;
+    let coaster,warp;
     if(!barges&&!havana&&!antilla&&!industrial&&tools.makeBoat&&(canada||town||small)){
       const length=small?17:26,beam=length*.24,x=width*.29;
       coaster=tools.makeBoat('fishing',length,beam);
@@ -438,20 +439,41 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       coaster.rotation.y=-Math.PI/2;
       coaster.position.set(x,-apron.position.y,-beam*.5-1.4);
       apron.add(coaster);
-      for(const side of [-1,1]){
-        const line=new T.BufferGeometry().setFromPoints([
-          new T.Vector3(x+side*.4*length,-.66,-2.4),
-          new T.Vector3(x+side*.64*length,.26,.72)]);
-        const endpoint=new T.Line(line,new T.LineBasicMaterial({color:0xb9aa94}));
-        apron.add(endpoint);
-        box(0xe2a93e,x+side*.64*length,.18,.72,.41,.38,.41,barrel);
+      const ends=[-1,1].map(side=>[x+side*.64*length,0,.72,.65]);
+      fixtures(apron,'ShorePost',ends);
+      // Two synthetic lines with a small catenary approximation. The bow and
+      // stern ends move with the vessel; the land ends share the post sockets.
+      if(models.has('BerthWarp')){
+        const lines=new T.InstancedMesh(models.get('BerthWarp'),tools.paint,16);
+        lines.name='Coaster warps';lines.frustumCulled=false;art.add(lines);apron.add(lines);
+        const pose=new T.Object3D(),Y=new T.Vector3(0,1,0),vec=new T.Vector3();
+        const p=Y.clone(),q=Y.clone(),a=Y.clone(),b=Y.clone();
+        warp=()=>{
+          let index=0;
+          for(const [j,side] of [-1,1].entries()){
+            p.set(beam*.5-1,apron.position.y-.66,-side*.4*length).applyQuaternion(coaster.quaternion).add(coaster.position);
+            q.set(ends[j][0],.26,.72);a.copy(p);
+            for(let k=1;k<=8;k++){
+              const u=k/8;
+              b.lerpVectors(p,q,u);b.y-=.65*u*(1-u);
+              pose.position.lerpVectors(a,b,.5);vec.subVectors(b,a);
+              pose.scale.set(.04,vec.length()+.002,.04);
+              pose.quaternion.setFromUnitVectors(Y,vec.normalize());pose.updateMatrix();
+              lines.setMatrixAt(index++,pose.matrix);a.copy(b);
+            }
+          }
+          lines.instanceMatrix.needsUpdate=true;
+        };
       }
     }
-    return {root,location:shore,plow,coaster,rig:plan&&(tanker||port.coastal)?rig(T,apron,port,models,tools.paint,art):null};
+    const working=plan&&(tanker||port.coastal);
+    return {root,location:shore,plow,coaster,warp,crew:working?docksideHandlers(T,tools,apron):null,
+      rig:working?rig(T,apron,port,models,tools.paint,art):null};
   }
   function remove(record){
     record.castle?.dispose();
     record.plow?.dispose();
+    record.crew?.dispose();
     if(record.coaster)tools.fleet.apply(record.coaster,Infinity);
     record.root.traverse(o=>{
       if(art.delete(o))o.dispose();
@@ -506,9 +528,11 @@ export function waterfront(T,scene,tools,kit,snowCoat){
         tools.fleet.apply(a.coaster,distance);
         a.coaster.position.y=-2.9+.09*Math.sin(time*.84);
         a.coaster.rotation.x=.012*Math.sin(time*.93);
+        a.warp?.();
       }
       a.plow?.update(time,s.snow);
-      a.rig?.(s.dock?.key===p.key&&s.dock.phase!=='transit'?s:null);
+      const docking=s.dock?.key===p.key&&s.dock.phase!=='transit'?s:null;
+      a.rig?.(docking,a.crew?.update(docking,time));
     }
   }
   return {draw,dispose(){

@@ -1,3 +1,4 @@
+import {portForm,portRound} from './pier-parts.js';
 // Civil waterfront scenery. Anchor points and simplified outlines © OpenStreetMap
 import {fittingAt} from './equipment-points.js';
 // contributors, ODbL. Historical context: https://whc.unesco.org/en/list/204/
@@ -15,7 +16,7 @@ const tower=[-82.357202,23.150228];
 export function cubaScenery({T,root,project,ground,inland,mode,env,localHavana=false}){
   const ports=[],blocks=new Map();
   const bin=(x,z)=>Math.floor(x/256)*65536+Math.floor(z/256);
-  const hull=new T.BoxGeometry(),drum=new T.CylinderGeometry(.5,.5,1,16);
+  const hull=portForm(T,'PierCap'),drum=portRound(T,'Post',.5,.5,1);
   const surface=new T.MeshLambertMaterial();
   const windows=new T.MeshLambertMaterial({emissive:0xffc16b,emissiveIntensity:0});
   const lantern=new T.MeshLambertMaterial({emissive:0xfff8e7,emissiveIntensity:0});

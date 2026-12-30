@@ -40,29 +40,17 @@ export function shoreSections(site,sample){
   return runs;
 }
 
-export function quayDetail({yawBox},site,sample){
+export function quayDetail({yawBox,fitting},site,sample){
   const runs=shoreSections(site,sample);
   for(const {x,z,h,len,angle,i} of runs){
     const cs=Math.cos(angle),sn=Math.sin(angle);
     const fit=(u,y,v,w,b,d,tint)=>yawBox(x+cs*u-sn*v,y,z+sn*u+cs*v,w,b,d,tint,angle);
     // Cap, damp tide line, black panel fender, recessed rubber and bollard.
-    fit(0,h,.64,len,.32,1.82,0xb9b7aa);
-    fit(0,h-.27,-.13,len,.24,.32,iron);
+    fitting('EdgeCap',x+sn*.20,h+.16,z-cs*.20,Math.PI-angle,len/12,1,.58);
     fit(0,.1,-.08,len,1.6,.25,0x484b43);
-    fit(0,h-1.16,-.58,2.35,2.4,.86,rubber);
-    fit(0,h-1.16,-1.05,1.65,1.96,.18,iron);
-    fit(0,h+.46,.85,.63,.64,.65,iron);
-    fit(0,h+.8,.85,1.2,.21,.79,amber);
-    // Mounting plate and paired fender chains on the existing quay face.
-    fit(0,h+.21,.85,1.39,.16,1.19,metal);
-    for(const side of [-1,1]){
-      fit(side*.96,h-1.13,-1.05,.12,1.74,.2,rubber);
-      fit(side*1.15,h-.19,-.52,.22,.23,.79,metal);
-    }
-    if(i%4===2){
-      for(const u of [4,4.8])fit(u,h-1,-.45,.14,3.55,.16,amber);
-      for(let j=0;j<7;j++)fit(4.4,h+.35-j*.43,-.45,.8,.11,.12,amber);
-    }
+    fitting('PierPad',x+sn*.61,h-1.16,z-cs*.61,Math.PI-angle,2.35,2.4,1.06);
+    fitting('ShorePost',x-sn*.85,h+.16,z+cs*.85,-angle,1.17,.91,1);
+    if(i%4===2)fitting('PierLadder',x+4.4*cs+sn*.28,h+.16,z+4.4*sn-.28*cs,Math.PI-angle);
   }
 }
 

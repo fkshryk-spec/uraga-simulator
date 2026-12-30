@@ -1,3 +1,4 @@
+import {portForm} from './pier-parts.js';
 import {selfIntent,contactIntent} from './route-signal-plan.js';
 import {paintHoist} from './route-flag-paint.js';
 
@@ -51,7 +52,7 @@ function makeRig(T,body,store){
   rig.name=store===pilots?'pilotHoist':'routeHoist';
   rig.position.set(x,y,z);
   rig.scale.setScalar(width);
-  rod??=new T.BoxGeometry();
+  rod??=portForm(T,'Steel');
   aluminium??=new T.MeshStandardMaterial({color:0xb9c5cb});
   const yard=new T.Mesh(rod,aluminium);
   yard.scale.set(1.35,.025,.025);

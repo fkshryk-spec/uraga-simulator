@@ -1,7 +1,8 @@
+import {portForm,portRound} from './pier-parts.js';
 // Optional close detail on the quay. Units are local metres above the apron.
 // The operator uses the Blender mooring crew kit, loaded only in snow.
 export function snowPlow(T,parent,width,tools){
-  const root=new T.Group(),truck=new T.Group(),box=new T.BoxGeometry(),rubber=new T.CylinderGeometry(.49,.49,.32,14);
+  const root=new T.Group(),truck=new T.Group(),box=portForm(T,'Cabinet'),rubber=portRound(T,'Tube',.49,.49,.32);
   const materials=new Map();
   const span=width-9;
   let closed=false,worker,loading=false;

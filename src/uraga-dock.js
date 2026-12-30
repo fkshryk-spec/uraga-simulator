@@ -1,3 +1,4 @@
+import {portForm} from './pier-parts.js';
 // Yokosuka, Uraga district. Inlet landmarks, not berth or collision geometry.
 // See URAGA-PORT.md for the chart references and the estimated details.
 export function uragaDock(T,scene,batch,{readPack,decode}={}){
@@ -119,7 +120,7 @@ export function uragaDock(T,scene,batch,{readPack,decode}={}){
     ]){
       group.add(batch(id,rows.map(([x,z,width,depth,height,angle])=>({x,z,width,depth,height,angle,base:yAt(x,z)-.5}))));
     }
-    parts=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),poses.length);
+    parts=new T.InstancedMesh(portForm(T,'PierCap'),new T.MeshLambertMaterial(),poses.length);
     for(let i=0;i<poses.length;i++){parts.setMatrixAt(i,poses[i]);parts.setColorAt(i,new T.Color(colors[i]));}
     parts.layers.enable(12);parts.receiveShadow=true;group.add(parts);
     placeholder=new T.InstancedMesh(parts.geometry,parts.material,ferryPoses.length);

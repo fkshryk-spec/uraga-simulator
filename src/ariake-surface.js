@@ -1,6 +1,8 @@
+import {portForm} from './pier-parts.js';
+import * as T from '../vendor/three.module.min.js';
 // Projected OSM features. Distances for line weights and tree crowns are
 // illustrative. The terrain triangles clip every painted surface to dry land.
-import {CanvasTexture,InstancedMesh,MeshLambertMaterial,BoxGeometry,Color,Matrix4} from '../vendor/three.module.min.js';
+import {CanvasTexture,InstancedMesh,MeshLambertMaterial,Color,Matrix4} from '../vendor/three.module.min.js';
 import {canopyShape} from './ariake-trees.js';
 import {drawYard} from './ariake-yard.js';
 import {areaPacks} from '#area-data';
@@ -116,7 +118,7 @@ function plant(scene,features,height){
     }
   }
   for(const list of [canopy,trunks]){
-    const g=list===canopy?canopyShape():new BoxGeometry();
+    const g=list===canopy?canopyShape():portForm(T,'Plate');
     const mesh=new InstancedMesh(g,new MeshLambertMaterial({vertexColors:list===canopy}),list.length);
     list.forEach(([m,v],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c.setHex(v));});
     mesh.layers.enable(12);

@@ -251,6 +251,40 @@
         }
       ]
     },
+    "bunker95": {
+      "name": [
+        "燃料補給船95m級",
+        "Bunker supply vessel · 95 m"
+      ],
+      "note": [
+        "公表された計画寸法を基準にした汎用船。外観、推進方式、速力、操船性能と横浜沖の補給作業は演習上の推定です。",
+        "Generic vessel based on design dimensions. Appearance, drive, speed, handling and the Yokohama bunkering exercise are estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "建造時の基本仕様",
+            "Published design particulars"
+          ],
+          "url": "https://www.jmuc.co.jp/news/2019/02/lng.php",
+          "scope": [
+            "全長95.57 m、幅15.8 m、喫水4.4 m、約4,100 GT",
+            "Length 95.57 m, beam 15.8 m, draft 4.4 m, approx. 4,100 GT"
+          ]
+        },
+        {
+          "title": [
+            "船舶間移送ガイドライン",
+            "Ship-to-ship guidelines"
+          ],
+          "url": "https://www.mlit.go.jp/common/001012459.pdf",
+          "scope": [
+            "補給場面の参考。実作業の手順は再現していません。",
+            "Scene reference only. Real procedures are not reproduced."
+          ]
+        }
+      ]
+    },
     "cable": {
       "name": [
         "ケーブル敷設船133m級",

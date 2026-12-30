@@ -1,3 +1,4 @@
+import {portForm} from './pier-parts.js';
 import * as T from 'three';
 import {world} from '#area-data';
 import {voyageProjection} from './offshore.js';
@@ -162,8 +163,8 @@ function build(port,ground){
     // Recessed end panels beneath the pitched roof.
     for(let j=0;j<3;j++)box(x,y+ridge*(2*j+1)/6,z,w-.15,ridge/3,d*(5-2*j)/6,paint[i%paint.length],-a);
   });
-  port.masonry=batch(parts,new T.BoxGeometry(),new T.MeshLambertMaterial(),'岸壁と港の建物');
-  port.lamps=batch(glass,new T.BoxGeometry(),new T.MeshBasicMaterial(),'埠頭灯と窓');
+  port.masonry=batch(parts,portForm(T,'LowRise'),new T.MeshLambertMaterial(),'岸壁と港の建物');
+  port.lamps=batch(glass,portForm(T,'Lens'),new T.MeshBasicMaterial(),'埠頭灯と窓');
   port.pools=batch(pools,new T.PlaneGeometry(),new T.MeshBasicMaterial({
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,map:spotMap()
   }),'路面の明かり');

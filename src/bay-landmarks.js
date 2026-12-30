@@ -1,3 +1,4 @@
+import {portForm,portRound} from './pier-parts.js';
 // Shoreline decoration, independent from the simulator's collision/rules model.
 // Each site is built only when in range and emitted in a few instanced batches.
 import * as T from '../vendor/three.module.min.js';
@@ -5,6 +6,7 @@ import {portPaint} from './paint.js';
 import {chibaYard} from './chiba-finishes.js';
 import {fittingAt,pierLedges} from './equipment-points.js';
 import {project} from './coordinates.js';
+import {tokyoForm,siteArea,gantryForms} from './site-forms.js';
 import {aquaAxis,bayBridges,bayIcons,bayQuays,bayStacks} from './bay-landmarks-data.js';
 import {brickDetail,bridgeDetail,craneDetail,plantDetail,quayDetail,stackDetail} from './bay-detail.js';
 
@@ -14,6 +16,14 @@ const tint=[0x8f4232,0x943c2f,0x406980,0xb1b6ad,0x317f7c,0x224863,0x965445,0xd09
 const reserved=typeof YARD_MASKS==='undefined'?{}:YARD_MASKS;
 function partBuilder(group,material){
   const parts=[[],[]],flares=[],colors=[],up=new T.Vector3(0,1,0);
+  const cranes=new Map();
+  function gantry(x,y,slot){
+    const first=parts[0].length;
+    crane({box,beam,light},x,y,slot===1,[slot===2?blue:orange,white]);
+    const key='Gantry'+slot;
+    if(!cranes.has(key))cranes.set(key,[]);
+    cranes.get(key).push([x,y,first,parts[0].length]);
+  }
   const q=new T.Quaternion(),v=new T.Vector3(),s=new T.Vector3(),p=new T.Vector3(),c=new T.Color();
   const put=(r,color)=>parts[r].push([new T.Matrix4().compose(p,q,s),color]);
   function box(x,y,z,w,h,d,color,r=0){
@@ -34,7 +44,7 @@ function partBuilder(group,material){
   function finish(){
     parts.forEach((rows,i)=>{
       if(!rows.length)return;
-      const g=i?new T.CylinderGeometry(.5,.5,1,12):new T.BoxGeometry();
+      const g=i?portRound(T,'Post',.5,.5,1):portForm(T,'Steel');
       // Bake diffuse occlusion in local space to keep the lower faces shaded
       // even when a berth falls outside the short-range shadow map.
       const {position,normal}=g.attributes,shade=[];
@@ -63,7 +73,7 @@ function partBuilder(group,material){
     }
   }
   const fitting=(...args)=>fittingAt(group,...args);
-  return {box,yawBox,beam,drum,light,finish,fitting};
+  return {box,yawBox,beam,drum,light,finish,fitting,gantry,cranes};
 }
 function bridge({box,beam,light},row){
   const [,kind,,,,length,span,height,soffit]=row;
@@ -368,7 +378,7 @@ function terminal(d,row,sample,low,near){
     const floor=(z,w,depth)=>sample(x,z,w,depth);
     const container=kind==='box'||(kind==='cargo'&&i%2===0);
     if(container&&floor(22,29,34)!==null){
-      crane(d,x+7,y,i%3===1,i%3===2?[blue,white]:[orange,white]);
+      d.gantry(x+7,y,i%3);
       d.fitting('CraneCab',x+11,y+42.4,i%3===1?23:-17,0,.55,.82,.72);
       near?.push(m=>craneDetail(m,x+7,y,i%3===1,i%3===2?blue:orange));
     }
@@ -465,7 +475,7 @@ export function bayLandmarks(scene){
     for(const m of group.children){
       m.geometry.dispose();
       if(m.isPoints)m.material.dispose();
-      else m.dispose();
+      else m.dispose?.();
     }
   }
   function release(s){
@@ -530,6 +540,11 @@ export function bayLandmarks(scene){
       if(row[1]==='brick')near?.push(m=>brickDetail(m,row[5]));
     }
     d.finish();mount(site,group);stats.sites++;
+    // Terminal batches still adapt to water masks and the sampled terrain.
+    if(type!=='terminal'){
+      const rows=type==='bridge'?bayBridges:type==='stack'?bayStacks:bayIcons;
+      tokyoForm(T,group,siteArea(type,row),type+rows.indexOf(row),material,site.deckShift);
+    }else if(d.cranes.size)gantryForms(T,group,material,group.children[0],d.cranes);
   }
   let coast=null,reduced=false,terrain=null;
   return (sim,camera,day,offset,plan,low=false)=>{

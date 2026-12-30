@@ -90,23 +90,30 @@ export function watchScene(T,canvas,makeBoat,map,signal,nearFleet){
     const id=close?'near-'+key:key;
     let b=fleets.get(id);
     if(!b){
-      const model=key==='wake'?null:makeBoat(key,100,16).children[0];
+      const hull=key==='wake'?null:makeBoat(key,100,16);
+      const model=hull?.children[0];
       const geo=model?model.geometry.clone():trailPlane;
       const mat=model?new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}):trailMaterial;
-      b={geo,mat,n:0,base:model?.scale,limit:0,paint:close?model.material:null};fleets.set(id,b);
+      b={geo,mat,n:0,base:model?.scale,limit:0,paint:close?model.material:null,
+        far:!close&&nearFleet&&hull?.userData.silhouette};fleets.set(id,b);
     }
     // Poll once per visible design. The main view owns the decoder, GLB
     // cache and atlas. Only the viewer's instanced geometry and paint are
     // disposed here. Keep the procedural hull while a model is streaming.
-    if(b.paint&&!b.n){
-      const fleet=nearFleet(),geometry=fleet&&fleet.geometryFor(key);
+    if((b.paint||b.far)&&!b.n){
+      const fleet=nearFleet();
+      const geometry=b.far?fleet?.silhouette?.(b.far):fleet?.geometryFor?.(key);
       if(geometry){
-        b.geo.dispose();b.mat.dispose();
+        b.geo.dispose();
         b.geo=geometry.clone();
-        b.mat=b.paint.clone();
-        b.mat.onBeforeCompile=b.paint.onBeforeCompile;
-        b.mat.customProgramCacheKey=b.paint.customProgramCacheKey;
-        b.paint=null;
+        if(b.paint){
+          b.mat.dispose();
+          b.mat=b.paint.clone();
+          b.mat.onBeforeCompile=b.paint.onBeforeCompile;
+          b.mat.customProgramCacheKey=b.paint.customProgramCacheKey;
+          b.paint=null;
+        }
+        b.far=null;
         if(b.mesh){b.mesh.geometry=b.geo;b.mesh.material=b.mat;}
       }
     }

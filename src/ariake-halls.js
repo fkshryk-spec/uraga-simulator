@@ -1,6 +1,7 @@
 // Tokyo Big Sight, Ariake. The footprint and roof reference points are from
 // PLATEAU Tokyo 2020, processed via indigo-lab (CC BY 4.0). See docs/ariake-halls.md.
 import * as T from '../vendor/three.module.min.js';
+import {installLandmark} from './landmark-model.js';
 import {project} from './coordinates.js';
 import {portPaint} from './paint.js';
 
@@ -374,12 +375,20 @@ function east(p){
   gallery(p,552,81,33,11,14);
 }
 
+// Shared metric plan for the Blender exporter and the offline fallback.
+export function drawHallPlan(p){
+  plaza(p);tower(p);west(p);south(p);east(p);
+}
 export function createAriakeHalls(scene,daylight){
   const group=new T.Group();
   group.name='東京ビッグサイト';
   group.position.set(center.x,2.2,center.z);group.rotation.y=yaw;
   const p=kit(group);
-  plaza(p);tower(p);west(p);south(p);east(p);p.finish();
+  drawHallPlan(p);p.finish();
   scene.add(group);
+  if(typeof ARIAKE_GLB!=='undefined'){
+    const [beams,panels]=group.children;
+    installLandmark(scene,ARIAKE_GLB,[{key:'Halls',mesh:panels,drop:[beams]}]);
+  }
   return group;
 }

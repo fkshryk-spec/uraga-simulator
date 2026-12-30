@@ -32,7 +32,7 @@ function quay(key){
 }
 test('Dock · gear follows the vessel. The 499 GT joystick and historic ships are isolated',()=>{
   for(const [id,p] of Object.entries(ships)){
-    const kind=twin.includes(id)||withoutJets.includes(id)?'twin':single.includes(id)?'single':id==='ferry224'?'pod':id==='ferry145'?'singleDual':id==='cruise230'?'electric':undefined;
+    const kind=id==='bunker95'||twin.includes(id)||withoutJets.includes(id)?'twin':single.includes(id)?'single':id==='ferry224'?'pod':id==='ferry145'?'singleDual':id==='cruise230'?'electric':undefined;
     const gear=dockingGear(p);
     assert.equal(gear?.kind,kind,id);
     assert.equal(!!gear?.stern,twin.includes(id)||id==='ferry145',id);

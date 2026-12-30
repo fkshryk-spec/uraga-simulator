@@ -2,7 +2,7 @@ import {rad,kt,clamp} from './north-voyage.js';
 const rand=(a,b)=>{const n=Math.sin(a*12.98+b*78.23)*43758.545;return n-Math.floor(n);};
 // Independent ridges, blue fracture faces and sloping tops. The lattice stays
 // in travelled metres so the ship can actually pass a patch of ice.
-export function floes(T,scene,water){
+export function floes(T,scene,water,iceForms){
   const dummy=new T.Object3D(),c=new T.Color(),fields=[];
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   const off={value:new T.Vector2()},cover={value:0},mantle={value:0};
@@ -48,6 +48,13 @@ export function floes(T,scene,water){
   };
   const variants=7;
   for(let j=0;j<variants;j++){
+    const model=iceForms?.meshes['Floe'+j];
+    const g=model??fallback(j);
+    const mesh=new T.InstancedMesh(g,material,950);
+    mesh.frustumCulled=false;mesh.count=0;mesh.receiveShadow=true;
+    scene.add(mesh);fields.push(mesh);
+  }
+  function fallback(j){
     const pos=[],col=[],indices=[],n=14+j*2;
     for(let k=0;k<3;k++)for(let i=0;i<n;i++){
       const a=(i+rand(j,i)*.54)*Math.PI*2/n,r=(.56+rand(i,j+1)*.36+.16*Math.abs(Math.cos(a*3+j)))*[1.03,1,.93][k];
@@ -63,9 +70,7 @@ export function floes(T,scene,water){
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));
     g.setIndex(indices);g.computeVertexNormals();
-    const mesh=new T.InstancedMesh(g,material,950);
-    mesh.frustumCulled=false;mesh.count=0;mesh.receiveShadow=true;
-    scene.add(mesh);fields.push(mesh);
+    return g;
   }
   let last=0,dx=0,dz=0;
   function draw(s,ice,time){

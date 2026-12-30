@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 #moorPanel:not([hidden]){display:flex;align-items:center;gap:12px;position:fixed;left:50%;transform:translateX(-50%);z-index:5;padding:7px 13px;border:1px solid #74d7cc;background:#082535f2;color:#b3fff1;font:14px/1.4 var(--type);max-width:90vw;width:max-content}
 #moorPanel.warning{color:#ffd09a;border-color:#ffad65}
-#castOff{pointer-events:auto;padding:5px 12px;white-space:nowrap;color:#082535;background:#7ae8d5;border-radius:6px}
+#bunkerAction,#castOff{pointer-events:auto;padding:5px 12px;white-space:nowrap;color:#082535;background:#7ae8d5;border-radius:6px}
 body.usingOptics #moorPanel{visibility:hidden}
 @media(max-width:780px){#moorPanel:not([hidden]){font-size:11px;gap:4px;padding:4px 6px}}
 /* Three hull sections to the quay and the minimum gap to an actual pad. */

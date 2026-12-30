@@ -1,4 +1,5 @@
 
+import {portForm,portRound,installSites} from './pier-parts.js';
 import {portPaint} from './paint.js';
 import {fittingAt} from './equipment-points.js';
 // Decorative only. Coastline and land use select eligible straight edges.
@@ -212,6 +213,7 @@ function ferryApron({box},fine,seed){
   }
 }
 
+export const yardPlans={gantry,tanks,containers,ferryApron};
 export function portFittings({T,edges,ground,land,industrial,occupied,contains,detail=true,material,tidal=false,ferry}){
   const root=new T.Group(),stats={quays:0,cranes:0,stacks:0,tanks:0,warehouses:0,instances:0};
   if(ferry)stats.aprons=0;
@@ -220,9 +222,11 @@ export function portFittings({T,edges,ground,land,industrial,occupied,contains,d
   const mat=material||new T.MeshLambertMaterial();
   root.userData.dispose=()=>{
     for(const m of root.children){m.geometry.dispose();m.dispose();}
+    root.userData.closed=true;root.userData.pierMaterial?.dispose();
     if(!material)mat.dispose();
     root.clear();
   };
+  const modules=new Map();
   const boxes=[],drums=[],part=new T.Object3D(),color=new T.Color(),sites=[],berths=[];
   const rows=edges.map(([x,z,u,v])=>[x,z,u,v,Math.hypot(u-x,v-z)]).filter(r=>r[4]>42)
     .sort((a,b)=>b[4]-a[4]);
@@ -282,7 +286,15 @@ export function portFittings({T,edges,ground,land,industrial,occupied,contains,d
       const block=hi-lo+.65;
       local.box(0,-block/2,0,w,block,d,0x888984);
       if(draw!==yard||detail)local.box(0,-.06,0,w-.9,.13,d-.9,draw===yard?0x727a7e:0x666d6d);
+      const first=boxes.length/2,post=drums.length/2;
       draw(local,detail,seed+salt);stats[kind]++;
+      if(detail&&draw!==yard){
+        const name=draw===gantry?'gantry'+(seed%3===0?3:seed%7===2?2:1):
+          draw===tanks?'tanks'+(seed%2):draw===ferryApron?'ferryApron'+(seed%2):'containers'+(seed%3+1);
+        if(!modules.has(name))modules.set(name,[]);
+        const matrix=new T.Matrix4().makeRotationY(yaw).setPosition(px-ox,hi+.14,pz-oz);
+        modules.get(name).push([matrix,first,boxes.length/2,post,drums.length/2]);
+      }
       return true;
     }
     const seed=Math.abs(Math.floor(x/19)*241+Math.floor(z/17)*223);
@@ -323,10 +335,10 @@ export function portFittings({T,edges,ground,land,industrial,occupied,contains,d
       if(site('stacks',yard,u,v,30,81,salt))count++;
     }
   }
-  // All members of a cell use a shared material and at most two draw calls.
+  // Two instanced fallbacks remain until the model library is decoded.
   for(const list of [boxes,drums]){
     if(!list.length)continue;
-    const geo=list===boxes?new T.BoxGeometry():new T.CylinderGeometry(1,1,1,detail?20:12);
+    const geo=list===boxes?portForm(T,'Plate'):portRound(T,'Post',1,1,1);
     const mesh=new T.InstancedMesh(geo,mat,list.length/2);
     for(let i=0;i<list.length;i+=2){
       mesh.setMatrixAt(i/2,list[i]);
@@ -334,6 +346,8 @@ export function portFittings({T,edges,ground,land,industrial,occupied,contains,d
     }
     mesh.layers.enable(12);
     stats.instances+=mesh.count;root.add(mesh);
+    root.userData[list===boxes?'blocks':'drums']=mesh;
   }
+  installSites(root,modules,T);
   return root;
 }

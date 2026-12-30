@@ -23,6 +23,27 @@ export function joints(base,end,u){
   const r=Math.sqrt(100-(dx*dx+a*a)/4)/a;
   return [p,[base+dx/2,8+dy/2-dz*r,4+dz/2+dy*r],tip];
 }
+// Wait for an actual docking operation before loading the work crew pack.
+// Offshore floating buoys have neither a shore party nor a pier.
+export function docksideHandlers(T,tools,group){
+  let crew,pending=false,removed=false;
+  return {
+    update(s,time){
+      const d=s?.dock;
+      if(crew)crew.root.visible=false;
+      if(!d||d.buoy||d.gap>90||!tools.crew||removed)return;
+      if(!crew&&!pending){
+        pending=true;
+        tools.readPack(tools.crew).then(factory=>factory(T,tools)).then(model=>{
+          if(removed){model.dispose();return;}
+          crew=model;crew.root.visible=false;group.add(crew.root);
+        }).catch(e=>console.warn('Quay crew',e));
+      }
+      return crew?.attend(linePoints(d,s.ship),d.lines,time);
+    },
+    dispose(){removed=true;crew?.dispose();}
+  };
+}
 export function rig(T,group,port,models,material,art){
   const buoy=port.kind==='loop',lng=port.kind==='lng';
   const axis=new T.Vector3(0,1,0),vec=new T.Vector3(),pose=new T.Object3D();
@@ -59,9 +80,9 @@ export function rig(T,group,port,models,material,art){
   }
   const banksList=Object.values(banks),arms=buoy||!lng&&port.kind!=='crude'?[]:couplings(port);
   let previous;
-  return s=>{
+  return (s,grips)=>{
     const d=s?.dock;
-    const stage=d?[d.gap,d.lines,d.extension].join('/'):'idle';
+    const stage=d?[d.gap,d.lines,d.extension,!!grips].join('/'):'idle';
     if(stage===previous)return;
     previous=stage;
     for(const m of banksList)m.count=0;
@@ -88,8 +109,14 @@ export function rig(T,group,port,models,material,art){
         linePoints(d,s.ship).forEach(([x,b],i)=>{
           const station=(x-d.x)/s.ship.length;
           const inset=Math.abs(station)>.4?(station>0?(lng?10:5):2.6):1.1;
-          warp([x,deck-2.24+(lng&&station>.36?3.8:0),edge-inset],[b,.43,.75],
-            clamp(6*d.lines-i,0,1),lng?.103:.086);
+          const u=clamp(6*d.lines-i,0,1);
+          const end=[b,.43,.75],hands=grips?.[i];
+          if(hands&&u>.64&&u<1){
+            const hold=ease(clamp((u-.64)/.2,0,1))*ease(clamp((1-u)/.04,0,1));
+            end[0]+=(hands.x-b)*hold;end[1]+=(hands.y-.43)*hold;end[2]+=(hands.z-.75)*hold;
+          }
+          warp([x,deck-2.24+(lng&&station>.36?3.8:0),edge-inset],end,
+            hands?Math.min(1,u/.84):u,lng?.103:.086);
         });
       }
       for(const {base,tip} of arms){

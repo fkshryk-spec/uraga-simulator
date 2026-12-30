@@ -2,17 +2,30 @@ import * as T from 'three';
 
 // All three renderers consume these same black solids, including depth tests.
 // The small staff below a stack moves with the model's pitch and roll.
-export function makeDayShapes(scene){
+export function dayShapeGeometries(){
   const lathe=coords=>new T.LatheGeometry(coords.map(([x,y])=>new T.Vector2(x,y)),10);
-  const shapes={
+  return {
     B:new T.SphereGeometry(.5,10,7),
     D:lathe([[0,-1],[.5,0],[0,1]]),
     C:new T.CylinderGeometry(.5,.5,2,12),
     H:lathe([[0,-1],[.5,-1],[.01,0],[.5,1],[0,1]]),
     staff:new T.CylinderGeometry(.5,.5,1,5)
   };
+}
+
+export function makeDayShapes(scene){
+  const shapes=dayShapeGeometries();
   const black=new T.MeshBasicMaterial({color:0x090b0d});
   const batches={},matrix=new T.Matrix4(),size=new T.Vector3(),position=new T.Vector3();
+  scene.userData.bindDayShapes=kit=>{
+    for(const code of Object.keys(shapes)){
+      const solid=kit.meshes['day-'+code];
+      if(!solid)continue;
+      shapes[code].dispose();shapes[code]=solid;
+      if(batches[code])batches[code].geometry=solid;
+    }
+  };
+  if(scene.userData.navForms)scene.userData.bindDayShapes(scene.userData.navForms);
   function put(code,body,z,height,width,length=width){
     let batch=batches[code];
     if(!batch||batch.count===batch.instanceMatrix.count){

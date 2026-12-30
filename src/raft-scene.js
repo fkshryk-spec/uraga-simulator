@@ -1,3 +1,4 @@
+import {portForm} from './pier-parts.js';
 import * as T from 'three';
 import {raftPositions,nearRafts} from './rafts.js';
 
@@ -29,9 +30,9 @@ export function oysterScene(root){
           points.push([local(-12,0),id]);
         }
     }
-    const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),parts.length);
+    const mesh=new T.InstancedMesh(portForm(T,'Plate'),new T.MeshLambertMaterial(),parts.length);
     parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c);});
-    lamps=new T.InstancedMesh(new T.SphereGeometry(1,6,5),new T.MeshBasicMaterial({color:0xffdf35}),points.length);
+    lamps=new T.InstancedMesh(portForm(T,'Globe',1,1,1),new T.MeshBasicMaterial({color:0xffdf35}),points.length);
     lamps.frustumCulled=false;rafts.add(mesh,lamps);
   }
   const m=new T.Matrix4();

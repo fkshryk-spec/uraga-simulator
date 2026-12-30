@@ -1,3 +1,4 @@
+import {portForm,portRound} from './pier-parts.js';
 import * as T from 'three';
 
 // A generic visual impression, shared across ships. It is intentionally
@@ -13,7 +14,7 @@ export function wheelhouse(scene){
   const material=new T.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false});
   const steel=0x607982,casework=0x344a54,trim=0x9eaeb0,graphite=0x15242e,black=0x0c171c;
   const green=0x5ae7c2,white=0xe7ece4,red=0xe85b47,amber=0xf2bb58;
-  const shape=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,24)];
+  const shape=[portForm(T,'Cabinet'),portRound(T,'Tube',.5,.5,1)];
   const pose=new T.Object3D(),tint=new T.Color(),sets=new Map();
   // Baked face shading stays stable under changing sea light and shadows.
   for(const geo of shape){

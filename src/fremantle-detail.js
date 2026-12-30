@@ -1,9 +1,10 @@
+import {portForm} from './pier-parts.js';
 // Fremantle Inner Harbour. Surveyed quay endpoints and building envelopes,
 // illustrative operating equipment and facade detail. See docs/SYOWA.md.
 // Local X runs along each berth, positive Z points inland. Instancing uses
 // berth-relative metres so the distant chart origin cannot quantise fittings.
 export function makeFremantle(T,geo){
-  const root=new T.Group(),unit=new T.BoxGeometry(),up=new T.Vector3(0,1,0);
+  const root=new T.Group(),unit=portForm(T,'Plate'),up=new T.Vector3(0,1,0);
   const paint=new T.MeshLambertMaterial(),part=new T.Object3D(),delta=new T.Vector3();
   const quay=([lon,lat],[lon2,lat2],name,draw)=>{
     const a=geo.toLocal(lon,lat),b=geo.toLocal(lon2,lat2),rows=[];

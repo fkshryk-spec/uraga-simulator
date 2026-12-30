@@ -1,13 +1,19 @@
+import {portForm} from './pier-parts.js';
 import * as T from 'three';
+import {fittingAt} from './equipment-points.js';
 import {etajimaPorts} from './etajima-ports.js';
 
 // Fixed quay at chart datum. Floats and fenders follow the water plane.
 // Keep each berth close to the mapped shore, away from the ferry tracks.
 export function etajimaQuays(root,fixed){
-  const geometry=new T.BoxGeometry(),material=new T.MeshLambertMaterial();
+  const geometry=portForm(T,'Plate'),material=new T.MeshLambertMaterial();
   const dummy=new T.Object3D(),groups=new Map();
   function berth(port){
-    const quay=[],pontoon=[],h=port.half;
+    const quay=[],pontoon=[],h=port.half,sockets=[[],[]];
+    const gear=(k,name,along,out,y,...dims)=>{
+      const pt=port.point(along,out);
+      sockets[k].push([name,pt.x,y,pt.z,port.theta+Math.PI,...dims]);
+    };
     const add=(parts,a,b,y,w,d,height,color)=>{
       const p=port.point(a,b);
       dummy.rotation.y=port.theta;
@@ -17,16 +23,16 @@ export function etajimaQuays(root,fixed){
     add(quay,0,-.65,-1,2*h,2.25,6.4,0x838685);
     add(quay,0,-.65,2.36,2*h,2.52,.33,0xbcb7a6);
     for(let i=-h+3;i<h;i+=9){
-      add(quay,i,.62,.32,.94,.76,3.8,0x1b2425);
-      add(quay,i,-.24,2.78,1,.73,.55,0xdf9f3d);
+      gear(0,'PierPad',i,.62,.32,.94,3.8,.76);
+      gear(0,'ShorePost',i,-.24,2.525,1,.69,.73);
     }
     const n=Math.min(h-5,23);
     add(pontoon,0,12,.61,2*n,9,1.7,0x485456);
     add(pontoon,0,12,1.54,2*n,9,.23,0xcac5af);
     add(pontoon,0,4.2,1.87,8,9,.7,0x999582);
     for(let i=-n+2;i<n;i+=5.5){
-      add(pontoon,i,16.63,.88,1.2,.65,1.8,0x19282e);
-      add(pontoon,i,16.33,1.86,1.4,.35,.38,0xe6aa39);
+      gear(1,'PierPad',i,16.63,.88,1.2,1.8,.65);
+      gear(1,'ShorePost',i,16.14,1.655,1,.53,.48);
     }
     // A covered passenger walkway and the open vehicle lane.
     for(let i=7;i<14;i+=3)for(let a of [-1,1])add(pontoon,-n*.55+a*4,i,3,.29,.29,3.2,0xf0ece3);
@@ -40,6 +46,7 @@ export function etajimaQuays(root,fixed){
       const mesh=new T.InstancedMesh(geometry,material,parts.length);
       parts.forEach(([mat,color],i)=>{mesh.setMatrixAt(i,mat);mesh.setColorAt(i,color);});
       mesh.name=port.name;
+      for(const row of sockets[k])fittingAt(mesh,...row);
       (k?root:fixed).add(mesh);
       return mesh;
     });

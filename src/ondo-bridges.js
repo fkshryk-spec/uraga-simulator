@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {installLandmark} from './landmark-model.js';
+import {portForm} from './pier-parts.js';
 import {pierLedges} from './equipment-points.js';
 
 // Northbound, local -X is Ondo (Kurahashi), +X Kegoya, +Z the southern entrance.
@@ -84,6 +86,11 @@ function legend(root,y,z,sign){
   const face=new T.Mesh(new T.PlaneGeometry(15.8,1.98),
     new T.MeshLambertMaterial({map,polygonOffset:true,polygonOffsetUnits:-1}));
   face.position.set(0,y,z);face.rotation.y=sign<0?Math.PI:0;
+  if(typeof ONDO_GLB!=='undefined')installLandmark(root,ONDO_GLB,[{key:'Legend',mesh:face,prep:g=>{
+    const p=g.attributes.position,uv=[];
+    for(let i=0;i<p.count;i++)uv.push(.5+p.getX(i)/15.8,.5+p.getY(i)/1.98);
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  }}]);
   face.name='音戸大橋・桁下表示';root.add(face);
 }
 
@@ -93,7 +100,8 @@ function legend(root,y,z,sign){
 function lantern(root,box,z,y,s){
   box(0,y,z,.92,.71,.42,0x323a3b);
   box(0,y+.4,z+s*.05,1.05,.1,.62,stone);
-  const lens=new T.Mesh(new T.SphereGeometry(.26,12,8),
+  if(!root)return;
+  const lens=new T.Mesh(portForm(T,'Globe',.26,.26,.26),
     new T.MeshBasicMaterial({color:0xfffcee}));
   lens.name=root.name+'・中央灯';lens.position.set(0,y,z+s*.24);lens.scale.z=.48;root.add(lens);
 }
@@ -112,10 +120,10 @@ function deck(root,k,base,big){
     const h=big?3.15:1.98;
     box(0,base+.095,z,2*a,.19,big?1.55:.58,red);
     box(0,base+.23+h,z,2*a,.18,big?1.34:.54,lip);
-    if(!big&&typeof document!=='undefined'){
+    if(!big&&(root===null||typeof document!=='undefined')){
       for(const j of sides)box(j*(a+7.9)/2,base+1.18,z,a-7.9,1.98,.33,red);
       box(0,base+1.18,z-s*.12,15.8,1.98,.24,deep);
-      legend(root,base+1.18,z+s*.165,s);
+      if(root)legend(root,base+1.18,z+s*.165,s);
     }else box(0,base+.19+h/2,z,a*2,h,big ? .77 : .33,red);
     // Narrow secondary stringers remain visible between the cross beams.
     for(const offset of big?[1.48,4.8,7.54]:[1.21]){
@@ -301,20 +309,28 @@ function loops(k,deck){
   }
 }
 
+export function drawOndoPlan(root,k,clearance,big){
+  const top=deck(root,k,clearance,big);
+  arch(k,clearance,big);
+  piers(k,clearance,big);
+  approaches(k,top,big);
+  if(!big)loops(k,top);
+}
 export function ondoBridges(fixed,bridges){
   const steel=new T.MeshPhongMaterial({shininess:9,specular:0x101010});
   bridges.forEach(({x,z,theta,clearance,name},index)=>{
     const root=new T.Group(),big=index===1,k=kit(root,steel);
     root.name=name;root.position.set(x,0,z);root.rotation.y=theta;
-    const top=deck(root,k,clearance,big);
-    arch(k,clearance,big);
-    piers(k,clearance,big);
+    drawOndoPlan(root,k,clearance,big);
     for(const s of sides){
       if(big)pierLedges(root,s*140,clearance-33,25.61,.65);
       else pierLedges(root,s*57.44,2.49,10.37,.48);
     }
-    approaches(k,top,big);
-    if(!big)loops(k,top);
     k.finish();fixed.add(root);
+    if(typeof ONDO_GLB!=='undefined'){
+      const drop=root.children.filter(o=>o.isInstancedMesh);
+      // Signs and the white centre lanterns retain live emissive materials.
+      installLandmark(fixed,ONDO_GLB,[{key:'Arch'+index,mesh:root.children.at(-1),drop}]);
+    }
   });
 }

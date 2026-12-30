@@ -751,6 +751,23 @@ const models = new Map([
   ['asev', [190, 25, asev]],
 ]);
 const civilModels=new Map([
+  // Lean waterline silhouette used during streaming and by distant traffic.
+  ['bunker95',[95.6,15.8,({hull,box,tube})=>{
+    hull([[-47.8,.07,6.45,4.8],[-43,4.26,5.78,2],[-35,6.94,5.5],[-32,7.38,5.5],
+      [-31.7,7.4,3.4],[-23,7.9,3.4],[30,7.9,3.4],[43,7.39,3.4],[47.8,5.97,3.4]],
+      [[-.25,.94],[.08,.99,0x993d32],[.14,.995,0x23323c],[1,1,0x127ec1]],0x337864);
+    tube(white,[0,3,-28],[0,3,-6],4.55,10);
+    box(white,0,7.45,31.55,12,8.1,16.5);
+    box(white,0,12.87,27.3,11.1,2.98,5.9);
+    box(glass,0,13.22,24.26,10.4,1.28,.2);
+    box(white,0,11.63,27,15.52,.31,5.2);
+    box(0x71c490,0,13.85,38.6,4.72,4.59,4.85);
+    tube(white,[0,14,28.4],[0,25.8,28.4],.23,5);
+    tube(white,[.74,5.5,-33.4],[.74,15.22,-33.4],.16,5);
+    box(white,4.16,6.1,3.15,1.2,5.4,1.2);
+    tube(0x71c490,[4.16,8.35,3.3],[4.16,10,-10],.41,5);
+    box(0x318c67,0,4.7,0,15.44,.3,1.43);
+  }]],
   ['survey',[88,17,({box,hull})=>{
     hull([[-44,.2,8],[-22,8.5,5.8],[4,8.5,5.8],[4.2,8.5,3.5],[44,7.76,3.5]],
       [[-.17,.9],[1,1,0x246885]],0x697e8b);
@@ -835,7 +852,108 @@ const civilModels=new Map([
   ['fishing', [24, 6, g => workboat(g, true)]]
 ]);
 
+// Drawing-only design table shared with scripts/special_fleet.py. Dimension
+// matching applies to the existing hull code, never the radio/physics class.
+// Asset, original silhouette, LOA, beam, draft, deck, top, eye, eye Z,
+// profile and paint. Working heights and views are illustrative metres.
+const variantHulls=[
+  ["vlcc330","tanker",330,60,20,13,70.318,47.7,91.5,"crude","722e32"],
+  ["suez274","tanker",274,48,16,12,58,38.4,79,"crude","316060"],
+  ["afra245","tanker",245,44,14.7,10,54,36.5,68,"crude","193a52"],
+  ["product180","tanker",180,32,10.5,7.9,39,25.6,48,"clean","256f75"],
+  ["fuel118","tanker",118,19,6,4.3,27.8,17.5,32,"clean","a73b2f"],
+  ["lpg225","lng",225,36,11.5,9.3,47,31.2,59,"gas","ce6147"],
+  ["coast56","jpCoaster",56,10,3.5,2.6,16.4,9.4,13.5,"hold","206389"],
+  ["reefer105","jpCoaster",105,17,5.1,4.9,27.9,16.3,27,"reefer","e2e9df"],
+  ["squid47","fishing",47,9,3.5,2.28,15.8,8.2,3.2,"squid","187b89"],
+  ["trawl39","fishing",39,9,3.8,2.15,14.4,7.5,-7.4,"trawl","23486f"],
+  ["tuna25","fishing",25,5.4,2.1,1.47,10.5,5.2,-2.56,"tuna","327e9e"],
+  ["research72","utility",72,14,4,4.12,26,13.8,-15.65,"lab","2079a5"],
+  ["research83","cable",83,17,4.8,4.8,28,15.2,-18.68,"lab","c85a37"],
+  ["supply67","utility",67,15,4.2,3.55,21,12.9,-15.45,"supply","c54c36"],
+  ["whale26","utility",26,7,2.3,1.67,9.8,6.1,-6.76,"tour","124c85"],
+  ["cruise279","polarCruise",279,34,8.6,8.8,63,34.8,-93,"liner","eaefec"],
+  ["general98","generalCargo",98,16,5,4.4,23.6,14.62,26,"hold","375267"],
+  ["roropax170","roro",170,26,7.1,6.2,34,22,-49.55,"ro","285b75"],
+  ["icecargo109","generalCargo",109,18,6.2,5.3,26.7,15.4,29,"hold","c56b31"],
+  ["icefuel175","tanker",175,29,9.2,7.2,37.2,26,44,"clean","b23432"],
+  ["icebox165","cargo",165,23,7.3,8.4,40.8,28.6,39,"boxes","245d89"],
+  ["icegas299","lng",299,50,11.8,13.6,61.5,42.6,81,"membrane","254b77"],
+  ["icebulk190","bulk190",190,32,12.9,9.5,39,30,55,"hold","482f3b"],
+  ["icecruise129","polarCruise",129,22,5.8,5.76,34.4,19.63,-39.6,"liner","1f4a63"]
+];
+const variantFor=new Map();
+function silhouette({hull,box,tube},row,local){
+  const [,,L,B,,D,H,E,Z,layout,paint]=row;
+  const half=B/2,ink=Number('0x'+paint),aft=Z>0;
+  const aftDeck=layout==='supply'||layout==='lab'||layout==='trawl';
+  hull([[-.5*L,.045,D*1.52,L*.057],[-.45*L,.29*B,D*1.31,L*.023],
+    [-.365*L,.466*B,D*1.19],[-.29*L,half,D],[.32*L,half,D],[.5*L,B*.426,D]],
+    [[-.33,.85],[.095,.964,red],[.96,1,ink],[1,1,white]],local?0x913d34:0x54696c);
+  const head=Z+Math.max(.9,L*.008),depth=L*(aft?.117:.22),top=E+Math.min(1.45,B*.13);
+  box(white,0,(D+top)/2,head+depth*.5,.7*B,top-D,depth);
+  box(glass,0,E,head,.86*B,1.08,.23);
+  box(white,0,E-.84,head+.5,.967*B,.28,1.38);
+  tube(white,[0,top,head+depth*.52],[0,H,head+depth*.52],.11,4);
+  if(aftDeck){
+    box(steel,0,D*1.82,.39*L,B*.77,.32,.45);
+    for(const s of sides)box(steel,s*B*.37,1.4*D,.39*L,.31,.85*D,.5);
+  }else if(layout==='squid'||layout==='tuna'){
+    for(const s of sides)box(pearl,s*B*.42,D+1.9,-.06*L,.14,.25,.66*L);
+  }else if(layout==='liner'||layout==='ro'||layout==='tour'){
+    box(pearl,0,D+(E-D)*.37,.061*L,B*.874,(E-D)*.75,L*.68);
+    box(glass,0,D+(E-D)*.58,.071*L,B*.88,.86,L*.67);
+    box(trim,0,E*.89,.273*L,B*.29,E*.56,L*.056);
+  }else if(layout==='crude'||layout==='clean'){
+    for(const s of sides)box(pearl,s*B*.064,D+.7,-.04*L,.66,1.34,.54*L);
+    tube(steel,[B*.143,D,0],[B*.143,D+H*.19,0],.29);
+  }else{
+    const h=layout==='membrane'||layout==='boxes'?D:Math.min(2.9,D*.64);
+    for(let i=0;i<4;i++)box(i%2?steel:pearl,0,D+h/2,(i*.137-.259)*L,.76*B,h,L*.128);
+  }
+}
+for(const row of variantHulls){
+  const [name,original,length,beam]=row;
+  variantFor.set([original,length,beam].join('/'),name);
+  civilModels.set(name,[length,beam,g=>silhouette(g,row,false),row]);
+  if(name==='vlcc330'){
+    // A separate domestic fallback retains its own colour scheme, while
+    // both routes can reuse the same fully detailed 330 m GLB.
+    variantFor.set(['jpTanker',length,beam].join('/'),'jpVlcc');
+    civilModels.set('jpVlcc',[length,beam,g=>silhouette(g,row,true),row]);
+  }
+}
+
+// Preserve each template's native dimensions while sharing the compact
+// distance silhouettes. Never borrow a fully detailed hull at this range.
+const silhouetteMap=new Map();
+for(const [target,list] of Object.entries({
+  'traffic-fishing':'fishing squid47 tuna25 trawl39',
+  'traffic-tug':'tug',
+  'traffic-tanker':'tanker fuel118 product180 icefuel175 suez274 afra245 vlcc330 jpVlcc bunker95',
+  'traffic-vehicle':'vehicleCarrier pctc roro roropax170',
+  'traffic-bulk':'bulk190 icebulk190 cape290',
+  'traffic-ferry':'ferry ferry144 ferry145 ferry199 ferry224 cargoFerry121 shirahama passenger cruise230 polarCruise cruise279 icecruise129 whale26 liner1912 jetfoil',
+  'traffic-cargo':'generalCargo general98 reefer105 coast56 icecargo109',
+  'traffic-generic':'utility pleasure cable survey supply67 research72 research83',
+  'traffic-gas':'lng lpg225 icegas299',
+  'traffic-ice':'icebreaker',
+  'traffic-sail':'oceanYacht',
+  cargoFar:'cargo icebox165',jpFeederFar:'jpFeeder',container364Far:'container364',container400Far:'container400'
+})){
+  const [L,B]=civilModels.get(target)??[100,16];
+  for(const kind of list.split(' ')){
+    const [l,b]=civilModels.get(kind);
+    silhouetteMap.set(kind,{key:target,x:b/B,y:Math.sqrt((l*b)/(L*B)),z:l/L});
+  }
+}
+for(const name of civilModels.keys()){
+  if(/^traffic-|Mid$|Far$/.test(name))silhouetteMap.set(name,{key:name,x:1,y:1,z:1,direct:true});
+  else if(civilModels.has(name+'Mid'))silhouetteMap.set(name,{key:name+'Mid',x:1,y:1,z:1});
+}
+
 export function makeBoat(kind, length, beam, variant = 0) {
+  kind=variantFor.get([kind,length,beam].join('/'))??kind;
   if(kind==='usCruiser')return makeCruiser(builder());
   if(kind==='usCarrier')return makeCarrier();
   if (kind === 'mikasa') return makeMikasa(false);
@@ -843,7 +961,7 @@ export function makeBoat(kind, length, beam, variant = 0) {
   if (kind === 'ferry' && (variant === 1 || variant === 'shirahama')) kind = 'shirahama';
   if (!models.has(kind)&&!civilModels.has(kind)) kind = 'utility';
   const civil=civilModels.has(kind);
-  const [l, b, generate] = (civil?civilModels:models).get(kind);
+  const [l, b, generate, design] = (civil?civilModels:models).get(kind);
   if (!templates.has(kind)) {
     const g = builder();
     generate(g);
@@ -851,7 +969,13 @@ export function makeBoat(kind, length, beam, variant = 0) {
   }
   const group = new THREE.Group();
   const mesh = new THREE.Mesh(templates.get(kind),paint);
-  group.userData.fleetKey=kind;
+  group.userData.fleetKey=design?.[0]??kind;
+  group.userData.silhouette=silhouetteMap.get(kind);
+  // The static fishing boats at ocean ports never pass through view.place.
+  // Without their length the close-detail distance threshold becomes NaN.
+  group.userData.length=length>0?length:l;
+  group.userData.beam=beam>0?beam:b;
+  if(design)group.userData.bridgeView=[-design[8],design[7]];
   const sx = beam > 0 ? beam / b : 1, sz = length > 0 ? length / l : 1;
   mesh.scale.set(sx, Math.sqrt(sx * sz), sz);
   group.add(mesh);

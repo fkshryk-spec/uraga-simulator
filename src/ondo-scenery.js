@@ -1,5 +1,8 @@
+import {portForm} from './pier-parts.js';
 import * as T from 'three';
 import {kureCity} from '#area-data';
+import {installLandmark} from './landmark-model.js';
+import {fittingAt} from './equipment-points.js';
 import {ondoSpans} from './ondo.js';
 import {ondoBridges} from './ondo-bridges.js';
 
@@ -19,7 +22,7 @@ function banks(group,ground){
       matrix.scale.set(w,h,d);matrix.updateMatrix();
       mesh.setMatrixAt(i,matrix.matrix);mesh.setColorAt(i,color.set(tint));
     }
-    mesh.computeBoundingSphere();group.add(mesh);
+    mesh.computeBoundingSphere();group.add(mesh);return mesh;
   }
   for(const path of walls){
     for(let i=1;i<path.length;i++){
@@ -41,12 +44,8 @@ function banks(group,ground){
       box(u,.17,v,len+.24,.89,1.51,0x3b4a48,yaw);
       for(let j=6;j<len-2;j+=14){
         const px=x+dx*j/len,pz=z+dz*j/len;
-        box(px+nx*.84,crest*.44,pz+nz*.84,.72,crest*.75,.6,0x292e31,yaw);
-        box(px+nx*.83,crest*.84,pz+nz*.83,.72,.21,.48,0xe9b448,yaw);
-        if(j%28===6){
-          box(px,crest+.52,pz,.4,.55,.36,0x33383a,yaw);
-          box(px,crest+.82,pz,.7,.16,.46,0x373939,yaw);
-        }
+        fittingAt(group,'PierPad',px+nx*.84,crest*.44,pz+nz*.84,yaw,.72,crest*.75,.6);
+        if(j%28===6)fittingAt(group,'ShorePost',px,crest+.25,pz,yaw,.70,.79,.67);
       }
     }
   }
@@ -94,9 +93,10 @@ function banks(group,ground){
     .5,0,-.5,.5,1,0,.5,0,.5, -.5,0,-.5,-.5,0,.5,-.5,1,0
   ],3));
   ends.computeVertexNormals();
-  put(gables,ends);
-  put(parts,new T.BoxGeometry());
-  put(crowns,new T.DodecahedronGeometry(1,0));
+  const mesh=put(gables,ends);
+  if(typeof ONDO_GLB!=='undefined')installLandmark(group,ONDO_GLB,[{key:'Gables',mesh}]);
+  put(parts,portForm(T,'LowRise'));
+  put(crowns,portForm(T,'Canopy'));
 }
 export function ondoScenery(fixed){
   const group=new T.Group(),origin=ondoSpans[0];

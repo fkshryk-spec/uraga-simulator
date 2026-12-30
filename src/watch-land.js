@@ -108,7 +108,7 @@ function landColour(ctx,t,alt,local){
 export function watchLand(T,scene,map,signal){
   const tiles=new Map(),dem=new Map(),pool=[],packed=new Map();
   let active=0,busy=0,lastKey='',endpoint,stamp=0;
-  let bayHeight,cover;
+  let bayHeight,cover,landForms;
   function packedTile(entry){
     if(!packed.has(entry))packed.set(entry,{data:T.readPack(entry).catch(()=>null)});
     const ref=packed.get(entry);ref.used=stamp;
@@ -179,7 +179,7 @@ export function watchLand(T,scene,map,signal){
       return fn?(u,v)=>fn((t.i%m+u)/m,(t.j%m+v)/m):localHeight(t);
     });
   }
-  function plane(t,shore,image,alt){
+  function plane(t,shore,image,alt,forms){
     const size=t.cells?1024:512,ctx=t.surface=surface(size);
     if(image){ctx.drawImage(image,0,0,size,size);image.close();}
     else{landColour(ctx,t,alt,shore?null:t.local);t.noImage=true;}
@@ -194,14 +194,21 @@ export function watchLand(T,scene,map,signal){
     }
     ctx.restore();
     const tex=new T.CanvasTexture(ctx.canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
-    const geo=new T.PlaneGeometry(1,1,64,64);geo.rotateX(-Math.PI/2);
+    // Drape the 64×64 Blender sheet on this tile. Preserve local chart UVs.
+    const geo=forms?.meshes.AtlasTile.clone()??new T.PlaneGeometry(1,1,64,64).rotateX(-Math.PI/2);
+    if(forms){
+      geo.scale(1/64,1,1/64).translate(-.5,0,-.5);
+      const p=geo.attributes.position,uv=new Float32Array(p.count*2);
+      for(let i=0;i<p.count;i++){uv[i*2]=p.getX(i)+.5;uv[i*2+1]=.5-p.getZ(i);}
+      geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    }
     const pos=geo.attributes.position;
     for(let k=0;k<pos.count;k++){
       const u=pos.getX(k)+.5,v=pos.getZ(k)+.5;
       const h=alt(u,v);
       pos.setY(k,(.75+Math.max(0,h-1.6))/t.span);
     }
-    geo.computeVertexNormals();
+    geo.computeVertexNormals();geo.boundingBox=null;geo.boundingSphere=null;
     const mat=new T.MeshLambertMaterial({map:tex,side:T.DoubleSide,alphaTest:.49});
     return new T.Mesh(geo,mat);
   }
@@ -329,15 +336,16 @@ export function watchLand(T,scene,map,signal){
     const photo=imagery+t.z+'/'+t.j+'/'+t.i+'.jpg';
     const gsi='https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/'+t.z+'/'+t.i+'/'+t.j+'.jpg';
     const near=!block||t.rank<3;
-    const [alt,img]=await Promise.all([buf?heights(t):localHeight(t),buf&&near&&!terrainOnly?read(japan?gsi:photo,t.ctrl,true)
-      .catch(()=>japan?read(photo,t.ctrl,true).catch(()=>null):null):null]);
+    if(!block&&T.tileSurface)landForms??=T.tileSurface(signal).catch(()=>null);
+    const [alt,img,forms]=await Promise.all([buf?heights(t):localHeight(t),buf&&near&&!terrainOnly?read(japan?gsi:photo,t.ctrl,true)
+      .catch(()=>japan?read(photo,t.ctrl,true).catch(()=>null):null):null,block?null:landForms]);
     if(t.ctrl.signal.aborted||signal.aborted){img?.close();return;}
     if(t.bay&&!block&&!img)t.cells=await (cover??=T.baySurface().then(data=>data.cells).catch(()=>null));
     let roofs=buf&&japan&&near?combineRoofs(outlines,await plateau(t.i,t.j,t.ctrl.signal).catch(()=>null)):outlines;
     if(block&&local&&!roofs.length)roofs=await localRoofs(t,local);
     if(t.ctrl.signal.aborted||signal.aborted){img?.close();return;}
     if(block&&near)closeWaterfront(t,shore,edges,zone,roofs,alt,img);
-    t.mesh=block?buildings(t,roofs,alt):plane(t,shore,img,alt);
+    t.mesh=block?buildings(t,roofs,alt):plane(t,shore,img,alt,forms);
     if(t.mesh){t.mesh.visible=false;scene.add(t.mesh);}
     if(block)blend(t);
     else for(const other of tiles.values())if(other.patch)blend(other);

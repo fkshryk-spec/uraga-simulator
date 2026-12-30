@@ -1,3 +1,4 @@
+import {portForm} from './pier-parts.js';
 import {portPaint} from './paint.js';
 import {fittingAt} from './equipment-points.js';
 // Black Sea scenery only. OSM quay/pier geometry anchors each illustrative
@@ -67,7 +68,7 @@ function terminal(T,port,site,coast){
     box(0,3.9,0,size*2+.7,.4,9.6,0x598196);
     box(0,3.65,0,size*2+.8,.13,9.7,ivory);
   }
-  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),parts.length);
+  const mesh=new T.InstancedMesh(portForm(T,'LowRise'),new T.MeshLambertMaterial(),parts.length);
   parts.forEach(([matrix,color],i)=>{
     mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,portPaint(new T.Color(color)));
   });

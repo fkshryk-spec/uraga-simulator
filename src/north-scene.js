@@ -6,6 +6,7 @@ import {voyageTraffic} from './north-traffic.js';
 import {windRig} from './wind-lng.js';
 import {curtain} from './north-curtain.js';
 import {northern} from './north-aurora.js';
+import {loadParts} from './pier-parts.js';
 import {northLand,isLand,nearestShore} from './north-land.js';
 import {shape,clamp,rad,offset,polar,move,kt} from './north-voyage.js';
 import {balticRoute} from './nordic-ice.js';
@@ -28,10 +29,10 @@ export async function newScene(T,tools,canvas,glass,start){
   sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,far:950});
   sun.shadow.normalBias=extent*.003;
-  const land=northLand(T,scene),glassFX=weatherGlass(glass);
-  const iceDraw=polar(start.region)||balticRoute(start)||start.region==='jp'&&start.lat>=41.5?floes(T,scene,env.water):null;
-  const polarSky=northern(start.region)?curtain(T,env):null;
   const runtime=(await readPack(tools.runtime))(T,{readPack}),ctx={...tools,...runtime,scene};
+  const land=northLand(T,scene,await runtime.surfaceForms('land')),glassFX=weatherGlass(glass);
+  const iceDraw=polar(start.region)||balticRoute(start)||start.region==='jp'&&start.lat>=41.5?floes(T,scene,env.water,await runtime.surfaceForms('ice')):null;
+  const polarSky=northern(start.region)?curtain(T,env):null;
   const fleet=await (await readPack(tools.fleet))(T,ctx);
   let pier=null,berthing=false,closed=false,breakerModel;
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
@@ -76,6 +77,7 @@ export async function newScene(T,tools,canvas,glass,start){
   function nearPort(s){
     if(berthing||!ports.some(p=>p.region===s.region&&offset(s,p).d<34000))return;
     berthing=true;
+    loadParts(()=>runtime.decode(PIER_GLB,readPack));
     readPack(tools.harbor).then(open=>open(T,ctx)).then(async kit=>{
       let atlantic;
       if(!closed&&(s.region==='cu'||ports.some(p=>p.region===s.region&&p.coastal))&&typeof ATLANTIC_GLB!=='undefined'){
@@ -84,9 +86,11 @@ export async function newScene(T,tools,canvas,glass,start){
         }
         catch(e){console.warn('Atlantic harbour detail',e);}
       }
+      const fittings=!closed?await runtime.decode(MOORING_GLB,readPack).catch(e=>console.warn('Mooring detail',e)):null;
       if(closed){
+        fittings?.traverse(o=>{if(o.isMesh){o.material.dispose();o.geometry.dispose();}});
         kit.dispose();atlantic?.traverse(o=>{if(o.isMesh){o.material.dispose();o.geometry.dispose();}});
-      }else pier=waterfront(T,scene,{...ctx,fleet,paint:mat,atlantic},kit,coat);
+      }else pier=waterfront(T,scene,{...ctx,fleet,paint:mat,atlantic,fittings},kit,coat);
     }).catch(e=>console.warn('Harbour detail',e));
   }
   let focus=false,bridge=false,yaw=start.region==='fk'?.59:start.region==='is'?-.56:-.85,pitch=.30,zoom=1.53,look=0,tilt=0,drag;
@@ -229,8 +233,12 @@ export async function newScene(T,tools,canvas,glass,start){
     if(clip!==camera.near){camera.near=clip;camera.updateProjectionMatrix();}
     if(bridge){
       const cargo=['cargo','container','lng','bulk','tanker','crude','vlcc'].includes(s.ship.id);
-      const fwd=s.ship.id==='windlng'?-90:s.ship.id==='cruise230'?81.3:(cargo?-.20:.32)*len;
-      const height=s.ship.id==='windlng'?40:s.ship.id==='cruise230'?30.65:Math.max(s.ship.id==='pleasure'?3.5:8,Math.min(68,len*(cargo?.195:.225)));
+      // Only the viewpoint follows the model's glazing; navigation and
+      // transmitted hull categories always use the voyage specification.
+      const [fwd,height]=self.userData.bridgeView??[
+        s.ship.id==='windlng'?-90:s.ship.id==='cruise230'?81.3:(cargo?-.20:.32)*len,
+        s.ship.id==='windlng'?40:s.ship.id==='cruise230'?30.65:Math.max(s.ship.id==='pleasure'?3.5:8,Math.min(68,len*(cargo?.195:.225)))
+      ];
       camera.position.set(Math.sin(h)*fwd,height,-Math.cos(h)*fwd);
       camera.lookAt(camera.position.x+Math.sin(h+look)*100,height-9-tilt*100,camera.position.z-Math.cos(h+look)*100);
     }else{

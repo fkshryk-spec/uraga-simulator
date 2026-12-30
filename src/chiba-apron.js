@@ -81,15 +81,23 @@ vec3 chibaApron(vec3 col,vec3 wp,vec3 n,float d,float sun){
 // Only the long coping and lip in the existing instanced batch. The tile
 // coordinate originates at the end of each edge, independent of the moving
 // instance origin. Post pitch matches the actual anchors in quay-fittings.
-export function finishChibaQuay(material,scene,boat){
+export function finishChibaQuay(material,scene,boat,edgeCap=false){
   const ud=scene?.userData;
-  if(!ud?.chibaQuayLight||!ud.chibaQuayTex||Math.hypot(boat.x-x,boat.z-z)>2200)return;
-  material.customProgramCacheKey=()=> 'chiba-coping';
+  if(!ud?.chibaQuayLight||!ud.chibaQuayTex||!edgeCap&&Math.hypot(boat.x-x,boat.z-z)>2200)return;
+  material.customProgramCacheKey=()=>edgeCap?'coping-blender-1':'chiba-coping';
   material.onBeforeCompile=shader=>{
-    shader.uniforms.chibaLight=ud.chibaQuayLight;
+    // The GLB coping has its own paint strip, expansion joints and post
+    // pitch. Keep the noise continuous across modular GLB joints and use
+    // the existing harbour shadow map where it is available.
+    shader.uniforms.chibaLight=edgeCap?{value:1}:ud.chibaQuayLight;
     shader.uniforms.yardNoise=ud.chibaQuayTex;
     const v='varying vec4 coping;\n';
-    shader.vertexShader=v+shader.vertexShader.replace('#include <begin_vertex>',`
+    shader.vertexShader=edgeCap?'attribute vec3 edgeMeasure;\n'+v+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      float alongEdge=edgeMeasure.x+position.x*edgeMeasure.y;
+      float surface=normal.y>.5?-position.z:position.y;
+      coping=vec4(alongEdge,surface,edgeMeasure.z,normal.y);
+    `):v+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       float span=length(instanceMatrix[0].xyz);
       vec2 depth=instanceMatrix[2].xz;
@@ -102,7 +110,7 @@ export function finishChibaQuay(material,scene,boat){
     shader.fragmentShader=v+'uniform sampler2D yardNoise;uniform float chibaLight;\n'+common+
       shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
-      if(chibaLight>.001 && coping.z>=10.){
+      if(chibaLight>.001 && coping.z>=${edgeCap?'1.':'10.'}){
         vec2 st=coping.xy;
         vec2 aa=max(vec2(.003),.62*fwidth(st));
         float post=yardRepeat(st.x-.5*coping.z,coping.z);
@@ -114,11 +122,11 @@ export function finishChibaQuay(material,scene,boat){
         float joint=yardBand(yardRepeat(st.x,5.),.018,aa.x);
         float seam=yardBand(st.y-2.84,.018,aa.y);
         float exposure=.97+.49*(fine.a-.5)+.26*(fine.r-.5)+.31*(dirt.a-.5)+.35*(salt.b-.5);
-        float scale=1.-.54*joint-.34*seam;
+        float scale=1.-${edgeCap?'.13':'.54'}*joint-.34*seam;
         float rust=(1.-smoothstep(.015,.42,foot+.13*(dirt.b-.5)))*cap;
         float wear=clamp(.70+.6*(fine.a-.5)+.52*(dirt.b-.5),.08,.96);
         vec3 cement=diffuseColor.rgb*vec3(.90,.94,1.);
-        cement=mix(cement,vec3(.85,.42,.047),cap*wear*yardBand(st.y-.31,.096,aa.y));
+        ${edgeCap?'cement*=.96+.04*wear;':'cement=mix(cement,vec3(.85,.42,.047),cap*wear*yardBand(st.y-.31,.096,aa.y));'}
         cement*=mix(vec3(1.),vec3(.52,.32,.21),rust);
         cement*=1.-.52*(1.-smoothstep(.0,.12,foot))*cap;
         cement*=.78+.22*cap;

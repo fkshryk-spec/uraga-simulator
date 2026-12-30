@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {portForm,portRound} from './pier-parts.js';
 
 // Both stations use simulation time. The attachment becomes authoritative in
 // coastal-berth; these are the illustrated movements around the same posts.
@@ -18,7 +19,7 @@ export function lineHandlers(root){
   const up=new T.Vector3(0,1,0),axis=new T.Vector3(),pose=new T.Object3D(),tint=new T.Color();
   let forms;
   function setup(){
-    forms=[new T.SphereGeometry(.5,10,7),new T.CylinderGeometry(.5,.5,1,10)].map(geometry=>{
+    forms=[portForm(T,'Globe',.5,.5,.5),portRound(T,'Tube',.5,.5,1)].map(geometry=>{
       const mesh=new T.InstancedMesh(geometry,new T.MeshLambertMaterial(),160);
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       group.add(mesh);return mesh;

@@ -1,6 +1,7 @@
 // MLIT National Land Numerical Information (Railways 2024), CC BY 4.0.
 // Extracted, joined and interpolated centre lines. See docs/ariake-rail.md.
 import * as T from '../vendor/three.module.min.js';
+import {installLandmark} from './landmark-model.js';
 import {project} from './coordinates.js';
 
 import {yuri,rinkai} from './ariake-lines.js';
@@ -115,8 +116,8 @@ function station(d,f,h,main){
   }
 }
 
-function carriage(main){
-  const {box,finish}=parts(),L=main?8.52:19.58,W=main?2.48:2.9;
+function carriage(main,{box,finish}=parts()){
+  const L=main?8.52:19.58,W=main?2.48:2.9;
   box(0,.51,0,L-.56,.81,W-.35,shade);
   box(0,1.36,0,L,1.18,W,silver);
   box(0,2.42,0,L-.04,1.2,W-.04,0x16394b);
@@ -230,9 +231,15 @@ function schedule(path,bridge,main){
   return {epoch,elapsed,locate};
 }
 
+// Geometry in metres. The station scatter, track section bounds and car
+// dimensions are also the input to scripts/landmark_profiles.mjs.
+export function drawRailPlan(main,track,train){
+  viaduct(track,main?line(yurikamome,yuriStations):line(rinkai,rinkaiStations),main);
+  carriage(main,train);
+}
 export function createAriakeRail(scene,daylight){
   const scenery=parts(),material=new T.MeshLambertMaterial({vertexColors:true});
-  const fleets=[];
+  const fleets=[],partsToFit=[];
   for(const main of [true,false]){
     const path=main?line(yurikamome,yuriStations):line(rinkai,rinkaiStations);
     const {bridge,separation,level}=viaduct(scenery,path,main);
@@ -253,6 +260,7 @@ export function createAriakeRail(scene,daylight){
     }
     mesh.boundingSphere.radius+=90;
     scene.add(mesh);
+    partsToFit.push({key:main?'GuidewayCar':'RailCar',mesh});
     const matrix=new T.Matrix4();
     fleets.push((time,startTime)=>{
       let n=0;
@@ -279,6 +287,12 @@ export function createAriakeRail(scene,daylight){
   structure.name='有明・高架軌道と駅';
   structure.layers.enable(12);
   scene.add(structure);
+  if(typeof ARIAKE_GLB!=='undefined'){
+    // Reinstate the modelling origin of the static guideway only. Running
+    // car transforms continue to be sampled directly from the time table.
+    partsToFit.push({key:'Track',mesh:structure,offset:[4000,0,-42000]});
+    installLandmark(scene,ARIAKE_GLB,partsToFit);
+  }
   function update(own,time,startTime){
     for(const run of fleets)run(time,startTime);
     material.emissive.setScalar(.016*(1-(daylight?.value??1)));

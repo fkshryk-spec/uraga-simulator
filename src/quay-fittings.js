@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {portForm,portRound} from './pier-parts.js';
 import {nearbyQuays} from './coastal-berth.js';
 import {coasterLayouts} from './coaster499.js';
 import {lineHandlers} from './line-handlers.js';
@@ -7,7 +8,8 @@ import {fittingAt} from './equipment-points.js';
 import {leads,ropeSpec} from './mooring-work.js';
 import {finishChibaQuay} from './chiba-apron.js';
 import {fenderLayout,fixedPads} from './hull-gap.js';
-import {raftFittings} from './alongside-view.js';
+import {berthHardware} from './berth-hardware.js';
+import {raftFittings,displayFace} from './alongside-view.js';
 import {deckLevel} from './alongside.js';
 export {fenderLayout};
 
@@ -72,9 +74,20 @@ function release(mesh){
 }
 
 export function quayFittings(root,decode){
-  const alongside=raftFittings(root);
+  const alongside=raftFittings(root,decode);
   const fixed=new T.Group(),floating=new T.Group();
-  let handlers,crew,pending=false,disposed=false;
+  let handlers,crew,pending=false,disposed=false,hardware,loading=false;
+  function requestHardware(){
+    if(loading||hardware!==undefined||typeof MOORING_GLB==='undefined'||!decode)return;
+    loading=true;
+    Promise.resolve().then(()=>decode(MOORING_GLB)).then(source=>{
+      hardware=berthHardware(root,source,bollardLayout);
+      if(disposed){hardware.dispose();return;}
+      for(const m of [...fixed.children,...floating.children])release(m);
+      fixed.removeFromParent();floating.removeFromParent();
+    }).catch(error=>{hardware=false;console.warn('Mooring hardware',error);})
+      .finally(()=>{loading=false;});
+  }
   function requestCrew(){
     if(crew!==undefined||pending||typeof CREW_PACK==='undefined')return;
     pending=true;
@@ -166,7 +179,7 @@ export function quayFittings(root,decode){
     }
     function batch(rows,parent,box=false,across=false,outward=false){
       if(!rows.length)return;
-      const geo=box?new T.BoxGeometry():new T.CylinderGeometry(.5,.5,1,rows===bitts?24:10);
+      const geo=box?portForm(T,'Plate'):portRound(T,'Post',.5,.5,1);
       const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial(),rows.length);
       if(box)finishChibaQuay(mesh.material,root.parent,b);
       rows.forEach(([x,y,z,w,h,d,yaw,c],i)=>{
@@ -187,6 +200,7 @@ export function quayFittings(root,decode){
     const dt=Math.min(1,Math.max(0,(sim.time??0)-(lastTime??0)));
     lastTime=sim.time;
     deployed+=(target-deployed)*(1-Math.exp(-dt/1.4));
+    if(hardware){hardware.update(sim,offset,deployed);return;}
     floating.visible=deployed>.001&&rollers.length>0;
     if(!floating.visible)return;
     const ct=Math.cos(b.heading),st=Math.sin(b.heading),mesh=floating.children[0];
@@ -213,7 +227,7 @@ export function quayFittings(root,decode){
   function rig(sim,offset,body,ends){
     const b=sim.own,segments=12;
     if(!rope){
-      rope=new T.InstancedMesh(new T.CylinderGeometry(.5,.5,1,8),
+      rope=new T.InstancedMesh(portRound(T,'Cable',.5,.5,1),
         new T.MeshLambertMaterial({color:0xf7d5a1}),segments*2);
       rope.name='船首索・船尾索';root.add(rope);
     }
@@ -257,30 +271,35 @@ export function quayFittings(root,decode){
   return {
     update(sim,offset=0,day=1,body){
       const b=sim.own;
-      if(last!==sim||origin.spec!==b.spec||Math.hypot(b.x-origin.x,b.z-origin.z)>150)rebuild(sim,offset);
+      requestHardware();
+      if(hardware){
+        if(last!==sim){last=sim;lastTime=sim.time;deployed=rollerDemand(b,offset,sim.tugs);}
+      }else if(!loading&&(last!==sim||!origin||origin.spec!==b.spec||Math.hypot(b.x-origin.x,b.z-origin.z)>150))rebuild(sim,offset);
       fixed.position.y=-offset;
-      floatAlongside(sim,offset);
+      if(!loading)floatAlongside(sim,offset);
       const approach=sim.berthFace;
-      const face=sim.mooring||(!sim.noLanding&&approach?.parallel&&approach.gap<24?approach:null);
-      alongside.update(sim);
+      const face=displayFace(sim,sim.mooring||(!sim.noLanding&&approach?.parallel&&approach.gap<24?approach:null));
+      alongside.update(sim,hardware?.parts);
       if(face?.edge.raftId!=null)offset=0;
       if(face||(!sim.noLanding&&approach?.gap<90))requestCrew();
       const ends=face&&lineEnds(b,face,offset,body);
       if(crew||pending){
         if(crew)crew.update(sim,face,ends,day,face&&leadPlan(b,face,ends,offset));
-        return pending;
+        return loading||pending||alongside.pending;
       }
-      if(!handlers&&!face)return;
+      if(!handlers&&!face)return loading||alongside.pending;
       handlers??=lineHandlers(root);
       handlers.update(sim,face,ends,day);
       if(sim.mooring){
         rig(sim,offset,body,ends);
         rope.material.emissive.setRGB(.24,.16,.07).multiplyScalar(1-day);
       }else if(rope)rope.visible=false;
+      return loading||alongside.pending;
     },
     dispose(){
       disposed=true;
       alongside.dispose();
+      if(hardware)hardware.dispose();
       if(crew)crew.dispose();
       for(const mesh of [...fixed.children,...floating.children])release(mesh);
       fixed.removeFromParent();floating.removeFromParent();

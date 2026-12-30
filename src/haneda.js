@@ -1,4 +1,7 @@
+import {portForm,portRound} from './pier-parts.js';
 import {airportAxes} from './airport-axes.js';
+import {tokyoForm} from './site-forms.js';
+import {project} from './coordinates.js';
 
 // Schematic civil airport scenery only. Runways use the airportAxes source
 // and MLIT lengths. Terminal footprints, deck height, lighting density and
@@ -85,7 +88,7 @@ export function addHaneda(T,group,toLocal){
   terminal(139.7673,35.5442,-1,515,117);
   const t=local(139.784,35.5539);
   const tower=(bottom,top,baseRadius,topRadius,color)=>{
-    const part=new T.Mesh(new T.CylinderGeometry(topRadius,baseRadius,top-bottom,12),new T.MeshLambertMaterial({color}));
+    const part=new T.Mesh(portRound(T,'Post',topRadius,baseRadius,top-bottom),new T.MeshLambertMaterial({color}));
     part.position.set(t.x,ground+(bottom+top)/2,t.z);root.add(part);
   };
   tower(0,94,13,8,0xd0d4d0);
@@ -95,7 +98,7 @@ export function addHaneda(T,group,toLocal){
   tower(113,115.7,4,4,0xdfe2e1);
   lamp(t,ground+116,0xff3b22);
   const unit=new T.Object3D();
-  const structures=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),boxes.length);
+  const structures=new T.InstancedMesh(portForm(T,'LowRise'),new T.MeshLambertMaterial(),boxes.length);
   boxes.forEach(({p,angle,width,height,length,y,color},i)=>{
     unit.position.set(p.x,y,p.z);unit.rotation.y=-angle;
     unit.scale.set(width,height,length);unit.updateMatrix();
@@ -109,6 +112,9 @@ export function addHaneda(T,group,toLocal){
     transparent:true,depthWrite:false,toneMapped:false}));
   lamps.name='Runway and approach lights';
   root.add(structures,lamps);group.add(root);
+  // The GLB is baked in the Tokyo Bay chart plane. In another projection
+  // retain the original georeferenced axes and terminal positions.
+  if(toLocal===project)tokyoForm(T,root,'haneda','Airport',new T.MeshLambertMaterial({vertexColors:true}));
   function update(day){
     lamps.visible=day<.72;
     if(lamps.visible)lamps.material.opacity=Math.min(1,(.72-day)*2.5);

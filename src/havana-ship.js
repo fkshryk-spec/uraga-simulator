@@ -326,7 +326,10 @@ function shipGeometry(T,source){
 export function havanaShip({T,hull,scene,sim}){
   let mesh,base,original,detailed,material;
   function restore(){
-    if(mesh&&mesh.geometry===detailed){mesh.geometry=base;mesh.material=original;}
+    if(!mesh)return;
+    if(mesh.geometry===detailed)mesh.geometry=base;
+    if(mesh.material===material)mesh.material=original;
+    delete mesh.userData.havanaBase;
   }
   function dispose(){
     restore();
@@ -343,6 +346,10 @@ export function havanaShip({T,hull,scene,sim}){
       if(!boat?.visible||(!boat.parent&&scene))boat=scene?.children.find(o=>o.visible&&o.userData.appearance==='container'&&
         Math.hypot(o.position.x-sim.own.x,o.position.z-sim.own.z)<2);
       const body=boat?.children[0];
+      // The main fleet stream has already loaded the Blender cargo hull.
+      // It is indexed; the older non-indexed UV overlay cannot be applied.
+      // Release just our procedural fallback and leave the fleet mesh intact.
+      if(boat?.userData.fleetReady){if(mesh)dispose();return;}
       if(!body||Math.hypot(pos.x-boat.position.x,pos.z-boat.position.z,pos.y||0)>1250){
         restore();return;
       }
@@ -355,6 +362,7 @@ export function havanaShip({T,hull,scene,sim}){
         material.onBeforeCompile=original.onBeforeCompile;
         material.customProgramCacheKey=original.customProgramCacheKey;
       }
+      mesh.userData.havanaBase=base;
       mesh.geometry=detailed;
       mesh.material=material;
     },

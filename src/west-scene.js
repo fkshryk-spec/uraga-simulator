@@ -1,3 +1,4 @@
+import {portForm,portRound} from './pier-parts.js';
 import * as T from 'three';
 import {pierLedges} from './equipment-points.js';
 import {bridges,signals} from './western.js';
@@ -53,7 +54,7 @@ function suspension(info){
       beam([x,i%2?clearance:deck,z],[u,i%2?deck:clearance,z],1.3,1.3,paint);
     }
   }
-  const model=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshPhongMaterial({shininess:14}),parts.length);
+  const model=new T.InstancedMesh(portForm(T,'Steel'),new T.MeshPhongMaterial({shininess:14}),parts.length);
   parts.forEach(([m,c],i)=>{model.setMatrixAt(i,m);model.setColorAt(i,c);});
   group.add(model);
   group.position.set(info.x,0,info.z);group.rotation.y=(90-info.bearing)*deg;
@@ -127,7 +128,7 @@ export function westernScene(scene,env){
       land=westLand(scene,v.geography,env.land.material);
     }
     if(!updateTransits){
-      addMarks(root,null,westernMarks);
+      addMarks(root,null,westernMarks,false,scene,'navigationWest');
       for(const b of bridges)fixed.add(b.name==='関門橋'?kanmonBridge(b):suspension(b));
       updateTransits=addTransits(fixed);
       for(const mark of kanmonTransits){
@@ -138,7 +139,7 @@ export function westernScene(scene,env){
       addFairways(guidance);
       updateBisan=addBisanSignals(fixed,guidance,line);
       for(const p of signals){
-        const tower=new T.Mesh(new T.CylinderGeometry(1.8,2.6,43,8),new T.MeshLambertMaterial({color:0xe6e9ea}));
+        const tower=new T.Mesh(portRound(T,'Post',1.8,2.6,43),new T.MeshLambertMaterial({color:0xe6e9ea}));
         tower.position.set(p.x,21,p.z);fixed.add(tower);
       }
     }

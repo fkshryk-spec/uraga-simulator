@@ -1,3 +1,4 @@
+import {portForm,portRound} from './pier-parts.js';
 // MLIT Project PLATEAU Kitakyushu City 2020, CityGML v4.
 // https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020
 // Selected Moji-ku footprints with the published bldg:measuredHeight. The
@@ -7,6 +8,7 @@ import * as T from 'three';
 import {matteEnamel} from './paint.js';
 import {kanmonCity as moji,westBuildings as gsi} from '#area-data';
 import {project} from './coordinates.js';
+import {siteForms} from './site-forms.js';
 
 const key=([,x,z])=>x+','+z;
 // The station canopy, warehouses, housing etc use the simulator's ordinary
@@ -21,8 +23,8 @@ export function kanmonRoofs(buildings){
 
 function makeParts(){
   const xyz=[],normals=[],rgb=[],faces=[];
-  const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,32,24);
-  const cylinder=new T.CylinderGeometry(1,1,1,32);
+  const cube=portForm(T,'Cabinet'),sphere=portForm(T,'Globe',1,1,1);
+  const cylinder=portRound(T,'Tube',1,1,1);
   const q=new T.Quaternion(),v=new T.Vector3(),up=new T.Vector3(0,1,0),mat=new T.Matrix4();
   const normal=new T.Matrix3(),tint=new T.Color();
   function part(geo,point,size,rotation,color){
@@ -181,6 +183,8 @@ export function kanmonDetails(root,site){
         f.mesh.rotation.y=f.angle;
         f.mesh.position.set(f.x,f.roof?groundRoof(site,f.roof):site.ground(f.x,f.z),f.z);
         root.add(f.mesh);
+        const key=f.create===yume?'yume':f.create===retro?'retro':f.create===karato?'karato':'aquarium';
+        siteForms(root,'kanmon',[{key,mesh:f.mesh}]);
       }
       if(f.mesh)f.mesh.visible=visible;
     }

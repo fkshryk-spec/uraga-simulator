@@ -1,6 +1,8 @@
+import {portForm,portRound} from './pier-parts.js';
 // Tokyo waterfront, WGS84 plan from OpenStreetMap contributors (ODbL).
 // See docs/ariake-quays.md for feature IDs and which details are estimates.
 import * as T from '../vendor/three.module.min.js';
+import {installLandmark} from './landmark-model.js';
 import {project} from './coordinates.js';
 import {portPaint} from './paint.js';
 import {canopyShape} from './ariake-trees.js';
@@ -11,7 +13,7 @@ const stone=0x999891, edge=0xc5c0b2, shadow=0x495458, rubber=0x262b30,
 
 // The two reclaimed districts have nearly parallel quay faces. X follows
 // the cruise berth SE and v points NE, inland from the passenger waterfront.
-function batch(root,name){
+function batch(root,name,key){
   const group=new T.Group(),pieces=[[],[],[]],verts=[],colors=[];
   group.name=name;root.add(group);
   const up=new T.Vector3(0,1,0);
@@ -35,7 +37,7 @@ function batch(root,name){
     for(let i=0;i<pieces.length;i++){
       const part=pieces[i];
       if(!part.length)continue;
-      const shape=i===0?new T.BoxGeometry():i===1?new T.CylinderGeometry(.5,.5,1,10):canopyShape();
+      const shape=i===0?portForm(T,'Plate'):i===1?portRound(T,'Post',.5,.5,1):canopyShape();
       const mesh=new T.InstancedMesh(shape,new T.MeshLambertMaterial({vertexColors:i===2}),part.length);
       part.forEach(([matrix,tint],j)=>{
         mesh.setMatrixAt(j,matrix);
@@ -50,9 +52,10 @@ function batch(root,name){
       shape.computeVertexNormals();
       const roof=new T.Mesh(shape,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
       roof.name=name+'・屋根';roof.layers.enable(12);group.add(roof);
+      if(typeof ARIAKE_GLB!=='undefined')installLandmark(root,ARIAKE_GLB,[{key,mesh:roof}]);
     }
   }
-  return {block,strut,quad,finish};
+  return {block,strut,quad,finish,fitting:(...args)=>fittingAt(group,...args)};
 }
 
 function planting({block},seed){
@@ -68,14 +71,12 @@ function planting({block},seed){
   return {tree,rnd};
 }
 
-function berth({block},x1,x2,y,v,spacing){
+function berth({fitting},x1,x2,y,v,spacing){
   const count=Math.ceil((x2-x1)/spacing);
   for(let i=0;i<count;i++){
     const x=x1+(x2-x1)*(i+.5)/count;
-    block(x,y-2.45,v-.47,2.1,3.9,1.25,rubber);
-    block(x,y-2.75,v-1.2,2.5,3.4,.32,0x35404a);
-    block(x+4,y+.3,v+1.1,.65,.95,.65,shadow,1);
-    block(x+4,y+.8,v+1.1,1.25,.36,.78,amber);
+    fitting('PierPad',x,y-2.45,.73-v,0,2.5,3.9,1.26);
+    fitting('ShorePost',x+4,y,-v-1.1,0,1.27,1.15,1.1);
   }
 }
 
@@ -117,7 +118,8 @@ function terminal(draw){
   for(const x of [184,235,273,316,389,464]){
     const len=x>380?124:70;
     block(x,1,260-len/2,8,1.6,len,stone);
-    for(let i=0;i<len;i+=14)block(x,1,255-i,8.6,2,1.1,rubber);
+    for(let i=0;i<len;i+=14)for(const s of [-1,1])
+      draw.fitting('PierPad',x+4.07*s,1,i-255,s*Math.PI/2,1.1,2,.46);
   }
   // Terminal facade, 4 levels. Alternating gallery, deep glazing and deck.
   block(140,8.9,51.4,139.5,9.6,41.4,steel);
@@ -223,9 +225,9 @@ function canal(draw){
       const x=a+(i+.5)*step,z=at(x);
       block(x,1.81,z-1.27*side,.52,3,.44,0x797b71);
       if(side<0||x>575) {
-        block(x+4,1.6,z-1.5*side,1.55,3.6,1.1,rubber);
-        block(x+6,3.9,z+side,.9,.84,.82,steel,1);
-        block(x+6,4.36,z+side,1.22,.32,.77,amber);
+        const yaw=slope+(side<0?Math.PI:0);
+        draw.fitting('PierPad',x+4,1.6,-at(x+4)+1.5*side,yaw,1.55,3.6,1.1);
+        draw.fitting('ShorePost',x+6,3.62,-at(x+6)-side,yaw,1.28,1.06,1);
       }
     }
   }
@@ -273,7 +275,8 @@ function canal(draw){
   block(124,6.55,2352,8.9,.57,41,0x537381);
   for(const x of [119.55,128.45]){
     block(x,6.45,2352,.27,.86,41.3,edge);
-    block(x,1.13,2352,.83,.78,42.52,rubber);
+    const s=Math.sign(x-124);
+    for(let i=0;i<7;i++)draw.fitting('PierPad',124+s*5.13,1.13,-2352+6*i-18,s*Math.PI/2,5.95,.78,.42);
     block(x,3.12,2361,.18,.21,23.3,white);
     for(const v of [2337,2368])block(x,2.16,v,.81,5.93,.81,steel,1);
     strut([x,2.44,2372],[x,3.79,2387],.47,metal);
@@ -329,6 +332,13 @@ function canal(draw){
   for(let i=0;i<20;i++)block(95,5.66-i*.115,2446+i*.4,5.5,5.17-i*.23,.4,edge);
 }
 
+export function roofPlans(emit){
+  for(const build of [terminal,canal]){
+    build({block(){},strut(){},fitting(){},quad(a,b,c,d,tint){
+      emit(build===terminal?'CruiseRoof':'CanalRoof',tint,[a,b,c,d].map(([x,y,v])=>[x,y,-v]));
+    }});
+  }
+}
 export function createAriakeQuays(scene,daylight){
   const origin=project(139.7698724,35.6183289),end=project(139.7721297,35.6155487);
   const frame=new T.Group();
@@ -338,7 +348,7 @@ export function createAriakeQuays(scene,daylight){
   for(const x of [92,189])fittingAt(frame,'PassengerLink',x,4.1,-8);
   scene.add(frame);
   for(const [name,build] of [['東京国際クルーズターミナル',terminal],['有明西ふ頭公園・有明客船ターミナル',canal]]){
-    const draw=batch(frame,name);
+    const draw=batch(frame,name,build===terminal?'CruiseRoof':'CanalRoof');
     build(draw);
     draw.finish();
   }

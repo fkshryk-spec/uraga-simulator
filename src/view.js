@@ -1,5 +1,8 @@
 import {bayTransit} from './bay-transit.js';
 import {ghostView} from './ghost-view.js';
+import {loadParts} from './pier-parts.js';
+import {hoseView} from './bunker-hose.js';
+import {receiverId} from './bunker-service.js';
 import {quayFittings} from './quay-fittings.js';
 import {bindHullSection} from './hull-gap.js';
 import {ikiScenery} from './iki-scenery.js';
@@ -123,7 +126,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   function modelTools(){
     return runtime??=readPack(MODEL_RUNTIME).then(factory=>{
       if(finished)throw Error('View closed');
-      decoder=factory(T,{readPack});return decoder;
+      decoder=factory(T,{readPack});
+      scene.userData.useNavForms?.(decoder.surfaceForms);
+      decoder.surfaceForms('land').then(kit=>{if(!finished&&kit)scene.userData.useLandForms?.(kit);});
+      return decoder;
     });
   }
   async function loadModelLayer(pack){
@@ -131,6 +137,13 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(finished)throw Error('View closed');
     return factory(T,{scene,readPack,...tools});
   }
+  let landmarks=0;
+  scene.userData.decodeLandmark=async pack=>{
+    landmarks++;
+    try{return await (await modelTools()).decode(pack,readPack);}
+    finally{landmarks--;}
+  };
+  const hose=hoseView(T,quayRoot,async()=>(await modelTools()).decode(HOSE_GLB,readPack));
   const fittings=quayFittings(quayRoot,async pack=>(await modelTools()).decode(pack,readPack));
   let islandPorts;
   let interior;
@@ -200,6 +213,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const wanted=coast&&!sim.cover&&!plan&&!renderer.compat&&!reduced;
     if(wanted&&harbor===undefined&&!harborLoading&&typeof HARBOR_PACK!=='undefined'){
       harborLoading=true;
+      loadParts(async()=>(await modelTools()).decode(PIER_GLB,readPack));
       loadModelLayer(HARBOR_PACK).then(value=>{
         if(finished){value.dispose();return;}
         harbor=value;
@@ -643,7 +657,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     // Opening the game stays free of streamed models. Selecting a ship
     // in the departure dialog can show the same detail as the voyage.
     shipDetail=(!sim.cover||sim.previewShip)&&!polarPreview&&!parked&&!plan&&!renderer.compat;
-    if(shipDetail)nearFleet();
+    if(shipDetail){
+      nearFleet();
+      if(reduced)loadParts(async()=>(await modelTools()).decode(PIER_GLB,readPack));
+    }
     if(fleetPending||fleet?.pending)streaming=true;
     const domestic=!foreign(sim.mode)&&!foreign(sim.own.chartKey);
     if(!parked)place(b,ownId,time,domestic);
@@ -736,6 +753,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     bayRail(sim,camera,day,offset,plan,reduced||renderer.compat);
     kimitsu(sim,camera,day,offset,plan,reduced||renderer.compat);
     quayRoot.visible=!plan&&!sim.cover;
+    hose.update(sim,groups.get(ownId),groups.get(receiverId));
     if(quayRoot.visible&&fittings.update(sim,offset,day,groups.get(ownId)))streaming=true;
     islandRoot.visible=!plan&&sim.mode==='ikiTsushima';
     if(islandRoot.visible){
@@ -803,12 +821,12 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     scene.userData.updateLights?.(sim.time,camera,sim.epoch+sim.time*1000,sim.feed?.weather);
     env.skyBox.visible=!overview||bow;
     if(overview&&!bow&&!renderer.compat)renderer.setClearColor(0x0a1e2c,1);
-    drawTugs(sim);
+    drawTugs(sim,shipDetail?fleet:null);
     ownWake(b,film?film.clock-13:sim.time,!parked);
     const near=[];
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-    drawAircraft(sim,camera,day,visibility,plan);
+    drawAircraft(sim,camera,day,visibility,plan,shipDetail?fleet:null);
     for(const t of contacts) {
       if(!t.active)continue;
       sampleSynthetic(t,sim.time);
@@ -939,7 +957,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       for(const {el} of labels)if(!el.hidden)el.classList.toggle('target',id!=null&&el.dataset.shipId===String(id));
     },
     get reduced(){return reduced;},
-    get streaming(){return streaming;},
+    get streaming(){return streaming||landmarks>0;},
     isLost:()=>renderer.compat?renderer.isLost():renderer.getContext().isContextLost(),
     recover(native=false){
       coastSun.reset();
@@ -963,7 +981,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         osaka?.dispose?.();
         ryukyuHarbors?.dispose?.();
         if(decoder){hullSurface(null);decoder.dispose();}
-        fittings.dispose();islandPorts?.dispose();
+        hose.dispose();fittings.dispose();islandPorts?.dispose();
         portLayer?.dispose();
         coastSun.dispose();
         rainField.dispose();shoals.dispose();

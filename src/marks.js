@@ -305,8 +305,43 @@ function installSignals(scene,lamps){
 const isTower=m=>m.type==='lighthouse'||m.bayAid&&m.type==='leading'||m.type==='beacon'&&!m.southCardinal&&
   (m.towerHeight>0||m.focusHeight>30||/tower|skelet|lattice/i.test(m.tower??''));
 
+// An identity derived only from the existing aid shape and day colours.
+function artId(m,profile,bayDetail,tidal){
+  if(profile==='timberWest')return 'timber';
+  if(isTower(m)){
+    if(m.ondoTower||m.name==='神島灯台')return profile;
+    if(m.tower)return 'tower-'+Object.values(towerPaint(m)).join('-');
+    const key=({'観音埼灯台':'kannon','海獺島灯台':'ashika','剱埼灯台':'ken'})[m.name]??'plain';
+    return 'coast-'+key+(bayDetail?'-bay':'');
+  }
+  const fixed=m.type!=='buoy';
+  return [fixed?'post':'buoy',m.color||'plain',m.regionA?'A':'B',fixed&&tidal?'tidal':'base',
+    m.southCardinal?'south':'side',bayDetail?'bay':'plain'].join('-');
+}
+
+// Switch only the geometry. Matrices, indices into the light list, tide,
+// software-renderer silhouettes and picking metadata belong to the scene.
+function applyNavForms(scene,kit,area){
+  const replacement=new Map();
+  for(const o of scene.children){
+    const id=o.userData.navForm;
+    if(!id||o.userData.navArea!==area||!kit.meshes[id])continue;
+    const old=o.geometry;
+    if(!replacement.has(old)){
+      const mesh=kit.meshes[id].clone();
+      mesh.userData={...old.userData};
+      replacement.set(old,mesh);old.dispose();
+    }
+    o.geometry=replacement.get(old);
+    o.boundingSphere=null;o.boundingBox=null;
+  }
+}
 // Install physical aids once and return the label height above Kannonzaki.
-export function addMarks(scene,land,inventory=bayMarks,tidal=false){
+export function addMarks(scene,land,inventory=bayMarks,tidal=false,root=scene,area='navigation'){
+  if(scene.isScene)scene.userData.useNavForms=load=>{
+    if(typeof load==='function')scene.userData.loadNavForms=load;
+  };
+  const options=root.userData,forms=options[area+'Kit'];
   const baseY={'観音埼灯台':31.64,'剱埼灯台':26.45,'第二海堡灯台':9.25,'海獺島灯台':0};
   const buckets=new Map(), lamps=[], down=new T.Vector3(0,-1,0);
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
@@ -342,8 +377,16 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false){
     const {m}=rows[0];
     const bayDetail=inventory===bayMarks&&!m.bayAid;
     const profile=key.split(':')[0]+(bayDetail?'-uraga':'');
-    if(!profiles.has(profile))profiles.set(profile,profile==='timberWest'?timberTower(shape()):
-      isTower(m)?tower(m.name,m,bayDetail):channelMark(m.color,m.type!=='buoy',m.regionA,tidal,m.southCardinal,bayDetail));
+    const id=artId(m,profile,bayDetail,tidal);
+    if(!profiles.has(profile)){
+      const source=forms?.meshes[id];
+      if(source?.userData.lamp){
+        const copy=source.clone();
+        copy.userData={...source.userData};
+        profiles.set(profile,copy);
+      }else profiles.set(profile,profile==='timberWest'?timberTower(shape()):
+        isTower(m)?tower(m.name,m,bayDetail):channelMark(m.color,m.type!=='buoy',m.regionA,tidal,m.southCardinal,bayDetail));
+    }
     const geometry=profiles.get(profile);
     // A distant buoy can occupy less than a pixel. The software renderer
     // uses this silhouette and keeps the same, independent signal lamp.
@@ -355,6 +398,7 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false){
     }
     const mesh=new T.InstancedMesh(geometry,material,rows.length);
     mesh.name=key;
+    mesh.userData.navForm=id;mesh.userData.navArea=area;
     mesh.userData.aidTargets=[];
     rows.forEach(({x,y,z,m},i)=>{
       const lamp=geometry.userData.lamp;
@@ -387,5 +431,23 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false){
     scene.add(mesh);
   }
   installSignals(scene,lamps);
+  if(!forms){
+    const update=scene.userData.updateLights;
+    scene.userData.updateLights=(...args)=>{
+      if(options.loadNavForms&&land?.visible!==false){
+        scene.userData.updateLights=update;
+        options.loadNavForms(area).then(kit=>{
+          if(!kit||root!==scene&&!scene.parent)return;
+          options[area+'Kit']=kit;
+          if(!options.navForms){
+            options.navForms=kit;
+            options.bindDayShapes?.(kit);
+          }
+          applyNavForms(scene,kit,area);
+        });
+      }
+      update(...args);
+    };
+  }
   return lightY;
 }

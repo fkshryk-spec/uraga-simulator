@@ -197,23 +197,23 @@ for y in [.115,.132,.149]:
     cable(slate,[(-.028,y,.086),(.028,y,.086)],.005)
 finish('Boot')
 # Thick work gloves with separate curled fingers, rubber palms and gauntlet.
-glove=0xdfb97c
+glove=0xD9E49A
 profile(glove,[(-.049,.031,.015),(-.03,.053,.035),(.006,.05,.034),(.057,.041,.031),(.083,.04,.04)],z=-.021,n=12)
-profile(0x997145,[(.046,.043,.049),(.061,.045,.051),(.106,.051,.055)],z=-.018,n=12)
+profile(0x214F5B,[(.046,.043,.049),(.061,.045,.051),(.106,.051,.055)],z=-.018,n=12)
 # Bound gauntlet edge, leather reinforcement and shallow finger grips.
-profile([0x765338,0xc69a61],[(.093,.051,.055),(.104,.052,.056)],z=-.018,n=12)
-panel(0x806044,0,.075,.033,.063,.021,.007)
-panel(0xceab74,0,.076,.037,.043,.006,.003)
+profile([0x27626F,0xB5D25B],[(.093,.051,.055),(.104,.052,.056)],z=-.018,n=12)
+panel(0x224B52,0,.075,.033,.063,.021,.007)
+panel(0xE3F77A,0,.076,.037,.047,.008,.003)
 cable(0x997043,[(-.029,.032,-.045),(-.019,.032,-.054),(.019,.032,-.054),(.029,.032,-.045)],.0026,5)
 for j in range(4):
     x=-.035+.023*j
     cable(glove,[(x,-.011,-.045),(x,-.038,-.029),(x,-.043,.003),(x,-.031,.026),(x,-.013,.029)],.013,8)
-    cable(0x8e6947,[(x,-.044,-.022),(x,-.047,.003),(x,-.036,.026),(x,-.017,.034)],.0108,7)
-    cable(0xc99d66,[(x,-.019,-.053),(x,-.033,-.049),(x,-.044,-.034)],.0025,5)
+    cable(0x377274,[(x,-.044,-.022),(x,-.047,.003),(x,-.036,.026),(x,-.017,.034)],.0108,7)
+    cable(0xA2B85E,[(x,-.019,-.053),(x,-.033,-.049),(x,-.044,-.034)],.0025,5)
     for y in (-.019,-.027):
         cable(0x654832,[(x-.007,y,.043),(x+.007,y,.043)],.0017,4)
-cable(0xc1975f,[(-.034,.021,-.025),(-.047,.009,.003),(-.033,.004,.031),(-.01,.004,.035)],.016,8)
-cable(0x936849,[(-.049,.012,.011),(-.035,.009,.036),(-.015,.007,.039)],.012,7)
+cable(glove,[(-.034,.021,-.025),(-.047,.009,.003),(-.033,.004,.031),(-.01,.004,.035)],.016,8)
+cable(0x377274,[(-.049,.012,.011),(-.035,.009,.036),(-.015,.007,.039)],.012,7)
 finish('Glove')
 # Axial 44 mm hawser, with radial relief and a dark tracer twisted into the lay.
 # Rings are resampled along the animated centreline at runtime.
@@ -227,9 +227,9 @@ for j in range(81):
         # Four twisted strands. A subdued second diagonal breaks up the
         # regular highlights without introducing extra rings or radius.
         strand=((i-j)//4)%4
-        tone=(0x907352,0xb49b76,0xd7c59e,0xc6af8a)
-        if strand==1:tone=(0x846d51,0xa18f70,0xb7ab91,0xb29c79)
-        elif (i+j)%6<2:tone=(0x947856,0xbba583,0xdccbaf,0xc9b899)
+        tone=(0xAB8549,0xE4BD7A,0xFFE6AB,0xF3D095)
+        if strand==1:tone=(0x744920,0xB4712D,0xDA8841,0xCA833C)
+        elif (i+j)%6<2:tone=(0xB19462,0xD4B67B,0xF6DFB2,0xFDE1A6)
         cs.append(tone[lay])
     now=ring(pts,cs)
     if j:join(last,now)

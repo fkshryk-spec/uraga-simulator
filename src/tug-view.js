@@ -73,17 +73,21 @@ export function tugView(scene){
     parts.push({body,line,aftLine,arrow});
   };
   const arrowDirection=new T.Vector3();
-  return sim=>{
+  return (sim,fleet)=>{
     const boats=sim.tugs?.boats;
     group.visible=!!boats?.length;
     if(!group.visible)return;
     const b=sim.own;
+    // One cached, vertex-painted 36 m assist tug for the whole formation.
+    // Winches on the Blender hull coincide with the in-game line leads.
+    const detail=fleet?.geometryFor?.('harborTug36');
     group.position.set(b.x,0,b.z);group.rotation.y=-b.heading;
     while(parts.length<boats.length)add();
     for(let i=0;i<parts.length;i++){
       const t=boats[i],{body,line,aftLine,arrow}=parts[i];
       body.visible=!!t;line.visible=aftLine.visible=false;arrow.visible=false;
       if(!t)continue;
+      body.geometry=detail??shared;
       const {x,z,sx,sz,yaw}=tugPoint(b.spec,t),kind=tugMethod(t);
       const bob=.17*Math.sin(sim.time*1.6+i*2);
       body.position.set(x,bob,z);body.rotation.set(.009*Math.sin(sim.time+i),yaw,.024*Math.sin(sim.time*1.22+i),'YXZ');

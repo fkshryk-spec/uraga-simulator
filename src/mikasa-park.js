@@ -1,3 +1,4 @@
+import {portForm,portRound} from './pier-parts.js';
 import * as T from 'three';
 import {project} from './coordinates.js';
 
@@ -30,8 +31,8 @@ export function memorialPark(scene){
   const root=new T.Group(),center=project(mikasaSite.lon,mikasaSite.lat);
   root.name='三笠公園・固定展示護岸';
   root.position.set(center.x,0,center.z);scene.add(root);
-  const cube=new T.BoxGeometry(),disc=new T.CylinderGeometry(.5,.5,1,20);
-  const leaf=new T.IcosahedronGeometry(.5,0),pole=new T.CylinderGeometry(.5,.5,1,7);
+  const cube=portForm(T,'Cabinet'),disc=portRound(T,'Post',.5,.5,1);
+  const leaf=portForm(T,'Canopy',.5,.5,.5),pole=portRound(T,'Post',.5,.5,1);
   const batches=new Map(),obj=new T.Object3D(),up=new T.Vector3(0,1,0);
   const faces=[],colors=[],col=new T.Color();
   function push(shape,c){

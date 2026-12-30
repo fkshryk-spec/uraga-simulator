@@ -1,3 +1,4 @@
+import {portForm} from './pier-parts.js';
 import {wharfMaterial} from './shibaura.js';
 import {tatsumiOrigin,quayYaw,roadBridge} from './tatsumi.js';
 
@@ -45,7 +46,7 @@ function crossing(T,material){
       add(x,h+9.6,-a+7,.46,.21,2.35,0xd8dbd0);
     }
   }
-  const g=new T.BoxGeometry();
+  const g=portForm(T,'Steel');
   const attr=new T.BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1),3);
   g.setAttribute('color',attr);
   const m=new T.InstancedMesh(g,material,blocks.length);

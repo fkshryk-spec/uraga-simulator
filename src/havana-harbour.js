@@ -1,3 +1,4 @@
+import {portForm,portRound} from './pier-parts.js';
 // Havana local scenery only. Shore and pier polygons © OpenStreetMap
 // contributors (ODbL), same waterline as data/cuba.json. The terminal and
 // house profiles, colours, heights and moorings are scenic estimates.
@@ -42,7 +43,7 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
   const pick=a=>a[Math.floor(rand()*a.length)];
   const tmp=new T.Object3D(),rgb=new T.Color(),batches=new Map(),meshes=[];
   const solid=new T.MeshLambertMaterial(),leaves=canopy?.(T,env)??solid;
-  const geometry=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,10),crownGeometry(T)];
+  const geometry=[portForm(T,'PierCap'),portRound(T,'Post',.5,.5,1),crownGeometry(T)];
   const ranges=[5900,2700,1100];
   function part([x,z],y,w,h,d,color,rot,detail=0,type=0,pitch=0,roll=0){
     tmp.rotation.set(pitch,rot,roll,'YXZ');tmp.position.set(x,y,z);
@@ -58,7 +59,7 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
     const at=(x,z)=>[a[0]+x*u-z*v,a[1]+z*u+x*v];
     const put=(x,y,z,w,h,d,col,lod=0,kind=0,pitch=0,roll=0)=>part(at(x,z),y,w,h,d,col,-theta,lod,kind,pitch,roll);
     const post=(x,y,z,w,h,c,lod=1)=>put(x,y,z,w,h,w,c,lod,1);
-    return {at,put,post};
+    return {at,put,post,theta};
   }
   function axis(a,b){
     const x=b[0]-a[0],z=b[1]-a[1];
@@ -67,7 +68,7 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
   const walls=edgesOfHarbour(shore);
   // Generic moving equipment only. A long dry commercial quay supplies
   // a plausible apron, not a record of a particular machine at a site.
-  const equipment=[],cabs=[];
+  const equipment=[],cabs=[],moor=[];
   function fitting(f,L,y){
     const {at,put,post}=f,u=L*.42,p=at(u,13);
     const {lon,lat}=unproject({x:p[0]+o.x,z:p[1]+o.z});
@@ -142,14 +143,12 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
         put(u,y+.071,2.94,L/n-.33,.061,.16,0xe4c677,2);
         put(u,y-.71,-.32,.09,1.52,.13,0x534f47,2);
       }
-      put(u,1.05,-.55,1.15,2.38,.66,rubber,1);
-      put(u,1.05,-.92,.75,1.88,.16,0x414a4b,2);
-      put(u,y+.18,1.1,.83,.2,.66,iron,2);
-      post(u,y+.49,1.1,.42,.57,0x323939,2);
-      post(u,y+.82,1.1,.61,.14,0xe1ae50,2);
+      const [px,pz]=at(u,-.61),[bx,bz]=at(u,1.1);
+      moor.push(['PierPad',px,1.05,pz,Math.PI-f.theta,1.15,2.38,.78]);
+      moor.push(['ShorePost',bx,y+.135,bz,-f.theta,.91,.91,.91]);
       if(k%4===2){
-        for(const s of [-1,1])put(u+2+s*.34,1,-.43,.09,3.5,.12,0xf2a939,2);
-        for(let j=0;j<9;j++)put(u+2,j*.32,-.46,.72,.07,.12,0xc79942,2);
+        const [lx,lz]=at(u+2,-.36);
+        moor.push(['PierLadder',lx,y+.135,lz,Math.PI-f.theta]);
       }
       if(k%4===1&&dry(at(u,5))&&edge(at(u,4))>2.4){
         post(u,y+3.65,3.8,.18,7.3,iron);
@@ -235,12 +234,13 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
     [[-82.34687,23.13278],[-82.34737,23.13160],8],
     [[-82.34682,23.13388],[-82.34656,23.133806],4.1]
   ]){
-    const {length:L,put,post}=axis(to(a),to(b));
+    const {length:L,put,post,at,theta}=axis(to(a),to(b));
     put(L/2,.47,0,L,.77,w,0x867563);
     for(const s of [-1,1])for(let i=1;i<L;i+=6){
       post(i,.44,s*w*.49,.42,2.36,iron);
       post(i,1.65,s*w*.49,.45,.2,sun);
-      put(i,.37,s*w*.52,1.35,.56,.43,rubber);
+      const [px,pz]=at(i,s*w*.52);
+      moor.push(['PierPad',px,.37,pz,(s<0?Math.PI:0)-theta,1.35,.56,.43]);
     }
   }
   // Distant abstract silhouettes for one broad OSM aggregation cell.
@@ -287,6 +287,7 @@ export function havanaHarbour({T,root,project,unproject,ground,inland,shore,buil
     rows.forEach(([mat,tint],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,rgb.set(tint))});
     m.position.set(o.x,0,o.z);m.name='Bahía de La Habana · 岸壁と街並み（外観は推定）';
     m.layers.enable(12);m.computeBoundingSphere();root.add(m);
+    if(!type&&!detail)for(const row of moor)fittingAt(m,...row);
     if(!type&&!detail)for(const [x,y,z,yaw] of cabs)fittingAt(m,'CraneCab',x,y,z,yaw,.652,.777,.527);
     meshes.push({m,r:ranges[detail],detail});
   }

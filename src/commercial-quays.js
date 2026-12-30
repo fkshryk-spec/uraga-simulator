@@ -1,3 +1,4 @@
+import {portRound} from './pier-parts.js';
 import * as T from 'three';
 import {portPaint} from './paint.js';
 import {project} from './coordinates.js';
@@ -75,7 +76,7 @@ export function commercialQuays(equipment,group,frame,land,coast){
       if(grain)forms.push([dx,ground+h+6,dz,3,5,steel]);
     }
     for(const items of [forms,caps]){
-      const geom=new T.CylinderGeometry(items===caps?.13:1,1,1,grain?24:14);
+      const geom=portRound(T,'Reservoir',items===caps?.13:1,1,1);
       const mesh=new T.InstancedMesh(geom,new T.MeshLambertMaterial(),items.length);
       items.forEach(([x,y,z,r,h,c],i)=>{
         mesh.setMatrixAt(i,new T.Matrix4().makeScale(r,h,r).setPosition(x,y+(items===caps?h/2:0),z));

@@ -1,3 +1,4 @@
+import {supplyPanel} from './bunker-service.js';
 import {berthStatus,demand,effect,cargoStatus,releaseLines} from './coastal-berth.js';
 import {workLabel,castSequence,workTime,approachGuide} from './mooring-work.js';
 import {indicated} from './orders.js';
@@ -41,6 +42,7 @@ export function berthPanel(engine,helm){
   panel.id='moorPanel';panel.className='panel';panel.hidden=true;
   cast.type='button';cast.id='castOff';
   panel.append(line,cast);
+  const service=supplyPanel(panel,cast);
   document.body.append(box,panel);
   let moored;
   cast.onclick=()=>{if(moored&&!castSequence(moored))releaseLines(moored);};
@@ -168,9 +170,11 @@ export function berthPanel(engine,helm){
         secured?(raft?tr('目差し係留 · ','Rafting · '):'')+workLabel(sim,tr):
           close?(raft?tr('船間 約 ','Between ~'):tr('岸壁まで 約 ','Quay ~'))+gap.toFixed(1)+' m':approach,
         notice&&tr(...notice)];
-      set(line,bits.filter(Boolean).join('　'));
       panel.classList.toggle('warning',hard||!!cargo&&!['ready','pending'].includes(cargo));
       cast.hidden=!secured;set(cast,sim.mooring?.work?.release!=null?tr('即時解除','Release now'):tr('もやいを外す','Cast off'));
+      const task=service(sim,tr,set);
+      if(task)bits[1]=task+(secured?'':' · '+(gap??0).toFixed(1)+' m');
+      set(line,bits.filter(Boolean).join('　'));
       const extra=show&&!side?box.offsetHeight:0;
       panel.style.bottom=Math.round(innerHeight-document.getElementById('dash').getBoundingClientRect().top+extra+17)+'px';
     }

@@ -65,7 +65,7 @@ test('All hulls get clearance and valid instruments. Rudders, shafts, jets use l
     if(gear?.kind==='twin'){
       assert.equal(fields[1],'右27° / 左11°');
       assert.equal(fields[3],'+50% / -20%');
-      assert.equal(fields[5],gear.bow?'左40% / 右30%':'—');
+      assert.equal(fields[5],gear.stern?'左40% / 右30%':gear.bow?'左40%':'—');
     }else if(gear?.kind==='pod')assert.equal(fields[1],'右32°');
     else if(gear?.kind==='electric')assert.equal(fields[1],'右54° / 左96°');
   }

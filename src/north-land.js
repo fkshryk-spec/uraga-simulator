@@ -284,7 +284,7 @@ function beach(T,lon,lat,dx,dy,L,H,vertices,colors,indices,base,colour){
     }
   });
 }
-function reliefPatch(T,lon,lat,dx,dy,n,material){
+function reliefPatch(T,lon,lat,dx,dy,n,material,forms){
   const halo=Math.ceil(n*.23);
   const mask=coverage(lon,lat,dx,dy,n,halo);
   if(!mask)return null;
@@ -317,10 +317,14 @@ function reliefPatch(T,lon,lat,dx,dy,n,material){
     const value=(.90+.22*wave+.115*rough)*(.68+.32*clamp((d-step)/45));
     for(let j=0;j<3;j++)colors[k+j]=value*((low[j]*(1-t)+rock[j]*t)*(1-cover)+(.63+j*.06)*cover);
   }
+  const grid=forms?.indices(n);
   for(let i=0;i<n;i++)for(let j=0;j<n;j++){
     const a=i*stride+j,b=a+stride;
     if(points[3*a+1]<0&&points[3*b+1]<0&&points[3*a+4]<0&&points[3*b+4]<0)continue;
-    faces.push(a,b,a+1,b,b+1,a+1);
+    if(grid){
+      const k=(i*n+j)*6;
+      faces.push(grid[k],grid[k+1],grid[k+2],grid[k+3],grid[k+4],grid[k+5]);
+    }else faces.push(a,b,a+1,b,b+1,a+1);
   }
   // A narrow skirt hides T-junctions between levels of detail on land.
   const skirt=[],tints=[];
@@ -378,16 +382,19 @@ export function landMeshHeight(lon,lat){
   return null;
 }
 
-export function northLand(T,scene){
+export function northLand(T,scene,forms){
   const snow={value:0};
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   material.onBeforeCompile=shader=>{
     shader.uniforms.shoreSnow=snow;
+    shader.uniforms.shoreRelief={value:forms?.atlas??null};
+    shader.uniforms.shoreModel={value:forms?1:0};
     shader.vertexShader='varying vec3 shoreP;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nshoreP=vec3(uv.x,position.y,uv.y);');
     shader.fragmentShader=`
     varying vec3 shoreP;
-    uniform float shoreSnow;
+    uniform float shoreSnow,shoreModel;
+    uniform sampler2D shoreRelief;
     float rockHash(vec2 p){
       vec3 q=fract(p.xyx*vec3(.113,.159,.173));
       q+=dot(q,q.yzx+19.19);
@@ -406,7 +413,10 @@ export function northLand(T,scene){
       float band = mix(0.,rockGrain(u*.28)+.5*rockGrain(u*.8),detail);
       float cover = smoothstep(.025,.9,shoreSnow*(1.+.77*folds))*smoothstep(-1.,10.,shoreP.y+shoreSnow*8.);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.71,.78,.83),cover);
-      diffuseColor.rgb*=1.+.22*folds+.21*band;
+      vec4 models=texture2D(shoreRelief,u/14.);
+      float grass=smoothstep(.0,.06,diffuseColor.g-diffuseColor.r);
+      float relief=mix(mix(models.b,models.r,grass),models.a,cover)-.5;
+      diffuseColor.rgb*=1.+.22*folds+.21*band+.22*relief*detail*shoreModel;
     `);
   };
   let cache=new Map(),last=null,previous=active;
@@ -433,7 +443,7 @@ export function northLand(T,scene){
           const id=Math.round(wrap(X)*cols)+'/'+y+'/'+lod;
           let piece=cache.get(id);
           if(piece===undefined){
-            piece=reliefPatch(T,wrap(X),Y,dx,dy,lod,material);
+            piece=reliefPatch(T,wrap(X),Y,dx,dy,lod,material,forms);
             if(piece)scene.add(piece.mesh);
           }else cache.delete(id);
           next.set(id,piece);

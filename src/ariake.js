@@ -1,6 +1,8 @@
+import {portForm} from './pier-parts.js';
+import * as T from '../vendor/three.module.min.js';
 // Tokyo Bay scenery. Shared world frame (metres, +z south), independent of
 // the chart, traffic, route choices and the collision shoreline.
-import {Group,BoxGeometry,InstancedMesh,Matrix4,Color,MeshLambertMaterial} from '../vendor/three.module.min.js';
+import {Group,InstancedMesh,Matrix4,Color,MeshLambertMaterial} from '../vendor/three.module.min.js';
 import {createAriakeHalls,inAriakeHalls} from './ariake-halls.js';
 import {createAriakeRail} from './ariake-rail.js';
 import {createAriakeQuays} from './ariake-quays.js';
@@ -98,7 +100,7 @@ function forecourt(halls){
   const grove=new InstancedMesh(canopyShape(),new MeshLambertMaterial({vertexColors:true}),foliage.length);
   foliage.forEach(([m,col],i)=>{grove.setMatrixAt(i,m);grove.setColorAt(i,new Color(col));});
   grove.name='東展示棟・構内道路と護岸の植栽';grove.layers.enable(12);halls.add(grove);
-  const mesh=new InstancedMesh(new BoxGeometry(),new MeshLambertMaterial(),slabs.length),c=new Color();
+  const mesh=new InstancedMesh(portForm(T,'Plate'),new MeshLambertMaterial(),slabs.length),c=new Color();
   slabs.forEach(([m,col],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c.setHex(col));});
   mesh.name='展示棟前広場';mesh.layers.enable(12);halls.add(mesh);
 }

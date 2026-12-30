@@ -1,3 +1,4 @@
+import {portForm} from './pier-parts.js';
 // Station axes from MLIT N02-24 (CC BY 4.0), terminal plans from GSI.
 // See BAY-TRANSIT.md for source files, simplification, and model caveats.
 // Bearings for buildings use local +X towards +Z. No collision surfaces here.
@@ -279,7 +280,7 @@ export function bayTransit(scene){
   const root=new T.Group();
   root.name='東京湾・沿岸の駅と旅客施設（外観は推定）';
   scene.add(root);
-  const geometry=new T.BoxGeometry(),material=new T.MeshLambertMaterial();
+  const geometry=portForm(T,'Plate'),material=new T.MeshLambertMaterial();
   // Retain station footprints for the building mask. The continuous
   // U01–U16 track has its own platforms, except on the compatibility path.
   const entries=sites.map(site=>({site,mesh:null}));

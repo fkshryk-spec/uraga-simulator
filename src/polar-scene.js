@@ -1,3 +1,4 @@
+import {portForm,portRound,loadParts} from './pier-parts.js';
 import {makeFremantle} from './fremantle-detail.js';
 
 const tau=Math.PI*2;
@@ -26,7 +27,7 @@ function stationShade(buildings,T){
   tex.flipY=false;
   return tex;
 }
-function softenSnow(node,T,structures,surface){
+function softenSnow(node,T,structures,surface,forms){
   const p=node.geometry.attributes.position,n=node.geometry.attributes.normal;
   const normals=new Map();
   const key=i=>[p.getX(i),p.getY(i),p.getZ(i)].join(',');
@@ -48,11 +49,14 @@ function softenSnow(node,T,structures,surface){
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,surface);
     shader.uniforms.contactMask={value:shade};
+    shader.uniforms.snowPrint={value:forms?.atlas??null};
+    shader.uniforms.snowReady={value:forms?1:0};
     shader.vertexShader='varying vec3 fieldPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nfieldPos = position;');
     shader.fragmentShader=`
       varying vec3 fieldPos;
-      uniform sampler2D contactMask;
+      uniform sampler2D contactMask,snowPrint;
+      uniform float snowReady;
       uniform sampler2D marineAtlas;
       uniform float marineReady;
       float grain(vec2 p) {
@@ -72,6 +76,7 @@ function softenSnow(node,T,structures,surface){
         float exposed=smoothstep(.502,.58, r*.86+.33*low+.07*drift(uv*.53));
         vec3 snow=mix(vec3(.49,.64,.75),vec3(.9,.95,1.),drift(uv*vec2(.017,.071))*.48+.34);
         vec2 driftUV=mat2(.8,.6,-.6,.8)*uv/57.;
+        snow*=1.+.24*(texture2D(snowPrint,driftUV*2.).a-.5)*snowReady;
         vec3 ridges=texture2D(marineAtlas,vec2(.02,.52)+.46*abs(fract(driftUV)*2.-1.)).rgb;
         snow+=clamp(ridges-vec3(.83,.88,.93),vec3(-.24),vec3(.18))*.79*marineReady;
         vec3 rock=mix(vec3(.091,.081,.075),vec3(.39,.36,.32),drift(uv*.23)*.7+drift(uv*.87)*.3);
@@ -83,7 +88,9 @@ function softenSnow(node,T,structures,surface){
       }`);
   };
 }
-export function polarScene(T,{scene,readPack,decode,loadSurface}){
+export async function polarScene(T,{scene,readPack,decode,loadSurface,surfaceForms}){
+  const [ice,landForms]=await Promise.all([surfaceForms?.('ice'),surfaceForms?.('land'),
+    typeof PIER_GLB==='undefined'?null:loadParts(()=>decode(PIER_GLB,readPack))]);
   const root=new T.Group();
   root.name='Polar expedition';
   scene.add(root);
@@ -101,7 +108,7 @@ export function polarScene(T,{scene,readPack,decode,loadSurface}){
         node.material=material;
         node.castShadow=record===vessel;
         node.receiveShadow=false;
-        if(node.name==='Rock_and_snow')softenSnow(node,T,model.getObjectByName('Syowa_research_station'),surface);
+        if(node.name==='Rock_and_snow')softenSnow(node,T,model.getObjectByName('Syowa_research_station'),surface,landForms);
       });
       record.model=model;
     }).catch(error=>{record.error=true;console.warn('Polar model',error);});
@@ -111,7 +118,7 @@ export function polarScene(T,{scene,readPack,decode,loadSurface}){
     const o=new T.Group();parent.add(o);o.position.set(x,y,z);return o;
   }
   const vec=(x,y,z)=>new T.Vector3(x,y,z);
-  const box=new T.BoxGeometry(),sphere=new T.SphereGeometry(.5,14,10);
+  const box=portForm(T,'Cabinet'),sphere=portForm(T,'Globe',.5,.5,.5);
   const materials=new Map();
   function item(parent,color,x,y,z,w,h,d,geometry=box){
     if(!materials.has(color))materials.set(color,new T.MeshLambertMaterial({color}));
@@ -153,8 +160,8 @@ export function polarScene(T,{scene,readPack,decode,loadSurface}){
     geometry.computeVertexNormals();
     return geometry;
   }
-  const glacier=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
-  const shapes=Array.from({length:5},(_,i)=>iceberg(i+1,i%2===0));
+  const glacier=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true});
+  const shapes=Array.from({length:5},(_,i)=>ice?.meshes['Berg'+i]??iceberg(i+1,i%2===0));
   for(let i=0;i<32;i++){
     const berg=new T.Mesh(shapes[i%5],glacier);
     bergs.add(berg);
@@ -181,7 +188,7 @@ export function polarScene(T,{scene,readPack,decode,loadSurface}){
     const sheet=group(south);
     const uniforms={...surface,base:{value:new T.Vector2()},nose:{value:new T.Vector2()},dir:{value:new T.Vector2()},
       pack:{value:0},day:{value:1},haze:{value:.0002},sky:{value:scene.fog.color}};
-    const plate=new T.Mesh(new T.PlaneGeometry(22000,22000),new T.ShaderMaterial({
+    const plate=new T.Mesh(ice?.meshes.FastIce??new T.PlaneGeometry(22000,22000),new T.ShaderMaterial({
       uniforms,side:T.DoubleSide,
       vertexShader:`
         varying vec2 p; varying vec3 eyeVector;
@@ -256,7 +263,7 @@ export function polarScene(T,{scene,readPack,decode,loadSurface}){
     plate.rotation.x=-Math.PI/2;
     sheet.add(plate);plate.receiveShadow=false;
     const matrix=new T.Object3D(),col=new T.Color();
-    const bits=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),
+    const bits=new T.InstancedMesh(ice?.meshes.Brash??new T.DodecahedronGeometry(1,0),
       new T.MeshLambertMaterial({color:0xffffff,flatShading:true}),2600);
     bits.frustumCulled=false;bits.receiveShadow=true;sheet.add(bits);
     const snow=new T.BufferGeometry(),blows=new Float32Array(3*2200);
@@ -340,7 +347,16 @@ export function polarScene(T,{scene,readPack,decode,loadSurface}){
       points.push(vec(x,hit?hit.point.y+.39:.82,z));
     }
     const hose=new T.CatmullRomCurve3(points);
-    const pipe=new T.Mesh(new T.TubeGeometry(hose,120,.22,6,false),new T.MeshLambertMaterial({color:coal}));
+    const pipe=new T.InstancedMesh(portRound(T,'Cable',.22,.22,1),new T.MeshLambertMaterial({color:coal}),120);
+    const joints=hose.getSpacedPoints(120),rod=new T.Object3D(),up=vec(0,1,0);
+    for(let n=0;n<120;n++){
+      const a=joints[n],b=joints[n+1];
+      rod.position.lerpVectors(a,b,.5);
+      rod.quaternion.setFromUnitVectors(up,vec(0,0,0).subVectors(b,a).normalize());
+      rod.scale.y=a.distanceTo(b)+.03;
+      rod.updateMatrix();pipe.setMatrixAt(n,rod.matrix);
+    }
+    pipe.computeBoundingSphere();
     hub.add(pipe);
     const flags=[];
     for(let i=1;i<=11;i++){
@@ -382,7 +398,7 @@ export function polarScene(T,{scene,readPack,decode,loadSurface}){
     return (s,time)=>{
       hub.visible=s.moored&&s.hose>0;
       if(!hub.visible)return;
-      pipe.geometry.setDrawRange(0,36*Math.floor(s.hose*120));
+      pipe.count=Math.min(120,Math.floor(s.hose*120));
       flags.forEach((o,i)=>o.visible=s.hose>(i+1)/26);
       const t=(time%150)/150,p=(1-Math.cos(t*tau))/2;
       truck.position.set(-45-153*p,.51,-6-11*p);truck.rotation.y=t<.5?-.07:Math.PI-.07;

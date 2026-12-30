@@ -516,6 +516,67 @@
     "lowSpeedGain": 0.45,
     "rudderOrders": "merchant"
   },
+  "bunker95": {
+    "name": "燃料補給船95m級",
+    "model": "tanker",
+    "appearance": "bunker95",
+    "color": "#377d97",
+    "length": 95.6,
+    "beam": 15.8,
+    "draft": 4.4,
+    "draftEstimate": false,
+    "draftSource": "https://www.jmuc.co.jp/news/2019/02/lng.php",
+    "gt": 4100,
+    "passenger": false,
+    "propulsion": "diesel-cpp",
+    "shafts": 2,
+    "bridgeView": [
+      -23.84,
+      13.3,
+      8.2
+    ],
+    "serviceKnots": 12,
+    "maxKnots": 13,
+    "reverseKnots": 7,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        2,
+        4,
+        6,
+        9,
+        12
+      ],
+      "astern": [
+        1.5,
+        3,
+        5,
+        7
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.3,
+    "rudderExponent": 0.7,
+    "stopRatio": 6.9,
+    "thrustLag": 5.1,
+    "shiftDelay": 2.3,
+    "yawLag": 6.1,
+    "rudderRate": 3,
+    "followLag": 0.45,
+    "flowLag": 0.1,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "rudderOrders": "merchant",
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 6.4,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    }
+  },
   "cable": {
     "name": "ケーブル敷設船133m級",
     "model": "container",

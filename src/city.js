@@ -1,3 +1,4 @@
+import {portForm} from './pier-parts.js';
 import * as T from 'three';
 import {portPaint} from './paint.js';
 import {hasAriakeModel} from './ariake.js';
@@ -431,7 +432,7 @@ function* harumiQuay(){
       box(s,3.75,9.53,.44,.84,.14,0xe9e3cc);
     }
   }
-  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),poses.length);
+  const mesh=new T.InstancedMesh(portForm(T,'LowRise'),new T.MeshLambertMaterial(),poses.length);
   for(let i=0;i<poses.length;i++){
     if(i%384===0)yield;
     const [matrix,color]=poses[i];

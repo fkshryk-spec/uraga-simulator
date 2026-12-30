@@ -1,3 +1,4 @@
+import {portForm,portRound} from './pier-parts.js';
 import {METRES_PER_NM} from './units.js';
 import * as T from 'three';
 import {fittingAt} from './equipment-points.js';
@@ -29,7 +30,7 @@ function parts(root,material){
   function finish(){
     const color=new T.Color();
     for(const [kind,rows] of bins){
-      const geometry=kind==='box'?new T.BoxGeometry():new T.CylinderGeometry(kind,1,1,16);
+      const geometry=kind==='box'?portForm(T,'PierCap'):portRound(T,'Post',kind,1,1);
       const mesh=new T.InstancedMesh(geometry,material,rows.length);
       rows.forEach(([matrix,tint],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.setHex(tint));});
       root.add(mesh);

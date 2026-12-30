@@ -4,6 +4,7 @@ import {kanmonTransits as inventory} from '#area-data';
 import {project} from './coordinates.js';
 import {kanmonHeight} from './kanmon-terrain.js';
 import {daylight} from './marks.js';
+import {leadingForm} from './site-forms.js';
 
 const mark=m=>({...m,...project(m.lon,m.lat)});
 // The chart projection is anisotropic. Use the same projected pair for the
@@ -155,7 +156,9 @@ export function addTransits(root){
         const y=Math.max(m.height,base+6);
         const mesh=tower(y-base,pair.id,m===pair.rear,towers);
         mesh.position.set(x,y,z);mesh.rotation.y=Math.atan2(-pair.ux,-pair.uz);
-        mesh.name=m.name;group.add(mesh);lamps.push(mesh);
+        mesh.name=m.name;group.add(mesh);
+        leadingForm(group,mesh,lamps.length,m.height,y-base);
+        lamps.push(mesh);
         positions.push(x,y,z);directions.push(-pair.ux,-pair.uz);ranges.push(METRES_PER_NM*m.rangeNm);
       }
     }
