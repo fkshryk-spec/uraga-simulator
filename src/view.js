@@ -342,7 +342,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       groups.set(id,body); scene.add(body);
     }
     const body=groups.get(id);
-    if(fleet&&shipDetail&&!b.reference)fleet.apply(body,distance);
+    // The first placement can start a model request after the frame's pending check.
+    // Keep the stationary departure preview drawing until the hull can be swapped.
+    if(fleet&&shipDetail&&!b.reference&&fleet.apply(body,distance))streaming=true;
     body.visible=true;
     body.userData.setLift?.(Math.abs(b.speed)*(b.giveWayFactor??1)/KNOT);
     body.userData.turnPaddles?.(b.speed,t);
@@ -548,7 +550,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
 
   const poseAt=renderPoses();
   let lastFleet=null;
-  function draw(sim,bow,time,en,clean=false,showInterior=true) {
+  function draw(sim,bow,time,en,clean=false,showInterior=false) {
     lastSpec=sim.own.spec;
     const {own,traffic}=sim,wx=sim.feed.weather;
     const film=sim.atPark?departure(sim.filmClock??0,own,site):null;

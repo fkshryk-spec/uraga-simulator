@@ -71,8 +71,8 @@ export function contactMotion(ship){
 // renderer cannot reset it. Storage may be blocked in embedded browsers.
 export function setupBridgeInterior(button,notice,refresh,host=globalThis){
   const key='uraga.bridge.interior';
-  let enabled=true;
-  try{enabled=host.localStorage.getItem(key)!=='off';}catch{}
+  let enabled=false;
+  try{enabled=host.localStorage.getItem(key)==='on';}catch{}
   function sync(){
     button.setAttribute('aria-pressed',String(enabled));
     button.querySelector('b').textContent=enabled?'ON':'OFF';

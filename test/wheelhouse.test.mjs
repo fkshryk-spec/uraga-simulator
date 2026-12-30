@@ -15,7 +15,7 @@ const {quayFittings,lineEnds}=await import('../src/quay-fittings.js');
 const {handlingPhase}=await import('../src/line-handlers.js');
 resolver.deregister();
 
-test('Interior defaults on, survives reloads and works with storage blocked',()=>{
+test('Interior defaults off, survives reloads and works with storage blocked',()=>{
   const memory=new Map();
   const host={localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}};
   const label={},notice={hidden:true};
@@ -30,23 +30,24 @@ test('Interior defaults on, survives reloads and works with storage blocked',()=
     assert.equal(label.textContent,enabled?'ON':'OFF');
     assert.equal(showWheelhouse(bridgeLook(),true,1,false,read()),enabled);
   }
-  load();check(true);assert.equal(memory.size,0);
-  button.onclick();check(false);load();check(false);
-  button.onclick();check(true);load();check(true);assert.ok(notice.hidden);
+  load();check(false);assert.equal(memory.size,0);
+  button.onclick();check(true);load();check(true);
+  button.onclick();check(false);load();check(false);assert.ok(notice.hidden);
   memory.set('uraga.bridge.interior','unknown');
-  load();check(true);
+  load();check(false);
   load({get localStorage(){throw Error('blocked');}});
-  check(true);button.onclick();check(false);assert.equal(notice.hidden,false);
+  check(false);button.onclick();check(true);assert.equal(notice.hidden,false);
   assert.equal(refreshes,3);
 });
 
 test('Generic bridge is clear on each wing, both magnifications and outer view',()=>{
-  assert.ok(showWheelhouse(bridgeLook(),true,1,false));
-  for(const wing of [-1,1])assert.equal(showWheelhouse(bridgeLook(wing),true,1,false),false);
-  for(const optics of [7,20])assert.equal(showWheelhouse(bridgeLook(),true,optics,false),false);
-  assert.equal(showWheelhouse(bridgeLook(),false,1,false),false);
-  assert.equal(showWheelhouse(bridgeLook(),true,1,true),false);
-  for(const yaw of [-Math.PI,Math.PI/2])assert.equal(showWheelhouse({...bridgeLook(),yaw},true,1,false),false);
+  assert.equal(showWheelhouse(bridgeLook(),true,1,false),false);
+  assert.ok(showWheelhouse(bridgeLook(),true,1,false,true));
+  for(const wing of [-1,1])assert.equal(showWheelhouse(bridgeLook(wing),true,1,false,true),false);
+  for(const optics of [7,20])assert.equal(showWheelhouse(bridgeLook(),true,optics,false,true),false);
+  assert.equal(showWheelhouse(bridgeLook(),false,1,false,true),false);
+  assert.equal(showWheelhouse(bridgeLook(),true,1,true,true),false);
+  for(const yaw of [-Math.PI,Math.PI/2])assert.equal(showWheelhouse({...bridgeLook(),yaw},true,1,false,true),false);
 });
 
 test('Bridge keeps centre rays open on phone and desktop without changing eye, FOV, helm or engine',()=>{
