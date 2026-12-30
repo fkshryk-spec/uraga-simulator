@@ -18,6 +18,16 @@ function portData(sim){
   // Include the existing Yokosuka harbour exercise starts in the quay index.
   if(!sim.west)ports.push(project(139.65565,35.29592),project(139.64044,35.29839));
   const piers=[];
+  // A short kink in the chart at V2 and the Garden dolphin must not
+  // split the face into two unrelated berths during the final approach.
+  const target=sim.west?.route?.nagoya;
+  if(target?.face){
+    const [a,b]=target.face.map(p=>map(...p)),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);
+    const sign=target.dir;
+    piers.push({key:'nagoya-'+target.key,x:a.x,z:a.z,u:b.x,v:b.z,
+      nx:-sign*dz/l,nz:sign*dx/l,height:3});
+    ports.push(a);
+  }
   for(const p of chart?.ports??[])if(Number.isFinite(p.lon+p.lat))ports.push(map(p.lon,p.lat));
   for(const [p] of chart?.wharfEdges??[])ports.push(map(...p));
   if(chart?.berth)ports.push(map(chart.berth.lon,chart.berth.lat));
@@ -45,7 +55,9 @@ export function nearbyQuays(sim,range=800){
       const {x,z,u,v}=e,dx=u-x,dz=v-z,l=Math.hypot(dx,dz);
       if(l<30||edgeDistance(p,e)>range+120)continue;
       const a=(x+u)/2,b=(z+v)/2;
-      if(piers.some(q=>edgeDistance({x:a,z:b},q)<4))continue;
+      if(piers.some(q=>edgeDistance({x:a,z:b},q)<4||
+        sim.west?.route?.nagoya?.face&&Math.abs((dx*q.nx+dz*q.nz)/l)<.04&&edgeDistance(p,q)<250&&
+        Math.abs((a-q.x)*q.nx+(b-q.z)*q.nz)<5))continue;
       let nx=dz/l,nz=-dx/l;
       if(sim.coast.inland(a+nx*.8,b+nz*.8)){nx=-nx;nz=-nz;}
       if(sim.coast.inland(a+nx*.8,b+nz*.8))continue;

@@ -1,3 +1,4 @@
+import {callSites} from '../src/amami-calls.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import ships from '../data/ships.json' with {type:'json'};
@@ -25,9 +26,11 @@ import {taneMarkers} from '../src/tane-route.js';
 test('island ferry markers use the port coordinates in the charts',()=>{
   for(const id of ['ikiTsushima','ryukyu']){
     const stops=globeAreas.filter(g=>g.id===id&&g.kind==='port');
-    assert.equal(stops.length,id==='ryukyu'?9+taneMarkers.length:4);
+    assert.equal(stops.length,id==='ryukyu'?9+taneMarkers.length+callSites.length:4);
     for(const g of stops){
-      const point=[...itineraries[id].chart.ports,...ferryPorts,...taneMarkers].find(p=>p.name===g.name);
+      const chartName=g.portId==='yoron'?'与論港':g.name;
+      const point=[...itineraries[id].chart.ports,...ferryPorts,...taneMarkers,...callSites].find(p=>p.name===chartName);
+      assert.ok(point,g.name);
       assert.deepEqual([g.lon,g.lat],[point.lon,point.lat],g.name);
     }
   }

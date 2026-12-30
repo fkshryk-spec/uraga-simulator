@@ -91,6 +91,46 @@ export function applyCalls(v,mask,leg){
   v.ryukyuLeg=leg;v.path=v.main.slice(c.stops[leg],c.stops[leg+1]+1);
   return true;
 }
+// The fishing harbour is a locality label, never a diversion waypoint.
+function islandDetail(v,i,en){
+  const canvas=document.createElement('canvas');
+  const w=374,h=146;
+  canvas.width=2*w;canvas.height=2*h;
+  const c=canvas.getContext('2d');
+  c.scale(2,2);
+  const base=v.callBase,port=base.ports[3+i],alt=callSites[i],changed=!!(v.callMask&(1<<i));
+  const [lon,lat,s]=i?[128.431,27.04,1910]:[128.594,27.365,890];
+  const x=a=>w/2+(a-lon)*s*.89,y=b=>h/2+(lat-b)*s;
+  c.fillStyle='#09283d';c.fillRect(0,0,w,h);c.lineJoin='round';
+  c.beginPath();
+  for(const ring of base.polygons){
+    c.moveTo(x(ring[0][0]),y(ring[0][1]));
+    for(const p of ring)c.lineTo(x(p[0]),y(p[1]));
+    c.closePath();
+  }
+  c.fillStyle='#325955';c.strokeStyle='#8fbcad';c.fill('evenodd');c.stroke();
+  c.beginPath();
+  for(const [a,b] of v.route.chart.route)c.lineTo(x(a),y(b));
+  c.strokeStyle='#8cfae0';c.setLineDash([5,3]);c.lineWidth=1.6;c.stroke();c.setLineDash([]);
+  const title=i?(en?'Yoron':'与論島'):(en?'Okinoerabu':'沖永良部島');
+  c.fillStyle='#c9e3ec';c.font='bold 14px sans-serif';c.fillText(title,12,20);
+  c.fillStyle='#c9e3ec';c.font='11px sans-serif';c.fillText('N ↑',w-33,19);
+  function site(p,name,X,Y,active){
+    const ref=active==null,col=ref?'#d5dbde':active?'#92ffe1':'#ffdf9b';
+    const a=x(p.lon),b=y(p.lat);
+    c.lineWidth=1;c.strokeStyle=col;c.beginPath();c.moveTo(a,b);c.lineTo(X+(a>X?-6:6),Y-4);c.stroke();
+    c.fillStyle=col;c.beginPath();c.arc(a,b,active?5:3,0,2*Math.PI);if(active)c.fill();else c.stroke();
+    c.textAlign=a>X?'right':'left';
+    c.font=(active?'bold ':'')+(ref?'12':'14')+'px sans-serif';c.lineWidth=4;c.strokeStyle='#09283d';
+    c.strokeText(name,X,Y);c.fillText(name,X,Y);
+  }
+  site(alt,en?(i?'Chabana':'Inobe'):i?'茶花':'伊延港',i?84:272,i?43:38,changed);
+  site(port,alt.normal[+!!en],i?88:280,i?112:90,!changed);
+  if(!i)site({lon:128.566,lat:27.329},en?'China fishing port':'知名漁港',132,129,null);
+  canvas.setAttribute('role','img');
+  canvas.setAttribute('aria-label',title+' · '+(changed?(en?alt.en:alt.name):alt.normal[+!!en]));
+  return canvas;
+}
 export function panel(sim,root,en,refresh){
   root.replaceChildren();
   const v=sim.west;
@@ -111,7 +151,8 @@ export function panel(sim,root,en,refresh){
       if(amendable(sim,i)&&applyCalls(v,v.callMask^(1<<i),v.ryukyuLeg))refresh();
       panel(sim,root,en,refresh);
     };
-    root.append(b);
+    const card=document.createElement('section');
+    card.append(islandDetail(v,i,en),b);root.append(card);
   }
 }
 // JCG positions use tenths of an arcminute. Align rendered lamps with
@@ -128,4 +169,3 @@ function rangeMarks(){
       light:{tint:i?'green':'yellow',rangeNm:i?8:12,period:1,intervals:[[0,1]]}};
   }));
 }
-

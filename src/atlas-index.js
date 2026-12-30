@@ -1,3 +1,4 @@
+import {nagoyaStarts,nagoyaStart,nagoyaGuide,nagoyaFit} from './nagoya-berths.js';
 import {approaches,isCall,callStarts} from './amami-calls.js';
 // Departure planner. Marks are representatives, never injected positions.
 import {iseTrack,isIseFerry,iseStarts} from './ise-ferry.js';
@@ -118,6 +119,11 @@ export function atlasCatalogue(){
       kind:port?'port':kindOf(p.name,zoneInfo?.route||p.name.includes('→')?'route':'area'),
       name:home?'浦賀水道':p.name,main:home,port});
   }
+  for(const s of nagoyaStarts){
+    const [lon,lat]=s.face?s.face[0]:s.points[0],a=s.key??'lane'+s.part;
+    add({id:'irago',uid:'local.nagoya-'+a,portId:'nagoya-'+a,kind:'port',port:true,lon,lat,part:s.part,
+      name:s.ja,en:s.en,full:'名古屋 愛知 名港 伊勢湾 '+(s.key?.startsWith('TS')?'TCB':s.key?.startsWith('R')?'NCB':''),line:s.points??[]});
+  }
   for(const part of Object.keys(taneStarts).map(Number)){
     if(taneApproach(part)===part)continue;
     const [name,en]=taneStarts[part],line=taneTrack(part);
@@ -177,6 +183,7 @@ export function fits(item,key,mode='auto'){
   const ship=ships[key];
   if(!ship)return 'この航路の対象船外';
   if(item.main)return '';
+  if(!nagoyaFit(nagoyaStart(item.id,item.part),ship))return '模擬岸壁に対し全長・喫水超過';
   if(isIseFerry(item.id,item.part))return key==='ferry73'?'':'73m級カーフェリー専用';
   if(isTane(item.id,item.part))return fitsTane(ship,item.part)?'':ships[taneShip(item.part)].name+'専用';
   if(isSakura(item.id,item.part)&&!fitsSakura(ship))return '桜島の模擬経路は全長175 m以下';
@@ -191,6 +198,9 @@ export function fits(item,key,mode='auto'){
   return dims?fitReasons(ship,dims).join('、'):'';
 }
 export function detailsFor(p){
+  if(nagoyaStart(p.id,p.part))return {size:nagoyaStart(p.id,p.part).size||'航路通航',depth:'進入路水深未確認',law:'管制は模擬',routeNote:nagoyaGuide(nagoyaStart(p.id,p.part),false),source:'NAGOYA-BERTHS'};
+  if(isCall(p.id,p.part))return {size:'8,000トン級・岸壁190 m（県資料）',depth:'岸壁 −9 m、進入路は未確認',
+    law:'海象による変更を想定。運航可否・通報条件は未確認',routeNote:'経路・導灯位置は推定。実航海不可。',source:'AMAMI-CALLS'};
   if(isTane(p.id,p.part))return {size:ships[taneShip(p.part)].name+'専用（模擬）',depth:'着岸地点の水深未確認',
     law:'出入港時の規制・運航可否は未確認',routeNote:'推定経路・港内は手動操船。岸壁位置は概略。',source:'TANE-PORTS'};
   if(isIseFerry(p.id,p.part))return {size:'73m級カーフェリー専用（模擬）',depth:'港内水深未確認',law:'航路船を避航。横断時は対水12 kt制限の対象外。',routeNote:'経路は推定・大型船は模擬交通',source:'ISE-FERRY'};
@@ -211,6 +221,8 @@ const pierPhotos={"ドーバー":"pier-uk-calais-0","ティルベリー":"pier-u
 // Only provide dimensions for a specified reference. Free-text Japanese
 // quay descriptions may contain multiple berths with different limits.
 export function englishRows(p){
+  if(nagoyaStart(p.id,p.part))return [['Exercise',nagoyaGuide(nagoyaStart(p.id,p.part),true)]];
+  if(isCall(p.id,p.part))return [['Facilities','8,000 t class · 190 m quay'],['Depth','9 m at berth · channel unverified'],['Route','Simulated diversion. Estimated track and light positions.']];
   if(isTane(p.id,p.part))return [['Vessel',taneShip(p.part)==='jetfoil30'?'30 m hydrofoil':'121 m freight ferry'],
     ['Depth','Unverified at the simulated berth'],['Rules','Local restrictions and port clearances unverified.'],
     ['Accuracy','Estimated track and quays. Steer manually in port. Not for navigation.']];
@@ -234,6 +246,9 @@ export function englishRows(p){
     ['Accuracy','Representative positions. Tracks and durations are estimates. Not for navigation.']];
 }
 export function photo(p){
+  const ng=nagoyaStart(p.id,p.part);
+  if(ng?.face)return {id:'nagoya-'+ng.key,caption:'接近時の操船画面'};
+  if(isCall(p.id,p.part))return {id:Number(p.part)===227?'inobe':'chabana',caption:'接近時の操船画面'};
   if(isTane(p.id,p.part)){
     if(taneShip(p.part)==='cargoFerry121')return {id:'nishinoomote',caption:'参考画面 · 西之表港の高速船'};
     return {id:p.portId??tanePort(p.part,true).key,caption:'接近時の操船画面'};

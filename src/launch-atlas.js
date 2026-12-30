@@ -1,3 +1,4 @@
+import {nagoyaStart,nagoyaGuide} from './nagoya-berths.js';
 import {callSites,callStarts,callInfo,isCall} from './amami-calls.js';
 import {isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura} from './sakura-route.js';
@@ -53,9 +54,9 @@ const starts=p=>{
   return modes;
 };
 function preferred(p){
+  if(nagoyaStart(p.id,p.part))return nagoyaStart(p.id,p.part).ship;
   if(isIseFerry(p.id,p.part))return 'ferry73';
   if(isTane(p.id,p.part))return taneShip(p.part);
-  if(isCall(p.id,p.part))return callStarts[p.part][englishMode()?1:0];
   if(isSakura(p.id,p.part))return 'ropax';
   if(p.portId==='uragaPort')return 'pleasure';
   if(p.alongside)return 'ropax';
@@ -64,6 +65,8 @@ function preferred(p){
     aomori:'ferry144',hakodate:'ferry144'})[p.id]??(['tatsumi','chiba','kimitsu'].includes(p.portId)?'coastal499':p.portId==='shibaura'?'ferry199':'container');
 }
 function title(p){
+  if(nagoyaStart(p.id,p.part))return englishMode()?p.en:p.name;
+  if(isCall(p.id,p.part))return callStarts[p.part][englishMode()?1:0];
   if(isIseFerry(p.id,p.part))return iseStarts[p.part][englishMode()?1:0];
   if(isTane(p.id,p.part))return taneStarts[p.part][englishMode()?1:0];
   if(isSakura(p.id,p.part))return regions.ryukyu.starts[p.part][englishMode()?1:0];
@@ -96,6 +99,7 @@ function uragaPlan(mode,v,p){
   return (en?'Simulated route':'標準航路（模擬）')+leg+'\n'+routes[mode][+en]+'\n'+note;
 }
 function routeLabel(p,v){
+  if(nagoyaStart(p.id,p.part))return nagoyaGuide(nagoyaStart(p.id,p.part),englishMode());
   if(isIseFerry(p.id,p.part))return (englishMode()?p.en:p.name)+'\n'+title(p)+'\n'+(englishMode()?'Service 23.2 km · 55 min · simulated track':'公称23.2 km・55分／ゲームの経路は推定');
   const speed=p.route?v?.speed:v?.maxKnots;
   const hours=p.nm/Math.max(1,Math.min(12,speed??12));
@@ -344,6 +348,12 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   $('Search').oninput=()=>filter();
   for(const id of ['Region','Kind','Vessel','Size','Course'])$(id).onchange=()=>filter();
   $('Start').onchange=()=>{
+    const alt=callSites.find(s=>s.port===selected?.portId||s.key===selected?.portId);
+    if(alt){
+      const other=(alt.key===selected.portId)!==($('Start').value==='change');
+      const pin=all.find(q=>q.portId===(other?alt.key:alt.port));
+      if(pin){map.update(list,pin);map.focus(pin);}
+    }
     if(selected?.portId==='naha')map.update(list,$('Start').value==='tokuchi'?{...selected,line:nahaTrack}:selected);
     hullOptions();
   };$('Hull').onchange=hullNote;

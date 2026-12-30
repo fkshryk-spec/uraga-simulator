@@ -1,3 +1,5 @@
+import {nagoyaAdvice} from './nagoya-bridge.js';
+import {nagoyaStarts,nagoyaStart,nagoyaGuide,nagoyaFit} from './nagoya-berths.js';
 import {callInfo,isCall} from './amami-calls.js';
 import {mountAtlas} from './launch-atlas.js';
 import {rulesButton} from './pilot-display.js';
@@ -55,7 +57,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     start.hidden=start.disabled=true;
     byId('westPart').append(start);
   }
-  for(const {mode,part,ja,en} of dockingStarts){
+  for(const {mode,part,ja,en} of [...dockingStarts,...nagoyaStarts.map(n=>({...n,mode:'irago'}))]){
     const start=new Option(ja,part);
     Object.assign(start.dataset,{route:mode,ja,en});
     start.hidden=start.disabled=true;
@@ -249,7 +251,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const id=$('Route').value,live=mode==='capture';
     if(id==='irago'){
       const part=+$('Part').value;
-      $('Route').selectedOptions[0].textContent=tr(...(iseStarts[part]??regions.irago.route));
+      const berth=nagoyaStart(id,part);
+      $('Route').selectedOptions[0].textContent=berth?tr(berth.ja,berth.en):tr(...(iseStarts[part]??regions.irago.route));
     }
     if(id==='ryukyu'){
       const row=$('Route').selectedOptions[0],part=+$('Part').value;
@@ -326,12 +329,14 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const sakura=isSakura(id,+$('Part').value);
     const ise=isIseFerry(id,+$('Part').value);
     const tane=isTane(id,+$('Part').value);
-    const oversize=tane&&!fitsTane(vesselSpecs[$('Ship').value],+$('Part').value)||ise&&$('Ship').value!=='ferry73'||sakura&&!fitsSakura(vesselSpecs[$('Ship').value])||inlet&&!inletFits(vesselSpecs[$('Ship').value])||!!heavy&&$('Ship').value!=='container400'||atTatsumi&&!fitsTatsumi(vesselSpecs[$('Ship').value]);
+    const berthStart=nagoyaStart(id,+$('Part').value);
+    const noFit=berthStart&&!nagoyaFit(berthStart,vesselSpecs[$('Ship').value]);
+    const oversize=noFit||tane&&!fitsTane(vesselSpecs[$('Ship').value],+$('Part').value)||ise&&$('Ship').value!=='ferry73'||sakura&&!fitsSakura(vesselSpecs[$('Ship').value])||inlet&&!inletFits(vesselSpecs[$('Ship').value])||!!heavy&&$('Ship').value!=='container400'||atTatsumi&&!fitsTatsumi(vesselSpecs[$('Ship').value]);
     const box=$('Restrictions'),button=$('Start'),blocked=invalid||oversize||!!result?.blocked||
       (region!=='tokyo'&&(!$('Ship').value||!!excluded(id,$('Ship').value)));
     const gear=thrusterControls(vesselSpecs[$('Ship').value],tr);
     const docking=gear&&gear+tr('（岸壁付近・4 kt未満）',' (near a quay, below 4 kt)');
-    const berthNote=ise?tr('航路を横断するときは航路船を避け、直角に近い角度で速やかに。対水12 kt制限は横断時を除く。港内水深未確認。','Give way to through traffic. Cross promptly, near right angles. 12 kt STW except when crossing. Port depths unverified.'):id==='irago'?
+    const berthNote=berthStart?.face?(['2','3'].includes(berthStart.key)?nagoyaAdvice(vesselSpecs[$('Ship').value],'central',tr):tr('参考寸法。水深と運用は未確認。','Reference dimensions. Depth and service unconfirmed.')):ise?tr('航路を横断するときは航路船を避け、直角に近い角度で速やかに。対水12 kt制限は横断時を除く。港内水深未確認。','Give way to through traffic. Cross promptly, near right angles. 12 kt STW except when crossing. Port depths unverified.'):id==='irago'?
       tr('伊良湖水道航路は横断時を除き対水12 kt以下。伊勢湾第4〜6号は左舷側（500総トン以上への航行指導）。名古屋港の経路は推定。','Irago 12 kt STW except crossing. JCG guidance for 500+ GT · leave Ise Nos. 4–6 to port. Simulated Nagoya approach.')+
       (vesselSpecs[$('Ship').value]?.draft>=10?tr(' 喫水に注意。北航路の公表水深は10〜12 m。船底余裕は未確認。',' Check draft. North Channel published depth 10–12 m. Clearance unknown.'):''):id==='bayKisarazu'&&+$('Part').value===kisarazuPart?
       tr('県資料の西岸壁7〜12号は水深11 m。奥の現況水深は未確認。','West 7–12 published depth 11 m. Inner depth unknown.'):id==='chiba'&&+$('Part').value===127?
@@ -347,7 +352,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       electric:tr('電気推進・双ポッド・船首スラスター','Twin electric pods · bow thruster'),
       singleDual:tr('単軸・船首船尾スラスター','Single screw · bow and stern thrusters'),
       pod:tr('主軸・CRPポッド・船首スラスター','Main · CRP pod · bow thruster'),single:tr('単軸・船首スラスター','Single screw · bow thruster')})[type];
-    const guidance=isCall(id,+$('Part').value)?tr(...callInfo[+$('Part').value-227]):isNahaEntry(id,+$('Part').value)?tr('防波堤外側から干ノ瀬と浅ノ瀬の間を通り、那覇ふ頭へ。管制は模擬、水深未確認。','Outside the breakwaters, through Tokuchi to Naha Wharf. Simulated control, depth unverified.'):tane?(taneShip(+$('Part').value)==='jetfoil30'?
+    const guidance=berthStart?(noFit?tr('模擬岸壁に対し全長または喫水が過大。別の船を選択。','Too long or too deep for the exercise. Choose another ship.'):nagoyaGuide(berthStart,english())):isCall(id,+$('Part').value)?tr(...callInfo[+$('Part').value-227]):isNahaEntry(id,+$('Part').value)?tr('防波堤外側から干ノ瀬と浅ノ瀬の間を通り、那覇ふ頭へ。管制は模擬、水深未確認。','Outside the breakwaters, through Tokuchi to Naha Wharf. Simulated control, depth unverified.'):tane?(taneShip(+$('Part').value)==='jetfoil30'?
       tr('ジェットフォイル30m級専用。対水15 ktから浮上、25 ktで離水、35 ktで翼走。港内は艇走。','30 m hydrofoil only. Lift at 15 kt STW, hull clear at 25 kt, foilborne at 35 kt. Hullborne in port.'):
       tr('貨物フェリー121m級専用。低速で船首スラスターを使えます。','121 m cargo ferry only. Bow thruster available at low speed.')):
       ise&&oversize?tr('73m級カーフェリーを選択してください。','Choose the 73 m car ferry.'):sakura?tr('桜島の模擬経路は全長175 m以下。防波堤の開口部に注意。水深未確認。','Simulated crossing · LOA ≤175 m. Watch the breakwater openings. Depth unverified.'):inlet?tr('浦賀港は小型船専用（模擬、全長30 m・喫水2.5 m以下）。渡船に注意。水深未確認。','Uraga Harbour · simulated approach, LOA ≤30 m, draft ≤2.5 m. Watch for the ferry. Depth unverified.'):
@@ -581,6 +586,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   };
   $('Route').onchange=()=>{remembered.set(region,$('Route').value);parts();conditions(mode);loadSelection();};
   $('Part').onchange=()=>{
+    const start=nagoyaStart($('Route').value,$('Part').value);
+    if(start)$('Ship').value=start.ship;
     if(isIseFerry($('Route').value,+$('Part').value))$('Ship').value='ferry73';
     if(isTane($('Route').value,+$('Part').value))$('Ship').value=taneShip(+$('Part').value);
     else if($('Route').value==='ryukyu'&&['ropax','ferry145'].includes($('Ship').value))

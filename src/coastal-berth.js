@@ -79,7 +79,7 @@ export function adjustAlongside(sim){
 export function updateLines(sim){
   const b=sim.own,f=sim.berthFace,h=sim.berthing;
   if(sim.tieKey!==f?.edge.key){sim.tieSince=null;sim.tieKey=f?.edge.key;}
-  sim.noLanding=ikiRestriction(sim);
+  sim.noLanding=sim.west?.route?.nagoya?.key==='R2'&&f?.edge.key==='nagoya-R2'?'work':ikiRestriction(sim);
   if(!f||f.gap>6)sim.castOff=false;
   if(isUlcv(b)&&(!sim.ulcv?.assisted||sim.ulcv.blocked)){sim.tieSince=null;return;}
   const stopped=f&&f.gap<=3.8&&f.parallel&&f.across<.14&&

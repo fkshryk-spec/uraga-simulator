@@ -1,4 +1,5 @@
 import {bayTransit} from './bay-transit.js';
+import {nagoyaTags} from './nagoya-navigation.js';
 import {ghostView} from './ghost-view.js';
 import {loadParts} from './pier-parts.js';
 import {hoseView} from './bunker-hose.js';
@@ -981,6 +982,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       if(cabin)interior.cabin.visible=false;
     }
     channelGuide(sim,camera,canvas,en,clean,plan,guide);
+    nagoyaTags(sim,T,project,camera,canvas,en,clean);
     if(!clean) {
       markers(near,sim,en,bow,offersWestExit(sim.mode),tracks,guide);
       if(sim.west)for(const node of locations)node.hidden=true;

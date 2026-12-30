@@ -1,3 +1,4 @@
+import {nagoyaStart,nagoyaRoute} from './nagoya-berths.js';
 import {callInfo,callStarts,amamiChart,isCall} from './amami-calls.js';
 import tokyoCoast from '../data/coast.json' with {type:'json'};
 import {allDockingStarts as dockingStarts,alongsideRoute} from './docking-starts.js';
@@ -17,6 +18,7 @@ import {savedWeather} from './preset.js';
 import {westWeather as weather,westCoast as raw,world} from '#area-data';
 import {restoreInlet} from './ajigawa.js';
 import {regions,sailingRegions,nagoyaDeparture} from './world.js';
+import {westLane,nagoyaPosition,nagoyaEncounter} from './nagoya-navigation.js';
 import {floridaCurrent} from './cuba-current.js';
 import {courseOf,plotTravel} from './guide-path.js';
 import {closedAreas,availableSpace} from './limits.js';
@@ -185,6 +187,7 @@ function currents(sim,ms,x,z){
       v.wrongLane=!!v.channelRule?.wrong;
       v.nav.bearing=courseOf(own,b);
       v.nagoyaChannel=v.route.chart.channels?.findIndex(r=>inBoundary(pos,r))??-1;
+      if(v.nagoyaChannel<0&&inBoundary(pos,westLane))v.nagoyaChannel=2;
     }
     if(sim.mode==='malacca'&&(own.spec.draft>=15||own.spec===sim.ships.vlcc)){
       sim.zone.limit=malaccaRule7(v.route.chart,pos,own.heading);
@@ -285,7 +288,9 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   // outbound guide follows its own simulated track on the other side.
   if(mode==='irago'){
     const chart=route.chart;
-    if(isIseFerry(mode,part)){
+    const terminal=nagoyaStart(mode,part);
+    if(terminal)route=nagoyaRoute(route,terminal,ships[ship]);
+    else if(isIseFerry(mode,part)){
       if(ship!=='ferry73')throw new RangeError('73m級カーフェリー専用です');
       route=iseCrossing(route,part);
     }else if(part===nagoyaDeparture.part){
@@ -404,14 +409,15 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   const limit=mode==='suez'||mode==='redSea'&&part===1?(ships[ship].model==='tanker'&&ships[ship].draft>44*.3048?14:16)/1.852:
     mode==='bosporus'||mode==='dardanelles'||mode==='redSea'&&part===2||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
   if(mode==='aden'&&part<2)epoch=Math.floor(epoch/86400000)*86400000+60000*groupDeparture(part,groupKnots);
-  const knots=route.iseFerry?(part>=185?13:4):route.sakura?3:route.tane?(ship==='jetfoil30'?3:4):mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
+  const knots=route.nagoya?(route.nagoya.face?0:5):route.iseFerry?(part>=185?13:4):route.sakura?3:route.tane?(ship==='jetfoil30'?3:4):mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
   const startHeading=route.initialHeading??heading;
   const own=setCruise(createBoat(ships[ship],pos.x,pos.z,startHeading),mode==='syowa'?[6,5,6.65,0,3][part]:kimitsu?2:exercise?.approach?2:chibaQuay||exercise?0:knots);
   if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;
   const sim={ships,coast:index,own,traffic:[],mode,trip:{},trail:[{...pos}],time:0,frameRemainder:0,
     zone:{id:null,limit:false,distance:0},over:false,ended:null,
     west:{route,main,westPath,path,travel,flow,hashihama,geography,loop:mode==='awaji',started:false,arrived:false}};
-  sim.freeSailing=free;
+  sim.freeSailing=free||!!route.nagoya?.face;
+  if(route.nagoya)sim.west.part=part;
   if(stage)Object.assign(sim.west,{loop:stage.loop,quarter:1,part});
   if(cuba||stage){
     sim.west.fromCuba=!!outbound;
@@ -474,9 +480,20 @@ export function westInfo(sim,tr){
     if(sim.mode==='irago'){
       const outbound=v.route.fromNagoya,{lat}=unproject(sim.own);
       if(outbound)status=tr('南航','Outbound')+(v.speedLimit?' · '+v.speedLimit+' kt STW':'');
-      if(v.route.iseFerry){
+      if(v.route.nagoya?.face){
+        const quay=v.route.nagoya;
+        status=name;
+        cue=quay.key==='R2'?tr('改良工事の想定・沖から見学','Simulated construction · remain offshore'):
+          quay.key.startsWith('V')?tr('岸壁に平行に。船尾の水空きを確認','Align alongside · watch the stern gap'):
+          tr('手動接岸・岸壁区分は推定','Manual berthing · estimated berth limits');
+      }else if(v.route.iseFerry){
         status=name+tr('・模擬交通',' · simulated traffic')+(v.speedLimit?' · '+v.speedLimit+' kt STW':'');
         cue=tr('航路船・巨大船を避航。横断時は12 kt制限の対象外','Give way to through traffic including giants · 12 kt limit except when crossing');
+      }else if(v.nagoyaChannel===2){
+        status=tr('名古屋港・西航路','Nagoya · West Channel');
+        cue=nagoyaPosition(unproject(sim.own),v.route.chart.channels).bend?
+          tr('屈曲部 · 追越し禁止／付近の他船は出入・横断禁止','Bend · no overtaking. Nearby vessels may not enter, exit or cross'):
+          tr('金城交差部 · 東航路船を避け、東航路内で出会う北航路船も避ける','Give way to East traffic and to North traffic when meeting in East');
       }else if(v.nagoyaChannel>=0){
         const east=v.nagoyaChannel===0;
         status=(east?tr('名古屋港・東航路','Nagoya · East Channel'):tr('名古屋港・北航路','Nagoya · North Channel'))+
@@ -553,6 +570,10 @@ export function westInfo(sim,tr){
     if(sim.ocean)cue=offshoreInfo(sim,tr)||cue;
     const nagoya=sim.mode==='irago'&&unproject(sim.own).lat>34.95;
     warn=v.wrongLane||nav.off>(canal||nagoya?120:2600);
+    if(nagoya&&!v.route.iseFerry){
+      const alert=nagoyaEncounter(sim,tr);
+      if(alert){cue=alert;warn=true;}
+    }
     if(v.channelRule){
       warn ||= v.channelRule.giant;
       cue=channelMessage(v.channelRule,tr);

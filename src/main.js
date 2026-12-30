@@ -19,6 +19,7 @@ import {departure,filmLength} from './departure.js';
 import {anchorPanel} from './anchor-panel.js';
 import {tugPanel} from './tug-panel.js';
 import {itineraries,startWest,westInfo,resetWest,releaseWestCoast} from './western.js';
+import {nagoyaHud} from './nagoya-navigation.js';
 import {releaseWestIndex} from './waterways.js';
 import {releaseKanmonSamples} from './kanmon-terrain.js';
 import {releaseKureSamples} from './kure.js';
@@ -48,6 +49,7 @@ import shipRegister from '../data/ships.json' with {type:'json'};
 import {configure199} from './ferry199-drive.js';
 import {ulcvStart,ulcvHud,isUlcv} from './ulcv.js';
 import {fitsTatsumi,tatsumiPart} from './tatsumi.js';
+import {nagoyaStart,nagoyaFit} from './nagoya-berths.js';
 import {isIseFerry} from './ise-ferry.js';
 import {isSakura,fitsSakura} from './sakura-route.js';
 import {isTane,taneStarts,fitsTane,taneShip} from './tane-route.js';
@@ -622,6 +624,8 @@ function run(){
     t('fixedTime',v?tr('演習','Exercise'):tr('添付例','Sample'));
     const kanmon=sim.mode.startsWith('kanmon'),kii=['kiiOsaka','kiiNaruto','awaji','naruto'].includes(sim.mode);
     const title=v?.route.tane?['種子島・屋久島','Tanegashima / Yakushima']:v?.route.sakura?['桜島フェリー','Sakurajima Ferry']:regions[sim.mode]?.shortLabel??regions[sim.mode]?.label;
+    const nagoyaOption=$('situation').querySelector('option[value=irago]');
+    if(nagoyaOption)nagoyaOption.textContent=v?.route.nagoya?tr(v.route.nagoya.ja,v.route.nagoya.en):tr(...regions.irago.route);
     const islandRoute=$('situation').querySelector('option[value="ryukyu"]');
     if(islandRoute)islandRoute.textContent=v?.route.sakura||v?.route.tane||v?.route.nahaEntry||isCall(sim.mode,+acceptedPart)?tr(...regions.ryukyu.starts[+acceptedPart]):tr(...regions.ryukyu.route);
     t('regionName',v?.route.chart?title[en?1:0]:v?(kanmon?tr('関門海峡','Kanmon Strait'):kii?tr('紀伊水道','Kii Channel'):tr('瀬戸内海','Seto Inland Sea')):tr('浦賀水道','Uraga Channel'));
@@ -749,7 +753,7 @@ function run(){
     if(!sim.west)$('westShip').value=situations[id][0];
     silenceBugle();
     sim.atPark=id==='mikasa';
-    sim.freeSailing=!!regions[id]?.free||!!regions[id]?.port||['bunkerPractice','anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(sim.mode);
+    sim.freeSailing=!!sim.west?.route?.nagoya?.face||!!regions[id]?.free||!!regions[id]?.port||['bunkerPractice','anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(sim.mode);
     sim.filmClock=0;sim.filmStart=null;
     $('parkIntro').hidden=!sim.atPark;
     if(sim.atPark){
@@ -848,6 +852,8 @@ function run(){
   };
   for(const id of ['westShip','westPart'])$(id).onchange=()=>{
     $(id).blur();
+    const ng=nagoyaStart(sim.mode,$('westPart').value);
+    if(ng&&(id==='westPart'||!nagoyaFit(ng,ships[$('westShip').value])))$('westShip').value=ng.ship;
     if(id==='westPart'&&isIseFerry(sim.mode,+$('westPart').value))$('westShip').value='ferry73';
     if(id==='westPart'&&isTane(sim.mode,+$('westPart').value))$('westShip').value=taneShip(+$('westPart').value);
     if(id==='westPart'&&sim.mode==='ikiTsushima'){
@@ -1496,6 +1502,7 @@ function run(){
       $('exitCue').classList.toggle('past',!info.warn);
       t('speedLimit',sim.west.speedLimit?limitText(sim.mode,sim.west.speedLimit)+(sim.west.limitSOG?' SOG':' STW'):sim.west.tide.inRoute?tr('来島','Kurushima'):tr('演習','SIM'));
     }
+    nagoyaHud(sim,en);
     const guideLeg=channelCourse(sim);
     pilotHUD(sim,guideLeg,en,s=>entryEstimate(s.mode,s.own.spec,s.west?.route.chart,+acceptedPart,s.epoch,en));
     $('legMetric').hidden=$('legGuide').hidden=!guideLeg;
