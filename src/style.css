@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 #moorPanel:not([hidden]){display:flex;align-items:center;gap:12px;position:fixed;left:50%;transform:translateX(-50%);z-index:5;padding:7px 13px;border:1px solid #74d7cc;background:#082535f2;color:#b3fff1;font:14px/1.4 var(--type);max-width:90vw;width:max-content}
 #moorPanel.warning{color:#ffd09a;border-color:#ffad65}
-#nahaPanel{position:fixed;left:50%;top:calc(var(--edge,10px) + 73px);transform:translateX(-50%);z-index:5;max-width:92vw;max-height:60dvh;overflow:auto;border-radius:9px;padding:6px 11px;background:#052332ed;border:1px solid #80babc80;color:#e1f5ff;font:12px/1.6 system-ui,sans-serif}
+#nahaPanel{position:fixed;left:50%;top:calc(clamp(16px,3.2vh,43px) + 104px);transform:translateX(-50%);z-index:5;width:max-content;max-width:92vw;max-height:60dvh;overflow:auto;border-radius:9px;padding:6px 11px;background:#052332ed;border:1px solid #80babc80;color:#e1f5ff;font:12px/1.6 system-ui,sans-serif}
 #nahaPanel summary{cursor:pointer;white-space:nowrap;text-align:center}
 #nahaPanel summary i{display:inline-block;border-radius:50%;width:8px;height:8px;background:#536b76;box-shadow:0 0 0 1px #7da5b8}
 #nahaPanel.flash summary i{background:white;box-shadow:0 0 6px #e5faff}
@@ -11,7 +11,10 @@
 #nahaPanel section span{display:flex;align-items:center;gap:5px}
 #nahaPanel canvas{width:20px;height:30px}
 body.usingOptics #nahaPanel{visibility:hidden}
-@media(max-height:550px){#nahaPanel{font-size:11px;top:48px;max-height:42dvh}}
+@media(max-width:680px){#nahaPanel{top:139px}}
+@media(max-height:650px){#nahaPanel{font-size:11px;top:95px;max-height:40dvh}}
+body:has(#apControl.hasOrders:not([hidden])) #nahaPanel{top:calc(clamp(16px,3.2vh,43px) + 181px)}
+body:has(#apMenu:not([hidden]),#quayReadout:not([hidden])) #nahaPanel{visibility:hidden}
 #bunkerAction,#castOff,#berthAdjust{pointer-events:auto;padding:5px 12px;white-space:nowrap;color:#082535;background:#7ae8d5;border-radius:6px}
 body.usingOptics #moorPanel{visibility:hidden}
 @media(max-width:780px){#moorPanel:not([hidden]){font-size:11px;gap:4px;padding:4px 6px}}
