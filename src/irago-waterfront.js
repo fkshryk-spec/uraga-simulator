@@ -1,6 +1,7 @@
 // Ise Bay visual layer. Coordinates in degrees, local dimensions in metres.
 // See IRAGO-LAND.md. Physical gates use the same axes in bridge-spans.js.
 import works from '../assets/nagoya/works.json' with {type:'json'};
+import sites from '../assets/nagoya/sites.json' with {type:'json'};
 import {iseSites,ferryYard} from './ise-sites.js';
 import {crossings} from './nagoya-decks.js';
 export {crossings};
@@ -45,9 +46,10 @@ export const aprons=[
 const dist=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const along=(p,x,y,a)=>({x:p.x+x*Math.cos(a)-y*Math.sin(a),z:p.z-x*Math.sin(a)-y*Math.cos(a)});
 export async function nagoyaModel(T,{scene,decode,readPack,loadSurface}){
-  return nagoyaScene(T,scene,await decode(NAGOYA_GLB,readPack),loadSurface());
+  return nagoyaScene(T,scene,await decode(NAGOYA_GLB,readPack),loadSurface(),
+    key=>decode(NAGOYA_YARDS[key],readPack));
 }
-export function nagoyaScene(T,scene,model,surface){
+export function nagoyaScene(T,scene,model,surface,loadYard){
   const group=new T.Group(),geo=new Map(),layers=[],lights=[],tanks=[],edges=[];
   const night={value:0};
   group.name='伊勢湾・名古屋港（外観・車両配置は推定）';
@@ -95,10 +97,46 @@ export function nagoyaScene(T,scene,model,surface){
     }
     batches.clear();
   }
-  let land,initialized=false;
+  let land,initialized=false,disposed=false;
+  const yards=[];
+  function releaseYard(g){
+    g.removeFromParent();
+    g.traverse(o=>o.geometry?.dispose());
+  }
+  function yardAt(x,z){return yards.some(y=>y.inside(x,z));}
+  function updateYards(camera,low){
+    for(const y of yards){
+      const d=dist(camera,y.centre),near=d<(low?2450:3750);
+      if(y.g){
+        if(d>5500){releaseYard(y.g);y.g=null;}
+        else y.g.visible=near;
+      }else if(near&&!y.loading&&!y.failed){
+        y.loading=true;
+        loadYard(y.key).then(g=>{
+          g.traverse(o=>{
+            if(!o.isMesh)return;
+            o.material.dispose();o.material=mat;o.layers.enable(12);
+            if(!o.geometry.hasAttribute('normal'))o.geometry.computeVertexNormals();
+          });
+          if(disposed){releaseYard(g);return;}
+          g.position.set(y.a.x,0,y.a.z);group.add(g);y.g=g;
+        }).catch(e=>{y.failed=true;console.warn('Nagoya yard',y.key,e);}).finally(()=>{y.loading=false;});
+      }
+    }
+  }
   const ferryYards=[];
   function setup(project){
     initialized=true;
+    if(loadYard)for(const [key,[start,end,sign,len,depth]] of Object.entries(sites)){
+      const a=project(...start),b=project(...end);
+      const c=(b.x-a.x)/dist(a,b),s=(b.z-a.z)/dist(a,b);
+      const centre={x:a.x+c*len/2,z:a.z+s*len/2};
+      yards.push({key,a,centre,inside(x,z){
+        const u=(x-a.x)*c+(z-a.z)*s,v=((z-a.z)*c-(x-a.x)*s)*sign;
+        return u>-4&&u<len+4&&v>=-42&&v<depth+20||
+          key==='garden'&&u>-285&&u<-31&&v>42&&v<338;
+      }});
+    }
     for(const site of iseSites)ferryYards.push(ferryYard(site,project));
     const center=project(136.853,35.05);
     for(const [name,lon,lat,deg] of crossings)place(name,project(lon,lat),0,deg*rad);
@@ -168,9 +206,10 @@ export function nagoyaScene(T,scene,model,surface){
       const p=project(lon,lat);
       place('Stack',p,land.ground(p.x,p.z),0,1,h?h/96:1.13+Math.cos(lat*600)*.4);
     }
-    for(const p of works.crane)place('Crane',project(...p),2.64,12.6*rad);
+    if(!loadYard)for(const p of works.crane)place('Crane',project(...p),2.64,12.6*rad);
     for(const f of [.13,.24,.42,.6,.82]){
       const p=project(136.838631-.007845*f,35.030075+.019245*f);
+      if(yardAt(p.x,p.z))continue;
       place('Crane',p,2.64,109*rad);
     }
     flush(project(136.841,35.017),15700);
@@ -179,6 +218,7 @@ export function nagoyaScene(T,scene,model,surface){
     const tones=[0xffffff,0xf3f1ec,0xe7ebea,0xd6dbdc,0xbcc1c6,0x939da9,0x344657,0x414954,0x6585a4,0xc9554d];
     for(const [,lon,lat,deg,w,d] of pools){
       const p=project(lon,lat),a=deg*rad;
+      if(yardAt(p.x,p.z))continue;
       const at=(x,y)=>along(p,x,y,a),cars=[];
       const slab=(x,y,h,width,len,c)=>place('Slab',at(x,y),h,a,width,.14,len,c);
       slab(0,0,2.785,w,d,0x858a8c);
@@ -206,9 +246,9 @@ export function nagoyaScene(T,scene,model,surface){
       flush(p,2700,680,true);
     }
   }
-  const occupied=(x,z)=>ferryYards.some(site=>site.contains(x,z))||
+  const occupied=(x,z)=>yardAt(x,z)||ferryYards.some(site=>site.contains(x,z))||
     tanks.some(p=>Math.abs(x-p.x)<p.r&&Math.abs(z-p.z)<p.r);
-  const quay=(x,z)=>ferryYards.some(site=>site.contains(x,z))||edges.some(({a,l,angle})=>{
+  const quay=(x,z)=>yardAt(x,z)||ferryYards.some(site=>site.contains(x,z))||edges.some(({a,l,angle})=>{
     const u=x-a.x,v=z-a.z,c=Math.cos(angle),s=Math.sin(angle);
     return Math.abs(u*s+v*c)<70&&Math.abs(u*c-v*s-l*.5)<l*.5+18;
   });
@@ -226,6 +266,7 @@ export function nagoyaScene(T,scene,model,surface){
         land.iragoOccupied=occupied;land.iragoQuay=quay;
       }
       if(!initialized)setup(project);
+      updateYards(camera,low);
       night.value=1-day;
       for(const {mesh,centre,limit,near,far} of layers){
         const d=dist(camera,centre);
@@ -238,6 +279,8 @@ export function nagoyaScene(T,scene,model,surface){
       }
     },
     dispose(){
+      disposed=true;
+      for(const y of yards)if(y.g)releaseYard(y.g);
       detach();group.removeFromParent();mat.dispose();
       for(const {mesh} of layers)mesh.dispose();
       for(const lamp of lights)lamp.material.dispose();

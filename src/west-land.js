@@ -294,6 +294,7 @@ export function westLand(scene,geo,material){
         // reclaimed vehicle yards, industrial berths and runway (estimates).
         const dem=height;
         const strips=[[136.809,35.024,136.851,35.0515],[136.851,35.041,136.899,35.055],
+          [136.840,35.056,136.851,35.065],[136.872,35.086,136.889,35.097],
           [136.82,34.96,136.858,35.012],[136.799,34.839,136.818,34.877]].map(([a,b,c,d])=>
             [project(a,d),project(c,b)]);
         height=(x,z,edge)=>strips.some(([p,q])=>x>=p.x&&x<=q.x&&z>=p.z&&z<=q.z)?2.65:dem(x,z,edge);
