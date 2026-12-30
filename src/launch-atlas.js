@@ -7,6 +7,7 @@ import {openRecords} from './atlas-store.js';
 import {regions} from './world.js';
 import {fleet} from './north-voyage.js';
 import {merchantRoutes} from './simulation.js';
+import {isMerchant} from './dynamics.js';
 // These hulls have a dedicated northbound scenario, not a set of merchant voyages.
 const uragaChoices=merchantRoutes.concat(['escort150','escort133','escort161','escort248'].map(key=>({key,scenario:key,route:'north'})));
 import {limitNote} from './passage-rules.js';
@@ -63,6 +64,22 @@ function title(p){
   if(p.route){const stages=p.track.stages;return stages[p.defaults.start].name+' → '+stages[p.defaults.end].name;}
   if(p.main)return '浦賀水道南口 → 北口';
   return p.full||p.name;
+}
+function uragaPlan(mode,v,p){
+  const en=englishMode(),boarded=v&&isMerchant(ships[v.id]);
+  const routes={
+    auto:boarded?['水先人乗船地点 → 南口 → 北口','Pilot station → South gate → North gate']:
+      ['浦賀水道南口 → 北口','Uraga south gate → North gate'],
+    south:['北口 → 南口 → E線','North gate → South gate → Line E'],
+    inbound:['E線 → 南口 → 北口','Line E → South gate → North gate'],
+    outbound:['南口付近 → E線','South gate area → Line E'],
+    harumiRun:['浦賀 → 中ノ瀬 → 晴海沖','Uraga → Nakanose → Harumi']
+  };
+  const note=mode==='harumiRun'?
+    (en?'Heading hold only · no route following':'保針のみ・航路追従は対象外'):
+    (en?'Route following available at departure':'出航直後から航路追従を選べます');
+  const leg=mode==='outbound'?'':en?' · Channel '+nm(p.nm)+' NM':'・水道区間 約'+nm(p.nm)+' NM';
+  return (en?'Simulated route':'標準航路（模擬）')+leg+'\n'+routes[mode][+en]+'\n'+note;
 }
 function routeLabel(p,v){
   if(isIseFerry(p.id,p.part))return (englishMode()?p.en:p.name)+'\n'+title(p)+'\n'+(englishMode()?'Service 23.2 km · 55 min · simulated track':'公称23.2 km・55分／ゲームの経路は推定');
@@ -175,7 +192,8 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     if(v?.id==='escort150'&&!why)$('Reason').textContent+=englishMode()?' · Estimated handling':'　操船性能は推定';
     $('Hull').disabled=!v||!!p.why;
     $('Nearby').hidden=!p.terminal||p.vessels.length>0;
-    if(englishMode())$('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'Simulated route\n':p.alongside?'No set route · Simulated mooring\n':'No set route · Estimated track\n')+routeLabel(p,v).split('\n').slice(1).join('\n')+(p.near>.5?'\nPort is about '+nm(p.near)+' NM from the starting waypoint':'');
+    if(p.main&&v)$('Trip').textContent=uragaPlan($('Start').value,v,p);
+    else if(englishMode())$('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'Simulated route\n':p.alongside?'No set route · Simulated mooring\n':'No set route · Estimated track\n')+routeLabel(p,v).split('\n').slice(1).join('\n')+(p.near>.5?'\nPort is about '+nm(p.near)+' NM from the starting waypoint':'');
     else $('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'標準航路あり（模擬）\n':p.alongside?'標準航路なし・係留船は模擬\n':'標準航路なし・周辺の推定経路\n')+routeLabel(p,v).split('\n').slice(1).join('\n')+(p.near>.5?'\n区間の基準点から港まで約 '+nm(p.near)+' NM':'');
     $('Next').disabled=p.kind!=='view'&&(!v||!!p.why);
     $('Next').textContent=englishMode()?(p.kind==='view'?'Open globe →':!p.vessels.length?'No eligible ships':p.why?'Change ship filter':'Set up voyage →'):p.kind==='view'?'地球儀を開く　→':!p.vessels.length?'対象の船がありません':p.why?'船の絞り込みを変更してください':'出航設定へ　→';

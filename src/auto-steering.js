@@ -6,7 +6,7 @@ import {commandSpeed,indicated} from './orders.js';
 import {depthAt} from './depth.js';
 import {unproject} from './coordinates.js';
 import {safeWater} from './traffic-water.js';
-import {centre,zone,entrance} from './zones.js';
+import {centre,zone,entrance,entranceInfo} from './zones.js';
 import {nearestLeg} from './passage.js';
 import {courseOf} from './guide-path.js';
 import {assessTraffic} from './auto-avoid.js';
@@ -15,7 +15,8 @@ import {autoBerth,canAutoBerth,berthResume} from './auto-berth.js';
 const rad=Math.PI/180,wrap=x=>(x%360+360)%360,error=x=>wrap(x+180)-180;
 const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
 const metres=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const north=['north','cargo','container364','asev','encounter'];
+const north=['north','cargo','container364','container400','asev','encounter'];
+const southbound=sim=>sim.mode==='south'||sim.mode==='outbound';
 // The central buoy line is a lane boundary. Follow a parallel track in
 // the right half, intersecting the normals at the bends, not the buoys.
 function lane(points){
@@ -35,12 +36,28 @@ function lane(points){
 const up=lane(centre),down=lane([...centre].reverse());
 const outer=lane([...entrance].reverse());
 down.splice(-1,1,...outer.slice(1));
+// The Line E exercise starts offshore. Extend the inbound leg beyond
+// the line, on the same side of the entrance axis as the northbound lane.
+const [lineE,gate]=lane(entrance);
+const extension=2000/metres(lineE,gate);
+const inbound=[{x:lineE.x+(lineE.x-gate.x)*extension,z:lineE.z+(lineE.z-gate.z)*extension},...up];
+const boarded=new WeakMap();
 function track(sim){
-  if(sim.freeSailing||sim.trip?.pilotApproach||sim.trip?.yokoLeaving)return null;
+  const {trip,mode}=sim;
+  if(sim.freeSailing||trip?.yokoLeaving||trip?.yokoExit)return null;
   if(sim.west)return sim.west.route.iseFerry||sim.west.route.sakura?sim.west.path:null;
-  if(sim.mode==='south'&&sim.trip?.exited)return down;
-  if(sim.zone?.id!=='uraga')return null;
-  return north.includes(sim.mode)?up:sim.mode==='south'?down:null;
+  const inside=sim.zone?.id==='uraga';
+  if(southbound(sim))return inside||trip?.exited?down:null;
+  const approaching=!sim.zone?.id&&trip?.position?.southOfGate;
+  if(mode==='inbound')return inside||(!trip?.entered&&approaching)?inbound:null;
+  if(!north.includes(mode))return null;
+  if(!inside&&!(approaching&&trip.pilotApproach&&trip.pilotLeg?.length===2))return null;
+  // applyPilotBoarding moves merchant starts south of the fairway.
+  // Keep a continuous leg through the gate, including on re-engagement.
+  const start=trip?.pilotLeg?.[0];
+  if(!start)return up;
+  if(!boarded.has(start))boarded.set(start,[start,...up]);
+  return boarded.get(start);
 }
 export function pilotOptions(sim){
   const b=sim.own,keys=['manual'];
@@ -112,9 +129,16 @@ function rejoin(sim,b,point){
   for(let j=1;j<=steps;j++){
     const k=j/steps,p={x:b.x+(point.x-b.x)*k,z:b.z+(point.z-b.z)*k,heading,speed:b.speed};
     if(!safeWater(sim,b,p,4))return false;
-    if(!sim.west&&!sim.trip?.exited){
+    if(!sim.west){
       const area=zone(p);
-      if(area.id!=='uraga'||area.north!==(sim.mode!=='south'))return false;
+      if(area.id){
+        if(area.id!=='uraga'||area.north===southbound(sim)||sim.trip?.exited)return false;
+      }else{
+        const gate=entranceInfo(p);
+        if(!gate.southOfGate)return false;
+        if(!sim.trip?.pilotApproach&&sim.mode!=='inbound'&&!southbound(sim))return false;
+        if(gate.section&&gate.east===southbound(sim))return false;
+      }
     }
   }
   return true;
@@ -164,6 +188,9 @@ function guide(sim,s,path){
     sim.crossing?.stop?0:sim.crossing?.reason||(under!=null&&under<b.spec.draft*1.35)?5:Infinity,out?6:Infinity);
   s.stage=out?'rejoin':approach?'approach':'route';
   s.reason=out?['横偏位大・減速して合流','Off track · slow to rejoin']:
+    !v&&sim.trip?.pilotApproach?['水先人乗船地点から浦賀南口へ','Pilot station to south entrance']:
+    !v&&sim.mode==='inbound'&&!sim.trip?.entered?['E線から浦賀南口へ','Line E to south entrance']:
+    !v&&sim.trip?.exited?['浦賀南口からE線へ','South entrance to Line E']:
     approach?['港口・減速','Harbour approach']:['航路に追従','Following track'];
 }
 export function stepAutomatic(sim,dt){

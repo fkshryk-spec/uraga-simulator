@@ -1152,6 +1152,8 @@ body:is(.launching,.clean,.navChartOpen,.watching,.usingOptics) #apControl{displ
 #apData.conflict #apReason{color:#ffd38e}
 #apControl small{display:block;font-size:11px;color:#b6d1e0}
 #apMenu small{text-align:left}
+#apMenu #apHint{color:#98f1df;line-height:1.45}
+#apMenu #apHint.unavailable{color:#ffda9c}
 @media(max-width:680px){#apControl{top:99px}}
 @media(max-height:650px){#apControl{top:57px}#apData{padding-block:4px;line-height:1.22}#apMenu{max-height:48vh}}
 

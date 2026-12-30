@@ -1,6 +1,7 @@
 // Named portable checkpoints. Never serialise AIS records, URLs, device paths,
 // shared charts, executable state, the live ship registry or camera references.
 import {requestPersistence,persistenceStatus,settingsFile,applySettings,uniqueSaveId,shipKey,shipSlot} from './device-store.js';
+import {zone,entranceInfo} from './zones.js';
 const text=(ja,en)=>globalThis.document?.documentElement?.lang==='en'?en:ja;
 const prefix='uraga.book.v1.';
 const numeric=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
@@ -9,11 +10,12 @@ const subset=(obj,keys)=>Object.fromEntries(keys.filter(k=>scalar(obj?.[k])).map
 const stateKeys='x z heading speed yawRate harbourSway throttle helm rudder actualRudder rudderVelocity thrust shaft neutralTime portThrust starboardThrust starboardShaft starboardNeutralTime accepted steamRequest steamWait'.split(' ');
 const wxKeys='temp wind from precipitation interval windMS windDir windDirection windSpeed wave swell waveHeight humidity visibility rain snow cloud pressure pressureMSL kind mode windGust gust code direction period waveDir weatherCode temperature'.split(' ');
 const ownKeys='entered exited crossedE offSide outside earlyExit normal wrong arrived started quarter lap travel turn stage segment at progress nextIndex waypoint'.split(' ');
+const tripKeys=[...ownKeys,'yokoLeaving','yokoExit'];
 const oceanKeys='lat lon at until epoch heading order speed helm rudder yaw driftX driftZ snow icing elapsed index pilot start end rate goal segment weather phenomenon season rejoining pilot pivoting tender heel windage addedMass done dock'.split(' ');
 export function boatFrame(boat){return subset(boat,stateKeys);}
 export function gameEntry(s,{id,key,part,weather,drift}){
   return {kind:'bridge',id,key,part:+part,weather,drift,epoch:s.epoch,time:s.time,
-    drive:s.own.spec.propulsion199,own:boatFrame(s.own),trip:subset(s.trip,ownKeys),
+    drive:s.own.spec.propulsion199,own:boatFrame(s.own),trip:subset(s.trip,tripKeys),
     west:subset(s.west,ownKeys),wx:subset(s.feed?.weather,wxKeys),free:!!s.freeSailing};
 }
 export function restoreGame(s,entry){
@@ -21,8 +23,15 @@ export function restoreGame(s,entry){
   if(!validEntry(entry)||entry.kind!=='bridge')throw Error(text('保存内容が不正です','Invalid saved voyage'));
   Object.assign(s.own,boatFrame(a));
   s.epoch=entry.epoch;s.time=entry.time;s.frameRemainder=0;
-  Object.assign(s.trip,subset(entry.trip,ownKeys));
+  Object.assign(s.trip,subset(entry.trip,tripKeys));
   if(s.west)Object.assign(s.west,subset(entry.west,ownKeys));
+  else if(s.zone){
+    // Restart created a new ship at the original departure. Rebuild its
+    // gate checks at the saved position, including for older v1 files.
+    s.zone=zone(s.own);
+    s.trip.position=entranceInfo(s.own);
+    if(s.trip.pilotLeg)s.trip.pilotApproach=!s.zone.id&&s.trip.position.southOfGate&&!s.trip.yokoExit&&!entry.free;
+  }
   if(s.feed?.weather)s.feed.weather=Object.freeze({...s.feed.weather,...subset(entry.wx,wxKeys)});
   s.trail=[{x:a.x,z:a.z}];s.freeSailing=!!entry.free;
 }

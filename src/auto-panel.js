@@ -8,6 +8,27 @@ const names={
   berth:['桜島港へ自動接岸・係留','Auto berth at Sakurajima']
 };
 const metric=x=>Number.isFinite(x)?x.toFixed(1)+' m':'—';
+// Keep unavailable course guidance beside the two greyed-out options,
+// including on touch screens where disabled buttons cannot show tooltips.
+export function courseHint(sim,options,tr){
+  if(options.includes('route')){
+    if(sim.west)return sim.west.route.sakura?
+      tr('桜島航路を追従。自動接岸は鹿児島本港発の79 m級のみ。','Sakurajima crossing. Auto berth requires the 79 m ferry from Kagoshima.'):
+      tr('鳥羽〜伊良湖を追従。港内の目標点まで。','Toba–Irago to the harbour waypoint.');
+    if(sim.trip?.pilotApproach)return tr('水先人乗船地点から南口を経て北口まで追従します。','Northbound from the pilot station via the south entrance to the north exit.');
+    if(sim.mode==='inbound'&&!sim.trip?.entered)return tr('E線から浦賀南口を経て北口まで追従します。','Follow from Line E through Uraga to the north exit.');
+    return sim.mode==='south'||sim.mode==='outbound'?
+      tr('浦賀南航。南口から先もE線まで追従します。','Southbound via the south entrance to Line E.'):
+      tr('浦賀北航。北口まで追従します。','Northbound to the north exit of Uraga.');
+  }
+  if(sim.mooring)return tr('係留中は航路追従できません。','Route following is unavailable while moored.');
+  if(sim.own.docking)return tr('航路追従には離着岸操作を終了してください。','Exit docking controls to use route following.');
+  if(sim.own.throttle<0)return tr('後進指令中は航路追従できません。','Route following is unavailable with astern orders.');
+  if(sim.freeSailing||sim.mode==='free')return tr('自由航行では追従できません。出航地図で航路を選んでください。','Free sailing has no track. Select a supported route on the departure map.');
+  if(sim.trip?.yokoLeaving||sim.trip?.yokoExit||sim.mode==='yokosuka')return tr('横須賀方面への離脱は追従対象外です。','The Yokosuka exit is outside the supported track.');
+  if(sim.mode==='harumiRun')return tr('晴海行きは追従対象外です。出航地図で「浦賀水道・北航」を選んでください。','The Harumi trip is not supported. Choose Uraga northbound on the departure map.');
+  return tr('このコース・区間は追従対象外です。浦賀北航・南航、鳥羽〜伊良湖、桜島航路で使えます。','No track here. Choose Uraga N/S, Toba–Irago or Sakurajima.');
+}
 export function autoPanel(getSim,tr,refresh){
   const el=(tag,id,parent)=>{
     const node=document.createElement(tag);node.id=id;parent.append(node);return node;
@@ -26,6 +47,11 @@ export function autoPanel(getSim,tr,refresh){
     return btn;
   });
   const hint=el('small','apHint',menu);
+  for(const button of buttons){
+    if(button.id==='ap-route'||button.id==='ap-avoid')button.setAttribute('aria-describedby',hint.id);
+  }
+  menu.insertBefore(hint,buttons.at(-1));
+  const note=el('small','apHelp',menu);
   function close(){menu.hidden=true;trigger.setAttribute('aria-expanded','false');}
   trigger.setAttribute('aria-controls',menu.id);
   trigger.onclick=()=>{
@@ -64,11 +90,11 @@ export function autoPanel(getSim,tr,refresh){
         show(btn,tr(...names[mode]));btn.disabled=!options.includes(mode);
         btn.setAttribute('aria-pressed',String(mode===(s?.mode||'manual')));
       });
-      const note=options.includes('berth')?
-        tr('港内は仮想岸壁へ。強風時は中止して待機。','Simulated quay. Strong winds interrupt the approach.'):
-        options.includes('avoid')?tr('自動接岸は鹿児島本港発の79 m級のみ。','Auto berthing is limited to the 79 m ferry from Kagoshima.'):
-        tr('追従試作は浦賀北航・南航、鳥羽〜伊良湖、桜島航路。','Track trials in Uraga N/S, Toba–Irago and Sakurajima.');
-      show(hint,note+' '+tr('舵・機関・スラスターの操作で解除。','Steer or use engines or thrusters to take over.'));
+      hint.classList.toggle('unavailable',!options.includes('route'));
+      show(hint,courseHint(sim,options,tr));
+      show(note,(options.includes('berth')?
+        tr('仮想岸壁へ。強風時は中止・待機。','Simulated quay. Hold in high wind. '):'')+
+        tr('舵・機関・スラスターで手動に戻ります。','Steer or use engines or thrusters to take over.'));
     }
     if(!s){
       if(refusal){
