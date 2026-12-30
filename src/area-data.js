@@ -29,7 +29,10 @@ const path=id=>new URL('../data/'+id+'.json',import.meta.url);
 export const world=Object.fromEntries(worldNames.filter(id=>existsSync(path(id))).map(id=>[id,JSON.parse(readFileSync(path(id),'utf8'))]));
 if(world.ryukyu){
   Object.assign(world.ryukyu,JSON.parse(readFileSync(path('ryukyu-aids'),'utf8')));
-  world.ryukyu.buildings=JSON.parse(readFileSync(path('ryukyu-roofs'),'utf8'));
+  const extra=JSON.parse(readFileSync(path('sakura-coast'),'utf8'));
+  world.ryukyu.buildings=JSON.parse(readFileSync(path('ryukyu-roofs'),'utf8')).concat(extra.buildings);
+  world.ryukyu.sakuraRoads=extra.roads;
+  world.ryukyu.sakuraTrees=extra.trees;
 }
 
 for(const [id,chart] of Object.entries(world))if(survey[id]?.length)chart.survey=survey[id];

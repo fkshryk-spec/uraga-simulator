@@ -20,7 +20,7 @@ const names=['鹿児島新港','名瀬港','亀徳港','和泊港','与論港','
 
 test('Amami route · seven working starts and detailed islands in one on-demand area',()=>{
   assert.deepEqual(routePacks('ryukyu'),['ryukyu']);
-  assert.deepEqual(Object.keys(regions.ryukyu.starts).map(Number),parts);
+  assert.deepEqual(Object.keys(regions.ryukyu.starts).map(Number),[...parts,181,182]);
   for(const [i,part] of parts.entries()){
     const s=start(part),v=s.west,c=v.route.chart;
     assert.equal(s.own.spec,ships.ferry145);

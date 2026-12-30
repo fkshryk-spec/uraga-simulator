@@ -47,6 +47,7 @@ import shipRegister from '../data/ships.json' with {type:'json'};
 import {configure199} from './ferry199-drive.js';
 import {ulcvStart,ulcvHud,isUlcv} from './ulcv.js';
 import {fitsTatsumi,tatsumiPart} from './tatsumi.js';
+import {isSakura,fitsSakura} from './sakura-route.js';
 import {inletFits,inletPart} from './uraga-inlet.js';
 import {missingHullDepth} from './depth.js';
 const ships={...shipRegister};
@@ -170,7 +171,7 @@ function run(){
     option.hidden=option.disabled=true;
     $('westPart').append(option);
   }
-  for(const id of [140,141,142,143]){
+  for(const id of [140,141,142,143,181,182]){
     const [ja,en]=regions.ryukyu.starts[id],option=new Option(ja,id);
     Object.assign(option.dataset,{route:'ryukyu',ja,en});
     option.hidden=option.disabled=true;
@@ -567,14 +568,16 @@ function run(){
     for(const o of $('westPart').options)if(+o.value<3)o.textContent=starts?tr(...starts[+o.value]):regions[sim.mode]?.port?
       portStart(sim.mode,+o.value,en):en?o.dataset.en:o.dataset.ja;
     for(const option of $('westPart').querySelectorAll('[data-route]'))option.hidden=option.disabled=option.dataset.route!==sim.mode||
-      ['126','127'].includes(option.value)&&!sim.own.spec.coastal499||ulcvStart(option.value)&&!isUlcv(sim.own)||tatsumiPart(option.value)&&!fitsTatsumi(sim.own.spec)||inletPart(option.value)&&!inletFits(sim.own.spec);
+      ['126','127'].includes(option.value)&&!sim.own.spec.coastal499||ulcvStart(option.value)&&!isUlcv(sim.own)||tatsumiPart(option.value)&&!fitsTatsumi(sim.own.spec)||inletPart(option.value)&&!inletFits(sim.own.spec)||isSakura(sim.mode,+option.value)&&!fitsSakura(sim.own.spec);
     $('tideChoice').hidden=!v?.westPath;
     pressed('flowarchive',flow==='archive');pressed('flowN',flow==='N');pressed('flowS',flow==='S');
     t('flowN',tr('模擬 北流','Sim N'));t('flowS',tr('模擬 南流','Sim S'));
     $('fixedTime').hidden=$('fixedTime').disabled=publicEdition;
     t('fixedTime',v?tr('演習','Exercise'):tr('添付例','Sample'));
     const kanmon=sim.mode.startsWith('kanmon'),kii=['kiiOsaka','kiiNaruto','awaji','naruto'].includes(sim.mode);
-    const title=regions[sim.mode]?.shortLabel??regions[sim.mode]?.label;
+    const title=v?.route.sakura?['桜島フェリー','Sakurajima Ferry']:regions[sim.mode]?.shortLabel??regions[sim.mode]?.label;
+    const islandRoute=$('situation').querySelector('option[value="ryukyu"]');
+    if(islandRoute)islandRoute.textContent=v?.route.sakura?tr(...regions.ryukyu.starts[+acceptedPart]):tr(...regions.ryukyu.route);
     t('regionName',v?.route.chart?title[en?1:0]:v?(kanmon?tr('関門海峡','Kanmon Strait'):kii?tr('紀伊水道','Kii Channel'):tr('瀬戸内海','Seto Inland Sea')):tr('浦賀水道','Uraga Channel'));
     t('regionEn',en?'SHIP SIMULATOR':v?.route.chart?title[1].toUpperCase():v?(kanmon?'KANMON STRAIT':kii?'KII CHANNEL':'SETO INLAND SEA'):'URAGA CHANNEL');
     $('morningTime').title=tr('出航日の朝8時に変更','Switch to 08:00 on the departure date');
@@ -664,7 +667,9 @@ function run(){
     if(tatsumiPart($('westPart').value)&&(id!=='bayTokyo'||!fitsTatsumi(ships[$('westShip').value])))$('westPart').value='0';
     if(inletPart($('westPart').value)&&(id!=='bayTokyo'||!inletFits(ships[$('westShip').value])))$('westPart').value='0';
     if(['126','127'].includes($('westPart').value)&&(id!==$('westPart').selectedOptions[0]?.dataset.route||!ships[$('westShip').value]?.coastal499))$('westPart').value='0';
-    const pilot=pilotCheck(id,$('westShip').value,departure,+$('westPart').value);
+    const pilot=isSakura(id,+$('westPart').value)&&!fitsSakura(ships[$('westShip').value])?
+      {blocked:true,message:tr('桜島の模擬経路は全長175 m以下です。','Simulated Sakurajima crossing · LOA ≤175 m.')}:
+      pilotCheck(id,$('westShip').value,departure,+$('westPart').value);
     if(pilot.blocked){
       $('situation').value=sim.mode;
       $('westShip').value=Object.keys(ships).find(k=>ships[k]===sim.own.spec)??situations[sim.mode]?.[0];

@@ -42,7 +42,10 @@ export function splitAreas(){
   for(const id of worldNames){
     if(!files.includes(id+'.json'))continue;
     const {bounds,...chart}=load(id);
-    if(id==='ryukyu')Object.assign(chart,load('ryukyu-aids'),{buildings:load('ryukyu-roofs')});
+    if(id==='ryukyu'){
+      const extra=load('sakura-coast');
+      Object.assign(chart,load('ryukyu-aids'),{buildings:load('ryukyu-roofs').concat(extra.buildings),sakuraRoads:extra.roads,sakuraTrees:extra.trees});
+    }
     if(survey[id]?.length)chart.survey=survey[id];
     initial.world[id]={bounds};
     packs[id]={['world.'+id]:chart};

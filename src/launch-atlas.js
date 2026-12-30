@@ -1,3 +1,4 @@
+import {isSakura} from './sakura-route.js';
 import {atlasCatalogue,kinds,zones,fold,detailsFor,englishRows,photo,fits,sizeBand} from './atlas-index.js';
 import {createChart} from './atlas-chart.js';
 import {atlasEnglish as englishMode,atlasText as tr,bindAtlasLabels,atlasShip,shipEnglish} from './atlas-en.js';
@@ -38,6 +39,7 @@ const starts=p=>{
   return modes;
 };
 function preferred(p){
+  if(isSakura(p.id,p.part))return 'ropax';
   if(p.portId==='uragaPort')return 'pleasure';
   if(p.alongside)return 'ropax';
   if(p.route)return p.defaults.ship.id;
@@ -45,6 +47,7 @@ function preferred(p){
     aomori:'ferry144',hakodate:'ferry144'})[p.id]??(['tatsumi','chiba','kimitsu'].includes(p.portId)?'coastal499':p.portId==='shibaura'?'ferry199':'container');
 }
 function title(p){
+  if(isSakura(p.id,p.part))return regions.ryukyu.starts[p.part][englishMode()?1:0];
   if(!englishMode()&&p.portId==='uragaPort')return '浦賀港口 → 渡船場 → レンガドック';
   if(englishMode()){
     if(p.main)return 'Uraga Channel · south to north';

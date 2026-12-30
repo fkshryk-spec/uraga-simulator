@@ -1,4 +1,5 @@
 // Departure planner. Marks are representatives, never injected positions.
+import {isSakura,sakuraTrack,fitsSakura} from './sakura-route.js';
 import {globeAreas} from './globe-areas.js';
 import {northPlaces} from './north-places.js';
 import {harbours,harbourFacts} from './harbour-directory.js';
@@ -98,8 +99,9 @@ export function atlasCatalogue(){
     const home=p.id==='north',id=home?'cargo':p.id,port=p.kind==='port';
     const place=harbours.find(h=>h.id===p.portId);
     const zoneInfo=regions[id];
-    const line=home?[[139.781,35.218],[139.763,35.258],[139.744,35.303],[139.756,35.343]]:p.portId==='uragaPort'?inletWaypoints():lines[id];
-    add({...p,id,uid:'local.'+(p.portId||id),full:zoneInfo?.route?.join(' '),place,line,
+    const crossing=isSakura(id,p.part);
+    const line=crossing?sakuraTrack(p.part):home?[[139.781,35.218],[139.763,35.258],[139.744,35.303],[139.756,35.343]]:p.portId==='uragaPort'?inletWaypoints():lines[id];
+    add({...p,id,uid:'local.'+(p.portId||id),full:crossing?zoneInfo.starts[p.part].join(" "):zoneInfo?.route?.join(' '),place,line,
       kind:port?'port':kindOf(p.name,zoneInfo?.route||p.name.includes('→')?'route':'area'),
       name:home?'浦賀水道':p.name,main:home,port});
   }
@@ -155,6 +157,7 @@ export function fits(item,key,mode='auto'){
   const ship=ships[key];
   if(!ship)return 'この航路の対象船外';
   if(item.main)return '';
+  if(isSakura(item.id,item.part)&&!fitsSakura(ship))return '桜島の模擬経路は全長175 m以下';
   if(item.portId==='uragaPort'&&!inletFits(ship))return '浦賀港は全長30 m・喫水2.5 m以下（模擬）';
   if(item.alongside)return ['ropax','coastal499','escort','escort150'].includes(key)?'':'横須賀の目差し係留は4船型に対応';
   if(item.portId==='tatsumi'&&!fitsTatsumi(ship))return '辰巳の模擬着岸範囲を超過';
@@ -170,14 +173,14 @@ export function detailsFor(p){
   const terminal=p.terminal,b=apronLimits(terminal),spec=terminal?.gulf?gulfDimensions[terminal.key]:null;
   const berth=b&&[b.gas?'LNG船のみ':b.oil?'タンカーのみ':'',b.buoy?'沖合一点係留':b.width?'模擬岸壁 '+b.width+' m':'',
     b.arm?'アーム位置を考慮した全長上限 '+b.maxLength+' m':'',spec?.beam?'資料上の船幅目安 '+spec.beam+' m':''].filter(Boolean).join('、');
-  const size=berth||f.size?.[0]||f.loa?.[0]||(dims?.width?'航路幅 '+dims.width.toFixed(1)+' m':null);
+  const size=isSakura(p.id,p.part)?'全長175 m以下（ゲーム上の制限）':berth||f.size?.[0]||f.loa?.[0]||(dims?.width?'航路幅 '+dims.width.toFixed(1)+' m':null);
   const depth=spec?.depth?spec.depth+' m（資料値・現況未確認）':f.depth?.[0]||(dims?.depth?dims.depth.toFixed(1)+' m（参考）':null);
   const law=f.vts?.[0]||f.pilot?.[0]||f.speed?.[0]||(p.main?'海上交通安全法・右側通航':notes[p.region]);
   const portNote=spec?.note||terminal?.note||(!p.route&&p.note);
   const routeNote=p.route?.note;
   const source=({ne:'NORTH-ICE',nw:'ARCTIC-SUPPLY',ak:'ARCTIC-SUPPLY',me:'MIDEAST',no:'NORDIC',uk:'BRITAIN',af:'AFRICA',
     cn:'ASIA-SOUTH',sa:'ASIA-SOUTH',jp:'COASTAL-PASSAGES',gulf:'GULF-BERTHS',cu:'ATLANTIC-PORTS',fk:'NORTH-ROUTES',is:'NORTH-ROUTES'})[p.region]||'HARBOURS';
-  return {size,depth,law,routeNote,portNote,source:p.portId==='uragaPort'?'URAGA-PORT':source};
+  return {size,depth,law,routeNote,portNote,source:isSakura(p.id,p.part)?'SAKURA-PORTS':p.portId==='uragaPort'?'URAGA-PORT':source};
 }
 const pierPhotos={"ドーバー":"pier-uk-calais-0","ティルベリー":"pier-uk-thames-2","コディアック":"pier-ak-chain-1","ベルゲン":"pier-no-0","コペンハーゲン":"pier-no-sound-1","ドラレ石油ターミナル":"pier-me-doraleh-3","ソハール":"pier-me-oman-1","コロン":"pier-sa-panama-0","サンタレン":"pier-sa-amazon-2","ジェームズタウン":"pier-af-helena-1","立神沖":"pier-jp-2","佐世保・鯨瀬":"pier-jp-hario-0","倉島":"pier-jp-yard-3","別府":"pier-jp-bay-1","志布志フェリー":"pier-jp-bulk-0","鳥取港":"pier-jp-tottori-0","境港":"pier-jp-oki-0","横浜・大さん橋":"pier-jp-yokohama-back-0","小樽・第３号ふ頭":"pier-jp-hokkaido-2","浦河":"pier-jp-hidaka-1","釧路・東港":"pier-jp-hidaka-5","油壺":"pier-jp-miura-1","三崎・本港":"pier-jp-misaki-0","網走":"pier-jp-ice-1","比田勝":"pier-jp-tsushima-2","小樽・フェリー":"pier-jp-hokkaido-1","上海":"pier-cn-4","西郷":"pier-jp-oki-1"};
 // Only provide dimensions for a specified reference. Free-text Japanese
@@ -189,6 +192,7 @@ export function englishRows(p){
     b?.buoy?'Offshore single-point mooring':b?.width?'Simulated quay '+b.width+' m':'',
     b?.arm?'LOA up to '+b.maxLength+' m for arm access':'',
     ref?.beam?'Reference beam '+ref.beam+' m':'',dims?.width?'Channel width '+dims.width.toFixed(1)+' m':'',
+    isSakura(p.id,p.part)?'LOA ≤175 m (simulation)':'',
     p.portId==='uragaPort'?'Small craft only · LOA ≤30 m, draft ≤2.5 m (simulation)':'',
     p.portId==='tatsumi'?'LOA ≤80 m, draft <5 m (simulation)':''].filter(Boolean).join(' · ');
   const depth=ref?.depth?ref.depth+' m at the reference berth':p.portId==='tatsumi'?'5 m at the reference quay':
@@ -201,6 +205,7 @@ export function englishRows(p){
     ['Accuracy','Representative positions. Tracks and durations are estimates. Not for navigation.']];
 }
 export function photo(p){
+  if(isSakura(p.id,p.part))return {id:p.portId,caption:'接近時の操船画面'};
   if(p.port&&Object.hasOwn(pierPhotos,p.name))return {id:pierPhotos[p.name],caption:'接近時の操船画面'};
   const n=names.findIndex(name=>p.name.replace(/港$/,'')===name);
   const id=p.main?'uraga':p.route?.gulf?'gulf-'+p.route.key:n>=0?'cu-'+String(n+1).padStart(2,'0'):

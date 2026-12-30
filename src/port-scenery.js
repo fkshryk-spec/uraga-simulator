@@ -6,6 +6,7 @@ import {sceneryFeatures} from './watch-vector.js';
 import {nearDocks,nearUkoBerth} from './port-zones.js';
 import {plateau,combineRoofs} from './port-plateau.js';
 import {portFittings} from './port-fittings.js';
+import {extent as sakuraGrid} from './sakura-grid.js';
 
 const ortho='https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/';
 const eox='https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/';
@@ -52,7 +53,7 @@ const paint=`
   }
 `;
 
-function coastMaterial(base,grids,gonoura){
+function coastMaterial(base,grids,gonoura,sakura){
   const uniforms={...base.uniforms};
   for(const [name,area,grid] of [['coastWide','wideArea',grids[0]],['coastTown','townArea',grids[1]],['coastClose','closeArea',grids[2]]]){
     uniforms[name]={value:grid.texture};
@@ -67,8 +68,27 @@ function coastMaterial(base,grids,gonoura){
     float bounce=localHill*rise*(1.-smoothstep(.0,.34,daylight));
     col+=bounce*vec3(.63,.51,.37)*(.66+.28*max(n.y,0.)+.33*(crowns.a-.5)+.25*n.z);
   `:'';
-  return new T.ShaderMaterial({uniforms,side:base.side,fog:true,vertexShader:base.vertexShader,
-    fragmentShader:samples+base.fragmentShader.replace(marker,paint+hill+'\n  '+marker)});
+  // The optional basemap normally replaces land colours. Retain the volcanic
+  // relief over it only on the mountain; the ferry aprons keep the map.
+  const varying=sakura?'varying vec3 lavaTone;\n':'';
+  const {x0,z0,nx,nz,cell}=sakuraGrid;
+  const lava=sakura?`
+    vec2 lavaPoint=wp.xz-vec2(${x0.toFixed(2)},${z0.toFixed(2)});
+    vec2 lavaEdge=min(lavaPoint,vec2(${(nx-1)*cell}.,${(nz-1)*cell}.)-lavaPoint);
+    float mountain=smoothstep(0.,350.,min(lavaEdge.x,lavaEdge.y))*smoothstep(7.,45.,wp.y);
+    if(mountain>0.){
+      vec3 lava=sqrt(max(vec3(.002),lavaTone));
+      float exposed=smoothstep(-.03,.04,lava.r-lava.g);
+      float chisel=dot(n,normalize(vec3(-.32,.38,.83)))-.39;
+      float grain=.28*(crowns.a-.5)+.31*(a.a-.5)+.19*(b.g-.5);
+      lava*=mix(vec3(.92,.94,.96),vec3(.81,.75,.71),exposed);
+      lava*=.66+.43*mix(sun,.48,overcast)+grain+.46*chisel;
+      col=mix(col,lava,mountain*mix(.48,.92,exposed));
+    }
+  `:'';
+  return new T.ShaderMaterial({uniforms,side:base.side,fog:true,vertexColors:sakura,
+    vertexShader:sakura?varying+base.vertexShader.replace('wp=position;','wp=position;lavaTone=color.rgb;'):base.vertexShader,
+    fragmentShader:varying+samples+base.fragmentShader.replace(marker,paint+hill+lava+'\n  '+marker)});
 }
 
 // Split by the centroid in tile coordinates. Tile buffers overlap by design.
@@ -110,7 +130,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
     mode==='west'?(x,z)=>nearUkoBerth(...ll(x,z)):null;
   const grids=[atlas(orthoPack?6:2),atlas(3),atlas(2)];
   const gonoura=mode==='ikiTsushima'?{x:ox+(129.67834-lon)*kx,z:oz+(lat-33.74621)*kz}:null;
-  const home=env.land.material,material=coastMaterial(home,grids,gonoura);
+  const home=env.land.material,material=coastMaterial(home,grids,gonoura,mode==='ryukyu');
   const facades=scene.userData.uragaCity.material;
   const saved=new Map(),cells=new Map(),requests=new Map(),jobs=[];
   root.userData.roadTiles=cells;

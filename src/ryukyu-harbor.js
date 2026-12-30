@@ -1,8 +1,12 @@
+import {sakuraLandscape} from './sakura-land.js';
+import {sakuraPorts} from './sakura-ports.js';
 // Ship, port equipment and the seven local models share one decoder and
 // texture atlas. Only the closest island is resident, even at 2,000x.
 export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_GLB}){
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   const surface=loadSurface();
+  const volcano=packs.sakuraNature?sakuraLandscape(T,{scene,readPack,decode,packs}):null;
+  const ports=packs.sakuraPorts?sakuraPorts(T,{scene,readPack,decode,pack:packs.sakuraPorts,material}):null;
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,surface);
     s.vertexShader='varying vec3 portCoord;\n'+s.vertexShader.replace('#include <begin_vertex>',
@@ -53,6 +57,8 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
   }
   return {
     update(chart,camera,day){
+      const mountainBusy=volcano?.update(chart,camera,day);
+      const portBusy=ports?.update(chart,camera,day);
       let wanted,centre;
       if(chart)for(const {key,lon,lat} of chart.ports){
         if(!Object.hasOwn(packs,key))continue;
@@ -67,8 +73,8 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
       if(wanted&&!loading&&!model&&!failures.has(wanted))load(wanted,centre);
       night.value=1-day;
       material.emissive.setScalar(.011*night.value);
-      return loading;
+      return !!(loading||mountainBusy||portBusy);
     },
-    dispose(){disposed=true;clear(model);material.dispose();}
+    dispose(){disposed=true;volcano?.dispose();ports?.dispose();clear(model);material.dispose();}
   };
 }

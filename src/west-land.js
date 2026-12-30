@@ -181,6 +181,7 @@ function build(tile,height,mode,detail,forms){
       c.set(desert?(y<2.15?0xba905e:0xe9c78c):white?0xfffaef:bare?0xb6aa91:0x728958);
       const grain=Math.sin(.0052*x+.001*z)+Math.cos(.012*z-.003*x)+.45*Math.sin(.061*x-.003*z);
       c.multiplyScalar(.96+.082*grain);
+      detail?.tint?.(c,x,y,z,slope);
       colors.push(c.r,c.g,c.b);
     }
     geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
@@ -339,6 +340,7 @@ export function westLand(scene,geo,material){
   // A visual inset uses the same physical shoreline. Do not modify the
   // chart, collision index or the shared elevation arrays.
   update.refine=(detail)=>{
+    update.reliefRevision=(update.reliefRevision??0)+1;
     for(const tile of tiles??[]){
       if(detail?!detail.intersects(tile.x,tile.z,size):!tile.refine)continue;
       tile.refine=detail;

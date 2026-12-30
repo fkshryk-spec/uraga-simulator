@@ -19,12 +19,14 @@ test('globe covers every sailing route and identifies each harbour separately',(
   for(const id of ['tokyo','chiba','kisarazu','yokohama','yokosuka','kawasaki'])assert.ok(ports.has(id),id);
 });
 
+import {ferryPorts} from '../src/sakura-route.js';
+
 test('island ferry markers use the port coordinates in the charts',()=>{
   for(const id of ['ikiTsushima','ryukyu']){
     const stops=globeAreas.filter(g=>g.id===id&&g.kind==='port');
-    assert.equal(stops.length,id==='ryukyu'?7:4);
+    assert.equal(stops.length,id==='ryukyu'?9:4);
     for(const g of stops){
-      const point=itineraries[id].chart.ports.find(p=>p.name===g.name);
+      const point=[...itineraries[id].chart.ports,...ferryPorts].find(p=>p.name===g.name);
       assert.deepEqual([g.lon,g.lat],[point.lon,point.lat],g.name);
     }
   }

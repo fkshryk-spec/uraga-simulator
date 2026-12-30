@@ -152,7 +152,7 @@ function liberty(p){
 // precedence over both versions, including when a tile arrives mid-frame.
 function harborDetail(group,land,districts){
   const batches=[],selected=new Map();
-  let lastKit,lastRevision,cx,cz;
+  let lastKit,lastRevision,lastRelief,cx,cz;
   function clear(){
     // Geometry and material belong to the kit, shared by all ports.
     for(const mesh of batches){mesh.removeFromParent();mesh.dispose();}
@@ -161,7 +161,8 @@ function harborDetail(group,land,districts){
     selected.clear();
   }
   function update(kit,{x,z}){
-    const changed=lastKit!==kit;
+    const changed=lastKit!==kit||lastRelief!==land.reliefRevision;
+    lastRelief=land.reliefRevision;
     if(!changed&&(!kit||lastRevision===land.revision&&Math.hypot(x-cx,z-cz)<36))return;
     cx=x;cz=z;lastKit=kit;lastRevision=land.revision;
     if(!kit){clear();return;}
@@ -243,7 +244,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
       const range=Math.hypot(rows[0].x-x,rows[0].z-z);
       // Sample each port after westLand has built its triangles, once. A
       // building at a distant destination must not inherit the 2.1 m fallback.
-      if(mode==='ryukyu'&&!district.grounded){
+      if(mode==='ryukyu'&&(!district.grounded||district.reliefRevision!==land.reliefRevision)){
         const eye=camera??{x,z};
         if(Math.hypot(rows[0].x-eye.x,rows[0].z-eye.z)>13700){
           mesh.visible=false;
@@ -255,6 +256,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
         }
         district.dirty=true;
         district.grounded=true;
+        district.reliefRevision=land.reliefRevision;
         mesh.boundingSphere=null;
       }
       // Streamed footprints replace just the corresponding low-detail
