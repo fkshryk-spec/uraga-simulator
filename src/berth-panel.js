@@ -1,6 +1,6 @@
 import {supplyPanel} from './bunker-service.js';
 import {departurePanel} from './departure-panel.js';
-import {berthStatus,demand,effect,cargoStatus,releaseLines} from './coastal-berth.js';
+import {berthStatus,demand,effect,cargoStatus,releaseLines,canAdjustAlongside,adjustAlongside} from './coastal-berth.js';
 import {workLabel,castSequence,workTime,approachGuide} from './mooring-work.js';
 import {indicated} from './orders.js';
 import {quayReadout} from './quay-readout.js';
@@ -46,7 +46,11 @@ export function berthPanel(engine,helm){
   const panel=document.createElement('section'),line=document.createElement('b'),cast=document.createElement('button');
   panel.id='moorPanel';panel.className='panel';panel.hidden=true;
   cast.type='button';cast.id='castOff';
-  panel.append(line,cast);
+  const adjust=document.createElement('button');
+  adjust.id='berthAdjust';adjust.type='button';adjust.hidden=true;
+  let adjustable;
+  adjust.onclick=()=>{if(adjustable)adjustAlongside(adjustable);};
+  panel.append(line,cast,adjust);
   const service=supplyPanel(panel,cast),unberth=departurePanel(panel,cast,line);
   document.body.append(box,panel);
   let moored;
@@ -185,7 +189,8 @@ export function berthPanel(engine,helm){
     const close=!hasGaps&&gap<18&&Math.abs(sim.own.speed)<2.1;
     const raft=(sim.mooring??sim.berthFace)?.edge?.raftId!=null;
     const approach=raft&&gap<=90?tr('目差し係留 · 船間距離は推定','Rafting · gaps estimated'):approachGuide(sim,tr);
-    panel.hidden=!enabled||sim.ended!=null||!(hard||notice||secured||close||approach||sim.departure);
+    adjustable=enabled&&canAdjustAlongside(sim)?sim:null;
+    panel.hidden=!enabled||sim.ended!=null||!(hard||notice||secured||close||approach||sim.departure||adjustable);
     moored=secured?sim:null;
     const side=show&&innerWidth>=1000&&innerHeight>=620;
     if(!panel.hidden){
@@ -197,6 +202,16 @@ export function berthPanel(engine,helm){
       cast.hidden=!secured;set(cast,sim.mooring?.work?.release!=null?tr('即時解除','Release now'):tr('もやいを外す','Cast off'));
       const task=service(sim,tr,set);
       if(task)bits[1]=task+(secured?'':' · '+(gap??0).toFixed(1)+' m');
+      adjust.hidden=!adjustable||!!task;
+      if(!adjust.hidden){
+        cast.hidden=true;
+        set(adjust,sim.castOff?tr('自動係留を再開','Resume auto lines'):tr('手動で位置調整','Keep manoeuvring'));
+        if(sim.castOff)bits[1]=tr('自動係留を保留中','Auto lines paused');
+        else if(!secured&&!bits[1])bits[1]=tr('停船後に自動係留','Auto lines at rest');
+      }
+      const work=sim.mooring?.work,elapsed=workTime(sim);
+      if(!task&&!sim.departure&&work?.guardTugs&&work.release==null&&elapsed>=5&&elapsed<32)
+        bits.push(tr('操船休止・離岸選択まで','Held · unberth in ')+Math.ceil(32-elapsed)+tr('秒','s'));
       set(line,bits.filter(Boolean).join('　'));
       unberth(sim,tr,set);
     }

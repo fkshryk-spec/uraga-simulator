@@ -57,6 +57,24 @@ export function releaseLines(sim,linesClear=false){
   if(sim.mooring.edge.key===(sim.west?.route?.chart?.viaAshibe?'ashibe':'gonoura'))sim.west?.departGonoura?.(sim);
   sim.mooring=null;sim.castOff=true;sim.tieSince=null;
 }
+// Share the existing cast-off inhibit: it clears naturally as the ship
+// leaves the quay. A tap cannot release a fast spring, a pilot's lines,
+// an active service or another player's raft.
+export function canAdjustAlongside(sim){
+  const f=sim.berthFace,w=sim.mooring?.work;
+  if(sim.ended||sim.anchor||sim.automatic||sim.departure||sim.noLanding||
+     sim.ghostRaft||w?.service!=null||!f||f.edge.raftId!=null||f.gap>6)return false;
+  if(sim.mooring)return !!w&&!w.single&&!w.pilotSecured&&w.release==null&&
+    sim.mooring.edge.raftId==null&&sim.time-w.start<5;
+  return !!sim.castOff||f.parallel&&Math.abs(sim.own.speed)<2*KNOT;
+}
+export function adjustAlongside(sim){
+  if(!canAdjustAlongside(sim))return false;
+  if(sim.mooring)releaseLines(sim);
+  else sim.castOff=!sim.castOff;
+  sim.tieSince=null;
+  return true;
+}
 export function updateLines(sim){
   const b=sim.own,f=sim.berthFace,h=sim.berthing;
   if(sim.tieKey!==f?.edge.key){sim.tieSince=null;sim.tieKey=f?.edge.key;}

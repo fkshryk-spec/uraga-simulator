@@ -228,8 +228,11 @@ function spring(s,d,dt){
 export function departureStep(s,dt){
   if(!s.departure){
     if(s.mooring&&s.tugs)tugStep(s,dt);
-    if(s.mooring?.work?.guardTugs&&s.own.throttle&&!s.anchor&&workTime(s)>=5){
-      neutral(s);startDeparture(s,true);return true;
+    if(s.mooring?.work?.guardTugs&&(s.own.throttle||s.own.docking?.powered)&&!s.anchor&&workTime(s)>=5){
+      // Clear independent thrust as well as the telegraph. A rejected
+      // departure must not freeze the current line-handling step.
+      neutral(s);
+      if(startDeparture(s,true))return true;
     }
     return false;
   }
