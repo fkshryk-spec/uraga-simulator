@@ -12,6 +12,7 @@ import {manualControl,pilotOptions,setAutomatic} from '../src/auto-steering.js';
 import {dockingOrder,setDocking} from '../src/docking-drive.js';
 import {mayUnberth,startDeparture,departureOrder,tugProgress} from '../src/unberth.js';
 import {tugBlock,tugOrder} from '../src/tug.js';
+import {runAtRate} from '../src/passage-rate.js';
 
 // Place a parallel test ship off the long Yamanoshita edge in the actual
 // Niigata simulation. This is not a measured berth or an AIS track.
@@ -28,6 +29,17 @@ function niigata(key='ferry199',gap=2,knots=0){
   advanceFrame(s,.2);
   return s;
 }
+
+test('Niigata West · at 2x the lines and departure tug accept commands and keep their interlocks',()=>{
+  const s=niigata(),run=seconds=>assert.equal(runAtRate(s,seconds/2,2).rate,2);
+  run(3);assert.ok(s.mooring&&adjustAlongside(s));
+  run(1);assert.ok(!s.mooring&&adjustAlongside(s));
+  run(36);assert.ok(s.mooring.work.brake&&mayUnberth(s));
+  assert.equal(adjustAlongside(s),false);
+  assert.ok(startDeparture(s,true)&&departureOrder(s,'call'));
+  run(20);assert.ok(tugProgress(s).ready>=1);assert.ok(departureOrder(s,'direct'));
+  assert.equal(s.ended,null);
+});
 
 test('Niigata West · a manual approach retains the helm, telegraph and bow thruster after heading hold',()=>{
   const s=niigata('ferry144',17,2),b=s.own;
