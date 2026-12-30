@@ -11,10 +11,10 @@
 |入江耐震|233 m・8 m|公表8～8.5 m。ターミナル西側の平面を参照|
 |中央旅客|241 m・9 m|緑地・建物を含む旅客船側の代表区画|
 |西1、2、3号|256、200、185 m・7.5、9、9 m|各埠頭東側の選択区画。西3号は資料に8～9 mの記載もある。公称値は最低水深を保証しない|
-|祝津|370 m・10 m|海保表10～12.5 m。公表された410 m・水深11 mの計画を現状の岸壁に加算していない|
+|祝津|370 m・10 m|練習は左記の代表値。海保資料の祝津ふ頭1・2号岸壁は合計370 m、水深10～12.5 m。整備計画の延長410 m・水深11 mは練習では未使用。現在の供用範囲は未確認。|
 |崎守6号|280 m・14 m|コンテナ、輸送車両、荷役機械の配置や台数は推定|
 
-- [海上保安庁の水路書誌改補 104号、2024年4月、PDF 6ページ](https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/104/104-2024-04.pdf#page=6) と[北海道開発局の港湾資料](https://www.hkd.mlit.go.jp/ky/kk/kou_kei/splaat000000hnhn-att/splaat000000hsgu.pdf)を岸壁の幅、代表水深の参考にした。改補資料は現在の測量値を意味しない。
+- [海上保安庁『北海道沿岸水路誌』書誌第104号 追補第4、PDF 6ページ](https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/104/104-2024-04.pdf#page=6)と[北海道開発局の港湾資料](https://www.hkd.mlit.go.jp/ky/kk/kou_kei/splaat000000hnhn-att/splaat000000hsgu.pdf)を岸壁の延長、代表水深の参考にした。原刊は2024年12月、追補は2026年11月20日発行。追補の記載は2026年9月4日までの入手資料に基づく。練習で採用した10 mは進入路や岸壁全域の最低水深を保証しない。
 - [入江地区の写真・整備資料、3ページ](https://www.hkd.mlit.go.jp/mr/release/a00ihh0000004ye0-att/a00ihh0000008hxu.pdf#page=3) 、[室蘭市の港湾事業](https://www.city.muroran.lg.jp/business/?content=1013) 、[祝津地区の技術資料](https://www.hkd.mlit.go.jp/ky/jg/gijyutu/slo5pa000000faek-att/slo5pa000000fant.pdf)を参照。防舷材、係船柱、可動橋、連絡通路やランプは外観用で、現物の強度、接続寸法や操作を表さない。
 - 白鳥大橋は[室蘭開発建設部](https://www.hkd.mlit.go.jp/mr/douro_keikaku/tn6s9g00000031wb.html)と[北海道開発局の技術報告](https://www.hkd.mlit.go.jp/ky/ki/chousei/splaat000001p1y6-att/splaat000001sfjp.pdf#page=89)を参照し橋長1,380 m、中央径間720 m、公称幅15.3 m、主塔高139.5 mを形の目安にした。塔頂設備、取付部の曲線、ケーブル、路面高さの近似を含み、通航高の計測用ではない。
 - [国土地理院の地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)の標準地図と全国最新写真を目視参照し、[利用条件](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)に沿って輪郭を簡略化して加工。画像そのものやラベル、ロゴはモデルに収録していない。官公庁資料は出典を示して数値と形状の照合に使用し、第三者の図版を再配布しない。

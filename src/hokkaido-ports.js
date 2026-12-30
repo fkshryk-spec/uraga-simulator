@@ -17,10 +17,18 @@ const berths=[
   ["nw2","室蘭港・西2号","Muroran · West 2",140.9674215,42.3341209,200,200.5,9,"shortsea","jp-muroran"],
   ["nw3","室蘭港・西3号","Muroran · West 3",140.9706187,42.3332327,185,200,9,"shortsea","jp-muroran"]
 ];
+// Keep the practice values separate from both the published range and the plan.
+export const shukutsu={
+  practice:'練習代表値　延長370 m・水深10 m',
+  reference:'海保資料（祝津1・2号）　延長370 m・水深10～12.5 m',
+  plan:'整備計画　延長410 m・水深11 m（練習では未使用）。現在の供用範囲は未確認。'
+};
 export const hokkaidoLabels={
   '港内練習・係留面は推定。水路の水深未確認。':'Harbour practice · estimated quay. Channel depths unverified.',
   '係留訓練海面':'Berth approaches','岸壁前':'Off the quay','岸壁資料':'Berth reference',
-  '計画410 m・11 m、供用範囲未確認':'410 m / 11 m planned, commissioning unverified',
+  [shukutsu.practice]:'Practice values · 370 m long, 10 m deep',
+  [shukutsu.reference]:'Japan Coast Guard · Shukutsu 1 & 2 · 370 m long, 10–12.5 m deep',
+  [shukutsu.plan]:'Plan · 410 m long, 11 m deep (not used in practice). Extent currently in service unverified.',
   '資料水深以下の余裕なし':'No clearance at reference depth',
   '模擬岸壁前から':'Starting beside the model quay',
   '室蘭港・本航路16.5 m':'Muroran main passage 16.5 m',
@@ -38,7 +46,8 @@ export function registerBerths(routes,ports){
     const theta=(90-heading)*rad;
     const at=(x,d)=>[lon+(x*Math.cos(theta)-d*Math.sin(theta))/(111195*Math.cos(lat*rad)),lat+(x*Math.sin(theta)+d*Math.cos(theta))/111195];
     const ref={code,area,lon,lat,width,heading,depth,gt,theta};
-    const note='岸壁資料 '+width+' m / '+depth+' m'+(gt?' / '+gt+' GT':'')+(code==='shukutsu'?' · 計画410 m・11 m、供用範囲未確認':'')+(code==='irie4'?' · 室蘭港・本航路16.5 m':'');
+    const note=code==='shukutsu'?Object.values(shukutsu).join('\n'):
+      '岸壁資料 '+width+' m / '+depth+' m'+(gt?' / '+gt+' GT':'')+(code==='irie4'?' · 室蘭港・本航路16.5 m':'');
     let p=ports.find(a=>a.region==='jp'&&a.name===name);
     if(p){
       p.berth=ref;p.note=note+' · '+p.note;

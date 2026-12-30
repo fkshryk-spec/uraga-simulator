@@ -7,6 +7,7 @@ import {isSakura,sakuraTrack,fitsSakura} from './sakura-route.js';
 import {isTane,taneStarts,taneApproach,taneTrack,taneShip,tanePort,fitsTane} from './tane-route.js';
 import {globeAreas} from './globe-areas.js';
 import {northPlaces} from './north-places.js';
+import {shukutsu,hokkaidoLabels} from './hokkaido-ports.js';
 import {harbours,harbourFacts} from './harbour-directory.js';
 import {waterDimensions,fitReasons} from './harbour-dimensions.js';
 import {regions} from './world.js';
@@ -212,7 +213,10 @@ export function fits(item,key,mode='auto'){
   const dims=waterDimensions[item.id];
   return dims?fitReasons(ship,dims).join('、'):'';
 }
+const isShukutsu=p=>p.terminal?.berth?.code==='shukutsu'||p.dockPort?.berth?.code==='shukutsu';
 export function detailsFor(p){
+  if(isShukutsu(p))return {size:shukutsu.practice,depth:shukutsu.reference,portNote:shukutsu.plan,
+    law:'入出港条件・進入路水深は未確認。実航海不可。',source:'MURORAN'};
   const s=shodoStart(p.id,p.part);
   if(s?.atata)return {size:s.stop?'観察用小型艇':'73 m級代用フェリー・小型艇',depth:'水深未確認',law:'年末の誘導は模擬。実航海不可。',routeNote:shodoNote(s,false),source:'ATATA-ROUTE'};
   if(s)return {size:s.tide?'小型艇':'73 m級フェリー・小型艇'+(s.port==='tonosho'?'・高速艇':''),depth:'港内・航路水深未確認',law:'海上交通安全法の航路は別途確認。実航海不可。',routeNote:shodoNote(s,false),source:'SHODO-ROUTES'};
@@ -239,6 +243,9 @@ const pierPhotos={"ドーバー":"pier-uk-calais-0","ティルベリー":"pier-u
 // Only provide dimensions for a specified reference. Free-text Japanese
 // quay descriptions may contain multiple berths with different limits.
 export function englishRows(p){
+  if(isShukutsu(p))return [['Berth',hokkaidoLabels[shukutsu.practice]],['Reference',hokkaidoLabels[shukutsu.reference]],
+    ['Development',hokkaidoLabels[shukutsu.plan]],['Tide','Current local level unverified'],
+    ['Accuracy','Entry requirements and approach depths unverified. Not for navigation.']];
   const s=shodoStart(p.id,p.part);
   if(s)return [[s.atata?'Ogata · Atata':'Shodoshima',shodoNote(s,true)],['Depth','Unknown · Not for navigation']];
   if(nagoyaStart(p.id,p.part))return [['Exercise',nagoyaGuide(nagoyaStart(p.id,p.part),true)]];

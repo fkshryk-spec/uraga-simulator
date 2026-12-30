@@ -90,7 +90,7 @@ const setup=`
       <button id="dockStart">接岸・係留・接続を試す</button>
       <small id="dockHint"></small>
       <details><summary>岸壁と船の寸法を照合</summary><div id="dockSpecs"></div>
-      <a target="_blank" rel="noopener" href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/GULF-BERTHS.md">資料値と模擬配置の違い ↗</a></details>
+      <a id="dockSource" target="_blank" rel="noopener">資料値と模擬配置の違い ↗</a></details>
     </section>
     <details id="legTableBox" class="polar"><summary>区間ごとの氷況と航行判定</summary><div id="legTable"></div></details>
     <details><summary>港と入港条件</summary><div id="expPorts"></div></details>
@@ -323,6 +323,9 @@ export function openNorth(T,tools){
       put('dockStart',port.coastal&&!['lng','crude','loop'].includes(port.kind)?'接岸・係留を試す':buoy?'沖合ブイ係留・ホース接続':'接岸・係留・アーム接続');
       put('dockHint',unavailable||(buoy?'沖合ブイに船首から接近':'岸壁の手前32 mから右舷付け')+'　自動・模擬　貨物移送なし');
       put('dockSpecs',berthText(port,v));
+      const area=port.berth?.area;
+      const source=area==='jp-muroran'?'MURORAN':area?.startsWith('jp-tomakomai')?'HOKKAIDO-PORTS':'GULF-BERTHS';
+      $('dockSource').href='https://github.com/uraga-sim-dev/uraga-simulator/blob/main/'+source+'.md';
     }
   }
   function refresh(p,force=false){

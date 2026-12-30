@@ -1231,3 +1231,33 @@ body:has(#quayReadout:not([hidden])):has(#apControl.hasOrders:not([hidden])) #no
   #apControl #apBar button{padding:4px 9px}
   #apControl.hasOrders #apData{font-size:11px}
 }
+/* The clearance warning and the autopilot share one row below the gauges.
+   Keep the alert outside the control: it must survive an unavailable pilot. */
+#spanStack{display:contents}
+body:not(.usingOptics) #spanStack:has(#spanWarning:not([hidden])){
+  position:fixed;z-index:15;top:clamp(84px,12vh,124px);left:50%;transform:translateX(-50%);
+  width:max-content;max-width:min(95vw,clamp(410px,100vw - 665px,810px));
+  display:flex;align-items:center;justify-content:center;gap:7px;pointer-events:none
+}
+body:not(.usingOptics):has(#quayReadout:not([hidden])) #spanStack{top:calc(var(--quay-y) + 104px)}
+#spanStack:has(#spanWarning:not([hidden])) #apControl,
+body:not(.usingOptics) #spanStack #spanWarning{position:static;transform:none}
+#spanStack #spanReason{min-width:0;overflow-wrap:anywhere}
+#spanStack:has(#apControl.hasOrders){flex-direction:column}
+@media(max-width:1200px),(max-height:730px){
+  body:not(.usingOptics):has(#quayReadout:not([hidden])) #spanStack{top:calc(var(--quay-y) + 86px)}
+}
+@media(max-width:680px),(max-height:530px){
+  body:not(.usingOptics) #spanStack:has(#spanWarning:not([hidden])){
+    top:var(--panel-y,50px);max-width:calc(100vw - 2 * var(--rail,8px));gap:4px
+  }
+  body:not(.usingOptics):has(#quayReadout:not([hidden])) #spanStack:has(#spanWarning:not([hidden])){top:calc(var(--quay-y) + 77px)}
+  #spanStack #spanWarning:not([hidden]){padding:5px 8px;gap:5px;font-size:11px;line-height:1.32}
+  #spanStack:has(#spanWarning:not([hidden])) #apControl #apBar{transform:none}
+}
+@media(max-width:639px){
+  #spanStack #spanWarning:not([hidden]){flex-direction:column;gap:0;text-align:center}
+}
+@media(min-width:640px) and (max-height:530px){
+  body:not(.usingOptics):has(#quayReadout:not([hidden])) #spanStack:has(#spanWarning:not([hidden])){top:calc(var(--quay-y) + 42px)}
+}

@@ -68,7 +68,7 @@ export function autoPanel(getSim,tr,refresh){
   const el=(tag,id,parent)=>{
     const node=document.createElement(tag);node.id=id;parent.append(node);return node;
   };
-  const root=el('div','apControl',document.body);
+  const root=el('div','apControl',document.getElementById('spanStack'));
   const bar=el('div','apBar',root),trigger=el('button','apToggle',bar);
   const back=el('button','apManual',bar),readout=el('div','apData',root);
   const dismiss=el('button','apDismiss',bar),handover=el('div','apHandover',root);
