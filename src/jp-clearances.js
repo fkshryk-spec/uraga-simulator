@@ -2,6 +2,7 @@
 // distinguishes design heights, posted numbers and local transit limits.
 // These are never predictions of actual clearance at the time of passage.
 // bands = [full width centred on the bridge, reference height], inside out.
+import {nagoyaBridges} from './nagoya-bridge.js';
 const tokyo='https://www.kouwan.metro.tokyo.lg.jp/documents/d/kouwan/23500_dai_88kai_1-2_2#page=55';
 const yokohama='https://www.city.yokohama.lg.jp/kurashi/machizukuri-kankyo/doro/kousokudoro/kennsetushi.files/0011_20250924.pdf#page=7';
 const tsurumi='https://www.city.yokohama.lg.jp/kurashi/machizukuri-kankyo/doro/kousokudoro/kennsetushi.files/0012_20250924.pdf#page=7';
@@ -13,6 +14,7 @@ const design='設計上の桁下空間。基準面は未確認';
 const unknown=url=>({height:null,datum:'桁下高は未確認',url});
 
 export const jpClearances={
+  ...Object.fromEntries(Object.values(nagoyaBridges).map(b=>[b.name,b])),
   '横浜ベイブリッジ':{height:55,datum:design,url:yokohama,bands:[[260,55]]},
   '鶴見つばさ橋':{height:49,datum:design,url:tsurumi,bands:[[450,49]]},
   'レインボーブリッジ':{height:52,datum:channel,url:tokyo,bands:[[250,52],[300,50],[380,48.5],[500,42.7]]},

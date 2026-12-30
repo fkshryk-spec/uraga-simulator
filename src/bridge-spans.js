@@ -8,6 +8,8 @@ import {yurikamome} from './yurikamome-track.js';
 import {yuriHeight} from './yurikamome.js';
 import {westBridges} from './west-routes.js';
 import {ondoSpans} from './ondo.js';
+import {nagoyaBridges} from './nagoya-bridge.js';
+import {crossings} from './nagoya-decks.js';
 import {jpClearances} from './jp-clearances.js';
 import {worldClearances} from './world-clearances.js';
 import {quayPoint,roadBridge} from './tatsumi.js';
@@ -33,6 +35,10 @@ function linear(name,en,line,width,output,rail=false){
 }
 function japan(){
   const spans=[];
+  for(const [model,lon,lat,yaw,length] of crossings){
+    const nagoya=model.toLowerCase(),b=nagoyaBridges[nagoya];
+    spans.push(deck(b.name,b.en,project(lon,lat),90-yaw,length,b.width,b,{nagoya}));
+  }
   for(let i=1;i<roadBridge.length;i++){
     const a=quayPoint(roadBridge[i-1][0],-roadBridge[i-1][1]),b=quayPoint(roadBridge[i][0],-roadBridge[i][1]);
     spans.push(deck('新末広橋','Shin-Suehiro Bridge',{x:(a.x+b.x)/2,z:(a.z+b.z)/2},

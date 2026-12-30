@@ -1,5 +1,6 @@
 import {nearbySpans} from './bridge-spans.js';
 import {shipHeight} from './ship-height.js';
+import {nagoyaRestriction} from './nagoya-bridge.js';
 import {setCruise} from './dynamics.js';
 import {worldClearances} from './world-clearances.js';
 
@@ -51,6 +52,7 @@ function meshOverlap(b,p,height){
 // Class restrictions are local to the strait, not to a route ID. Do not
 // prohibit departure from a different bay just because a bridge is nearby.
 function restriction(b,p,boat,air,limit){
+  if(b.nagoya)return nagoyaRestriction(air,b.nagoya,p.x,p.w);
   if(b.ondo&&!ondoCivilian(boat.spec))return 'civil';
   if(b.entry!=null){
     // Stop deep models before reaching the strait's design depth band.
@@ -89,9 +91,20 @@ function scan(sim,boat,x,z,h,traffic){
     if(lateral||reason&&enters(b,a,p,stopGap))return {b,reason,limit,air,gap:old,stop:true,lateral};
     if(traffic||gap>warningRange||gap>old+.001||b.leaf)continue;
     if(Math.abs(p.x)>b.half+p.w+Math.min(130,Math.max(0,gap)*.4))continue;
-    if(best&&!!best.reason>!!reason)continue;
-    if(best&&!!best.reason===!!reason&&best.gap<=gap)continue;
-    best={b,reason,limit,air,gap,stop:false};
+    // The North Channel approaches Central at an angle. For an advance
+    // warning test the projected crossing, not the present lateral offset
+    // half a kilometre away. Never waive the actual swept hull stop above.
+    let alert=reason;
+    if(b.nagoya&&gap>stopGap&&!['unknownShip','height'].includes(reason)){
+      const normal=p.z-a.z;
+      if(Math.abs(normal)>1e-7&&p.z*normal<0){
+        const slope=(p.x-a.x)/normal;
+        alert=nagoyaRestriction(air,b.nagoya,p.x-p.z*slope,p.w+b.edge*Math.abs(slope));
+      }
+    }
+    if(best&&!!best.reason>!!alert)continue;
+    if(best&&!!best.reason===!!alert&&best.gap<=gap)continue;
+    best={b,reason:alert,limit,air,gap,stop:false};
   }
   return best;
 }
@@ -155,7 +168,9 @@ export function crossingText(c,tr){
     tr('模型高 ','Model ')+metres(air)+' m';
   const height=clearanceText(b.data,limit,tr);
   const label=stop?tr('自動停止','Stopped'):tr('この先は通れません','Passage blocked ahead');
-  const why=reason==='civil'?tr('音戸瀬戸は民間船のみ','Ondo · civilians only'):
+  const why=b.nagoya&&reason==='outside'?tr('模擬通航幅の外・橋脚注意','Outside model opening · Check piers'):
+    b.nagoya==='central'&&reason==='height'?tr('高さ超過・客船は金城80・81の適合を確認','Too high · Check Kinjo 80 / 81 for cruise ships'):
+    reason==='civil'?tr('音戸瀬戸は民間船のみ','Ondo · civilians only'):
     reason==='draft'?tr('本航路の整備水深 5 m','Design depth 5 m'):
     reason==='outside'?tr('公表幅の外','Outside published width'):
     reason==='leaf'?tr('開放中の橋の端','Open bridge leaf'):
