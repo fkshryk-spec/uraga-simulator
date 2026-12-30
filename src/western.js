@@ -453,7 +453,9 @@ export function resetWest(sim,failed=false,epoch=fixedEpoch){
   addFishing(sim);
   if(sim.ocean)seedPassage(sim);
 }
+import {constructionInfo} from './harbour-works.js';
 export function westInfo(sim,tr){
+  if(sim.trafficScene==='works'&&sim.mode==='chiba'&&sim.west.route.chibaQuay)return constructionInfo(sim,tr);
   const v=sim.west,k=v.tide,{nav,local}=v;
   const name=tr(v.route.name,v.route.en);
   const hdg=(Math.round(nav.bearing)%360).toString().padStart(3,'0')+'°';

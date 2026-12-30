@@ -5,6 +5,7 @@ import {whistleAt} from './whistle.js';
 import {arrivalFactor,adjustKurushima} from './voyage.js';
 import {helmStep,limitedOrder} from './contact-helm.js';
 import {safeWater} from './traffic-water.js';
+import {hopperCloses} from './harbour-works.js';
 export const WATCH_RANGE=1000*METRES_PER_YARD; // advisory distance in metres, not a legal threshold
 
 // A blast can draw a pleasure craft or exercise fishing boat's attention. It does not
@@ -283,6 +284,8 @@ export function planTraffic(sim,dt,nowMs){
       if(a===b)continue;
       const risk=encounter(a,b,b.player && sim.time<t.watchOwnUntil);
       if(!risk||risk.target>target||risk.target===target&&chosen&&risk.projected.seconds>=chosen.projected.seconds)continue;
+      if(t.workDistance!=null&&sim.trafficScene==='works'&&risk.rule==='stopped'&&
+         b.speed===0&&!hopperCloses(t,b.boat))continue;
       if(risk.rule==='head-on'||risk.rule==='emergency'&&risk.target===1){
         const heading=turnRight(a,sim);
         if(heading!=null)t.giveWayHeading=heading;

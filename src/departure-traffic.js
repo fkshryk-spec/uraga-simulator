@@ -3,6 +3,8 @@
 // The same contacts then use the normal collision and manoeuvring model.
 import {readTraffic,merchantRoutes} from './simulation.js';
 import {safeWater} from './traffic-water.js';
+import {constructionTraffic} from './harbour-works.js';
+import {workLabel} from './work-models.js';
 
 export const trafficScenes={
   fishing:['漁船のいる海域','Fishing boats'],
@@ -20,7 +22,10 @@ const pilotScenes={...northOptions,
   port:['南口手前・左舷からの横切り','Before south gate · crossing from port'],
   leader:['南口手前・低速の先行船','Before south gate · slower ship ahead']
 };
-const chibaScenes={dezu:['出洲・仮バースチャレンジ（499総トン型ケミカル）','Dezu · temporary berth (499 GT chemical tanker)']};
+const chibaScenes={
+  dezu:['出洲・仮バースチャレンジ（499総トン型ケミカル）','Dezu · temporary berth (499 GT chemical tanker)'],
+  works:['千葉中央・浚渫船と港湾工事（模擬）','Chiba Chuo · Dredging and port works (simulated)']
+};
 export const trafficOptions=id=>id==='chiba'?chibaScenes:id==='cargo'?pilotScenes:passages.get(id)==='north'?northOptions:trafficScenes;
 export const offersTrafficScenes=id=>id==='chiba'||passages.has(id);
 export const validTrafficScene=(id,key)=>offersTrafficScenes(id)&&Object.hasOwn(trafficOptions(id),key);
@@ -31,6 +36,7 @@ const types={
   tanker:['タンカー','Tanker'],box499:['内航コンテナ船','Coastal box ship']
 };
 export function sceneTrafficLabel(t,tr){
+  if(t?.workSite)return workLabel(t.spec.workKey,tr)+' '+t.workSite;
   return t?.sceneType?tr(...types[t.sceneType])+' '+t.sceneNumber:t?.name;
 }
 function slots(route,scene){
@@ -57,6 +63,7 @@ function slots(route,scene){
   }
 }
 export function createSceneTraffic(sim,key){
+  if(key==='works')return constructionTraffic(sim);
   const route=passages.get(sim.scenario??sim.mode);
   if(!route||sim.west||!validTrafficScene(sim.scenario??sim.mode,key))return [];
   const own=sim.own,c=Math.cos(own.heading),s=Math.sin(own.heading);

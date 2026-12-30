@@ -50,6 +50,7 @@ import {daylight} from './marks.js';
 import {pickAid} from './aid-pick.js';
 import {drawRouteFlags} from './route-flags.js';
 import {drawBowColours} from './bow-colours.js';
+import {drawWorks} from './works-view.js';
 import {navigationLights} from './navigation-lights.js';
 import {tugView} from './tug-view.js';
 import {makeKure} from './kure.js';
@@ -314,6 +315,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   let lastMirror=null,mirrorWidth=2,mirrorHeight=2;
   const groups=new Map();
   const shipLights=navigationLights(scene);
+  const works=drawWorks(scene,makeBoat);
   const ownWake=wake(scene,env.uniforms);
   const trails=Array.from({length:6},()=>wake(scene,env.uniforms,36));
   let orbit=0,zoom=1,pitch=0,overview=false;
@@ -361,7 +363,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     return ghostMaterials.get(material);
   }
-  function place(b,id,t,domestic,distance=null){
+  function place(b,id,t,domestic,distance=null,workTime=0){
     const previous=groups.get(id);
     const base=distance===null?(b.spec.appearance??b.spec.model):trafficAppearance(b,distance,renderer.compat);
     const appearance=domestic?coastalAppearance(base,b.spec.length,distance===null?null:id,
@@ -390,7 +392,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     // Keep the stationary departure preview drawing until the hull can be swapped.
     if(b.spec.coastKey&&distance!==null){
       if(!renderer.compat&&patrol.apply(body,b.spec,Math.hypot(camera.position.x-b.x,camera.position.y,camera.position.z-b.z),detail===3))streaming=true;
-    }else if(fleet&&shipDetail&&!b.reference&&fleet.apply(body,distance))streaming=true;
+    }else if(fleet&&shipDetail&&!b.reference){
+      // The works can be seen from the quay. Request whole working groups
+      // at the same distance, including the smaller warning boats.
+      const range=b.workSite&&distance<850?0:distance;
+      body.userData.workSite=b.workSite;
+      if(fleet.apply(body,range))streaming=true;
+      if(b.workSite)body.userData.workRig?.animate(workTime);
+    }
     body.visible=true;
     const knots=(b.spec.model==='jetfoil30'?b.speed:Math.abs(b.speed))*(b.giveWayFactor??1)/KNOT;
     const lift=body.userData.setLift?.(knots)??0;
@@ -880,6 +889,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     env.skyBox.visible=!overview||bow;
     if(overview&&!bow&&!renderer.compat)renderer.setClearColor(0x0a1e2c,1);
     drawTugs(sim,shipDetail?fleet:null);
+    if(works(sim,shipDetail?fleet:null))streaming=true;
     if(sim.tender)ownWake(sim.tender,sim.tender.clock,sim.tender.phase==='ride');
     else ownWake(b,film?film.clock-13:sim.time,!parked);
     const near=[];
@@ -894,7 +904,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       bounds.radius=t.spec.length*.56;
       if(!plan&&Math.hypot(camera.position.x-t.x,camera.position.z-t.z)>visibility+bounds.radius)continue;
       if(!frustum.intersectsSphere(bounds))continue;
-      place(poseAt(t,sim),t.id,time,domestic,d);
+      place(poseAt(t,sim),t.id,time,domestic,d,sim.time);
       near.push(t);
     }
     inSight=near;

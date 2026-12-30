@@ -56,6 +56,7 @@ export function trafficAppearance(ship,distance,compat=false){
   }
   const kind=vesselKind(ship);
   if(distance>(compat?1600:3200))return 'traffic-'+kind;
+  if(spec.workKey)return spec.appearance;
   const model=spec.appearance??spec.model;
   if(coastalTypes.has(model))return model+(distance>(compat?460:1100)?'Mid':'');
   if(model==='roro'||model==='cable')return model;

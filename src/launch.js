@@ -221,6 +221,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       if(validTrafficScene(id,previous))pick.value=previous;
     }
     if(pick.value==='dezu'&&($('Ship').value!=='oil499'||$('Part').value!=='127'))pick.value='';
+    if(pick.value==='works'&&($('Ship').value!=='coastal499'||$('Part').value!=='127'))pick.value='';
     if(id==='chiba'){
       const start=$('Part').querySelector('option[value="127"]');
       if(start)start.textContent=pick.value==='dezu'?tr('出洲ふ頭・仮バース（推定）','Dezu · simulated berth'):tr(quayStart.dataset.ja,quayStart.dataset.en);
@@ -306,6 +307,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       return;
     }
     $('Hint').textContent=isIseFerry(id,+$('Part').value)?tr('鳥羽〜伊良湖・公称23.2 km、55分。沖から沖への推定経路。大型船は架空交通です。','Toba–Irago service · 23.2 km, 55 min. Estimated offshore track with simulated traffic.'):
+      selectedScene()==='works'?tr('千葉中央ふ頭の模擬工事。黄標内へ進入せず移動中の浚渫船に注意。実際の工事情報ではありません。','Simulated works off Chiba Chuo. Stay clear of yellow marks and the moving dredger. No live work notices.'):
       selectedScene()?tr('出航時の模擬配置です。実際のAISは使いません。採点はありません。','Simulated starting traffic · no AIS or scoring.'):
       simulated()?tr('指定日時に応じた架空交通です。実際のAISは使いません。','Simulated fleet for this date and time. No live AIS.'):
       bisanRoute(id)?tr('初回取得のAIS船位を使います。小型船の一部は模擬です。','Initial AIS positions. Some small boats may be simulated.'):
@@ -603,6 +605,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   };
   $('Scene').onchange=()=>{
     if(selectedScene()==='dezu'){$('Part').value='127';$('Ship').value='oil499';}
+    if(selectedScene()==='works'){$('Part').value='127';$('Ship').value='coastal499';}
     conditions(mode);check();
   };
   $('Simulated').onchange=()=>{

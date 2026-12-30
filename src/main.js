@@ -742,6 +742,7 @@ function run(){
       if(!hasCalendarTraffic(id))request.simulated=false;
     }
     if(request.scene==='dezu'&&(acceptedPart!=='127'||$('westShip').value!=='oil499'))request.scene='';
+    if(request.scene==='works'&&(acceptedPart!=='127'||$('westShip').value!=='coastal499'))request.scene='';
     sim=itineraries[id]?startWest(ships,id,$('westShip').value,flow,Number($('westPart').value),departure,Number($('launchGroupSpeed').value)||12,request.scene):startSim(ships,ais,coastIndex,id);
     applyPilotBoarding(sim,sim.west?Number(acceptedPart):0,rulesFor(id).fields.boarding);
     keepCharts(id);
@@ -1519,7 +1520,7 @@ function run(){
     const risk=sim.contactAlert;
     $('nearby').hidden=!risk;
     if(risk)t('nearby',tr('接近 ','Closing ')+risk.name+' · '+formatDistance(risk.range)+'\nCPA '+formatDistance(risk.distance)+' / '+Math.ceil(risk.seconds)+' s');
-    if(sim.freeSailing){
+    if(sim.freeSailing&&sim.trafficScene!=='works'){
       $('exitCue').hidden=!sim.west?.portRule;
       t('zoneName',tr('自由操船','Free sailing')+(z.id?' ／ '+area:''));
       if(sim.west)t('edgeDist',regions[sim.mode]?.port?tr('エリア境界まで ','Area limit in ')+formatDistance(Math.max(0,edge)):westInfo(sim,tr).status);
@@ -1541,7 +1542,12 @@ function run(){
     }
     positionCall.hidden=!localVts?.report||!!sim.ended||launch.isOpen();
     if(!positionCall.hidden&&positionCall.textContent!==localVts.report)positionCall.textContent=localVts.report;
-    $('notice').hidden=(!sim.over&&!sim.shallowWarning&&!rafts?.warning)||!!sim.ended;
+    const workZone=sim.trafficScene==='works'?westInfo(sim,tr):null;
+    $('notice').hidden=(!sim.over&&!sim.shallowWarning&&!rafts?.warning&&!workZone?.warn)||!!sim.ended;
+    if(workZone?.warn&&!sim.over&&!sim.shallowWarning&&!rafts?.warning){
+      $('notice').querySelector('b').textContent=workZone.distance;
+      $('notice').querySelector('span').textContent=workZone.cue;
+    }
     if(sim.shallowWarning){
       $('notice').querySelector('b').textContent=tr('浅瀬注意','Shallow water');
       $('notice').querySelector('span').textContent=sim.over?tr('制限速力 12 kt・減速してください','Reduce speed · Limit 12 kt'):tr('水深と船底余裕を確認','Check depth and clearance');
@@ -1739,7 +1745,7 @@ function run(){
         for(const ship of visible)ship.name=sceneTrafficLabel(ship,tr);
         t('aisStatus',tr('模擬 · ','Sim · ')+tr(...trafficOptions(sim.mode)[sim.trafficScene]));
         t('aisAge',visible.length+tr('隻 · 実AIS不使用',visible.length===1?' vessel · no AIS':' vessels · no AIS'));
-        t('aisDelay','');
+        t('aisDelay',sim.trafficScene==='works'?westInfo(sim,tr).distance+tr(' · 黄標内航行禁止',' · Keep out of yellow marks'):'');
         t('projectionNote',tr('出航時の配置・針路は推定','Starting traffic and courses estimated'));
       }
       if(bisanRoute(sim.mode)&&!waiting){

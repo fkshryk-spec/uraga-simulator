@@ -1,4 +1,6 @@
 import {reportedStatus,applySupportModel} from './ais-mooring.js';
+import {workSpec} from './work-models.js';
+import {moveHopper} from './harbour-works.js';
 import {bridgeStep,bridgeTraffic} from './bridge-passage.js';
 import {checkKurushima} from './kurushima-traffic.js';
 import {monitorPassage,releasePassage} from './passage-control.js';
@@ -211,6 +213,8 @@ export function trafficModel(p,id,overseas=false){
   const kind=vesselKind(p);
   const model=kind==='container'?'cargo':kind==='ferry'?'passenger':kind==='tug'?'utility':
     kind==='generic'?([36,37].includes(Number(p.type))?'pleasure':'utility'):kind;
+  const work=workSpec(p,model);
+  if(work)return work;
   const spec={model,...vesselDimensions(p)};
   if(kind==='cargo')spec.appearance='generalCargo';
   if(kind==='container')spec.appearance=spec.length>=330?'container364':'container';
@@ -249,12 +253,12 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
     if(allow&&!allow(p))continue;
     const type=allow?reportType(p):p.type,nav=reportedStatus(p);
     const spec=trafficModel(allow?{...p,type:Number(type)}:p,id,!!allow);
-    if(!allow&&nav===5)applySupportModel(p,spec);
-    if(!allow&&!spec.jcg&&!spec.naval&&['cargo','tanker'].includes(spec.model)){
+    if(!allow&&nav===5&&!spec.workKey)applySupportModel(p,spec);
+    if(!allow&&!spec.jcg&&!spec.naval&&!spec.workKey&&['cargo','tanker'].includes(spec.model)){
       const appearance=coastalAppearanceFor(p,id);
       if(appearance){spec.appearance=appearance;spec.appearanceEstimate=true;}
     }
-    if(merchant)merchantAppearance(p,spec);
+    if(merchant&&!spec.workKey)merchantAppearance(p,spec);
     if(Number.isFinite(p.draught)&&p.draught>0&&p.draught<=25.5)spec.draft=p.draught;
     const course=[p.cog,p.heading].find(a=>Number.isFinite(a)&&a>=0&&a<360);
     const stationary=nav===1 || nav===5 || course==null;
@@ -498,7 +502,9 @@ export function tick(sim,dt=STEP) {
     if(!validContact(t)){t.active=false;continue;}
     const beforeX=t.x,beforeZ=t.z,oldCourse=t.heading;
     const travelDt=dt*(t.giveWayFactor??1);
-    if(t.line){
+    if(t.workDistance!=null&&sim.trafficScene==='works'){
+      moveHopper(t,travelDt);
+    }else if(t.line){
       if(!t.routeHeld){
         const {x,z,heading}=t;
         updateSchedule(t,travelDt);

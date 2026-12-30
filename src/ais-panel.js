@@ -1,4 +1,5 @@
 import {coastLabel} from './ais-coast.js';
+import {workLabel} from './work-models.js';
 import {reportedStatus} from './ais-mooring.js';
 import {whistleAt,soundHorn,stopHorns} from './whistle.js';
 import {dateFmt,timeFmt,positionText,project,fixedEpoch} from './coordinates.js';
@@ -118,11 +119,13 @@ export function aisRecords(sim,english=false){
     const seen=Date.parse(p.seen);
     const offsetSeconds=sim.feed?.morning&&Number.isFinite(seen)?Math.round((seen-historyTarget(sim.feed))/1000):null;
     const model=feature?null:ship?.spec?.model;
-    const type=model==='fishing'?tr(...kinds[30]):model==='pleasure'?tr('プレジャーボート','Pleasure craft'):
+    const type=ship?.spec?.workKey?workLabel(ship.spec.workKey,tr):
+      model==='fishing'?tr(...kinds[30]):model==='pleasure'?tr('プレジャーボート','Pleasure craft'):
       ship?.spec?.coastKey?coastLabel(ship.spec,tr):ship?.spec?.jcg?tr('海保 ','JCG ')+(ship.spec.model==='patrolSmall'?tr('巡視艇','Patrol craft'):tr('巡視船','Patrol vessel')):kindName(p,tr);
     const reported=position(feature);
     const mmsi=masked?dash:mmsiOf(p,id);
-    const name=masked?tr(ship.spec.name,ship.spec.nameEn):clean(shipLabel(ship?.name||p.name,id))||mmsi;
+    const name=ship?.workSite?type+' '+ship.workSite:
+      masked?tr(ship.spec.name,ship.spec.nameEn):clean(shipLabel(ship?.name||p.name,id))||mmsi;
     const range=active?dist(sim.own,ship):Infinity;
     const bearing=active&&range>.001?course(Math.atan2(ship.x-sim.own.x,sim.own.z-ship.z)):dash;
     const rangeText=formatDistance(range);

@@ -1,4 +1,5 @@
 import {airGroup} from './deck-air.js';
+import {workRig} from './work-motion.js';
 // One compressed ship per file, not a catalogue download. All visible copies
 // of a design reuse the same geometry. Keep the original hierarchy, paint,
 // paddles, heave, hydrofoil lift, navigation lights and shadow settings.
@@ -85,6 +86,8 @@ export async function fleetModel(T,{readPack,decode,packs=FLEET_GLB}){
     return deck;
   }
   function restore(body){
+    body.userData.workRig?.geometry.dispose();
+    delete body.userData.workRig;
     aircraft.get(body)?.userData.release();
     aircraft.delete(body);
     const mesh=body.children[0];
@@ -119,6 +122,10 @@ export async function fleetModel(T,{readPack,decode,packs=FLEET_GLB}){
       // happened to finish before the Blender package.
       if(!base.has(mesh))base.set(mesh,mesh.userData?.havanaBase??mesh.geometry);
       mesh.geometry=geometry;state.fleetReady=key;
+      if(state.workSite&&geometry.attributes._rig){
+        state.workRig=workRig(geometry);
+        mesh.geometry=state.workRig.geometry;
+      }
       if(air){
         const display=airGroup(T,air.parts,mesh);
         body.add(display);

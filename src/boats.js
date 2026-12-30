@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {escort248} from './escort248.js';
+import {workFrames,workShape} from './work-models.js';
+import {simpleCurtain} from './works-view.js';
 import {escort161} from './escort161.js';
 import {escort133} from './escort133.js';
 import { escort } from './escort.js';
@@ -737,6 +739,8 @@ function escort150Base({hull,box,tube}){
   }
 }
 const models = new Map([
+  ['worksCurtain',[140,132,simpleCurtain]],
+  ...Object.entries(workFrames).map(([key,[l,b]])=>[key,[l,b,g=>workShape(g,key)]]),
   ...[['msc',60,10.1],['ase',151,17.3],['mst',141,22]].map(([key,l,b])=>[key,[l,b,g=>supportHull(g,l,b)]]),
   ['kurofune', [78.3,20.4,kurofune]],
   // The historic destroyers share a station grid. Overall dimensions come

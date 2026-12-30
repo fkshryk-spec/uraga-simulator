@@ -1,5 +1,6 @@
 import {rad,metres,dx} from './watch-geo.js';
 import {vesselKind} from './vessel-kind.js';
+import {workFrames,workModel,workType} from './work-models.js';
 
 export const colors={fishing:'#ffc65a',tanker:'#ff765d',container:'#54dfd9',cargo:'#91b6ff',ferry:'#f5f6ed',tug:'#f797d3',generic:'#b7c6d2'};
 export const labels={fishing:['漁船','Fishing'],tanker:['タンカー','Tanker'],container:['コンテナ船','Container'],cargo:['貨物船','Cargo'],ferry:['フェリー','Ferry'],tug:['タグボート','Tug'],generic:['その他・不明','Other / unknown']};
@@ -17,6 +18,10 @@ const extras={
   sail:['帆船','Sailing vessel','#e2d9ac',15,4],
   pleasure:['プレジャー','Pleasure craft','#90cef1',10,3.1]
 };
+for(const [key,[length,beam,,ja,en]] of Object.entries(workFrames)){
+  if(key!=='worksGuard')extras[key]=[ja,en,'#f6b75e',length,beam];
+}
+extras.underwaterWork=['浚渫・水中作業','Dredging / underwater','#f6b75e',48,17];
 for(const [kind,[ja,en,color]] of Object.entries(extras)){
   colors[kind]=color;labels[kind]=[ja,en];
 }
@@ -38,18 +43,19 @@ const explicit=[
 export function prepareHull(ship){
   const code=Number(ship.type),desc=String(ship.subtype??ship.type_name??'')
     .normalize('NFKC').toLowerCase().replace(/[-_]+/g,' ').trim();
-  const named=explicit.find(([,pattern])=>pattern.test(desc))?.[0];
+  const named=workType(ship)??explicit.find(([,pattern])=>pattern.test(desc))?.[0];
   const kind=named??(code===36?'sail':code===37?'pleasure':vesselKind(ship));
   const hint=extras[kind];
   const length=hint&&ship.lengthEstimated?hint[3]:ship.length;
   const beam=hint&&ship.beamEstimated?length*hint[4]/hint[3]:ship.beam;
-  const kindEstimated=!!(ship.observed&&!named&&(kind==='container'||kind==='ferry'||kind==='tug'&&code!==52));
+  const kindEstimated=kind==='underwaterWork'||!!(ship.observed&&!named&&(kind==='container'||kind==='ferry'||kind==='tug'&&code!==52));
   return {...ship,kind,length,beam,kindEstimated,color:colors[kind]};
 }
 
 // Model frames are in metres. watchScene scales every axis to the report
 // before batching by design. Long range silhouettes never start a GLB load.
 export function watchModel(kind,L,detail=true){
+  if(Object.hasOwn(workFrames,workModel(kind)))return detail?workModel(kind):'traffic-generic';
   if(!detail){
     return ({bulk:'traffic-bulk',pcc:'traffic-vehicle',lng:'traffic-tanker',cruise:'traffic-ferry',
       sail:'oceanYacht',pleasure:'traffic-generic',research:'traffic-generic',icebreaker:'icebreaker'})[kind]??

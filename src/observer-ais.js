@@ -60,7 +60,7 @@ export function shipReport(feature,boxes,now,validFor=age){
   const beam=Number.isFinite(p.beam)&&p.beam>0&&p.beam<=126?p.beam:null;
   const reportedSog=Number.isFinite(p.sog)&&p.sog>=0&&p.sog<102.3?p.sog:null;
   const reportedCog=validAngle(p.cog),reportedHeading=validAngle(p.heading);
-  const subtype=clean(p.subtype||p.type_name);
+  const subtype=clean(p.subtype||p.type_name||p.ship_type_name||p.vessel_type_name);
   return {id,seen,lat,lon,type,subtype,source:p.source,observed:true,
     navStatus:reportedStatus(p),
     name:shipLabel(clean(p.name),id)||String(id),destination:clean(p.destination),
