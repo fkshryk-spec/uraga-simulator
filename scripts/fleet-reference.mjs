@@ -10,7 +10,7 @@ const hook=registerHooks({resolve(id,ctx,next){
 const {makeBoat}=await import('../src/boats.js');
 hook.deregister();
 const names=['pctc','cruise230','oceanYacht','polarCruise','roro','cable','pleasure','escort','asev','cargo','container364','container400','liner1912','ferry',
- 'cargoFerry121','ferry144','ferry145','ferry199','ferry224','coastal499','box499','oil499','cement499','bulk190','cape290',
+ 'cargoFerry121','ferry73','ferry144','ferry145','ferry199','ferry224','coastal499','box499','oil499','cement499','bulk190','cape290',
  'lng','tanker','mikasa','kurofune','shimakaze','yukikaze','hibiki','jetfoil','usCruiser','usCarrier',
  'escort248','escort161','escort133','jpFeeder','jpTanker','jpCoaster','jpGrab','patrol','patrolSmall',
  'vehicleCarrier','generalCargo','tug','passenger','shirahama','utility','fishing'];

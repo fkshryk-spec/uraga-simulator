@@ -842,6 +842,32 @@ const civilModels=new Map([
     tube(steel,[0,21,-6],[0,39,-6],.3,6);
   }]],
   ['ferry144',[144,23,g=>civilFerry(g,false)]],
+  // Shared waterline loft for Blender and the low-detail streaming fallback.
+  ['ferry73',[73.32,13.8,({hull,box,tube,loft})=>{
+    const teal=0x158979,deck=0x45695f,smoke=0x273539;
+    hull([[-36.66,1.95,6.35,3.2],[-34,4.27,6.35,2.1],[-30,5.67,6.35,1.25],
+      [-24,6.51,6.35,.38],[-19,6.9,6.35],[20,6.9,6.35],[28,6.77,6.35],[34,6.44,6.35],
+      [36.66,5.86,6.35,-.4]],
+      [[-.6,.71],[-.14,.941,0x932f28],[.035,.976,0xc8563f],[.095,.99,smoke],[.19,.997,teal],
+       [.22,.987,0x6ad0ae],[.84,.987,white],[.876,1,teal],[1,1,white]],deck,-3.811);
+    loft(0,[[6.35,0,13.35,54,1.6],[9,0,13.35,54,1.6,white],[9.17,0,13.52,54.22,1.62,teal]]);
+    loft(0,[[9.17,-7.3,11.9,37.5,1.15],[11.86,-7.55,11.9,38,1.15,white],
+      [12.03,-7.55,12.38,38.3,1.15,teal]]);
+    for(const side of [-1,1]){
+      box(glass,side*6.68,7.86,0,.064,1.21,47.8);
+      box(glass,side*5.955,10.62,-7.4,.063,1.22,32.98);
+      box(white,side*6.03,5.15,32.55,.46,2.35,6.4);
+      loft(side*4.14,[[9.17,16.4,2.1,5.8,.46],[12.6,16.7,2.1,5.7,.46,white],
+        [13.75,16.81,2.1,5.66,.46,teal],[14.13,16.87,2.1,5.65,.46,white],
+        [14.9,16.94,2.1,5.63,.46,smoke]]);
+    }
+    box(white,0,12.12,-22.8,13.72,.19,6.14);
+    loft(0,[[12.21,-22.9,10.3,4.97,.72],[13.22,-22.9,10.3,4.97,.72,white],
+      [14.49,-23.12,10.63,5.41,.87,glass],[14.86,-23.12,10.89,5.67,.92,white]]);
+    box(smoke,0,3.79,36.51,8.3,4.52,.19);
+    tube(white,[0,14.86,-23.45],[0,17.45,-23.45],.13,6);
+    tube(white,[0,9.17,17.5],[0,21.7,17.5],.13,6);
+  }]],
   ['ferry145',[145,24,islandFerry]],
   ['cruise230',[230,29.8,cruise230]],
   ['ferry199',[199,27,overnightFerry]],
@@ -933,7 +959,7 @@ for(const [target,list] of Object.entries({
   'traffic-tanker':'tanker fuel118 product180 icefuel175 suez274 afra245 vlcc330 jpVlcc bunker95',
   'traffic-vehicle':'vehicleCarrier pctc roro roropax170',
   'traffic-bulk':'bulk190 icebulk190 cape290',
-  'traffic-ferry':'ferry ferry144 ferry145 ferry199 ferry224 cargoFerry121 shirahama passenger cruise230 polarCruise cruise279 icecruise129 whale26 liner1912 jetfoil',
+  'traffic-ferry':'ferry ferry73 ferry144 ferry145 ferry199 ferry224 cargoFerry121 shirahama passenger cruise230 polarCruise cruise279 icecruise129 whale26 liner1912 jetfoil',
   'traffic-cargo':'generalCargo general98 reefer105 coast56 icecargo109',
   'traffic-generic':'utility pleasure cable survey supply67 research72 research83',
   'traffic-gas':'lng lpg225 icegas299',

@@ -120,6 +120,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const loopCentre=project(139.7564,35.63735);
   let shibaura,shibauraLoading=false;
   let tatsumi,tatsumiLoading=false;
+  let isePorts,iseLoading=false;
   let nagoya,nagoyaLoading=false;
   let osaka,osakaLoading=false;
   let ryukyuHarbors,ryukyuLoading=false;
@@ -832,6 +833,13 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         if(finished)layer.dispose();else nagoya=layer;
       }).catch(e=>{nagoya=false;console.warn('Ise Bay',e);}).finally(()=>{nagoyaLoading=false;});
     }
+    if(irago&&camera.position.z>-2800&&camera.position.z<16600&&!iseLoading&&isePorts===undefined&&typeof ISE_PORTS!=='undefined'){
+      iseLoading=true;
+      loadModelLayer(ISE_PORTS).then(layer=>{
+        if(finished)layer.dispose();else isePorts=layer;
+      }).catch(e=>{isePorts=false;console.warn('Ferry terminals',e);}).finally(()=>{iseLoading=false;});
+    }
+    if(iseLoading||isePorts&&isePorts.update(irago,camera.position,day,project))streaming=true;
     if(nagoyaLoading)streaming=true;
     if(nagoya)nagoya.update(irago,camera.position,day,sim.time,reduced,project);
     const ryukyuChart=sim.mode==='ryukyu'&&!sim.cover&&!plan&&!renderer.compat&&sim.west?.route.chart;
@@ -1010,6 +1018,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         finished=true;patrol.dispose();players.dispose();harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
         shibaura?.dispose?.();
         tatsumi?.dispose?.();
+        isePorts?.dispose?.();
         nagoya?.dispose?.();
         osaka?.dispose?.();
         ryukyuHarbors?.dispose?.();

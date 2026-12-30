@@ -16,6 +16,25 @@ const {westLand}=await import('../src/west-land.js');
 hook.deregister();
 const dem=readFileSync(new URL('../assets/ryukyu/sakura-dem.gz',import.meta.url));
 const glb=readFileSync(new URL('../assets/ryukyu/sakura-nature.glb',import.meta.url));
+test('Sakurajima · valley relief is bounded and excludes the summit, port and shore',()=>{
+  const unpack=gunzipSync(dem),grid=new Int16Array(unpack.buffer,unpack.byteOffset,unpack.byteLength/2);
+  const {read,spacing,sample}=sakuraRelief(grid),height=sample(()=>2.1),{x0,z0}=extent;
+  assert.equal(spacing(x0+4900,z0+5000,32,32),16);
+  assert.equal(spacing(x0+1450,z0+5000,32,32),32);
+  assert.equal(spacing(0,0,32,32),256);
+  let valleys=0,spurs=0;
+  for(let i=210;i<540;i+=2)for(let j=180;j<480;j+=2){
+    const x=x0+16*i,z=z0+16*j,h=read(x,z);
+    if(h<48)continue;
+    const delta=height(x,z,false)-h;
+    assert.ok(Math.abs(delta)<=5.001);
+    if(h>=1000)assert.equal(delta,0);
+    assert.ok(height(x,z,true)<=13.1);
+    if(delta< -1)valleys++;
+    if(delta>1)spurs++;
+  }
+  assert.ok(valleys>1000&&spurs>1000);
+});
 test('Sakurajima · GSI relief retains two main summits and never changes the original water mask',async t=>{
   const s=startWest(ships,'ryukyu',undefined,'archive',0);
   const chart=s.west.route.chart,scene=new T.Scene(),toLocal=chart.toLocal;

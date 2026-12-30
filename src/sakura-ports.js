@@ -1,10 +1,6 @@
 import {portForm} from './pier-parts.js';
-// Inner ferry landings in Kagoshima Bay. +X = starboard on departure,
-// -Z = seaward from the vehicle ramp. These are scenery anchors only.
-export const sakuraSites=[
-  {name:'Kagoshima',lon:130.56340,lat:31.59696,heading:52},
-  {name:'Sakurajima',lon:130.59851,lat:31.59217,heading:318}
-];
+import {sakuraSites,sakuraDistrict} from './sakura-grid.js';
+export {sakuraSites};
 
 // Centre lines estimated between the two landward edges of each existing
 // OSM coastal polygon. The caps stay inside the collision outline.
@@ -16,6 +12,45 @@ const walls=[
   [[130.596645,31.59358],[130.596402,31.59265],3.6],
   [[130.596505,31.592988],[130.596985,31.592898],1.7]
 ];
+function waterfrontParts(T,chart,land,templates,material,occupied){
+  const root=new T.Group(),part=new T.Object3D(),color=new T.Color(),batches=new Map();
+  function add(name,x,y,z,w,h,d,angle,tint){
+    const batch=batches.get(name)??[];
+    part.position.set(x,y,z);part.scale.set(w,h,d);
+    part.rotation.set(0,angle,0);part.updateMatrix();
+    batch.push([part.matrix.clone(),tint]);
+    batches.set(name,batch);
+  }
+  for(const [lon,lat,w,d,h,bearing] of chart.buildings??[]){
+    const {x,z}=chart.toLocal(lon,lat);
+    if(!occupied?.(x,z))continue;
+    const width=Math.max(w,d),depth=Math.min(w,d);
+    const seed=Math.floor(Math.abs(Math.sin(x*.291+z*.172))*953377);
+    const name=h<5?'BayHouse'+(width>24?2:seed%4):'BayBlock'+(h<8?0:h<12?1:h<18?2:3);
+    const angle=(90-bearing+(w<d?90:0)+(seed%3===1?180:0))*Math.PI/180;
+    const tint=[0xfff6ed,0xd3d8d9,0xdad3c3,0xf6e2c7,0xebedeb,0xdcdbe6,0xf4f4ff][seed%7];
+    add(name,x,land.ground(x,z),z,width/20,h/10,depth/10,angle,tint);
+  }
+  for(const [a,b,width] of walls){
+    const start=chart.toLocal(...a),end=chart.toLocal(...b);
+    const dx=end.x-start.x,dz=end.z-start.z;
+    const d=Math.hypot(dx,dz),angle=Math.atan2(-dz,dx);
+    const n=Math.ceil(d/14);
+    for(let j=0;j<n;j++){
+      const f=(j+.5)/n;
+      add('BayCaisson',start.x+f*dx,0,start.z+f*dz,d/n/14,1,width/8,angle,[0xfffdf6,0xe3e8e6,0xfefefe][j%3]);
+    }
+  }
+  for(const [name,rows] of batches){
+    const geometry=templates.getObjectByName(name).geometry.clone();
+    const mesh=new T.InstancedMesh(geometry,material,rows.length);
+    rows.forEach(([matrix,tint],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.setHex(tint));});
+    mesh.receiveShadow=mesh.castShadow=true;
+    mesh.name=name;mesh.layers.enable(12);
+    root.add(mesh);
+  }
+  return root;
+}
 function paving(T,chart,land){
   const slabs=[],part=new T.Object3D();
   const push=(x,y,z,w,h,d,angle,slope,color)=>{
@@ -25,17 +60,6 @@ function paving(T,chart,land){
     part.updateMatrix();
     slabs.push([part.matrix.clone(),color]);
   };
-  for(const [a,b,width] of walls){
-    const start=chart.toLocal(...a),end=chart.toLocal(...b);
-    const dx=end.x-start.x,dz=end.z-start.z;
-    const d=Math.hypot(dx,dz),angle=Math.atan2(-dz,dx);
-    const n=Math.ceil(d/14);
-    for(let j=0;j<n;j++){
-      const f=(j+.5)/n,x=start.x+f*dx,z=start.z+f*dz;
-      push(x,1.12,z,d/n-.045,3.9,width,angle,0,[0xa3a29a,0x989991,0xa6a59d][j%3]);
-      push(x,3.41,z,d/n-.09,.78,Math.min(1.6,width*.5),angle,0,0xc8c5b8);
-    }
-  }
   for(const [i,roads] of (chart.sakuraRoads??[]).entries()){
     const site=sakuraSites[i],centre=chart.toLocal(site.lon,site.lat);
     for(const [j,row] of roads.entries()){
@@ -99,7 +123,7 @@ function paving(T,chart,land){
 }
 export function sakuraPorts(T,{scene,readPack,decode,pack,material}){
   const lights=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
-  let pavement,revision,terrain;
+  let pavement,revision,terrain,templates,occupied;
   let model,loading=false,disposed=false,failed=false,inRange=false;
   function release(group){
     if(!group)return;
@@ -136,7 +160,8 @@ export function sakuraPorts(T,{scene,readPack,decode,pack,material}){
           anchor.add(o);
         }
       }
-      release(root);
+      templates=root;
+      occupied=sakuraDistrict(chart);
       model=result;
       scene.add(result);
     }catch(e){
@@ -144,19 +169,27 @@ export function sakuraPorts(T,{scene,readPack,decode,pack,material}){
       console.warn('Sakura terminals',e);
     }finally{loading=false;}
   }
+  function clear(){
+    if(terrain&&terrain.sakuraOccupied===occupied)delete terrain.sakuraOccupied;
+    release(model);release(templates);
+    model=pavement=terrain=templates=occupied=null;
+  }
   return {
     update(chart,camera,day){
       inRange=!!chart&&sakuraSites.some(({lon,lat})=>{
         const p=chart.toLocal(lon,lat);
         return Math.hypot(p.x-camera.x,p.z-camera.z)<(inRange?6400:5200);
       });
-      if(!inRange&&model){release(model);model=pavement=terrain=null;}
+      if(!inRange&&model)clear();
       const ground=scene.userData.coastalLand;
       if(inRange&&model&&ground?.ground&&(ground!==terrain||revision!==ground.reliefRevision)){
         release(pavement);
         pavement=paving(T,chart,ground);
+        pavement.add(waterfrontParts(T,chart,ground,templates,material,occupied));
         model.add(pavement);
+        if(terrain&&terrain.sakuraOccupied===occupied)delete terrain.sakuraOccupied;
         terrain=ground;
+        ground.sakuraOccupied=occupied;
         revision=ground.reliefRevision;
       }
       if(inRange&&!loading&&!failed&&!disposed&&!model)load(chart);
@@ -165,7 +198,7 @@ export function sakuraPorts(T,{scene,readPack,decode,pack,material}){
     },
     dispose(){
       disposed=true;
-      release(model);model=null;
+      clear();
       lights.dispose();
     }
   };

@@ -23,13 +23,31 @@ export function sakuraRelief(h){
     if(Math.min(A,B,C,D)<0)return h[Math.round(a)+nx*Math.round(b)];
     return (1-v)*((1-u)*A+u*B)+v*((1-u)*C+u*D);
   }
+  // Resolve the narrow upper ravines at the DEM pitch. Elsewhere retain the
+  // previous 32 m mesh. Collapse odd samples onto the coarser edges at seams.
+  const west=x0+256*10,east=x0+256*37,north=z0+256*9,south=z0+256*34;
+  const fold=(k,n)=>h[k]-.25*(h[k-n]+h[k+n]+h[k-n*nx]+h[k+n*nx]);
+  function relief(x,z,dem){
+    const a=(x-x0)/cell,b=(z-z0)/cell;
+    const boundary=Math.min(x-west,east-x,z-north,south-z);
+    if(boundary<-.1||dem<48||dem>=1000)return dem;
+    if(boundary<.1){
+      if(Math.round(a)%2)return .5*(read(x-cell,z)+read(x+cell,z));
+      if(Math.round(b)%2)return .5*(read(x,z-cell)+read(x,z+cell));
+      return dem;
+    }
+    // Limited local contrast only. No changes to summit, shore, port or soundings.
+    const k=Math.round(a)+Math.round(b)*nx;
+    const scale=blend(boundary/256)*blend((dem-48)/80)*blend((1000-dem)/100);
+    return dem+scale*5*Math.tanh(.09*fold(k,2)+.02*fold(k,5));
+  }
   function sample(base){
     return (x,z,edge)=>{
       const m=margin(x,z);
       if(m<=0)return base(x,z,edge);
       const dem=read(x,z);
       if(dem<0)return base(x,z,edge);
-      const H=edge?2.1+Math.min(11,Math.max(0,dem-6)*.23):Math.max(2.1,dem);
+      const H=edge?2.1+Math.min(11,Math.max(0,dem-6)*.23):Math.max(2.1,relief(x,z,dem));
       // Keep the ferry landing apron level (approximate footprint). Its
       // deck and building are separate meshes. The shoreline stays fixed.
       const pad=Math.max(Math.abs(x+887491.98)-88,Math.abs(z-1595302.74)-89);
@@ -39,7 +57,7 @@ export function sakuraRelief(h){
       return previous+(H-previous)*blend(m/320);
     };
   }
-  // Convexity computed from the surveyed ridges and drainage at 64/192m.
+  // Convexity at 16, 48 and 192 m. Preserve dark channels across the tree line.
   // Volcanic rock, ash, young lava fields and irregular woodland are estimates.
   function tint(c,x,y,z,slope){
     const m=margin(x,z);
@@ -48,24 +66,30 @@ export function sakuraRelief(h){
     const k=Math.round(X/cell)+nx*Math.round(Z/cell);
     if(h[k]<0)return;
     const grain=hash(Math.round(X),Math.round(Z)),patch=field(X,Z,178),cover=field(X,Z,480);
-    const fold=n=>h[k]-.25*(h[k-n]+h[k+n]+h[k-n*nx]+h[k+n*nx]);
-    const ridge=m>195&&y>60?Math.tanh(.051*fold(2)+.024*fold(6)):0;
-    const south=blend((Z-5200)/2000);
-    const vegetation=1-blend((y-368+south*125-140*cover+115*patch+55*grain)/195);
-    const ash=sat(.55*patch+.32*grain+.15*south-.22*ridge);
-    const canopy=vegetation*blend((slope-.66)/.23)*blend((y-3)/14);
-    const rock=sat(.45+ash*.62-.25*blend((y-180)/400));
-    const relief=(.73+.27*grain+.28*cover)*(1+.38*ridge);
-    const r=(.165+.19*rock)*(1-canopy)+(.046+.067*patch)*canopy;
-    const g=(.137+.16*rock)*(1-canopy)+(.098+.085*cover)*canopy;
-    const b=(.123+.14*rock)*(1-canopy)+(.037+.031*patch)*canopy;
+    const ridge=m>200&&y>32?Math.tanh(.105*fold(k,1)+.078*fold(k,3)+.02*fold(k,12)):0;
+    const flank=blend((Z-5200)/2000);
+    // Elongate rock patches downslope from the southern cone. These are
+    // illustrative exposures, not a geological survey of individual flows.
+    const fan=Z-7060+.19*(X-7400)+180*cover;
+    const seam=field(X*.23,fan+38*patch,77);
+    const channel=blend((.88*seam-.26*ridge+.14*patch-.51)/.32)
+      *blend((y-25)/65)*blend((1050-y)/260)*blend((Z-4900)/1600);
+    const vegetation=1-blend((y-398+flank*120-128*cover+92*patch+25*grain)/156);
+    const ash=sat(.5*patch+.24*grain+.21*flank+.2*ridge);
+    const canopy=vegetation*blend((slope-.64)/.26)*blend((y-3)/14)*(1-channel);
+    const rock=sat(.39+ash*.73-.2*blend((y-180)/400)-.54*channel);
+    const light=(.78+.21*grain+.24*cover)*(1+.52*ridge)*(1-.19*channel);
+    const r=(.115+.28*rock)*(1-canopy)+(.042+.074*patch)*canopy;
+    const g=(.102+.215*rock)*(1-canopy)+(.084+.104*cover)*canopy;
+    const b=(.099+.174*rock)*(1-canopy)+(.031+.039*patch)*canopy;
     const mix=blend(m/340);
-    const bright=relief*mix*(y<2.2?.60:1);
+    const bright=light*mix*(y<2.2?.60:1);
     c.setRGB(c.r*(1-mix)+r*bright,c.g*(1-mix)+g*bright,c.b*(1-mix)+b*bright);
   }
   return {sample,tint,read,
     intersects:(x,z,s)=>x<endX&&x+s>x0&&z<endZ&&z+s>z0,
-    spacing:(x,z,w,d)=>x<endX&&x+w>x0&&z<endZ&&z+d>z0?cell:256};
+    spacing:(x,z,w,d)=>x<east&&x+w>west&&z<south&&z+d>north?cell:
+      x<endX&&x+w>x0&&z<endZ&&z+d>z0?2*cell:256};
 }
 
 async function elevation(pack,readPack){

@@ -497,6 +497,22 @@ def station():
         wall(trim,x,10.515,z,48.338,.442,24.073)
         wall(mist,x,15.438,z,49.819,.334,25.864)
         wall(0x8e9b9b,x,15.769,z,48.6,.027,24.428)
+        # Vary the metal roofing with standing seams, skylight cowls, rim
+        # flashing and duct runs. None of these are surveyed installations.
+        for i in range(15):
+            X=-2.34+i*3.2
+            slab((0x969e9c,0xa7b2b3,0x98a8aa,0xa0aeb0)[i%4],X,z,3.11,23.96,15.814)
+            wall(steel,X+1.58,15.805,z,.075,.101,23.84)
+        for s in sides:
+            wall(pearl,x+s*24.429,15.802,z,.235,.411,24.62)
+            wall(pearl,x,15.802,z+s*12.191,48.72,.411,.223)
+        for j in range(4):
+            X=5.17+j*4.271
+            wall(trim,X,15.817,42.265,3.58,.366,2.315)
+            wall(0x627f89,X,16.182,42.26,3.393,.091,2.076)
+            wall(mist,X,16.252,42.26,.123,.094,2.163)
+        wall(slate,16.251,15.829,54.464,15.72,.487,.666)
+        wall(steel,16.251,16.302,54.464,15.947,.143,.731)
         wall(chalk,29.117,15.821,50.223,9.583,2.006,6.25)
         wall(slate,29.117,17.783,50.223,9.962,.235,6.679)
         for k in range(6):
@@ -560,6 +576,9 @@ def block(x,z,w,d,n,tone):
     wall(tone,x,Y,z,w,h,d)
     wall(slate,x,Y+h,z,w+.212,.12,d+.144)
     wall(pearl,x,Y+h+.1,z,w+.328,.231,d+.545)
+    slab(0x898e8a,x,z,w-.713,d-.63,Y+h+.334)
+    for k in range(1,7):
+        wall(mist,x+w*(k/7-.5),Y+h+.336,z,.11,.095,d-.76)
     wall(tone,x+w*.218,Y+h+.297,z+2.311,4.032,2.153,5.125)
     for k in range(3):
         X=x-w*.29+k*2.044
@@ -664,8 +683,20 @@ def lot(x,z,n,rows,y=2.174):
     w=span+2.164
     d=rows*12.778
     wall(0x787d79,x,y-.291,z,w,.276,d)
+    for side in sides:
+        wall(stone,x+side*(w*.5-.32),y-.061,z,.341,.251,d)
+        for k in range(rows):
+            slab(drain,x+side*(w*.5-.75),z+(k+.5-rows*.5)*12.778,.397,.88,y+.023)
     for j in range(rows):
         Z=z+(j-(rows-1)/2)*12.778
+        # Resurfaced lane patches, wear from wheels, short yield markings.
+        if j:
+            slab(0x6f7576 if j%2 else 0x777a78,x,Z-6.39,span,6.66,y+.006)
+            for k in range(2):
+                for s in sides:
+                    slab(0x656d6c,x,Z-4.751-k*3.27+s*.786,span*.81,.22,y+.017)
+            for k in range(0,n,2):
+                slab(0xe1d6b4,x+(k+.69)*2.691-span*.5,Z-6.39,2.13,.101,y+.02)
         slab(0x636b6b if j%2 else 0x6c706e,x,Z,span,5.721,y+.001)
         for i in range(n+1):
             X=x+(i-n*.5)*2.691
@@ -857,6 +888,88 @@ def verge():
         connect(-1,99.051,99.2,15.4)
         connect(1,98.052,98.1,15.4)
 
+def service_yard():
+    # Illustrative finishes only. Sampled the shoreline and relief in landing
+    # coordinates. The quay-side strips below use the local +2.1 m apron.
+    y=2.274
+    def patch(c,outline,top=y):
+        p=[(x,top,z) for x,z in outline]
+        face(c,*p)
+        for a,b in zip(p,p[1:]+p[:1]):
+            face(0x6b6961,a,(a[0],1.8,a[2]),(b[0],1.8,b[2]),b)
+    def standard(x,z):
+        wall(steel,x,y,z,.54,.46,.54)
+        post(trim,x,y+.32,z,.141,6.59,6)
+        bar(trim,(x,y+6.89,z),(x+.86,y+7.11,z),.084)
+        wall(slate,x+.98,y+7.07,z,.66,.138,.365)
+        bulbs.append((x+.98,y+7.052,z,.597,.058,.314))
+    if island:
+        # Tapered pad behind the eastern breakwater, with a clear aisle for
+        # maintenance vehicles. The sea-side edge is set back a further 4 m.
+        patch(0x868680,[(-56,-136),(-60,-136),(-83,-109),(-84,-62),(-58,-62)])
+        for i in range(6):
+            for j in range(4):
+                slab(pick((0x999b94,0xa4a196,0x989990,0x9d9b93)),-61.63-j*6.21,-66.28-i*7.62,6.08,7.48,y+.012)
+        ribbon(gold,-58.94,-63,-56.98,-134,.234,y+.032)
+        ribbon(cream,-66.01,-64,-64.05,-127,.2,y+.035)
+        for i in range(10):
+            slab(drain,-59.74,-67-i*4.32,.49,1.33,y+.035)
+        for i in range(7):
+            slab(cream,-75.22,-66-i*5.28,14.36,.177,y+.033)
+        for i in range(2):
+            # Slatted spare timber and stacks of steel tubes on timber skids.
+            z=-69.1-i*5.27
+            for x in (-79,-72):
+                wall(0x957351,x,y,z,.34,.212,2.99)
+            for k in range(5):
+                bar(0x566f74 if i else 0xab9273,(-80.73,y+.451,z+k*.53-1.06),(-70.52,y+.451,z+k*.53-1.06),.504,8)
+            for k in range(4):
+                bar(0x738184 if i else 0x927863,(-80.61,y+.875,z+k*.53-.795),(-70.51,y+.875,z+k*.53-.795),.504,8)
+        for i in (0,1,3):
+            x,z=-77,-84.84-i*5.32
+            wall((0x567d87,0x89644a,0,0x778887)[i],x,y,z,9.84,2.34,2.51)
+            for k in range(13):
+                wall(0x999992,x-4.45+k*.732,y+2.32,z,.087,.064,2.39)
+                wall(0x434f50,x-4.45+k*.732,y+.06,z-1.274,.068,2.18,.067)
+        for x,z in [(-59,-122),(-60,-83),(-82,-64)]:
+            standard(x,z)
+        # Expansion joints and repair bands stay landward of the quay lip.
+        for i in range(13):
+            z=-62-i*5.92
+            x=-56.33+i*.15
+            ribbon(0x74776f,x,z,x+.13,z-5.92,2.78,y-.116)
+            ribbon(0xc0bdad,x,z-.14,x+.13,z-5.73,2.64,y-.102)
+        return
+    # Road-facing buffer beside the long mainland car park.
+    patch(0x686f70,[(-116,-153),(-112,-62),(-104,-22),(-98,-22),(-98,-153)])
+    for i in range(7):
+        z=-146+i*13.39
+        slab(0x87908b,-107.34,z,8.58,12.87,y+.012)
+        slab(chalk,-107.34,z-6.44,8.58,.143,y+.031)
+        if i%2==0:
+            wall(0x69766f,-108.51,y+.017,z,3.33,.231,10.01)
+            for j in (-3,0,3):
+                post(0x716051,-108.51,y+.203,z+j,.21,2.72,6)
+                crown(-108.51,y+2.83,z+j,1.67,2.74)
+        else:
+            for j in range(6):
+                ribbon(0xdbd0ae,-110.9,z+j*1.65-5.9,-104.2,z+j*1.65-3.02,.115,y+.038)
+    for z in (-142,-89,-39):
+        standard(-99.69,z)
+    ribbon(chalk,-100.2,-152,-100.2,-24,.182,y+.034)
+    for i in range(16):
+        slab(drain,-98.49,-150+i*8.24,.306,1.15,y+.034)
+    # Apron behind the terminal gates and crossing to the short-stay lot.
+    patch(0x767979,[(-52,118),(-50,133),(-1,133),(-1,118)])
+    for j in range(5):
+        slab(chalk,-43+j*9.26,124.64,4.31,.164,y+.027)
+    for j in range(9):
+        slab(cream,-31.21,119.45+j*1.23,3.92,.601,y+.031)
+    for x in (-47.6,-3.6):
+        standard(x,131.1)
+
+
+
 def background():
     # Weathered pavers, curb channel, drain inlets, contrasted pedestrian
     # crossings and bus lane. The access road stays visually continuous.
@@ -910,6 +1023,111 @@ def background():
         if j not in (2,4):car(x,69.28,pick((pearl,0xa44938,0x6282a1,0x96a395)),not j)
     verge()
 
+# Mesh prototypes share a 20 x 10 m footprint and a 10 m nominal roof line.
+# Adapted in the renderer to the mapped dimensions and long-axis bearings.
+def street_house(kind):
+    roof=[0x484f58,0x8e5741,0x62778b,0x476965][kind]
+    plaster=[0xe6dac5,0xe1dace,0xc8c8be,0xc8cdca][kind]
+    wall(plaster,0,-3,0,19.36,10.6,8.45)
+    wall(0x777975,0,-3,0,19.44,4.03,8.51)
+    for s in sides:
+        width=4.12 if kind==2 else 3.38
+        for i in range(4):
+            X=-6.79+i*4.536
+            front((window,grid,0x475761,0x697c7c)[(i+kind)%4],X,1.49,s*4.25,width,4.27)
+            front(0x363f41,X,5.38,s*4.29,width,.39)
+            front(pearl,X,1.49,s*4.299,.116,4.24)
+        face(grid,(s*9.71,2,-2.1),(s*9.71,2,2.1),(s*9.71,5.01,2.1),(s*9.71,5.01,-2.1))
+        # Hip, gable, sawtooth shed and paired cross-gable.
+        h=10.13 if kind!=2 else 9.31
+        a=6.21 if kind==0 else 10.045
+        face(roof,(a,h,0),(-a,h,0),(-10.045,7.49,s*4.72),(10.045,7.49,s*4.72))
+        face(roof if not kind else plaster,(s*10.045,7.49,-4.72),(s*a,h,0),(s*10.045,7.49,4.72))
+        front(0x52585b,0,7.152,s*4.729,20.091,.337)
+        if kind==2:
+            for i in range(5):
+                X=3.79*(i-2)
+                face(0x96b3bd,(X-.78,8.01,s*3.456),(X+.78,8.01,s*3.456),
+                     (X+.78,8.864,s*1.263),(X-.78,8.864,s*1.263))
+    if kind==3:
+        wall(0xbebdb3,-4,.822,4.271,7.63,5.317,1.234)
+        for s in sides:
+            face(roof,(-4,9.71,.421),(-4,9.71,5),(-4+s*4.166,6.1,5),(-4+s*4.166,6.1,.421))
+        face(mist,(-8.166,6.1,4.935),(.166,6.1,4.935),(-4,9.71,4.935))
+        front(window,-4,1,4.917,5.28,4.31)
+    elif kind==1:
+        wall(0xb88257,2.1,5.915,4.201,9.68,.622,1.596)
+        front(0x524834,2.1,.717,4.343,2.719,4.911)
+        wall(trim,-4.414,8.306,.814,1.324,2.366,1.018)
+
+def street_block(kind):
+    n=(2,3,5,7)[kind]
+    tone=(0xe1d3be,0xc8c2b2,0xd2c7bf,0xcfd7d5)[kind]
+    step=9.5/n
+    wall(tone,0,-1.5,0,19.34,11,8.61)
+    wall(slate,0,-1.53,0,19.4,1.95,8.67)
+    for j in range(n):
+        y=.29+j*step
+        for s in sides:
+            front(0x354751,0,y+step*.12,s*4.322,18.811,step*.68)
+            for k in range(5):
+                X=(k-2)*3.698
+                front(glints[(k+j+kind)%5],X,y+step*.134,s*4.34,3.495,step*.537)
+                front(tone,X+1.7,y+step*.115,s*4.367,.394,step*.691)
+            face(grid,(s*9.698,y,-2.128),(s*9.698,y,1.37),(s*9.698,y+step*.61,1.37),(s*9.698,y+step*.61,-2.128))
+            if s<0 or kind==3:continue
+            wall(mist,0,y-.13,4.57,18.96,.147,.843)
+            front(0x758d94,0,y,4.986,18.953,step*.294)
+    wall(tone,-7.1,0,-4.27,3.395,9.96,1.37)
+    wall(pearl,2.273,step*.879,-4.214,6.627,.158,1.45)
+    wall(tone,0,9.436,0,19.931,.252,9.901)
+    slab(0x808584,0,0,18.95,8.878,9.701)
+    wall(0xadb1b2,-6.496,9.687,-2.671,3.525,.942,3.054)
+    for i in range(3):
+        wall(mist,4.29+1.37*i,9.707,2.491,1.234,.426,1.337)
+        slab(drain,4.29+1.37*i,2.491,.818,.739,10.144)
+    for i in range(5):
+        slab(stone,0,1.394*(i-2),18.949,.114,9.721)
+
+def caisson():
+    # A weathered caisson with a battered tidal skirt and recessed joints.
+    # Pieces sit entirely inside the chart width, using 14 x 8 m units.
+    wall(0x42504d,0,-3,0,14,5.864,6.9)
+    for s in sides:
+        for i in range(4):
+            X=(i-1.5)*3.495
+            a,b=X-1.721,X+1.721
+            face(0x57635e,(a,-3,s*4),(a,.57,s*3.812),(b,.57,s*3.812),(b,-3,s*4))
+            face((0x82847d,0x7c827b,0x858987,0x758079)[i],
+                 (a,.57,s*3.812),(a,2.762,s*3.526),(b,2.762,s*3.526),(b,.57,s*3.812))
+            wall(0xa5a59c,X,2.712,s*3.437,3.451,.377,.842)
+            front(0x53605f,X+.347,1.731,s*3.718,.354,.246)
+            # Faceted basalt shore armour at the waterline.
+            z=s*3.745
+            for j in range(2):
+                u=X-.852+j*1.68
+                peak=(u-.102,.654+.169*((i+j)%3),z)
+                face((0x636763,0x485555)[j],(u-.843,-.421,4*s),peak,(u+.834,-.421,4*s))
+                face(0x777870,(u+.834,-.421,4*s),peak,(u+.856,.701,z))
+    wall(stone,0,2.796,0,13.937,.271,6.62)
+    for i in range(4):
+        X=(i-1.5)*3.49
+        wall((0xb6b5a8,0xa19f96,0xb6b5ab,0x999990)[i],X,3.048,0,3.393,.749,1.395)
+        wall(0x556060,X-1.71,3.049,0,.108,.656,1.286)
+        slab(0x777972,X-1.44,0,.112,1.388,3.802)
+        for s in sides:
+            slab((0x999990,0x8f9288,0x97978d,0x949389)[i],X,s*1.991,3.34,2.427,3.077)
+            slab(0x505858,X-1.699,s*1.991,.151,2.417,3.083)
+            slab(0xcdc3a8,X,s*2.944,3.259,.19,3.085)
+
+for i in range(4):
+    street_house(i)
+    emit('BayHouse'+str(i),'harbor',False)
+    street_block(i)
+    emit('BayBlock'+str(i),'harbor',False)
+caisson()
+emit('BayCaisson','harbor',False)
+
 for name,island in [('Kagoshima',False),('Sakurajima',True)]:
     random.seed(3921 if island else 7287)
     bulbs=[]
@@ -919,6 +1137,7 @@ for name,island in [('Kagoshima',False),('Sakurajima',True)]:
     station()
     traffic()
     background()
+    service_yard()
     emit(name,'harbor',False)
     for x,y,z,w,h,d in bulbs:box(0xffedb4,x,y,z,w,h,d)
     emit(name+'Light','harbor','sakura-ports' if island else False)

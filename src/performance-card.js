@@ -72,6 +72,7 @@ function propulsor(p,tr){
     tr('1軸・通常舵とバウスラスター','Single shaft · conventional rudder and bow thruster');
   if(p.appearance==='lng')return tr('蒸気タービン1基・推力1系統','One steam turbine · one thrust channel');
   if(p.appearance==='cargoFerry121')return tr('1軸・可変ピッチ','Single shaft · CPP');
+  if(p.appearance==='ferry73')return tr('2軸固定ピッチ想定・バウスラスター7 tf','Twin FPP assumed · 7 tf bow thruster');
   if(p.appearance==='ferry145')return tr('1軸・船首と船尾にスラスター','One shaft · bow and stern thrusters');
   if(p.appearance==='roro')return tr('2軸・2舵想定','Twin screw and twin rudder assumed');
   if(p.appearance==='bunker95'||p.appearance==='cable')return tr('2軸・可変ピッチ','Twin CPP');
@@ -104,7 +105,7 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
     result?measure(result.metres)+' / '+result.seconds.toFixed(1)+tr(' 秒',' s'):'—');
   const helm=rudderRange(p)+'°'+(p.model==='escort'?tr('（20 kt以上は20°）',' (20° at 20 kt or above)'):'');
   const direction=tr('未反映（舵中央・静水では回頭なし）','Not modelled · no swing in still water at midships');
-  const note=p.appearance==='bunker95'?tr('旅客船に横付けする補給船です。推進・速力・操船と補給は推定です。','Bunker vessel for alongside exercises. Estimated drive, speed, handling and transfer.'):p.appearance==='container400'?tr(
+  const note=p.appearance==='ferry73'?tr('鳥羽・伊良湖間のカーフェリー。満載喫水3.811 m。速力は公表航海速力が上限。操船応答と船体形状は推定。','Toba–Irago car ferry. Loaded draft 3.811 m. Speed capped at service speed. Handling and hull form estimated.'):p.appearance==='bunker95'?tr('旅客船に横付けする補給船です。推進・速力・操船と補給は推定です。','Bunker vessel for alongside exercises. Estimated drive, speed, handling and transfer.'):p.appearance==='container400'?tr(
     '横24列・24,346 TEU級。喫水16.5 m（試験軽載15.4 m）、主機65,000 kW、船首スラスター3,000 kW×2、操船性能は模擬用の推定です。',
     '24 rows, 24,346 TEU class. Assumed draft 16.5 m (15.4 m light trial), 65 MW engine, two 3 MW bow thrusters and simulated manoeuvring.'):p.appearance==='pctc'?tr(
     '名古屋港から完成車を運ぶ大型船です。7,000台は基準車換算。喫水・速力・操船性能と船首スラスターは推定です。',
@@ -131,7 +132,7 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
     (id==='container400'?row(tr('総トン数 / 載貨重量','Gross tonnage / deadweight'),p.gt.toLocaleString('en-US')+' GT / '+p.deadweightTons.toLocaleString('en-US')+' DWT'):'')+
     (p.coastal499?row(tr('総トン数','Gross tonnage'),'499 GT'+(p.teu?' · '+p.teu+' TEU':'')):'')+
     (p.appearance==='cargoFerry121'?row(tr('総トン数 / 旅客定員','Gross tonnage / passengers'),p.gt+' GT / '+p.passengerCapacity+tr('名','')):'')+
-    (p.appearance==='bunker95'||p.appearance==='roro'||p.appearance==='ferry145'||p.appearance==='cable'||p.appearance==='pctc'?row(tr('総トン数','Gross tonnage'),p.gt.toLocaleString('en-US')+' GT'):'')+
+    (p.appearance==='bunker95'||p.appearance==='roro'||p.appearance==='ferry73'||p.appearance==='ferry145'||p.appearance==='cable'||p.appearance==='pctc'?row(tr('総トン数','Gross tonnage'),p.gt.toLocaleString('en-US')+' GT'):'')+
     row(tr('推進方式（演習）','Propulsion model'),propulsor(p,tr))+
     row(tr('最大舵角 / 転舵速度上限','Helm limit / peak rate'),helm+' / '+p.rudderRate+tr('°/秒','°/s'))+
     row(tr('前進 / 後進上限','Ahead / astern limits'),p.maxKnots+' / '+p.reverseKnots+' kt')+

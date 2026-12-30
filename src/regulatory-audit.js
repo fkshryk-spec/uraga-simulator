@@ -93,7 +93,7 @@ const aliases={
   kurushimaEast:'kurushima',akashiKure:'akashi',bisan:'bisanEast',etajimaOut:'etajimaIn',
   kirikushiUjina:'etajimaIn',ujinaKirikushi:'etajimaIn',koyoKure:'etajimaIn',kureKoyo:'etajimaIn'
 };
-const tokyoScenarios=new Set('cargo container364 container400 lng cape290 roro cable bunker95 coastal499 box499 oil499 cement499 north south inbound outbound encounter harumiRun kurofune yukikaze hibiki escort248 escort150 escort161 escort133 usCruiser usCarrier shimakaze asev ropax cargoFerry121 ferry144 ferry145 ferry199 cruise230 ferry224 tanker vlcc liner1912 free pivot outside ferry vhfFerry fast'.split(' '));
+const tokyoScenarios=new Set('cargo container364 container400 lng cape290 roro cable bunker95 coastal499 box499 oil499 cement499 north south inbound outbound encounter harumiRun kurofune yukikaze hibiki escort248 escort150 escort161 escort133 usCruiser usCarrier shimakaze asev ferry73 ropax cargoFerry121 ferry144 ferry145 ferry199 cruise230 ferry224 tanker vlcc liner1912 free pivot outside ferry vhfFerry fast'.split(' '));
 export function rulesFor(mode){
   const id=mode?.split('-').at(-1);
   return registry[aliases[id]??id]??(tokyoScenarios.has(id)?registry.uraga:normalizeAudit(id??'—'));

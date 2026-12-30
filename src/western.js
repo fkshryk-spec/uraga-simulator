@@ -5,6 +5,7 @@ import {tatsumiPart} from './tatsumi.js';
 import {inletPart} from './uraga-inlet.js';
 import {voyageProjection,ikiEpoch} from './offshore.js';
 import {initSyowa,syowaEpoch,syowaPart} from './syowa.js';
+import {isIseFerry,iseCrossing} from './ise-ferry.js';
 import {isSakura,sakuraCrossing} from './sakura-route.js';
 import {viaAshibe} from './offshore.js';
 import {ikiAids} from './iki-ports.js';
@@ -21,7 +22,7 @@ import {hazardNear} from './cuba-coast.js';
 import {portRule,approachNote} from './australia-port.js';
 import {prepareLocks} from './locks.js';
 import {excluded,operatingDraft,flowAlong,limitText,inBoundary} from './passage-rules.js';
-import {channelInfo,channelMessage} from './jp-route-status.js';
+import {channelInfo,channelMessage,iragoEncounter} from './jp-route-status.js';
 import {chartClearance} from './bridge-passage.js';
 import {ondoInfo} from './ondo.js';
 import {kisarazuApproach,kisarazuPart} from './kisarazu.js';
@@ -160,7 +161,7 @@ function currents(sim,ms,x,z){
       v.started=v.quarter>3;
     }
     if(sim.mode!=='ikiTsushima'&&sim.mode!=='ryukyu'&&!sim.freeSailing&&!regions[sim.mode].port&&(!v.loop||v.started)&&
-      (v.loop||v.nav.i===v.path.length-1)&&dist(own,v.path.at(-1))<220)v.arrived=true;
+      (v.loop||v.nav.i===v.path.length-1)&&dist(own,v.path.at(-1))<(v.route.iseFerry?80:220))v.arrived=true;
     const i=v.nav.i,a=v.path[i-1],b=v.path[i];
     const along=course(a,b);
     v.wrongLane=false;
@@ -265,7 +266,7 @@ export function startAt(mode,path,part){
 }
 export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='syowa'?syowaEpoch(part):mode==='ikiTsushima'?ikiEpoch(part):fixedEpoch,groupKnots=12,scene=''){
   ship??=mode==='bayTokyo'&&inletPart(part)?'pleasure':mode==='bayTokyo'&&ulcvStart(part)?'container400':mode==='bayTokyo'&&tatsumiPart(part)?'coastal499':mode==='syowa'?'icebreaker':mode==='ikiTsushima'?(viaAshibe(part)?'ropax':'cargoFerry121'):
-    isSakura(mode,part)?'ropax':mode==='ryukyu'?'ferry145':mode==='ondoKure'?'pleasure':regions[mode]&&!regions[mode].domestic?'container':'escort';
+    isIseFerry(mode,part)?'ferry73':isSakura(mode,part)?'ropax':mode==='ryukyu'?'ferry145':mode==='ondoKure'?'pleasure':regions[mode]&&!regions[mode].domestic?'container':'escort';
   if(mode==='syowa')part=syowaPart(part);
   const reason=excluded(mode,ship);
   if(reason)throw new RangeError(reason);
@@ -275,7 +276,10 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   // outbound guide follows its own simulated track on the other side.
   if(mode==='irago'){
     const chart=route.chart;
-    if(part===nagoyaDeparture.part){
+    if(isIseFerry(mode,part)){
+      if(ship!=='ferry73')throw new RangeError('73m級カーフェリー専用です');
+      route=iseCrossing(route,part);
+    }else if(part===nagoyaDeparture.part){
       route={...route,name:nagoyaDeparture.ja,en:nagoyaDeparture.en,fromNagoya:true,
         points:chart.opposite,chart:{...chart,route:chart.opposite,opposite:chart.route}};
     }else route={...route,name:'伊良湖水道・伊勢湾　太平洋 → 名古屋港（金城ふ頭沖）',en:'Irago · Pacific to Nagoya (off Kinjo Pier)'};
@@ -383,7 +387,7 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   const limit=mode==='suez'||mode==='redSea'&&part===1?(ships[ship].model==='tanker'&&ships[ship].draft>44*.3048?14:16)/1.852:
     mode==='bosporus'||mode==='dardanelles'||mode==='redSea'&&part===2||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
   if(mode==='aden'&&part<2)epoch=Math.floor(epoch/86400000)*86400000+60000*groupDeparture(part,groupKnots);
-  const knots=route.sakura?3:mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
+  const knots=route.iseFerry?(part>=185?13:4):route.sakura?3:mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
   const startHeading=route.initialHeading??heading;
   const own=setCruise(createBoat(ships[ship],pos.x,pos.z,startHeading),mode==='syowa'?[6,5,6.65,0,3][part]:kimitsu?2:exercise?.approach?2:chibaQuay||exercise?0:knots);
   if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;
@@ -450,7 +454,10 @@ export function westInfo(sim,tr){
     if(sim.mode==='irago'){
       const outbound=v.route.fromNagoya,{lat}=unproject(sim.own);
       if(outbound)status=tr('南航','Outbound')+(v.speedLimit?' · '+v.speedLimit+' kt STW':'');
-      if(v.nagoyaChannel>=0){
+      if(v.route.iseFerry){
+        status=name+tr('・模擬交通',' · simulated traffic')+(v.speedLimit?' · '+v.speedLimit+' kt STW':'');
+        cue=tr('航路船・巨大船を避航。横断時は12 kt制限の対象外','Give way to through traffic including giants · 12 kt limit except when crossing');
+      }else if(v.nagoyaChannel>=0){
         const east=v.nagoyaChannel===0;
         status=(east?tr('名古屋港・東航路','Nagoya · East Channel'):tr('名古屋港・北航路','Nagoya · North Channel'))+
           (outbound?tr(' 出港',' outbound'):tr(' 入港',' inbound'));
@@ -526,8 +533,15 @@ export function westInfo(sim,tr){
     if(v.channelRule){
       warn ||= v.channelRule.giant;
       cue=channelMessage(v.channelRule,tr);
+    }else if(v.route.iseFerry){
+      const approaching=iragoEncounter(sim);
+      if(approaching){
+        warn=true;
+        cue=approaching==='giant'?tr('巨大船接近・航路船を避けて横断','Giant ship approaching · give way before crossing'):
+          tr('航路船接近・横断前に避航','Through traffic approaching · give way before crossing');
+      }
     }else if(v.wrongLane)cue=tr('対向側に接近・白破線を確認','Near opposing lane · check white dashes');
-    if(warn&&!sim.freeSailing)cue+='\n'+tr('参考線から ','Off track ')+formatDistance(nav.off);
+    if(warn&&!sim.freeSailing&&(!v.route.iseFerry||nav.off>2600))cue+='\n'+tr('参考線から ','Off track ')+formatDistance(nav.off);
     if(sim.mode==='cubaLoop'){
       const edge=availableSpace(sim.own,v.geography.bounds);
       const hazard=hazardNear(v.route.chart,sim.own,1852);

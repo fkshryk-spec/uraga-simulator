@@ -320,6 +320,70 @@
       9.3
     ]
   },
+  "ferry73": {
+    "name": "カーフェリー73m級",
+    "model": "passenger",
+    "appearance": "ferry73",
+    "color": "#f4f6f7",
+    "length": 73.32,
+    "beam": 13.8,
+    "draft": 3.811,
+    "draftEstimate": false,
+    "propulsion": "diesel-fpp",
+    "draftSource": "https://www.isewanferry.co.jp/files/libs/18597/202507141353203944.pdf",
+    "bridgeView": [
+      26.55,
+      13.85,
+      10.8
+    ],
+    "maxKnots": 16.3,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        14,
+        16.3
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 6.2,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "turnRatio": 3.45,
+    "rudderExponent": 0.66,
+    "stopRatio": 4.1,
+    "thrustLag": 5,
+    "shiftDelay": 2,
+    "yawLag": 6,
+    "rudderRate": 3,
+    "followLag": 0.45,
+    "flowLag": 0.1,
+    "aheadGain": 1.45,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "rudderOrders": "merchant",
+    "gt": 2333,
+    "displacementTons": 1977,
+    "deadweightTons": 504,
+    "passengerCapacity": 500,
+    "engineKw": 2998,
+    "shafts": 2,
+    "bowThrusterTf": 7,
+    "handlingEstimate": true
+  },
   "ropax": {
     "name": "カーフェリー79m級",
     "model": "passenger",

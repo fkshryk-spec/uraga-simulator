@@ -6,7 +6,7 @@ import {sceneryFeatures} from './watch-vector.js';
 import {nearDocks,nearUkoBerth} from './port-zones.js';
 import {plateau,combineRoofs} from './port-plateau.js';
 import {portFittings} from './port-fittings.js';
-import {extent as sakuraGrid} from './sakura-grid.js';
+import {extent as sakuraGrid,sakuraDistrict} from './sakura-grid.js';
 
 const ortho='https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/';
 const eox='https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/';
@@ -82,8 +82,8 @@ function coastMaterial(base,grids,gonoura,sakura){
       float chisel=dot(n,normalize(vec3(-.32,.38,.83)))-.39;
       float grain=.28*(crowns.a-.5)+.31*(a.a-.5)+.19*(b.g-.5);
       lava*=mix(vec3(.92,.94,.96),vec3(.81,.75,.71),exposed);
-      lava*=.66+.43*mix(sun,.48,overcast)+grain+.46*chisel;
-      col=mix(col,lava,mountain*mix(.48,.92,exposed));
+      lava*=max(.33,.63+.51*mix(sun,.48,overcast)+grain+.59*chisel);
+      col=mix(col,lava,mountain*mix(.68,.95,exposed));
     }
   `:'';
   return new T.ShaderMaterial({uniforms,side:base.side,fog:true,vertexColors:sakura,
@@ -124,6 +124,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
   // A georeferenced overview travels inside these ports' lazy chart packs.
   // Leave the near grids free for detailed online cells and building footprints.
   const chart=sim.west?.route.chart;
+  const ferryDistrict=sakuraDistrict(chart);
   const orthoPack=chart?.ortho;
   const ferryEdges=chart?.ferryQuays&&chart.wharfEdges.map(([a,b])=>project((a[0]+b[0])/2,(a[1]+b[1])/2));
   const ferry=ferryEdges?(x,z)=>ferryEdges.some(p=>Math.hypot(x-p.x,z-p.z)<410):
@@ -159,7 +160,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
     img.src=orthoPack;
   }
   scene.add(root);
-  if(!local)source.detailedAt=(x,z)=>{if(port?.occupied(x,z))return true;for(const c of cells.values())if(c.drawn&&has(c.b,x,z))return true;return false;};
+  if(!local)source.detailedAt=(x,z)=>{if(port?.occupied(x,z))return true;if(ferryDistrict?.(x,z))return false;for(const c of cells.values())if(c.drawn&&has(c.b,x,z))return true;return false;};
   if(!local)source.equippedAt=(x,z)=>{
     for(const c of cells.values())if(c.docks?.userData.stats.quays&&has(c.b,x,z))return true;
     return false;
@@ -359,7 +360,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
       for(let j=2;j<p.length;j+=2)built.lineTo(p[j],p[j+1]);
       built.closePath();
       const {area,row}=block,[h,x,z]=row;
-      if(cuba?.occupied(x,z)||source.iragoOccupied?.(x,z)||fromLocal(x,z)||!inland(x,z))continue;
+      if(cuba?.occupied(x,z)||source.iragoOccupied?.(x,z)||ferryDistrict?.(x,z)||fromLocal(x,z)||!inland(x,z))continue;
       if((mode==='bay'||mode==='uraga')&&scene.userData.uragaCity?.occupied?.(x,z))continue;
       if(area<(detail?35:185)&&h<(detail?8:12))continue;
       if(!detail&&h<9&&area<350)continue;

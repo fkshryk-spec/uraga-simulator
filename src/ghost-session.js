@@ -13,9 +13,9 @@ const types=[
  ['container400','コンテナ船'],['coastal499','内航船'],['cargoFerry121','貨物フェリー'],
  ['generalCargo','一般貨物船'],['jpCoaster','小型貨物船'],['utility','作業船'],['passenger','客船'],
  ['ferry144','フェリー'],['container364','コンテナ船'],['box499','内航船'],['oil499','内航タンカー'],
- ['cement499','セメント船'],['cape290','ばら積み船'],['jetfoil','高速船'],['kurofune','黒船'],['bunker95','燃料補給船']
+ ['cement499','セメント船'],['cape290','ばら積み船'],['jetfoil','高速船'],['kurofune','黒船'],['bunker95','燃料補給船'],['ferry73','フェリー']
 ];
-const englishClasses=['Cargo ship','Ferry','Tanker','Container ship','Icebreaker','Cruise ship','Fishing vessel','Small craft','Ro-ro','LNG carrier','Bulk carrier','Car carrier','Research vessel','Cable ship','Tug','Yacht','Ferry','Ferry','Ferry','Expedition ship','Container ship','Coaster','Freight ferry','General cargo','Coaster','Workboat','Passenger ship','Ferry','Container ship','Coaster','Oil tanker','Cement carrier','Bulk carrier','Hydrofoil','Paddle steamer','Bunker vessel'];
+const englishClasses=['Cargo ship','Ferry','Tanker','Container ship','Icebreaker','Cruise ship','Fishing vessel','Small craft','Ro-ro','LNG carrier','Bulk carrier','Car carrier','Research vessel','Cable ship','Tug','Yacht','Ferry','Ferry','Ferry','Expedition ship','Container ship','Coaster','Freight ferry','General cargo','Coaster','Workboat','Passenger ship','Ferry','Container ship','Coaster','Oil tanker','Cement carrier','Bulk carrier','Hydrofoil','Paddle steamer','Bunker vessel','Ferry'];
 const rad=Math.PI/180,wrap=x=>((x%360)+540)%360-180;
 const ttl=8500,step=2100,scale=111195;
 const keyOK=id=>typeof id==='string'&&/^[a-f0-9]{16}$/.test(id);

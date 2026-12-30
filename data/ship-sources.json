@@ -144,6 +144,29 @@
         }
       ]
     },
+    "ferry73": {
+      "name": [
+        "カーフェリー 73 m級",
+        "Car ferry · 73 m"
+      ],
+      "note": [
+        "鳥羽・伊良湖間の公表値を基に航海速力16.3 ktを上限に設定。喫水は満載時。2軸2舵、固定ピッチ外回り、船首スラスターのみと想定。外観と操船応答は推定。",
+        "Service speed capped at 16.3 kt, loaded draft. Twin rudders, outward-turning fixed-pitch screws and a bow thruster only are assumed. Appearance and handling estimated."
+      ],
+      "refs": [
+        {
+          "title": [
+            "鳥羽～伊良湖 使用船舶要目表（2024年6月）",
+            "Toba–Irago vessel particulars (June 2024)"
+          ],
+          "url": "https://www.isewanferry.co.jp/files/libs/18597/202507141353203944.pdf",
+          "scope": [
+            "全長・登録幅・満載喫水・排水量・旅客定員・航海速力・主機・バウスラスター・錨",
+            "Length, registered breadth, loaded draft, displacement, passengers, service speed, engines, bow thruster and anchors"
+          ]
+        }
+      ]
+    },
     "ropax": {
       "name": [
         "カーフェリー 79 m級",

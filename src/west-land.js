@@ -12,7 +12,7 @@ import {outsideOsaka} from './ajigawa.js';
 import {kureGrid,kureHeight,nearKure,kureMap,kureShader} from './kure.js';
 import {kanmonTerrain,kureTerrain} from '#area-data';
 
-function cut(ring,axis,line,left,right,boundaryHeight){
+function cut(ring,axis,line,left,right,boundaryHeight,detailBoundary){
   const n=ring.length;
   const cuts=[];
   let a=ring[n-1];
@@ -22,7 +22,7 @@ function cut(ring,axis,line,left,right,boundaryHeight){
       const t=(line-a[axis])/(b[axis]-a[axis]);
       const other=a[1-axis]+t*(b[1-axis]-a[1-axis]);
       const p=axis?[other,line,a[3],a[3]]:[line,other,a[3],a[3]];
-      if(boundaryHeight&&!a[3]&&(kanmon.boundary(p[0],p[1])||kure.boundary(p[0],p[1]))){
+      if(boundaryHeight&&!a[3]&&(detailBoundary?.(p[0],p[1])||kanmon.boundary(p[0],p[1])||kure.boundary(p[0],p[1]))){
         const h1=a[4]??boundaryHeight(a[0],a[1],a[2]);
         const h2=b[4]??boundaryHeight(b[0],b[1],b[2]);
         p[4]=h1+t*(h2-h1);
@@ -159,7 +159,8 @@ function build(tile,height,mode,detail,forms){
     if(w<=cell&&d<=cell){for(const ring of rings)patch(ring);return;}
     const left=[],right=[],axis=w>d?0:1;
     const line=axis?z+d/2:x+w/2;
-    for(const ring of rings)cut(ring,axis,line,left,right,fine?height:null);
+    const stitch=detail?.boundary&&w<=256&&d<=256?detail.boundary:null;
+    for(const ring of rings)cut(ring,axis,line,left,right,fine||stitch?height:null,stitch);
     if(axis){
       descend(left,x,z,w,d/2,fine);descend(right,x,line,w,d/2,fine);
     }else{

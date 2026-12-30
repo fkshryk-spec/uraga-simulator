@@ -152,7 +152,7 @@ function liberty(p){
 // precedence over both versions, including when a tile arrives mid-frame.
 function harborDetail(group,land,districts){
   const batches=[],selected=new Map();
-  let lastKit,lastRevision,lastRelief,cx,cz;
+  let lastKit,lastRevision,lastRelief,lastFerry,cx,cz;
   function clear(){
     // Geometry and material belong to the kit, shared by all ports.
     for(const mesh of batches){mesh.removeFromParent();mesh.dispose();}
@@ -161,7 +161,8 @@ function harborDetail(group,land,districts){
     selected.clear();
   }
   function update(kit,{x,z}){
-    const changed=lastKit!==kit||lastRelief!==land.reliefRevision;
+    const changed=lastKit!==kit||lastRelief!==land.reliefRevision||lastFerry!==land.sakuraOccupied;
+    lastFerry=land.sakuraOccupied;
     lastRelief=land.reliefRevision;
     if(!changed&&(!kit||lastRevision===land.revision&&Math.hypot(x-cx,z-cz)<36))return;
     cx=x;cz=z;lastKit=kit;lastRevision=land.revision;
@@ -174,7 +175,7 @@ function harborDetail(group,land,districts){
       for(const row of rows){
         const {w,d,h}=row;
         const dist=Math.hypot(row.x-x,row.z-z)-(selected.has(row)?85:0);
-        if(dist>1150||land.detailedAt?.(row.x,row.z)||land.iragoOccupied?.(row.x,row.z))continue;
+        if(dist>1150||land.detailedAt?.(row.x,row.z)||land.iragoOccupied?.(row.x,row.z)||land.sakuraOccupied?.(row.x,row.z))continue;
         const width=Math.max(w,d),depth=Math.min(w,d);
         const seed=Math.abs(Math.sin(row.x*.19+row.z*.44)*9743.7)%1;
         const name=kit.fit(width,depth,h,seed);
@@ -261,14 +262,15 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
       }
       // Streamed footprints replace just the corresponding low-detail
       // district instances. Restore them on eviction or loss of coverage.
-      if(district.dirty||district.revision!==land.revision||district.yards!==land.iragoOccupied){
+      if(district.dirty||district.revision!==land.revision||district.yards!==land.iragoOccupied||district.ferry!==land.sakuraOccupied){
+        district.ferry=land.sakuraOccupied;
         district.yards=land.iragoOccupied;
         district.dirty=false;
         district.revision=land.revision;
         let n=0,tall=0;
         for(let i=0;i<rows.length;i++){
           const r=rows[i];
-          if(detail.has(r)||land.detailedAt?.(r.x,r.z)||land.iragoOccupied?.(r.x,r.z))continue;
+          if(detail.has(r)||land.detailedAt?.(r.x,r.z)||land.iragoOccupied?.(r.x,r.z)||land.sakuraOccupied?.(r.x,r.z))continue;
           mesh.instanceMatrix.array.set(matrix.subarray(i*16,i*16+16),n*16);
           mesh.instanceColor.array.set(rgb.subarray(i*3,i*3+3),n*3);
           if(r.h>=15)tall++;

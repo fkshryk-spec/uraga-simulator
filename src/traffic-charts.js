@@ -58,6 +58,8 @@ function starboard(points,coast){
     return points[i];
   });
 }
+import {iseTrack} from './ise-ferry.js';
+import {ferryLane} from './ise-traffic.js';
 export function chartLanes(sim){
   const {route}=sim.west,data=route.chart,id=sim.mode;
   if(packed.has(data.route))return packed.get(data.route);
@@ -144,6 +146,8 @@ export function chartLanes(sim){
     for(const e of data.crossings??[])lanes.push({...e,route:id,from:e.id+'-start',to:e.id+'-end',
       terminal:{ja:e.name,en:e.en??e.name},aliases:(e.aliases??[]).map(norm)});
   }
+  if(id==='irago')lanes.push({id:ferryLane,branch:true,name:'鳥羽 → 伊良湖',route:id,from:'toba',to:ferryLane,
+    terminal:{ja:'伊良湖港沖',en:'Off Irago'},aliases:[],points:iseTrack(183)});
   packed.set(data.route,lanes);
   return lanes;
 }

@@ -11,7 +11,7 @@ const follow=(x,target,dt,tau)=>x+(target-x)*(-Math.expm1(-dt/tau));
 const slew=(x,target,dt,rate)=>x+clip(target-x,dt*rate);
 const square=x=>x*Math.abs(x);
 const groups={
-  ferry:['twin',210],ferry144:['twin',150],bunker95:['twin',190],roro:['twin',135],cable:['twin',165],
+  ferry73:['twin',195],ferry:['twin',210],ferry144:['twin',150],bunker95:['twin',190],roro:['twin',135],cable:['twin',165],
   ferry145:['singleDual',145],ferry224:['pod',120,130],
   cargoFerry121:['single',170],container:['single',100],container364:['single',80],container400:['single',76],
   tanker:['single',100],lng:['single',85],bulk190:['single',100],cape290:['single',80],pctc:['single',95]
@@ -35,7 +35,7 @@ export function dockingGear(spec){
   }
   if(!Object.hasOwn(groups,id))return null;
   const [kind,rpm,podRpm=0]=groups[id];
-  return {kind,bow:true,stern:id!=='bunker95'&&(kind==='twin'||kind==='singleDual'),maxRudder:kind==='pod'?0:rudderRange(spec),
+  return {kind,bow:true,stern:id!=='bunker95'&&id!=='ferry73'&&(kind==='twin'||kind==='singleDual'),maxRudder:kind==='pod'?0:rudderRange(spec),
     ...screwProfile(spec),
     rpm:id==='tanker'&&spec.length>300?75:rpm,podRpm};
 }
@@ -147,7 +147,9 @@ export function dockingStep(b,dt,waveDrag=0,currentGradient=0,sim){
   motors(d,p,dt);
   const a=d.actual,pair=d.kind==='twin',pod=d.kind==='pod';
   const scale=Math.sqrt(145/L),drive=.058*scale*(d.driveScale??1);
-  const jet=.018*scale*(d.jetScale??1),arm=.4*L;
+  // For a published transverse rating use tf/t × g at rest. The 25% added mass is an estimate.
+  const jet=p.bowThrusterTf&&p.displacementTons?p.bowThrusterTf*9.80665/(1.25*p.displacementTons):.018*scale*(d.jetScale??1);
+  const arm=.4*L;
   const span=p.twinShaft?.spacingM??p.beam*.44;
   let lateral=jet*((a.bow??0)+(a.stern??0));
   let moment=jet*arm*(d.jet.bow-d.jet.stern)*d.yawGain;

@@ -9,6 +9,7 @@ import {polarTimes,iceYear,syowaPart} from './syowa.js';
 // bridge normally restarts the simulation, so no synthetic change events.
 import {publicEdition} from './edition.js';
 import {limitNote,restrictSelect,civilianOnly,cubaNotice,excluded,hiddenShip,syowaBlocked} from './passage-rules.js';
+import {isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura,fitsSakura} from './sakura-route.js';
 import {regions,nagoyaDeparture} from './world.js';
 import {portStart} from './ports.js';
@@ -45,6 +46,12 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   Object.assign(nagoya.dataset,{route:'irago',ja:nagoyaDeparture.ja,en:nagoyaDeparture.en});
   nagoya.hidden=nagoya.disabled=true;
   byId('westPart').append(berthStart,quayStart,nagoya);
+  for(const [part,[ja,en]] of Object.entries(iseStarts)){
+    const start=new Option(ja,part);
+    Object.assign(start.dataset,{route:'irago',ja,en});
+    start.hidden=start.disabled=true;
+    byId('westPart').append(start);
+  }
   for(const {mode,part,ja,en} of dockingStarts){
     const start=new Option(ja,part);
     Object.assign(start.dataset,{route:mode,ja,en});
@@ -216,7 +223,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       if(start)start.textContent=pick.value==='dezu'?tr('出洲ふ頭・仮バース（推定）','Dezu · simulated berth'):tr(quayStart.dataset.ja,quayStart.dataset.en);
     }
     const scene=selectedScene();
-    $('TrafficOption').hidden=!supported||live||!!scene;
+    $('TrafficOption').hidden=!supported||live||!!scene||isIseFerry(id,+$('Part').value);
     $('Simulated').checked=!live&&simulatedFor(id);
     $('TrafficGuide').hidden=!!scene||!bonus||!(bisan||akashi||region==='tokyo'&&supported);
     $('Sources').hidden=!bisan;
@@ -236,6 +243,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   function conditions(next){
     mode=next;
     const id=$('Route').value,live=mode==='capture';
+    if(id==='irago'){
+      const part=+$('Part').value;
+      $('Route').selectedOptions[0].textContent=tr(...(iseStarts[part]??regions.irago.route));
+    }
     if(id==='ryukyu'){
       const row=$('Route').selectedOptions[0],part=+$('Part').value;
       row.textContent=isSakura(id,part)?tr(...regions.ryukyu.starts[part]):tr(...regions.ryukyu.route);
@@ -288,7 +299,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       }
       return;
     }
-    $('Hint').textContent=selectedScene()?tr('出航時の模擬配置です。実際のAISは使いません。採点はありません。','Simulated starting traffic · no AIS or scoring.'):
+    $('Hint').textContent=isIseFerry(id,+$('Part').value)?tr('鳥羽〜伊良湖・公称23.2 km、55分。沖から沖への推定経路。大型船は架空交通です。','Toba–Irago service · 23.2 km, 55 min. Estimated offshore track with simulated traffic.'):
+      selectedScene()?tr('出航時の模擬配置です。実際のAISは使いません。採点はありません。','Simulated starting traffic · no AIS or scoring.'):
       simulated()?tr('指定日時に応じた架空交通です。実際のAISは使いません。','Simulated fleet for this date and time. No live AIS.'):
       bisanRoute(id)?tr('初回取得のAIS船位を使います。小型船の一部は模擬です。','Initial AIS positions. Some small boats may be simulated.'):
       tr('AISは初回取得の船位です。履歴は出航後「過去を指定」。','Initial AIS snapshot. For history, select Past time after departure.');
@@ -304,12 +316,13 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const inlet=id==='bayTokyo'&&inletPart($('Part').value);
     const heavy=id==='bayTokyo'&&ulcvStart($('Part').value);
     const sakura=isSakura(id,+$('Part').value);
-    const oversize=sakura&&!fitsSakura(vesselSpecs[$('Ship').value])||inlet&&!inletFits(vesselSpecs[$('Ship').value])||!!heavy&&$('Ship').value!=='container400'||atTatsumi&&!fitsTatsumi(vesselSpecs[$('Ship').value]);
+    const ise=isIseFerry(id,+$('Part').value);
+    const oversize=ise&&$('Ship').value!=='ferry73'||sakura&&!fitsSakura(vesselSpecs[$('Ship').value])||inlet&&!inletFits(vesselSpecs[$('Ship').value])||!!heavy&&$('Ship').value!=='container400'||atTatsumi&&!fitsTatsumi(vesselSpecs[$('Ship').value]);
     const box=$('Restrictions'),button=$('Start'),blocked=invalid||oversize||!!result?.blocked||
       (region!=='tokyo'&&(!$('Ship').value||!!excluded(id,$('Ship').value)));
     const gear=thrusterControls(vesselSpecs[$('Ship').value],tr);
     const docking=gear&&gear+tr('（岸壁付近・4 kt未満）',' (near a quay, below 4 kt)');
-    const berthNote=id==='irago'?
+    const berthNote=ise?tr('航路を横断するときは航路船を避け、直角に近い角度で速やかに。対水12 kt制限は横断時を除く。港内水深未確認。','Give way to through traffic. Cross promptly, near right angles. 12 kt STW except when crossing. Port depths unverified.'):id==='irago'?
       tr('伊良湖水道航路は横断時を除き対水12 kt以下。伊勢湾第4〜6号は左舷側（500総トン以上への航行指導）。名古屋港の経路は推定。','Irago 12 kt STW except crossing. JCG guidance for 500+ GT · leave Ise Nos. 4–6 to port. Simulated Nagoya approach.')+
       (vesselSpecs[$('Ship').value]?.draft>=10?tr(' 喫水に注意。北航路の公表水深は10〜12 m。船底余裕は未確認。',' Check draft. North Channel published depth 10–12 m. Clearance unknown.'):''):id==='bayKisarazu'&&+$('Part').value===kisarazuPart?
       tr('県資料の西岸壁7〜12号は水深11 m。奥の現況水深は未確認。','West 7–12 published depth 11 m. Inner depth unknown.'):id==='chiba'&&+$('Part').value===127?
@@ -324,7 +337,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       electric:tr('電気推進・双ポッド・船首スラスター','Twin electric pods · bow thruster'),
       singleDual:tr('単軸・船首船尾スラスター','Single screw · bow and stern thrusters'),
       pod:tr('主軸・CRPポッド・船首スラスター','Main · CRP pod · bow thruster'),single:tr('単軸・船首スラスター','Single screw · bow thruster')})[type];
-    const guidance=sakura?tr('桜島の模擬経路は全長175 m以下。防波堤の開口部に注意。水深未確認。','Simulated crossing · LOA ≤175 m. Watch the breakwater openings. Depth unverified.'):inlet?tr('浦賀港は小型船専用（模擬、全長30 m・喫水2.5 m以下）。渡船に注意。水深未確認。','Uraga Harbour · simulated approach, LOA ≤30 m, draft ≤2.5 m. Watch for the ferry. Depth unverified.'):
+    const guidance=ise&&oversize?tr('73m級カーフェリーを選択してください。','Choose the 73 m car ferry.'):sakura?tr('桜島の模擬経路は全長175 m以下。防波堤の開口部に注意。水深未確認。','Simulated crossing · LOA ≤175 m. Watch the breakwater openings. Depth unverified.'):inlet?tr('浦賀港は小型船専用（模擬、全長30 m・喫水2.5 m以下）。渡船に注意。水深未確認。','Uraga Harbour · simulated approach, LOA ≤30 m, draft ≤2.5 m. Watch for the ferry. Depth unverified.'):
       heavy?(oversize?tr('400m級コンテナ船を選んでください。','Select the 24,000 TEU ship.'):ulcvGuide(heavy,english())):atTatsumi?(oversize?tr('辰巳の接岸体験は全長80 m以下・喫水5 m未満の船を選択してください。','For this exercise select a ship up to 80 m with draft under 5 m.'):
       +$('Part').value===150?tr('右へ離岸し、南へ回頭。青海を南から回って辰巳の青い上屋へ。模擬経路・水深欠測あり。','Move off to starboard and turn south. Round Aomi to the south for the blue shed. Simulated track with depth gaps.'):
       tr('青い上屋が目印。岸壁の公表水深は5 m。接岸位置・水深の適用範囲は推定。','Look for the blue shed. Published quay depth 5 m. Berth position and depth coverage estimated.')):
@@ -555,6 +568,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   };
   $('Route').onchange=()=>{remembered.set(region,$('Route').value);parts();conditions(mode);loadSelection();};
   $('Part').onchange=()=>{
+    if(isIseFerry($('Route').value,+$('Part').value))$('Ship').value='ferry73';
     if($('Route').value==='ryukyu'&&['ropax','ferry145'].includes($('Ship').value))
       $('Ship').value=isSakura('ryukyu',+$('Part').value)?'ropax':'ferry145';
     if($('Route').value==='ikiTsushima'&&['ropax','cargoFerry121'].includes($('Ship').value))

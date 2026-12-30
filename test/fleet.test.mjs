@@ -29,7 +29,7 @@ function options(id){
 const fleet=options('westShip'),parts=options('westPart');
 test('all playable ships appear in extras while the primary Uraga menu leads with civilian options',()=>{
   const primary=launchShips(fleet,false).map(o=>o.value);
-  assert.deepEqual(primary,['container','container364','container400','lng','cape290','roro','bunker95','cable','coastal499','box499','oil499','cement499','cargoFerry121','ropax','ferry144','ferry145','cruise230','ferry199','ferry224','tanker','vlcc','pleasure','escort']);
+  assert.deepEqual(primary,['container','container364','container400','lng','cape290','roro','bunker95','cable','coastal499','box499','oil499','cement499','cargoFerry121','ferry73','ropax','ferry144','ferry145','cruise230','ferry199','ferry224','tanker','vlcc','pleasure','escort']);
   const playable=new Set(Object.values(situations).map(([id])=>id));
   playable.delete('asev');
   const extras=launchShips(fleet,true);

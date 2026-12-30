@@ -121,3 +121,48 @@ test('Sakurajima · updating relief re-grounds building instances in the new ter
   assert.ok(Math.abs(group.children[0].instanceMatrix.array[13]-initial-12)<.01);
   paint.dispose();
 });
+test('Sakurajima · replace all 977 plots once, then restore the distant district on eviction',async t=>{
+  const scene=new T.Scene(),group=new T.Group(),land={ground:()=>2.1};
+  scene.userData.coastalLand=land;
+  const paint=waterfront({...chart,buildings:district.buildings},group,land,sim.coast,null,'ryukyu');
+  function visible(){
+    paint(camera,false,null,camera);
+    return group.children.reduce((sum,m)=>sum+m.count,0);
+  }
+  const before=visible();
+  assert.ok(before>0);
+  const layer=make(scene,decode);
+  layer.update(chart,camera,1);
+  await turn();
+  layer.update(chart,camera,1);
+  assert.equal(visible(),0);
+  const batches=[];
+  scene.traverse(m=>{if(/^Bay(House|Block)\d$/.test(m.name))batches.push(m);});
+  assert.equal(batches.length,8);
+  assert.equal(batches.reduce((sum,m)=>sum+m.count,0),district.buildings.length);
+  const expected=new Set(district.buildings.map(([lon,lat])=>{
+    const p=chart.toLocal(lon,lat);
+    return [Math.fround(p.x),Math.fround(p.z)].join();
+  }));
+  for(const batch of batches){
+    assert.ok(batch.geometry.hasAttribute('color')&&batch.instanceColor.count===batch.count);
+    const matrix=new T.Matrix4();
+    for(let i=0;i<batch.count;i++){
+      batch.getMatrixAt(i,matrix);
+      const [x,y,z]=matrix.elements.slice(12,15);
+      assert.ok(expected.delete([x,z].join()));
+      assert.ok(Math.abs(y-2.1)<.001&&matrix.determinant()>0);
+    }
+  }
+  const walls=scene.getObjectByName('BayCaisson');
+  assert.ok(walls.count>60&&walls.geometry.attributes.position.count>100);
+  t.diagnostic(batches.map(m=>m.name+' '+m.count).join(', ')+', caissons '+walls.count);
+  land.ground=()=>8.1;land.reliefRevision=1;
+  layer.update(chart,camera,1);
+  assert.ok(Math.abs(scene.getObjectByName('BayHouse0').instanceMatrix.array[13]-8.1)<.001);
+  layer.update(null,camera,1);
+  assert.equal(visible(),before);
+  assert.equal(land.sakuraOccupied,undefined);
+  paint.dispose();
+  layer.dispose();
+});

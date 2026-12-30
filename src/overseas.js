@@ -5,6 +5,7 @@ import {safeWater} from './traffic-water.js';
 import {simulatedCoaster} from './coastal-fleet.js';
 import {timberLight} from './bay-aids.js';
 
+import {iseTraffic,ferryTraffic} from './ise-traffic.js';
 const compiled=new WeakMap();
 export function crossings(route){
   const data=route.chart;
@@ -59,6 +60,7 @@ function merchantConvoy(sim){
 // Follow the simulated convoy in single file. Only the parallel canal and
 // the lake carry an opposing track. No meeting in a single-lane reach.
 export function foreignFleet(sim){
+  if(sim.west.route.iseFerry)return iseTraffic(sim);
   if(sim.mode==='djibouti')return merchantConvoy(sim);
   if(sim.mode==='aden'&&sim.traffic?.length)return []; // Group vessels already seeded at their selected speed.
   const fleet=[],canal=sim.mode==='suez',river=sim.mode==='chaophraya',locks=sim.mode==='panama';
@@ -157,6 +159,7 @@ export function foreignFleet(sim){
       next-=len;
     }
   }
+  if(sim.mode==='irago')ferryTraffic(sim,fleet);
   return fleet;
 }
 

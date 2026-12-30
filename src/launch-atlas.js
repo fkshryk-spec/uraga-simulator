@@ -1,3 +1,4 @@
+import {isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura} from './sakura-route.js';
 import {atlasCatalogue,kinds,zones,fold,detailsFor,englishRows,photo,fits,sizeBand} from './atlas-index.js';
 import {createChart} from './atlas-chart.js';
@@ -23,6 +24,7 @@ const options=(el,set,top)=>el.replaceChildren(...(top?[new Option(tr(top),'')]:
 const starts=p=>{
   if(p.kind==='view')return {'view':'鑑賞'};
   if(p.alongside)return {auto:'港内から・目差し係留'};
+  if(isIseFerry(p.id,p.part))return {auto:'この港の開始地点',mid:englishMode()?'Before crossing · large ships':'横断手前から・大型船あり'};
   if(p.id==='syowa')return {out:'横須賀から',auto:'昭和基地の手前から',mid:'航路途中から'};
   if(p.route){
     const s={auto:!p.hasStandard?'港周辺から（推定）':p.near!=null?'最寄りの区間から':'航路の始点から'};
@@ -39,6 +41,7 @@ const starts=p=>{
   return modes;
 };
 function preferred(p){
+  if(isIseFerry(p.id,p.part))return 'ferry73';
   if(isSakura(p.id,p.part))return 'ropax';
   if(p.portId==='uragaPort')return 'pleasure';
   if(p.alongside)return 'ropax';
@@ -47,6 +50,7 @@ function preferred(p){
     aomori:'ferry144',hakodate:'ferry144'})[p.id]??(['tatsumi','chiba','kimitsu'].includes(p.portId)?'coastal499':p.portId==='shibaura'?'ferry199':'container');
 }
 function title(p){
+  if(isIseFerry(p.id,p.part))return iseStarts[p.part][englishMode()?1:0];
   if(isSakura(p.id,p.part))return regions.ryukyu.starts[p.part][englishMode()?1:0];
   if(!englishMode()&&p.portId==='uragaPort')return '浦賀港口 → 渡船場 → レンガドック';
   if(englishMode()){
@@ -61,6 +65,7 @@ function title(p){
   return p.full||p.name;
 }
 function routeLabel(p,v){
+  if(isIseFerry(p.id,p.part))return (englishMode()?p.en:p.name)+'\n'+title(p)+'\n'+(englishMode()?'Service 23.2 km · 55 min · simulated track':'公称23.2 km・55分／ゲームの経路は推定');
   const speed=p.route?v?.speed:v?.maxKnots;
   const hours=p.nm/Math.max(1,Math.min(12,speed??12));
   if(englishMode())return p.en+' · '+subtitle(p)+'\n'+title(p)+(p.nm?'\nApprox. '+nm(p.nm)+' NM at '+Math.min(12,speed??12)+' kt · '+(hours<1?Math.max(1,Math.round(hours*60))+' min':nm(hours)+' h'):'');
@@ -314,7 +319,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
       go({id:p.id,defaults,mode});return;
     }
     const id=p.main?uragaChoices.find(r=>r.key===v.id&&r.route===(mode==='auto'?'north':mode)).scenario:p.id;
-    const part=mode==='dock'?dockId[p.portId]??131:mode==='out'?0:mode==='mid'?1:mode==='free'?2:p.part;
+    const part=isIseFerry(p.id,p.part)?p.part+(mode==='mid'?2:0):mode==='dock'?dockId[p.portId]??131:mode==='out'?0:mode==='mid'?1:mode==='free'?2:p.part;
     normal({id,part,key:v.id});
   };
   return {open,hide,all};

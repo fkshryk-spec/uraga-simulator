@@ -591,6 +591,12 @@ def expedition():
     mast(23.25,-26,7,5.5)
 
 def outfit(key,pos):
+    if key=='ferry73':
+        sys.dont_write_bytecode=True
+        sys.path.insert(0, str(root / 'scripts'))
+        from ise_ferry import equip
+        equip(box, rod, rail, drum, face)
+        return
     if key=='cruise230':
         # Stepped promenade decks, recessed cabins and open balcony ends.
         for side in sides:

@@ -33,12 +33,28 @@ function track(boat,axis){
   const crossing=Math.abs(along)<Math.sin(Math.PI/12)&&Math.abs(boat.speed)>.1;
   return {along,crossing,wrong:!crossing&&side*along<0};
 }
+// Include approaching ships just beyond the entry line. Require a close
+// approach AND a track along this lane, not just a large ship in the area.
+export function iragoEncounter(sim){
+  const lane=laneFor(sim),axis=lane.center;
+  if(!track(sim.own,axis).crossing)return null;
+  let near=null;
+  for(const t of sim.traffic??[]){
+    if(!approaching(sim,t)||track(t,axis).crossing)continue;
+    const a=axis[0],b=axis[1],dx=b.x-a.x,dz=b.z-a.z;
+    if(Math.abs((t.x-a.x)*dz-(t.z-a.z)*dx)>Math.hypot(dx,dz)*750)continue;
+    if(t.spec?.length>=200)return 'giant';
+    near='through';
+  }
+  return near;
+}
 export function channelInfo(sim){
   const lane=laneFor(sim),b=sim.own;
   if(!lane||!inside(b,lane.rings[0]))return null;
   const {along,crossing,wrong}=track(b,lane.center);
   const limit=crossing?null:jpRouteAudit[lane.id].speed?.max??null;
-  const giant=lane.id==='irago'&&!crossing&&b.spec?.length<200&&sim.traffic?.some(t=>{
+  const giant=lane.id==='irago'&&crossing?iragoEncounter(sim)==='giant':
+    lane.id==='irago'&&!crossing&&b.spec?.length<200&&sim.traffic?.some(t=>{
     if(!(t.spec?.length>=200)||!inside(t,lane.rings[0])||!approaching(sim,t))return false;
     const fit=track(t,lane.center);
     return !fit.crossing&&!fit.wrong&&fit.along*along<0;
@@ -51,5 +67,5 @@ export function channelMessage(state,tr){
     id==='irago'?tr('伊良湖水道・できる限り右側','Irago · keep right where possible'):
       tr('明石海峡・中央から右側','Akashi · keep right of centre');
   return (wrong?tr('逆側に注意　','Check lane · '):'')+message+
-    (giant?tr('・行き会う巨大船を避航',' · Give way to meeting giant'):'');
+    (giant&&crossing?tr('・巨大船接近',' · Giant ship approaching'):giant?tr('・行き会う巨大船を避航',' · Give way to meeting giant'):'');
 }

@@ -1,4 +1,5 @@
 // Departure planner. Marks are representatives, never injected positions.
+import {iseTrack,isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura,sakuraTrack,fitsSakura} from './sakura-route.js';
 import {globeAreas} from './globe-areas.js';
 import {northPlaces} from './north-places.js';
@@ -99,9 +100,9 @@ export function atlasCatalogue(){
     const home=p.id==='north',id=home?'cargo':p.id,port=p.kind==='port';
     const place=harbours.find(h=>h.id===p.portId);
     const zoneInfo=regions[id];
-    const crossing=isSakura(id,p.part);
-    const line=crossing?sakuraTrack(p.part):home?[[139.781,35.218],[139.763,35.258],[139.744,35.303],[139.756,35.343]]:p.portId==='uragaPort'?inletWaypoints():lines[id];
-    add({...p,id,uid:'local.'+(p.portId||id),full:crossing?zoneInfo.starts[p.part].join(" "):zoneInfo?.route?.join(' '),place,line,
+    const crossing=isSakura(id,p.part),ise=isIseFerry(id,p.part);
+    const line=ise?iseTrack(p.part):crossing?sakuraTrack(p.part):home?[[139.781,35.218],[139.763,35.258],[139.744,35.303],[139.756,35.343]]:p.portId==='uragaPort'?inletWaypoints():lines[id];
+    add({...p,id,uid:'local.'+(p.portId||id),full:ise?iseStarts[p.part].join(" ")+" 伊勢湾フェリー 伊良湖水道 横断 鳥羽港 伊良湖港 Isewan Ferry":crossing?zoneInfo.starts[p.part].join(" "):zoneInfo?.route?.join(' '),place,line,
       kind:port?'port':kindOf(p.name,zoneInfo?.route||p.name.includes('→')?'route':'area'),
       name:home?'浦賀水道':p.name,main:home,port});
   }
@@ -157,6 +158,7 @@ export function fits(item,key,mode='auto'){
   const ship=ships[key];
   if(!ship)return 'この航路の対象船外';
   if(item.main)return '';
+  if(isIseFerry(item.id,item.part))return key==='ferry73'?'':'73m級カーフェリー専用';
   if(isSakura(item.id,item.part)&&!fitsSakura(ship))return '桜島の模擬経路は全長175 m以下';
   if(item.portId==='uragaPort'&&!inletFits(ship))return '浦賀港は全長30 m・喫水2.5 m以下（模擬）';
   if(item.alongside)return ['ropax','coastal499','escort','escort150'].includes(key)?'':'横須賀の目差し係留は4船型に対応';
@@ -169,6 +171,7 @@ export function fits(item,key,mode='auto'){
   return dims?fitReasons(ship,dims).join('、'):'';
 }
 export function detailsFor(p){
+  if(isIseFerry(p.id,p.part))return {size:'73m級カーフェリー専用（模擬）',depth:'港内水深未確認',law:'航路船を避航。横断時は対水12 kt制限の対象外。',routeNote:'経路は推定・大型船は模擬交通',source:'ISE-FERRY'};
   const f=p.place?harbourFacts(p.place).fields:{},dims=waterDimensions[p.id];
   const terminal=p.terminal,b=apronLimits(terminal),spec=terminal?.gulf?gulfDimensions[terminal.key]:null;
   const berth=b&&[b.gas?'LNG船のみ':b.oil?'タンカーのみ':'',b.buoy?'沖合一点係留':b.width?'模擬岸壁 '+b.width+' m':'',
@@ -186,6 +189,7 @@ const pierPhotos={"ドーバー":"pier-uk-calais-0","ティルベリー":"pier-u
 // Only provide dimensions for a specified reference. Free-text Japanese
 // quay descriptions may contain multiple berths with different limits.
 export function englishRows(p){
+  if(isIseFerry(p.id,p.part))return [['Vessel','73 m car ferry'],['Depth','Port depths unverified'],['Rules','Give way to through traffic. 12 kt STW except when crossing.'],['Accuracy','Estimated track and simulated traffic. Not for navigation.']];
   const dims=waterDimensions[p.id],t=p.terminal,b=apronLimits(t);
   const ref=t?.gulf?gulfDimensions[t.key]:null;
   const size=[b?.gas?'LNG carriers only':b?.oil?'Oil tankers only':'',
@@ -205,7 +209,7 @@ export function englishRows(p){
     ['Accuracy','Representative positions. Tracks and durations are estimates. Not for navigation.']];
 }
 export function photo(p){
-  if(isSakura(p.id,p.part))return {id:p.portId,caption:'接近時の操船画面'};
+  if(isIseFerry(p.id,p.part)||isSakura(p.id,p.part))return {id:p.portId,caption:'接近時の操船画面'};
   if(p.port&&Object.hasOwn(pierPhotos,p.name))return {id:pierPhotos[p.name],caption:'接近時の操船画面'};
   const n=names.findIndex(name=>p.name.replace(/港$/,'')===name);
   const id=p.main?'uraga':p.route?.gulf?'gulf-'+p.route.key:n>=0?'cu-'+String(n+1).padStart(2,'0'):

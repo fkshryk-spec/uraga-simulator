@@ -1,6 +1,7 @@
 // Ise Bay visual layer. Coordinates in degrees, local dimensions in metres.
 // See IRAGO-LAND.md. No collision geometry, vessel rules or route changes.
 import works from '../assets/nagoya/works.json' with {type:'json'};
+import {iseSites,ferryYard} from './ise-sites.js';
 const rad=Math.PI/180;
 export const crossings=[
   ['West',136.83444,35.05210,.1,758],
@@ -99,8 +100,10 @@ export function nagoyaScene(T,scene,model,surface){
     batches.clear();
   }
   let land,initialized=false;
+  const ferryYards=[];
   function setup(project){
     initialized=true;
+    for(const site of iseSites)ferryYards.push(ferryYard(site,project));
     const center=project(136.853,35.05);
     for(const [name,lon,lat,deg] of crossings)place(name,project(lon,lat),0,deg*rad);
     // Short approach viaducts, with a pair of narrower decks at the fork.
@@ -207,8 +210,9 @@ export function nagoyaScene(T,scene,model,surface){
       flush(p,2700,680,true);
     }
   }
-  const occupied=(x,z)=>tanks.some(p=>Math.abs(x-p.x)<p.r&&Math.abs(z-p.z)<p.r);
-  const quay=(x,z)=>edges.some(({a,l,angle})=>{
+  const occupied=(x,z)=>ferryYards.some(site=>site.contains(x,z))||
+    tanks.some(p=>Math.abs(x-p.x)<p.r&&Math.abs(z-p.z)<p.r);
+  const quay=(x,z)=>ferryYards.some(site=>site.contains(x,z))||edges.some(({a,l,angle})=>{
     const u=x-a.x,v=z-a.z,c=Math.cos(angle),s=Math.sin(angle);
     return Math.abs(u*s+v*c)<70&&Math.abs(u*c-v*s-l*.5)<l*.5+18;
   });

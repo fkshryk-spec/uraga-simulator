@@ -47,6 +47,7 @@ import shipRegister from '../data/ships.json' with {type:'json'};
 import {configure199} from './ferry199-drive.js';
 import {ulcvStart,ulcvHud,isUlcv} from './ulcv.js';
 import {fitsTatsumi,tatsumiPart} from './tatsumi.js';
+import {isIseFerry} from './ise-ferry.js';
 import {isSakura,fitsSakura} from './sakura-route.js';
 import {inletFits,inletPart} from './uraga-inlet.js';
 import {missingHullDepth} from './depth.js';
@@ -667,7 +668,9 @@ function run(){
     if(tatsumiPart($('westPart').value)&&(id!=='bayTokyo'||!fitsTatsumi(ships[$('westShip').value])))$('westPart').value='0';
     if(inletPart($('westPart').value)&&(id!=='bayTokyo'||!inletFits(ships[$('westShip').value])))$('westPart').value='0';
     if(['126','127'].includes($('westPart').value)&&(id!==$('westPart').selectedOptions[0]?.dataset.route||!ships[$('westShip').value]?.coastal499))$('westPart').value='0';
-    const pilot=isSakura(id,+$('westPart').value)&&!fitsSakura(ships[$('westShip').value])?
+    const pilot=isIseFerry(id,+$('westPart').value)&&$('westShip').value!=='ferry73'?
+      {blocked:true,message:tr('この横断便は73m級カーフェリー専用です。','Select the 73 m car ferry for this crossing.')}:
+      isSakura(id,+$('westPart').value)&&!fitsSakura(ships[$('westShip').value])?
       {blocked:true,message:tr('桜島の模擬経路は全長175 m以下です。','Simulated Sakurajima crossing · LOA ≤175 m.')}:
       pilotCheck(id,$('westShip').value,departure,+$('westPart').value);
     if(pilot.blocked){
@@ -713,7 +716,7 @@ function run(){
     if(sim.west&&!drift)resetWest(sim,false,sim.epoch);
     visualTime=0;lastMap=-1;last=performance.now();
     // Long-range steering is also available on the AIS-enabled Cuba chart.
-    const syntheticOnly=!!request.rescue||regions[id]?.long||id==='bunkerPractice';
+    const syntheticOnly=!!sim.west?.route.iseFerry||!!request.rescue||regions[id]?.long||id==='bunkerPractice';
     waiting=!syntheticOnly&&(mode==='capture'||mode==='morning')?mode:false;
     if(syntheticOnly){captured=null;if(!request.rescue&&id!=='bunkerPractice')fallbackTraffic(sim,sim.traffic);}
     if(mode!=='restart')captured=null;
@@ -796,6 +799,7 @@ function run(){
   };
   for(const id of ['westShip','westPart'])$(id).onchange=()=>{
     $(id).blur();
+    if(id==='westPart'&&isIseFerry(sim.mode,+$('westPart').value))$('westShip').value='ferry73';
     if(id==='westPart'&&sim.mode==='ikiTsushima'){
       const k=+$('westPart').value;
       if(request.nightFerry)request.at=ikiEpoch(k);
@@ -1654,7 +1658,10 @@ function run(){
         t('aisDelay','');
         $('aisStatus').classList.add('stale');
       }
-      if(sim.feed.simulated){
+      if(sim.west?.route.iseFerry){
+        t('aisStatus',tr('伊良湖横断・模擬交通','Irago crossing · simulated traffic'));
+        t('aisAge',tr('実AIS不使用','No live AIS'));t('aisDelay','');
+      }else if(sim.feed.simulated){
         t('aisStatus',tr('日時別の模擬交通','Scheduled exercise traffic'));
         t('aisAge',waiting?tr('準備中…','Preparing…'):sim.traffic.filter(s=>s.active).length+tr('隻 · 実AIS不使用',' vessels · no live AIS'));
         t('aisDelay','');

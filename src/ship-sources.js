@@ -7,7 +7,7 @@ export function modelFigures(id, en=false){
   if(!s)return '';
   const parts=[(en?'Model':'演習設定')+'  '+s.length+' × '+s.beam+' m'];
   if(s.coastal499)parts.push(s.gt+' GT'+(s.teu?' · '+s.teu+' TEU':''));
-  if(id==='cargoFerry121')parts.push(s.gt+' GT',en?s.passengerCapacity+' passengers':'旅客定員'+s.passengerCapacity+'名');
+  if(id==='ferry73'||id==='cargoFerry121')parts.push(s.gt+' GT',en?s.passengerCapacity+' passengers':'旅客定員'+s.passengerCapacity+'名');
   if(s.draft)parts.push((en?'Draft ':'喫水 ')+s.draft+' m');
   if(id==='cape290')parts.push(s.holdCount+(en?' holds':'船倉')+' · '+s.deadweightTons.toLocaleString('en-US')+' DWT');
   if(id==='bunker95'||id==='roro'||id==='cable')parts.push(s.gt.toLocaleString('en-US')+' GT');
