@@ -158,13 +158,15 @@ export function berthPanel(engine,helm){
     const notice=messages[cargo==='ready'&&sim.mooring?.work&&workTime(sim)<32?'pending':cargo],secured=!!sim.mooring;
     const hard=stateNow==='hard',gap=sim.berthFace?.gap;
     const close=!hasGaps&&gap<18&&Math.abs(sim.own.speed)<2.1;
-    const approach=approachGuide(sim,tr);
+    const raft=(sim.mooring??sim.berthFace)?.edge?.raftId!=null;
+    const approach=raft&&gap<=90?tr('目差し係留 · 船間距離は推定','Rafting · gaps estimated'):approachGuide(sim,tr);
     panel.hidden=!enabled||sim.ended!=null||!(hard||notice||secured||close||approach);
     moored=secured?sim:null;
     const side=show&&innerWidth>=1000&&innerHeight>=620;
     if(!panel.hidden){
       const bits=[hard&&tr('強い接触・減速してください','Firm contact · slow down'),
-        secured?workLabel(sim,tr):close?tr('岸壁まで 約 ','Quay ~')+gap.toFixed(1)+' m':approach,
+        secured?(raft?tr('目差し係留 · ','Rafting · '):'')+workLabel(sim,tr):
+          close?(raft?tr('船間 約 ','Between ~'):tr('岸壁まで 約 ','Quay ~'))+gap.toFixed(1)+' m':approach,
         notice&&tr(...notice)];
       set(line,bits.filter(Boolean).join('　'));
       panel.classList.toggle('warning',hard||!!cargo&&!['ready','pending'].includes(cargo));

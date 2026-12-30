@@ -4,7 +4,7 @@ import blocks from './cienfuegos-plots.json' with {type:'json'};
 // Quay reference at the midpoint of the seaward edge. The second pier
 // is projected from the same origin. Equipment and finishes are estimates.
 export const cienFront={lon:-80.4564616,lat:22.1402067,bearing:275.3005};
-export function cienCity({apron,box,barrel,ground,shoreBase,fixtures,plot,roofs,hash}){
+export function cienCity({deck,apron,box,barrel,ground,shoreBase,fixtures,plot,roofs,hash}){
   // The city terminal has two narrow return faces and an open central apron.
   const palms=[];
   for(const side of [-1,1]){
@@ -27,8 +27,11 @@ export function cienCity({apron,box,barrel,ground,shoreBase,fixtures,plot,roofs,
   fixtures(apron,'FreightTruck',[[-46,0,25],[51,0,38,1,Math.PI],[31,0,116,1,Math.PI/2]]);
   fixtures(apron,'PassengerGallery',[[12,0,28],[-10,0,126,1,Math.PI/2]]);
   // Muelle Real, nominal 10 m wide and 91 m long.
-  box(0x887664,-389.55,-2,153,10,3.78,91.5);
-  box(0xc5beb0,-389.55,-.1,153,10.34,.2,91.7);
+  if(deck)fixtures(apron,'QuayDeck',[[-389.55,0,107.25,[10.34/24,1,91.5/68]]]);
+  else{
+    box(0x887664,-389.55,-2,153,10,3.78,91.5);
+    box(0xc5beb0,-389.55,-.1,153,10.34,.2,91.7);
+  }
   for(const side of [-1,1]){
     box(0xebe7cf,-389.55+4.8*side,1.04,153,.13,.11,91);
     for(let z=108;z<199;z+=5)box(0xeee6d4,-389.55+4.8*side,.5,z,.12,1.1,.12);

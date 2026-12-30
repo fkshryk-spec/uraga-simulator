@@ -183,3 +183,9 @@ Copyright (c) 2026 Uraga Simulator
 ## 港と操船の追加資料
 
 [芝浦から辰巳と水空き](TATSUMI.md) ・ [国際VHFの表示条件](VHF.md) ・ [米国湾岸の原油・LNG輸出航路](GULF.md) ・ [米国・キューバの港湾模型](ATLANTIC-QUAYS.md) ・ [24,000TEU級コンテナ船](CONTAINER400.md) ・ [横浜と大井の岸壁条件](ULCV-PORTS.md)
+
+## 出航地図と世界の沿岸航路
+
+[出航地図・保存と再開](DEPARTURE-ATLAS.md) ／ [世界マップのAIS履歴・欠測と利用条件](AIS-HISTORY.md) ／ [沿岸航路・各国資料・クルーズ船](COASTAL-PASSAGES.md) ／ [目差し係留](ALONGSIDE.md) ／ [係留作業](BRIDGE-AND-MOORING.md)
+
+実航海には使用できません。操船時は出航時のAIS、鑑賞時は受信範囲の最新報告または選択した1隻の過去記録を使用します。法規の再現範囲は限定的です。各地の景観・船型・操船性能は推定を含みます。

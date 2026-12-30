@@ -16,7 +16,7 @@ function testRun(p,astern,dock){
     assert.ok(setDocking(s,true));
     const kind=b.docking.kind;
     set=x=>assert.ok(dockingOrder(s,kind==='twin'?{port:x,starboard:x,rudder:angle}:
-      kind==='pod'?{main:x,pod:x,podAngle:angle}:{main:x,rudder:angle}));
+      kind==='electric'?{port:x,starboard:x,portPodAngle:angle,starboardPodAngle:angle}:kind==='pod'?{main:x,pod:x,podAngle:angle}:{main:x,rudder:angle}));
     step=()=>dockingStep(b,1/60);
   }else{
     b.helm=b.rudder=angle;

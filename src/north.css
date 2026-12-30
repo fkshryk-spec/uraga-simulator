@@ -12,13 +12,16 @@
 #observer.expedition button[aria-pressed=true]{background:#13474d;color:var(--t);border-color:#6bcdba}
 #observer.expedition small{color:var(--lite);font-size:12px;display:block}
 #observer.expedition a{color:var(--t)}
+#auroraSetup{display:grid;gap:6px}
+#observer.expedition #expAuroraPreset{color:#adffe3;border-color:#3d9887;background:linear-gradient(105deg,#153e51,#11453f)}
+#observer.expedition #expAurora{color:#90ffdb;font-weight:600}
 #expSetup{min-height:100%;background:radial-gradient(60% 70% at 20% 28%,#154254,transparent);padding:32px max(4vw,(100vw - 1250px)/2)}
 .expHead,.expTabs,.expLabel,.expRow{display:flex;align-items:center;gap:9px}
 .expHead{height:52px;margin-bottom:20px;justify-content:flex-end}
 .expHead span{font-size:12px;letter-spacing:.18em;color:#9dcdd5}
 .expHead b{font-size:26px;letter-spacing:.16em}
-.expTabs{display:grid;grid-template-columns:repeat(6,1fr);margin:12px auto 24px}
-#observer.expedition .expTabs button{height:46px;font-size:16px}
+.expTabs{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:8px auto 14px}
+#observer.expedition .expTabs button{height:33px;font-size:14px}
 .expBody{display:grid;grid-template-columns:1.17fr 1fr;gap:4%;align-items:start}
 .expOverview{display:grid;gap:12px;min-width:0}
 .expLabel{justify-content:space-between;flex-wrap:wrap;color:#add5dd}
@@ -59,6 +62,9 @@
 #expData summary{font-size:12px;line-height:1.5;padding:4px 0}
 #expData details{margin:0;padding:0}
 #expData label{display:flex;align-items:center;gap:12px;margin:6px 0}
+#wingHUD{display:flex;align-items:center;gap:9px;border-top:1px solid var(--line);padding-top:6px;margin-top:3px}
+#wingData{white-space:pre-line;line-height:1.48;font-size:12px;color:#def6ff;font-variant-numeric:tabular-nums}
+#observer.expedition #wingSwitch{color:var(--t);flex:0 0 auto;font-size:12px;max-width:7em}
 #expIce,#expKnots{color:var(--t)}
 #expMore{font-size:13px}
 #expRadio{top:21%;left:50%;transform:translateX(-50%);color:#ffe5b4;pointer-events:none}
@@ -122,3 +128,27 @@
  #expRadio{top:32%}
  #expMini{height:80px}
 }
+#dockSetup{display:grid;gap:6px}
+#observer.expedition #dockStart,#observer.expedition #dockCam{background:#104949;border:1px solid #50c6b38f;color:#a9fff0}
+#dockSpecs{white-space:pre-line;font-size:13px;color:#ccdfeb}
+#dockHUD{display:flex;align-items:center;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:6px}
+#dockStatus{color:var(--t);letter-spacing:.03em}
+#dockGap{font-size:13px}
+@media(max-width:620px){
+ #dockHUD{gap:4px;flex-wrap:wrap}
+ #dockGap{font-size:11px}
+ .docking #mapPocket{bottom:175px}
+ .docking #expKnots{font-size:15px}
+}
+
+#mistPanel:not([hidden]){display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid #74e7df55}
+#mistRadar{width:clamp(76px,8.6vw,130px);height:auto;flex:none}
+#mistPanel>div{display:grid;gap:3px;font-size:13px;line-height:1.46}
+#mistPanel b{color:#ffda98}
+#hokkaidoSource a{color:#9ef1de}
+@media(max-width:600px){#mistPanel>div{font-size:11px}#mistRadar{width:66px}}
+
+
+#observer.expedition #dockLeave,#observer.expedition #dockAssist{border-color:#58dac1aa;background:#17434b;color:#abffef}
+#dockHUD{flex-wrap:wrap;gap:5px}
+#dockHUD small{color:#b1cbc8}

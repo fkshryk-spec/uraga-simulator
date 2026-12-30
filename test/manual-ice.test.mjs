@@ -75,11 +75,14 @@ test('Manual ice · same real orders at 1× and 20×, weaker run and heavier ice
 });
 test('Manual ice · takeover, pause and restore preserve the actual retreat and impact',()=>{
   const sim=start();
-  advanceFrame(sim,165);
+  advanceFrame(sim,1);
+  const {setback,back}=sim.syowa.autoRam;
+  advanceFrame(sim,back-1);
   const z=sim.own.z;
   assert.ok(setManualRam(sim,true));
   assert.equal(sim.own.z,z);
-  assert.ok(Math.abs(sim.syowa.manualRam.gap-300)<.01);
+  assert.ok(Math.abs(sim.syowa.manualRam.gap-setback)<.01);
+  assert.ok(setback>=200&&setback<=300);
   commandSpeed(sim.own,14);
   for(let t=0;t<200&&sim.syowa.ramState!=='crush';t++)advanceFrame(sim,1);
   assert.equal(sim.syowa.ramState,'crush');
@@ -100,4 +103,18 @@ test('Manual ice · takeover, pause and restore preserve the actual retreat and 
   advanceFrame(sim,200,1000);
   assert.equal(sim.ended,null);
   assert.ok(sim.syowa.moored);
+});
+
+test('Manual ice · show measured setback, impact and gain below, in and beyond the 200–300 m band',()=>{
+  let lastSpeed=0,lastGain=0;
+  for(const [ticks,nominal] of [[3000,163],[3604,200],[4434,250],[5268,300],[6000,344]]){
+    const sim=start(),m=run(sim,20,ticks/60);
+    assert.equal(Math.round(m.lastRun),nominal);
+    assert.ok(m.impact>lastSpeed&&m.last>lastGain);
+    lastSpeed=m.impact;lastGain=m.last;
+    const guide=ramGuide(sim.syowa);
+    assert.ok(guide.includes('後退 '+nominal+' m'));
+    assert.ok(guide.includes('突入 '+m.impact.toFixed(1)+' kt'));
+    assert.ok(guide.includes('進出 '+m.last.toFixed(1)+' m'));
+  }
 });

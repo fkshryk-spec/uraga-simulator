@@ -79,6 +79,10 @@ export function safetyScan(sim,vx,vz,touch,raft){
       return warning==='shoal';
     }))return 'shoal';
     for(const t of near){
+      // A slow parallel approach can be stopped by the host's pads.
+      // Always retain the actual hull test at t=0 and during each step.
+      if(i&&t.moored&&sim.berthFace?.edge?.raftId===t.id&&sim.berthFace.parallel&&
+        Math.hypot(vx,vz)<.7)continue;
       const m=sec*(t.giveWayFactor??1);
       if(touch(h,{x:t.x+(t.dx??0)*m,z:t.z+(t.dz??0)*m,heading:t.heading,spec:t.spec}))return 'ship';
     }

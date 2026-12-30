@@ -9,6 +9,7 @@ import {ikiAids} from './iki-ports.js';
 import {prepareOffshore,initOffshore,offshoreZone,offshoreInfo,seedPassage,groupDeparture} from './passage-ocean.js';
 import {savedWeather} from './preset.js';
 import {westWeather as weather,westCoast as raw,world} from '#area-data';
+import {restoreInlet} from './ajigawa.js';
 import {regions,sailingRegions,nagoyaDeparture} from './world.js';
 import {floridaCurrent} from './cuba-current.js';
 import {courseOf,plotTravel} from './guide-path.js';
@@ -84,7 +85,7 @@ let geography,index;
 export function releaseWestCoast(){geography=index=null;}
 export function westCoast(){
   if(!geography){
-    geography={polygons:raw.polygons.map(r=>r.map(toMap)),bounds:[...toMap([w,n]),...toMap([e,s])],elevation:raw.elevation};
+    geography={polygons:raw.polygons.map(r=>restoreInlet(r).map(toMap)),bounds:[...toMap([w,n]),...toMap([e,s])],elevation:raw.elevation};
     index=makeCoast(geography);
   }
   return {geography,index};

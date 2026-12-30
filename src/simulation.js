@@ -1,3 +1,4 @@
+import {reportedStatus,applySupportModel} from './ais-mooring.js';
 import {bridgeStep,bridgeTraffic} from './bridge-passage.js';
 import {checkKurushima} from './kurushima-traffic.js';
 import {monitorPassage,releasePassage} from './passage-control.js';
@@ -22,6 +23,8 @@ import {createBoat, setCruise, stepBoat, KNOT} from './dynamics.js';
 
 import {breakwaterContact} from './port-marks.js';
 import {landingAt,lowSpeedStep,fender,updateLines,releaseLines} from './coastal-berth.js';
+import {practiceHosts} from './alongside.js';
+import {nearbyQuays} from './quay-edges.js';
 import {tendLines} from './mooring-work.js';
 import {dockingStep,resetDocking,setDocking} from './docking-drive.js';
 export const RAD = Math.PI/180;
@@ -44,6 +47,7 @@ function groundMotion(sim,vx,vz){
     Object.defineProperty(sim,'sog',{configurable:true,get(){return this.groundSpeed/KNOT;}});
   }
   sim.groundSpeed=Math.hypot(vx,vz);
+  sim.groundVx=vx;sim.groundVz=vz;
   sim.cog=sim.groundSpeed<.05*KNOT ? null : (Math.atan2(vx,-vz)/RAD+360)%360;
 }
 function recordTrack(sim){
@@ -107,6 +111,12 @@ export const situations={
   harumiRun:['escort',139.781,35.218,0,12],
   harumi:['pleasure',139.771,35.642,55,0]
 };
+export const alongsideStarts=[];
+for(const area of ['yoshikura','taura'])for(const key of ['escort','coastal499']){
+  const scenario=area+'-'+key;
+  situations[scenario]=[key,...situations[area].slice(1)];
+  alongsideStarts.push({area,key,scenario});
+}
 const initialPose=([,lon,lat,heading])=>({...project(lon,lat),heading:heading*RAD});
 export const START=initialPose(situations[DEFAULT_MODE]);
 export const FREE_START=initialPose(situations.free);
@@ -235,31 +245,36 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
     const reference=!clearAtStart(own,pos);
     if(reference&&(!observed||!references))continue;
     if(allow&&!allow(p))continue;
-    const type=allow?reportType(p):p.type;
+    const type=allow?reportType(p):p.type,nav=reportedStatus(p);
     const spec=trafficModel(allow?{...p,type:Number(type)}:p,id);
-    if(!allow&&!spec.jcg&&['cargo','tanker'].includes(spec.model)){
+    if(!allow&&nav===5)applySupportModel(p,spec);
+    if(!allow&&!spec.jcg&&!spec.naval&&['cargo','tanker'].includes(spec.model)){
       const appearance=coastalAppearanceFor(p,id);
       if(appearance){spec.appearance=appearance;spec.appearanceEstimate=true;}
     }
     if(merchant)merchantAppearance(p,spec);
     if(Number.isFinite(p.draught)&&p.draught>0&&p.draught<=25.5)spec.draft=p.draught;
     const course=[p.cog,p.heading].find(a=>Number.isFinite(a)&&a>=0&&a<360);
-    const stationary=p.nav_status===1 || p.nav_status===5 || course==null;
+    const stationary=nav===1 || nav===5 || course==null;
     const knots=stationary?0:clamp(p.sog||0,0,102.2);
-    const bearing=knots===0 && p.heading>=0 && p.heading<360 ? p.heading : course??0;
-    const t=contact(id,shipLabel(p.name,id)||String(id),spec,pos,bearing,knots);
+    const bearing=knots===0 && Number.isFinite(p.heading) && p.heading>=0 && p.heading<360 ? p.heading : course??0;
+    const t=contact(id,spec.naval?spec.name:shipLabel(p.name,id)||String(id),spec,pos,bearing,knots);
     t.aisType=type;
     t.flag=p.flag;
-    t.mmsi=p.mmsi;
-    t.destinationRaw=typeof p.destination==='string'?p.destination:'';
-    t.navStatus=p.nav_status;
-    t.restricted=[2,3,4,6,7,8].includes(p.nav_status);
-    if(p.nav_status===6){t.normal=t.speed=t.dx=t.dz=0;}
+    if(!spec.naval)t.mmsi=p.mmsi;
+    t.destinationRaw=!spec.naval&&typeof p.destination==='string'?p.destination:'';
+    t.navStatus=nav;
+    if(nav===5){
+      t.moored=true;
+      if(!Number.isFinite(p.heading)||p.heading<0||p.heading>=360){t.headingMissing=true;t.reportedAxis=t.heading;}
+    }
+    t.restricted=[2,3,4,6,7,8].includes(nav);
+    if(nav===6){t.normal=t.speed=t.dx=t.dz=0;}
     t.seen=Date.parse(p.seen);
     if(observed){
       // Keep the measured COG/SOG for labels. Limits on the simulated
       // motion are applied separately, without adding current twice.
-      t.observed=true;t.speed=(p.nav_status===6?0:knots)*KNOT;
+      t.observed=true;t.speed=(nav===6?0:knots)*KNOT;
       t.reportedSog=Number.isFinite(p.sog)&&p.sog>=0&&p.sog<102.3?p.sog:null;
       t.dx=Math.sin(t.heading)*t.speed;t.dz=-Math.cos(t.heading)*t.speed;
     }
@@ -284,7 +299,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
 
 // Keep each civilian ship independent of the geographic exercise.
 export const merchantRoutes=[];
-for(const [id,key] of [['cargo','container'],['container364','container364'],['container400','container400'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],...coastalKeys.map(id=>[id,id]),['ropax','ropax'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry199','ferry199'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
+for(const [id,key] of [['cargo','container'],['container364','container364'],['container400','container400'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],...coastalKeys.map(id=>[id,id]),['ropax','ropax'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry199','ferry199'],['cruise230','cruise230'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
   for(const route of ['north','south','inbound','outbound','harumiRun']){
     if(route==='harumiRun'&&!['cargo','ropax',...coastalKeys].includes(id))continue;
     const scenario=route==='north'?id:id+'-'+route;
@@ -296,6 +311,8 @@ export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const scenario=mode;
   const [model,lon,lat,hdg,knots]=situations[scenario];
   if(['escort248','escort161','escort133','usCruiser','usCarrier','kurofune','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
+  const local=alongsideStarts.find(e=>e.scenario===scenario);
+  if(local)mode=local.area;
   const merchant=merchantRoutes.find(e=>e.scenario===scenario);
   if(merchant&&scenario!=='cargo'&&scenario!=='container364')mode=merchant.route;
   const {x,z}=project(lon,lat);
@@ -317,6 +334,12 @@ export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const trip={position:entranceInfo(own),entered:false,exited:false,crossedE:false,offSide:false,advisory:false,
     yokoLeaving:false,yokoExit:false};
   const sim={ships,coast,own,traffic,scenario,mode,trip,trail:[{x,z}],zone:zone(own),time:0,frameRemainder:0,over:false,ended:null};
+  if(mode==='yoshikura'||mode==='taura'){
+    for(const host of practiceHosts(sim,nearbyQuays(sim,2200),clearAtStart)){
+      const {id,name,spec,x,z,heading,seaSide}=host;
+      traffic.push({...contact(id,name,spec,{x,z},heading/RAD,0),seaSide,moored:true,exercise:true});
+    }
+  }
   prepareVoyages(sim);
   groundMotion(sim,Math.sin(own.heading)*own.speed,-Math.cos(own.heading)*own.speed);
   return sim;

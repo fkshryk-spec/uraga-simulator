@@ -113,6 +113,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   let shibaura,shibauraLoading=false;
   let tatsumi,tatsumiLoading=false;
   let nagoya,nagoyaLoading=false;
+  let osaka,osakaLoading=false;
   let ryukyuHarbors,ryukyuLoading=false;
   const quayRoot=new T.Group();scene.add(quayRoot);
   // Share one GLTFLoader/Meshopt runtime, even if the crew and port are
@@ -759,6 +760,16 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     if(tatsumiLoading)streaming=true;
     if(tatsumi)tatsumi.update(nearTatsumi,offset,day,tatsumiRange);
+    const bayPoint=sim.west&&!sim.west.route.chart&&!sim.cover&&!plan&&!renderer.compat?unproject(b):null;
+    const hanshin=bayPoint&&bayPoint.lon>135.09&&bayPoint.lon<135.65&&bayPoint.lat>34.48&&bayPoint.lat<34.85;
+    if(hanshin&&!osakaLoading&&osaka===undefined&&typeof OSAKA_PACK!=='undefined'){
+      osakaLoading=true;
+      loadModelLayer(OSAKA_PACK).then(layer=>{
+        if(finished)layer.dispose();else osaka=layer;
+      }).catch(e=>{osaka=false;console.warn('Osaka Bay',e);}).finally(()=>{osakaLoading=false;});
+    }
+    if(osakaLoading)streaming=true;
+    if(osaka)osaka.draw(hanshin?{...bayPoint,projection:project,ground:scene.userData.kureGround,offset}:null,sim.time);
     const irago=sim.mode==='irago'&&!sim.cover&&!plan&&!renderer.compat;
     if(irago&&!nagoyaLoading&&nagoya===undefined&&typeof NAGOYA_PACK!=='undefined'){
       nagoyaLoading=true;
@@ -942,6 +953,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         shibaura?.dispose?.();
         tatsumi?.dispose?.();
         nagoya?.dispose?.();
+        osaka?.dispose?.();
         ryukyuHarbors?.dispose?.();
         if(decoder){hullSurface(null);decoder.dispose();}
         fittings.dispose();islandPorts?.dispose();

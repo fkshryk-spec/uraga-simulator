@@ -16,6 +16,7 @@ export const iceShips=Object.freeze(Object.fromEntries([
   vessel('bulk','耐氷ばら積み船','PC7',190,32,12.9,13),
   vessel('cargo','耐氷一般貨物船','IA',109,18,6.2,12),
   vessel('breaker','民間砕氷船','PC2',142,31,7.4,17),
+  vessel('supply','耐氷補給船','PC6',67,15,4.2,11),
   vessel('research','調査船','PC4',83,17,4.8,12),
   vessel('cruise','探検クルーズ船','PC6',129,22,5.8,15)
 ]));

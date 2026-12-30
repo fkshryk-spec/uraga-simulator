@@ -5,7 +5,7 @@ import {vesselDimensions} from './vessel-kind.js';
 import {merchantReport,civilianReport} from './merchant-port.js';
 import {inCuba,cubaClear} from './watch-cuba.js';
 
-// Only a viewport snapshot is requested. No polling, local storage, or AIS exports.
+// Shared by the departure snapshot and the viewer. No AIS export or persistent cache.
 // https://openwaters.io/api/ais/ · https://openwaters.io/ais/faq/license/
 const volunteer='Contains information from the Open Waters AIS volunteer database (https://openwaters.io/ais/), available under the Open Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/).';
 const norwegian='Contains data under the Norwegian Licence for Open Government Data (NLOD) 2.0 (https://data.norge.no/nlod/en/2.0) distributed by the Norwegian Coastal Administration (https://www.kystverket.no/sjotransport-og-havn/ais/tilgang-pa-ais-data/).';
@@ -41,15 +41,16 @@ const validAngle=x=>Number.isFinite(x)&&x>=0&&x<360?x:null;
 const clean=x=>typeof x==='string'?x.replace(/[\u0000-\u001f\u007f]/g,'').replace(/[@ ]+$/,'').trim().slice(0,80):'';
 const age=30*60*1000;
 
-function shipReport(feature,boxes,now){
+import {reportedStatus} from './ais-mooring.js';
+export function shipReport(feature,boxes,now,validFor=age){
   const p=feature?.properties,g=feature?.geometry;
   if(feature?.type!=='Feature'||p?.kind!=='vessel'||!observerSource(p.source)||
     g?.type!=='Point'||!Array.isArray(g.coordinates))return;
   const [lon,lat]=g.coordinates;
   if(restricted(lon,lat))return;
-  const id=feature.id??p.mmsi,seen=Date.parse(p.seen);
+  const id=feature.id??p.mmsi,seen=Date.parse(p.position_at??p.seen);
   if(!Number.isInteger(id)||id<=0||id>999999999||!Number.isFinite(seen)||
-    seen>now+60000||seen<now-age||!Number.isFinite(lon)||!Number.isFinite(lat)||
+    seen>now+60000||seen<now-validFor||!Number.isFinite(lon)||!Number.isFinite(lat)||
     !boxes.some(([s,w,n,e])=>lat>=s&&lat<=n&&lon>=w&&lon<=e))return;
   // World sailing and the viewer share this entry point. Keep the operator,
   // type aliases and service flags available until after eligibility checks.
@@ -61,7 +62,7 @@ function shipReport(feature,boxes,now){
   const reportedCog=validAngle(p.cog),reportedHeading=validAngle(p.heading);
   const subtype=clean(p.subtype||p.type_name);
   return {id,seen,lat,lon,type,subtype,source:p.source,observed:true,
-    navStatus:Number.isInteger(p.nav_status)&&p.nav_status>=0&&p.nav_status<=15?p.nav_status:null,
+    navStatus:reportedStatus(p),
     name:shipLabel(clean(p.name),id)||String(id),destination:clean(p.destination),
     ...vesselDimensions({type,subtype,length,beam}),lengthEstimated:!length,beamEstimated:!beam,
     reportedSog,reportedCog,reportedHeading,

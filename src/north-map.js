@@ -2,6 +2,7 @@ import {rad,m,clamp,offset,move,polar} from './north-voyage.js';
 import {wrap} from './north-weather.js';
 import {ports,marks} from './north-routes.js';
 import {drawLand,isLand} from './north-land.js';
+import {laneOverlay} from './coastal-water.js';
 import {gulfTarget} from './gulf-targets.js';
 
 // Stereographic projection centred on the pole keeps local angles and has
@@ -87,6 +88,7 @@ export function chartView(canvas,track,centre,scope,ready,active,ice){
   if(ready){
     g.save();drawLand(g,proj,lon0,lat0,big?12000000:Math.hypot(w,h)/scale);g.restore();
   }
+  laneOverlay(g,proj,track);
   // Flight along each leg is linear in wrapped longitude and latitude.
   g.beginPath();g.moveTo(...draw(points[0]));
   for(let i=1;i<points.length;i++){
@@ -162,10 +164,16 @@ export function chartView(canvas,track,centre,scope,ready,active,ice){
     }
     labels.push({x,y,name:p.name,accent,color});
   }
-  const gulfPort=ready&&track.route.gulf&&!big&&scope<=1.5&&
-    ports.find(p=>p.gulf&&p.key===track.route.key);
+  if(active&&centre.dock?.phase==='transit'){
+    g.save();g.beginPath();g.moveTo(...draw(centre));g.setLineDash([5,3]);
+    if(centre.dock.brake)g.lineTo(...draw(centre.dock.brake.end));
+    for(const p of centre.dock.path)g.lineTo(...draw(p));
+    g.strokeStyle='#ffca74';g.lineWidth=2;g.stroke();g.restore();
+  }
+  const gulfPort=active&&centre.dock?ports.find(p=>p.key===centre.dock.key):
+    ready&&track.route.gulf&&!big&&scope<=1.5&&ports.find(p=>p.gulf&&p.key===track.route.key);
   if(gulfPort&&offset(gulfPort,centre).d<scope*1852){
-    const target=gulfTarget(gulfPort);
+    const target=centre.dock?.t||gulfTarget(gulfPort);
     if(target){
       const [x,y]=draw(target.point),start=draw(gulfPort),color='#ffa98d';
       if(target.edge){
@@ -179,7 +187,7 @@ export function chartView(canvas,track,centre,scope,ready,active,ice){
         boxes.push([x-7,y-7,x+7,y+7]);
         labels.push({x,y,name:target.buoy?'沖合ブイ':'接岸目標',accent:true,color});
       }
-      if(visible(...start)){
+      if(!centre.dock&&visible(...start)){
         seen.add(gulfPort.name);
         tag({...gulfPort,name:'出航点'},true);
       }
@@ -191,7 +199,7 @@ export function chartView(canvas,track,centre,scope,ready,active,ice){
     hits.push({i,xy:draw(p)});
   }
   if(!big){
-    for(const p of ports)if(offset(centre,p).d<scope*1852)tag(p);
+    for(const p of ports)if(p.region===track.route.region&&offset(centre,p).d<scope*1852)tag(p);
     if(scope<30)for(const p of marks)tag(p);
   }
   for(const {x,y,name,accent,color} of labels){

@@ -24,7 +24,7 @@ export const DOCK_ENTRY_KT=6;
 export function dockingGear(spec){
   if(!spec||spec.coastal499)return null;
   const id=spec.appearance??spec.model;
-  if(id==='ferry199'){
+  if(id==='ferry199'||id==='cruise230'){
     const fit=screwProfile(spec);
     return {...fit,bow:true,stern:fit.kind==='twin',maxRudder:fit.pitch==='pod'?0:rudderRange(spec)};
   }
@@ -60,6 +60,7 @@ export function resetDocking(b){
   const d=b.docking;
   if(!d)return;
   stopActuators(b);
+  delete d.target;
   d.order=blank(d);d.actual=blank(d);
   d.jet={bow:0,stern:0};
   d.sway=b.harbourSway=b.actualRudder=0;d.powered=false;
@@ -91,6 +92,7 @@ export function dockingOrder(sim,changes){
   const entries=Object.entries(changes);
   if(!entries.length||entries.some(([k,v])=>!Number.isFinite(v)||
     !(Object.hasOwn(d.order,k)||k==='rudder'&&d.kind==='twin')))return false;
+  delete d.target;
   for(const [key,value] of entries){
     const x=clip(value,podAngle(key)?180:isAngle(key)?d.maxRudder:1);
     if(key==='rudder'&&d.kind==='twin')d.order.portRudder=d.order.starboardRudder=x;
@@ -138,6 +140,7 @@ function motors(d,p,dt){
 export function dockingStep(b,dt,waveDrag=0,currentGradient=0,sim){
   const d=b.docking,p=b.spec,L=p.length,v=b.speed;
   Object.assign(d,localThrusters(b,sim));
+  if(d.target)stationKeeping(b,sim,dt);
   motors(d,p,dt);
   const a=d.actual,pair=d.kind==='twin',pod=d.kind==='pod';
   const scale=Math.sqrt(145/L),drive=.058*scale*(d.driveScale??1);
@@ -207,4 +210,37 @@ export function dockingStep(b,dt,waveDrag=0,currentGradient=0,sim){
   b.x+=Math.sin(course)*forward+Math.cos(course)*side;
   b.z+=-Math.cos(course)*forward+Math.sin(course)*side;
   b.heading+=turn;
+}
+
+// Position and heading feedback, with bounded motor outputs. There is no
+// position reset. A strong cross-current can exceed the available authority.
+export function toggleDps(sim){
+  const b=sim?.own,d=b?.docking;
+  if(!d?.dpsCapable||sim.mooring||sim.anchor||sim.ended)return false;
+  if(d.target){resetDocking(b);return true;}
+  if(Math.abs(b.speed)>KNOT)return false;
+  d.target={x:b.x,z:b.z,heading:b.heading};return true;
+}
+function stationKeeping(b,sim,dt){
+  const d=b.docking,p=d.target,a=d.actual,o=d.order;
+  const dx=p.x-b.x,dz=p.z-b.z,c=Math.cos(b.heading),s=Math.sin(b.heading);
+  const h=p.heading-b.heading,angle=Math.atan2(Math.sin(h),Math.cos(h));
+  const flow=sim?.driftOff?null:sim?.current;
+  const fx=flow?.vx||0,fz=flow?.vz||0;
+  // Desired accelerations in the vessel frame and desired yaw moment / LOA.
+  const surge=.094*(clip((dx*s-dz*c)*.045,.65)-b.speed-fx*s+fz*c);
+  const across=clip((dx*c+dz*s)*.043,.52)-(b.windSway||0)-fx*c-fz*s;
+  const sway=across/13+.11*(across-d.sway);
+  const moment=230/16*(.005*angle-.112*b.yawRate);
+  const jet=.018*Math.sqrt(145/230)*d.jetScale;
+  const bow=clip((moment+.44*sway)/.84/jet/Math.max(.1,d.yawGain));
+  const aft=clip(sway-jet*bow*d.gain,.044);
+  const f=clip(surge,.048);
+  const magnitude=Math.hypot(f,aft);
+  const sign=f<0?-1:1;
+  const set=magnitude<.00012?a.portPodAngle:Math.atan2(-aft*sign,f*sign)/pi180;
+  const align=Math.max(0,Math.cos((a.portPodAngle-set)*pi180));
+  o.port=o.starboard=sign*Math.sqrt(clip(magnitude/(.058*Math.sqrt(145/230)*d.driveScale)))*align;
+  o.bow=bow;o.portPodAngle=o.starboardPodAngle=set;
+  d.powered=true;
 }

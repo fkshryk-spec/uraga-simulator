@@ -591,6 +591,45 @@ def expedition():
     mast(23.25,-26,7,5.5)
 
 def outfit(key,pos):
+    if key=='cruise230':
+        # Stepped promenade decks, recessed cabins and open balcony ends.
+        for side in sides:
+            for i,end in enumerate([108,105,102,98,92,85,76,65]):
+                y=14.05+i*3.02
+                front=-83+i*1.24
+                if i>0:
+                    for j in range(int((end-front-9)/3.68)+1):
+                        z=front+4.5+j*3.68
+                        box(white,side*13.12,y+1.29,z,1.67,2.51,.075)
+                        box(pearl,side*12.49,y+1.51,z+1.13,.14,2.35,.08)
+                rail(side*14.04,y+.35,front+4,end-4)
+            for z in (-74,-70,-66,25,29,33,64,68,72):
+                box(ink,side*14.91,11.1,z,.055,1.25,2.03)
+                box(pearl,side*14.95,10.51,z,.17,.07,2.17)
+            for i in range(5):
+                z=-52+15.3*i
+                tender(side*13.36,15.88,z,10.25)
+                for dz in (-4.87,4.87):
+                    rod(white,(side*12.7,17.4,z+dz),(side*14.61,17.7,z+dz),.16)
+            for z in (-53,-35,24,59):
+                stack(side*6.6,38,z,1.33,1.24)
+                for j in range(5):
+                    stack(side*6.6,39+j*.54,z,1.85*(1-((j-1.58)/4)**2),.55,white)
+            for z in (-64,-59,-53):
+                rod(white,(side*3.3,38.06,z),(0,45.6,-59),.16)
+            for z in (36,39,42):
+                stack(side*1.85,45.6,z,.85,1.6,ink)
+            for j in range(15):
+                box(white,side*(j+.31)*.88,30.48,-82.27,.093,1.97,.64)
+        for j in range(3):
+            box(pearl,0,43+2*j,-59,10-2*j,.22,1.4)
+            box(white,0,43.62+2*j,-59,7-1.2*j,.49,.39)
+        box(white,0,38.27,-6,9,.55,21)
+        box(0x44b1c2,0,38.55,-6,8,.12,20)
+        for i in range(10):
+            for side in sides:
+                box(0x365d74,side*7.55,38.29,-15+i*2,2,.2,1.06)
+        return
     if key=='oceanYacht':
         for s in sides:
             for z in (-2.4,1.7):

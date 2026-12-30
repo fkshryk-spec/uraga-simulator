@@ -6,7 +6,9 @@ import {startWest,itineraries} from '../src/western.js';
 import {excluded,hiddenShip} from '../src/passage-rules.js';
 import {snapshot,restore} from '../src/voyage-log.js';
 import {engageFast,setPilot} from '../src/passage-ocean.js';
-import {syowaEpoch,syowaPart,iceYear,polarTimes} from '../src/syowa.js';
+import {syowaEpoch,syowaPart,iceYear,polarTimes,ramSetback} from '../src/syowa.js';
+import {applyCapture,applyTraining,fallbackTraffic,useSample} from '../src/feeds.js';
+import {polarDate,ramGuide} from '../src/polar-panel.js';
 import {departureInstant} from '../src/departure-clock.js';
 import {unproject} from '../src/coordinates.js';
 import {KNOT,setCruise} from '../src/dynamics.js';
@@ -72,17 +74,23 @@ test('Syowa · one continuous voyage reaches Fremantle, embarks on 1 December, t
   assert.equal(sim.ocean.fast,false);
   advanceFrame(sim,61);assert.equal(s.hose,1);
 });
-test('Syowa · automatic ramming over 300 m, pause, restored cycle and yearly ice counts',()=>{
+test('Syowa · variable automatic setback, pause, restored cycle and yearly ice counts',()=>{
   const sim=start(128),s=sim.syowa,z=sim.own.z;
   advanceFrame(sim,1);
   assert.equal(s.ramState,'back');assert.ok(s.thickness>1.5);
   const save=snapshot(sim);
-  advanceFrame(sim,164);
-  close(z-sim.own.z,300,3);
+  const {setback,back,run}=s.autoRam;
+  assert.equal(setback,200);
+  advanceFrame(sim,back-1);
+  close(z-sim.own.z,setback,3);
   const at=sim.own.z;advanceFrame(sim,3,0);assert.equal(sim.own.z,at);
-  advanceFrame(sim,62);assert.equal(s.ramState,'charge');assert.ok(sim.own.speed>0);
-  advanceFrame(sim,56);assert.equal(s.ramState,'crush');
-  advanceFrame(sim,14);assert.equal(s.ramCount,1);assert.ok(sim.own.z>z);
+  advanceFrame(sim,40);assert.equal(s.ramState,'charge');assert.ok(sim.own.speed>0);
+  assert.equal(sim.own.throttle,1);
+  advanceFrame(sim,run-34);assert.equal(s.ramState,'crush');
+  assert.match(ramGuide(s),/突入.*進出/);
+  advanceFrame(sim,13);assert.equal(s.ramCount,1);assert.ok(sim.own.z>z);
+  assert.ok(s.lastRam.reach>10&&s.lastRam.reach<50);
+  assert.ok(s.autoRam.setback>setback&&s.autoRam.setback<=s.autoRam.cleared);
   restore(sim,save);assert.equal(sim.syowa.ramState,'back');assert.equal(sim.syowa.ramCount,0);
   for(const [year,count] of [[2026,0],[2025,20],[2024,645]]){
     const sim=start(3,Date.UTC(year,11,18));
@@ -92,6 +100,46 @@ test('Syowa · automatic ramming over 300 m, pause, restored cycle and yearly ic
     assert.equal(sim.syowa.moored,true);
   }
   assert.equal(iceYear(2023).recorded,false);
+});
+test('Syowa · keep the simulated icebreaker alone, even with stale AIS references and a checkpoint',()=>{
+  for(const epoch of [Date.UTC(2026,11,30),Date.UTC(2025,11,27)]){
+    const sim=start(129,epoch),t={id:1,spec:ships.icebreaker,active:true};
+    const feed={real:true,references:[t],snapshot:{features:[{id:1,properties:{kind:'vessel',type:99}}]}};
+    const check=()=>{
+      assert.equal(sim.own.spec,ships.icebreaker);
+      assert.deepEqual(sim.traffic,[]);assert.deepEqual(sim.feed.references,[]);
+      assert.deepEqual(sim.feed.snapshot.features,[]);
+      assert.equal(sim.feed.real,false);assert.equal(sim.epoch,epoch);
+      assert.equal(sim.contactAlert,null);
+    };
+    const stale=()=>{sim.traffic=[t];sim.feed=feed;sim.contactAlert=t;};
+    stale();applyCapture(sim,{snapshot:feed.snapshot,epoch:epoch+3600});check();
+    stale();applyTraining(sim,{epoch},[t]);check();
+    stale();fallbackTraffic(sim,[t]);check();
+    stale();useSample(sim,feed.snapshot);check();
+    stale();const page=snapshot(sim);restore(sim,page);check();
+    assert.equal(page.state.feed.references.length,1);
+    assert.equal(polarDate(epoch,0),'再現　'+new Date(epoch).toISOString().slice(0,10)+' UTC');
+    assert.equal(polarDate(epoch,86401,true),'Reconstruction · '+new Date(epoch+86401000).toISOString().slice(0,10)+' UTC');
+  }
+});
+test('Syowa · ice, existing channel and speed affect run-up, with a bounded 200–300 m retreat',()=>{
+  assert.equal(ramSetback(1.5,300,0),200);
+  assert.equal(ramSetback(2.48,300,3*KNOT),300);
+  assert.equal(ramSetback(2.48,240,3*KNOT),240);
+  assert.ok(ramSetback(2.48,300,0)>ramSetback(1.82,300,0));
+  assert.ok(ramSetback(1.82,300,2*KNOT)>ramSetback(1.82,300,0));
+  const trial=rate=>{
+    const sim=start(128),s=sim.syowa;
+    if(rate>=1000)assert.ok(engageFast(sim,rate));
+    advanceFrame(sim,1400/rate,rate);
+    assert.equal(sim.ended,null);
+    return [s.at,s.ramCount,s.lastRam.impact,s.lastRam.reach,s.autoRam.setback];
+  };
+  const slow=trial(1);
+  for(const rate of [20,60,1000,2000]){
+    trial(rate).forEach((n,i)=>close(n,slow[i],.01));
+  }
 });
 test('Syowa · normal helm handoff, bow slamming depends on heading and speed, warning precedes stopping',()=>{
   const a=start(2);commandHelm(a.own,10);tick(a);assert.equal(a.ocean.pilot,false);

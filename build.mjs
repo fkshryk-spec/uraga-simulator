@@ -13,8 +13,14 @@ const records=prepareHistory(JSON.parse(read('releases.json')),process.argv.slic
 const label=version(records[0].at);
 const history=historyPage(read('src/changelog.html'),records);
 const binary=process.env.ESBUILD_BINARY_PATH??(process.platform==='win32'?'node_modules/@esbuild/win32-'+process.arch+'/esbuild.exe':'node_modules/.bin/esbuild');
+// One shared catalogue of optional coastline packs. Neither the viewer
+// metadata nor the regional meshes are in the initial page.
+const polarBodies=new Map();
+const regionPacks=Object.fromEntries(['ne','nw','is','fk','cu','ak','uk','no','me','cn','sa','af','jp'].map(k=>[k,
+  polarPack(k,'document.currentScript.areaData="'+readFileSync('assets/north/'+k+'.gz').toString('base64')+'";','northland')]));
 // The observer, including its stylesheet and map decoder, is only fetched on demand.
 const watch=spawnSync(binary,['src/observer.js','--bundle','--format=iife','--minify',
+  '--define:WATCH_LAND='+JSON.stringify(regionPacks),
   '--target=es2022','--loader:.css=text'],{encoding:'utf8'});
 if(watch.status!==0)throw watch.error||Error(watch.stderr);
 // Keep scenario metadata in the optional pack, without bundling the Node chart loader.
@@ -37,7 +43,6 @@ const digestHA=createHash('sha384').update(harborCode).digest();
 const havana={file:'areas/havana-'+digestHA.toString('hex').slice(0,16)+'.js',integrity:'sha384-'+digestHA.toString('base64')};
 const scenery={file:'areas/scenery-'+digest.toString('hex').slice(0,16)+'.js',integrity:'sha384-'+digest.toString('base64'),havana};
 // Separate script packs also work in the offline file:// distribution.
-const polarBodies=new Map();
 function polarPack(name,body,family='polar'){
   const hash=createHash('sha384').update(body).digest();
   const file='areas/'+family+'-'+name+'-'+hash.toString('hex').slice(0,16)+'.js';
@@ -63,11 +68,14 @@ const runtime=modelLoader('models','model-runtime','modelRuntime',{MARINE_ATLAS:
 const ships=Object.fromEntries(readdirSync('assets/fleet').filter(n=>/^[a-z0-9-]+\.glb$/i.test(n)).sort().map(n=>{
   const key=n.slice(0,-4);return [key,modelPack(key,'fleet')];
 }));
+ships.icebreaker=modelPack('icebreaker');
 const fleet=modelLoader('fleet','fleet-model','fleetModel',{FLEET_GLB:ships});
 const equipment=modelLoader('equipment','equipment-model','equipmentModel',{EQUIPMENT_GLB:modelPack('kit','equipment')});
 const shibaura=modelLoader('shibaura','shibaura','shibauraModel',{SHIBAURA_GLB:modelPack('loop','shibaura')});
 const tatsumi=modelLoader('tatsumi','tatsumi-scene','tatsumiModel',{TATSUMI_GLB:modelPack('quay','tatsumi')});
 const nagoya=modelLoader('nagoya','irago-waterfront','nagoyaModel',{NAGOYA_GLB:modelPack('harbor','nagoya')});
+const osakaGLB=modelPack('osaka','harbor');
+const osaka=modelLoader('osaka','osaka-landmarks','osakaModel',{OSAKA_GLB:osakaGLB});
 const ferryPorts=JSON.parse(read('assets/ryukyu/ports.json'));
 const ryukyuHarbors=modelLoader('ryukyu','ryukyu-harbor','ryukyuHarbors',{
   RYUKYU_GLB:Object.fromEntries(ferryPorts.map(({key})=>[key,modelPack(key,'ryukyu')]))
@@ -77,10 +85,14 @@ const crew=modelLoader('crew','crew-model','crewModel',{CREW_GLB:modelPack('moor
 const harborKit=modelLoader('harbor','harbor-kit','harborKit',{HARBOR_GLB:modelPack('kit','harbor'),
   HARBOR_TEXTURE:modelPack('materials','harbor','webp')});
 const north=modelLoader('north','north','openNorth',{
+  OSAKA_GLB:osakaGLB,
+  SUPPLY_GLB:modelPack('supply','harbor'),
+  BRITAIN_GLB:modelPack('britain','harbor'),
+  COASTAL_GLB:modelPack('coastal','harbor'),
   ATLANTIC_GLB:modelPack('atlantic','harbor'),
+  WIND_LNG_MODEL:modelPack('wind-lng'),
   BREAKER_MODEL:modelPack('icebreaker'),
-  NORTH_LAND:Object.fromEntries(['ne','nw','is','fk','cu'].map(k=>[k,
-    polarPack(k,'document.currentScript.areaData="'+readFileSync('assets/north/'+k+'.gz').toString('base64')+'";','northland')]))
+  NORTH_LAND:regionPacks
 });
 // Independent, versioned packs. No chart downloads until the chart is opened.
 const chartIndex={},chartBodies=new Map();
@@ -104,6 +116,7 @@ const run=bundleWithAreas((areaModule,roofModule,masks)=>{
     '--define:EQUIPMENT_PACK='+JSON.stringify(equipment),
     '--define:SHIBAURA_PACK='+JSON.stringify(shibaura),
     '--define:TATSUMI_PACK='+JSON.stringify(tatsumi),
+    '--define:OSAKA_PACK='+JSON.stringify(osaka),
     '--define:RYUKYU_HARBORS='+JSON.stringify(ryukyuHarbors),
     '--define:SCENERY_PACK='+JSON.stringify(scenery),'--define:CHART_PACKS='+JSON.stringify(chartIndex),'--alias:#roof-data='+roofModule,
     '--alias:three=./vendor/three.module.min.js','--alias:uraga-traffic=./src/training-traffic.js',
@@ -131,6 +144,11 @@ for(const required of ['data-edition="public"','connect-src https://ais.openwate
 if(/personal-traffic|ais-snapshot|<script[^>]+\bsrc=|<link[^>]+\/src\/|[?&]api_?key=|(?:[A-Z]:[\\/]|file:\/{3})Users[\\/]/i.test(html))
   throw Error('Unexpected non-public input or external script');
 mkdirSync('docs',{recursive:true});
+mkdirSync('docs/atlas',{recursive:true});
+for(const name of JSON.parse(read('data/atlas-photos.json'))){
+  if(!/^[a-z0-9-]+$/.test(name))throw Error('Unexpected atlas asset');
+  writeFileSync('docs/atlas/'+name+'.webp',readFileSync('assets/atlas/'+name+'.webp'));
+}
 writeFileSync('docs/changelog.html',history);
 writeFileSync('docs/index.html',html);
 writeFileSync('docs/.nojekyll','');
@@ -138,10 +156,10 @@ writeFileSync('docs/'+observer.file,watch.stdout);
 writeFileSync('docs/'+scenery.file,js);
 for(const [name,body] of polarBodies)writeFileSync('docs/'+name,body);
 for(const file of readdirSync('docs/areas'))
-  if(/^(polar-(icebreaker|syowa|scene)|crew-(scene|mooring)|harbor-(scene|kit|materials|atlantic)|models-scene|surfaces-marine|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene)|tatsumi-(quay|scene)|ryukyu-(scene|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
+  if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|mooring)|harbor-(scene|kit|materials|atlantic|coastal|osaka|supply|britain)|models-scene|surfaces-marine|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene)|tatsumi-(quay|scene)|ryukyu-(scene|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 writeFileSync('docs/'+havana.file,harborCode);
 for(const file of readdirSync('docs/areas'))
-  if(/^(northland-(ne|nw|is|fk|cu)|north-scene|nagoya-(harbor|scene))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
+  if(/^(northland-(ne|nw|is|fk|cu|ak|uk|no|me|jp|af|sa|cn)|north-scene|nagoya-(harbor|scene))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 for(const [file,body] of chartBodies)writeFileSync('docs/'+file,body);
 for(const file of readdirSync('docs/areas'))
   if(/^chart-(depth|details)-[a-f0-9]{16}\.js$/.test(file)&&!chartBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);

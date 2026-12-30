@@ -1,5 +1,7 @@
 import {offset,move,rad,clamp} from './north-voyage.js';
 import {nearestShore,isLand,landMeshHeight} from './north-land.js';
+import {apronPlan,postXs} from './atlantic-plans.js';
+import {rig,couplings} from './gulf-rig.js';
 import {gulfTarget} from './gulf-targets.js';
 import {ports,marks} from './north-routes.js';
 import {snowPlow} from './north-plow.js';
@@ -35,7 +37,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
     const inst=new T.InstancedMesh(models.get(kind),tools.paint,poses.length);
     const pose=new T.Object3D();
     poses.forEach(([x,y,z,k=1,angle=0],i)=>{
-      pose.position.set(x,y,z);pose.scale.setScalar(k);pose.rotation.y=angle;
+      pose.position.set(x,y,z);if(Array.isArray(k))pose.scale.set(...k);else pose.scale.setScalar(k);pose.rotation.y=angle;
       pose.updateMatrix();inst.setMatrixAt(i,pose.matrix);
     });
     inst.name='Atlantic · '+kind;
@@ -70,6 +72,14 @@ export function waterfront(T,scene,tools,kit,snowCoat){
   }
   function beacon(site){
     const root=new T.Group(),large=site.kind==='light';
+    if(site.model){
+      fixtures(root,site.model,[[0,0,0,1,site.yaw]]);
+      return {root,location:site};
+    }
+    if(large&&site.region==='jp'&&fixtures(root,'LightTower',[[0,0,0]])){
+      solid(root,0xffffbf,0,17,0,3.56,.51,3.56,barrel,true);
+      return {root,location:site};
+    }
     const height=large?17:6,r=large?3.6:.95;
     solid(root,0xe4e0cd,0,height/2-1,0,r,height+2,r,barrel);
     solid(root,site.kind==='green'?0x007957:0xc84431,0,height*.72,0,r*1.05,height*.22,r*1.05,barrel);
@@ -81,11 +91,12 @@ export function waterfront(T,scene,tools,kit,snowCoat){
     return {root,location:site};
   }
   function make(port){
+    if(port.kind==='barge'&&port.coastal)return;
     const root=new T.Group(),barges=port.kind==='barge',small=['small','fishing'].includes(port.kind);
     const canada=port.region==='nw',cuba=port.region==='cu',town=port.region==='is'||port.region==='fk';
     const city=/レイキャ|ハバナ|マイアミ|ムルマンスク|キングストン|モンテビデオ|ニューオーリンズ/.test(port.name);
-    const us=port.gulf||usPorts.has(port.name),atlantic=us||cuPorts.has(port.name);
-    const target=gulfTarget(port);
+    const us=port.gulf||usPorts.has(port.name),atlantic=us||cuPorts.has(port.name)||(port.coastal&&!barges);
+    const target=gulfTarget(port),plan=atlantic&&models.has('QuayDeck')?apronPlan(port):null;
     root.name=port.name+'・港湾景観（模擬配置）';
     if(port.kind==='loop'){
       if(!fixtures(root,'FloatingMooring',[[0,0,0]])){
@@ -93,7 +104,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
         solid(root,0x293744,0,3,0,2,5,2,barrel);
       }
       // Keep the floating terminal northwest of the offshore departure point.
-      return {root,location:target.point};
+      return {root,location:target.point,rig:plan&&rig(T,root,port,models,tools.paint,art)};
     }
     const havana=port.name==='ハバナ',stanley=port.name==='スタンリー港';
     const antilla=port.name==='アンティージャ',seed=port.lat*9.3+port.lon*3.74;
@@ -103,15 +114,16 @@ export function waterfront(T,scene,tools,kit,snowCoat){
     const industrial=!havana&&!cien&&(tanker||['container','cargo'].includes(port.kind));
     // The passenger wharves already form fingers in the Havana shoreline.
     // Keep the district on the old town side of the narrow piers.
-    const shore=target?.shore??(barges?port:cien?cienFront:havana?{lon:-82.3456,lat:23.1369,bearing:175}:nearestShore(port.lon,port.lat,9000));
+    let shore=target?.shore??(barges?port:cien?cienFront:havana?{lon:-82.3456,lat:23.1369,bearing:175}:plan?.anchor?nearestShore(...plan.anchor,1800):nearestShore(port.lon,port.lat,9000));
     if(!shore)return;
     let theta=target?.theta??(barges?0:(90-shore.bearing)*rad);
     const at=(x,z)=>move(shore,x*Math.cos(theta)+z*Math.sin(theta),z*Math.cos(theta)-x*Math.sin(theta));
     const land=(x,z)=>{const v=at(x,z);return isLand(v.lon,v.lat);};
     if(!target&&!barges&&!havana&&!land(0,43))theta+=Math.PI;
+    if(plan?.shift)shore={...shore,...at(plan.shift,0)};
     root.rotation.y=theta;
-    const width=target?.width??(barges?200:port.name==='レイキャヴィーク'?650:cien?181.6:antilla?133:small?85:industrial?360:177);
-    const apron=new T.Group();root.add(apron);apron.position.set(0,barges?2.45:2.9,target?.apronZ??(barges?0:-22));
+    const width=plan?.width??target?.width??(barges?200:port.name==='レイキャヴィーク'?650:cien?181.6:antilla?133:small?85:industrial?360:177);
+    const apron=new T.Group();root.add(apron);apron.position.set(0,barges?2.45:2.9,target?.apronZ??(barges?0:-(plan?.setback??22)));
     if(cien)apron.position.z=-.5;
     const box=(...args)=>solid(apron,...args);
     // Dimensions and silhouettes estimated. 2024 FIPASS User Instructions,
@@ -162,6 +174,12 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       for(let j=0;j<5;j++)box(0x424f52,151,-2.3,78+(j+.5)*span/5,12,3.8,15);
       box(0x898580,151,-1.7,head+16,18,3.4,24);
       for(const x of [-171,167])box(0x2b3436,x,-1.28,0,4.7,2.6,3.2);
+    }else if(plan&&!havana){
+      const n=Math.ceil(width/24),w=width/n;
+      fixtures(apron,'QuayDeck',Array.from({length:n},(_,j)=>[-width/2+(j+.5)*w,0,0,[w/24,1,plan.depth/68]]));
+      const posts=postXs(width);
+      fixtures(apron,'QuayPad',posts.map(x=>[x,-1.2,-.44]));
+      fixtures(apron,'MooringPost',posts.map(x=>[x,0,.75]));
     }else if(cien){
       box(0x7d776c,0,-2.5,83,width,4.8,166);
       box(0xc0bcae,0,-.25,83,width,.5,166);
@@ -171,7 +189,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       box(0x989c99,0,-.25,34,width+.8,.5,68.5);
       box(0xe8c878,0,.012,1.65,width,.029,.25);
     }
-    for(let i=2;!havana&&i<width;i+=12){
+    for(let i=2;!plan&&!havana&&i<width;i+=12){
       const x=i-width*.5+(barges?28:0);
       if(barges&&x>23&&x<33)continue;
       box(0x202c32,x,-1.2,target?.fenderZ??-.44,1.2,2.23,target?.fenderDepth??.69);
@@ -184,7 +202,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       box(0xffe3ad,x,12,15,1.2,.46,.7,cube,true);
     }
     const roofs=[0xf09874,0xa8cad3,0x8fadb1,0xefdcbd,0xeeeff2,0x92a5c2];
-    const sheds=barges||havana||cien?0:small?2:atlantic&&industrial?3+scheme%3:Math.floor(width/62);
+    const sheds=plan||barges||havana||cien?0:small?2:atlantic&&industrial?3+scheme%3:Math.floor(width/62);
     for(let j=0;j<sheds;j++){
       const x=(j+.5)*width/sheds-width/2;
       if(tanker&&atlantic&&j>0&&j<sheds-1)continue;
@@ -194,7 +212,44 @@ export function waterfront(T,scene,tools,kit,snowCoat){
         width/sheds*(hall?.93:.77),small?16:30,small?7:10+hash(j+(atlantic?seed:0))*7,roofs[(j+(atlantic?scheme:0))%6]);
       box(0x676961,x,.015,barges?30:39,width/sheds*.8,.025,barges?23:small?18:33);
     }
-    if(atlantic&&!havana&&!cien){
+    if(plan&&!havana){
+      const spans={GulfShed:64,CubaShed:48,PortAdmin:28,FerryHall:68,HabanaHall:48};
+      const market=port.region==='jp'&&port.kind==='fishing',yard=/立神沖|崎辺/.test(port.name),bulk=port.name==='若浜・バルク';
+      if(market)fixtures(apron,'Market',[[0,0,37,1]]);
+      else if(yard)fixtures(apron,'Yard',[[0,0,51,.68,Math.PI/2]]);
+      else if(bulk)fixtures(apron,'Silos',[[-20,0,67,1.08],[73,0,70,.95]]);
+      else for(const [k,x,z,w] of plan.halls)fixtures(apron,k,[[x,0,z,[w/spans[k],1,1]]]);
+      if(port.region==='jp'){
+        if(port.kind==='ferry')fixtures(apron,'CarRamp',[[width*.395,0,14,.93]]);
+        if(port.name.startsWith('小樽'))fixtures(apron,'CanalStore',[[-59,0,77,.93],[-22,0,77,1],[16,0,77,1]]);
+        if(market&&width>=100)fixtures(apron,'PortAdmin',[[-width*.335,0,35,.58]]);
+        if(/別府|浦河|釧路|三崎|比田勝|佐世保|志布志/.test(port.name)){
+          const row=[];
+          for(let i=0;i<Math.floor(width/52);i++)row.push([i*52-width/2+29,0,market?53:78,[1,port.name==='別府'?2.3+hash(i)*1.7:.65+hash(i)*.4,.87]]);
+          fixtures(apron,'SeasideTown',row);
+        }
+      }
+      fixtures(apron,'FreightTruck',(plan.lorries??[]).map((x,j)=>[x,0,tanker?16:23,1,j%2*Math.PI]));
+      fixtures(apron,'PassengerGallery',(plan.walks??[]).map(x=>[x,0,10,small?.55:.88]));
+      fixtures(apron,'QuayPalm',(plan.palms??[]).map((x,j)=>[x,0,19,.83+hash(j)*.27,x]));
+      const tanks=plan.tanks??[],lng=port.kind==='lng';
+      fixtures(apron,lng?'TankLNG':'TankBody',tanks.map(([x,z,r])=>[x,0,z,r/13]));
+      fixtures(apron,'TankCrown',tanks.map(([x,z,r])=>[x,18.46*r/13,z,r/13]));
+      if(tanker){
+        const a=plan.arm;
+        const stages=couplings(port).map(p=>p.base);
+        fixtures(apron,'TransferStand',stages.map(x=>[x,0,4]));
+        const supports=[];
+        for(let x=-width/2+10;x<width/2;x+=13)supports.push([x,0,10]);
+        for(let z=18;z<=64;z+=9)supports.push([a,0,z,1,Math.PI/2]);
+        fixtures(apron,'PipeTrestle',supports);
+        for(const n of [-1,0,1]){
+          box(0xb4c1c7,0,3.22,10+n*.56,width-13,.45,.45);
+          box(0xb4c1c7,a+n*.56,3.76,37,.45,.45,55);
+          box(0x98abb4,a+n*.56,1.9,10,.47,3.72,.47,barrel);
+        }
+      }
+    }else if(atlantic&&!havana&&!cien){
       const trucks=small?[[13,0,9,.76]]:industrial?[[-46,0,16],[33,0,16,1,Math.PI],[126,0,16]]:[[-4,0,5,.83]];
       fixtures(apron,'FreightTruck',trucks);
       if(tanker){
@@ -217,16 +272,16 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       const lane=industrial?13.3:3.12;
       for(let x=5;x<width;x+=8)box(0xebe3cc,x-width/2,.024,lane,4,.043,.15);
     }
-    if(industrial&&!tanker&&atlantic&&models.has('QuayGantry')){
-      const cranes=port.kind==='container'?[-123,-41,41,123]:{
+    if((plan?.cranes||industrial)&&!tanker&&atlantic&&models.has('QuayGantry')){
+      const cranes=plan?.cranes??(port.kind==='container'?[-123,-41,41,123]:{
         'マタンサス':[-93],'ヌエビタス':[-75,58],'シエンフエゴス':[-112,-26],
         'サンティアゴ・デ・クーバ':[-108,-8,97],'ニューオーリンズ':[-134,-24,74]
-      }[port.name]||[-103,32];
+      }[port.name]||[-103,32]);
       fixtures(apron,'QuayGantry',cranes.map(x=>[x,0,0]));
       for(const z of [4,20])box(0x454e51,0,.04,z,width-.5,.1,.35);
       for(const [i,x] of cranes.entries()){
         for(let j=0;j<18+6*((i+scheme)%3);j++){
-          const u=x+14+j%6*6.3,v=7.1+Math.floor(j/6)%2*2.83;
+          const u=x+(x>width/2-51?-46:14)+j%6*6.3,v=7.1+Math.floor(j/6)%2*2.83;
           box([0x415f73,0xa45242,0x9d9a76,0x3e7680,0xb7bbac][(i*7+j)%5],u,1.32+2.6*Math.floor(j/12),v,6,2.6,2.5);
         }
       }
@@ -267,17 +322,26 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       box(0x777571,x,level-height/2,z,w*1.01,height,d*1.01);
       return level-.16;
     };
-    if(cien)cienCity({apron,box,barrel,ground,shoreBase,fixtures,plot,roofs,hash});
+    if(cien)cienCity({deck:!!plan,apron,box,barrel,ground,shoreBase,fixtures,plot,roofs,hash});
     if(havana){
       // Existing old-town shore only. Never infer structures on the opposite bank.
       const row=[];
-      for(const x of [-66,12,79]){
-        const base=shoreBase(x,52,48,11);
-        if(base!=null)row.push([x,base+.16,52]);
+      // Model-space centres of the two old-town pier fingers in the cu
+      // shoreline. Moving only inland from the nominal layout left a hall
+      // in each gap. Also reject any footprint crossing back over water.
+      const fingers=[-114,17];
+      for(const [i,[k,nominal,z,w]] of (plan?.halls??[]).entries()){
+        const x=fingers[i]??nominal;
+        if(![-.51,-.25,0,.25,.51].every(u=>[-12,0,12].every(v=>ground(x+u*w,z+v)!=null)))continue;
+        const base=shoreBase(x,z,w,22);
+        if(base==null)continue;
+        fixtures(apron,k,[[x,base+.16,z,[w/48,1,1]]]);
+        const walk=shoreBase(x,52,48,11);
+        if(walk!=null)row.push([x,walk+.16,52]);
       }
       fixtures(apron,'PassengerGallery',row);
     }
-    if(atlantic&&!tanker&&!cien&&port.name!=='ニューオーリンズ'){
+    if(atlantic&&(!port.coastal||Math.abs(port.lat)<28)&&!tanker&&!cien&&port.name!=='ニューオーリンズ'){
       const palms=[];
       for(let i=0;i<80;i++){
         const x=(i-39.5)*11,z=62+hash(seed+i)*4;
@@ -286,7 +350,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       }
       fixtures(apron,'QuayPalm',palms);
     }
-    if(tanker||canada||industrial){
+    if(!plan&&(tanker||canada||industrial)){
       const crowns=[];
       const n=port.gulf?3+scheme%3:tanker?4:canada?2:3;
       const r=port.gulf?(port.kind==='crude'?22:26+scheme%9):tanker?34:canada?6:13;
@@ -328,6 +392,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
     const cols=city?39:stanley?47:canada?16:small?21:29;
     const compact=small||stanley||barges;
     for(let i=0;i<count;i++){
+
       if(port.gulf){
         const x=(i%10-4.5)*95+hash(seed+i)*22,z=206+Math.floor(i/10)*86+hash(i+seed)*21;
         const w=34+hash(i+seed*2)*37,d=18+hash(i+seed*3)*22;
@@ -346,7 +411,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       if(hash(i+seed)<(canada?.25:.08)||col%11===10)continue;
       const j=i+seed,step=compact?29:42;
       const x=(col-(cols-1)/2)*step+hash(j)*6+Math.sin(row*.32+seed)*8;
-      const z=(barges?470:tanker?158:industrial||canada?113:84)+row*(compact?28:37)
+      const z=(plan?Math.max(114,plan.depth+22):barges?470:tanker?158:industrial||canada?113:84)+row*(compact?28:37)
         +Math.floor(row/5)*13+hash(j*13)*4;
       if(barges&&Math.abs(x-151)<30)continue;
       const hi=city&&!havana&&row>1&&hash(j*6)>.74;
@@ -382,7 +447,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
         box(0xe2a93e,x+side*.64*length,.18,.72,.41,.38,.41,barrel);
       }
     }
-    return {root,location:shore,plow,coaster};
+    return {root,location:shore,plow,coaster,rig:plan&&(tanker||port.coastal)?rig(T,apron,port,models,tools.paint,art):null};
   }
   function remove(record){
     record.castle?.dispose();
@@ -394,7 +459,13 @@ export function waterfront(T,scene,tools,kit,snowCoat){
     });
     record.root.removeFromParent();
   }
-  const sites=[...ports.filter(p=>p.kind!=='anchor'),...marks];
+  const localSites=[
+    ['RedSpan',139.6263,35.135,1.39],['BronzeSpan',144.3857,42.9815,.95],
+    ['BlueSpan',129.7491,33.0556,.15],['BlueSpan',129.7496,33.0549,.15],
+    ['CanalStore',140.9996,43.1991,.91],['CanalStore',140.9993,43.1994,.91],
+    ['CanalStore',140.999,43.1997,.91],['CanalStore',140.9987,43.2000,.91],
+  ].map(([model,lon,lat,yaw])=>({model,lon,lat,yaw,region:'jp'}));
+  const sites=[...ports.filter(p=>p.kind!=='anchor'&&!(p.coastal&&p.kind==='barge')),...marks,...localSites];
   const headland={region:'cu',lon:-82.357202,lat:23.150228};
   sites.push(headland);
   function morro(){
@@ -417,7 +488,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       }
       // Refit foundations as finer terrain meshes replace the far relief.
       // Markers use the same terrain height, with floating marks at sea level.
-      const marker=marks.includes(p)||p===headland;
+      const marker=!!p.model||marks.includes(p)||p===headland;
       const lod=distance<1700?0:distance<7500?1:2;
       if(a&&!marker&&lod!==a.lod&&Math.abs(distance-a.distance)>400){
         remove(a);active.delete(p);a=null;
@@ -437,6 +508,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
         a.coaster.rotation.x=.012*Math.sin(time*.93);
       }
       a.plow?.update(time,s.snow);
+      a.rig?.(s.dock?.key===p.key&&s.dock.phase!=='transit'?s:null);
     }
   }
   return {draw,dispose(){

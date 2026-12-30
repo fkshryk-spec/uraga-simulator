@@ -1,4 +1,5 @@
 import {savedWeather} from './preset.js';
+import {soloSyowa} from './syowa.js';
 import {createTrackLoader} from './traffic-traces.js';
 import {morningWeather,captureMorning,historyCandidates,trackBudget} from './morning.js';
 import {fetchWeather,fetchWaves,presetWeather,skyText,seaConditions,MIN_VISIBILITY} from './weather.js';
@@ -34,6 +35,13 @@ export const minutes=(now,then)=>Math.max(0,Math.floor((now-then)/60000));
 // Keep the source capture intact for a replay at a different starting point.
 // Retain non-vessel aids and genuine history gaps, but never list an excluded
 // ship as an unplaced vessel or as a missing report in the AIS inspector.
+import {estimateMooredHeading} from './ais-mooring.js';
+import {nearbyQuays} from './quay-edges.js';
+function fitMoorings(sim){
+  for(const t of sim.traffic)if(t.moored&&t.headingMissing){
+    estimateMooredHeading(t,nearbyQuays({own:t,coast:sim.coast,west:sim.west,mode:sim.mode},120));
+  }
+}
 function initialReports(source,traffic,requestedIds){
   const placed=new Set(traffic.map(t=>String(t.id)));
   const omitted=new Set();
@@ -50,6 +58,8 @@ function initialReports(source,traffic,requestedIds){
 
 
 export function useSample(sim,sample,failed=false,epoch=fixedEpoch){
+  if(soloSyowa(sim))return;
+  fitMoorings(sim);
   sim.feed={real:false,...initialReports(sample,sim.traffic),failed};
   sim.feed.weather=epoch===fixedEpoch?morningWeather(sim.own):savedWeather(sim.own,epoch);
   setWater(sim,epoch,getCurrent);
@@ -173,7 +183,7 @@ export function sailConvoy(sim){
 }
 
 export function fallbackTraffic(sim,reserve){
-  if(sim.syowa){sim.traffic=[];return;}
+  if(soloSyowa(sim))return;
   if(sim.mode==='aden'&&!reserve.length)reserve=sim.traffic;
   const origin=trafficOrigin(sim),foreign=trafficFilter(origin.chartKey);
   const all=origin.chartKey==='djibouti'||cubaChart(origin.chartKey)?[]:reserve.filter(t=>
@@ -208,6 +218,7 @@ export function applyTraining(sim,record,reserve){
 }
 
 export function applyCapture(sim,record){
+  if(soloSyowa(sim))return;
   const {fetched,weather,water}=record;
   let snapshot=record.snapshot;
   const origin=trafficOrigin(sim),florida=cubaChart(origin.chartKey);
@@ -230,6 +241,7 @@ export function applyCapture(sim,record){
   // entirely inside the clearance circle must yield zero ships, not a fallback.
   const references=[];
   sim.traffic=readTraffic(snapshot,sim.ships,origin,true,references);
+  fitMoorings(sim);
   const reports=initialReports(snapshot,sim.traffic,requestedIds);
   const epoch=record.epoch??record.target??fetched;
   const maxDelta=record.morning&&sim.traffic.length?

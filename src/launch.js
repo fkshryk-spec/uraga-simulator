@@ -1,3 +1,4 @@
+import {mountAtlas} from './launch-atlas.js';
 import {rulesButton} from './pilot-display.js';
 import {thrusterControls} from './berth-panel.js';
 import vesselSpecs from '../data/ships.json' with {type:'json'};
@@ -28,7 +29,7 @@ const extraShip=o=>o.dataset.extra!==undefined;
 export const launchShips=(items,bonus,route)=>[...items].filter(o=>
   (bonus||!extraShip(o))&&(!o.dataset.route||bonus&&o.dataset.route===route)&&
   !hiddenShip(route,o.value));
-export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea,observe,checkPassage}){
+export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea,observe,resume,checkPassage}){
   const byId=id=>document.getElementById(id);
   // A local manoeuvring exercise, separate from the existing offshore route.
   const berthStart=new Option('日物岸壁側 → 全天候岸壁付近（概略・内航499型）',kisarazuPart);
@@ -237,8 +238,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       $('Hint').textContent=tr('架空交通・参考線は推定です。','Synthetic traffic · estimated routes.');
       if(id==='syowa'){
         const {year,recorded,ramTotal}=iceYear(new Date(at??Date.now()).getUTCFullYear());
-        set('Hint',year+'年・ラミング '+ramTotal+'回（'+(recorded?'往路実績':'推定')+'）。日付の年で氷況を変更。荒天は南極でブリザード。',
-          year+' · '+ramTotal+' rams ('+(recorded?'recorded':'estimated')+'). Change the year for different ice. Rough weather brings a blizzard in Antarctica.');
+        set('Hint',year+'年の再現 · 自船のみ。ラミング '+ramTotal+'回（'+(recorded?'往路実績':'推定')+'）。年で氷況を変更。厚い氷では200〜300m後退して助走。',
+          year+' reconstruction · own ship only. '+ramTotal+' rams ('+(recorded?'recorded':'estimated')+'). Ice varies by year. Back off 200–300 m in heavy ice.');
       }
       if(id==='ikiTsushima'){
         if(viaAshibe(+$('Part').value))set('Hint','博多（那の津）→ 芦辺 → 厳原。旧航路の模擬便。船型・経路・時刻は推定。121 m級は芦辺着岸不可。','Hakata → Ashibe → Izuhara · former service. Estimated ship, course and times. 121 m class cannot berth at Ashibe.');
@@ -481,9 +482,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       $('Areas').append(b);
     }
     section(false);remembered.set('tokyo','cargo');mode='fixed';choose('tokyo');show(false);
-    $('PrimaryBay').focus({preventScroll:true});
+    atlas.open();
   }
   function goal(title){
+    atlas.hide();
     set('Arrived','目的地に到達しました','Destination reached');
     $('GoalTitle').textContent=title;
     set('Continue','このまま操船する','Continue sailing');
@@ -493,7 +495,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   $('Language').onclick=()=>{
     const state={bonus,region,mode,ship:$('Ship').value,part:$('Part').value,route:$('Route').value};
     byId('language').click();
-    home();
+    home();atlas.hide();
     section(state.bonus);remembered.set(state.region,state.route);
     choose(state.region);
     $('Ship').value=state.ship;routes(state.ship);$('Part').value=state.part;
@@ -560,7 +562,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   $('World').onclick=()=>{close();observe(true);};
   $('North').onclick=()=>{close();observe('north');};
   dialog.oncancel=e=>e.preventDefault();
-  function locate({id,part}){
+  function locate({id,part,key}){
+    atlas.hide();
     const route=[...source.options].find(o=>o.value===id);
     if(!route)return;
     const a=area(route);
@@ -573,7 +576,17 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(part!=null&&[...$('Part').options].some(o=>o.value===String(part))){
       $('Part').value=String(part);$('Part').dispatchEvent(new Event('change'));
     }
+    if(key&&[...$('Ship').options].some(o=>!o.disabled&&o.value===key)&&$('Ship').value!==key){
+      $('Ship').value=key;$('Ship').dispatchEvent(new Event('change'));
+    }
     $('Start').focus();
   }
+  const atlas=mountAtlas({dialog,english,normal:locate,
+    observe:()=>{close();observe();},go:passage=>{close();observe('north',passage);},
+    resume:async record=>{
+      if(record.kind==='ocean'){close();observe('north',{id:record.id,saved:record});return;}
+      if(record.kind==='world'){close();observe(true,{saved:record});return;}
+      await resume(record);close();
+    }});
   return {locate,home,goal,simulatedFor,isOpen:()=>dialog.open};
 }

@@ -64,7 +64,7 @@ const grounds={
 export function pilotBoarding(id){
   if(Object.hasOwn(grounds,id))return grounds[id];
   if(coastalKeys.includes(String(id).replace(/-harumiRun$/,'')))return uraga;
-  if(/^(cargo|container364|container400|lng|cape290|roro|cable|cargoFerry121|ferry144|ferry145|ferry199|ferry224|ropax|tanker|vlcc|liner1912)(-harumiRun)?$/.test(id))return uraga;
+  if(/^(cargo|container364|container400|lng|cape290|roro|cable|cargoFerry121|ferry144|ferry145|cruise230|ferry199|ferry224|ropax|tanker|vlcc|liner1912)(-harumiRun)?$/.test(id))return uraga;
   return null;
 }
 function matches(s,{length,draft}){

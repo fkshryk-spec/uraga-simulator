@@ -12,7 +12,8 @@ AREAS = {
     'fk':[(-73,-58,-50,-32)],
     'cu':[(-99,7,-62,32)],
     'ne':[(22,58,180,83),(-180,58,-158,75)],
-    'nw':[(-180,61,-59,82)]}
+    'nw':[(-180,61,-50,82),(-173,51,-154,61)],
+    'af':[(-33,-39,57,43),(57,-23,107,11),(-12,43,6,54)],'jp':[(128,30,141,37),(139,41,146,46)],'cn':[(107,19,126,42)],'sa':[(-94,-63,-33,13)],'me':[(31,10,63,32)],'ak':[(-171,48,-121,63)],'uk':[(-13,48,6,62)],'no':[(-17,53,34,73)]}
 OUT=Path(__file__).resolve().parents[1]/'assets'/'north'
 SCALE=65535
 def coastlines(z):
@@ -45,6 +46,14 @@ def tile(lon, lat):
 # Avoid discarding small channel and port features. All coordinates retain
 # geographic degrees. Simplification tolerances are angular, not metre accuracies.
 def precision(region,x,y):
+    if region=='af':return .00019 if -15<=x<-4 and -21<y<-4 or 16<x<22 and y<-32 or 28<=x<34 and y>=28 or 40<=x<45 and 10<=y<14 else .00065
+    if region=='jp':return .000052
+    if region=='cn':return .00027
+    if region=='sa':return .00029 if y>=-5 or x>-61 else .00056
+    if region=='me':return .00039
+    if region=='uk':return .00012
+    if region=='no':return .00026 if x<17 and y<65 or 16<=x<=26 and 58<=y<=62 else .00068
+    if region=='ak':return .00024 if (x>-142 or y>=57 or y<56) else .00062
     if region=='is':return .00022 if -26<=x<=-12 and 62<=y<=67 or -8<=x<=-6 and 61<=y<=62 or 9<=x<=10 and y==57 else .002
     if region=='fk':return .00014 if -62<=x<=-57 and -53<=y<=-51 or x in (-69,-68) and y==-55 else .0012
     if region=='cu':return .000075 if x in (-91,-90,-83,-81) and y in (22,23,25,26,28,29) else .00039
@@ -101,7 +110,7 @@ def mississippi(areas,z):
 
 # Regional views need adjoining coast beyond the navigable land tiles,
 # especially near the date line. A separate overview layer is display only.
-EXTENT={'ne':(-180,33,180,90),'nw':(-180,33,180,90),'is':(-65,45,49,80),
+EXTENT={'jp':(123,25,147,47),'af':(-50,-62,129,69),'cn':(97,8,139,51),'sa':(-120,-79,-18,31),'me':(18,-4,83,45),'uk':(-31,40,18,70),'no':(-32,43,50,82),'ak':(-180,39,-102,79),'ne':(-180,33,180,90),'nw':(-180,33,180,90),'is':(-65,45,49,80),
         'cu':(-122,-5,-39,53),'fk':(-120,-67,-15,-10)}
 def overview(name,coarse):
     mask=s.box(*EXTENT[name])
@@ -121,7 +130,28 @@ def overview(name,coarse):
                 parts.append(pack('<H',len(pts))+pts.tobytes())
     return pack('<H',len(parts))+b''.join(parts)
 
-def pack_region(name,polygons,grid,coarse):
+def passages(z):
+    # Approximate channel infill where GSHHG land closes a river. WDBII
+    # river lakes supply the Amazon, widths of manual connectors are illustrative.
+    import shapefile
+    from io import BytesIO
+    data=json.loads(Path(__file__).with_name('coastal-channels.json').read_text())
+    channels={reg:[s.LineString(points).buffer(width) for width,points in rows] for reg,rows in data.items()}
+    for r in shapefile.Reader(shp=BytesIO(z.read('WDBII_shp/f/WDBII_river_f_L01.shp'))).iterShapes():
+        if r.bbox[0]<-70 and -53<r.bbox[2]<-52 and -5<r.bbox[1]<-4:
+            channels['sa'].append(s.Polygon(r.points).buffer(.004))
+    for r in shapefile.Reader(shp=BytesIO(z.read('GSHHS_shp/f/GSHHS_f_L2.shp'))).iterShapes():
+        if 132.8<r.bbox[0]<133.2 and 35.39<r.bbox[1]<35.4:
+            channels['jp'].append(s.Polygon(r.points).buffer(0))
+    return {k:s.union_all(v) for k,v in channels.items()}
+
+def pack_region(name,polygons,grid,coarse,water=None):
+    if name=='jp':
+        boxes={'miura':(14,(139.586,35.121,139.701,35.193)),'otaru':('01',(140.894,43.129,141.117,43.272)),'urakawa':('01',(142.65,42.06,142.92,42.23)),'kushiro':('01',(144.20,42.906,144.525,43.125)),'abashiri':('01',(144.2,43.971,144.335,44.086)),'rausu':('01',(145.13,43.945,145.273,44.098)),'sasebo':(42,(129.49,32.90,129.84,33.22)),'shibushi':(46,(130.95,31.34,131.19,31.53)),'oki':(32,(132.89,35.93,133.46,36.42)),'beppu':(44,(131.41,33.18,131.79,33.38)),'osaka':(27,(135.37,34.585,135.452,34.669)),'kobe':(28,(135.15,34.623,135.314,34.724))}
+        for key,(_,bounds) in boxes.items():
+            mask=s.box(*bounds)
+            polygons=[chunk for p in polygons for chunk in s.get_parts(p.buffer(0).difference(mask) if p.intersects(mask) else p)]
+            polygons.extend(s.get_parts(s.from_wkb(Path(args.jp_extracts,key+'.wkb').read_bytes())))
     arrays=np.asarray(polygons,dtype=object)
     tree=s.STRtree(arrays)
     stream=bytearray(overview(name,coarse))
@@ -133,6 +163,8 @@ def pack_region(name,polygons,grid,coarse):
                 if not len(indices): continue
                 clip=s.clip_by_rect(arrays[indices],x,y,x+1,y+1)
                 parts=s.get_parts(s.simplify(s.get_parts(clip),precision(name,x,y),preserve_topology=False))
+                if water is not None and water.intersects(s.box(x,y,x+1,y+1)):
+                    parts=s.get_parts(s.difference(s.buffer(parts,0),water))
                 pieces=[]
                 for p in parts:
                     if p.is_empty or p.area<0.0000003 or p.geom_type!='Polygon':continue
@@ -160,12 +192,15 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('archive',type=Path)
     parser.add_argument('grid',type=Path)
+    global args
+    parser.add_argument('--jp-extracts',required=True)
     args=parser.parse_args()
     OUT.mkdir(parents=True,exist_ok=True)
     with ZipFile(args.archive) as z:
         for name in ('LICENSE.TXT','COPYING.LESSERv3'):
             (OUT/name).write_bytes(z.read(name))
         areas=coastlines(z)
+        rivers=passages(z)
         # WDBII river lakes omit a little of each mouth; connect the two ends.
         import shapefile
         from io import BytesIO
@@ -195,5 +230,5 @@ def main():
             with rasterio.open(args.grid/tile(x,y)) as src:
                 grid[j:j+1800,i:i+1800]=src.read(1)
     for name,polygons in areas.items():
-        pack_region(name,polygons,grid,coarse)
+        pack_region(name,polygons,grid,coarse,rivers.get(name))
 if __name__=='__main__': main()

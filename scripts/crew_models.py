@@ -81,8 +81,8 @@ def finish(name,shade=True):
 navy=0x1b354e;royal=0x216088;black=0x17242f;slate=0x384456
 sides=(-1,1)
 silver=0xd0d9c6;gold=0xfab52b;orange=0xff6926
-dark=0x2c2424;skin=0xbf825c;rim=0xa6664b
-# The face has a tapered jaw, recessed eye sockets and nose bridge.
+dark=0x2c2424;skin=0xdb9c71;rim=0xad6950
+# A friendly stylised face, readable at a few metres, with a visible chin strap.
 for role,hat,suit,cloth,vest in [('Deck',0xf2f1df,0x28759c,0x1e5478,0xfe5a1f),('Quay',0xffbd27,0xd5571c,0xa9411c,0xff9022)]:
     welt=0xcb481c if role=='Deck' else 0xc6551e
     edge=0x558bb2 if role=='Deck' else 0xe9874e
@@ -93,12 +93,14 @@ for role,hat,suit,cloth,vest in [('Deck',0xf2f1df,0x28759c,0x1e5478,0xfe5a1f),('
         pill(skin,s*.08,.114,.002,.013,.026,.014)
         pill(rim,s*.089,.113,.004,.005,.014,.007)
         # Recessed cheeks, eyelids, brows and a chin strap behind them.
-        pill(0x463332,s*.032,.128,.087,.015,.0035,.004)
-        pill(dark,s*.032,.128,.089,.005,.005,.004)
+        pill(0x5b3931,s*.032,.125,.087,.013,.016,.006)
+        pill(dark,s*.032,.126,.089,.010,.015,.006)
+        pill(0xffeade,s*.032-.003,.132,.095,.0034,.0034,.0025,6)
+        pill(0xd77e62,s*.046,.103,.085,.013,.007,.003)
         cable(dark,[(s*.015,.144,.094),(s*.033,.148,.091),(s*.054,.144,.08)],.0045)
         cable(black,[(s*.085,.181,.033),(s*.076,.111,.037),(s*.063,.068,.043),(s*.039,.036,.048),(0,.033,.048)],.005)
     profile(skin,[(.094,.011,.009),(.102,.015,.014,0,.008),(.11,.012,.01,0,.01),(.143,.008,.006,0,-.006)],z=.095,n=10)
-    cable(0x794335,[(-.019,.078,.094),(0,.077,.099),(.019,.078,.094)],.002)
+    cable(0x85402f,[(-.024,.084,.095),(-.012,.078,.099),(0,.076,.1),(.012,.078,.099),(.024,.084,.095)],.0029)
     profile(black,[(.156,.094,.111),(.164,.101,.117)],n=24)
     profile(hat,[(.161,.109,.126,0,.009),(.163,.111,.128,0,.009),(.169,.111,.128,0,.009),(.174,.101,.116),(.179,.099,.111),(.199,.098,.109),(.228,.092,.102),(.248,.078,.092),(.267,.06,.069),(.277,.03,.042),(.28,.01,.02)],n=24)
     profile(hat,[(.159,.071,.046),(.163,.08,.05),(.169,.075,.048)],z=.102,n=18,power=.53)
@@ -240,6 +242,39 @@ for i in range(6):
     y=-.038+i*.013
     profile([0x8b7046,0xb59b72],[(y,.043,.0275),(y+.007,.0437,.0275)],n=12)
 finish('Serving')
+# Vertical warping head, foot plate, brake guards, and remote pedestal.
+steel=0x47606a
+panel(0x193039,0,.026,0,.635,.052,.67)
+panel(0x3a7b7e,0,.074,0,.58,.06,.61)
+for i in sides:
+    for j in sides:
+        profile(0xa7a480,[(.102,.023,.023),(.12,.023,.023)],i*.239,j*.255,6)
+profile(steel,[(.089,.255,.255),(.124,.256,.256),(.14,.22,.22),(.22,.22,.22),(.25,.209,.209)],n=20)
+profile(0x243945,[(.244,.234,.234),(.277,.239,.239)],n=20)
+cable(gold,[(-.207,.115,-.199),(-.26,.23,-.202),(-.248,.338,-.194),(-.184,.338,-.136)],.019)
+finish('WinchFoot')
+profile(0x2f595d,[(.268,.234,.234),(.295,.234,.234),(.314,.19,.19),(.346,.167,.167),(.506,.167,.167),(.526,.206,.206),(.534,.234,.234),(.57,.234,.234),(.584,.205,.205)],n=24)
+profile(0x9fada0,[(.581,.101,.101),(.604,.092,.092)],n=16)
+for i in range(4):
+    a=pi*i/2
+    x,z=.067*sin(a),.067*cos(a)
+    profile(0x1c343e,[(.601,.018,.018),(.616,.017,.017)],x,z,6)
+for i in range(7):
+    a=i*.16
+    panel(0xffbd37,.183*sin(a),.584,.183*cos(a),.033,.008,.041)
+for i in range(4):
+    cable([0xbb9d72,0xb99469][i%2],[(.187*sin(a*.25),.343+.041*(i+a/(8*pi)),.187*cos(a*.25)) for a in [j*8*pi/32 for j in range(33)]],.020,7)
+finish('WinchDrum')
+profile(0x41575e,[(.01,.129,.129),(.052,.122,.122),(.064,.063,.063),(.83,.043,.043)],n=12)
+panel(0x438487,0,.858,0,.225,.102,.179)
+panel(0x253742,0,.91,0,.199,.022,.158)
+for i,col in zip([-1,1],[0xe24723,0x43c0a3]):
+    profile(col,[(.921,.029,.029),(.947,.029,.029)],i*.051,0,9)
+finish('WinchControl')
+# Shape of a high-visibility flexible messenger pouch, free of rigid weights.
+profile(0xe46c25,[(-.079,.015,.015),(-.06,.035,.035),(-.018,.048,.048),(.052,.045,.045),(.079,.011,.011)],n=11)
+profile(0xfbde87,[(-.018,.049,.049),(.009,.049,.049)],n=11)
+finish('MessengerPouch')
 bpy.ops.export_scene.gltf(filepath=str(out/'mooring.glb'),export_format='GLB',
     export_yup=True,export_texcoords=False,export_normals=False,
     export_materials='NONE',export_vertex_color='ACTIVE',export_all_vertex_colors=True,

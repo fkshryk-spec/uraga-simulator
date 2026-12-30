@@ -2,10 +2,10 @@ import {sunPosition} from './globe-geo.js';
 import {watchLand} from './watch-land.js';
 import {dx,metres,latitude,longitude,clamp,rad} from './watch-geo.js';
 import {coastalAppearance,nearJapaneseCoast} from './coastal-merchant.js';
+import {watchModel} from './watch-vessels.js';
 
 // The earth stays in double-precision Mercator. The graphics origin is the
 // camera's target so even a workboat near the date line has metre precision.
-const detailed={tanker:'tanker',fishing:'fishing',container:'cargo',ferry:'passenger',tug:'tug',cargo:'generalCargo',generic:'utility'};
 const vs=`varying vec3 point;
 void main(){vec4 w=modelMatrix*vec4(position,1.);point=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const noise=`
@@ -188,7 +188,7 @@ export function watchScene(T,canvas,makeBoat,map,signal,nearFleet){
       }
       if(nearFleet&&s.observed&&s.reportedCog==null&&s.reportedHeading==null)return;
       const detailedHull=player||exact>48;
-      const base=detailedHull?(detailed[s.kind]||'utility'):'traffic-'+s.kind;
+      const base=watchModel(s.kind,s.length,detailedHull);
       const kind=detailedHull&&nearJapaneseCoast(longitude(s.x),latitude(s.y))
         ?coastalAppearance(base,s.length,player?null:s.id,player||exact>115):base;
       const b=batch(kind,!!nearFleet&&exact>115),scale=b.base;

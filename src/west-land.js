@@ -8,6 +8,7 @@ import {roofStream} from './roof-stream.js';
 import {kanmonGrid,kanmonHeight,kanmonShader,mapKanmon,nearKanmon} from './kanmon-terrain.js';
 import {kanmonDetails} from './kanmon-city.js';
 import {ondoHeight,ondoCell,outsideOndo} from './ondo-terrain.js';
+import {outsideOsaka} from './ajigawa.js';
 import {kureGrid,kureHeight,nearKure,kureMap,kureShader} from './kure.js';
 import {kanmonTerrain,kureTerrain} from '#area-data';
 
@@ -223,7 +224,7 @@ function buildingGround(tiles){
 function waterfront(scene,root,ground,kind='west'){
   const material=facade(scene.userData.daylight);
   const stream=roofStream(kind,root,(rows,detailed,tanks)=>
-    cityBlock(kind==='west'?rows.filter(outsideOndo):rows,material,{ground,tanks},detailed));
+    cityBlock(kind==='west'?rows.filter(r=>outsideOndo(r)&&outsideOsaka(r)):rows,material,{ground,tanks},detailed));
   let details;
   return (own,plan,low,on)=>{
     if(on&&kind==='west'){

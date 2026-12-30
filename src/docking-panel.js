@@ -1,4 +1,4 @@
-import {dockingGear,setDocking,dockingOrder,dockingActive,rudderPreset,DOCK_ENTRY_KT} from './docking-drive.js';
+import {toggleDps,dockingGear,setDocking,dockingOrder,dockingActive,rudderPreset,DOCK_ENTRY_KT} from './docking-drive.js';
 import {KNOT} from './units.js';
 
 const el=(tag,text)=>{
@@ -128,6 +128,11 @@ export function dockingPanel(getSim,tr,changed){
       preset('driveCrabR',tr('右へ横移動','Crab R'),{bow:.65,stern:.65});
     }
     preset('driveStop',tr('全指示を中立','All neutral'),Object.fromEntries([...channels.keys()].map(k=>[k,0])));
+    if(gear.dpsCapable){
+      const button=el('button','DPS');button.id='driveDps';
+      button.onclick=()=>{toggleDps(getSim());refresh();};
+      actions.prepend(button);
+    }
     if(electric)actions.prepend(el('small',tr('左右独立 ±180°　指示 → 実応答（推定）','Independent ±180° · Order → actual (est.)')));
     else if(!twin)actions.append(el('small',gear.pitch==='CPP'?tr('翼角比・出力は推定','Estimated pitch & output'):tr('回転数・出力は推定','Estimated')));
     panel.replaceChildren(head,fields,actions);
@@ -165,6 +170,11 @@ export function dockingPanel(getSim,tr,changed){
     }
     if(mode!==config.kind){layout(config);mode=config.kind;}
     for(const draw of channels.values())draw(b.docking);
+    if(config.dpsCapable){
+      const button=document.getElementById('driveDps'),p=b.docking.target;
+      button.disabled=!p&&(knots>1||!!sim.mooring);button.setAttribute('aria-pressed',String(!!p));
+      set(button,p?'DPS '+Math.hypot(b.x-p.x,b.z-p.z).toFixed(1)+' m · '+tr('解除','Off'):tr('DPS 船位保持 ≤1 kt','DPS hold ≤1 kt'));
+    }
     const {gain,yawGain,depthRatio,order}=b.docking;
     if(config.bow&&config.stern)document.getElementById('driveCrabL').disabled=document.getElementById('driveCrabR').disabled=!gain;
     if(helmButtons.size){

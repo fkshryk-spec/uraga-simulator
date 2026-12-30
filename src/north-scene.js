@@ -1,5 +1,13 @@
+import {osakaLandmarks} from './osaka-landmarks.js';
+import {britishLandmarks} from './british-landmarks.js';
+import {supplyLandmarks} from './supply-landmarks.js';
+import {commercialTraffic} from './coastal-water.js';
+import {windRig} from './wind-lng.js';
+import {curtain} from './north-curtain.js';
+import {northern} from './north-aurora.js';
 import {northLand,isLand,nearestShore} from './north-land.js';
 import {shape,clamp,rad,offset,polar,move,kt} from './north-voyage.js';
+import {balticRoute} from './nordic-ice.js';
 import {floes,weatherGlass} from './north-effects.js';
 import {waterfront} from './north-quays.js';
 import {ports} from './north-routes.js';
@@ -20,11 +28,14 @@ export async function newScene(T,tools,canvas,glass,start){
   Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,far:950});
   sun.shadow.normalBias=extent*.003;
   const land=northLand(T,scene),glassFX=weatherGlass(glass);
-  const iceDraw=polar(start.region)?floes(T,scene,env.water):null;
+  const iceDraw=polar(start.region)||balticRoute(start)||start.region==='jp'&&start.lat>=41.5?floes(T,scene,env.water):null;
+  const polarSky=northern(start.region)?curtain(T,env):null;
   const runtime=(await readPack(tools.runtime))(T,{readPack}),ctx={...tools,...runtime,scene};
   const fleet=await (await readPack(tools.fleet))(T,ctx);
   let pier=null,berthing=false,closed=false,breakerModel;
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  const locations=start.region==='jp'?osakaLandmarks(T,scene,{runtime,readPack}):start.region==='uk'?britishLandmarks(T,scene,{runtime,readPack}):
+    ['ak','nw','me','af'].includes(start.region)?supplyLandmarks(T,scene,{runtime,readPack}):null;
   const surface=runtime.loadSurface();
   const snow={value:0},icing={value:0},side={value:0};
   function coat(material){
@@ -54,7 +65,8 @@ export async function newScene(T,tools,canvas,glass,start){
     material.needsUpdate=true;
   }
   coat(mat);
-  if(polar(start.region)){
+  const rig=start.ship.id==='windlng'?windRig(T,runtime,readPack,WIND_LNG_MODEL,()=>closed):null;
+  if(polar(start.region)||start.id==='no-bothnia'||start.ship.id==='breaker'){
     runtime.decode(BREAKER_MODEL,readPack).then(model=>{
       model.traverse(o=>{if(o.isMesh){o.geometry.computeVertexNormals();o.material.dispose();o.material=mat;o.castShadow=true;o.receiveShadow=true;if(closed)o.geometry.dispose();}});
       breakerModel=model;
@@ -65,8 +77,10 @@ export async function newScene(T,tools,canvas,glass,start){
     berthing=true;
     readPack(tools.harbor).then(open=>open(T,ctx)).then(async kit=>{
       let atlantic;
-      if(!closed&&s.region==='cu'&&typeof ATLANTIC_GLB!=='undefined'){
-        try{atlantic=await runtime.decode(ATLANTIC_GLB,readPack);}
+      if(!closed&&(s.region==='cu'||ports.some(p=>p.region===s.region&&p.coastal))&&typeof ATLANTIC_GLB!=='undefined'){
+        try{atlantic=await runtime.decode(ATLANTIC_GLB,readPack);
+          if(s.region==='jp'&&!closed)atlantic.add(await runtime.decode(COASTAL_GLB,readPack));
+        }
         catch(e){console.warn('Atlantic harbour detail',e);}
       }
       if(closed){
@@ -74,7 +88,7 @@ export async function newScene(T,tools,canvas,glass,start){
       }else pier=waterfront(T,scene,{...ctx,fleet,paint:mat,atlantic},kit,coat);
     }).catch(e=>console.warn('Harbour detail',e));
   }
-  let bridge=false,yaw=start.region==='fk'?.59:start.region==='is'?-.56:-.85,pitch=.30,zoom=1.53,look=0,tilt=0,drag;
+  let focus=false,bridge=false,yaw=start.region==='fk'?.59:start.region==='is'?-.56:-.85,pitch=.30,zoom=1.53,look=0,tilt=0,drag;
   // Open on the seaward side so each departure shows its own terminal.
   // This sets the initial view only. The first drag takes over immediately.
   if(start.id?.startsWith('gulf-')&&start.at===0){
@@ -88,6 +102,8 @@ export async function newScene(T,tools,canvas,glass,start){
       pitch=.32;
     }
   }
+  if(start.dock){yaw=start.dock.buoy?.82:1.03;pitch=.52;zoom=1.32;}
+  if(polarSky&&start.season==='aurora'){yaw=-.41;pitch=.118;zoom=1.98;}
   const controls=new AbortController(),signal=controls.signal;
   canvas.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);},{signal});
   canvas.addEventListener('pointermove',e=>{
@@ -128,6 +144,7 @@ export async function newScene(T,tools,canvas,glass,start){
     const h=angle*rad,mt=env.motion(x,z,time,spec.length,h);
     boat.visible=true;boat.position.set(x,mt.y,z);
     const roll=isOwn?start.heel*rad:0;
+    if(isOwn&&start.dock){boat.position.y=0;boat.rotation.set(0,-h,0,'YXZ');return boat;}
     boat.rotation.set(mt.pitch,-h,mt.roll+roll,'YXZ');
     return boat;
   }
@@ -136,7 +153,7 @@ export async function newScene(T,tools,canvas,glass,start){
     {id:'pleasure',model:'pleasure',length:13,beam:4}];
   const tender={id:'launch',model:'utility',length:12,beam:3.7};
   let lastWidth=0,lastHeight=0,clock=0,lastWall,started=0;
-  function draw(s,track,w,ice,now){
+  function draw(s,track,w,ice,now,solar){
     const W=canvas.clientWidth,H=canvas.clientHeight;
     if(!W||!H)return;
     if(lastWidth!==W||lastHeight!==H){
@@ -145,11 +162,12 @@ export async function newScene(T,tools,canvas,glass,start){
     if(!s.paused)clock+=Math.min(.2,now-(lastWall??now))*Math.min(4,Math.sqrt(s.rate));
     lastWall=now;
     const time=clock;
-    const h=s.heading*rad,len=s.ship.length,thick=ice?.conc??0;
+    const h=s.heading*rad,len=s.ship.length,thick=ice?.conc??w.pack?.conc??0;
     const near=ports.some(p=>p.region===s.region&&offset(p,s).d<2700);
     const calm=(near?.31:1)*(1-.078*thick);
     env.setWind(w.windMS*calm,w.wave*calm,w.waveDir);
     env.updateSky(s.epoch,s);
+    const lights=polarSky?.(s,w,solar,now,time);
     const light=u.sunVector.value;
     const day=clamp((light.y+.115)*3.9,.055,1);
     const wet=clamp(w.precip/3,0,1),veil=clamp(1-w.visibility/12500,0,1);
@@ -161,16 +179,17 @@ export async function newScene(T,tools,canvas,glass,start){
     scene.fog.density=Math.max(.000067,1.72/w.visibility);
     sun.position.set(light.x,Math.max(.10,light.y),light.z).multiplyScalar(380);
     sun.intensity=.12+day*2.48*(1-.68*w.cloud*.01)*(1-.92*veil);
-    hemi.intensity=.39+1.52*day;
+    hemi.intensity=.39+1.52*day+(lights?.gain??0)*.23;
     snow.value=s.snow;icing.value=s.icing;side.value=Math.sin(w.windDir*rad-h);
     land.update(s.lon,s.lat,s.snow);
     nearPort(s);pier?.draw(s,time);
     for(const {boat} of vessels.values())boat.visible=false;
     const self=show('own',s.ship,0,0,s.heading,time,true);
+    rig?.(self,s);
     cable.visible=false;
     own.heading=h;own.speed=s.speed*kt;
+    iceDraw?.(s,ice??w.pack,time);
     if(ice){
-      iceDraw(s,ice,time);
       const pair=[];
       for(const [k,v] of ice.ships.entries()){
         if(v.own){pair.push({boat:self,length:v.length});continue;}
@@ -185,7 +204,8 @@ export async function newScene(T,tools,canvas,glass,start){
       }
       if(ice.formation==='tow'&&pair.length===2)towLine(pair);
     }
-    if(!ice||s.region==='nw'&&thick<3){
+    locations?.draw(s,time);
+    if(!commercialTraffic(s,show,p=>!isLand(p.lon,p.lat),time)&&!s.dock&&(!ice||s.region==='nw'&&thick<3)){
       for(const [j,b] of ambient.entries()){
         if(ice&&j!==2)continue;
         // Model opposing traffic in route coordinates. Changing the player's
@@ -206,26 +226,37 @@ export async function newScene(T,tools,canvas,glass,start){
       const d=35+(clock-started)*3;
       if(d<1100)show('tender',tender,-d,d*.15,262,time);
     }
-    const range=Math.max(60,len)*zoom*Math.max(1,.86/camera.aspect);
+    const range=(focus?(s.dock.buoy?len*.62:s.dock.linesOnly?clamp(len*.82,24,55):44):Math.max(60,len))*zoom*Math.max(1,.86/camera.aspect);
     const clip=bridge?1.18:clamp(range*.022,1.6,12);
     if(clip!==camera.near){camera.near=clip;camera.updateProjectionMatrix();}
     if(bridge){
       const cargo=['cargo','container','lng','bulk','tanker','crude','vlcc'].includes(s.ship.id);
-      const fwd=(cargo?-.20:.32)*len;
-      const height=Math.max(s.ship.id==='pleasure'?3.5:8,Math.min(68,len*(cargo?.195:.225)));
+      const fwd=s.ship.id==='windlng'?-90:s.ship.id==='cruise230'?81.3:(cargo?-.20:.32)*len;
+      const height=s.ship.id==='windlng'?40:s.ship.id==='cruise230'?30.65:Math.max(s.ship.id==='pleasure'?3.5:8,Math.min(68,len*(cargo?.195:.225)));
       camera.position.set(Math.sin(h)*fwd,height,-Math.cos(h)*fwd);
       camera.lookAt(camera.position.x+Math.sin(h+look)*100,height-9-tilt*100,camera.position.z-Math.cos(h+look)*100);
     }else{
       camera.position.set(-Math.sin(h+yaw)*range*Math.cos(pitch),range*Math.sin(pitch)+len*.085,
         Math.cos(h+yaw)*range*Math.cos(pitch));
-      camera.lookAt(0,len*.089,0);
+      if(focus){
+        const buoy=s.dock.buoy;
+        const fwd=buoy?len*.25:s.dock.linesOnly?0:12,side=buoy?s.ship.beam*.55:s.ship.beam/2+s.dock.gap*.45;
+        const x=Math.sin(h)*fwd+Math.cos(h)*side,z=-Math.cos(h)*fwd+Math.sin(h)*side;
+        const y=buoy?5:s.dock.linesOnly?clamp(len*.047+1.3,2.8,10):s.ship.id==='lng'?15:10;
+        camera.position.x+=x;camera.position.z+=z;
+        camera.position.y+=y-len*.085;
+        camera.lookAt(x,y,z);
+      }else camera.lookAt(0,len*.089,0);
     }
     env.update(camera,own,time);wakeBoat(own,time);
     renderer.render(scene,camera);glassFX.draw(s,w,bridge,time);
+    return lights;
   }
-  return {draw,view:()=>{look=tilt=0;return bridge=!bridge;},wiper:glassFX.wiper,
+  const reset=()=>{if(focus){focus=false;yaw=start.dock?.buoy?.82:1.03;pitch=.52;zoom=1.32;}};
+  const traffic=()=>Array.from(vessels,([key,{boat}])=>key!=='own'&&boat.visible?[boat.position.x,boat.position.z]:null).filter(Boolean);
+  return {draw,traffic,resetFocus:reset,focus:()=>{bridge=false;if(focus)reset();else{focus=true;zoom=1.1;yaw=start.dock.buoy?-1.36:start.dock.linesOnly?-1.05:-.42;pitch=.5;}return focus;},view:()=>{reset();look=0;tilt=start.season==='aurora'?-.11:0;return bridge=!bridge;},wiper:glassFX.wiper,
     dispose(){
-      closed=true;controls.abort();land.dispose();pier?.dispose();
+      closed=true;rig?.dispose();locations?.dispose();controls.abort();land.dispose();pier?.dispose();
       for(const {boat} of vessels.values())boat.removeFromParent();
       breakerModel?.traverse(o=>o.geometry?.dispose());
       fleet.dispose();runtime.dispose();mat.dispose();sun.shadow.dispose();

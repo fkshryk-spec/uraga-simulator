@@ -1,3 +1,4 @@
+import {boatFrame} from './atlas-store.js';
 import {createBoat,setCruise,stepBoat,KNOT} from './dynamics.js';
 import {commandSpeed,commandHelm} from './orders.js';
 import {historicWarship} from './passage-rules.js';
@@ -36,7 +37,7 @@ export function worldControls(root,el,tr,spec,place){
    </div>
    <div id="obsRun" hidden>
     <div class="row"><b>${tr('コンテナ船 200 m','Container ship · 200 m')}</b><strong id="obsReadout"></strong>
-     <button id="obsCentre">${tr('自船へ','Follow')}</button><button id="obsReset">${tr('再配置','Relocate')}</button></div>
+     <button id="obsSave">${tr('保存','Save')}</button><button id="obsCentre">${tr('自船へ','Follow')}</button><button id="obsReset">${tr('再配置','Relocate')}</button></div>
     <div class="row">
     <label>${tr('機関','Engine')} <select id="obsPower">${[-5,0,6,10,13,16,21.5].map(k=>'<option '+(k===10?'selected':'')+' value="'+k+'">'+k+' kt</option>').join('')}</select></label>
     <div id="obsHelm">${[-30,-15,0,15,30].map(a=>'<button type="button" data-rudder="'+a+'">'+(a===0?tr('中央','Mid'):(a<0?'◂ ':'')+Math.abs(a)+'°'+(a>0?' ▸':''))+'</button>').join('')}</div></div>
@@ -71,5 +72,14 @@ export function worldControls(root,el,tr,spec,place){
       if(b.getAttribute('aria-pressed')!==next)b.setAttribute('aria-pressed',next);
     }
   }
-  return {start,reset,update,get own(){return run?.own;},get chase(){return chase;},follow(on){chase=on;}};
+  function record(epoch){
+    return run?{kind:'world',key:'container',id:'world',epoch,time:0,x:run.own.x,y:run.own.y,power:el('Power').value,own:boatFrame(run.b)}:null;
+  }
+  function resume(a){
+    start({x:a.x,y:a.y});
+    Object.assign(run.b,boatFrame(a.own),{x:0,z:0});
+    el('Power').value=a.power;
+    update(0);
+  }
+  return {start,reset,update,record,resume,get own(){return run?.own;},get chase(){return chase;},follow(on){chase=on;}};
 }

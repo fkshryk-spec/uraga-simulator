@@ -4,6 +4,7 @@ import {portFittings} from './port-fittings.js';
 import {plateau,combineRoofs} from './port-plateau.js';
 import {dx,wrap,clamp,metres,latitude,mercator} from './watch-geo.js';
 import {inCuba,cubaTerrainOnly} from './watch-cuba.js';
+import {shoreStroke} from './watch-regional.js';
 
 // Stream only local scenery. The two grids (relief + imagery and buildings)
 // have independent visibility and eviction distances. No ships or URLs persist.
@@ -99,7 +100,7 @@ function landColour(ctx,t,alt,local){
   }
   if(local){
     ctx.setTransform(t.n*size/1e6,0,0,t.n*size/1e6,-t.i*size,-t.j*size);
-    ctx.lineWidth=2.8e6/(t.n*size);ctx.strokeStyle='#e4d9b9';ctx.stroke(local);
+    ctx.lineWidth=2.8e6/(t.n*size);ctx.strokeStyle='#e4d9b9';ctx.stroke(shoreStroke(local));
   }
   ctx.restore();
 }
@@ -119,7 +120,7 @@ export function watchLand(T,scene,map,signal){
       bayHeight??=bayRelief(T.terrain.positions);
       return (u,v)=>bayHeight(x+u*w,z+v*d);
     }
-    const height=chartRelief(map.chart()?.elevation);
+    const height=map.chart()?.relief??chartRelief(map.chart()?.elevation);
     return (u,v)=>height(139.75+(x+u*w)/91000,35.25-(z+v*d)/111000);
   }
   async function localRoofs(t,local){
@@ -359,6 +360,7 @@ export function watchLand(T,scene,map,signal){
   }
   function sync(cam){
     endpoint=map.source();
+    if(map.failure())map.localBackup?.(cam);
     const local=!!map.localPath(cam.x*360-180,latitude(cam.y));
     if(!endpoint&&!local)return;
     const cap=cam.width<700?1:2;
@@ -375,7 +377,7 @@ export function watchLand(T,scene,map,signal){
         const id=z+'/'+i+'/'+j;
         // Promote a distant row of buildings when the camera reaches it.
         const existing=tiles.get(id);
-        if(existing&&z===14&&existing.rank>=3&&Math.hypot(a,b)<1.5){
+        if(existing&&(local&&existing.error||z===14&&existing.rank>=3&&Math.hypot(a,b)<1.5)){
           existing.ctrl.abort();closeMesh(existing.mesh);tiles.delete(id);
         }
         if(!tiles.has(id)){
@@ -393,6 +395,7 @@ export function watchLand(T,scene,map,signal){
     for(const t of tiles.values()){
       if(!t.done)busy++;
       if(t.error)failed=true;
+      if(t.error&&!t.local&&t.rank<2)map.localBackup?.(cam);
       if(t.noHeight||t.noImage)degraded=true;
       const scale=metric/t.n;
       if(t.dock){

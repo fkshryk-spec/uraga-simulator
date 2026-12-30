@@ -13,6 +13,7 @@ import {carExporter,sloop,cruise} from './ocean-vessels.js';
 import {capeBulker} from './cape290.js';
 import {civilFerry} from './civil-ferries.js';
 import {islandFerry} from './ferry145.js';
+import {cruise230} from './cruise230.js';
 import {overnightFerry} from './ferry199.js';
 import {cargoFerry121} from './cargo-ferry121.js';
 import {hullEnamel,finishHull,topsidePaint} from './paint.js';
@@ -704,7 +705,18 @@ function freightHull({box,hull,tube,loft},cable){
   tube(white,[0,cable?4.4:17,aft],[0,cable?25:30,aft],.168,8);
 }
 
+function supportHull({hull,box},l,b){
+  const d=l===141?8.6:l===60?2.4:5.2;
+  hull([[-.5*l,.13,1.25*d],[-.23*l,b/2,d],[.36*l,b/2,d],[.5*l,.42*b,d]],
+    [[-.25,.94],[1,1,0x8998a3]],0x606e78);
+  box(0x9aa9b4,0,d+b*.23,-.10*l,b*.72,b*.46,.31*l);
+  box(glass,0,d+b*.43,-.23*l,b*.79,1.05,.06*l);
+  const mast=(l===141?37.67:l===60?19.32:34.27)-d;
+  box(0x8393a0,0,d+mast/2,-.08*l,b*.11,mast,b*.09);
+  box(0x8998a3,0,d,0,b+.1,.11,.36*l);
+}
 const models = new Map([
+  ...[['msc',60,10.1],['ase',151,17.3],['mst',141,22]].map(([key,l,b])=>[key,[l,b,g=>supportHull(g,l,b)]]),
   ['kurofune', [78.3,20.4,kurofune]],
   // The historic destroyers share a station grid. Overall dimensions come
   // from the individual records, with different deck plans per class.
@@ -718,6 +730,16 @@ const models = new Map([
   ['asev', [190, 25, asev]],
 ]);
 const civilModels=new Map([
+  ['survey',[88,17,({box,hull})=>{
+    hull([[-44,.2,8],[-22,8.5,5.8],[4,8.5,5.8],[4.2,8.5,3.5],[44,7.76,3.5]],
+      [[-.17,.9],[1,1,0x246885]],0x697e8b);
+    box(white,0,9.35,-10,15,7.1,23);
+    box(glass,0,12.86,-18,15,1.1,3);
+    box(steel,0,21,-7,.6,18,.72);
+    for(const s of [-1,1])box(0xf0b23f,s*5.55,8.8,40,.61,10.6,.62);
+    box(0xf0b23f,0,14,40,11.4,.72,.62);
+    box(0x859dac,0,5.3,-7,17.1,.19,16);
+  }]],
   ['pctc',[199.9,38,carExporter]],['oceanYacht',[15,4,sloop]],['polarCruise',[108,18,cruise]],
   ['roro',[180.3,27,g=>freightHull(g,false)]],
   ['cable',[133.5,19.6,g=>freightHull(g,true)]],
@@ -783,6 +805,7 @@ const civilModels=new Map([
   }]],
   ['ferry144',[144,23,g=>civilFerry(g,false)]],
   ['ferry145',[145,24,islandFerry]],
+  ['cruise230',[230,29.8,cruise230]],
   ['ferry199',[199,27,overnightFerry]],
   ['ferry224',[224.5,26,g=>civilFerry(g,true)]],
   ['shirahama', [79.1, 18, g => bayFerry(g, true)]],

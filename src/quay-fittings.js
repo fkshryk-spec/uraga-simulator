@@ -7,6 +7,8 @@ import {fittingAt} from './equipment-points.js';
 import {leads,ropeSpec} from './mooring-work.js';
 import {finishChibaQuay} from './chiba-apron.js';
 import {fenderLayout,fixedPads} from './hull-gap.js';
+import {raftFittings} from './alongside-view.js';
+import {deckLevel} from './alongside.js';
 export {fenderLayout};
 
 // Illustrative fixtures. Work in a local frame even for long offshore runs.
@@ -14,14 +16,22 @@ const length=e=>Math.hypot(e.u-e.x,e.v-e.z);
 function quayside(e,t,sea){
   return {x:e.x+(e.u-e.x)*t+e.nx*sea,z:e.z+(e.v-e.z)*t+e.nz*sea};
 }
-function pitch(e){
-  return Math.max(2,Math.round(length(e)/17));
+// Visual estimates per berth section. Keep the paired ship's dedicated
+// stations unchanged. All eyes and posts share this one spacing rule.
+export function bollardLayout(e){
+  const span=length(e);
+  const pitch=e.raftId!=null?17:span<95?10.5:span<185?14:17;
+  const count=Math.max(2,Math.round(span/pitch));
+  return {count,spacing:span/count,cap:pitch===10.5?0xe38b3b:pitch===14?0xeabb52:0xd39a32};
 }
+const pitch=e=>bollardLayout(e).count;
 export function lineEnds(b,{edge:e,side},offset,body){
   const {length:L,beam:B,appearance}=b.spec,st=Math.sin(b.heading),ct=Math.cos(b.heading);
   // Pick the outer post of each paired bitt, not the gap between them.
   const layout=coasterLayouts[appearance];
-  const gear=appearance==='cargoFerry121'?[[6.35,8.55,-43.39],[7.2,8.55,52.39]]:
+  const gear=e.raftId!=null&&appearance==='ferry'?[[.384*B,7.65,-.439*L],[.407*B,7.58,.434*L]]:
+    e.raftId!=null?[[.41*B,deckLevel(b.spec)+.38,-.28*L],[.44*B,deckLevel(b.spec)+.38,.33*L]]:
+    appearance==='cargoFerry121'?[[6.35,8.55,-43.39],[7.2,8.55,52.39]]:
     layout?[[B/2-.57,layout.deck+.36,-.30*L-.35],[B/2-.57,layout.deck+.36,.318*L+.35]]:
     [[.35*B,Math.max(1.12,.057*L),-.37*L],[.42*B,Math.max(1.12,.057*L),.4*L]];
   const span=length(e),n=pitch(e),sx=e.u-e.x,sz=e.v-e.z;
@@ -62,6 +72,7 @@ function release(mesh){
 }
 
 export function quayFittings(root,decode){
+  const alongside=raftFittings(root);
   const fixed=new T.Group(),floating=new T.Group();
   let handlers,crew,pending=false,disposed=false;
   function requestCrew(){
@@ -90,7 +101,7 @@ export function quayFittings(root,decode){
       rows.push([p.x-b.x,y,p.z-b.z,w,h,d,angle,c]);
     }
     for(const e of nearbyQuays(sim)){
-      const n=pitch(e),h=e.height,yaw=-Math.atan2(e.v-e.z,e.u-e.x);
+      const {count:n,cap}=bollardLayout(e),h=e.height,yaw=-Math.atan2(e.v-e.z,e.u-e.x);
       // The visual terrain can be below the estimated working height of
       // the berth. Seat the crew, posts and fender hangers on one coping.
       add(blocks,quayside(e,.5,-1.56),h-.707,length(e),1.41,3.16,yaw,0xa8a497);
@@ -105,7 +116,7 @@ export function quayFittings(root,decode){
         add(bitts,p,h+.39,.46,.62,.46,0,0x252c31);
         add(bitts,p,h+.639,.52,.054,.52,0,0x192027);
         add(bitts,p,h+.665,.662,.045,.662,0,0x94642d);
-        add(bitts,p,h+.75,.7,.156,.7,0,0xd39a32);
+        add(bitts,p,h+.75,.7,.156,.7,0,cap);
         add(bitts,p,h+.831,.674,.018,.674,0,0xe0ac44);
         for(const along of [-.32,.32])for(const inland of [-.3,.3]){
           add(bitts,quayside(e,t+along/length(e),-1+inland),h+.187,.073,.048,.073,0,0x252d32);
@@ -251,6 +262,8 @@ export function quayFittings(root,decode){
       floatAlongside(sim,offset);
       const approach=sim.berthFace;
       const face=sim.mooring||(!sim.noLanding&&approach?.parallel&&approach.gap<24?approach:null);
+      alongside.update(sim);
+      if(face?.edge.raftId!=null)offset=0;
       if(face||(!sim.noLanding&&approach?.gap<90))requestCrew();
       const ends=face&&lineEnds(b,face,offset,body);
       if(crew||pending){
@@ -267,6 +280,7 @@ export function quayFittings(root,decode){
     },
     dispose(){
       disposed=true;
+      alongside.dispose();
       if(crew)crew.dispose();
       for(const mesh of [...fixed.children,...floating.children])release(mesh);
       fixed.removeFromParent();floating.removeFromParent();

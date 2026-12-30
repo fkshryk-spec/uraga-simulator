@@ -789,6 +789,64 @@
     "serviceKnots": 24,
     "propulsion199": "twin"
   },
+  "cruise230": {
+    "name": "クルーズ船230m級",
+    "model": "passenger",
+    "appearance": "cruise230",
+    "color": "#f4f6f7",
+    "length": 230,
+    "beam": 29.8,
+    "draft": 6.7,
+    "draftEstimate": true,
+    "propulsion": "electric-pod",
+    "bridgeView": [
+      81.3,
+      30.65,
+      7
+    ],
+    "maxKnots": 20,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        5,
+        8,
+        12,
+        18,
+        20
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 12,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "turnRatio": 3.3,
+    "rudderExponent": 0.66,
+    "stopRatio": 4.1,
+    "thrustLag": 4.5,
+    "shiftDelay": 3.2,
+    "yawLag": 9.5,
+    "rudderRate": 3,
+    "followLag": 0.45,
+    "flowLag": 0.1,
+    "aheadGain": 1.45,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "rudderOrders": "merchant",
+    "serviceKnots": 18,
+    "gt": 52265
+  },
   "ferry224": {
     "name": "フェリー224m級",
     "model": "passenger",

@@ -2,6 +2,7 @@ import {restricted,omittedRects} from './globe-geo.js';
 import {tilesFor,mercator,longitude,latitude,wrap} from './watch-geo.js';
 import {vectorTile,ocean} from './watch-vector.js';
 import {cubaCoast,cubaTerrainOnly,nearCuba} from './watch-cuba.js';
+import {regionalCoast,shoreStroke} from './watch-regional.js';
 
 // Tokyo Bay's existing game shoreline doubles as the network-free local chart.
 function localCoast(coast){
@@ -23,11 +24,23 @@ export function watchMap(signal,coast,dirty,loadCuba,atlas){
   const picker=document.createElement('canvas').getContext('2d');
   const onBay=(lon,lat,pad=0)=>lon>=139.6-pad&&lon<=140.17+pad&&lat>=35-pad&&lat<=35.7+pad;
   let cuba,cubaReady,chart,chartId='';
+  let alternative;
+  const backup=regionalCoast(atlas,signal,data=>{
+    if(!signal.aborted&&data){alternative=data;dirty();}
+  });
+  function localBackup(view){
+    if(!view||view.zoom<10.25||!atlas||chartId||signal.aborted)return;
+    const lon=longitude(view.x),lat=latitude(view.y);
+    if(onBay(lon,lat)||nearCuba(view.bounds))return;
+    backup(lon,lat);
+  }
   const inside=(lon,lat,b)=>b&&lon>=b.w&&lon<=b.e&&lat>=b.s&&lat<=b.n;
   function localPath(lon,lat,pad=0){
     if(onBay(lon,lat,pad))return local??=localCoast(coast);
     if(chart&&lon>=chart.w-pad&&lon<=chart.e+pad&&lat>=chart.s-pad&&lat<=chart.n+pad)return chart.path();
     if(cuba&&nearCuba([lon,lat,lon,lat]))return cuba.path();
+    if(alternative&&lon>=alternative.w-pad&&lon<=alternative.e+pad&&
+       lat>=alternative.s-pad&&lat<=alternative.n+pad&&!restricted(lon,lat))return alternative.path();
   }
   function loadChart(view){
     const lon=longitude(view.x),lat=latitude(view.y);
@@ -70,7 +83,7 @@ export function watchMap(signal,coast,dirty,loadCuba,atlas){
       url=meta.tiles?.find(t=>t.startsWith(source+'/planet/')&&t.includes('{x}')&&t.includes('{y}')&&t.includes('{z}'));
       if(!url)throw Error('No map layer');
       pump();
-    }catch{failed=true;dirty();}
+    }catch{failed=true;localBackup(cam);dirty();}
   }
   async function load(entry){
     active++;
@@ -79,7 +92,7 @@ export function watchMap(signal,coast,dirty,loadCuba,atlas){
       const buf=await get(url.replace('{z}',z).replace('{x}',x).replace('{y}',y),entry.ctrl);
       const n=2**z;
       if(!entry.ctrl.signal.aborted)entry.data=vectorTile(buf,+z,+z>=10&&cubaTerrainOnly(longitude((+x+.5)/n),latitude((+y+.5)/n)));
-    }catch{entry.error=true;}
+    }catch{entry.error=true;if(!entry.ctrl.signal.aborted)localBackup(cam);}
     finally{active--;if(!signal.aborted){dirty();pump();}}
   }
   function pump(){
@@ -93,6 +106,7 @@ export function watchMap(signal,coast,dirty,loadCuba,atlas){
   }
   function sync(view){
     cam=view;loadChart(cam);wanted=atlas&&view.zoom<6?[]:tilesFor(cam);
+    if(failed)localBackup(cam);
     if(loadCuba&&nearCuba(view.bounds)){
       cubaReady??=loadCuba().then(polygons=>{
         if(!signal.aborted){cuba=cubaCoast(polygons);dirty();}
@@ -117,7 +131,7 @@ export function watchMap(signal,coast,dirty,loadCuba,atlas){
     if(localView&&view.zoom>=10.25){
       ctx.save();ctx.translate(-x*scale,-y*scale);ctx.scale(scale/1e6,scale/1e6);
       ctx.fillStyle='#4f756a';ctx.fill(localView);
-      ctx.strokeStyle='#b0ddd3';ctx.lineWidth=1.25e6/scale;ctx.stroke(localView);ctx.restore();
+      ctx.strokeStyle='#b0ddd3';ctx.lineWidth=1.25e6/scale;ctx.stroke(shoreStroke(localView));ctx.restore();
     }
     for(const t of list){
       const size=scale/t.n,left=(t.i/t.n-x)*scale,top=(t.j/t.n-y)*scale;
@@ -132,7 +146,7 @@ export function watchMap(signal,coast,dirty,loadCuba,atlas){
           ctx.beginPath();ctx.rect(left,top,size,size);ctx.clip();
           ctx.translate(-x*scale,-y*scale);ctx.scale(scale/1e6,scale/1e6);
           ctx.fillStyle='#536f71';ctx.fill(path);
-          ctx.strokeStyle='#9bc6bd';ctx.lineWidth=1e6/scale;ctx.stroke(path);ctx.restore();
+          ctx.strokeStyle='#9bc6bd';ctx.lineWidth=1e6/scale;ctx.stroke(shoreStroke(path));ctx.restore();
         }
         continue;
       }
@@ -180,11 +194,12 @@ export function watchMap(signal,coast,dirty,loadCuba,atlas){
     // Keep the globe behind an incomplete regional map. A failed source
     // must end the loading indicator even when there are no local tiles.
     if(atlas&&(failed||missing)&&view.zoom<10.25)return failed||errors?'offline':'loading';
-    return errors||failed?(bay||chart||cuba&&nearCuba(view.bounds)?'bay':'offline'):missing?'loading':'';
+    return errors||failed?(bay||chart||localView||cuba&&nearCuba(view.bounds)?'bay':'offline'):missing?'loading':'';
   }
   signal.addEventListener('abort',()=>{init.abort();for(const e of tiles.values())e.ctrl.abort();tiles.clear();},{once:true});
   start();
-  return {sync,draw,water,localPath,onBay,chart:()=>chart,marks:()=>chart?.marks||[],cubaReady:()=>cubaReady,cuba:()=>cuba,source:()=>url,failure:()=>failed,retry(){
+  return {sync,draw,water,localPath,localBackup,onBay,chart:()=>chart||alternative,marks:()=>chart?.marks||[],cubaReady:()=>cubaReady,cuba:()=>cuba,source:()=>url,failure:()=>failed,retry(){
+    backup.reset();alternative=null;
     if(!cuba)cubaReady=null;
     for(const [key,e] of tiles)if(e.error)tiles.delete(key);
     if(failed){failed=false;start();}else pump();

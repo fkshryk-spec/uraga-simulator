@@ -12,7 +12,7 @@ const resolver=registerHooks({resolve(id,context,next){
 }});
 const {GLTFLoader}=await import('../vendor/loaders/GLTFLoader.js');
 const {rigCrew}=await import('../src/crew-model.js');
-const {lineEnds}=await import('../src/quay-fittings.js');
+const {lineEnds,leadPlan,bollardLayout}=await import('../src/quay-fittings.js');
 resolver.deregister();
 
 const data=readFileSync(new URL('../assets/crew/mooring.glb',import.meta.url));
@@ -61,4 +61,31 @@ test('Chiba 499 GT handover follows the simulation clock and settles both eyes a
   }
   for(const obj of lines)assert.ok(obj.geometry.attributes.position.array.every(Number.isFinite));
   sim.mooring=null;crew.update(sim,null,null,1);assert.equal(root.visible,false);crew.dispose();
+});
+
+test('投げ綱、巻き取り、潮位調整は時刻と繰出量に追従し、作業終了時に装具を隠す',async()=>{
+  const sim=startWest(ships,'chiba','coastal499','archive',127);
+  const crew=rigCrew(T,(await load()).scene),root=crew.root;
+  sim.mooring=landingAt(sim);sim.mooring.work={start:0,offset:0,drop:1.05};
+  const ends=lineEnds(sim.own,sim.mooring,0),plan=leadPlan(sim.own,sim.mooring,ends,0);
+  const frame=t=>{sim.time=t;crew.update(sim,sim.mooring,ends,1,plan);root.updateMatrixWorld(true);};
+  frame(.78);
+  const drum=root.getObjectByName('WinchDrum'),pouch=root.getObjectByName('MessengerPouch');
+  assert.ok(drum&&pouch.visible);
+  assert.ok(pouch.position.y>ends[0].ship.y);
+  frame(3.7);assert.ok(!pouch.visible);assert.equal(drum.rotation.y,0);
+  frame(4.85);assert.ok(drum.rotation.y>2);
+  frame(33);const before=drum.rotation.y;
+  sim.mooring.work.paid=.1;sim.mooring.work.tending=true;frame(34);
+  assert.ok(drum.rotation.y<before);
+  for(const mesh of root.children.filter(q=>q.name==='Hawser44'&&q.visible))
+    assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
+  sim.mooring=null;crew.update(sim,null,null,1);assert.ok(!root.visible);crew.dispose();
+});
+
+test('岸壁長で係船柱の間隔を分け、目差し係留の配置は変えない',()=>{
+  const layout=(u,raftId)=>bollardLayout({x:0,z:0,u,v:0,raftId});
+  assert.ok(layout(84).spacing<layout(150).spacing);
+  assert.ok(layout(150).spacing<layout(600).spacing);
+  assert.equal(layout(84,'side').count,Math.round(84/17));
 });

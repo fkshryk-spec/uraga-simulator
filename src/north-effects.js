@@ -96,7 +96,7 @@ export function floes(T,scene,water){
         const pool=Math.sin(a*.24)*Math.cos(b*.28);
         if((leadMask<.085||pool>.925)&&!ice.fast)continue;
         if(n>.30+.092*ice.conc+.25*pool)continue;
-        const scale=.23+.54*Math.sqrt(ice.conc*.1);
+        const scale=(.23+.54*Math.sqrt(ice.conc*.1))*(ice.size??1);
         let r=pitch*scale*(.43+.73*l+.14*ice.pressure+.26*pool);
         let side=x*cos+z*sin,ahead=x*sin-z*cos,lift=.014;
         const reach=lead+bow+2*r;

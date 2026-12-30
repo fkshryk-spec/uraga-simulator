@@ -3,7 +3,7 @@
 import {KNOT} from './units.js';
 import {unproject} from './coordinates.js';
 import {courseOf} from './guide-path.js';
-import {iceControlAvailable,manualIce,inRunway} from './manual-ice.js';
+import {iceControlAvailable,iceAdvance,manualIce,inRunway} from './manual-ice.js';
 const rad=Math.PI/180;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(v,hi));
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -45,6 +45,9 @@ function useLeg(sim,leg,j=0){
   s.at=s.m[j];
   s.i=j+1;
   s.iceStart=s.m[v.route.chart.starts[3]-port];
+  // Starting at the ice edge assumes 200 m of cleared approach aft. A ship
+  // arriving under way has already made its own track through the pack.
+  s.channelFrom=leg?s.iceStart-(s.part===3?200:300):null;
   s.berg=s.m[v.route.chart.starts[2]-port];
   s.remaining=s.m.at(-1)-s.at;
 }
@@ -72,6 +75,17 @@ export function initSyowa(sim,epoch){
   useLeg(sim,part?1:0,part?starts[part]-starts[1]:0);
   if(part===4)s.ramCount=s.ramTotal;
   refresh(s);o.pilot=true;
+}
+// This route has always been a solo reconstruction. Keep the same policy for
+// captured reports, unplaced AIS references and restored checkpoints, without
+// assuming anything about the real vessel's position or length of stay.
+export function soloSyowa(sim){
+  if(!sim.syowa)return false;
+  sim.traffic=[];sim.contactAlert=null;
+  const {weather,weatherMissing}=sim.feed??{};
+  sim.feed={weather,weatherMissing,real:false,localSample:true,presetTime:true,
+    received:0,placed:0,references:[],snapshot:{type:'FeatureCollection',features:[]}};
+  return true;
 }
 // The point and bearing on each physical leg. Blend the heading at a bend,
 // without moving the coast or drawing a new shortcut across a breakwater.
@@ -108,7 +122,7 @@ export function setManualRam(sim,on){
     if(sim.west.nav.off>1852)return false;
     s.manualRam=null;
   }
-  s.ramState='';s.ramTime=s.ramProgress=0;
+  s.ramState='';s.autoRam=null;s.ramTime=s.ramProgress=0;
   refresh(s);
   return on||polarPilot(sim,true);
 }
@@ -143,29 +157,50 @@ function join(sim,dt){
   if(f===1){s.at=ramp(s.m[i-1],s.m[i],aim);s.join=false;}
   return true;
 }
-// A 300 m retreat, accelerating run, then a short decelerating advance.
-// Integrate displacement from elapsed seconds so fast-forward does not
-// change how far the ship moves, or skip completed cycles.
-const back=165,run=112,crush=18,cycle=back+run+crush;
+// Planning coefficients are estimates, not measurements. Denser ice needs a
+// longer run; allow for approach speed, but stay within the opened channel.
+export function ramSetback(thickness,cleared,speed){
+  const demand=200+90*clamp((thickness-1.5)/.98)+15*clamp(Math.abs(speed)/(3*KNOT));
+  return Math.floor(clamp(Math.min(demand,cleared),200,300));
+}
+function ramPlan(s,b){
+  const start=s.iceStart+s.ramCount*s.increment;
+  const cleared=clamp(start-s.channelFrom,200,300);
+  const setback=ramSetback(s.peak,cleared,b.speed);
+  const back=setback*.55,run=Math.sqrt(2*setback/.048),impact=2*setback/run;
+  const reach=iceAdvance(b.spec,s.peak,setback,impact);
+  return {start,cleared,setback,back,run,impact,reach};
+}
+// Work in metres along the track. The phase boundaries are integrated in
+// simulation seconds, including the remainder after a fast-forward tick.
+const crush=18;
 function ram(sim,dt){
-  const s=sim.syowa;
-  s.ramTime=Math.min(cycle,(s.ramTime??0)+dt);
+  const {syowa:s,own:b}=sim;
+  const {start,setback,back,run,impact,reach}=s.autoRam??=ramPlan(s,b);
+  const cycle=back+run+crush,elapsed=(s.ramTime??0)+dt;
+  s.ramTime=Math.min(cycle,elapsed);
   let p,d,v;
   if(s.ramTime<back){
     p=s.ramTime/back;s.ramState='back';
-    d=-150*(1-Math.cos(Math.PI*p));v=-150*Math.PI/back*Math.sin(Math.PI*p);
+    d=-setback*.5*(1-Math.cos(Math.PI*p));v=-setback*.5*Math.PI/back*Math.sin(Math.PI*p);
   }else if(s.ramTime<back+run){
     p=(s.ramTime-back)/run;s.ramState='charge';
-    d=-300+300*p*p;v=600*p/run;
+    d=setback*(p*p-1);v=impact*p;
   }else{
-    p=(s.ramTime-back-run)/crush;s.ramState='crush';
-    const n=600/run*crush/s.increment;
-    d=s.increment*(1-(1-p)**n);v=600/run*(1-p)**(n-1);
+    // Fractional powers must not see a negative base from a rounded tick.
+    p=clamp((s.ramTime-back-run)/crush);s.ramState='crush';
+    const n=impact*crush/reach;
+    d=reach*(1-(1-p)**n);v=impact*(1-p)**(n-1);
   }
-  s.ramProgress=p;s.at=s.iceStart+s.ramCount*s.increment+d;
+  s.ramProgress=p;s.at=start+d;
   drive(sim,v);follow(sim);
+  if(s.ramState==='charge')b.throttle=s.order=b.thrust=b.shaft=1;
   if(s.ramTime>=cycle){
+    s.lastRam={setback,impact:impact/KNOT,reach};
     s.ramCount++;s.ramTime=0;s.ramState='';s.ramProgress=0;
+    s.iceStart=s.at-s.ramCount*s.increment;
+    s.autoRam=null;
+    if(elapsed>cycle+1e-8&&s.ramCount<s.ramTotal)ram(sim,elapsed-cycle);
   }
 }
 function seaState(sim,dt){
@@ -208,7 +243,7 @@ export function polarStep(sim,dt){
     if(s.ramState&&!s.manualRam){
       // Interruption releases the helm immediately. A later return must
       // first reach the unbroken edge, never jump to the old cycle phase.
-      s.ramState='';s.ramTime=0;s.ramProgress=0;
+      s.ramState='';s.autoRam=null;s.ramTime=0;s.ramProgress=0;
     }
     if(s.moored&&b.throttle===0){s.hose=clamp(s.hose+dt/60);return true;}
     s.moored=false;s.hose=0;

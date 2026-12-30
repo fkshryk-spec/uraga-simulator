@@ -57,7 +57,7 @@ import {availableSpace} from './limits.js';
 import {useSample,createDepartureFeeds,AISLimit,fallbackTraffic,applyCapture,applyTraining,renderFeeds} from './feeds.js';
 import {positionText,project,unproject,fixedEpoch} from './coordinates.js';
 import {projectedMarks,fromYokosukaLine,centre,offersWestExit} from './zones.js';
-import {PLACES,situations,merchantRoutes,advanceFrame,RAD,clamp,makeCoast,startSim,formatCOG} from './simulation.js';
+import {PLACES,situations,merchantRoutes,alongsideStarts,advanceFrame,RAD,clamp,makeCoast,startSim,formatCOG} from './simulation.js';
 import {portStart} from './ports.js';
 import {orders,wheelOrder,engineResponse,commandSpeed,commandPivot,commandHelm,indicated,TRIMS,trimmedSpeed} from './orders.js';
 import {KNOT,fastHelm,merchantGear,rudderRange} from './dynamics.js';
@@ -81,6 +81,7 @@ import {pilotPanel} from './pilot-display.js';
 import {berthPanel} from './berth-panel.js';
 import {dockingPanel} from './docking-panel.js';
 import {dockingActive,setDocking} from './docking-drive.js';
+import {openRecords,automatic,gameEntry,restoreGame} from './atlas-store.js';
 import {createLaunch} from './launch.js';
 import {transitFor,prepareKanmonTransits} from './kanmon-transits.js';
 import {channelCourse,courseText,transitBearingText,offsetText,atGoal,continueAfterGoal} from './passage.js';
@@ -120,6 +121,13 @@ function run(){
     return option;
   });
   const original=[...group.children].filter(o=>!['cargo','container364'].includes(o.value));
+  for(const {area,key,scenario} of alongsideStarts){
+    const base=original.find(o=>o.value===area),name=shipName(key);
+    if(!base||!name)continue;
+    const opt=new Option(name.textContent+'　'+base.textContent.split('　').at(-1),scenario);
+    opt.dataset.en=name.dataset.en+' · '+base.dataset.en.split(' · ').at(-1);
+    original.push(opt);
+  }
   for(const opt of original)opt.dataset.ship=situations[opt.value][0];
   group.replaceChildren(...civ,...original.filter(o=>o.dataset.ship==='pleasure'),...original.filter(o=>o.dataset.ship!=='pleasure'));
   group.label='浦賀水道';
@@ -374,7 +382,7 @@ function run(){
       useDistanceFor(ships.container);
       open({signal:controller.signal,en,trackRequests,distanceScale,coast:tokyoShore,home:returnHome,marks:watchMarks,daylight:observerSun,
         nearFleet:view.nearFleet,
-        sailing,goToArea:place=>{
+        sailing,saved:gulfRoute?.saved,goToArea:place=>{
           if(place.id?.startsWith('gulf-')){controller.abort();observe('north',place.id);return;}
           returnHome();launch.locate(place);
         },T:watchKit,makeBoat:watchBoat,spec:ships.container});
@@ -404,7 +412,7 @@ function run(){
     const night=!!point&&observerSun(epoch,point)<.5;
     return preflight(id,{...ship,height:estimatedAir(key),estimatedHeight:true},night,en,epoch,observerSun);
   }
-  const launch=createLaunch({english:()=>en,prepareDeparture:view.prepareDeparture,prepareArea,observe,
+  const launch=createLaunch({english:()=>en,prepareDeparture:view.prepareDeparture,prepareArea,observe,resume:loadRecord,
     checkPassage:(id,key,at,weather,part)=>{
       const epoch=at??Date.now(),result=pilotCheck(id,key,epoch,part);
       if(!bisanRoute(id))return result;
@@ -440,7 +448,33 @@ function run(){
     previewEpoch=null;continueAfterGoal(sim);keys.clear();toggleHold(false);last=performance.now();mapDirty=true;
   }});
   const ambience=setupAmbience(tr);
+  function record(){
+    if(!sim||sim.ended||sim.atPark||observing||launch.isOpen()||waiting)return null;
+    const key=Object.keys(ships).find(k=>ships[k]===sim.own.spec)??$('westShip').value;
+    return gameEntry(sim,{id:sim.scenario??sim.mode,key,part:acceptedPart,weather:sky,drift});
+  }
+  const autoRecord=automatic(record);
+  $('logPortable').onclick=()=>openRecords(record);
+  async function loadRecord(a){
+    const {id,key}=a;
+    if(!Object.hasOwn(ships,key)||![...select.options].some(o=>o.value===id)||
+       (itineraries[id]?excluded(id,key):situations[id]?.[0]!==key)||
+       ![...$('westPart').options].some(o=>+o.value===a.part&&(!o.dataset.route||o.dataset.route===id)))
+      throw Error('現在の海域・船の組み合わせでは再開できません');
+    await prepareArea(id);
+    const check=pilotCheck(id,key,a.epoch,a.part);
+    if(check.blocked)throw Error(check.message||'この船では再開できません');
+    ships.ferry199=configure199(shipRegister.ferry199,a.drive);
+    $('westShip').value=key;$('westPart').value=a.part;select.value=id;
+    chosenEpoch=a.epoch;sky=a.weather;drift=a.drift!==false;previewEpoch=null;
+    request={at:chosenEpoch,ids:morningIds,calendar:true};captured=null;pendingDeparture=null;
+    ambience.depart();restart('atlas');
+    restoreGame(sim,a);orderBase=indicated(sim.own);visualTime=sim.time;
+    checkpoints.clear();checkpoints.begin();last=performance.now();lastMap=-1;feedClock=-1;
+    panel();syncClock();setClean(false);toggleHold(true);mapDirty=true;
+  }
   function returnHome(){
+    autoRecord();
     closePortGuide();
     navMap.close();
     pilotHUD.cancel();
@@ -631,7 +665,7 @@ function run(){
     if(!sim.west)$('westShip').value=situations[id][0];
     silenceBugle();
     sim.atPark=id==='mikasa';
-    sim.freeSailing=!!regions[id]?.free||!!regions[id]?.port||['anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(id);
+    sim.freeSailing=!!regions[id]?.free||!!regions[id]?.port||['anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(sim.mode);
     sim.filmClock=0;sim.filmStart=null;
     $('parkIntro').hidden=!sim.atPark;
     if(sim.atPark){
@@ -1519,7 +1553,10 @@ function run(){
         t('currentStatus',c?.speed>.002?source+' '+String(Math.round(c.direction)%360).padStart(3,'0')+'° '+(c.speed/KNOT).toFixed(2)+' kt':tr('局地潮流なし・範囲外または転流','No local flow applied'));
         t('projectionNote',tr('実際の余裕高は未確認','Actual clearance unknown'));
       }
-      if(regions[sim.mode]?.long)t('aisAge',tr('架空交通・参考線は推定','Synthetic traffic · estimated track'));
+      if(sim.syowa){
+        t('aisStatus',tr('航海再現 · 自船のみ','Reconstruction · own ship only'));
+        t('aisAge',tr('実AIS不使用・参考線は推定','No AIS · estimated track'));
+      }else if(regions[sim.mode]?.long)t('aisAge',tr('架空交通・参考線は推定','Synthetic traffic · estimated track'));
       if(sim.mode==='ondoKure'){
         t('currentStatus',tr('現地の流向・流速は未確認','Local current unconfirmed'));
         t('projectionNote',tr('橋下余裕は未確認','Actual clearance unknown'));

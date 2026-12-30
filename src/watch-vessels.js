@@ -4,9 +4,66 @@ import {vesselKind} from './vessel-kind.js';
 export const colors={fishing:'#ffc65a',tanker:'#ff765d',container:'#54dfd9',cargo:'#91b6ff',ferry:'#f5f6ed',tug:'#f797d3',generic:'#b7c6d2'};
 export const labels={fishing:['漁船','Fishing'],tanker:['タンカー','Tanker'],container:['コンテナ船','Container'],cargo:['貨物船','Cargo'],ferry:['フェリー','Ferry'],tug:['タグボート','Tug'],generic:['その他・不明','Other / unknown']};
 
+// The observation map has more display categories than sailing traffic.
+// Prefer explicit public subtypes. A code in 70–79 cannot identify a PCC,
+// nor does a tanker code distinguish LNG. Do not infer from name or MMSI.
+const extras={
+  lng:['LNG船','LNG carrier','#c3a5f6',289.5,49],
+  bulk:['ばら積み船','Bulk carrier','#b4af7c',190,32],
+  pcc:['自動車運搬船','Vehicle carrier','#f2be69',180,30],
+  cruise:['クルーズ船','Cruise ship','#c2e5ff',230,30],
+  research:['調査船','Survey ship','#77d2b8',88,17],
+  icebreaker:['砕氷船','Icebreaker','#ff9359',138,28],
+  sail:['帆船','Sailing vessel','#e2d9ac',15,4],
+  pleasure:['プレジャー','Pleasure craft','#90cef1',10,3.1]
+};
+for(const [kind,[ja,en,color]] of Object.entries(extras)){
+  colors[kind]=color;labels[kind]=[ja,en];
+}
+const explicit=[
+  ['lng',/\blng\b|liquefied natural gas|液化天然ガス/],
+  ['pcc',/\bp(?:t)?c(?:t)?c\b|(?:car|automobile|vehicle) (?:transport|carrier)|vehicles carrier|自動車運搬|自動車専用/],
+  ['bulk',/\bbulk(?:er)?\b|ばら積|バラ積|ばらづみ/],
+  ['icebreaker',/\bice ?breaker\b|砕氷船/],
+  ['research',/\b(?:research|survey|oceanographic|hydrographic)\b|調査船|観測船|測量船/],
+  ['cruise',/\bcruise\b|クルーズ/],
+  ['sail',/\bsail(?:ing|boat|ingboat)?\b|帆船|セーリング/],
+  ['pleasure',/\bpleasure\b|\bmotor ?yacht\b|プレジャー/],
+  ['ferry',/\bferr(?:y|ies)\b|ro ?pax|フェリー/],
+  ['container',/\bcontainer(?:ship)?\b|コンテナ/],
+  ['tanker',/\btanker\b|タンカー/],
+  ['tug',/\btug(?:boat)?\b|曳船|タグボート/],
+  ['fishing',/\b(?:fishing|trawler)\b|漁船/]
+];
 export function prepareHull(ship){
-  const kind=vesselKind(ship);
-  return {...ship,kind,color:colors[kind]};
+  const code=Number(ship.type),desc=String(ship.subtype??ship.type_name??'')
+    .normalize('NFKC').toLowerCase().replace(/[-_]+/g,' ').trim();
+  const named=explicit.find(([,pattern])=>pattern.test(desc))?.[0];
+  const kind=named??(code===36?'sail':code===37?'pleasure':vesselKind(ship));
+  const hint=extras[kind];
+  const length=hint&&ship.lengthEstimated?hint[3]:ship.length;
+  const beam=hint&&ship.beamEstimated?length*hint[4]/hint[3]:ship.beam;
+  const kindEstimated=!!(ship.observed&&!named&&(kind==='container'||kind==='ferry'||kind==='tug'&&code!==52));
+  return {...ship,kind,length,beam,kindEstimated,color:colors[kind]};
+}
+
+// Model frames are in metres. watchScene scales every axis to the report
+// before batching by design. Long range silhouettes never start a GLB load.
+export function watchModel(kind,L,detail=true){
+  if(!detail){
+    return ({bulk:'traffic-bulk',pcc:'traffic-vehicle',lng:'traffic-tanker',cruise:'traffic-ferry',
+      sail:'oceanYacht',pleasure:'traffic-generic',research:'traffic-generic',icebreaker:'icebreaker'})[kind]??
+      ('traffic-'+(Object.hasOwn(colors,kind)?kind:'generic'));
+  }
+  switch(kind){
+    case 'container':return L>=383?'container400':L>=312?'container364':'cargo';
+    case 'bulk':return L>=245?'cape290':'bulk190';
+    case 'pcc':return L>=192?'pctc':'vehicleCarrier';
+    case 'cruise':return L<154?'polarCruise':'cruise230';
+    case 'ferry':return L<88?'ferry':L<122?'passenger':L<173?'ferry145':L<212?'ferry199':'ferry224';
+    default:return ({tanker:'tanker',fishing:'fishing',tug:'tug',cargo:'generalCargo',lng:'lng',
+      sail:'oceanYacht',pleasure:'pleasure',icebreaker:'icebreaker',research:'survey'})[kind]??'utility';
+  }
 }
 export function visibleHulls(c,ships){
   const hits=[];
@@ -72,6 +129,33 @@ function model(ctx,p,chosen){
   solid(hull,0,.2,s.color,'#233845',chosen?'#fff1af':'#0e2940');
   const white='#f4f4eb',glass='#31556a';
   switch(s.kind){
+    case 'lng':
+      for(let j=0;j<4;j++){
+        const a=-.225+.174*j;
+        solid(Array.from({length:10},(_,i)=>[a+.079*Math.cos(i*.628),.355*Math.sin(i*.628)]),.2,.49,'#dedddd','#676684');
+        box(a,0,.036,.17,.54,white);
+      }
+      box(-.383,0,.09,.82,.61,white);break;
+    case 'bulk':
+      for(let i=0;i<5;i++)box(-.24+i*.144,0,.119,.78,.32,'#91594c');
+      box(-.38,0,.083,.79,.57,white);break;
+    case 'pcc':
+      box(-.035,0,.823,.9,.58,'#e4e8d9');box(.298,0,.1,.82,.68,glass);
+      box(-.27,.25,.085,.18,.75,'#e4a451');break;
+    case 'cruise':
+      box(-.018,0,.824,.93,.58,white);box(0,0,.66,.71,.78,'#acd8dd');
+      box(.26,0,.085,.76,.8,white);box(-.207,0,.1,.28,.94,'#dd8457');break;
+    case 'research':
+      box(.134,0,.39,.83,.55,white);box(.204,0,.12,.78,.7,glass);
+      box(-.33,0,.049,.65,.69,'#f9b55e');break;
+    case 'icebreaker':
+      box(.064,0,.52,.92,.66,white);box(.212,0,.12,.91,.75,glass);
+      box(-.31,0,.26,.81,.34,'#59798b');break;
+    case 'sail':
+      face([[-.31,.34],[.007,0],[.402,-.15]],.44,white);
+      box(.02,0,.045,.08,1.69,glass);break;
+    case 'pleasure':
+      box(.073,0,.378,.76,.38,white);box(.066,0,.223,.63,.46,glass);break;
     case 'container':
       for(let i=0;i<5;i++)for(let j=0;j<(length>48?3:1);j++){
         box(-.236+i*.131,(j-1)*(length>48?.27:0),.115,length>48?.245:.72,.43,

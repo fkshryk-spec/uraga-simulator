@@ -5,13 +5,13 @@ import * as T from '../vendor/three.module.min.js';
 import {routes} from '../src/north-routes.js';
 import {isLand,nearestShore,landElevation,landMeshHeight,northLand,loadLand} from '../src/north-land.js';
 
-const packs={ne:'ne',nw:'nw',is:'is',fk:'fk',cu:'cu'};
+const packs={jp:'jp',af:'af',cn:'cn',sa:'sa',me:'me',uk:'uk',no:'no',ak:'ak',ne:'ne',nw:'nw',is:'is',fk:'fk',cu:'cu'};
 const read=name=>readFileSync(new URL('../assets/north/'+name+'.gz',import.meta.url),'base64');
 
 for(const region of Object.keys(packs)){
   test('Ocean '+region+' · the packaged shore mask does not block the model centreline',async()=>{
     const data=await loadLand(region,read,packs);
-    assert.ok(data.tiles.size>100&&data.overview.length);
+    assert.ok(data.tiles.size>(region==='jp'?34:100)&&data.overview.length);
     const tracks=routes.filter(r=>r.region===region);
     assert.ok(tracks.length);
     for(const route of tracks){

@@ -4,6 +4,7 @@ import {openStation} from './harbour-guide.js';
 import {treatyArea} from './antarctic-info.js';
 import {unproject} from './coordinates.js';
 import {iceControlAvailable} from './manual-ice.js';
+import {KNOT} from './units.js';
 
 export function preparePolar(sim,sky,redraw){
   const s=sim.syowa;
@@ -55,23 +56,37 @@ export function polarLines(s,pilot,en=false){
 }
 export function ramGuide(s,en=false){
   const m=s.manualRam;
-  if(!m)return '';
   const tr=(ja,eng)=>en?eng:ja;
-  if(s.ramCount>=s.ramTotal)return tr('厚い氷を通過 · 航行を再開','Heavy ice cleared · resume passage');
-  if(m.bite)return tr('氷縁で ','Impact ')+m.impact.toFixed(1)+' kt';
+  const result=(back,speed,distance)=>tr('後退 ','Astern ')+Math.round(back)+' m · '+
+    tr('突入 ','Impact ')+speed.toFixed(1)+' kt · '+tr('進出 ','Gain ')+distance.toFixed(1)+' m';
+  if(!m){
+    const a=s.autoRam;
+    if(!a)return tr('自動 · 200〜300m後退して助走','Auto · back off 200–300 m');
+    if(s.ramState==='crush')return result(a.setback,a.impact/KNOT,Math.max(0,s.at-a.start));
+    return s.ramState==='back'?
+      tr('後退 ','Astern ')+Math.round(a.start-s.at)+' / '+a.setback+' m':
+      tr('最大出力 · 氷まで ','Full ahead · ice in ')+Math.round(a.start-s.at)+' m';
+  }
+  const summary=m.lastRun>0?result(m.lastRun,m.impact,m.last)+' · ':'';
+  if(s.ramCount>=s.ramTotal)return summary+tr('厚い氷を通過 · 航行を再開','Heavy ice cleared · resume passage');
+  if(m.bite)return result(m.lastRun,m.impact,m.bite.reach*s.ramProgress);
   if(m.result==='angle')return tr('後進し、船首を氷に向ける','Back off and face the ice');
-  if(m.result==='short')return tr('助走不足 · 後進してやり直す','Short run · back off and try again');
-  if(m.result==='broken')return tr('砕氷 ','Ice broken ')+m.last.toFixed(1)+' m · '+tr('再び後進','back off again');
-  if(s.ramState==='charge')return tr('氷まで ','Ice ahead ')+Math.round(m.gap)+' m';
+  if(m.result==='short')return summary+tr('助走不足 · 後進してやり直す','Short run · back off and try again');
+  if(m.result==='broken')return summary+tr('再び後進','Back off again');
+  if(s.ramState==='charge')return tr('後退 ','Astern ')+Math.round(m.run)+' m · '+tr('氷まで ','Ice ahead ')+Math.round(m.gap)+' m';
   if(m.gap>1)return tr('後退 ','Setback ')+Math.round(m.gap)+' m · '+
-      (m.gap<200?tr('目安 300 m','aim for 300 m'):tr('前進で助走','order ahead'));
-  return tr('機関を後進へ · 目安 300 m','Order astern · aim for 300 m');
+      (m.gap<200?tr('目安 200〜300 m','aim for 200–300 m'):tr('前進で助走','order ahead'));
+  return tr('200〜300m後退 · 機関を後進へ','Back off 200–300 m · order astern');
+}
+export function polarDate(epoch,time,en=false){
+  return (en?'Reconstruction · ':'再現　')+new Date(epoch+time*1000).toISOString().slice(0,10)+' UTC';
 }
 export function createPolarPanel(toggleRam){
   const box=document.createElement('aside');
   box.id='polarPanel';box.hidden=true;
   box.innerHTML='<strong></strong><span></span><details><summary></summary><section></section><footer><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="https://nsidc.org/data/g02135/versions/4" target="_blank" rel="noopener">NSIDC</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></footer></details>';
   const station=document.createElement('button'),zone=document.createElement('small');
+  const date=document.createElement('time');date.id='polarDate';box.prepend(date);
   station.id='stationGuide';station.type='button';station.onclick=()=>openStation(station);
   zone.id='treatyZone';zone.hidden=true;
   const bar=document.createElement('div');bar.append(zone,station);box.append(bar);
@@ -85,6 +100,8 @@ export function createPolarPanel(toggleRam){
     const s=sim.syowa;
     box.hidden=!s||hide;
     if(box.hidden)return;
+    const caption=polarDate(sim.epoch,sim.time,en);
+    if(date.textContent!==caption)date.textContent=caption;
     mode.hidden=!iceControlAvailable(s);
     if(mode.hidden)guide.hidden=true;
     if(!mode.hidden){

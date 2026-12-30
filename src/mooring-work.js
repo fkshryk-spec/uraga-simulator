@@ -13,8 +13,8 @@ export const leads=[
 export function ropeSpec(s){
   const L=s.length;
   const mm=s.coastal499?44:s.appearance==='vlcc'||L>=320?96:L>=260?88:L>=200?75:L>=130?60:L>=90?52:L>=60?40:L>=30?32:20;
-  const low=!!s.military||/escort|usCarrier|usCruiser/.test(s.appearance??s.model)||L>=200;
-  return {mm,low,elastic:low?.014:.052};
+  const low=!!s.naval||!!s.military||/escort|usCarrier|usCruiser/.test(s.appearance??s.model)||L>=200;
+  return {mm,low,material:low?'low-stretch synthetic':'synthetic',elastic:low?.014:.052};
 }
 export const ramp=(v,a,b)=>{
   const x=Math.min(1,Math.max(0,(v-a)/(b-a)));
@@ -105,7 +105,7 @@ export function tendLines(sim,dt){
   if(t<18)haulAlongside(sim,w,b,t);
   if(t<30)return false;
   w.brake=t>=32;
-  const change=(sim.level?.offset??0)-w.offset;
+  const change=sim.mooring.edge.raftId!=null?0:(sim.level?.offset??0)-w.offset;
   const drop=w.drop??0;
   const target=Math.hypot(5,drop+change)-Math.hypot(5,drop);
   const error=target-(w.paid??0);

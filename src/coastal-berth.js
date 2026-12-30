@@ -6,6 +6,7 @@ import {soundings} from './depth.js';
 import {nearbyQuays,ikiRestriction} from './quay-edges.js';
 import {isUlcv} from './ulcv.js';
 import {fenderLift} from './fender-contact.js';
+import {hostFaces} from './alongside.js';
 export {nearbyQuays};
 const rad=Math.PI/180,clamp=x=>Math.min(1,Math.max(-1,x));
 const follow=(v,target,t,dt)=>v+(target-v)*(1-Math.exp(-dt/t));
@@ -40,7 +41,9 @@ export function nearestFace(b,segments){
 
 export function landingAt(sim){
   const b=sim.own;
-  return nearestFace(b,nearbyQuays(sim,Math.max(300,b.spec.length+200)));
+  const quays=nearbyQuays(sim,Math.max(300,b.spec.length+200));
+  const faces=hostFaces(sim,quays);
+  return nearestFace(b,faces.length?[...faces,...quays]:quays);
 }
 export function berthAt(sim){
   return sim.own.spec.coastal499?landingAt(sim):null;
@@ -52,6 +55,7 @@ export function releaseLines(sim){
 }
 export function updateLines(sim){
   const b=sim.own,f=sim.berthFace,h=sim.berthing;
+  if(sim.tieKey!==f?.edge.key){sim.tieSince=null;sim.tieKey=f?.edge.key;}
   sim.noLanding=ikiRestriction(sim);
   if(!f||f.gap>6)sim.castOff=false;
   if(isUlcv(b)&&(!sim.ulcv?.assisted||sim.ulcv.blocked)){sim.tieSince=null;return;}
@@ -80,6 +84,7 @@ export function updateLines(sim){
 }
 export function cargoStatus(sim){
   if(sim.own.spec.appearance!=='cargoFerry121')return '';
+  if((sim.mooring??sim.berthFace)?.edge.raftId!=null)return '';
   if(sim.noLanding)return sim.noLanding;
   const face=sim.berthFace;
   if(!face||face.gap>100)return '';

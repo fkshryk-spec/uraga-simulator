@@ -2,6 +2,7 @@ import {copyRadio,restoreRadio} from './radio.js';
 import {civilianOnly,civilianNotice,historicWarship,foreign,excluded} from './passage-rules.js';
 import {domesticHull,domesticNote} from './coastal-fleet.js';
 import {screenRestoredTraffic} from './merchant-port.js';
+import {soloSyowa} from './syowa.js';
 import {resetDocking} from './docking-drive.js';
 
 // One simulation only. No browser storage, file export, refetch or AIS reseeding.
@@ -71,7 +72,7 @@ export function restore(sim,entry,now=performance.now()){
       value.own.throttle=0;h.assisted=false;h.braking=true;
     }
   }
-  screenRestoredTraffic(value);
+  if(!soloSyowa(value))screenRestoredTraffic(value);
   if(value.signal)value.signal.start+=now;
   for(const ship of value.traffic)if(ship.hornArrivalMs!=null)ship.hornArrivalMs+=now;
   for(const key of Object.keys(sim))if(!Object.hasOwn(value,key))delete sim[key];

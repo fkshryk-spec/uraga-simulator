@@ -54,6 +54,7 @@ export function rigCrew(T,source){
   function person(land){
     const obj=new T.Group(),role=land?'Quay':'Deck';obj.name=role;root.add(obj);
     const hips=add(obj,'TrouserSeat'),vest=add(obj,role+'Vest'),head=add(obj,role+'Helmet');
+    head.scale.set(1.16,1.115,1.15);
     const limbs=[-1,1].map(sign=>{
       const upper=add(obj,role+'Sleeve'),cuff=add(obj,role+'Cuff'),hand=add(obj,'Glove');
       const thigh=add(obj,'Thigh'),shin=add(obj,'Shin'),boot=add(obj,'Boot');
@@ -75,7 +76,8 @@ export function rigCrew(T,source){
       head.position.copy(torso(0,.528,.016));
       head.rotation.set(.115+.2*a+.275*low,.095*Math.sin(t*.82)*(1-a),-.013);
       for(const {sign:s,thigh,shin,boot,upper,cuff,hand,contactShadow} of limbs){
-        const foot=v(s*.17,0,s*.084);
+        const walking=p.step||0;
+        const foot=v(s*.17,Math.max(0,s*walking)*.058,s*(.084+walking*.19));
         boot.position.copy(foot);boot.rotation.y=s*.14;
         contactShadow.position.copy(foot).add(v(0,.012,.046));
         const hip=hips.position.clone().add(v(s*.099,0,0));
@@ -86,6 +88,7 @@ export function rigCrew(T,source){
         const grip=v(s*.236,.799+shift,.16+s*.035);
         const aim=grips[s<0?0:1].clone().sub(base).applyQuaternion(obj.quaternion.clone().invert());
         grip.lerp(aim,a);
+        if(grip.distanceTo(shoulder)>.665)grip.sub(shoulder).setLength(.665).add(shoulder);
         const elbow=joint(shoulder,grip,.32,.35,v(s*.55,-.42,-.64));
         const wrist=grip.clone().lerp(elbow,.217);
         orient(upper,elbow,shoulder);orient(cuff,wrist,elbow);orient(hand,grip,wrist);
@@ -125,7 +128,34 @@ export function rigCrew(T,source){
   const stations=[0,1].map(()=>({deck:person(false),land:person(true),line:strand(),eye:strand(),serving:add(root,'Serving')}));
   const hardware=root.children.filter(obj=>obj.isMesh);
   const local=(p,b)=>v(p.x-b.x,p.y,p.z-b.z);
-  let rigs,receivers,leads;
+  let rigs,receivers,leads,winches;
+  function winch(){
+    const obj=new T.Group();obj.name='WinchAssembly';root.add(obj);
+    add(obj,'WinchFoot');
+    const drum=add(obj,'WinchDrum'),panel=add(obj,'WinchControl');
+    const tail=strand();
+    function update(pos,vec,inboard,t,end,scale,w){
+      obj.visible=true;
+      obj.position.copy(pos).addScaledVector(vec,2.10).addScaledVector(inboard,.11);
+      obj.position.y-=.36;
+      obj.rotation.y=Math.atan2(vec.x,vec.z);
+      const a=T.MathUtils.clamp(scale,.77,1.3);
+      obj.scale.set(a,1,a);
+      const toward=new T.Vector3(vec.z,0,-vec.x).dot(inboard)>0?1:-1;
+      panel.position.set(toward*.04/a,0,-.64/a);
+      let take=0;
+      for(const j of (end?[2,3,5]:[0,1,4]))take+=ramp(t-5*j,4.15,5.05);
+      drum.rotation.y=5.07*take+2.18*ramp(t,30,32)-(w.paid||0)/(.187*a);
+      const side=obj.position.clone().addScaledVector(inboard,-.18*a);
+      side.y+=.436;
+      const bitt=pos.clone().addScaledVector(inboard,-.077);
+      tail(t>(end?11.28:1.28)?scale:0,(u,p)=>{
+        p.lerpVectors(side,bitt,u);p.y-=.12*u*(1-u);
+      });
+      return obj.position.clone().addScaledVector(vec,-.64).addScaledVector(inboard,.04).addScaledVector(up,.964);
+    }
+    return {update,hide(){obj.visible=false;tail(0);}};
+  }
   // Four rollers use the same turned, collared profile as the serving.
   // The local Z axis points inboard. All measurements below are metres.
   const steel=new T.MeshLambertMaterial({color:0x546775});
@@ -154,7 +184,8 @@ export function rigCrew(T,source){
     if(sim.mooring?.work&&plan){
       for(const mesh of hardware)mesh.visible=false;
       if(!rigs){
-        rigs=plan.map(({bight})=>({line:strand(),eye:strand(),heave:strand(),back:bight?strand():null}));
+        rigs=plan.map(({bight})=>({line:strand(),eye:strand(),heave:strand(),pouch:add(root,'MessengerPouch'),back:bight?strand():null}));
+        winches=[winch(),winch()];
         leads=plan.map(fairlead);
         receivers=plan.map(()=>person(true));
       }
@@ -164,7 +195,8 @@ export function rigCrew(T,source){
     if(rigs){
       for(const obj of leads)obj.visible=false;
       for(const a of receivers)a(null);
-      for(const r of rigs)for(const s of Object.values(r))s?.(0);
+      for(const r of rigs){r.pouch.visible=false;r.line(0);r.eye(0);r.heave(0);r.back?.(0);}
+      for(const winch of winches)winch.hide();
     }
     for(const [k,obj] of hardware.entries())obj.visible=!!sim.mooring&&k<ends.length*3;
     for(const [i,pair] of ends.entries()){
@@ -227,22 +259,25 @@ export function rigCrew(T,source){
     const t=workTime(sim),b=sim.own,w=face.work;
     const spec=ropeSpec(b.spec),scale=spec.mm/44;
     const active=Math.min(5,Math.max(0,Math.floor(t/5)));
+    const control=[];
     for(const [end,team] of stations.entries()){
       team.land(null);
       const a=local(ends[end].ship,b);
-      const base=a.addScaledVector(across,.44).addScaledVector(f,end?-1.03:1.03);
+      const vec=f.clone().multiplyScalar(end?-1:1);
+      control[end]=winches[end].update(a,vec,across,t,end,scale,w);
+      const base=a.addScaledVector(across,.44).addScaledVector(vec,1.03);
       base.y-=.36;
       // During tide correction work the controls beside the bitts, clear
       // of the loaded rope. The release animation always takes precedence.
-      const tending=t>=30&&w.tending&&w.release==null;
+      const tending=t>=30&&(w.tending||t<32)&&w.release==null;
       const cycle=(w.motion||1)*(sim.time*4.8+end);
-      const reach=tending?.7+.22*Math.sin(cycle):0;
-      const front=across.clone().negate().addScaledVector(f,end?.72:-.72).normalize();
+      const reach=tending?.91+.08*Math.sin(cycle):0;
+      const front=control[end].clone().sub(base);front.y=0;front.normalize();
       const controls=[-1,1].map(s=>{
-        const p=base.clone().addScaledVector(front,.4+s*.07*Math.sin(cycle));
-        return p.add(v(.13*s*front.z,.93+.12*s*Math.cos(cycle),-.13*s*front.x));
+        return control[end].clone().add(v(.064*s*front.z,.033+.032*s*Math.cos(cycle),-.064*s*front.x));
       });
-      team.deck(base,tending?front:across.clone().negate(),{reach},sim.time+end,controls);
+      const look=across.clone().negate();
+      team.deck(base,tending?front:look,{reach},sim.time+end,controls);
     }
     for(const [i,pair] of plan.entries()){
       const a=t-i*5,h=rigs[i],end=pair.end,back=w.release!=null;
@@ -261,7 +296,7 @@ export function rigCrew(T,source){
       const wing=v(dir.z,0,-dir.x);
       // Stand behind the quay edge, offset across the lead. Step back
       // before taking up slack. No crew member inside a loop.
-      const away=ramp(a,3.56,4.33)+1-ramp(a,-.66,1.1);
+      const away=ramp(a,3.69,4.21)+1-ramp(a,-.66,1.1);
       const pierBase=post.clone().addScaledVector(n,-.61-1.45*away)
         .addScaledVector(vec,(i===0||i===3?-.63:.63));
       pierBase.y=face.edge.height-(face.edge.height+.42+.064*pair.layer-pair.shore.y);
@@ -271,8 +306,9 @@ export function rigCrew(T,source){
       const forward=facePoint(deckBase,ship),ashore=facePoint(pierBase,post);
       const hands=(p,d,dx)=>[-dx,dx].map(x=>p.clone().add(v(d.z*x,0,-d.x*x)));
       const pass=ramp(a,1.22,3.17),lift=ramp(a,2.75,3.27),down=ramp(a,3.29,3.90);
-      const wave=Math.sin((a-1)*Math.PI*3);
-      const phase={send:pass,down,reach:ramp(a,0,.33)-ramp(a,3.10,3.85),
+      const wave=Math.sin((a-1)*Math.PI*3),pull=ramp(a,1.1,1.35)-ramp(a,2.5,2.91);
+      const stride=(a>-.66&&a<1.1||a>3.69&&a<4.21)?Math.sin(Math.PI*5*a):0;
+      const phase={send:pass,down,step:stride,reach:ramp(a,0,.33)-ramp(a,3.10,3.85),
         receive:ramp(a,.88,1.45)-ramp(a,3.67,4.12)};
       const from=deckBase.clone().addScaledVector(forward,.51+.11*ramp(a,.2,.5));
       from.y+=.91+.34*Math.sin(Math.PI*ramp(a,.1,.83))+.072*wave;
@@ -283,19 +319,44 @@ export function rigCrew(T,source){
       centre.y=post.y+.655+.05*wave*(1-lift)-down*.655;
       const grasp=centre.clone().addScaledVector(ashore,-radius);
       const grip=receive.clone().lerp(grasp,ramp(a,2.83,3.17));
-      if(i===active&&t<30)stations[end].deck(deckBase,forward,phase,sim.time+end,hands(from,forward,.066));
+      if(i===active&&t<30){
+        const lever=ramp(a,3.42,4.13)-ramp(a,4.76,5.05);
+        const pre=across.clone().negate();
+        const look=pre.clone().lerp(forward,ramp(a,0,.26)-ramp(a,3.01,3.57));
+        const turning=facePoint(deckBase,control[end]);
+        look.lerp(turning,ramp(a,3.38,4.15)-ramp(a,4.78,5)).normalize();
+        const grabs=hands(from,forward,.066).map((g,j)=>{
+          const d=j?1:-1;
+          g.addScaledVector(forward,d*wave*pull*.112);
+          g.y+=d*.061*pull*wave;
+          return g.lerp(control[end].clone().add(v(.063*d*turning.z,.012+.032*(1+Math.cos(13*a)),-.063*d*turning.x)),lever);
+        });
+        stations[end].deck(deckBase,look,{reach:Math.max(phase.reach,lever)},sim.time+end,grabs);
+      }
       // On small berths there can be two leads on one bollard.
-      receivers[i](a<-.66||a>5.2?null:pierBase,ashore,phase,sim.time+i,hands(grip,ashore,.08));
+      const hauling=hands(grip,ashore,.08).map((g,j)=>{
+        const d=j?1:-1;
+        g.addScaledVector(ashore,d*wave*pull*.147);g.y+=d*.073*pull*wave;
+        return g;
+      });
+      receivers[i](a<-.66||a>5.2?null:pierBase,ashore,phase,sim.time+i,hauling);
       const tip=from.clone().lerp(centre,pass);
       const arc=4*pass*(1-pass);
       tip.y-=Math.min(1.4,post.distanceTo(ship)*.06)*arc;
       tip.y=Math.max(.2,tip.y);
       const flying=ramp(a,.32,1.24);
-      const far=from.clone().lerp(receive,flying);
+      const drop=post.clone().addScaledVector(n,-.55).addScaledVector(vec,i===0||i===3?.83:-.83);
+      drop.y-=.345+.064*pair.layer;
+      const far=from.clone().lerp(drop,flying);
       far.y+=4*flying*(1-flying)*Math.min(3.7,1+from.distanceTo(receive)*.16);
-      h.heave(!back&&a>.32&&a<3.17?.27:0,(q,p)=>{
+      const carried=ramp(a,1.24,1.70);
+      far.lerp(receive,carried);
+      h.pouch.visible=!back&&a>.32&&a<1.72;
+      h.pouch.position.copy(far);
+      h.pouch.rotation.set(.52+a*6,0,.3);
+      h.heave(!back&&a>.32&&a<3.17?.24:0,(q,p)=>{
         p.lerpVectors(tip,far,q);
-        p.y-=.6*q*(1-q);
+        p.y=Math.max(Math.min(far.y,post.y-.364-.064*pair.layer),p.y-.6*q*(1-q));
       });
       if(a<1.20){h.eye(0);h.line(0);h.back?.(0);continue;}
       const spread=pair.bight?Math.PI/2:.17;

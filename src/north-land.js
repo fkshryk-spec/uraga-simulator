@@ -81,6 +81,33 @@ function nearby(lon,lat,radius,fn){
   visit(lon-dx,lat-d,lon+dx,lat+d,fn);
 }
 const seam=(a,b)=>a===b&&Number.isInteger(a);
+// A swept, oriented corridor for the harbour approach planner. Intersect
+// polygon edges rather than marching across them in fixed-size samples.
+export function shoreCrosses(a,b,halfWidth){
+  const kx=M*Math.max(.01,Math.cos((a.lat+b.lat)*.5*rad));
+  const lon=a.lon+wrap(b.lon-a.lon),dx=(lon-a.lon)*kx,dy=(b.lat-a.lat)*M;
+  const length=Math.hypot(dx,dy);
+  if(!length)return isLand(a.lon,a.lat);
+  const u=dx/length,v=dy/length;
+  const w=Math.min(a.lon,lon)-halfWidth/kx,e=Math.max(a.lon,lon)+halfWidth/kx;
+  const s=Math.min(a.lat,b.lat)-halfWidth/M,n=Math.max(a.lat,b.lat)+halfWidth/M;
+  let hit=false;
+  visit(w,s,e,n,(xy,shift)=>{
+    if(hit)return;
+    for(let i=0,j=xy.length-2;i<xy.length;j=i,i+=2){
+      const a0=xy[j]+shift,a1=xy[i]+shift,b0=xy[j+1],b1=xy[i+1];
+      if(Math.max(a0,a1)<w||Math.min(a0,a1)>e||Math.max(b0,b1)<s||Math.min(b0,b1)>n)continue;
+      if(seam(a0,a1)||seam(b0,b1))continue;
+      const x0=(a0-a.lon)*kx,y0=(b0-a.lat)*M,x1=(a1-a.lon)*kx,y1=(b1-a.lat)*M;
+      const p=x0*u+y0*v,q=x1*u+y1*v,r=y0*u-x0*v,t=y1*u-x1*v;
+      if(Math.max(p,q)<0||Math.min(p,q)>length||Math.max(r,t)<-halfWidth||Math.min(r,t)>halfWidth)continue;
+      if(Math.abs((p-length*.5)*(t-r)-r*(q-p))<=Math.abs(t-r)*length*.5+Math.abs(q-p)*halfWidth){
+        hit=true;return;
+      }
+    }
+  });
+  return hit;
+}
 export function nearestShore(lon,lat,radius=5000){
   const kx=M*Math.cos(lat*rad);
   let best=null;
@@ -265,8 +292,10 @@ function reliefPatch(T,lon,lat,dx,dy,n,material){
   const points=new Float32Array((n+1)**2*3),colors=new Float32Array(points.length);
   const faces=[],stride=n+1,step=Math.min(xstep,zstep);
   const tropical=active.region==='cu',basalt=active.region==='is',tussock=active.region==='fk';
-  const low=tropical?[.083,.19,.054]:basalt?[.153,.19,.113]:tussock?[.26,.23,.118]:[.171,.17,.138];
-  const rock=tropical?[.2,.24,.127]:basalt?[.092,.105,.11]:[.13,.137,.145];
+  const dry=active.region==='me'||active.region==='af'&&lat>15||active.region==='sa'&&lat< -10&&lat> -32&&lon< -68;
+  const green=['jp','uk','cn','sa','af','ak','no'].includes(active.region);
+  const low=dry?[.49,.315,.151]:green?[.087,.158,.073]:tropical?[.083,.19,.054]:basalt?[.153,.19,.113]:tussock?[.26,.23,.118]:[.171,.17,.138];
+  const rock=dry?[.31,.19,.107]:tropical?[.2,.24,.127]:basalt?[.092,.105,.11]:[.13,.137,.145];
   for(let z=0,k=0;z<=n;z++)for(let x=0;x<=n;x++,k+=3){
     const d=dist[(z+halo)*width+x+halo];
     points[k]=x*xstep;points[k+2]=z*zstep;
@@ -284,7 +313,7 @@ function reliefPatch(T,lon,lat,dx,dy,n,material){
       *clamp((.0024-Math.abs(b-22.141))/.0008):0;
     points[k+1]=n>=48&&d<step*1.18?1:h-Math.max(0,h-1.9)*apron;
     const t=clamp(h/330+.11*rough+(tropical?-.3:0));
-    const cover=clamp((h-(basalt?420:tropical?2800:tussock?940:300)+wave*130+rough*55)/185);
+    const cover=clamp((h-(basalt?420:tropical||dry||green&&Math.abs(lat)<46?2800:tussock?940:300)+wave*130+rough*55)/185);
     const value=(.90+.22*wave+.115*rough)*(.68+.32*clamp((d-step)/45));
     for(let j=0;j<3;j++)colors[k+j]=value*((low[j]*(1-t)+rock[j]*t)*(1-cover)+(.63+j*.06)*cover);
   }

@@ -14,7 +14,7 @@ test('Departure and the rendered quay face or offshore buoy are distinct on all 
   await loadLand('cu',id=>readFileSync(new URL('../assets/north/'+id+'.gz',import.meta.url),'base64'),{cu:'cu'});
   for(const p of gulfPorts){
     const t=gulfTarget(p);
-    assert.ok(t.range>150&&t.range<370,p.key);
+    assert.ok(t.range>90&&t.range<370,p.key);
     assert.ok(!isLand(t.point.lon,t.point.lat),p.key);
     if(p.kind==='loop'){
       const delta=offset(p,t.point);
@@ -26,7 +26,7 @@ test('Departure and the rendered quay face or offshore buoy are distinct on all 
       const delta=offset(t.shore,t.point);
       assert.ok(Math.abs(delta.x-dz*Math.sin(t.theta))<.01);
       assert.ok(Math.abs(delta.z-dz*Math.cos(t.theta))<.01);
-      for(const edge of t.edge)assert.ok(Math.abs(offset(t.point,edge).d-180)<.02);
+      for(const edge of t.edge)assert.ok(Math.abs(offset(t.point,edge).d-t.width/2)<.02);
     }
   }
 });

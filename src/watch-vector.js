@@ -49,7 +49,7 @@ function geometry(buf,k,path,first){
     }
   }
 }
-function readLayer(raw,visit,plateau=false){
+function readLayer(raw,visit,plateau=false,vessels=false){
   const features=[],keys=[],values=[];
   let name,extent=4096;
   fields(raw,(id,v)=>{
@@ -59,7 +59,7 @@ function readLayer(raw,visit,plateau=false){
     else if(id===4)values.push(v);
     else if(id===5)extent=v;
   });
-  if(!extent||(plateau?name!=='PLATEAU_2023_LOD0':
+  if(!extent||(vessels?name!=='vessels':plateau?name!=='PLATEAU_2023_LOD0':
     !['water','waterway','place','transportation','landcover','landuse','building'].includes(name)))return;
   const cache=new Map();
   for(const f of features){
@@ -72,7 +72,7 @@ function readLayer(raw,visit,plateau=false){
       const s={i:0};
       while(s.i<v.length){
         const k=keys[varint(v,s)],j=varint(v,s);
-        if(j>=values.length||(plateau?k!=='measured_height'&&k!=='cal_height_m':
+        if(j>=values.length||(vessels?!['kind','mmsi','name','source','length','beam','position_age_s','age_s','cog','sog','heading','type','nav_status'].includes(k):plateau?k!=='measured_height'&&k!=='cal_height_m':
           !['class','rank','name','name:en','name:ja','name:latin','brunnel','render_height'].includes(k)))continue;
         if(!cache.has(j))cache.set(j,attribute(values[j]));
         props[k]=cache.get(j);
@@ -170,4 +170,14 @@ export function vectorTile(buf,z,terrainOnly=false){
     fill(p,['#aabab9','#b8c5be','#d2d6c8','#e5e4d7'][i]);ctx.restore();
   });
   return {tile,places,wet:(u,v)=>water?ctx.isPointInPath(water,u*768,v*768):false};
+}
+
+// Public vessel layer only. Ignore station IDs and receiver metadata.
+export function vesselTile(buffer,visit){
+  fields(new Uint8Array(buffer),(key,data)=>{
+    if(key===3)readLayer(data,(_,props,type,read)=>{
+      if(type!==1||props.kind!=='vessel')return;
+      const p=read(null,true);if(p)visit(props,p[0]/512,p[1]/512);
+    },false,true);
+  });
 }

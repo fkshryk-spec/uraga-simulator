@@ -15,6 +15,8 @@ function portData(sim){
   const map=sim.west?.geography?.toLocal??project,chart=sim.west?.route?.chart;
   const islands=sim.mode==='ikiTsushima'||sim.mode==='tsushimaRun';
   const ports=islands?[]:[...localPorts,...directory.map(([,,x,y])=>project(x,y)),project(140.095316,35.594231)];
+  // Include the existing Yokosuka harbour exercise starts in the quay index.
+  if(!sim.west)ports.push(project(139.65565,35.29592),project(139.64044,35.29839));
   const piers=[];
   for(const p of chart?.ports??[])if(Number.isFinite(p.lon+p.lat))ports.push(map(p.lon,p.lat));
   for(const [p] of chart?.wharfEdges??[])ports.push(map(...p));

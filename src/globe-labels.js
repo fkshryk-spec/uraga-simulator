@@ -84,6 +84,7 @@ export function trails(ctx,project,ships,seconds,chosen,clock){
      let prior;
      for(const p of ship.track){
        const next=restricted(longitude(p.x),latitude(p.y))?null:project(p.x,p.y);
+       if(p.time>clock)break;
        if(prior&&next&&!p.start&&clock-p.time<=3600000){
           ctx.strokeStyle='#89fff1';ctx.globalAlpha=.10+.75*smooth(1-(clock-p.time)/3600000);
           ctx.beginPath();ctx.moveTo(...prior);ctx.lineTo(...next);ctx.stroke();
@@ -91,7 +92,7 @@ export function trails(ctx,project,ships,seconds,chosen,clock){
        prior=next;
      }
    }
-   if(seconds<=0)continue;
+   if(ship.replay||seconds<=0)continue;
    const then=project(start.x,start.y);
    if(!then||Math.hypot(then[0]-current[0],then[1]-current[1])<3)continue;
    const g=ctx.createLinearGradient(...then,...current);

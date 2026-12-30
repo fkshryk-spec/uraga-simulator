@@ -1,6 +1,7 @@
 import {KNOT} from './units.js';
 import {nearbyQuays} from './quay-edges.js';
 import {hullGap} from './hull-gap.js';
+import {alongsideMotion} from './alongside.js';
 import {dockingGear,DOCK_ENTRY_KT} from './docking-drive.js';
 
 // Use the same oriented rectangle as makeCoast.ground. At each end cast
@@ -31,7 +32,7 @@ export function berthingRange(sim){
   if(!f||sim.ended||Math.abs(b.speed)>DOCK_ENTRY_KT*KNOT)return null;
   if(!sim.mooring&&(f.gap>150||f.across>.7))return null;
   const edges=nearbyQuays(sim,Math.max(300,b.spec.length+200));
-  const reading=hullGap(b,f.side,edges.includes(f.edge)?edges:[f.edge,...edges]);
+  const reading=hullGap(b,f.side,f.edge.raftId!=null?[f.edge]:edges.includes(f.edge)?edges:[f.edge,...edges]);
   return [reading.bow,reading.mid,reading.stern,reading.fender].every(v=>v==null)?null:reading;
 }
 
@@ -96,6 +97,14 @@ export function quayReadout(){
       tr('防舷材 最短','Fender'),metres(r.fender),
       tr('対地 kt','SOG kt'),Number.isFinite(sim.groundSpeed)?(sim.groundSpeed/KNOT).toFixed(2):'—',
       ...berthInstruments(sim,tr)];
+    const motion=alongsideMotion(sim);
+    if(motion){
+      values[0]=tr('船間 推定 m','Between m');
+      values[8]=tr('接近 m/s','Closing m/s');
+      values[9]=metres(motion.closing);
+      values[10]=tr('横移動 m/s','Sway m/s');
+      values[11]=(Math.abs(motion.sway)<.005?'':motion.sway>0?tr('右','S'):tr('左','P'))+metres(Math.abs(motion.sway));
+    }
     values.forEach((text,i)=>{if(slots[i].textContent!==text)slots[i].textContent=text});
     return true;
   };

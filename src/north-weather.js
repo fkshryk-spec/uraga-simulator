@@ -12,26 +12,32 @@ export const wrap=x=>((x+180)%360+360)%360-180;
 export function seasonDate(season,lon,now=Date.now()){
   const d=new Date(now);
   if(season==='today')return now;
+  if(season==='drift')return Date.UTC(d.getUTCFullYear(),1,19,3);
+  if(season==='aurora')return Date.UTC(2026,9,12,22)-Math.round(lon*240000);
   return Date.UTC(d.getUTCFullYear(),({summer:8,freeze:9,winter:0,july:6})[season]??8,7,13)-lon*240000;
 }
 export function climatology(region,lon,lat,epoch){
   const t=epoch/3600000,d=new Date(epoch);
   const summer=Math.cos((d.getUTCMonth()+d.getUTCDate()/31-6.55)*Math.PI/6)*Math.sign(lat);
   const cold=region==='ne'||region==='nw',is=region==='is',fk=region==='fk',cu=region==='cu';
+  const nord=region==='no',baltic=nord&&lon>14&&lat<66.8;
   const exposed=is&&(lat>65.6||lon>-15||lon< -22&&lat>65);
   const gust=Math.sin(t*.27+lon*.2)+.48*Math.cos(t*.6-lat);
   const squall=.5+.5*Math.sin(t*.12+lon*.55+lat*.38);
-  const temp=(cold?-8-(lat-69)*.67+14*summer:is?6+5.8*summer-(exposed?2:0):
+  const south=region==='af'&&lat< -28,agulhas=south&&lon>24&&lon<34&&lat> -36;
+  const coastal=region==='uk'?11+6*summer:region==='ak'?5+9*summer:region==='me'?28+7*summer:
+    ['cn','jp','sa','af'].includes(region)?28-.68*Math.max(0,Math.abs(lat)-15)+summer*Math.min(10,Math.abs(lat)/3):null;
+  const temp=coastal??(nord?6-(lat-60)*.61+summer*(baltic?12:7):cold?-8-(lat-69)*.67+14*summer:is?6+5.8*summer-(exposed?2:0):
     fk?6+4.7*summer:26+2.5*summer)+gust*2.5;
-  const windMS=clamp((fk?11:is?9:cu?6:7)+(exposed?3:0)+gust*3+3*squall,1,26);
+  const windMS=clamp((south?10-3*summer:nord?(baltic?5:9-3*summer):fk?11:is?9:cu?6:7)+(exposed?3:0)+gust*3+3*squall,1,26);
   const windDir=(360+(cu?78:fk?268:244)+52*gust+44*Math.sin(lon/5+t/14))%360;
   const precip=Math.max(0,squall-.69)*6;
   const wave=(cold?.55:1)*(.13+.017*windMS**2);
   return {temp,feels:temp-.38*windMS,humidity:68+30*squall,pressure:1017-20*squall+gust*4,
     windMS,windDir,gust:windMS*1.35,cloud:22+77*squall,precip,snow:temp<1?precip*.7:0,code:0,
-    visibility:23000-13000*squall,wave,waveDir:windDir,period:5+.27*windMS,swell:wave*.68,
-    windWave:wave*.6,sst:cold?Math.max(-1.7,temp*.26):temp*.68+(cu?8:3),currentKt:.38+.21*gust,
-    currentDir:(windDir+158)%360,level:.74*Math.sin(t*Math.PI/6.21+lon*rad)};
+    visibility:23000-13000*squall,wave,waveDir:windDir,period:5+.27*windMS,swell:wave*(south?1.12:.68),
+    windWave:wave*.6,sst:nord?Math.max(-.5,temp*.58+3):cold?Math.max(-1.7,temp*.26):temp*.68+(cu?8:3),currentKt:agulhas?2.4+.7*gust:.38+.21*gust,
+    currentDir:agulhas?225:(windDir+158)%360,level:(region==='ak'&&lat>60.8&&lon< -149?3.7:.74)*Math.sin(t*Math.PI/6.21+lon*rad)};
 }
 function sample(data,keys,epoch){
   const h=data?.hourly;
@@ -79,6 +85,7 @@ export function forecast(s,record){
     const a=sample(nearby&&record.air,sky,epoch),b=sample(nearby&&record.sea,ocean,epoch);
     const valid=Number.isFinite(a.temp)&&Number.isFinite(a.windMS);
     Object.assign(w,valid?a:{},b);
+    w.visibilityModel=valid&&Number.isFinite(a.visibility);
     source=valid?'気象予報':'気象推定';
     source+=Number.isFinite(b.wave)?'・海象予報':'・海象推定';
     if(valid||Number.isFinite(b.wave)){
@@ -94,6 +101,9 @@ export function forecast(s,record){
       'みぞれ':[1,9,2300,1,.25],'凍雨':[-2,13,1800,2,0]})[kind]??[w.temp,8,12000,0,0];
     Object.assign(w,{temp,feels:temp-wind*.4,windMS:wind,gust:wind*1.38,visibility:vis,
       precip:rain,snow,cloud:kind==='晴れ'?15:92,wave:wind*.18,windWave:wind*.12,swell:wind*.10});
+  }
+  if(s.season==='aurora'&&weather==='manual'&&kind==='降雪'){
+    Object.assign(w,{cloud:24,precip:.22,snow:.24,visibility:3200,source:'晴れ間の降雪・演出／海象推定'});
   }
   w.kind=kind??([56,57,66,67].includes(w.code)?'凍雨':
     w.snow>.01||w.precip>.02&&w.temp<1.5?w.temp>.1?'みぞれ':w.windMS>13?'吹雪':'降雪':

@@ -405,6 +405,29 @@
         }
       ]
     },
+    "cruise230": {
+      "name": [
+        "クルーズ船230m級",
+        "230 m cruise ship"
+      ],
+      "note": [
+        "52,265 GT・電気推進ポッド。DPS制御、喫水、推進力、外観と操船性能は模擬・推定。",
+        "52,265 GT · Electric pods. Modelled DPS, draught, propulsion, appearance and handling."
+      ],
+      "refs": [
+        {
+          "title": [
+            "造船所発表",
+            "Shipyard profile"
+          ],
+          "url": "https://www.meyerwerft.de/en/press/press_detail/cruise_ship_asuka_iii_before_ems_passage.jsp",
+          "scope": [
+            "参考船の主要寸法・推進",
+            "Principal dimensions and propulsion"
+          ]
+        }
+      ]
+    },
     "ferry224": {
       "name": [
         "フェリー224m級",

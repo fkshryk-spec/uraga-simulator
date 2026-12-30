@@ -59,7 +59,7 @@ test('All hulls get clearance and valid instruments. Rudders, shafts, jets use l
     const own={...boat,spec,speed:0,actualRudder:0,throttle:0};
     close(quayClearance(own,-1,[{...pier,x:-60,u:-60}]).bow,60-spec.beam/2);
     const gear=dockingGear(spec);
-    if(gear)own.docking={...gear,actual:{main:0,port:.5,starboard:-.2,bow:-.4,stern:.3,pod:.1,podAngle:32,portRudder:27,starboardRudder:-11}};
+    if(gear)own.docking={...gear,actual:{main:0,port:.5,starboard:-.2,bow:-.4,stern:.3,pod:.1,podAngle:32,starboardPodAngle:-96,portPodAngle:54,portRudder:27,starboardRudder:-11}};
     const fields=berthInstruments({own},ja);
     assert.equal(fields.length,6);assert.doesNotMatch(fields.join(),/NaN|undefined/);
     if(gear?.kind==='twin'){
@@ -67,6 +67,7 @@ test('All hulls get clearance and valid instruments. Rudders, shafts, jets use l
       assert.equal(fields[3],'+50% / -20%');
       assert.equal(fields[5],gear.bow?'左40% / 右30%':'—');
     }else if(gear?.kind==='pod')assert.equal(fields[1],'右32°');
+    else if(gear?.kind==='electric')assert.equal(fields[1],'右54° / 左96°');
   }
 });
 

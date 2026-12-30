@@ -1,3 +1,4 @@
+import {reportedStatus} from './ais-mooring.js';
 import {whistleAt,soundHorn,stopHorns} from './whistle.js';
 import {dateFmt,timeFmt,positionText,project,fixedEpoch} from './coordinates.js';
 import {KNOT} from './dynamics.js';
@@ -107,10 +108,11 @@ export function aisRecords(sim,english=false){
   }
   const list=[];
   for(const [id,{ship,feature,missing=false}] of joined){
-    const p=feature?.properties??{};
+    const masked=!!ship?.spec?.naval;
+    const p=masked?{...feature?.properties,name:'',callsign:'',imo:null,destination:'',mmsi:null}:feature?.properties??{};
     const active=!!ship?.active;
     const state=missing?tr('履歴欠測','No history'):ship?.fishingRun?tr('模擬操業','Simulated fishing'):ship?.line?tr('定期便モデル','Scheduled'):!feature?tr('追加船','Scenario'):
-      p.kind==='aton'||p.kind==='base'?kindName(p,tr):tr('AIS推算','AIS replay');
+      p.kind==='aton'||p.kind==='base'?kindName(p,tr):ship?.moored?tr('AIS 係留中','AIS moored'):tr('AIS推算','AIS replay');
     const label=active&&!ship.line&&(ship.seasonalBoat||publicEdition&&(sim.feed.failed||sim.feed.simulated))?tr('架空船','Simulated'):active||missing?state:ship?tr('表示終了','Inactive'):tr('未配置','Not placed');
     const seen=Date.parse(p.seen);
     const offsetSeconds=sim.feed?.morning&&Number.isFinite(seen)?Math.round((seen-historyTarget(sim.feed))/1000):null;
@@ -118,14 +120,14 @@ export function aisRecords(sim,english=false){
     const type=model==='fishing'?tr(...kinds[30]):model==='pleasure'?tr('プレジャーボート','Pleasure craft'):
       ship?.spec?.jcg?tr('海保 ','JCG ')+(ship.spec.model==='patrolSmall'?tr('巡視艇','Patrol craft'):tr('巡視船','Patrol vessel')):kindName(p,tr);
     const reported=position(feature);
-    const mmsi=mmsiOf(p,id);
-    const name=clean(shipLabel(ship?.name||p.name,id))||mmsi;
+    const mmsi=masked?dash:mmsiOf(p,id);
+    const name=masked?tr(ship.spec.name,ship.spec.nameEn):clean(shipLabel(ship?.name||p.name,id))||mmsi;
     const range=active?dist(sim.own,ship):Infinity;
     const bearing=active&&range>.001?course(Math.atan2(ship.x-sim.own.x,sim.own.z-ship.z)):dash;
     const rangeText=formatDistance(range);
     const destinationRaw=clean(p.destination)||clean(ship?.destinationRaw);
     const motion=trafficStatus(ship,english,tr);
-    const key=[id,mmsi,name,clean(shipLabel(p.name,id)),type,ship?.spec?.jcg?'海保 JCG 巡視':'',String(p.imo??''),clean(p.callsign),destinationRaw,label,state,
+    const key=[masked?'':id,mmsi,name,clean(shipLabel(p.name,id)),type,ship?.spec?.jcg?'海保 JCG 巡視':'',String(p.imo??''),clean(p.callsign),destinationRaw,label,state,
       motion?.destination,motion?.route,motion?.reason,motion?.target,motion?.destination&&motion.source,
       motion?.arrived&&tr('到達','Arrived')].filter(Boolean).map(searchKey).join('|');
     const prediction=active?predictCPA(sim,ship,p):null;
@@ -214,7 +216,7 @@ function renderRecord(area,sim,r,tr){
     return;
   }
   const {ship,feature,p,active,mmsi,label,name,type,rangeText,bearing,reported}=r;
-  area.append(el('div','aisSubtitle',label+'   /   '+(mmsi===dash?'ID '+r.id:'MMSI '+mmsi)),el('h3','aisName',name));
+  area.append(el('div','aisSubtitle',label+'   /   '+(ship?.spec?.naval?tr('識別情報非表示','Identity hidden'):mmsi===dash?'ID '+r.id:'MMSI '+mmsi)),el('h3','aisName',name));
   if(active){
     const box=el('div','aisReplay');
     const title=el('div','aisBand');
@@ -226,6 +228,12 @@ function renderRecord(area,sim,r,tr){
     position.append(el('span','',pointText(ship)),el('span','',tr('針路 ','Course ')+course(ship.heading)+'  /  '+tr('模擬速力 ','Sim. speed ')+r.motion.speed));
     box.append(title,range,forecast(r.prediction,tr),position);
     renderTraffic(box,r.motion,tr);
+    if(ship.moored){
+      box.append(el('div','aisNote',tr('係留中の報告位置を保持。','Holding the reported mooring position. ')+
+        (ship.headingFromQuay?tr('向きは近くの岸壁から推定。','Orientation estimated from nearby quay.'):
+         ship.headingMissing?tr('船首方位は未確認。','Heading unavailable.'):'')+
+        (ship.spec.naval?tr('艦名・艦番号非表示。外観は推定。','Generic model. Identity hidden.') :'')));
+    }
     if(ship.navStatus===7&&!ship.spec.fishingMethod)
       box.append(el('div','aisNote',tr('漁法不明のため灯火は非トロール船と仮定。','Gear unknown. Non-trawling lights assumed.')));
     if(ship.exercise)box.append(el('div','aisNote',tr('演習用の仮想船です。実際の配置ではありません。','Exercise contact only. No reported position.')));
@@ -277,7 +285,7 @@ function renderRecord(area,sim,r,tr){
   const offset=r.offsetSeconds===null?dash:(r.offsetSeconds>0?'+':'')+r.offsetSeconds+tr(' 秒',' s');
   const report=el('div','aisBand aisReported');
   report.append(el('b','',tr('AIS報告値','AIS report')),el('span','',stamp(seen)));
-  const nav=Number.isInteger(p.nav_status)&&statuses[p.nav_status]?tr(...statuses[p.nav_status]):dash;
+  const status=reportedStatus(p),nav=statuses[status]?tr(...statuses[status]):dash;
   const details=fields([
     [tr('仕向地（AIS原文）','AIS destination as sent'),r.destinationRaw,true],
     [tr('報告船位','Reported position'),pointText(reported),true],
@@ -348,7 +356,7 @@ export function setupAIS({getSim,isEnglish}){
       const button=el('button','aisRow');
       button.type='button';
       button.dataset.shipId=r.id;
-      const meta=r.mmsi===dash?r.id:r.mmsi;
+      const meta=r.ship?.spec?.naval?tr('識別情報非表示','Identity hidden'):r.mmsi===dash?r.id:r.mmsi;
       button.append(el('b','',r.name),el('strong','',r.rangeText),el('small','',meta+'  ·  '+r.label),el('small','',r.bearing));
       const m=r.motion;
       if(m?.destination||m?.reason){

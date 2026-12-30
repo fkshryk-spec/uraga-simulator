@@ -1,9 +1,13 @@
 import {wrap,seasonDate,forecast,accretion} from './north-weather.js';
+import {windLNG,wingStep} from './wind-lng.js';
+import {hokkaidoSea} from './hokkaido-weather.js';
+import {ports} from './north-routes.js';
+import {balticRoute,nordicIce} from './nordic-ice.js';
 import {iceShips,iceReport,stepIce} from './north-ice.js';
 export const rad=Math.PI/180,m=111195,kt=1852/3600;
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const polar=region=>region==='ne'||region==='nw';
-const model={lng:'lng',container:'cargo',tanker:'tanker',bulk:'bulk190',breaker:'icebreaker',cargo:'generalCargo',cruise:'passenger',research:'cable'};
+const model={supply:'utility',lng:'lng',container:'cargo',tanker:'tanker',bulk:'bulk190',breaker:'icebreaker',cargo:'generalCargo',cruise:'passenger',research:'cable'};
 const civilian=[
  ['cargo','一般貨物船',98,16,5,13,'generalCargo'],['reefer','冷凍運搬船',105,17,5.1,14,'jpCoaster'],
  ['trawler','トロール船',39,9,3.8,11,'fishing'],['squid','イカ釣り漁船',47,9,3.5,12,'fishing'],
@@ -19,11 +23,24 @@ export function fleet(region){
     {id:'lng',name:'LNG船290m級',length:289.5,beam:49,draft:11.9,speed:19.5,model:'lng'},
     {id:'vlcc',name:'超大型原油船330m級',length:330,beam:60,draft:20,speed:15.8,model:'tanker'}
   ];
-  if(polar(region))return Object.entries(iceShips).filter(([id])=>region!=='nw'||id!=='lng')
+  if(region==='me')return [
+    {id:'shortsea',name:'沿岸貨物船',length:56,beam:10,draft:3.5,speed:12,model:'jpCoaster'},
+    ...fleet('gulf').filter(v=>v.id!=='crude'),
+    {...windLNG},
+    {id:'suezmax',name:'スエズマックス原油船',length:274,beam:48,draft:16,speed:15,model:'tanker'},
+    {id:'aframax',name:'アフラマックス原油船',length:245,beam:44,draft:14.7,speed:15,model:'tanker'},
+    {id:'lpg',name:'LPG船',length:225,beam:36,draft:11.5,speed:17,model:'lng'},
+    {id:'product',name:'プロダクトタンカー',length:180,beam:32,draft:10.5,speed:14,model:'tanker'},
+    {id:'container',name:'コンテナ船',length:200,beam:32,draft:11,speed:19,model:'cargo'}
+  ];
+  if(region==='no')return [...fleet('ak').filter(v=>['cargo','cruise','tour','ferry','trawler'].includes(v.id)),{...iceShips.breaker,model:'icebreaker'}];
+  if(polar(region))return Object.entries(iceShips).filter(([id])=>region==='nw'?!['lng','bulk','tanker'].includes(id):id!=='supply')
     .map(([id,s])=>({...s,id,model:model[id]}));
-  return civilian.filter(([id])=>region==='fk'?!['ferry','roro','whale','bulk'].includes(id):
+  const local=region==='jp'?[['tuna','まぐろ漁船',25,5.4,2.1,10,'fishing'],['shortsea','小型貨物船',56,10,3.5,12,'jpCoaster'],['cruise230','クルーズ船230m級',230,29.8,6.7,20,'cruise230'],...civilian]:civilian;
+  return local.filter(([id])=>region==='fk'?!['ferry','roro','whale','bulk'].includes(id):
     region==='cu'?!['squid','whale','reefer','roro'].includes(id):!['reefer','squid'].includes(id))
-    .map(([id,name,length,beam,draft,speed,model])=>({id,name,length,beam,draft,speed,model}));
+    .map(([id,name,length,beam,draft,speed,model])=>({id,name,length,beam,draft,speed,model}))
+    .concat(['af','cn','sa','ak','uk'].includes(region)?[{...windLNG}]:[]);
 }
 export const shape=ship=>({pleasure:'oceanYacht',cruise:'polarCruise',tour:'polarCruise'})[ship.id]||ship.model||model[ship.id]||'generalCargo';
 export function offset(a,b){
@@ -69,17 +86,23 @@ export function initial(track){
   const {id,region}=track.route,ships=fleet(groupFor(track.route));
   const ship=track.route.defaultShip??({'ne-khatanga':'research','ne-yenisei':'research','is-ferry':'ferry','cu-coast':'pleasure'})[id]??
     ({ne:'container',nw:'research',is:'cruise',fk:'cargo',cu:'cruise'})[region];
-  return {id,region,ship:ships.find(s=>s.id===ship)??ships[0],season:region==='fk'?'winter':'summer',
+  return {id,region,ship:ships.find(s=>s.id===ship)??ships[0],season:id==='jp-ice'?'drift':region==='fk'||balticRoute(track.route)?'winter':'summer',
     formation:'normal',role:'merchant',mode:'live',manual:5,weather:'live',phenomenon:'降雪',easy:true,
     start:0,end:track.stages.length-1,rate:20,permit:true,lightSnow:false,water:true};
 }
 export function status(s,p,w,obs=null){
+  if(balticRoute(s))return nordicIce(s,p,w,iceShips.breaker);
   if(!polar(s.region))return null;
   return iceReport({...s,...p,...w,route:s.region,ship:s.ship.id,obs});
 }
 export function limits(s,track){
   const {region,ship}=s;
   let {start,end}=s;
+  const id=track.route.id;
+  if(/^jp-(miura|misaki)/.test(id)&&ship.length>40)return {end,error:'三崎・諸磯は小型船と漁船（40 m以下の模擬制限）。大型船は沖合で航行してください。'};
+  if(region==='nw'&&ship.id==='container'&&!['nw-deep','nw-nome'].includes(id))return {end,error:'コンテナ船は北側の深い代替路とノーム沖だけの模擬設定です。'};
+  if(/^(jp-(hario|lagoon)|af-(nile|niger))$/.test(id)&&ship.length>30)return {end,error:'狭い水路は全長30 m以下の小型船に限定（模擬）。'};
+  if(id==='sa-panama'&&(ship.length>289.6||ship.beam>32.31||ship.draft>12.04))return {end,error:'旧閘門側の模擬寸法を超えます。新閘門側を選択してください。'};
   if(track.route.gulf){
     if(!fleet('gulf').some(v=>v.id===ship.id))return {end,error:'原油タンカーかLNG船を選択してください。'};
     const offshore=track.stages.findIndex(p=>p.name==='メキシコ湾');
@@ -106,6 +129,7 @@ export function embark(options,track,now){
     goal:track.stages[lim.end].name,tender:!!lim.tender,pilot:true,order:Math.min(10,options.ship.speed),
     speed:0,helm:0,rudder:0,yaw:0,icing:0,snow:0,heel:0,windage:1,addedMass:0,elapsed:0,iceState:{},wake:[],driftX:0,driftZ:0,
     done:false,paused:false,alert:''};
+  if(s.ship.id==='windlng')wingStep(s,forecast(s),0,ports);
   return s;
 }
 // Project in the ship's local tangent plane. Only adjacent legs are eligible:
@@ -136,6 +160,7 @@ export function rejoin(s,track){
 }
 export function sampleState(s,feeds={}){
   const w=forecast(s,feeds.weather);
+  if(s.region==='jp')hokkaidoSea(s,w,feeds.jma);
   const ice=status(s,s,w,feeds.ice);
   return {w,ice};
 }
@@ -161,7 +186,14 @@ export function advance(s,track,feeds,seconds,isLand=()=>false){
     const ceiling=Math.min(convoy?.speed??s.ship.speed,s.pilot&&close?7:s.ship.speed);
     const resist=clamp(1-.035*w.wave-s.icing*.23-(ice?.snow??0)*(s.water?.04:.13),.42,1);
     const tau=8+s.ship.length*.125;
-    let goal=Math.min(s.order,ceiling)*resist;
+    const pod=s.ship.id==='cruise230'&&!s.pilot;
+    if(pod){
+      const delta=wrap(s.helm-s.rudder);
+      s.rudder=wrap(s.rudder+clamp(delta,-10*dt,10*dt));
+    }
+    const wing=s.ship.id==='windlng'?wingStep(s,w,dt,ports):null;
+    let goal=Math.min(s.order,ceiling)*resist*(pod?Math.cos(s.rudder*rad):1);
+    if(wing&&!blocked)goal=clamp(goal+wing.assist,-5,ceiling);
     if(s.pilot&&goal>0){
       // Ease to a crawl at a hard turn or final stop. A very small residual
       // makes the last metre finite even with fractional animation steps.
@@ -214,13 +246,23 @@ export function advance(s,track,feeds,seconds,isLand=()=>false){
         s.at=next;s.lon=p.lon;s.lat=p.lat;s.index=p.index;s.segment=p.segment;
       }
     }else{
-      s.rudder+=clamp(s.helm-s.rudder,-3*dt,3*dt);
-      s.yaw+=(s.rudder/35*s.speed*kt*23/s.ship.length-s.yaw)*(1-Math.exp(-dt/7));
+      if(!pod)s.rudder+=clamp(s.helm-s.rudder,-3*dt,3*dt);
+      const vector=pod?Math.sin(s.rudder*rad)*s.order:0;
+      s.yaw+=((pod?vector*.098:s.rudder/35*s.speed*kt*23/s.ship.length)-s.yaw)*(1-Math.exp(-dt/7));
       s.heading=(360+s.heading+s.yaw*dt)%360;
       const h=s.heading*rad,u=w.windDir*rad,c=w.currentDir*rad;
       const v=s.speed*kt,wind=.018*w.windMS*s.windage;
-      const next=move(s,(v*Math.sin(h)-wind*Math.sin(u)+w.currentKt*kt*Math.sin(c))*dt,
-        (-v*Math.cos(h)+wind*Math.cos(u)-w.currentKt*kt*Math.cos(c))*dt);
+      const air=wind*(pod?1.38:1);
+      const dx=-air*Math.sin(u)+w.currentKt*kt*Math.sin(c),dz=air*Math.cos(u)-w.currentKt*kt*Math.cos(c);
+      if(pod&&s.hold){
+        const error=offset(s,s.hold),f=1-Math.exp(-dt/4);
+        s.hold.x+=f*(clamp(error.x*.093-dx,-1.4,1.4)-s.hold.x);
+        s.hold.z+=f*(clamp(error.z*.093-dz,-1.4,1.4)-s.hold.z);
+        s.yaw+=f*(clamp(wrap(s.hold.heading-s.heading)*.14,-.6,.6)-s.yaw);
+      }
+      const slip=wing?.leeway??0;
+      const next=move(s,(v*Math.sin(h)+dx-vector*.084*Math.cos(h)+(s.hold?.x||0)+slip*Math.cos(h))*dt,
+        (-v*Math.cos(h)+dz-vector*.084*Math.sin(h)+(s.hold?.z||0)+slip*Math.sin(h))*dt);
       if(isLand(next.lon,next.lat)){
         s.alert='海岸線に接近。後進または針路変更';s.speed=0;s.order=0;
       }else Object.assign(s,next);

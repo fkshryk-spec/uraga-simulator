@@ -22,11 +22,11 @@
 
 アンティージャの代表点は [NGA Pub. 147 第4章 4.40節](https://msi.nga.mil/api/publications/download?key=16694491%2FSFH00000%2FPub147bk.pdf&type=view#page=70) の北緯20度50分、西経75度44分。海岸線への投影は推定です。Coast Wharf の公称長133mを景観の目安に使用しました。同資料に2023年の閉港報告があり、再開は未確認です。原図や写真は使用していません。
 
-地上の建物、屋根、タンク、ガントリークレーン、荷役アーム、通路、車両、植生の種類・数量・配置と海上係留ブイの位置・姿は推定です。油・ガス設備では港の用途に応じた配管とタンクの意匠を使い分けています。各設備の現況・稼働状況を示しません。ハバナでは専用の桟橋形状を残し、旧市街側のみ歩廊を追加しました。対岸の特定建物を再現していません。
+地上の建物、屋根、タンク、ガントリークレーン、荷役アーム、通路、車両、植生の種類・数量・配置と海上係留ブイの位置・姿は推定です。油・ガス設備では港の用途に応じた配管とタンクの意匠を使い分けています。各設備の現況・稼働状況を示しません。ハバナでは専用の桟橋形状を残し、旧市街側に歩廊と旅客棟を配置します。対岸の特定建物を再現していません。
 
 ## モデルと読み込み
 
-[Blender生成スクリプト](scripts/atlantic_models.py)から [atlantic.glb](assets/harbor/atlantic.glb) を書き出します。オリジナルの7部品に頂点色を付け、既存の共通材質と合わせて使います。追加の画像テクスチャはありません。測地データはGLBに含めていません。[建物の共通モデル](assets/harbor/kit.glb)を別途使用し、Three.js の InstancedMesh で同じ形状を共有します。
+[Blender生成スクリプト](scripts/atlantic_models.py)から [atlantic.glb](assets/harbor/atlantic.glb) を書き出します。岸壁床、係船柱、防舷材、タンク胴、配管、支持部、上屋、旅客棟を含む部品に頂点色を付け、既存の共通材質と合わせて使います。追加の画像テクスチャはありません。測地データはGLBに含めていません。[建物の共通モデル](assets/harbor/kit.glb)を別途使用し、Three.js の InstancedMesh で同じ形状を共有します。
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python scripts/atlantic_models.py

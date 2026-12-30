@@ -1,3 +1,4 @@
+import {supportClass} from './ais-mooring.js';
 import {regions} from './world.js';
 import {domesticHull} from './coastal-fleet.js';
 
@@ -6,12 +7,12 @@ import {domesticHull} from './coastal-fleet.js';
 export const cubaChart=key=>key==='cuba'||key==='cubaLoop'||regions[key]?.pack==='cuba';
 // The two historical warships use passenger dynamics. Check the actual
 // appearance and identity before normalising an AIS or exercise contact.
-const militaryModel=/^(?:mikasa|kurofune|escort\d*|patrol(?:Small)?|carrier|usCarrier|usCruiser|asev|shimakaze|yukikaze|hibiki)$/i;
+const militaryModel=/^(?:mikasa|kurofune|escort\d*|patrol(?:Small)?|carrier|usCarrier|usCruiser|asev|ase|msc|mst|shimakaze|yukikaze|hibiki)$/i;
 const historicalName=/^(?:黒船(?:\s*サスケハナ号|・外輪船78m級)?|78 m paddle steamer|三笠|サスケハナ号|kurofune|mikasa)(?:$|\s*\()/i;
 const aisCodes=p=>[p.type,p.ship_type,p.shipType,p.aisType,p.ais_type,p.vessel_type];
 export const reportType=p=>aisCodes(p).find(v=>v!=null);
 export function civilianReport(p){
-  if(!p||p.isMilitary||p.naval||p.jcg||p.military||p.is_military||p.warship||p.isWarship)return false;
+  if(!p||supportClass(p)||p.isMilitary||p.naval||p.jcg||p.military||p.is_military||p.warship||p.isWarship)return false;
   const codes=aisCodes(p);
   if([p.model,p.appearance,p.shipId,p.id,...codes].some(v=>typeof v==='string'&&militaryModel.test(v)))return false;
   if(codes.some(v=>Number(v)===35))return false;

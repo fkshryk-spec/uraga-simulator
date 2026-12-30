@@ -402,7 +402,7 @@ html[lang=en] header .brand{margin-left:210px}
   .launchSection{flex-direction:column-reverse;align-items:end;gap:4px}
   #launchDialog #launchObserve{font-size:11px;min-height:31px}
 }
-body.watching>:not(#observer,#homePort,#watchLoading,style,script){visibility:hidden!important;pointer-events:none!important}
+body.watching>:not(#observer,#homePort,#watchLoading,#atlasSaveBox,style,script){visibility:hidden!important;pointer-events:none!important}
 #watchLoading{position:fixed;inset:0;z-index:11001;display:grid;place-content:center;color:#9bf5ec;background:#0c2536}
 #watchLoading button{margin:12px;padding:8px;background:#173b49;border-radius:8px}
 .launchSection{gap:clamp(5px,.65vw,10px)}

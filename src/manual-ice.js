@@ -21,8 +21,8 @@ export function manualIce(sim){
 
 // Estimated game mechanics, not a full-scale ice trial. Approximate immersed
 // volume, normal kinetic energy less a breakout threshold, and work per metre
-// of ice. A 300 m run at the automatic model's impact speed gives about 38 m
-// in the standard 1.82 m scenario. No minimum telegraph order or timer.
+// of ice. Used for both 200–300 m automatic runs and unrestricted manual
+// approaches. No minimum telegraph order or timer.
 export function iceAdvance(spec,thickness,run,speed){
   const mass=spec.length*spec.beam*spec.draft*.58*1025;
   const ice=thickness/1.82;
@@ -54,9 +54,11 @@ export function iceContact(sim){
     const normal=Math.sin(b.heading)*m.fx-Math.cos(b.heading)*m.fz;
     const speed=Math.max(0,b.speed)*Math.max(0,normal);
     const reach=Math.min(m.end-m.edge,iceAdvance(b.spec,s.peak,m.run,speed));
+    if(m.run>.1){
+      m.impact=speed/KNOT;m.lastRun=m.run;m.last=0;
+    }
     if(normal>.9&&reach>=Math.min(1,m.end-m.edge)){
       m.bite={reach,brake:speed*speed/(2*reach),normal};
-      m.impact=speed/KNOT;m.lastRun=m.run;
     }else{
       b.x+=gap*m.fx/m.scale;b.z+=gap*m.fz/m.scale;
       if(b.speed*normal>0)b.speed=0;
