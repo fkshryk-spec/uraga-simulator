@@ -1,3 +1,4 @@
+import {applyCalls} from './amami-calls.js';
 // Named portable checkpoints. Never serialise AIS records, URLs, device paths,
 // shared charts, executable state, the live ship registry or camera references.
 import {requestPersistence,persistenceStatus,settingsFile,applySettings,uniqueSaveId,shipKey,shipSlot} from './device-store.js';
@@ -16,7 +17,7 @@ export function boatFrame(boat){return subset(boat,stateKeys);}
 export function gameEntry(s,{id,key,part,weather,drift}){
   return {kind:'bridge',id,key,part:+part,weather,drift,epoch:s.epoch,time:s.time,
     drive:s.own.spec.propulsion199,own:boatFrame(s.own),trip:subset(s.trip,tripKeys),
-    west:subset(s.west,ownKeys),wx:subset(s.feed?.weather,wxKeys),free:!!s.freeSailing};
+    west:subset(s.west,s.west?.callBase?[...ownKeys,'callMask','ryukyuLeg']:ownKeys),wx:subset(s.feed?.weather,wxKeys),free:!!s.freeSailing};
 }
 export function restoreGame(s,entry){
   const a=entry.own;
@@ -24,6 +25,9 @@ export function restoreGame(s,entry){
   Object.assign(s.own,boatFrame(a));
   s.epoch=entry.epoch;s.time=entry.time;s.frameRemainder=0;
   Object.assign(s.trip,subset(entry.trip,tripKeys));
+  if(s.west?.callBase&&applyCalls(s.west,entry.west?.callMask,entry.west?.ryukyuLeg)){
+    s.west.water(s.epoch+s.time*1000,a.x,a.z);
+  }
   if(s.west)Object.assign(s.west,subset(entry.west,ownKeys));
   else if(s.zone){
     // Restart created a new ship at the original departure. Rebuild its

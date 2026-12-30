@@ -1,3 +1,4 @@
+import {callSites,callStarts,callInfo,isCall} from './amami-calls.js';
 import {isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura} from './sakura-route.js';
 import {isTane,taneShip,taneApproach,taneStarts} from './tane-route.js';
@@ -26,6 +27,12 @@ const url='https://github.com/uraga-sim-dev/uraga-simulator/blob/main/docs/globe
 const options=(el,set,top)=>el.replaceChildren(...(top?[new Option(tr(top),'')]:[]),...Object.entries(set).map(([k,v])=>new Option(tr(v),k)));
 const starts=p=>{
   if(p.kind==='view')return {'view':'鑑賞'};
+  const alt=callSites.find(s=>s.port===p.portId||s.key===p.portId);
+  if(alt){
+    const other=alt.key===p.portId,ix=englishMode()?1:0;
+    const labels=[regions.ryukyu.starts[140+alt.part-227][ix],callStarts[alt.part][ix]];
+    return {auto:labels[+other],change:labels[+!other]};
+  }
   if(p.portId==='naha')return {auto:englishMode()?'Port approach (north)':'那覇港入港（北側）',tokuchi:nahaTitle[englishMode()?1:0]};
   if(isTane(p.id,p.part))return {auto:englishMode()?'Depart from port':'出港から',mid:englishMode()?'On approach':'入港手前から'};
   if(p.alongside)return {auto:'港内から・目差し係留'};
@@ -48,6 +55,7 @@ const starts=p=>{
 function preferred(p){
   if(isIseFerry(p.id,p.part))return 'ferry73';
   if(isTane(p.id,p.part))return taneShip(p.part);
+  if(isCall(p.id,p.part))return callStarts[p.part][englishMode()?1:0];
   if(isSakura(p.id,p.part))return 'ropax';
   if(p.portId==='uragaPort')return 'pleasure';
   if(p.alongside)return 'ropax';
@@ -198,7 +206,12 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     if(v?.id==='escort150'&&!why)$('Reason').textContent+=englishMode()?' · Estimated handling':'　操船性能は推定';
     $('Hull').disabled=!v||!!p.why;
     $('Nearby').hidden=!p.terminal||p.vessels.length>0;
-    if(p.portId==='naha'&&$('Start').value==='tokuchi')$('Trip').textContent=nahaTitle[englishMode()?1:0]+'\n'+
+    const alt=callSites.find(s=>s.port===p.portId||s.key===p.portId);
+    if(alt){
+      const other=(alt.key===p.portId)!==($('Start').value==='change'),i=alt.part-227,ix=englishMode()?1:0;
+      $('Trip').textContent=other?callStarts[alt.part][ix]+'\n'+callInfo[i][ix]:
+        regions.ryukyu.starts[140+i][ix]+'\n'+(ix?'Simulated approach · depth unverified':'推定経路・水深未確認');
+    }else if(p.portId==='naha'&&$('Start').value==='tokuchi')$('Trip').textContent=nahaTitle[englishMode()?1:0]+'\n'+
       (englishMode()?'Simulated inbound signal · depth unverified':'入航信号は模擬・水深未確認');
     else if(p.main&&v)$('Trip').textContent=uragaPlan($('Start').value,v,p);
     else if(englishMode())$('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'Simulated route\n':p.alongside?'No set route · Simulated mooring\n':'No set route · Estimated track\n')+routeLabel(p,v).split('\n').slice(1).join('\n')+(p.near>.5?'\nPort is about '+nm(p.near)+' NM from the starting waypoint':'');
@@ -342,6 +355,11 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     if(!p||$('Next').disabled)return;
     state.recent=[p.uid,...state.recent.filter(r=>r!==p.uid)].slice(0,24);persist();hide();
     if(p.kind==='view'){observe();return;}
+    const alt=callSites.find(s=>s.port===p.portId||s.key===p.portId);
+    if(alt){
+      const other=(alt.key===p.portId)!==(mode==='change');
+      normal({id:p.id,part:other?alt.part:140+alt.part-227,key:v.id});return;
+    }
     if(p.portId==='naha'&&mode==='tokuchi'){normal({id:p.id,part:nahaPart,key:v.id});return;}
     if(isTane(p.id,p.part)){
       normal({id:p.id,part:mode==='mid'?taneApproach(p.part):p.part,key:v.id});

@@ -13,7 +13,7 @@ function copyState(source){
   function share(value){if(value&&typeof value==='object')cache.set(value,value);}
   const west=source.west;
   for(const v of [source.ships,source.coast,source.feed,source.own.spec,
-    west?.main,west?.westPath,west?.route,west?.geography,west?.path])share(v);
+    west?.callBase,west?.main,west?.westPath,west?.route,west?.geography,west?.path])share(v);
   for(const t of source.traffic){
     for(const v of [t.spec,t.line,t.etajima,t.track?.path,t.voyage?.net,t.voyage?.edges,t.voyage?.path])share(v);
   }

@@ -1,3 +1,4 @@
+import {callInfo,callStarts,amamiChart,isCall} from './amami-calls.js';
 import tokyoCoast from '../data/coast.json' with {type:'json'};
 import {allDockingStarts as dockingStarts,alongsideRoute} from './docking-starts.js';
 import {ulcvStart,ulcvGuide} from './ulcv.js';
@@ -319,6 +320,14 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
     if(!ships[ship].coastal499)throw new RangeError('木更津港・全天候岸壁の開始地点は内航499型用です');
     route={...route,points:kisarazuApproach,kimitsu:true};
   }
+  // Keep the same coast and unchanged launch positions for original starts.
+  let callBase,callMask=0;
+  if(mode==='ryukyu'&&([0,1,2,140,141,142,143].includes(part)||isCall(mode,part))){
+    callBase={...route.chart,toLocal:voyageProjection(mode).local};
+    if(isCall(mode,part))callMask=part-226;
+    const [name,en]=callStarts[part]??[route.name,route.en];
+    route={...route,name,en,chart:amamiChart(callBase,callMask)};
+  }
   const offshore=regions[mode]?.long;
   if(offshore){
     let chart=route.chart;
@@ -412,6 +421,7 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   if(offshore||stage){initOffshore(sim,part);sim.ocean.groupKnots=groupKnots;}
   if(mode==='syowa')initSyowa(sim,epoch);
   if(mode==='ryukyu'){
+    if(callBase)Object.assign(sim.west,{callBase,callMask});
     // Account for the northing offset of the domestic offshore projection.
     const plane={lat:32+1550000/110950,kx:111320*Math.cos(32*RAD),kz:110950};
     sim.west.plotTravel=(boat,x,z)=>plotTravel(plane,boat,x,z);
@@ -496,7 +506,8 @@ export function westInfo(sim,tr){
     }else if(sim.mode==='ryukyu'){
       const [from,to]=(v.route.sakura??v.route.chart).ports.slice(v.ryukyuLeg,v.ryukyuLeg+2);
       status=tr(from.name,from.en)+' → '+tr(to.name,to.en);
-      cue=sim.automatic?.mode==='berth'?tr('自動接岸の試作・仮想岸壁','Trial auto berth · simulated quay'):v.route.sakura?tr('推定経路。港内は手動操船。目標は可動橋の約160 m沖。','Estimated track. Steer manually in port. Aim about 160 m off the ramp.'):tr('推定経路。各港の目標点で次の区間を表示。港内は手動操船。','Estimated track. Next leg at each stop. Steer manually in port.');
+      const diversion=to.key==='inobe'?0:to.key==='chabana'?1:null;
+      cue=diversion!=null?tr(...callInfo[diversion]):sim.automatic?.mode==='berth'?tr('自動接岸の試作・仮想岸壁','Trial auto berth · simulated quay'):v.route.sakura?tr('推定経路。港内は手動操船。目標は可動橋の約160 m沖。','Estimated track. Steer manually in port. Aim about 160 m off the ramp.'):tr('推定経路。各港の目標点で次の区間を表示。港内は手動操船。','Estimated track. Next leg at each stop. Steer manually in port.');
       if(v.route.tane)cue=tr('推定経路・港内は手動操船。岸壁位置は概略、水深未確認。','Estimated track. Steer manually in port. Quays approximate, depths unverified.');
       if(v.route.nahaEntry)cue=tr('唐口から那覇水路。管制信号は模擬、経路は推定。水深未確認。','Tokuchi to Naha Channel. Simulated signals, estimated track. Depth unverified.');
     }else if(sim.mode==='ikiTsushima'){

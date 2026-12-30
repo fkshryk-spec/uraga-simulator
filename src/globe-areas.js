@@ -1,3 +1,4 @@
+import {callSites} from './amami-calls.js';
 import {iseTerminals} from './ise-ferry.js';
 import {ferryPorts} from './sakura-route.js';
 import {taneMarkers} from './tane-route.js';
@@ -106,7 +107,8 @@ for(const p of taneMarkers)port('ryukyu',p.part,p.key,p.name,p.en,p.lon,p.lat);
 port('ryukyu',0,'kagoshima','鹿児島新港','Kagoshima',130.56869,31.580565);
 port('ryukyu',1,'naze','名瀬港','Naze',129.494905,28.387398);
 port('ryukyu',2,'kametoku','亀徳港','Kametoku',129.023888,27.738067);
+for(const p of callSites)port('ryukyu',p.part,p.key,p.name,p.en,p.lon,p.lat);
 port('ryukyu',140,'wadomari','和泊港','Wadomari',128.665588,27.398251);
-port('ryukyu',141,'yoron','与論港','Yoron',128.400393,27.039079);
+port('ryukyu',141,'yoron','与論港・供利地区','Yoron · Tomori',128.400393,27.039079);
 port('ryukyu',142,'motobu','本部港','Motobu',127.879937,26.640516);
 port('ryukyu',143,'naha','那覇港','Naha',127.670231,26.210741);

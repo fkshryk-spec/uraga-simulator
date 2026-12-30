@@ -1,3 +1,4 @@
+import {approaches,isCall,callStarts} from './amami-calls.js';
 // Departure planner. Marks are representatives, never injected positions.
 import {iseTrack,isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura,sakuraTrack,fitsSakura} from './sakura-route.js';
@@ -99,6 +100,12 @@ export function atlasCatalogue(){
   }
   for(const p of globeAreas){
     const home=p.id==='north',id=home?'cargo':p.id,port=p.kind==='port';
+    if(isCall(id,p.part)){
+      const i=p.part-227;
+      add({...p,uid:'local.'+p.portId,port,line:approaches[i],
+        full:callStarts[p.part].join(' ')+' 鹿児島 奄美 補完港 荒天 フェリー '+(i?'与論港 茶花港 ちゃばな 供利':'沖永良部島 いのべ 伊延港 和泊港')});
+      continue;
+    }
     if(isTane(id,p.part)){
       add({...p,uid:'local.'+p.portId,port,full:taneStarts[p.part].join(' '),line:taneTrack(p.part)});
       continue;

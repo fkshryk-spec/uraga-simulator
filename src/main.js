@@ -1,3 +1,4 @@
+import {panel as callPanel,callStarts,isCall} from './amami-calls.js';
 import {bayInfo} from './bay-rules.js';
 import {releasePassage,waitText} from './passage-control.js';
 import {sailConvoy} from './feeds.js';
@@ -178,7 +179,7 @@ function run(){
     option.hidden=option.disabled=true;
     $('westPart').append(option);
   }
-  for(const id of [140,141,142,143,nahaPart,181,182,...Object.keys(taneStarts)]){
+  for(const id of [140,141,142,143,nahaPart,...Object.keys(callStarts),181,182,...Object.keys(taneStarts)]){
     const [ja,en]=regions.ryukyu.starts[id],option=new Option(ja,id);
     Object.assign(option.dataset,{route:'ryukyu',ja,en});
     option.hidden=option.disabled=true;
@@ -622,7 +623,7 @@ function run(){
     const kanmon=sim.mode.startsWith('kanmon'),kii=['kiiOsaka','kiiNaruto','awaji','naruto'].includes(sim.mode);
     const title=v?.route.tane?['種子島・屋久島','Tanegashima / Yakushima']:v?.route.sakura?['桜島フェリー','Sakurajima Ferry']:regions[sim.mode]?.shortLabel??regions[sim.mode]?.label;
     const islandRoute=$('situation').querySelector('option[value="ryukyu"]');
-    if(islandRoute)islandRoute.textContent=v?.route.sakura||v?.route.tane||v?.route.nahaEntry?tr(...regions.ryukyu.starts[+acceptedPart]):tr(...regions.ryukyu.route);
+    if(islandRoute)islandRoute.textContent=v?.route.sakura||v?.route.tane||v?.route.nahaEntry||isCall(sim.mode,+acceptedPart)?tr(...regions.ryukyu.starts[+acceptedPart]):tr(...regions.ryukyu.route);
     t('regionName',v?.route.chart?title[en?1:0]:v?(kanmon?tr('関門海峡','Kanmon Strait'):kii?tr('紀伊水道','Kii Channel'):tr('瀬戸内海','Seto Inland Sea')):tr('浦賀水道','Uraga Channel'));
     t('regionEn',en?'SHIP SIMULATOR':v?.route.chart?title[1].toUpperCase():v?(kanmon?'KANMON STRAIT':kii?'KII CHANNEL':'SETO INLAND SEA'):'URAGA CHANNEL');
     $('morningTime').title=tr('出航日の朝8時に変更','Switch to 08:00 on the departure date');
@@ -871,6 +872,10 @@ function run(){
     if(bisanRoute(sim.mode))note.textContent=tr('水色破線は推定中央線、白破線は練習経路。標識を選ぶと灯質などを表示します。実航海には使用不可。','Cyan dashes · estimated centre lines. White dashes · exercise track. Select an aid for details. Not for navigation.');
     $('tideVectors').hidden=!sim.west.westPath;
     tideCaption();
+    callPanel(sim,$('amamiCalls'),en,()=>{
+      sim.west.water(sim.epoch+sim.time*1000,sim.own.x,sim.own.z);
+      drawVoyage($('voyageMap'),sim,en);mapDirty=true;
+    });
     keys.clear();$('voyagePanel').showModal();
     t('voyageTitle',sim.mode==='cubaLoop'?tr(...regions.cubaLoop.starts[sim.west.part]):tr(sim.west.route.name,sim.west.route.en));
     drawVoyage($('voyageMap'),sim,en);
