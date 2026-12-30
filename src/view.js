@@ -323,6 +323,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(!w||!h)return;
     const natural=previewRatio||renderRatio(w,h,window.devicePixelRatio,reduced&&!renderer.compat);
     detail=level;
+    canvas.dataset.detail=String(level);
     const shadowPixels=level===3?384:level===2?768:1536;
     if(sun.shadow.mapSize.x!==shadowPixels){
       sun.shadow.mapSize.set(shadowPixels,shadowPixels);
@@ -471,16 +472,20 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     // Keep the centre clear for the ship and the bottom strip for touch controls.
     // Hidden contacts remain available in AIS details.
     const mobile=w<=680||h<=530;
+    const autopilot=mobile&&document.getElementById('apControl')?.getBoundingClientRect();
     const bottom=mobile&&tools?tools.getBoundingClientRect().top:h;
     const ownY=mobile&&!bow&&!distant?(1-new T.Vector3(own.x,0,own.z).project(camera).y)*h/2:null;
     const blocked=(x,y)=> (x<status.right+106&&y<status.bottom+68)||(x>ocean.left-106&&y<ocean.bottom+68)
       ||(contact.width&&x>contact.left-106&&x<contact.right+106&&y>contact.top-26&&y<contact.bottom+26)
+      ||(autopilot?.width&&x>autopilot.left-94&&x<autopilot.right+94&&y>autopilot.top-23&&y<autopilot.bottom+31)
       ||(mobile&&(y>bottom-24||(ownY!==null&&Math.abs(y-ownY)<h*.16+14&&Math.abs(x-w/2)<w*.17+90)));
     const drawn=[];
     locator.hidden=!distant;
+    let pinX,pinY;
     if(distant){
       const p=new T.Vector3(own.x,0,own.z).project(camera);
-      locator.style.transform='translate('+Math.round((p.x+1)*w/2)+'px,'+Math.round((1-p.y)*h/2)+'px) rotate('+(overview?own.heading:17*RAD-orbit)+'rad)';
+      pinX=Math.round((p.x+1)*w/2);pinY=Math.round((1-p.y)*h/2);
+      locator.style.transform='translate('+pinX+'px,'+pinY+'px) rotate('+(overview?own.heading:17*RAD-orbit)+'rad)';
     }
     locations.forEach((el,i)=>{
       const p=points[i],land=i>=exitMarks.length;
@@ -505,9 +510,18 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       el.style.marginLeft='';
       el.hidden=(land?!plan:!yoko||(!plan&&dist(p,own)>5400))||pt.z<0||pt.z>1||x<65||x>w-65||y<125||y>h-230||blocked(x,y)||drawn.some(a=>Math.abs(a.x-x)<163&&Math.abs(a.y-y)<31);
       if(!el.hidden){
-        drawn.push({x,y,lift:12});
+        // Move the caption clear of the own-ship ring. Its dot stays at the
+        // projected position, even when the screen rotates during a pause.
+        let labelX=x;
+        if(mobile&&plan&&Math.abs(y-24-pinY)<33){
+          const half=en?87:72;
+          if(Math.abs(x-pinX)<half+20)
+            labelX=clamp(pinX+(x<pinX?-1:1)*(half+20),half+3,w-half-3);
+        }
+        drawn.push({x:labelX,y,lift:12});
         el.style.color=p.rule?'#ffdf67':p.color==='green'?'#75ffb0':'';
-        el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-100%)';
+        el.style.setProperty('--mark-anchor',(x-labelX)+'px');
+        el.style.transform='translate('+labelX+'px,'+y+'px) translate(-50%,-100%)';
         el.textContent=(en?p.en:p.ja)+'　'+formatDistance(dist(p,own));
       }
     });
@@ -889,7 +903,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     for(const other of near) {
       if(dist(b,other)<3000&&other.speed*(other.giveWayFactor??1)>1.1 && k<(detail===3?2:detail===2?5:trails.length)&&k<trails.length) trails[k++](poseAt(other,sim),sim.time);
     }
-    while(k<(detail===3?2:detail===2?5:trails.length)&&k<trails.length) trails[k++](b,sim.time,false);
+    // Clear the old high-detail slots as well when switching down mid-voyage.
+    while(k<trails.length) trails[k++](b,sim.time,false);
     route.update(camera,canvas.clientWidth,canvas.clientHeight,offersWestExit(sim.mode));
     shoals.root.visible=false; // Do not reflect the simulated depth overlay.
     if(env.uniforms.mirrorOn){

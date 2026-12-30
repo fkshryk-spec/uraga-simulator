@@ -226,7 +226,7 @@ footer span+span{font-size:10px;font-family:var(--type);letter-spacing:.12em}
 .red{color:#ffad87}
 .landmark,.locator{position:absolute;left:0;top:0}
 .landmark{padding:5px 10px;border-radius:5px;margin-top:-10px;font-size:12px;font-weight:600;background:#072433db;color:#effaff;white-space:nowrap}
-.landmark:after{content:"";position:absolute;left:calc(50% - 3px);bottom:-12px;background:white;width:6px;height:6px;border-radius:50%;box-shadow:0 0 0 3px #0f475d86}
+.landmark:after{content:"";position:absolute;left:calc(50% - 3px + var(--mark-anchor,0px));bottom:-12px;background:white;width:6px;height:6px;border-radius:50%;box-shadow:0 0 0 3px #0f475d86}
 .locator:before,.locator:after{content:"";position:absolute}
 .locator:before{width:30px;height:30px;left:-16px;top:-16px;border:1px solid #ffe485;background:#0a283db3;border-radius:50%}
 .locator:after{width:16px;height:20px;left:-8px;top:-11px;clip-path:polygon(50% 0,100% 100%,50% 77%,0 100%);background:#ffe485}

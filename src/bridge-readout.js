@@ -88,17 +88,55 @@ export function setupBridgeInterior(button,notice,refresh,host=globalThis){
   return ()=>enabled;
 }
 
+// Both the phone buttons and the departure screens use one device setting.
+// Keep it separate from the voyage record, including when storage is blocked.
+export function setupGraphics({$,t,tr,view,refresh},host=globalThis){
+  const quality=$('graphicsQuality'),qualityKey='uraga.graphics.quality';
+  const options=Array.from(quality.options);
+  const buttons=options.map(option=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.value=option.value;
+    button.onclick=()=>{
+      if(quality.value===option.value)return;
+      quality.value=option.value;
+      quality.dispatchEvent(new Event('change',{bubbles:true}));
+    };
+    $('qualityChoices').append(button);
+    return button;
+  });
+  function update(){
+    buttons.forEach((button,i)=>{
+      button.textContent=options[i].textContent;
+      button.setAttribute('aria-pressed',String(button.value===quality.value));
+    });
+    const hints={
+      auto:['端末の負荷に応じて反射や解像度を調整します。','Reflections and resolution adapt to rendering speed.'],
+      high:['水面の反射と影を細かく描きます。','Detailed reflections and shadows.'],
+      medium:['反射と影を軽くし、解像度を少し下げます。','Lighter reflections and shadows, slightly lower resolution.'],
+      light:['水面の反射を省き、文字の鮮明さを保ちます。','Skips reflections and keeps text sharp.']
+    };
+    t('qualityHint',tr(...hints[quality.value]));
+  }
+  quality.value='auto';
+  try{const saved=host.localStorage.getItem(qualityKey);if(options.some(o=>o.value===saved))quality.value=saved;}catch{}
+  view.setQuality(quality.value);
+  quality.onchange=()=>{
+    try{host.localStorage.setItem(qualityKey,quality.value);$('qualitySession').hidden=true;}
+    catch{$('qualitySession').hidden=false;}
+    const launch=document.getElementById('launchQuality');if(launch)launch.value=quality.value;
+    t('graphicsInfo','');
+    view.setQuality(quality.value);
+    update();refresh();
+  };
+  update();
+  return update;
+}
+
 export function setupBridgeReadout({$,t,tr,getSim,isEnglish,openContact,refresh,view}){
   const dialog=$('instrumentPanel'),units=$('distanceUnits');
   const interior=setupBridgeInterior($('bridgeInterior'),$('interiorSession'),refresh);
-  const quality=$('graphicsQuality'),qualityKey='uraga.graphics.quality';
-  try{const saved=localStorage.getItem(qualityKey);if(['auto','high','medium','light'].includes(saved))quality.value=saved;}catch{}
-  view.setQuality(quality.value);
-  quality.onchange=()=>{
-    try{localStorage.setItem(qualityKey,quality.value);}catch{$('sessionUnits').hidden=false;}
-    const launch=document.getElementById('launchQuality');if(launch)launch.value=quality.value;
-    view.setQuality(quality.value);refresh();
-  };
+  const updateQuality=setupGraphics({$,t,tr,view,refresh});
   let targetId;
   const help=document.querySelectorAll('[data-distances]');
   function sync(){
@@ -114,9 +152,12 @@ export function setupBridgeReadout({$,t,tr,getSim,isEnglish,openContact,refresh,
   function card(){
     $('shipPerformance').innerHTML=performanceCard(getSim().own.spec,isEnglish(),formatDistance);
   }
-  $('instrumentOpen').addEventListener('click',()=>{
-    card();dialog.showModal();dialog.scrollTop=0;
-  });
+  function openSettings(){
+    updateQuality();card();dialog.showModal();dialog.scrollTop=0;
+  }
+  $('instrumentOpen').addEventListener('click',openSettings);
+  $('seaTools').append($('qualityOpen'));
+  $('qualityOpen').addEventListener('click',openSettings);
   $('instrumentClose').addEventListener('click',()=>dialog.close());
   units.addEventListener('change',()=>{
     $('sessionUnits').hidden=setDistancePreference(units.value);

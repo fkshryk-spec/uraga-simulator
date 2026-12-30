@@ -292,7 +292,7 @@
 <div id="notice" role="status" hidden><svg><use href="#warning"/></svg><b></b><span></span></div>
 
 <main>
- <div id="seaTools" role="group"></div>
+ <div id="seaTools" role="group"><button id="qualityOpen" type="button" data-en="Quality" aria-haspopup="dialog" aria-controls="instrumentPanel">画質</button></div>
  <section id="chart" class="panel">
   <canvas id="map" aria-label="海域図"></canvas>
   <button type="button" id="navMapOpen" title="航海図を開く (G)" data-en="Chart ↗">海図 ↗</button>
@@ -397,8 +397,22 @@
  </aside>
 </main>
 <dialog class="panel" id="instrumentPanel" aria-labelledby="instrumentTitle">
- <div class="instrument-head"><h2 id="instrumentTitle" data-en="Bridge instruments">船橋計器</h2>
+ <div class="instrument-head"><h2 id="instrumentTitle" data-en="Display &amp; instruments">画面と計器</h2>
   <button id="instrumentClose" type="button" data-en="Close">閉じる</button>
+ </div>
+ <div id="qualitySetting">
+  <div class="instrument-choice">
+   <label id="qualityTitle" for="graphicsQuality" data-en="Graphics quality">操船時の画質</label>
+   <select id="graphicsQuality">
+    <option value="auto" data-en="Auto">自動</option>
+    <option value="high" data-en="High">高</option>
+    <option value="medium" data-en="Medium">中</option>
+    <option value="light" data-en="Low">低</option>
+   </select>
+  </div>
+  <div id="qualityChoices" role="group" aria-labelledby="qualityTitle"></div>
+  <p id="qualityHint" aria-live="polite"></p>
+  <small id="qualitySession" hidden data-en="Storage unavailable. This choice lasts until reload.">保存できないため、再読み込みまでの設定です。</small>
  </div>
  <div class="instrument-choice">
   <label for="distanceUnits" data-en="Distance">距離単位</label>
@@ -407,15 +421,6 @@
    <option value="yd" data-en="Yards · yd">ヤード（yd）</option>
    <option value="m" data-en="Metres · m">メートル（m）</option>
    <option value="auto" data-en="Auto · by vessel">自動（船種別）</option>
-  </select>
- </div>
- <div class="instrument-choice">
-  <label for="graphicsQuality" data-en="Graphics">操船時の画質</label>
-  <select id="graphicsQuality">
-   <option value="auto" data-en="Auto">自動</option>
-   <option value="high" data-en="High">高画質</option>
-   <option value="medium" data-en="Medium">中</option>
-   <option value="light" data-en="Low">低</option>
   </select>
  </div>
  <p id="graphicsInfo"></p><div id="ghostSettings"></div>
