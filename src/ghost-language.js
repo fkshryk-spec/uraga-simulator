@@ -1,0 +1,32 @@
+export const gl=(ja,en)=>globalThis.document?.documentElement?.lang==='en'?en:ja;
+const controls={
+ 'ゴースト':'Ghost ships','他プレーヤーの表示':'Other players','近くの3隻':'Nearest 3','範囲内の全隻':'All in range',
+ '接続する':'Connect','切断する':'Disconnect','自船も表示する':'Share my ship',
+ 'EMQXの公開テスト回線に10分間接続します。自船の共有をオンにするとゲーム内の位置・向き、船型・寸法、倍率、送信時刻、一時IDと適用した表示名を公開します。船を選び、実体化を確定した後に接触すると自分の航海が終了します。':'10-minute connection to a public EMQX test server. Sharing publishes your simulated position, heading, ship type and size, time scale, timestamp, temporary ID and optional alias. Confirming a solid ship enables contact that ends your voyage.',
+ '表示名':'Display name','匿名':'Anonymous','任意の表示名':'Optional display name','例　urasim_maru1':'e.g. urasim_maru1','適用':'Apply','匿名に戻す':'Go anonymous',
+ '使える言葉とルール':'Allowed words and rules',
+ "登録語を1〜3語。区切りは半角空白、_ - . ' 。末尾に番号1〜99を付けられます。禁止の組み合わせは使えません。半角20文字まで。実名や連絡先は入力しないでください。":"Choose 1 to 3 words. Separate them with a space, _ - . or an apostrophe. End with 1–99 if you like. Some combinations are blocked. Up to 20 ASCII characters. No real names or contact details.",
+ '集合場所と時刻を決める':'Plan a meetup','現実の日本時間で設定します。参加者は同じ海域でコードを読み込み、開始時に接続して自船を表示してください。周辺の参加者以外の船も見えます。':'Use real Japan time (UTC+9). Load the code in the same area, connect and share your ship when ready. Others nearby can also see you.',
+ '浦賀水道沖':'Uraga Channel','浦賀港沖':'Off Uraga Harbour','横浜・大さん橋沖':'Off Osanbashi, Yokohama','芝浦ふ頭沖':'Off Shibaura Wharf',
+ '集合場所':'Meet at','今の自船位置':'My ship’s current position','集合日時（日本時間）':'Meeting time (JST)',
+ '設定':'Set','集合コード':'Meetup code','読み込む':'Load','コピー':'Copy','解除':'Clear',
+ '画面で入力　キーボード順 / ABC順':'On-screen keyboard · QWERTY / ABC','キーボード順':'QWERTY','ABC順':'ABC',
+ '大文字':'Uppercase','小文字':'Lowercase','1字消す':'Delete','全消し':'Clear','決定':'Done'
+};
+export const venue=name=>gl(name,controls[name]??name);
+export function labelControls(root,signal){
+  const items=[];
+  for(const el of [root,...root.querySelectorAll('*')]){
+    for(const node of el.childNodes){
+      if(node.nodeType!==3)continue;
+      const ja=node.data.trim();
+      if(Object.hasOwn(controls,ja))items.push(()=>{node.data=venue(ja);});
+    }
+    for(const a of ['aria-label','placeholder']){
+      const ja=el.getAttribute(a);
+      if(ja&&Object.hasOwn(controls,ja))items.push(()=>el.setAttribute(a,venue(ja)));
+    }
+  }
+  function update(){for(const apply of items)apply();}
+  update();window.addEventListener('uraga-language',update,{signal});
+}

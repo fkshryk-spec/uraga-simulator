@@ -18,7 +18,7 @@ const groups={
 // Trial fits only. Neither two shafts nor a military hull implies two
 // independent rudders. Leave single-rudder and pod vessels on their own gear.
 const unassistedTwins={
-  escort:180,escort248:135,escort161:165,escort133:185,asev:150,usCruiser:155,icebreaker:110
+  escort:180,escort248:135,escort150:180,escort161:165,escort133:185,asev:150,usCruiser:155,icebreaker:110
 };
 export const DOCK_ENTRY_KT=6;
 export function dockingGear(spec){

@@ -45,6 +45,7 @@ import shipRegister from '../data/ships.json' with {type:'json'};
 import {configure199} from './ferry199-drive.js';
 import {ulcvStart,ulcvHud,isUlcv} from './ulcv.js';
 import {fitsTatsumi,tatsumiPart} from './tatsumi.js';
+import {inletFits,inletPart} from './uraga-inlet.js';
 import {missingHullDepth} from './depth.js';
 const ships={...shipRegister};
 import ais from 'uraga-traffic';
@@ -56,6 +57,9 @@ import {publicEdition} from './edition.js';
 import {skipLock} from './locks.js';
 import {availableSpace} from './limits.js';
 import {useSample,createDepartureFeeds,AISLimit,fallbackTraffic,applyCapture,applyTraining,renderFeeds} from './feeds.js';
+import {markName} from './light-chart.js';
+import {referenceLabels} from './reference-language.js';
+import {helmLanguage} from './helm-language.js';
 import {ghostSession} from './ghost-session.js';
 import {positionText,project,unproject,fixedEpoch} from './coordinates.js';
 import {projectedMarks,fromYokosukaLine,centre,offersWestExit} from './zones.js';
@@ -135,7 +139,7 @@ function run(){
   group.label='浦賀水道';
   const extraGroup=document.createElement('optgroup');extraGroup.label='おまけ・東京湾／追加船';extraGroup.dataset.bay='true';
   for(const o of [...group.children]){
-    if(/^(liner1912|escort248|escort161|escort133|asev|usCruiser|usCarrier|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
+    if(/^(liner1912|escort248|escort150|escort161|escort133|asev|usCruiser|usCarrier|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
   }
   select.append(extraGroup);
   let flow='archive',chosenEpoch=presetTime(12),drift=true,previewEpoch=null,sky='fair';
@@ -194,12 +198,12 @@ function run(){
     const pos=document.createElement('code');
     pos.textContent=positionText(m);
     pos.title=m.lat.toFixed(7)+', '+m.lon.toFixed(7);
-    row.append(m.name||m.feature,pos);
+    row.append(en?markName(m,true):m.name||m.feature,pos);
     if(m.light?.character)row.firstChild.textContent+='  '+chartLight(m,en);
-    if(m.rhythm){pos.title+=' · '+m.rhythm+' · '+m.precision;
+    if(m.rhythm){pos.title+=' · '+m.rhythm+' · '+(en?'Simulated light based on published data':m.precision);
       row.firstChild.textContent+='  '+m.rhythm;$(harborLights.includes(m)?'marks':'westMarks').appendChild(row);
     }else if(westernMarks.includes(m)){
-      row.firstChild.textContent+='  '+chartLight(m,en)+' · '+(m.source??'');
+      row.firstChild.textContent+='  '+chartLight(m,en)+' · '+(en&&/[ぁ-龠]/.test(m.source)?'See light details':m.source??'');
       $('westMarks').appendChild(row);
     }else $('marks').appendChild(row);
   }
@@ -552,7 +556,7 @@ function run(){
     for(const o of $('westPart').options)if(+o.value<3)o.textContent=starts?tr(...starts[+o.value]):regions[sim.mode]?.port?
       portStart(sim.mode,+o.value,en):en?o.dataset.en:o.dataset.ja;
     for(const option of $('westPart').querySelectorAll('[data-route]'))option.hidden=option.disabled=option.dataset.route!==sim.mode||
-      ['126','127'].includes(option.value)&&!sim.own.spec.coastal499||ulcvStart(option.value)&&!isUlcv(sim.own)||tatsumiPart(option.value)&&!fitsTatsumi(sim.own.spec);
+      ['126','127'].includes(option.value)&&!sim.own.spec.coastal499||ulcvStart(option.value)&&!isUlcv(sim.own)||tatsumiPart(option.value)&&!fitsTatsumi(sim.own.spec)||inletPart(option.value)&&!inletFits(sim.own.spec);
     $('tideChoice').hidden=!v?.westPath;
     pressed('flowarchive',flow==='archive');pressed('flowN',flow==='N');pressed('flowS',flow==='S');
     t('flowN',tr('模擬 北流','Sim N'));t('flowS',tr('模擬 南流','Sim S'));
@@ -560,8 +564,8 @@ function run(){
     t('fixedTime',v?tr('演習','Exercise'):tr('添付例','Sample'));
     const kanmon=sim.mode.startsWith('kanmon'),kii=['kiiOsaka','kiiNaruto','awaji','naruto'].includes(sim.mode);
     const title=regions[sim.mode]?.shortLabel??regions[sim.mode]?.label;
-    t('regionName',v?.route.chart?title[0]:v?(kanmon?'関門海峡':kii?'紀伊水道':'瀬戸内海'):'浦賀水道');
-    t('regionEn',v?.route.chart?title[1].toUpperCase():v?(kanmon?'KANMON STRAIT':kii?'KII CHANNEL':'SETO INLAND SEA'):'URAGA CHANNEL');
+    t('regionName',v?.route.chart?title[en?1:0]:v?(kanmon?tr('関門海峡','Kanmon Strait'):kii?tr('紀伊水道','Kii Channel'):tr('瀬戸内海','Seto Inland Sea')):tr('浦賀水道','Uraga Channel'));
+    t('regionEn',en?'SHIP SIMULATOR':v?.route.chart?title[1].toUpperCase():v?(kanmon?'KANMON STRAIT':kii?'KII CHANNEL':'SETO INLAND SEA'):'URAGA CHANNEL');
     $('morningTime').title=tr('出航日の朝8時に変更','Switch to 08:00 on the departure date');
     const real=waiting==='capture'||sim.feed.real&&!sim.feed.presetTime;
     const am=sim.feed.presetTime||waiting==='morning';
@@ -640,6 +644,7 @@ function run(){
     restrictSelect($('westShip'),id,en);
     if(ulcvStart($('westPart').value)&&(id!=='bayTokyo'||$('westShip').value!=='container400'))$('westPart').value='0';
     if(tatsumiPart($('westPart').value)&&(id!=='bayTokyo'||!fitsTatsumi(ships[$('westShip').value])))$('westPart').value='0';
+    if(inletPart($('westPart').value)&&(id!=='bayTokyo'||!inletFits(ships[$('westShip').value])))$('westPart').value='0';
     if(['126','127'].includes($('westPart').value)&&(id!==$('westPart').selectedOptions[0]?.dataset.route||!ships[$('westShip').value]?.coastal499))$('westPart').value='0';
     const pilot=pilotCheck(id,$('westShip').value,departure,+$('westPart').value);
     if(pilot.blocked){
@@ -838,8 +843,9 @@ function run(){
     en=!en;document.documentElement.lang=en?'en':'ja';
     ambience.labels();
     for(const el of deck) el.textContent=el.dataset[en?'en':'ja'];
+    for(const o of $('westPart').options)if(o.dataset.en&&o.dataset.ja)o.textContent=tr(o.dataset.ja,o.dataset.en);
     t('language',tr('EN','JA'));
-    $('language').title=tr('English','日本語');
+    $('language').title=tr('English','Japanese');
     $('guide').title=tr('操作方法（H）','Controls (H)');
     $('logOpen').ariaLabel=$('logOpen').title=tr('記録から再開 (L)','Resume from a save (L)');
     $('resumePoint').ariaLabel=tr('再開時刻','Resume time');
@@ -847,6 +853,15 @@ function run(){
     $('in').title=tr('海域図を拡大','Zoom in');$('out').title=tr('海域図を縮小','Zoom out');
     $('dismiss').title=tr('閉じる','Close');
     panel();toggleHold(paused);setClean(clean);syncClock();labelPanels();
+    try{localStorage.setItem('uraga.language',en?'en':'ja');}catch{}
+    document.title=tr('浦賀水道シミュレーター α版','Uraga Channel · Ship Simulator α');
+    window.dispatchEvent(new Event('uraga-language'));
+    helmLanguage(en);
+    referenceLabels(en);
+    const includeWest=$('westMarks').childElementCount>0;
+    $('marks').replaceChildren();$('westMarks').replaceChildren();
+    for(const m of [...named,...harborLights])listMark(m);
+    if(includeWest)westernMarks.forEach(listMark);
   });
   function chartChange(delta){
     const zoom=chart.change(delta);$('in').disabled=zoom===4;$('out').disabled=zoom===0;mapDirty=true;
@@ -1637,6 +1652,8 @@ function run(){
     if(!checkpoints.isOpen())radio.update();
     requestAnimationFrame(frame);
   }
-  launch.home();frame(performance.now());$('loading').hidden=true;
+  launch.home();
+  try{if(localStorage.getItem('uraga.language')==='en'&&!en)$('language').click();}catch{}
+  frame(performance.now());$('loading').hidden=true;
 }
 try {run();}catch(e){console.error(e);$('loadText').textContent='起動できませんでした。 '+e.message;}

@@ -1,3 +1,4 @@
+import {watchPlace} from './watch-language.js';
 import {mercator,latitude,longitude} from './watch-geo.js';
 import {smooth,restricted,nearestArea} from './globe-geo.js';
 
@@ -47,7 +48,8 @@ export function placeLabels(ctx,cam,project,points,marks,locale,block,active){
    const xy=project(p.lon,p.lat);if(!xy)return;
    const [x,y]=xy;
    if(y<21||x<9||y>h-45||x>w-9)return;
-   const text=locale&&p.en||p.name;
+   const text=locale?watchPlace(p):p.name;
+   if(!text)return;
    ctx.font=(light?'500 12px':'600 13px')+' system-ui';
    const width=ctx.measureText(text).width+14;
    for(const [ox,oy] of [[10,-12],[-width-10,-12],[10,13]]){

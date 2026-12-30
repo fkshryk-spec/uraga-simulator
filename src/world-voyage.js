@@ -29,7 +29,7 @@ export function worldControls(root,el,tr,spec,place){
   root.classList.add('worldRun');
   const box=document.createElement('div');
   box.id='obsPilot';box.className='glass';
-  box.innerHTML=`
+  tr.html(box,tr=>`
    <div id="obsLimit">${tr('自由航行 · 水深・法規・港湾設備の再現は保証しません。座礁・速度制限・衝突判定なし。','Free sailing · Depths, rules & ports not verified. No grounding, speed or collision checks.')}</div>
    <div class="row" id="obsSetup"><span>${tr('海面を選択','Pick water')}</span>
     <label>${tr('針路','Heading')} <input type="number" required id="obsHdg" min="0" max="359" value="295">°</label>
@@ -41,7 +41,8 @@ export function worldControls(root,el,tr,spec,place){
     <div class="row">
     <label>${tr('機関','Engine')} <select id="obsPower">${[-5,0,6,10,13,16,21.5].map(k=>'<option '+(k===10?'selected':'')+' value="'+k+'">'+k+' kt</option>').join('')}</select></label>
     <div id="obsHelm">${[-30,-15,0,15,30].map(a=>'<button type="button" data-rudder="'+a+'">'+(a===0?tr('中央','Mid'):(a<0?'◂ ':'')+Math.abs(a)+'°'+(a>0?' ▸':''))+'</button>').join('')}</div></div>
-   </div>`;
+   </div>`);
+  tr.onChange(()=>{el('Launch').textContent=tr('中央に自船を配置','Start here');});
   root.append(box);
   let run=null,chase=false;
   el('Launch').onclick=()=>{if(el('Hdg').reportValidity())place();};

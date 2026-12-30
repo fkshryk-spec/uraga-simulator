@@ -12,7 +12,7 @@ const profiles={
   box499:right,oil499:right,cement499:right,coastal499:{pitch:'vector',rotation:'right'},
   cargoFerry121:rightCpp,ferry145:rightCpp,
   ferry:inward,roro:inward,cable:inward,ferry144:inward,
-  escort:inward,asev:inward,usCruiser:inward,escort248:inward,escort161:inward,escort133:inward,
+  escort:inward,asev:inward,usCruiser:inward,escort248:inward,escort150:inward,escort161:inward,escort133:inward,
   icebreaker:outward,mikasa:outward,shimakaze:outward,yukikaze:outward,hibiki:outward,
   liner1912:{pitch:'triple'},usCarrier:{pitch:'quad'},ferry224:{pitch:'pod'},
   pleasure:{pitch:'outboard'},kurofune:{pitch:'paddle'},jetfoil:{pitch:'jet'}

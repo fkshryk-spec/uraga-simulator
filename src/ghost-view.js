@@ -1,7 +1,7 @@
 // Ghosts are draw-only. Never add another player's boat to the AIS list,
 // pilot AI, forecast silhouettes or ship traffic that feeds collision tests.
-const civilian=new Set(('pleasure oceanYacht container cargo container400 container364 liner1912 ferry icebreaker pctc roro cable cargoFerry121 ferry144 ferry145 ferry199 cruise230 ferry224 coastal499 box499 oil499 cement499 bulk190 cape290 lng tanker kurofune jetfoil passenger polarCruise fishing generalCargo jpCoaster utility tug survey vehicleCarrier shirahama').split(' '));
-const domestic=new Set('escort escort133 escort161 escort248 asev usCarrier usCruiser mikasa shimakaze yukikaze hibiki'.split(' '));
+const civilian=new Set(('pleasure oceanYacht container cargo container400 container364 liner1912 ferry icebreaker pctc roro cable cargoFerry121 ferry144 ferry145 ferry199 cruise230 ferry224 coastal499 box499 oil499 cement499 bulk190 cape290 lng tanker jetfoil passenger polarCruise fishing generalCargo jpCoaster utility tug survey vehicleCarrier shirahama').split(' '));
+const domestic=new Set('kurofune escort escort133 escort150 escort161 escort248 asev usCarrier usCruiser mikasa shimakaze yukikaze hibiki'.split(' '));
 
 // Never accept geometry URLs or material definitions from the network.
 export function ghostShape(model,japan){
@@ -9,13 +9,42 @@ export function ghostShape(model,japan){
 }
 export function ghostView(T,scene,makeBoat,env,layer,offset){
   const visible=new Map(),paint=new Map(),v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3();
-  let state;
+  let state,selected,prompt,english=false;
+  function closePrompt(){
+    prompt?.remove();prompt=null;selected=null;
+  }
   function remove(rec){
+    if(selected===rec)closePrompt();
     rec.boat.removeFromParent();rec.button.remove();
   }
   function activate(rec){
-    if(!rec||rec.solid||!state||typeof state.solidifyGhost!=='function')return false;
-    state.solidifyGhost(rec.id);
+    if(!rec||!state||typeof state.solidifyGhost!=='function')return false;
+    closePrompt();selected=rec;
+    prompt=document.createElement('section');prompt.className='ghostPrompt';
+    prompt.style.cssText='position:fixed;top:13%;left:50%;transform:translateX(-50%);width:min(92vw,430px);box-sizing:border-box;max-height:70dvh;overflow:auto;background:#062438f7;color:#f1ffff;padding:13px 16px;z-index:11200;font:500 14px/1.55 system-ui;letter-spacing:0;text-align:left;box-shadow:0 8px 32px #001a2c65;border:1px solid #6accc9;border-radius:14px;pointer-events:auto';
+    prompt.setAttribute('role','dialog');
+    const name=document.createElement('strong'),note=document.createElement('div');
+    name.textContent=rec.caption;
+    prompt.setAttribute('aria-label',rec.caption);
+    const restore=rec.solid;
+    note.style.cssText='margin:4px 0 10px;color:#d6e9f2';
+    note.textContent=restore?(english?'This ship will pass through you again.':'この船との接触判定を解除します。'):
+      (english?'Contact will end your voyage. If the other player has also made you solid, both voyages will end.':'接触すると自分の航海が終了します。相手もこちらを実体化している場合は、両方の航海が終了します。');
+    function action(text,cls,primary){
+      const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;
+      b.style.cssText='min-height:39px;max-width:100%;white-space:normal;padding:6px 10px;margin:3px 4px 2px 0;font:650 14px/1.3 system-ui;cursor:pointer;pointer-events:auto;border:0;border-radius:7px;'+(primary?'background:#89ecdc;color:#072737':'background:#21506a;color:white');
+      return b;
+    }
+    const confirm=action(restore?(english?'Return to ghost':'ゴーストに戻す'):(english?'Make solid (collision on)':'実体化する（接触判定あり）'),'ghostConfirm',true);
+    const cancel=action(english?'Cancel':'キャンセル','ghostCancel',false);
+    confirm.onclick=()=>{
+      if(selected===rec&&rec.solid===restore&&state?.ghosts?.some(g=>g.id===rec.id&&!!g.solid===restore))
+        state.solidifyGhost(rec.id,!restore);
+      closePrompt();
+    };
+    cancel.onclick=closePrompt;
+    prompt.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')closePrompt();});
+    prompt.append(name,note,confirm,cancel);document.body.append(prompt);cancel.focus({preventScroll:true});
     return true;
   }
   function add(g,model){
@@ -45,6 +74,9 @@ export function ghostView(T,scene,makeBoat,env,layer,offset){
   }
   function draw(s,cam,canvas,fleet,time,japan,visibility,en=false,hideLabels=false){
     state=s;
+    const lang=en||document.documentElement?.lang==='en';
+    if(english!==lang||!s?.ghosts?.length)closePrompt();
+    english=lang;
     if(!s?.ghosts?.length&&!visible.size)return;
     const W=canvas.clientWidth,H=canvas.clientHeight;
     const seen=new Set(),tags=[];
@@ -72,8 +104,8 @@ export function ghostView(T,scene,makeBoat,env,layer,offset){
         button.dataset.solid=String(solid);
         button.style.borderStyle=solid?'solid':'dashed';
         button.style.color=solid?'#fff':'#bcfbff';
-        button.style.cursor=solid?'default':'pointer';
-        button.disabled=solid;
+        button.disabled=false;
+        button.style.cursor='pointer';
       }
       // Same local GLB cache as normal ships, without holding removed ghosts
       // in the fleet's active-ship pool. Use the base mesh at long range.
@@ -94,27 +126,31 @@ export function ghostView(T,scene,makeBoat,env,layer,offset){
         rec.dx=(b.x-a.x)*W/2;rec.dy=(a.y-b.y)*H/2;
         rec.radius=Math.max(10,.34*g.beam*H*cam.projectionMatrix.elements[5]/Math.max(1,cam.position.distanceTo(boat.position)));
       }
+      rec.caption=(g.alias?g.alias+' · ':'')+(english?g.enLabel||model:g.label)+'  ×'+(Number.isFinite(g.rate)?g.rate:1);
+      if(selected===rec&&(rec.caption!==rec.button.textContent||solid!==rec.wasSolid))closePrompt();
+      rec.wasSolid=solid;
       v.set(x,.145*g.length+3,z).project(cam);
       button.hidden=true;
       if(hideLabels||v.z<0||v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1)continue;
-      // The parent session supplies a local ship-class label, never a callsign.
-      const text=g.label+'  ×'+(Number.isFinite(g.rate)?g.rate:1);
-      const title=solid?(en?'Solid':'実体化済み'):(en?'Make solid':'クリックで実体化');
+      // Aliases are checked on both sides and rendered as text only.
+      const text=rec.caption;
+      const title=solid?(english?'Return to ghost':'ゴーストに戻す'):(english?'Review collision settings':'実体化の確認');
       if(button.textContent!==text||button.title!==title){
         button.textContent=text;button.title=title;button.setAttribute('aria-label',text+' · '+title);
       }
-      const left=Math.round(Math.max(61,Math.min(W-61,(v.x+1)*W/2)));
+      const half=Math.min(W/2,g.alias?56+g.alias.length*4:61);
+      const left=Math.round(Math.max(half,Math.min(W-half,(v.x+1)*W/2)));
       let top=Math.round((1-v.y)*H/2)-6;
-      for(let n=0;n<3&&tags.some(([u,w])=>Math.abs(left-u)<142&&Math.abs(top-w)<30);n++)top-=31;
-      if(top<29||tags.some(([u,w])=>Math.abs(left-u)<142&&Math.abs(top-w)<30))continue;
-      tags.push([left,top]);button.style.left=left+'px';button.style.top=top+'px';button.hidden=false;
+      for(let n=0;n<3&&tags.some(([u,w,k])=>Math.abs(left-u)<half+k+8&&Math.abs(top-w)<30);n++)top-=31;
+      if(top<29||tags.some(([u,w,k])=>Math.abs(left-u)<half+k+8&&Math.abs(top-w)<30))continue;
+      tags.push([left,top,half]);button.style.left=left+'px';button.style.top=top+'px';button.hidden=false;
     }
     for(const [k,rec] of visible)if(!seen.has(k)){remove(rec);visible.delete(k);}
   }
   function pick(x,y,rect){
     let near=Infinity,target;
     for(const rec of visible.values()){
-      if(!rec.hit||rec.solid)continue;
+      if(!rec.hit)continue;
       const {ax,ay,dx,dy,radius}=rec;
       const u=x-rect.left-ax,w=y-rect.top-ay;
       const f=Math.max(0,Math.min(1,(u*dx+w*dy)/(dx*dx+dy*dy||1)));
@@ -124,7 +160,7 @@ export function ghostView(T,scene,makeBoat,env,layer,offset){
     return activate(target);
   }
   function dispose(){
-    state=null;
+    closePrompt();state=null;
     for(const rec of visible.values())remove(rec);
     visible.clear();
     for(const material of paint.values())material.dispose();

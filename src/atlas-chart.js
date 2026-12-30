@@ -1,4 +1,5 @@
 import coast from '../data/atlas-land.json' with {type:'json'};
+import {atlasText,atlasEnglish} from './atlas-en.js';
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),wrap=v=>v-360*Math.floor((v+180)/360);
 function outlines(data){
   return data.map(row=>{
@@ -77,7 +78,7 @@ export function createChart(canvas,tip,choose,describe){
       c.moveTo(0,v);c.lineTo(w,v);c.fillText(Math.abs(+y.toFixed(3))+'°'+(y<0?'S':'N'),8,v-4);
     }
     c.stroke();c.font='600 13px system-ui';c.fillStyle='#bbe6ec77';
-    for(const [txt,x,y] of scale>7?jpNames:globalNames){const [a,b]=xy(x,y);c.fillText(txt,a,b);}
+    for(const [txt,x,y] of scale>7?jpNames:globalNames){const [a,b]=xy(x,y);c.fillText(atlasText(txt),a,b);}
     tracks=[];marks=[];
     function course(p,hot=false){
       if(p.line.length<2||!p.hasStandard&&!hot)return;
@@ -120,7 +121,7 @@ export function createChart(canvas,tip,choose,describe){
     for(const {x,y,list} of [...marks].reverse()){
       const p=list.includes(selection)?selection:list.includes(hover)?hover:list[0];
       const active=p===selection||p===hover;
-      const name=p.name.split(/[→・· ]/)[0],width=c.measureText(name).width;
+      const name=(atlasEnglish()?p.en.split(/[→·]/)[0].trim():p.name.split(/[→・· ]/)[0]),width=c.measureText(name).width;
       if(!active&&marks.length>30&&!p.port&&!p.main)continue;
       for(const [u,v] of [[x+15,y],[x-width-15,y],[x-width/2,y-22],[x-width/2,y+22]]){
         if(u<4||u+width>w-8||v<10||v>h-18)continue;
@@ -157,7 +158,7 @@ export function createChart(canvas,tip,choose,describe){
     const matches=hit(x,y);hover=matches[0];tip.hidden=!hover;
     canvas.style.cursor=hover?'pointer':'grab';
     if(hover){
-      tip.textContent=describe(hover)+(matches.length>1?'\nほか '+(matches.length-1)+' 件　クリックで拡大':'');
+      tip.textContent=describe(hover)+(matches.length>1?atlasEnglish()?'\n'+(matches.length-1)+' more · click to zoom':'\nほか '+(matches.length-1)+' 件　クリックで拡大':'');
       tip.style.left=Math.max(5,Math.min(w-tip.offsetWidth-5,x+13))+'px';
       tip.style.top=Math.max(4,Math.min(h-tip.offsetHeight-5,y+15))+'px';
     }

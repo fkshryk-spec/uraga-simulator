@@ -10,7 +10,7 @@ export const mooredSupport={
 };
 export function deckLevel(spec){
   return spec.deck??mooredSupport[spec.appearance]?.deck??
-    ({coastal499:2.15,box499:2.35,oil499:1.83,ferry:7.2,escort:5.6})[spec.appearance??spec.model]??
+    ({coastal499:2.15,box499:2.35,oil499:1.83,ferry:7.2,escort:5.6,escort150:5})[spec.appearance??spec.model]??
     Math.min(12,Math.max(1.35,.05*spec.length));
 }
 

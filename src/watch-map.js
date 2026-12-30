@@ -1,3 +1,4 @@
+import {needsLatin} from './watch-language.js';
 import {restricted,omittedRects} from './globe-geo.js';
 import {tilesFor,mercator,longitude,latitude,wrap} from './watch-geo.js';
 import {vectorTile,ocean} from './watch-vector.js';
@@ -181,7 +182,7 @@ export function watchMap(signal,coast,dirty,loadCuba,atlas){
     const used=[];
     for(const p of (atlas?[]:labels).sort((a,b)=>a.rank-b.rank)){
       const text=(en?p.en:p.ja)||p.name;
-      if(text.length>28)continue;
+      if(!text||text.length>28||en&&needsLatin(text))continue;
       ctx.font=(p.rank<=4?'bold 14':'600 12')+'px system-ui';
       const d=ctx.measureText(text).width/2+13;
       if(used.some(q=>Math.abs(q.j-p.j)<32&&Math.abs(q.i-p.i)<q.d+d))continue;

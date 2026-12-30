@@ -76,7 +76,7 @@
 #expConsole{right:18px;bottom:18px;display:grid;gap:8px;max-width:calc(74vw - 35px)}
 .expRow{justify-content:space-between;flex-wrap:wrap;gap:6px}
 #expKnots{font-size:21px}
-#rateGuard{color:#ffe6a7}
+#expRateGuard{color:#ffe6a7}
 #coastFailure{margin:auto;border:1px solid #689ba4;border-radius:13px;color:#f1fafb;background:#09232f;padding:22px;max-width:min(420px,92vw);line-height:1.55}
 #coastFailure::backdrop{background:#001019b5}
 #coastRetry{background:#8af2de;color:#072935}
@@ -156,3 +156,34 @@
 #observer.expedition #dockLeave,#observer.expedition #dockAssist{border-color:#58dac1aa;background:#17434b;color:#abffef}
 #dockHUD{flex-wrap:wrap;gap:5px}
 #dockHUD small{color:#b1cbc8}
+html:lang(en) #observer.expedition .expTabs button{height:auto;line-height:1.22}
+html:lang(en) #observer.expedition #gulfZoom{height:auto}
+html:lang(en) #observer.expedition #expTop b{line-height:1.2}
+html:lang(en) #observer.expedition #expRadio{top:26%;max-width:75vw;text-align:center}
+@media(max-width:900px){
+ html:lang(en) #observer.expedition #expData{top:117px}
+ html:lang(en) #observer.expedition #expRadio{top:auto;bottom:49%}
+ html:lang(en) #observer.expedition .expHead{flex-wrap:wrap;height:auto}
+}
+@media(max-width:550px){
+ html:lang(en) #observer.expedition .expInputs .pair{grid-template-columns:1fr}
+}
+/* Keep the chart above the live console as English controls wrap on phones. */
+@media(max-width:900px) and (min-height:561px){
+ #observer.expedition #expSail{
+   display:grid;grid-template-columns:minmax(0,1fr);align-content:end;gap:6px;
+   padding:0 8px 8px;box-sizing:border-box
+ }
+ #observer.expedition #expSail :is(#mapPocket,#expConsole){position:relative;inset:auto;max-width:100%}
+ #observer.expedition #expSail #expConsole{width:100%}
+ #observer.expedition #expSail #expData{max-height:27vh}
+}
+@media(max-width:550px) and (min-height:561px){
+ #observer.expedition #expSail #manualHelm{display:grid;grid-template-columns:minmax(0,1fr) minmax(59px,auto) auto}
+ #observer.expedition #manualHelm label{grid-column:1;justify-content:space-between}
+ #observer.expedition #manualHelm output{white-space:nowrap;text-align:right;width:3.8em}
+ #observer.expedition #manualHelm input{width:65px;flex:1}
+ #observer.expedition #manualHelm #seaHold{grid-row:1;grid-column:3}
+ #observer.expedition #expMini{height:clamp(56px,calc(35vh - 180px),108px)}
+ #observer.expedition #expCaution{font-size:10px}
+}

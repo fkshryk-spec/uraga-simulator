@@ -83,7 +83,7 @@ const ryukyuHarbors=modelLoader('ryukyu','ryukyu-harbor','ryukyuHarbors',{
 const polar=modelLoader('polar','polar-scene','polarScene',{POLAR_SHIP:modelPack('icebreaker'),POLAR_BASE:modelPack('syowa')});
 const crew=modelLoader('crew','crew-model','crewModel',{CREW_GLB:modelPack('mooring','crew')});
 const harborKit=modelLoader('harbor','harbor-kit','harborKit',{HARBOR_GLB:modelPack('kit','harbor'),
-  HARBOR_TEXTURE:modelPack('materials','harbor','webp')});
+  URAGA_GLB:modelPack('uraga','harbor'),HARBOR_TEXTURE:modelPack('materials','harbor','webp')});
 const north=modelLoader('north','north','openNorth',{
   OSAKA_GLB:osakaGLB,
   SUPPLY_GLB:modelPack('supply','harbor'),
@@ -146,7 +146,7 @@ if(/personal-traffic|ais-snapshot|<script[^>]+\bsrc=|<link[^>]+\/src\/|[?&]api_?
 mkdirSync('docs',{recursive:true});
 mkdirSync('docs/atlas',{recursive:true});
 for(const name of JSON.parse(read('data/atlas-photos.json'))){
-  if(!/^[a-z0-9-]+$/.test(name))throw Error('Unexpected atlas asset');
+  if(!/^[a-zA-Z0-9-]+$/.test(name))throw Error('Unexpected atlas asset');
   writeFileSync('docs/atlas/'+name+'.webp',readFileSync('assets/atlas/'+name+'.webp'));
 }
 writeFileSync('docs/changelog.html',history);
@@ -156,7 +156,7 @@ writeFileSync('docs/'+observer.file,watch.stdout);
 writeFileSync('docs/'+scenery.file,js);
 for(const [name,body] of polarBodies)writeFileSync('docs/'+name,body);
 for(const file of readdirSync('docs/areas'))
-  if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|mooring)|harbor-(scene|kit|materials|atlantic|coastal|osaka|supply|britain)|models-scene|surfaces-marine|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene)|tatsumi-(quay|scene)|ryukyu-(scene|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
+  if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|mooring)|harbor-(scene|kit|materials|atlantic|coastal|osaka|supply|britain|uraga)|models-scene|surfaces-marine|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene)|tatsumi-(quay|scene)|ryukyu-(scene|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 writeFileSync('docs/'+havana.file,harborCode);
 for(const file of readdirSync('docs/areas'))
   if(/^(northland-(ne|nw|is|fk|cu|ak|uk|no|me|jp|af|sa|cn)|north-scene|nagoya-(harbor|scene))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);

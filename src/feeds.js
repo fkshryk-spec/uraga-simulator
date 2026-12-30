@@ -288,7 +288,11 @@ export function renderFeeds(sim,t,tr,now,busy,defaultWind=8){
   t('currentStatus',busy?'':c?(foreign?tr('推定流 ','Model '):c.live?tr('表層流予報 ','Forecast '):tr('表層流・保存予報 ','Saved forecast '))+dir+'  '+(c.speed/KNOT).toFixed(2)+' kt':
     tr('表層流　予報範囲外・未適用','Current unavailable · not applied'));
   const coords=p=>Math.abs(p.lat).toFixed(4)+(p.lat<0?'°S ':'°N ')+Math.abs(p.lon).toFixed(4)+(p.lon<0?'°W':'°E');
-  document.getElementById('currentStatus').title=!busy&&c?c.source+' · '+stamp(c.time)+' JST · '+coords(c.station):'';
+  const source=c?.source||'';
+  const currentSource=source==='海上保安庁推算値を補間・局地流は模擬'?
+    tr(source,'Interpolated JCG predictions · local currents simulated'):
+    tr(source,source.replace(/^[ぁ-龠・]+ \/ /,''));
+  document.getElementById('currentStatus').title=!busy&&c?currentSource+' · '+stamp(c.time)+' JST · '+coords(c.station):'';
   const kind=w?.preset?(f.weatherMissing?tr('気象欠測・代用','Fallback'):tr('設定','Preset')):w?tr('気象推算 ','Model ')+timeFmt.format(w.time).slice(0,5):'';
   t('weatherStatus',busy?'':w?kind+' · '+(w.preset==='rough'?tr('荒天','Rough'):skyText(w.code,tr))+
     (w.temperature==null?'':' '+w.temperature.toFixed(1)+'°C')+' · '+(w.from==null?'':deg(w.from)+' ')+w.wind.toFixed(1)+' m/s':

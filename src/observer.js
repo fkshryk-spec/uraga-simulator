@@ -1,4 +1,5 @@
 import css from './observer.css';
+import {watchLanguage,watchPlace,needsLatin} from './watch-language.js';
 import {orbitLayer,traces} from './globe-layer.js';
 import {placeLabels,atlasPoints,exampleTraffic,sailingAt,trails} from './globe-labels.js';
 import {globeProjection,earthZoom,smooth,flight,restricted} from './globe-geo.js';
@@ -86,13 +87,13 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   const gulfDeparture={...points.find(p=>p.name===gulfOverview),id:'gulf-houston-east'};
   // The regional camera centre is not a geographic feature or departure marker.
   const labelPoints=points.filter(p=>p.name!==gulfOverview);
-  for(const p of points)if(p.i==null){p.i=stops.length;stops.push([p.name,p.en||p.name,p.lon,p.lat,p.kind==='area'?10.4:13.4]);}
+  for(const p of points)if(p.i==null){p.i=stops.length;stops.push([p.name,watchPlace(p),p.lon,p.lat,p.kind==='area'?10.4:13.4]);}
   const aids=prepareMarks(marks);
-  const tr=(ja,eng)=>en?eng:ja;
+  const tr=watchLanguage(()=>en);
   const root=document.createElement('div');
   root.id='observer';
   if(!sailing)root.classList.add('globe');
-  root.innerHTML=`
+  tr.html(root,tr=>`
   <canvas id="obsCanvas" tabindex="0" aria-label="${tr('世界の船舶・観賞モード','World vessel viewer')}"></canvas>
   <div id="obsArea" class="glass row"><b>${sailing?tr('世界航行','World sailing'):tr('世界の海','Oceans')}</b>
    ${sailing?'':'<button id="obsEarth">'+tr('地球儀','Globe')+'</button><button id="obsTour" aria-pressed="false">'+tr('海峡ツアー','Tour')+'</button>'}
@@ -138,7 +139,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
    <button id="obsCredits">${tr('出典','Info')}</button>
   </div>
   <div id="obsMore" class="glass" hidden>
-    <div class="row"><b>${tr('緯度・経度で移動','Go to coordinates')}</b><button id="obsHide" class="push">×</button></div>
+    <div class="row"><b>${tr('緯度・経度で移動','Go to coordinates')}</b><button id="obsLanguage" class="push">${tr('EN','JA')}</button><button id="obsHide" aria-label="${tr('閉じる','Close')}">×</button></div>
     ${sailing?'':'<p>'+tr('青緑の印は操船できる海域です。遠景は間引いたAIS、未取得時は架空交通と明示。履歴は検索した民間船1隻の受信点間を補間します。針路不明は枠で、古い船位は暗く示します。','Mint pins open sailing areas. Overview AIS is sampled. Simulated fallback is labelled. Replay interpolates one vessel. Frames indicate unknown course. Older reports fade.')+' <a target="_blank" rel="noreferrer" href="globe-data.md">GEBCO · NASA · Natural Earth</a></p>'}
     <form id="obsGoto"><input id="obsLat" type="number" required min="-85.05" max="85.05" step="any" aria-label="${tr('緯度','Latitude')}">
     <input id="obsLon" type="number" required min="-180" max="180" step="any" aria-label="${tr('経度','Longitude')}">
@@ -152,9 +153,11 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     <p><a target="_blank" rel="noreferrer" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles · USGS / NOAA / Copernicus · ${tr('地域別出典','Regional credits')}</a> · <a target="_blank" rel="noreferrer" href="https://cloudless.eox.at/documentation/faq">EOxCloudless 2016 · CC BY 4.0</a></p>
     <p>${tr('AISは鑑賞時に約1分ごとに再照会。操船時は出航時のみ。取得後の動きは報告速力と針路を用いた短時間の推定で、実際の現在位置や将来の航路を示しません。船型・寸法には推定を含み、遠景は拡大しています。地図の収録範囲とAISの受信状況は異なります。','Viewer snapshots refresh approximately every minute. Sailing uses departure data. Motion is extrapolated from reports, not live or predictive. Models and sizes may be estimated. Distant ships are enlarged. Map and radio coverage vary.')}</p>
     <a href="https://openwaters.io/ais/faq/license/" target="_blank" rel="noreferrer">Open Waters AIS · ${tr('利用条件','Terms')}</a><p id="obsSources"></p>
-  </div>`;
+  </div>`);
   const style=document.createElement('style');style.textContent=css+(sailing?'':atlasCSS);root.append(style);document.body.append(root);
   const el=id=>root.querySelector('#obs'+id);
+  const reportState=tr.message(el('State')),reportTrace=tr.message(el('Trace'));
+  el('Language').onclick=()=>document.getElementById('language')?.click();
   const atlas=sailing?null:airAtlas(root,tr,signal);
   const text=(id,value)=>{const t=el(id);if(t.textContent!==value)t.textContent=value;};
   const canvas=el('Canvas'),ctx=canvas.getContext('2d');
@@ -177,7 +180,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     notes=new Set(r.data.credits);text('Sources',[...notes].join(' '));
     el('Find').replaceChildren(new Option(r.hull.name,String(r.hull.id)));
     choose(r.hull);target(r.hull,10.5,0,1600);controls();
-    state(tr('過去のAIS · 受信範囲のみ','Historical AIS · reported range only'));
+    state(()=>tr('過去のAIS · 受信範囲のみ','Historical AIS · reported range only'));
   }});
   if(historyUI)historyUI.slider.oninput=()=>{if(replay){seconds=+historyUI.slider.value;transition=null;controls();}};
   function endReplay(){
@@ -426,7 +429,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     for(const b of el('Speeds').children)b.setAttribute('aria-pressed',+b.dataset.rate===rate);
   }
   function state(msg,alt=false){
-    text('State',msg);el('State').classList.toggle('alt',alt);
+    reportState(msg);el('State').classList.toggle('alt',alt);
   }
   function queue(ms=650){
     if(replay){clearTimeout(tilesTimer);tilesTimer=setTimeout(boundSync,120);return;}
@@ -434,7 +437,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     if(pilot&&!pilot.own){
       clearTimeout(debounce);query?.abort();query=null;loading=false;
       ships=[];result=null;seconds=0;at=Date.now();
-      state(tr('自船を配置するとAISを取得','AIS loads on departure'));
+      state(()=>tr('自船を配置するとAISを取得','AIS loads on departure'));
       clearTimeout(tilesTimer);tilesTimer=setTimeout(()=>{tilesTimer=null;map.sync(cam);redraw=true;},100);
       return;
     }
@@ -444,7 +447,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
       clearTimeout(tilesTimer);tilesTimer=setTimeout(()=>{tilesTimer=null;map.sync(cam);redraw=true;},100);return;
     }
     clearTimeout(debounce);query?.abort();loading=true;
-    state(tr('表示範囲のAISを照会中…','Loading visible AIS…'));
+    state(()=>tr('表示範囲のAISを照会中…','Loading visible AIS…'));
     debounce=setTimeout(refresh,ms);
     clearTimeout(tilesTimer);tilesTimer=setTimeout(()=>{tilesTimer=null;map.sync(cam);redraw=true;},Math.min(ms,115));
   }
@@ -455,11 +458,11 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     showSnapshot(result);
   }
   function showSnapshot(r){
-    if(r.wide)return state(tr('広域AIS · 間引き ','AIS sample ')+stamp(r.at)+' UTC'+(r.partial?tr(' · 欠測',' · gaps'):tr(' · 以後推定',' · estimated')),r.partial);
-    if(r.atlas)return state(tr('広域 · 架空交通　拡大でAIS取得','Simulated · Zoom for AIS'));
-    if(r.tooWide)return state(tr('拡大すると船が表示されます','Zoom in to load vessels'));
-    if(!r.fallback)return state(snapshotLabel(r,en),r.truncated);
-    state(r.reason==='rate'?tr('照会上限 · 架空交通','Rate limit · simulated'):r.reason==='empty'?tr('AIS該当なし · 架空交通','No AIS · simulated'):tr('AIS取得失敗 · 架空交通','AIS unavailable · simulated'),true);
+    if(r.wide)return state(()=>tr('広域AIS · 間引き ','AIS sample ')+stamp(r.at)+' UTC'+(r.partial?tr(' · 欠測',' · gaps'):tr(' · 以後推定',' · estimated')),r.partial);
+    if(r.atlas)return state(()=>tr('広域 · 架空交通　拡大でAIS取得','Simulated · Zoom for AIS'));
+    if(r.tooWide)return state(()=>tr('拡大すると船が表示されます','Zoom in to load vessels'));
+    if(!r.fallback)return state(()=>snapshotLabel(r,en),r.truncated);
+    state(()=>r.reason==='rate'?tr('照会上限 · 架空交通','Rate limit · simulated'):r.reason==='empty'?tr('AIS該当なし · 架空交通','No AIS · simulated'):tr('AIS取得失敗 · 架空交通','AIS unavailable · simulated'),true);
   }
   async function refresh(periodic=false){
     if(replay)return;
@@ -474,14 +477,14 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     }
     let r=await (globe&&area.zoom<7.1?wideAIS(area,ctrl.signal):observerAIS(bounds,ctrl.signal,map.water)).catch(()=>null);
     if(ctrl.signal.aborted||signal.aborted)return;
-    if(!r&&!globe){loading=false;state(tr('AIS取得失敗','AIS unavailable'),true);return;}
+    if(!r&&!globe){loading=false;state(()=>tr('AIS取得失敗','AIS unavailable'),true);return;}
     if(!r||globe&&(r.wide&&!r.ships.length||r.tooWide)){
       loading=false;
-      if(!chosen){worldFleet();showSnapshot(result);}else state(tr('AIS欠測 · 前回取得分','Missing AIS · prior report'),true);
+      if(!chosen){worldFleet();showSnapshot(result);}else state(()=>tr('AIS欠測 · 前回取得分','Missing AIS · prior report'),true);
       return;
     }
     if(periodic&&chosen?.observed&&(r.fallback||!r.ships.some(s=>s.id===chosen.id))){
-      loading=false;state(tr('追跡船は欠測 · 最終受信 ','Target missing · last report ')+stamp(chosen.seen)+' UTC',true);return;
+      loading=false;state(()=>tr('追跡船は欠測 · 最終受信 ','Target missing · last report ')+stamp(chosen?.seen??at)+' UTC',true);return;
     }
     loading=false;
     const was=chosen,remain=follow;
@@ -492,6 +495,10 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     const keep=was&&was.observed===!r.fallback&&!r.tooWide;
     if(!keep||periodic){at=r.at;seconds=0;}
     if(!sailing)labelViewerReports(r.ships,keep?was:null);
+    else for(const s of r.ships)if(needsLatin(s.name)){
+      s.localName=s.name;
+      s.name=tr(s.localName,'AIS '+s.id);
+    }
     ships=keep&&r.fallback&&remain?previous:r.ships.map(s=>{
       if(keep&&s.id===was.id){
         if(periodic||was.coarse&&!s.coarse){
@@ -539,7 +546,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   function moveTo(lon,lat,zoom,stop=-1){
     endReplay();
     if(globe){
-      if(restricted(lon,lat)){state(tr('この場所は対象外です','Outside coverage'));return;}
+      if(restricted(lon,lat)){state(()=>tr('この場所は対象外です','Outside coverage'));return;}
       clearTimeout(debounce);query?.abort();loading=false;
       if(stop===-1){stopTour();selectedPlace=null;}
       choose(null);offer(null);
@@ -558,15 +565,15 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     view();map.sync(cam);queue(220);
   }
   async function trace(s){
-    if(!s.observed){text('Trace',tr('架空交通 · 模擬航跡','Simulated vessel'));return;}
+    if(!s.observed){reportTrace(()=>tr('架空交通 · 模擬航跡','Simulated vessel'));return;}
     const now=performance.now();
     while(trackRequests.length&&trackRequests[0]<=now-61000)trackRequests.shift();
     if(trackRequests.length>=12){
-      text('Trace',tr('実航跡の照会待ち','Waiting for track request'));
+      reportTrace(()=>tr('実航跡の照会待ち','Waiting for track request'));
       trackTimer=setTimeout(()=>trace(s),Math.max(100,trackRequests[0]+61100-now));return;
     }
     const ctrl=trackQuery=new AbortController();
-    text('Trace',tr('過去1時間の実航跡を照会中…','Loading last hour of track…'));
+    reportTrace(()=>tr('過去1時間の実航跡を照会中…','Loading last hour of track…'));
     trackRequests.push(now);
     const args=new URLSearchParams({from:new Date(s.seen-3600000).toISOString(),to:new Date(s.seen+1000).toISOString(),interval:'30'});
     try{
@@ -585,24 +592,15 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
       });
       text('Sources',[...notes].join(' '));
     }catch{if(ctrl.signal.aborted)return;}
-    text('Trace',s.track?.some(p=>!p.start)?tr('青緑実線 · 過去1時間の実航跡','Mint line · past hour of AIS'):tr('実航跡は未取得','No observed track available'));
+    reportTrace(()=>s.track?.some(p=>!p.start)?tr('青緑実線 · 過去1時間の実航跡','Mint line · past hour of AIS'):tr('実航跡は未取得','No observed track available'));
   }
   function followToggle(on){
     follow=on;
     text('Follow',on?tr('追跡を解除','Stop following'):tr('この船を追跡','Follow this vessel'));
     el('Follow').setAttribute('aria-pressed',on);
   }
-  function choose(s){
-    if(replay&&s!==replay.hull){reset();return;}
-    if(transition?.point===chosen)transition=null;
-    trackQuery?.abort();clearTimeout(trackTimer);
-    chosen=s;followToggle(false);el('Info').hidden=!s;
-    el('Find').value=s?String(s.id):'';
-    if(!s)return;
-    panorama=false;
-    el('Help').hidden=true;
+  function describe(s){
     text('Name',s.name);
-    if(globe){stopTour();selectedPlace=null;}
     const status=({1:['錨泊','At anchor'],2:['運転不自由','Not under command'],3:['操縦性能制限','Restricted manoeuvrability'],4:['喫水制限','Constrained by draught'],5:['係留','Moored'],6:['乗揚','Aground'],7:['漁ろう中','Fishing'],8:['帆走中','Sailing']})[s.navStatus];
     const estimated=s.observed&&(s.kindEstimated||s.kind==='container'||s.kind==='ferry'||s.kind==='tug'&&s.type!==52);
     text('Type',tr(...labels[s.kind])+(estimated?tr('型（推定）',' (est.)'):'')+(status?' · '+tr(...status):''));
@@ -610,9 +608,23 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     text('Id',s.observed?(!sailing?tr('受信 ','Report '):'MMSI '+s.id+' · ')+stamp(s.seen)+' UTC'+(s.acquiredAt-s.seen>=900000?tr(' · 15分以上前',' · 15+ min old'):''):tr('架空交通','Simulated traffic'));
     text('Speed',s.observed&&s.reportedSog==null?'—':s.sog.toFixed(1)+' kt');
     text('Course',s.observed&&s.reportedCog==null?tr('不明','Unknown'):deg(s.cog));
-    text('Dest',s.destination||tr('未報告','Not reported'));
+    const dest=s.destination;
+    const translated=dest&&needsLatin(dest)?stops.find(p=>p[0]===dest)?.[1]||'No English name':dest;
+    text('Dest',dest?tr(dest,translated):tr('未報告','Not reported'));
     text('Size',(s.lengthEstimated||s.beamEstimated?tr('約 ','≈ '):'')+Math.round(s.length)+' × '+Math.round(s.beam)+' m');
-    if(s.replay)text('Trace',tr('青緑 · 直近1時間の受信航跡','Mint · last hour of history'));else trace(s);
+  }
+  function choose(s){
+    if(replay&&s!==replay.hull){reset();return;}
+    if(transition?.point===chosen)transition=null;
+    trackQuery?.abort();clearTimeout(trackTimer);
+    chosen=s;followToggle(false);el('Info').hidden=!s;
+    el('Find').value=s?String(s.id):'';
+    if(!s){for(const k of ['Type','Id','Name','Dest','Course','Size','Trail'])text(k,'');return;}
+    panorama=false;
+    el('Help').hidden=true;
+    if(globe){stopTour();selectedPlace=null;}
+    describe(s);
+    if(s.replay)reportTrace(()=>tr('青緑 · 直近1時間の受信航跡','Mint · last hour of history'));else trace(s);
     pilot?.follow(false);followToggle(true);
     const framing=Math.min(cam.height/1.78,cam.width*.90);
     const z=clamp(Math.log2(metres(s.lat)*framing/(512*s.length)),14.7,18.8);
@@ -748,6 +760,20 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     if(d){followToggle(false);Object.assign(pose,cam.ground(cam.width/2+d[0],cam.height/2+d[1]));moved();}
     if(e.code==='Space'){e.preventDefault();el('Pause').click();}
     if(e.key==='+')zoom(.5);if(e.key==='-')zoom(-.5);
+  },{signal});
+  window.addEventListener('uraga-language',()=>{
+    en=document.documentElement.lang==='en';tr.refresh();lastLayout='';redraw=true;
+    el('Place').options[0].text=tr('自由移動','Custom');
+    stops.forEach((s,i)=>el('Place').options[i+1].text=s[+en]);
+    if(launchPlace)text('Sail',tr(launchPlace.name+'で操船へ',watchPlace(launchPlace)+' · Sail'));
+    if(!replay&&el('Find').options.length)el('Find').options[0].text=tr('一覧','List');
+    for(const s of ships)if(s.localName){
+      s.name=tr(s.localName,'AIS '+s.id);
+      const entry=el('Find').querySelector('option[value="'+s.id+'"]');
+      if(entry)entry.text=s.name;
+    }
+    if(chosen)describe(chosen);
+    followToggle(follow);controls();
   },{signal});
   window.addEventListener('resize',resize,{signal});
   signal.addEventListener('abort',()=>{

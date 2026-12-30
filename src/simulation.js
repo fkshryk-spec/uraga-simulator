@@ -86,6 +86,7 @@ export const situations={
   yukikaze:['yukikaze',139.781,35.218,0,12],
   hibiki:['hibiki',139.781,35.218,0,12],
   escort248:['escort248',139.781,35.218,0,12],
+  escort150:['escort150',139.781,35.218,0,12],
   escort161:['escort161',139.781,35.218,0,12],
   escort133:['escort133',139.781,35.218,0,12],
   usCruiser:['usCruiser',139.781,35.218,0,12],
@@ -112,7 +113,7 @@ export const situations={
   harumi:['pleasure',139.771,35.642,55,0]
 };
 export const alongsideStarts=[];
-for(const area of ['yoshikura','taura'])for(const key of ['escort','coastal499']){
+for(const area of ['yoshikura','taura'])for(const key of ['escort','escort150','coastal499']){
   const scenario=area+'-'+key;
   situations[scenario]=[key,...situations[area].slice(1)];
   alongsideStarts.push({area,key,scenario});
@@ -310,7 +311,7 @@ for(const [id,key] of [['cargo','container'],['container364','container364'],['c
 export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const scenario=mode;
   const [model,lon,lat,hdg,knots]=situations[scenario];
-  if(['escort248','escort161','escort133','usCruiser','usCarrier','kurofune','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
+  if(['escort248','escort150','escort161','escort133','usCruiser','usCarrier','kurofune','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
   const local=alongsideStarts.find(e=>e.scenario===scenario);
   if(local)mode=local.area;
   const merchant=merchantRoutes.find(e=>e.scenario===scenario);

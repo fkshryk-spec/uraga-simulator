@@ -59,7 +59,7 @@ export function localWater(s){
   if(s.id==='ak-anchorage')return 'クック湾奥は大潮差　'+rising+'（推定）';
   return '';
 }
-export function laneOverlay(g,proj,track){
+export function laneOverlay(g,proj,track,translate=name=>name){
   const r=track.route;
   g.save();
   for(const id of crossings(r.id,r.region)){
@@ -75,7 +75,7 @@ export function laneOverlay(g,proj,track){
   for(const [name,x,y] of places){
     const [a,b]=proj(x,y);
     if(used.some(([u,v])=>Math.abs(a-u)<90&&Math.abs(b-v)<17))continue;
-    used.push([a,b]);g.fillText(name,a,b);
+    used.push([a,b]);g.fillText(translate(name),a,b);
   }
   g.restore();
 }

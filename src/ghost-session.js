@@ -1,4 +1,7 @@
 import {connectGhosts} from './ghost-link.js';
+import {gl,labelControls} from './ghost-language.js';
+import {validAlias} from './ghost-alias.js';
+import {meetControls} from './ghost-meet.js';
 // No free text or user-selected asset names on the wire.
 const types=[
  ['cargo','貨物船'],['ferry145','フェリー'],['tanker','タンカー'],['container','コンテナ船'],
@@ -9,28 +12,36 @@ const types=[
  ['container400','コンテナ船'],['coastal499','内航船'],['cargoFerry121','貨物フェリー'],
  ['generalCargo','一般貨物船'],['jpCoaster','小型貨物船'],['utility','作業船'],['passenger','客船'],
  ['ferry144','フェリー'],['container364','コンテナ船'],['box499','内航船'],['oil499','内航タンカー'],
- ['cement499','セメント船'],['cape290','ばら積み船'],['jetfoil','高速船']
+ ['cement499','セメント船'],['cape290','ばら積み船'],['jetfoil','高速船'],['kurofune','黒船']
 ];
+const englishClasses=['Cargo ship','Ferry','Tanker','Container ship','Icebreaker','Cruise ship','Fishing vessel','Small craft','Ro-ro','LNG carrier','Bulk carrier','Car carrier','Research vessel','Cable ship','Tug','Yacht','Ferry','Ferry','Ferry','Expedition ship','Container ship','Coaster','Freight ferry','General cargo','Coaster','Workboat','Passenger ship','Ferry','Container ship','Coaster','Oil tanker','Cement carrier','Bulk carrier','Hydrofoil','Paddle steamer'];
 const rad=Math.PI/180,wrap=x=>((x%360)+540)%360-180;
 const ttl=8500,step=2100,scale=111195;
 const keyOK=id=>typeof id==='string'&&/^[a-f0-9]{16}$/.test(id);
 const allowed=(lon,lat)=>Math.abs(lon)<=180&&Math.abs(lat)<=85&&lat> -60&&
   !(lon>123&&lon<125&&lat>25&&lat<26.5)&&!(lon>131&&lon<132.5&&lat>36.9&&lat<37.6);
-export function positionMessage(id,ship,pos,heading,rate){
+export function positionMessage(id,ship,pos,heading,rate,alias=''){
   if(!allowed(pos.lon,pos.lat))return;
   const shape=ship.appearance??ship.model;
   const code=types.findIndex(t=>t[0]===shape);
-  if(code===-1)return;
-  return [id,Date.now(),code,Math.round(ship.length*10),Math.round(ship.beam*10),Math.round(pos.lon*1e5),
+  if(code===-1||shape==='kurofune'&&!uragaArea(pos.lon,pos.lat))return;
+  const payload=[id,Date.now(),code,Math.round(ship.length*10),Math.round(ship.beam*10),Math.round(pos.lon*1e5),
     Math.round(pos.lat*1e5),Math.round(wrap(heading)*10),Math.round(rate)];
+  const name=validAlias(alias);
+  if(name)payload.push(name);
+  return payload;
 }
+const uragaArea=(x,y)=>x>=139&&x<=140.25&&y>=34.5&&y<=35.85;
 export function positionReport(a,now){
-  if(!Array.isArray(a)||a.length!==9||!keyOK(a[0])||!a.slice(1).every(Number.isSafeInteger))return;
+  if(!Array.isArray(a)||(a.length!==9&&a.length!==10)||!keyOK(a[0])||!a.slice(1,9).every(Number.isSafeInteger))return;
   const [id,time,kind,l,b,x,y,h,rate]=a,lon=x/1e5,lat=y/1e5;
   if(Math.abs(time-now)>15000||!types[kind]||l<20||l>4500||b<5||b>800||b>l||
      !allowed(lon,lat)||Math.abs(h)>1800||rate<1||rate>2000)return;
   const [model,label]=types[kind];
-  return {id,time,lon,lat,model,label,heading:h/10,length:l/10,beam:b/10,rate};
+  if(model==='kurofune'&&!uragaArea(lon,lat))return;
+  const alias=a.length===10?validAlias(a[9]):'';
+  if(a.length===10&&!alias)return;
+  return {id,time,lon,lat,model,label,enLabel:englishClasses[kind],alias,heading:h/10,length:l/10,beam:b/10,rate};
 }
 function relative(own,p){
   const x=wrap(p.lon-own.lon)*scale*Math.cos(rad*(own.lat+p.lat)/2),z=(own.lat-p.lat)*scale;
@@ -72,13 +83,17 @@ export function ghostSession(el,signal){
    <button type="button" data-ghost-on aria-pressed="false">接続する</button></div>
    <label style="display:flex;align-items:center;gap:6px"><input style="width:1.1em;min-width:1.1em" type="checkbox" data-ghost-share disabled>自船も表示する</label>
    <small data-ghost-status role="status"></small>
-   <small style="display:block;line-height:1.55">EMQXの公開テスト回線に10分間接続します。自船の共有をオンにするとゲーム内の位置・向き、船型・寸法、倍率、送信時刻と一時IDを公開します。船を押すと実体化し、接触すると自分の航海が終了します。</small>`;
+   <small style="display:block;line-height:1.55">EMQXの公開テスト回線に10分間接続します。自船の共有をオンにするとゲーム内の位置・向き、船型・寸法、倍率、送信時刻、一時IDと適用した表示名を公開します。船を選び、実体化を確定した後に接触すると自分の航海が終了します。</small>`;
   el.style.cssText='margin:8px 0;padding:10px;border:1px solid #65d3cb4d;border-radius:12px;text-align:left;line-height:1.6';
   const q=s=>el.querySelector('[data-ghost-'+s+']'),button=q('on'),share=q('share'),range=q('range'),status=q('status');
-  const toast=document.createElement('div');
-  toast.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:19%;max-width:83vw;z-index:45;background:#082433ec;color:#ffdf8e;font:600 13px/1.55 system-ui;padding:8px 15px;pointer-events:none;border-radius:9px';
+  const toast=document.createElement('div');toast.className='ghostNotice';
+  toast.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:19%;max-width:83vw;z-index:11100;background:#082433ec;color:#ffdf8e;font:600 13px/1.55 system-ui;padding:8px 15px;pointer-events:none;border-radius:9px';
   toast.hidden=true;document.body.append(toast);
   const peers=new Map();
+  let locate=null;
+  const meeting=meetControls(el,q,()=>locate?.(),signal);
+  labelControls(el,signal);
+  window.addEventListener('uraga-language',()=>{button.textContent=enabled?gl('切断する','Disconnect'):gl('接続する','Connect');},{signal});
   let enabled=false,link=null,online=false,id='',owner,shipRef,lastSent=0,lastNotice='',started=0,expires=0,offline=!navigator.onLine;
   function notice(t){toast.textContent=t;toast.hidden=!t;expires=performance.now()+4200;}
   function describe(t){if(t!==lastNotice)status.textContent=lastNotice=t;}
@@ -87,6 +102,7 @@ export function ghostSession(el,signal){
     owner=null;shipRef=null;
   }
   function retire(){
+    document.querySelector?.('.ghostPrompt')?.remove();
     if(link&&id&&lastSent)link.send([id]);
     link?.close();link=null;online=false;id='';lastSent=0;peers.clear();
     detach();
@@ -109,11 +125,11 @@ export function ghostSession(el,signal){
     id=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
     started=performance.now();
     link=connectGhosts(id,receive,v=>{
-      online=v;if(!v){peers.clear();if(owner)owner.ghosts=[];notice('共有回線が切れました。単独で操船を続けます。');}
+      online=v;if(!v){peers.clear();if(owner)owner.ghosts=[];notice(gl('共有回線が切れました。単独で操船を続けます。',"Connection lost. Continuing solo."));}
     });
   }
   function update(){
-    button.textContent=enabled?'切断する':'接続する';button.setAttribute('aria-pressed',enabled);
+    button.textContent=enabled?gl('切断する','Disconnect'):gl('接続する','Connect');button.setAttribute('aria-pressed',enabled);
     share.disabled=!enabled;
     if(!enabled){retire();share.checked=false;}
     else connect();
@@ -121,27 +137,30 @@ export function ghostSession(el,signal){
   button.onclick=()=>{enabled=!enabled;update();};
   share.onchange=()=>{if(!share.checked&&link&&lastSent)link.send([id]);lastSent=0;};
   let anchor=null;
-  const terminate=()=>{enabled=false;update();toast.hidden=true;};
+  const terminate=()=>{enabled=false;update();toast.hidden=true;meeting.end();locate=null;};
   const offlineChanged=()=>{
     offline=!navigator.onLine;
-    if(offline){retire();notice('オフラインのため、取得済みの情報で操船を続けます。');}
-    else notice('接続が戻りました。');
+    if(offline){retire();notice(gl('オフラインのため、取得済みの情報で操船を続けます。',"Offline. Sailing with cached data."));}
+    else notice(gl('接続が戻りました。',"Back online."));
   };
-  const stop=()=>{terminate();toast.remove();};
+  const stop=()=>{terminate();toast.remove();meeting.dispose();};
   window.addEventListener('offline',offlineChanged,{signal});
   window.addEventListener('online',offlineChanged,{signal});
   window.addEventListener('pagehide',terminate,{signal});
   signal?.addEventListener('abort',stop,{once:true});
-  function solidifyGhost(key){
+  function solidifyGhost(key,solid=true){
     const r=peers.get(key);
-    if(r&&!r.solid){r.solid=true;r.last=null;notice('実体化しました。接触に注意してください。');}
+    if(r&&r.solid!==solid){r.solid=solid;r.last=null;notice(solid?gl('実体化しました。接触に注意してください。',"Collision on. Keep clear of this vessel."):gl('ゴーストに戻しました。',"Ghost restored. Collision off."));}
   }
   return {terminate,frame(s,ship,position,heading,rate,play,north=false){
     const now=performance.now();
     if(now>=expires&&!toast.hidden)toast.hidden=true;
-    if(!s){if(owner||enabled)terminate();return false;}
-    if(offline){describe('オフライン · 取得済みの情報で操船中');return false;}
-    if(!enabled){describe('未接続 · 単独で操船中');return false;}
+    if(!s){if(owner||enabled||locate)terminate();return false;}
+    if(!locate)meeting.load();
+    locate=position;
+    if(!enabled||offline||!online)meeting.draw(position(),false,now);
+    if(offline){describe(gl('オフライン · 取得済みの情報で操船中',"Offline · Sailing with loaded data"));return false;}
+    if(!enabled){describe(gl('未接続 · 単独で操船中',"Disconnected · Sailing solo"));return false;}
     if(owner!==s||shipRef!==ship){
       if(owner)retire();
       owner=s;shipRef=ship;
@@ -149,15 +168,16 @@ export function ghostSession(el,signal){
     }
     anchor=position();
     if(!allowed(anchor.lon,anchor.lat)){
-      if(link)retire();describe('この海域では共有を休止します');return false;
+      if(link)retire();meeting.draw(null,false,now);describe(gl('この海域では共有を休止します',"Sharing is paused in this area"));return false;
     }
     connect();
-    if(now-started>600000){terminate();notice('10分の体験接続が終わりました。設定から再接続できます。');return false;}
-    if(!online){describe('テスト回線に接続中 · 操船は継続できます');s.ghosts=[];return false;}
-    const msg=positionMessage(id,ship,anchor,heading/rad,rate);
+    if(now-started>600000){terminate();notice(gl('10分の体験接続が終わりました。設定から再接続できます。',"10-minute session ended. Reconnect in Settings."));return false;}
+    if(!online){describe(gl('テスト回線に接続中 · 操船は継続できます',"Connecting to the test server · You can continue sailing"));s.ghosts=[];return false;}
+    const msg=positionMessage(id,ship,anchor,heading/rad,rate,meeting.alias);
+    meeting.draw(anchor,share.checked&&!!msg,now);
     if(share.checked&&msg&&now-lastSent>=step){link.send(msg);lastSent=now;}
     const list=crewAt(peers,anchor,now,range.value==='all');
-    describe((share.checked?(msg?'自船も表示中':'この船は共有対象外'):'見るだけ')+' · 18 km以内 '+list.length+'隻 · 10分で切断');
+    describe((share.checked?(msg?gl('自船も表示中',"Sharing ship"):gl('この船は共有対象外',"Sharing unavailable for this vessel")):gl('見るだけ',"Watching only"))+gl(' · 18 km以内 '," · Ships within 18 km  ")+list.length+gl('隻 · 10分で切断'," · 10 min limit"));
     let hit=false;
     for(const g of list){
       const row=peers.get(g.id);

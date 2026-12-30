@@ -247,7 +247,7 @@ export async function newScene(T,tools,canvas,glass,start){
       }else camera.lookAt(0,len*.089,0);
     }
     env.update(camera,own,time);wakeBoat(own,time);
-    players.draw(s,camera,canvas,fleet,time,s.region==='jp',w.visibility);
+    players.draw(s,camera,canvas,fleet,time,s.region==='jp',w.visibility,document.documentElement.lang==='en');
     renderer.render(scene,camera);glassFX.draw(s,w,bridge,time);
     return lights;
   }

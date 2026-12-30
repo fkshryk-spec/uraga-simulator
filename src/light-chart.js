@@ -5,7 +5,25 @@ import {aidSources} from './aid-sources.js';
 const hits=new WeakMap();
 const colours={red:'R',green:'G',yellow:'Y',white:'W',blue:'Bu',amber:'Y'};
 const localNames={'NGA · M 5533':'鍋島灯台','NGA · M 5538':'男木島灯台','NGA · M 5740':'宇野港'};
-const named=(m,en)=>en?m.en??m.name:localNames[m.source]??m.name??m.en;
+import {watchPlace} from './watch-language.js';
+const marksEN={
+  '横須賀港東北防波堤東灯台':'Yokosuka NE Breakwater East Light','横須賀港西防波堤灯台':'Yokosuka West Breakwater Light',
+  '横須賀港東防波堤北灯台':'Yokosuka East Breakwater North Light','東京沖灯浮標':'Tokyo Offshore Light Buoy',
+  '明石海峡航路西方灯浮標':'Akashi West Light Buoy','明治百年記念展望塔':'Meiji Centennial Observation Tower',
+  '久里浜フェリーターミナル':'Kurihama Ferry Terminal','金谷港フェリーターミナル':'Kanaya Ferry Terminal','晴海客船ターミナル':'Harumi Passenger Terminal'
+};
+const routesEN={'浦賀水道':'Uraga Channel','備讃瀬戸北':'Bisan Seto North','備讃瀬戸南':'Bisan Seto South','来島海峡':'Kurushima Strait',
+  '関門':'Kanmon','明石海峡':'Akashi Strait','水島港港内':'Mizushima Inner'};
+export function markName(m,en){
+  if(!en)return localNames[m.source]??m.name??m.en??m.feature;
+  const name=m.name??m.feature??'';
+  const match=name.match(/^(.+)航路(中央)?第(\d+)号灯浮標$/);
+  if(match&&routesEN[match[1]])return routesEN[match[1]]+(match[2]?' Centre':'')+' Light Buoy '+match[3];
+  const virtual=name.match(/^東京湾口第(\d+)号バーチャルAIS$/);
+  if(virtual)return 'Tokyo Bay Entrance Virtual AIS '+virtual[1];
+  return watchPlace(m)||marksEN[name]||name;
+}
+const named=markName;
 export const isAid=m=>m.type!=='virtual'&&
   (m.light||['buoy','lighthouse','beacon','leading','light'].includes(m.type));
 // Chart captions, toast and details must not disagree on unverified signals.

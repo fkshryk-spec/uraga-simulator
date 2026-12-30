@@ -1,10 +1,12 @@
 // Departure planner. Marks are representatives, never injected positions.
 import {globeAreas} from './globe-areas.js';
+import {northPlaces} from './north-places.js';
 import {harbours,harbourFacts} from './harbour-directory.js';
 import {waterDimensions,fitReasons} from './harbour-dimensions.js';
 import {regions} from './world.js';
 import {hiddenShip,excluded} from './passage-rules.js';
 import {fitsTatsumi} from './tatsumi.js';
+import {inletFits,inletWaypoints} from './uraga-inlet.js';
 import {routes,ports,notes} from './north-routes.js';
 import {apronLimits,apronIssue} from './atlantic-plans.js';
 import {gulfDimensions} from './gulf-dimensions.js';
@@ -96,7 +98,7 @@ export function atlasCatalogue(){
     const home=p.id==='north',id=home?'cargo':p.id,port=p.kind==='port';
     const place=harbours.find(h=>h.id===p.portId);
     const zoneInfo=regions[id];
-    const line=home?[[139.781,35.218],[139.763,35.258],[139.744,35.303],[139.756,35.343]]:lines[id];
+    const line=home?[[139.781,35.218],[139.763,35.258],[139.744,35.303],[139.756,35.343]]:p.portId==='uragaPort'?inletWaypoints():lines[id];
     add({...p,id,uid:'local.'+(p.portId||id),full:zoneInfo?.route?.join(' '),place,line,
       kind:port?'port':kindOf(p.name,zoneInfo?.route||p.name.includes('→')?'route':'area'),
       name:home?'浦賀水道':p.name,main:home,port});
@@ -116,7 +118,7 @@ export function atlasCatalogue(){
   }
   const legs=routes.map(route=>{
     const track=chart(route),region=groupFor(route),defaults=initial(track),line=route.points.map(v=>v.slice(0,2));
-    const entry={id:route.id,uid:'sea.'+route.id,name:route.name,en:route.en||aliasesIn(route.name)||groupNames[region],region,
+    const entry={id:route.id,uid:'sea.'+route.id,name:route.name,en:northPlaces[route.name]||route.en||aliasesIn(route.name)||groupNames[region],region,
       route,track,defaults,line,kind:kindOf(route.name),note:route.note,lon:line[0][0],lat:line[0][1]};
     add(entry);return entry;
   });
@@ -136,7 +138,7 @@ export function atlasCatalogue(){
     const full=best.track.stages[start].name+' → '+best.track.stages[start+1].name;
     const line=best.line.slice(best.track.points.indexOf(best.track.stages[start]),best.track.points.indexOf(best.track.stages[start+1])+1||undefined);
     add({...best,...port,terminal:port,id:best.id,uid:'pier.'+region+'.'+(port.key??j),region,kind:'port',port:true,line,
-      en:port.en||aliases[port.name]||aliasesIn(port.name)||best.en,full,near:metres/1852,
+      routeTitle:best.en,en:northPlaces[port.name]||port.en||aliases[port.name]||aliasesIn(port.name)||best.en,full,near:metres/1852,
       defaults:{...best.defaults,start,end:start+1}});
   }
   add({uid:'world',id:'world',kind:'view',lon:145,lat:37,name:'世界マップ鑑賞',en:'World globe viewer',region:'na'});
@@ -153,7 +155,8 @@ export function fits(item,key,mode='auto'){
   const ship=ships[key];
   if(!ship)return 'この航路の対象船外';
   if(item.main)return '';
-  if(item.alongside)return ['ropax','coastal499','escort'].includes(key)?'':'横須賀の目差し係留は3船型に対応';
+  if(item.portId==='uragaPort'&&!inletFits(ship))return '浦賀港は全長30 m・喫水2.5 m以下（模擬）';
+  if(item.alongside)return ['ropax','coastal499','escort','escort150'].includes(key)?'':'横須賀の目差し係留は4船型に対応';
   if(item.portId==='tatsumi'&&!fitsTatsumi(ship))return '辰巳の模擬着岸範囲を超過';
   if(['ashibe','izuhara'].includes(item.portId)&&key==='cargoFerry121')return '芦辺経由の121 m級は選択不可';
   if(item.portId==='chiba'&&item.part===127&&!ship.coastal499)return '499総トン型限定';
@@ -174,9 +177,29 @@ export function detailsFor(p){
   const routeNote=p.route?.note;
   const source=({ne:'NORTH-ICE',nw:'ARCTIC-SUPPLY',ak:'ARCTIC-SUPPLY',me:'MIDEAST',no:'NORDIC',uk:'BRITAIN',af:'AFRICA',
     cn:'ASIA-SOUTH',sa:'ASIA-SOUTH',jp:'COASTAL-PASSAGES',gulf:'GULF-BERTHS',cu:'ATLANTIC-PORTS',fk:'NORTH-ROUTES',is:'NORTH-ROUTES'})[p.region]||'HARBOURS';
-  return {size,depth,law,routeNote,portNote,source};
+  return {size,depth,law,routeNote,portNote,source:p.portId==='uragaPort'?'URAGA-PORT':source};
 }
 const pierPhotos={"ドーバー":"pier-uk-calais-0","ティルベリー":"pier-uk-thames-2","コディアック":"pier-ak-chain-1","ベルゲン":"pier-no-0","コペンハーゲン":"pier-no-sound-1","ドラレ石油ターミナル":"pier-me-doraleh-3","ソハール":"pier-me-oman-1","コロン":"pier-sa-panama-0","サンタレン":"pier-sa-amazon-2","ジェームズタウン":"pier-af-helena-1","立神沖":"pier-jp-2","佐世保・鯨瀬":"pier-jp-hario-0","倉島":"pier-jp-yard-3","別府":"pier-jp-bay-1","志布志フェリー":"pier-jp-bulk-0","鳥取港":"pier-jp-tottori-0","境港":"pier-jp-oki-0","横浜・大さん橋":"pier-jp-yokohama-back-0","小樽・第３号ふ頭":"pier-jp-hokkaido-2","浦河":"pier-jp-hidaka-1","釧路・東港":"pier-jp-hidaka-5","油壺":"pier-jp-miura-1","三崎・本港":"pier-jp-misaki-0","網走":"pier-jp-ice-1","比田勝":"pier-jp-tsushima-2","小樽・フェリー":"pier-jp-hokkaido-1","上海":"pier-cn-4","西郷":"pier-jp-oki-1"};
+// Only provide dimensions for a specified reference. Free-text Japanese
+// quay descriptions may contain multiple berths with different limits.
+export function englishRows(p){
+  const dims=waterDimensions[p.id],t=p.terminal,b=apronLimits(t);
+  const ref=t?.gulf?gulfDimensions[t.key]:null;
+  const size=[b?.gas?'LNG carriers only':b?.oil?'Oil tankers only':'',
+    b?.buoy?'Offshore single-point mooring':b?.width?'Simulated quay '+b.width+' m':'',
+    b?.arm?'LOA up to '+b.maxLength+' m for arm access':'',
+    ref?.beam?'Reference beam '+ref.beam+' m':'',dims?.width?'Channel width '+dims.width.toFixed(1)+' m':'',
+    p.portId==='uragaPort'?'Small craft only · LOA ≤30 m, draft ≤2.5 m (simulation)':'',
+    p.portId==='tatsumi'?'LOA ≤80 m, draft <5 m (simulation)':''].filter(Boolean).join(' · ');
+  const depth=ref?.depth?ref.depth+' m at the reference berth':p.portId==='tatsumi'?'5 m at the reference quay':
+    dims?.depth?dims.depth.toFixed(1)+' m (reference)':'See source for berth-specific depths. Current depths unverified.';
+  const law=p.main?'Uraga Channel · keep to the right of the centre line':
+    p.portId==='uragaPort'?'Watch for the local ferry. The brick dock is closed.':
+    'Check local rules, pilotage and reporting requirements in the cited sources.';
+  return [['Vessel and berth',size||'Ships listed for simulated conditions only'],['Depth',depth],
+    ['Tide','Current local level unverified'],['Rules and reporting',law],
+    ['Accuracy','Representative positions. Tracks and durations are estimates. Not for navigation.']];
+}
 export function photo(p){
   if(p.port&&Object.hasOwn(pierPhotos,p.name))return {id:pierPhotos[p.name],caption:'接近時の操船画面'};
   const n=names.findIndex(name=>p.name.replace(/港$/,'')===name);

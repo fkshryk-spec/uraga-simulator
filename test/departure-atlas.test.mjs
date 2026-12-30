@@ -35,7 +35,7 @@ test('県名・船長・標準航路の有無と吉倉・田浦への導線',()=
   for(const id of ['yoshikura','taura']){
     const p=items.find(q=>q.id===id);
     assert.ok(p.alongside&&!p.hasStandard);
-    for(const key of ['ropax','coastal499','escort'])assert.equal(fits(p,key),'');
+    for(const key of ['ropax','coastal499','escort','escort150'])assert.equal(fits(p,key),'');
     assert.ok(fits(p,'container400'));
   }
 });

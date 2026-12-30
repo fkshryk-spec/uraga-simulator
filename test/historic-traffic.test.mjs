@@ -13,7 +13,7 @@ import {snapshot,restore} from '../src/voyage-log.js';
 test('historical naval hulls and service flags cannot enter civilian exercise or backup traffic',()=>{
   const sim=startWest(ships,'miami','container');
   const pos={x:sim.own.x+4000,z:sim.own.z};
-  const military=['mikasa','kurofune','escort','usCarrier','usCruiser','asev','escort133','escort161',
+  const military=['mikasa','kurofune','escort','usCarrier','usCruiser','asev','escort133','escort150','escort161',
     'escort248','shimakaze','yukikaze','hibiki'];
   const entries=[
     ...military.map(name=>({spec:{...ships[name],name:''}})),

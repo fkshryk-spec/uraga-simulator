@@ -15,7 +15,7 @@ const place=(b,t,gap)=>{
 };
 test('Fictional berth exercises remain opt-in. Rafts can secure and cast off from either a ferry or a domestic support vessel',()=>{
   assert(!fixture('north').traffic.some(t=>t.seaSide));
-  for(const [mode,kind] of [['yoshikura','ferry'],['taura-escort','ase'],['taura-coastal499','mst']]){
+  for(const [mode,kind] of [['yoshikura','ferry'],['taura-escort','ase'],['taura-escort150','ase'],['yoshikura-escort150','mst'],['taura-coastal499','mst']]){
     const sim=fixture(mode),b=sim.own;
     const hosts=sim.traffic.filter(t=>t.moored);
     assert.deepEqual(hosts.map(t=>t.spec.appearance).sort(),['ase','ferry','msc','mst']);

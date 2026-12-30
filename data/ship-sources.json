@@ -799,8 +799,8 @@
     },
     "escort": {
       "name": [
-        "護衛艦 150 m級",
-        "Escort · 150 m"
+        "護衛艦 151 m級",
+        "Escort · 151 m"
       ],
       "note": [
         "全長・幅・喫水5.3 m・速力は海上自衛隊の公表値です。旋回・停止性能は、米海軍のアーレイ・バーク級駆逐艦に関する公開記事を参考に推定しました。日本の護衛艦の実測値ではありません。操舵機の応答や当て舵は演習用の設定です。",
@@ -1255,6 +1255,28 @@
           "scope": [
             "主要目",
             "Principal particulars"
+          ]
+        }
+      ]
+    },
+    "escort150": {
+      "name": [
+        "護衛艦150m級",
+        "Escort ship (150 m class)"
+      ],
+      "note": [
+        "全長150 m、幅16.4 m、深さ9.8 m、喫水4.8 m。基準排水量4,600 t、ガスタービン4基・2軸、72,000 PS、30 kt。操船性能と船橋位置、甲板上の配置は推定。装備は外観のみ。",
+        "Length 150 m, beam 16.4 m, depth 9.8 m, draught 4.8 m. Standard displacement 4,600 t. Four gas turbines, two shafts, 72,000 PS, 30 kt. Handling, bridge position and deck layout are estimates. Equipment is visual only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "公表主要目",
+            "Published vessel particulars"
+          ],
+          "scope": [
+            "寸法・排水量・推進・速力",
+            "Dimensions, displacement, propulsion and speed"
           ]
         }
       ]

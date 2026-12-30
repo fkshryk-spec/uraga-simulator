@@ -43,7 +43,7 @@ export function sampleLevel(sim,t,tr){
     button.classList.toggle('urgent',depth!=null&&draft>depth);return;
   }
   const low=!!depthWarning(depth,draft)||sim.shallowWarning;
-  const label=tide?tr('潮位 ','Tide ')+tide.name+' '+tide.level.toFixed(2)+' m '+(tide.trend>0?'↑':tide.trend<0?'↓':'→'):tr('潮位データ範囲外','Tide unavailable');
+  const label=tide?tr('潮位 ','Tide ')+tr(tide.name,englishStation(tide.name))+' '+tide.level.toFixed(2)+' m '+(tide.trend>0?'↑':tide.trend<0?'↓':'→'):tr('潮位データ範囲外','Tide unavailable');
   if(tide?.next){
     t('tideStatus',tr('推算潮位 ','Tide est. ')+tide.level.toFixed(2)+' m LAT '+(tide.trend>0?'↑':tide.trend<0?'↓':'→'));
     t('projectionNote',(tide.next.high?tr('次の満潮 ','High '):tr('次の干潮 ','Low '))+turnTime(tide)+' · '+tide.next.level.toFixed(2)+' m');
@@ -86,6 +86,7 @@ function plot(svg,pos,at,tr){
   svg.setAttribute('aria-label',stamp+' '+(station?.zone??'JST')+' '+tr('代表地点の潮位曲線','station tide curve'));
   svg.innerHTML=html;
 }
+import {englishStation} from './helm-language.js';
 export function waterPanel(getSim,tr,refresh){
   const dialog=document.createElement('dialog');
   dialog.id='waterPanel';dialog.className='panel';
@@ -103,8 +104,8 @@ export function waterPanel(getSim,tr,refresh){
     const au=sim.mode==='darwin'||sim.mode==='cairns';
     const clock=tide??(au?(sim.mode==='darwin'?{zone:'ACST',utc:9.5}:{zone:'AEST',utc:10}):null);
     const stamp=local(at,clock),time=dateFmt.format(stamp)+' '+timeFmt.format(stamp)+' '+(clock?.zone??'JST');
-    $('tideName').textContent=time+'  ·  '+(tide?tide.name+tr(' 表基準 ',' local datum ')+tide.level.toFixed(2)+' m  ·  '+formatDistance(tide.distance*1000):tr('潮位データ範囲外','Tide unavailable'));
-    if(tide?.next)$('tideName').textContent=time+' · '+tide.name+tr(' 推算潮位 ',' estimated tide ')+tide.level.toFixed(2)+' m LAT';
+    $('tideName').textContent=time+'  ·  '+(tide?tr(tide.name,englishStation(tide.name))+tr(' 表基準 ',' local datum ')+tide.level.toFixed(2)+' m  ·  '+formatDistance(tide.distance*1000):tr('潮位データ範囲外','Tide unavailable'));
+    if(tide?.next)$('tideName').textContent=time+' · '+tr(tide.name,englishStation(tide.name))+tr(' 推算潮位 ',' estimated tide ')+tide.level.toFixed(2)+' m LAT';
     if(ondo)$('tideName').textContent=time+tr(' · 潮位と潮流は未確認',' · local tide and current unknown');
     $('tidePlot').toggleAttribute('hidden',!tide);
     if(tide)plot($('tidePlot'),pos,at,tr);

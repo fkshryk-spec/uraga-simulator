@@ -1,3 +1,4 @@
+import {portName,portText,englishMode,polarPage} from './harbour-en.js';
 import {harbours,nearbyPorts,harbourKeys,harbourFacts,harbourSummary,coordinates} from './harbour-directory.js';
 import {unproject} from './coordinates.js';
 import {bayQuays} from './bay-landmarks-data.js';
@@ -7,7 +8,7 @@ const $=name=>document.getElementById(name);
 const make=(tag,cls,label)=>{
   const el=document.createElement(tag);
   if(cls)el.className=cls;
-  if(label!=null)el.textContent=label;
+  if(label!=null)el.textContent=portText(label);
   return el;
 };
 function link(text,url){
@@ -63,25 +64,25 @@ export function installHarbourGuide(current){
     if(point){
       const titleRow=make('div','portTitle');
       titleRow.append(title,make('span','portStatus',meta));
-      const position=make('div','portCoord','代表点　'+coordinates(point));
-      position.title=point.point;
+      const position=make('div','portCoord',(englishMode()?'Reference point · ':'代表点　')+coordinates(point));
+      position.title=englishMode()?'Representative position · approximate':point.point;
       caption.append(titleRow,position);
     }else caption.append(make('small','',meta),title);
     const dismiss=make('button','portClose','×');
-    dismiss.setAttribute('aria-label','港の情報を閉じる');dismiss.onclick=close;
+    dismiss.setAttribute('aria-label',portText('港の情報を閉じる'));dismiss.onclick=close;
     head.append(caption,dismiss);
     const body=make('div','portBody');
     pane.append(head,body);pane.hidden=false;fit();
-    pane.setAttribute('aria-label',name);dismiss.focus({preventScroll:true});
+    pane.setAttribute('aria-label',portText(name));dismiss.focus({preventScroll:true});
     return body;
   }
   function list(filter,trigger){
     const origin=unproject(current().own);
     const items=filter??nearbyPorts(origin,Infinity,current().west?.route?.chart?.harbours).map(v=>v.p);
     if(!filter&&current().syowa)items.unshift(station);
-    const body=show(filter?'周辺の港':'港を選ぶ',filter?'近くの港をまとめて表示':'現在地から近い順　·　'+items.length+'地点',trigger);
+    const body=show(filter?'周辺の港':'港を選ぶ',filter?'近くの港をまとめて表示':englishMode()?items.length+' ports by distance':'現在地から近い順　·　'+items.length+'地点',trigger);
     const search=make('input','portSearch');
-    search.placeholder='港名で検索';search.setAttribute('aria-label',search.placeholder);
+    search.placeholder=portText('港名で検索');search.setAttribute('aria-label',search.placeholder);
     const opts=make('div','portOptions');
     body.append(search,opts);
     function refresh(){
@@ -89,8 +90,8 @@ export function installHarbourGuide(current){
       opts.replaceChildren();
       for(const p of items){
         if(q&&!(p.name+' '+p.en).toLowerCase().includes(q))continue;
-        const b=make('button','',p.name);
-        b.append(make('span','',(p===station?'気象・条約':harbourFacts(p).status)+'  ›'));b.onclick=()=>showPort(p);
+        const b=make('button','',portName(p));
+        b.append(make('span','',portText(p===station?'気象・条約':harbourFacts(p).status)+'  ›'));b.onclick=()=>showPort(p);
         opts.append(b);
       }
       if(!opts.childElementCount)opts.append(make('p','','該当する港はありません'));
@@ -106,7 +107,7 @@ export function installHarbourGuide(current){
     function display(legal){
       weather.setAttribute('aria-pressed',String(!legal));law.setAttribute('aria-pressed',String(legal));
       const dl=make('dl','portFacts stationRows');
-      for(const [title,value,source,url] of legal?antarcticLaw:stationConditions(current().syowa)){
+      for(const [title,value,source,url] of polarPage(legal?antarcticLaw:stationConditions(current().syowa),legal,current().syowa)){
         const row=make('div'),dt=make('dt'),ref=link(source+' ↗',url);
         dt.append(make('span','',title),ref);
         row.append(dt,make('dd','',value));dl.append(row);
@@ -119,7 +120,7 @@ export function installHarbourGuide(current){
   function showPort(p,trigger){
     if(p===station)return showStation(trigger);
     const {fields,sources,status}=harbourFacts(p);
-    const body=show(p.name,status,trigger,p);
+    const body=show(portName(p),status,trigger,p);
     const dl=make('dl','portFacts');
     const keys=harbourSummary(fields);
     const pair=fields.length&&fields.depth&&
@@ -136,12 +137,12 @@ export function installHarbourGuide(current){
       for(const i of refs){
         const [title,url]=sources[i-1];
         const ref=link('['+i+']',url);
-        ref.title=title;ref.setAttribute('aria-label','出典 '+i+'　'+title);
+        ref.title=englishMode()?'Source '+i+' · '+new URL(url,document.baseURI).hostname:title;ref.setAttribute('aria-label',englishMode()?ref.title:'出典 '+i+'　'+title);
         citations.append(ref);
       }
       dt.append(citations);
-      dd.textContent=value;
-      if(full!==value)dd.title=full;
+      dd.textContent=portText(value);
+      if(full!==value&&!englishMode())dd.title=full;
       row.append(dt,dd);dl.append(row);
     }
     if(keys.length)body.append(dl);
@@ -159,6 +160,7 @@ export function installHarbourGuide(current){
       e.preventDefault();e.stopPropagation();close();
     }
   },true);
+  window.addEventListener('uraga-language',close);
   return close;
 }
 
@@ -221,8 +223,9 @@ export function harbourMarkers(layer){
         const first=ports[0],name=en&&first.en?first.en:first.name;
         const caption=name+(ports.length>1?' +'+(ports.length-1):'');
         if(btn.textContent!==caption)btn.textContent=caption;
-        if(ports.length!==btn.ports?.length||ports.some((p,i)=>p!==btn.ports[i])){
-          btn.title=ports.map(p=>p.name).join('・')+'　港の情報を開く';
+        if(btn.english!==en||ports.length!==btn.ports?.length||ports.some((p,i)=>p!==btn.ports[i])){
+          btn.english=en;
+          btn.title=en?'Port information · '+ports.map(p=>p.en||p.name).join(', '):ports.map(p=>p.name).join('・')+'　港の情報を開く';
           btn.dataset.port=first.id;
         }
         btn.ports=ports;btn.classList.toggle('far',far);

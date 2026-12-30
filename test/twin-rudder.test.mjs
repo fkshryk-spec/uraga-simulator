@@ -17,7 +17,7 @@ function seconds(s,t){
 }
 
 test('Twin · preset slews each blade independently, preserves power and respects the helm limit',()=>{
-  for(const id of ['ropax','ferry144','ferry199','roro','cable','escort','escort248','escort161','escort133','asev','usCruiser','icebreaker']){
+  for(const id of ['ropax','ferry144','ferry199','roro','cable','escort','escort248','escort161','escort150','escort133','asev','usCruiser','icebreaker']){
     const s=rig(id),d=s.own.docking;
     const angle=Math.min(35,ships[id].maxRudder);
     assert.equal(d.pitch,id==='icebreaker'?'FPP':'CPP');

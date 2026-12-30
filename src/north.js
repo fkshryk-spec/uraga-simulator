@@ -1,3 +1,5 @@
+import {oceanLabels} from './north-en.js';
+import {requestPersistence} from './device-store.js';
 import {ghostSession} from './ghost-session.js';
 import {automatic,openRecords,seaEntry} from './atlas-store.js';
 import {northern,fetchAurora,describeAurora} from './north-aurora.js';
@@ -110,7 +112,7 @@ const helm=`
  <div id="expConsole" class="frost">
  <div id="dockHUD" hidden><small>自動接岸・離岸（模擬）</small><strong id="dockStatus"></strong><span id="dockGap"></span><button id="dockCam">接続を見る</button><button type="button" id="dockLeave" hidden>離岸</button></div>
  <div class="expRow"><strong id="expKnots"></strong><b id="expCourse"></b><span id="expRemain"></span><button id="gulfPanama" hidden>運河から太平洋へ</button></div>
- <small id="rateGuard" hidden></small>
+ <small id="expRateGuard" hidden></small>
  <div class="expRow"><button id="pilotToggle">自動航行</button><button type="button" id="dockAssist" hidden>接岸アシスト</button><button id="expPause">一時停止</button><select id="expRate" aria-label="設定倍率（接近時に自動減速）">${options(timeOptions)}</select>
  <button id="viewTrip">船橋</button><button id="tripWiper" hidden>ワイパー</button>
  <button id="saveTrip">保存</button><button id="changeTrip">出航設定</button></div>
@@ -139,7 +141,8 @@ export function openNorth(T,tools){
   const {signal,readPack}=tools,root=document.createElement('div');
   root.id='observer';root.className='expedition';
   root.innerHTML='<style>'+css+'</style>'+setup+helm;document.body.append(root);
-  const $=id=>root.querySelector('#'+id),put=(id,value)=>{$(id).textContent=value;};
+  const labels=oceanLabels(root);
+  const $=id=>root.querySelector('#'+id),put=(id,value)=>labels.write($(id),value);
   let track,opts,s,scene,landReady=false,loading=Promise.resolve(),serial=0,feedID=0,currentFetch,lastFetch=0,feeds={},hits=[];
   let gulfZoom=false,solar,lights,fetchingAurora,lastSolar=-Infinity;
   let stored=null,frame,last=0,lastUI=0,lastMap=0,zoom=2,full=false,changed=false,locked=false,radio='',until=0;
@@ -219,6 +222,7 @@ export function openNorth(T,tools){
     const stages=track.stages.map((p,i)=>[i,p.name]);
     fill('fromLeg',stages.slice(0,-1),opts.start);
     fill('toLeg',stages.slice(1),opts.end);
+    for(const id of ['trip','hull','fromLeg','toLeg','season'])labels.refresh($(id));
     for(const k of ['formation','role','mode','manual','weather','phenomenon','rate'])$(k).value=opts[k];
     for(const k of ['easy','permit'])$(k).value=opts[k]?'yes':'no';
     for(const k of ['lightSnow','water'])$(k).checked=opts[k];
@@ -281,7 +285,7 @@ export function openNorth(T,tools){
         }
         const el=document.createElement('button');
         el.dataset.severity=i.blocked?'stop':i.escort?'warn':'go';
-        el.textContent=p.name+'　'+i.status+'\n'+fmtIce(i)+'\n'+i.reason+'　'+(j===opts.start?i.permit:'到達時の推定');
+        labels.write(el,p.name+'　'+i.status+'\n'+fmtIce(i)+'\n'+i.reason+'　'+(j===opts.start?i.permit:'到達時の推定'));
         el.disabled=j===track.stages.length-1;
         el.onclick=()=>{chooseLeg(j);};$('legTable').append(el);
       }
@@ -356,6 +360,11 @@ export function openNorth(T,tools){
     if(hit&&!locked)chooseLeg(hit.i);
   };
   window.addEventListener('resize',overview,{signal});
+  window.addEventListener('uraga-language',()=>{
+    labels.refresh();
+    lastUI=lastMap=0;
+    overview();
+  },{signal});
   const requested=typeof tools.gulfRoute==='object'?tools.gulfRoute:null;
   const planned=routes.find(r=>r.id===(requested?.id??tools.gulfRoute))??routes[0];
   const saved=requested?.saved;
@@ -404,8 +413,8 @@ export function openNorth(T,tools){
     put('expPause',s.paused?'再開':'一時停止');$('expRate').value=s.rate;
   }
   function info(w,i){
-    $('rateGuard').hidden=!s.rateReason;
-    if(s.rateReason)put('rateGuard','適用 '+s.appliedRate+'倍　'+s.rateReason+'で自動減速中');
+    $('expRateGuard').hidden=!s.rateReason;
+    if(s.rateReason)put('expRateGuard','適用 '+s.appliedRate+'倍　'+s.rateReason+'で自動減速中');
     $('wingHUD').hidden=s.ship.id!=='windlng';
     if(s.ship.id==='windlng'&&s.wing){
       put('wingData',wingReadout(s)+(s.wingModel==='failed'?'\n帆船体の読込失敗・簡易船体で表示':''));
@@ -574,7 +583,8 @@ export function openNorth(T,tools){
   $('expPause').onclick=()=>{s.paused=!s.paused;setHelm();};
   $('saveTrip').onclick=()=>{
     try{
-      localStorage.setItem(storage,JSON.stringify({version:1,state:s,options:opts}));restoreButton();
+      localStorage.setItem(storage,JSON.stringify({version:1,state:s,options:opts}));
+      requestPersistence();restoreButton();
       message('この端末に保存しました　'+nm(s.at));
       s.paused=true;setHelm();openRecords(record);
     }catch{message('端末に保存できません。ブラウザーの保存設定を確認してください。');}

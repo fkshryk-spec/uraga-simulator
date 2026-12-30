@@ -102,6 +102,7 @@
  <option value="yukikaze" data-en="119 m destroyer A · Uraga northbound">駆逐艦119m級 A　浦賀水道 北航</option>
  <option value="hibiki" data-en="119 m destroyer B · Uraga northbound">駆逐艦119m級 B　浦賀水道 北航</option>
  <option value="escort248" data-en="248 m escort · Uraga northbound">護衛艦248m級　浦賀水道 北航</option>
+ <option value="escort150" data-en="Escort ship (150 m class) · Uraga northbound">護衛艦150m級　浦賀水道 北航</option>
  <option value="escort161" data-en="161 m escort · Uraga northbound">護衛艦161m級　浦賀水道 北航</option>
  <option value="escort133" data-en="133 m escort · Uraga northbound">護衛艦133m級　浦賀水道 北航</option>
  <option value="usCarrier" data-en="Carrier · Uraga northbound">航空母艦333m級　浦賀水道 北航</option>
@@ -109,12 +110,12 @@
  <option value="mikasa" data-en="132 m battleship · Depart from Yokosuka">戦艦132m級　横須賀から出航</option>
  <option value="yoshikura" data-en="Ferry · Yokosuka · Yoshikura and US base">フェリー　横須賀港・吉倉と米軍基地の沖</option>
  <option value="taura" data-en="Ferry · Yokosuka · Taura and Funakoshi">フェリー　横須賀港・田浦と船越の沖</option>
- <option value="north" data-en="150 m escort · North">護衛艦150m級　北航</option>
- <option value="yokosuka" data-en="150 m escort · Uraga to Yokosuka">護衛艦150m級　浦賀水道 → 横須賀</option>
- <option value="pivot" data-en="150 m escort · Twin-screw turn · At rest">護衛艦150m級　その場回頭・停止発進</option>
- <option value="south" data-en="150 m escort · South to Line E">護衛艦150m級　南航 → E線</option>
- <option value="inbound" data-en="150 m escort · Line E to Uraga">護衛艦150m級　E線 → 浦賀水道</option>
- <option value="outbound" data-en="150 m escort · South gate to Line E">護衛艦150m級　南口付近 → E線</option>
+ <option value="north" data-en="151 m escort · North">護衛艦151m級　北航</option>
+ <option value="yokosuka" data-en="151 m escort · Uraga to Yokosuka">護衛艦151m級　浦賀水道 → 横須賀</option>
+ <option value="pivot" data-en="151 m escort · Twin-screw turn · At rest">護衛艦151m級　その場回頭・停止発進</option>
+ <option value="south" data-en="151 m escort · South to Line E">護衛艦151m級　南航 → E線</option>
+ <option value="inbound" data-en="151 m escort · Line E to Uraga">護衛艦151m級　E線 → 浦賀水道</option>
+ <option value="outbound" data-en="151 m escort · South gate to Line E">護衛艦151m級　南口付近 → E線</option>
  <option value="cargo" selected data-en="Container ship · 200 m · Northbound">コンテナ船 200 m級　北航</option>
  <option value="container364" data-en="364 m container ship · Northbound">コンテナ船364m級　北航</option>
  <option value="encounter" data-en="Exercise · Meet a large container ship and JCG traffic">すれ違い演習　大型コンテナ船・巡視船艇</option>
@@ -123,7 +124,7 @@
  <option value="vhfFerry" data-en="Pleasure craft · Kurihama ferry crossing">プレジャーボート　久里浜沖フェリー航路</option>
  <option value="ferry" data-en="Pleasure boat · Ferry route">プレジャーボート　フェリー航路付近</option>
  <option value="fast" data-en="Pleasure boat · Jetfoil route">プレジャーボート　高速船航路付近</option>
- <option value="harumiRun" data-en="150 m escort · Uraga to Harumi via Nakanose">護衛艦150m級　浦賀 → 中ノ瀬 → 晴海ふ頭沖</option>
+ <option value="harumiRun" data-en="151 m escort · Uraga to Harumi via Nakanose">護衛艦151m級　浦賀 → 中ノ瀬 → 晴海ふ頭沖</option>
  <option value="harumi" data-en="Pleasure boat · Harumi">プレジャーボート　晴海ふ頭</option>
  </optgroup>
  </select>
@@ -153,8 +154,9 @@
  <option value="vlcc" data-en="330 m VLCC">大型原油タンカー330m級</option>
  <option value="pleasure" data-en="Pleasure boat">プレジャーボート</option>
  <option value="liner1912" data-extra data-en="1912 Ocean Liner">1912年 大型客船</option>
- <option value="escort" data-en="150 m escort">護衛艦150m級</option>
+ <option value="escort" data-en="151 m escort">護衛艦151m級</option>
  <option value="escort248" data-extra data-en="248 m escort">護衛艦248m級</option>
+ <option value="escort150" data-extra data-en="Escort ship (150 m class)">護衛艦150m級</option>
  <option value="escort161" data-extra data-en="161 m escort">護衛艦161m級</option>
  <option value="escort133" data-extra data-en="133 m escort">護衛艦133m級</option>
  <option value="mikasa" data-extra data-en="132 m battleship · historical exercise">戦艦132m級 · 歴史演習</option>
@@ -534,7 +536,7 @@
  <p data-distances data-en="At every start, ships within {guard} of your ship, centre to centre, are omitted for that run. Other ships can approach normally after the start.">開始時とやり直し時に、自船から船体中心間で{guard}以内の他船をその回の配置から除きます。開始後、外から接近する船には通常どおり接触判定があります。</p>
  <p data-en="AIS sets initial positions. Subsequent traffic is simulated, including lane following and limited avoidance. Weather uses Open-Meteo estimates at the start point. Clouds, wind speed and visibility affect the view.">AISは初期船位に使用。以後は航路追従と一部の避航を含むシミュレーションで、実際の航跡とは異なります。気象は開始地点のOpen-Meteo推算値で、雲量・風速・視程を描画に反映します。取得できないときは設定風速を使います。</p>
  <p data-en="Estimated surface current including tides from Copernicus Marine via Open-Meteo. Grid about 8 km. No current applied where missing. Daylight is estimated from solar altitude. The lighthouse flashes are hidden during the day. Lighthouse patterns use estimated phase and flash duration. Daini Kaiho shows its temporary white light on Dec 25–26, 2026. No live updates of light notices.">潮汐を含む表層流はCopernicus Marineの約8 km格子の予報を補間した推算値です。範囲外・欠測時は適用しません。太陽高度の近似値により明るさを変え、日中は灯台の閃光を非表示にします。灯台はシミュレーション時間に合わせて明滅し、閃光の幅、群内の間隔と開始位相は近似です。第二海堡は12月25〜26日のシナリオで海保通報の仮灯（白5秒1閃）を表示。その他の日は通常灯質を使用し、復旧情報の自動更新はありません。</p>
- <p data-en="The 150 m escort is a simulation model. Bridge eye heights and manoeuvring characteristics are estimates.">護衛艦150m級は外観の参考に実艦の標記を使用。艦橋視点の眼高と運動特性は推定です。舵角上限は左右30°です。後進しただけでは終了しません。</p>
+ <p data-en="The 151 m escort is a simulation model. Bridge eye heights and manoeuvring characteristics are estimates.">護衛艦151m級は外観の参考に実艦の標記を使用。艦橋視点の眼高と運動特性は推定です。舵角上限は左右30°です。後進しただけでは終了しません。</p>
  <p data-en="Container ships have four manoeuvring orders ahead, sea full, STOP and four astern. Speeds indicate steady water speed. The shaft takes time to reverse. STOP leaves the vessel coasting. At low speed the rudder becomes less effective.">コンテナ船の前進は極微速、微速、半速、港内全速、航海全速。後進は4段です。ボタンの速力は直進での目安。停止を指示しても惰力で進みます。前後進の切替時は反転待ちを表示します。低速ほど舵効きが落ちます。</p>
  <p data-en="Exercise vessels are only used on AIS failure.">すれ違い演習の架空船はAIS取得失敗時のみ使用します。</p>
  <p data-en="For Yokosuka, stay in the northbound lane up to the gold 235° line from Dai-Ichi Kaiho. No restart is needed, including from the default northbound start. The west edge beyond that line is highlighted in green. Give way to traffic following the route. The green lateral No. 5 is different from red-and-white Centre No. 5.">標準の北航のまま横須賀へ向かえます。コンテナ船とE線からの北航でも同様です。横須賀向けは施行規則別表第一第3号の航海を想定。第一海堡南西端から235°に引いた金色の線まで航路に沿って北航します。西端の目印は緑の第5号灯浮標付近です。赤白の中央第5号とは別です。金線を通過したら南航側を経て、西端の緑線から離脱できます。制限は航路を出るまで対水12 ktです。進路を知らせ、航路に沿う船を避けます。緑は安全確認や出航許可を意味しません。</p>
@@ -586,7 +588,7 @@
   <dt data-en="Seto Inland Sea">瀬戸内海</dt><dd data-en="Choose a route and ship. The arrows at Kurushima follow the simulated tide. A different channel or a deviation from the guide triggers an advisory only. Land, shoals and traffic still matter. No overhead clearance tests.">「全図」で全行程を表示。白破線は手動操船用の参考線です。来島の水色の矢印は、潮流に応じて通る水道を示します。別の水道への進入や参考線からの離脱は注意表示にとどめます。陸地・浅瀬・他船などの危険判定は有効です。橋桁との接触は判定しません。</dd>
   <dt data-en="Kanmon / Hayatomo">関門・早鞆瀬戸</dt><dd data-en="No overtaking in the Hayatomo fairway between the west edge of Kanmon Bridge and the 130° line from Hinoyamashita. Elsewhere in Kanmon, passing is conditional on keeping clear without requiring other ships to manoeuvre, and on signalling. Against the current in Hayatomo, the powered-vessel rule adds 4 kt and the pilot standard adds 5 kt.">関門橋西端から火ノ山下潮流信号所の真方位130°線までの関門航路内は追越し禁止です。その他の関門航路での追越しには、他船の動作を必要とせず安全に避けられることと所定の信号が必要です。早鞆瀬戸で逆潮時、汽船の最低速力は潮流＋4kt、水先標準は＋5ktです。</dd>
  <dt data-en="Kurushima">来島海峡</dt><dd data-en="In the direction of the current, use the middle channel. Against the current, use the west channel. Keep to the Oshima side with the current and the Shikoku side against it. With an adverse current, maintain STW of at least current speed plus 4 kt. If the current reverses within a channel you may continue through that channel. At other times check traffic before changing sides. The Kojima–Hashihama exception is available in the starting point menu. Model signals only.">通過船の原則は順中逆西。北流は西航が中水道、東航が西水道。南流は西航が西水道、東航が中水道です。順潮は大島・大下島側、逆潮は四国側を通り、逆潮時は対水速力で潮流速＋4 kt以上。中・西水道内で転流したときは同じ水道を継続できます。水道外では周囲に注意し、できる限り速やかに指定側へ。対向側への直行案内は保留します。小島・波止浜間との出入は開始地点で選択できます。順潮でも西水道を使え、他船の四国側を通ります。個別の管制指示は対象外です。「時刻連動」では2026年12月25～27日の海保公表推算を補間。期間外は模擬、北流・南流ボタンは各流向の最強時からの演習です。</dd>
-  <dt data-en="Pivot">その場回頭</dt><dd data-en="150 m escort only. Select the at-rest route or order STOP and wait for |STW| ≤3 kt. Turn port or starboard with opposing thrust. Both stop cuts the order, but rotation subsides gradually and the ship drifts with the current. A normal engine order also ends split thrust. This is an estimated model.">護衛艦150m級の停止発進を選ぶか、機関「停止」を指示。ログ速が前後進とも3 kt以内で「左回頭」「右回頭」を使えます。左右の軸に逆向きの推力をかけ、舵は中央を指示します。「両舷停止」で推力を落としても回頭はしばらく続き、潮流でも流されます。通常の機関指示でも解除。速力条件と性能はシミュレーターの設定です。</dd>
+  <dt data-en="Pivot">その場回頭</dt><dd data-en="151 m escort only. Select the at-rest route or order STOP and wait for |STW| ≤3 kt. Turn port or starboard with opposing thrust. Both stop cuts the order, but rotation subsides gradually and the ship drifts with the current. A normal engine order also ends split thrust. This is an estimated model.">護衛艦151m級の停止発進を選ぶか、機関「停止」を指示。ログ速が前後進とも3 kt以内で「左回頭」「右回頭」を使えます。左右の軸に逆向きの推力をかけ、舵は中央を指示します。「両舷停止」で推力を落としても回頭はしばらく続き、潮流でも流されます。通常の機関指示でも解除。速力条件と性能はシミュレーターの設定です。</dd>
   <dt>V</dt><dd data-en="Toggle instruments and guides. The aerial view keeps the helm and rudder gauge.">計器・船名・補助線の表示切替。俯瞰で隠すと舵ボタンと舵角計が残ります。</dd>
   <dt data-en="Dock">離着岸</dt><dd data-en="At 6 kt or less, select Dock. The sliders set thrust and steering. Readouts show estimated response. Thrusters fade to zero at 4 kt. On twin screws, use opposite thrust to turn and both thrusters to crab. The 224 m ferry has a main shaft and an aft pod on the same axis. N orders all neutral.">対象船で対水6 kt以下に落とし「離着岸」を押します。つまみは指示、右の数値は応答の推定です。中央の0で各指示を中立に戻せます。スラスターは4 ktで効きがなくなります。2軸船は片前片後で回頭、前後のスラスターを同じ向きにすると横移動します。224m級では主軸と後方のポッドを操作します。ポッド角は船首の回頭方向を示します。Nで全指示を中立にします。</dd>
   <dt>[ / ]</dt><dd data-en="Select Bridge, then Port wing or Stbd wing to look down either side. Drag to look around and select Bridge again to return. Wing positions are estimated.">船橋を選び、左舷ウイングまたは右舷ウイングから岸壁を見下ろします。ドラッグで見回し、船橋をもう一度押すと中央に戻ります。ウイング位置は推定です。</dd>

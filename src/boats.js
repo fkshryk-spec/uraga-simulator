@@ -715,6 +715,26 @@ function supportHull({hull,box},l,b){
   box(0x8393a0,0,d+mast/2,-.08*l,b*.11,mast,b*.09);
   box(0x8998a3,0,d,0,b+.1,.11,.36*l);
 }
+// Low-detail silhouette while the vertex-painted Blender hull is streaming.
+// Keep the same waterline, deck width and highest point through the swap.
+function escort150Base({hull,box,tube}){
+  const plate=0x85919c,deck=0x515f69,edge=0xb2bac2;
+  hull([[-75,.1,8.5,6],[-66,4.5,7,3],[-48,7,5.8,1],[-26,8.2,5],
+    [24,8.2,5],[60,7.8,5],[75,7.2,5]],[[0,.91],[.11,.96,0x34404b],[1,1,plate]],deck);
+  box(plate,0,8,-14,12.6,6,28);
+  box(plate,0,12.6,-22.4,14.5,3.2,11);
+  box(0x243b49,0,12.9,-27.95,13,1,.15);
+  box(plate,0,7,16,10,4,32);
+  for(const z of [1,22]){
+    box(plate,0,12,z,5,9,6);
+    box(deck,0,16.6,z,5,.8,6);
+  }
+  for(const z of [-13,16]){
+    const y=z<0?37:28;
+    tube(plate,[0,9,z],[0,y,z],.32,6);
+    for(const h of [y-9,y-5])box(edge,0,h,z,7,.36,1);
+  }
+}
 const models = new Map([
   ...[['msc',60,10.1],['ase',151,17.3],['mst',141,22]].map(([key,l,b])=>[key,[l,b,g=>supportHull(g,l,b)]]),
   ['kurofune', [78.3,20.4,kurofune]],
@@ -722,6 +742,7 @@ const models = new Map([
   // from the individual records, with different deck plans per class.
   ...['shimakaze','yukikaze','hibiki'].map(key=>[key,[129.5,11.2,g=>periodDestroyer(g,key)]]),
   ['escort248', [248, 38, escort248]],
+  ['escort150', [150, 16.4, escort150Base]],
   ['escort161', [161, 21, escort161]],
   ['escort133', [133, 16.3, escort133]],
   ['escort', [151, 17.4, escort]],

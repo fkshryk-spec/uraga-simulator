@@ -1,3 +1,4 @@
+import {northText} from './north-en.js';
 import {rad,m,clamp,offset,move,polar} from './north-voyage.js';
 import {wrap} from './north-weather.js';
 import {ports,marks} from './north-routes.js';
@@ -88,7 +89,7 @@ export function chartView(canvas,track,centre,scope,ready,active,ice){
   if(ready){
     g.save();drawLand(g,proj,lon0,lat0,big?12000000:Math.hypot(w,h)/scale);g.restore();
   }
-  laneOverlay(g,proj,track);
+  laneOverlay(g,proj,track,northText);
   // Flight along each leg is linear in wrapped longitude and latitude.
   g.beginPath();g.moveTo(...draw(points[0]));
   for(let i=1;i<points.length;i++){
@@ -120,7 +121,7 @@ export function chartView(canvas,track,centre,scope,ready,active,ice){
   g.save();g.translate(cx,cy);g.rotate(compassAngle);
   g.beginPath();g.moveTo(0,-9);g.lineTo(5,6);g.lineTo(0,3);g.lineTo(-5,6);g.closePath();
   g.fillStyle='#d9fbff';g.strokeStyle='#092539';g.lineWidth=2;g.stroke();g.fill();g.restore();
-  const legend=polarFull?(active?'自船の北':'起点の北'):'N';
+  const legend=polarFull?northText(active?'自船の北':'起点の北'):'N';
   const left=cx-11-g.measureText(legend).width;
   text(legend,left,cy+4,'#ddf6fb');boxes.push([left-4,0,w,28]);
   const nm=w/scale/1852*.24,base=10**Math.floor(Math.log10(nm));
@@ -202,7 +203,8 @@ export function chartView(canvas,track,centre,scope,ready,active,ice){
     for(const p of ports)if(p.region===track.route.region&&offset(centre,p).d<scope*1852)tag(p);
     if(scope<30)for(const p of marks)tag(p);
   }
-  for(const {x,y,name,accent,color} of labels){
+  for(const {x,y,name:label,accent,color} of labels){
+    const name=northText(label);
     const size=(small?11:12)+(accent?1:0);
     g.font=(accent?'bold ':'')+size+'px system-ui';
     const tw=g.measureText(name).width;

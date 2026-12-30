@@ -1,4 +1,5 @@
 import {sizedPlot,fit} from './harbor-plots.js';
+import {uragaDock} from './uraga-dock.js';
 import {atChiba,chibaFacade,chibaBuildings} from './chiba-finishes.js';
 
 // Four generic, AI-generated material samples. Land cover and geography stay
@@ -241,7 +242,9 @@ export async function harborKit(T,{scene,readPack,decode}){
     active.set(mesh,{stamp,parts,hidden});
   }
   let lastMode,lastX,lastZ,lastCheck=0;
+  const inlet=uragaDock(T,scene,batch,{readPack,decode});
   function update(mode,camera){
+    inlet.update(mode,camera);
     if(!mode){
       if(lastMode){
         for(const [m,r] of active)release(m,r);
@@ -284,7 +287,7 @@ export async function harborKit(T,{scene,readPack,decode}){
   }
   function dispose(){
     update(null);
-    material.dispose();chiba.dispose();
+    inlet.dispose();material.dispose();chiba.dispose();
     for(const item of models.values())item.geom.dispose();
     apron?.dispose();atlas.dispose();bitmap.close();
     delete scene.userData.harborKit;

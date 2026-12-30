@@ -17,6 +17,7 @@ import {dockingGear} from './docking-drive.js';
 import {configure199,driveChoices199} from './ferry199-drive.js';
 import {ulcvStart,ulcvGuide} from './ulcv.js';
 import {fitsTatsumi,tatsumiPart} from './tatsumi.js';
+import {inletFits,inletPart} from './uraga-inlet.js';
 import {ondoStarts} from './ondo.js';
 import {kisarazuPart} from './kisarazu.js';
 import {bisanStarts} from './bisan-ports.js';
@@ -166,7 +167,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(!timeEdited){$('Hour').value=h;$('Minute').value=m;}
     if(!ferry&&!polar)beforeNight=null;
   }
-  const secondary=o=>/^(liner1912|escort248|escort161|escort133|asev|usCarrier|usCruiser|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
+  const secondary=o=>/^(liner1912|escort248|escort150|escort161|escort133|asev|usCarrier|usCruiser|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
   function section(extra){
     bonus=extra;
     $('Areas').hidden=!extra;
@@ -272,8 +273,9 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const result=invalid||needsIcebreaker?null:checkPassage?.(id,$('Ship').value,at,$('Weather').value,+$('Part').value);
     rulesButton($('Audit'),id,english(),()=>result);
     const atTatsumi=id==='bayTokyo'&&tatsumiPart($('Part').value);
+    const inlet=id==='bayTokyo'&&inletPart($('Part').value);
     const heavy=id==='bayTokyo'&&ulcvStart($('Part').value);
-    const oversize=!!heavy&&$('Ship').value!=='container400'||atTatsumi&&!fitsTatsumi(vesselSpecs[$('Ship').value]);
+    const oversize=inlet&&!inletFits(vesselSpecs[$('Ship').value])||!!heavy&&$('Ship').value!=='container400'||atTatsumi&&!fitsTatsumi(vesselSpecs[$('Ship').value]);
     const box=$('Restrictions'),button=$('Start'),blocked=invalid||oversize||!!result?.blocked||
       (region!=='tokyo'&&(!$('Ship').value||!!excluded(id,$('Ship').value)));
     const gear=thrusterControls(vesselSpecs[$('Ship').value],tr);
@@ -292,11 +294,13 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       electric:tr('電気推進・双ポッド・船首スラスター','Twin electric pods · bow thruster'),
       singleDual:tr('単軸・船首船尾スラスター','Single screw · bow and stern thrusters'),
       pod:tr('主軸・CRPポッド・船首スラスター','Main · CRP pod · bow thruster'),single:tr('単軸・船首スラスター','Single screw · bow thruster')})[type];
-    const guidance=heavy?(oversize?tr('400m級コンテナ船を選んでください。','Select the 24,000 TEU ship.'):ulcvGuide(heavy,english())):atTatsumi?(oversize?tr('辰巳の接岸体験は全長80 m以下・喫水5 m未満の船を選択してください。','For this exercise select a ship up to 80 m with draft under 5 m.'):
+    const guidance=inlet?tr('浦賀港は小型船専用（模擬、全長30 m・喫水2.5 m以下）。渡船に注意。水深未確認。','Uraga Harbour · simulated approach, LOA ≤30 m, draft ≤2.5 m. Watch for the ferry. Depth unverified.'):
+      heavy?(oversize?tr('400m級コンテナ船を選んでください。','Select the 24,000 TEU ship.'):ulcvGuide(heavy,english())):atTatsumi?(oversize?tr('辰巳の接岸体験は全長80 m以下・喫水5 m未満の船を選択してください。','For this exercise select a ship up to 80 m with draft under 5 m.'):
       +$('Part').value===150?tr('右へ離岸し、南へ回頭。青海を南から回って辰巳の青い上屋へ。模擬経路・水深欠測あり。','Move off to starboard and turn south. Round Aomi to the south for the blue shed. Simulated track with depth gaps.'):
       tr('青い上屋が目印。岸壁の公表水深は5 m。接岸位置・水深の適用範囲は推定。','Look for the blue shed. Published quay depth 5 m. Berth position and depth coverage estimated.')):
       exercise?tr('開始位置は模擬。水深・受入可否は未確認。','Simulated start. Depth and berth suitability unverified.'):'';
     box.textContent=[box.dataset.note,result?.message,berthNote,guidance,docking,
+      $('Ship').value==='escort150'&&tr('操船性能・外観は推定。装備は外観のみ。','Handling and appearance estimated. Equipment is visual only.'),
       drive&&tr('離着岸（6 kt以下・推定）','Dock (≤6 kt, estimated) ')+drive].filter(Boolean).join('　');
     box.hidden=!box.textContent;
     $('Form').classList.toggle('hasPassageNote',!!result?.message||bonus);
@@ -428,17 +432,17 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     dialog.close();
     document.body.classList.remove('launching','launchSetup');
   }
-  function home(){
+  function home(resetAtlas=true){
     $('Version').textContent=byId('homePort').dataset.version;
     set('Updates','更新履歴','Updates');
-    set('Kicker','URAGA CHANNEL','浦賀水道');
+    set('Kicker','URAGA CHANNEL','SHIP SIMULATOR');
     set('Title','浦賀水道','Uraga Channel');
     set('Sub','操船シミュレーター','Ship Simulator');
     set('Settings','出航準備','Prepare to sail');
-    set('Language','EN','日本語');
+    set('Language','EN','JA');
     set('Observe','世界マップ鑑賞','Explore the globe');
     set('World','世界航行','World sailing');
-    set('North','遠洋・北極海','Ocean routes · JP');
+    set('North','遠洋・北極海','Ocean routes');
     $('Language').hidden=!byId('language');
     set('AreaLabel','航行モード','Sailing mode');
     set('PrimaryBay','浦賀水道','Uraga Channel');
@@ -482,7 +486,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       $('Areas').append(b);
     }
     section(false);remembered.set('tokyo','cargo');mode='fixed';choose('tokyo');show(false);
-    atlas.open();
+    atlas.open(resetAtlas);
   }
   function goal(title){
     atlas.hide();
@@ -517,6 +521,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if($('Route').value==='bayTokyo'&&$('Part').value==='132')$('Ship').value='ferry145';
     if($('Route').value==='bayTokyo'&&ulcvStart($('Part').value))$('Ship').value='container400';
     if($('Route').value==='bayTokyo'&&tatsumiPart($('Part').value)&&!fitsTatsumi(vesselSpecs[$('Ship').value]))$('Ship').value='coastal499';
+    if($('Route').value==='bayTokyo'&&inletPart($('Part').value))$('Ship').value='pleasure';
     nightClock();
     if(coasterPart()&&!vesselSpecs[$('Ship').value]?.coastal499)$('Ship').value='coastal499';
     conditions(mode);check();
@@ -588,5 +593,13 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       if(record.kind==='world'){close();observe(true,{saved:record});return;}
       await resume(record);close();
     }});
+  const language=document.createElement('button');
+  language.id='startLanguage';language.type='button';language.textContent='EN';language.title='English';
+  byId('atlasTools').append(language);
+  language.onclick=()=>byId('language').click();
+  window.addEventListener('uraga-language',()=>{
+    language.textContent=tr('EN','JA');language.title=tr('English','Japanese');
+    if(dialog.open&&dialog.classList.contains('atlasOpen'))home(false);
+  });
   return {locate,home,goal,simulatedFor,isOpen:()=>dialog.open};
 }

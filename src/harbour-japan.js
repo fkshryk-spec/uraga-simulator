@@ -15,6 +15,10 @@ function port(id,sources,fields){
 }
 
 export const JAPAN_HARBOURS=[
+  {id:'uragaPort',name:'浦賀港',en:'Uraga Harbour',lon:139.71999,lat:35.24197,point:'横須賀港浦賀地区・渡船場沖の代表点（概略）',
+    sources:[['横須賀市｜浦賀レンガドック','https://www.city.yokosuka.kanagawa.jp/0810/uraga-dock.html'],['浦賀の渡し｜運航案内','https://ponponsen.jp/']],
+    fields:{berth:partial('旧造船所のレンガドックを海上から見学。入渠はできません。',1),
+      passenger:checked('東西の両岸を結ぶ渡し船',2),size:partial('ゲーム内の見学コースは小型船用。実際の制限と水深は未確認。',1)}},
   port('tatsumi',[
     ['東京都港湾局｜東京港の主な港湾施設','https://www.kouwan.metro.tokyo.lg.jp/documents/d/kouwan/7kousei_1#page=17'],
     ['貨物輸送のご案内｜辰巳貨物営業所','https://www.tokaikisen.co.jp/cargo/'],

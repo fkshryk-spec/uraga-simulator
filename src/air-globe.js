@@ -111,8 +111,8 @@ export function airAtlas(root,tr,signal){
   panel.id='airAtlas';panel.hidden=true;
   const el=id=>panel.querySelector('#air'+id);
   const name=id=>tr(airCities[id],id);
-  const routeName=([a,b])=>name(a)+' ↔ '+name(b);
-  panel.innerHTML=`
+  const routeName=([a,b],tr)=>tr(airCities[a],a)+' ↔ '+tr(airCities[b],b);
+  tr.html(panel,tr=>`
     <canvas id="airCanvas" tabindex="0" aria-label="${tr('ドラッグまたは矢印キーで地球を回す','Drag or press arrow keys to rotate the globe')}"></canvas>
     <div id="airTop"><strong>${tr('世界空路','Air routes')}</strong>
       <button id="airRefs" aria-expanded="false">${tr('出典','Sources')}</button>
@@ -120,7 +120,7 @@ export function airAtlas(root,tr,signal){
     </div>
     <div id="airSidebar" class="glass">
       <label>${tr('往復空路 · 推定','Round trip · estimated')}
-        <select id="airRoute">${airPairs.map((p,i)=>'<option value="'+i+'">'+routeName(p)+'</option>').join('')}</select>
+        <select id="airRoute">${airPairs.map((p,i)=>'<option value="'+i+'">'+routeName(p,tr)+'</option>').join('')}</select>
       </label>
       <div id="airWind">
         <label>${tr('季節','Season')}<select id="airSeason">
@@ -142,13 +142,14 @@ export function airAtlas(root,tr,signal){
       <p>${tr('日欧間の北回りと南回りの公表事例を参考に、ロシア・ウクライナ上空を避ける経路を作成。実便、最新の空域規制、運航時刻を示すものではありません。','Europe–Japan examples include northern and southern detours around Russia and Ukraine. Not actual flights, current restrictions or timetables.')}</p>
       <p>${tr('空港の位置はOurAirports、陸地はNatural Earthを簡略化。中間点、季節の偏西風、巡航速度は推定値です。航法には使用できません。','Airports from OurAirports, simplified Natural Earth land. Waypoints, seasonal winds and cruise speeds are illustrative. Not for navigation.')}</p>
       ${links.map(([title,url])=>'<a href="'+url+'" target="_blank" rel="noreferrer">'+title+'</a>').join('')}
-    </div>`;
+    </div>`);
   root.append(panel);
   const canvas=el('Canvas'),ctx=canvas.getContext('2d');
   let sphere,trip,tracks,hours=0,lon=0,lat=0,drag=null,playing=true,tracking=true,last,dirty=true;
   const widthKm=k=>Math.round(k).toLocaleString('en-US')+' km';
   function follow(value){tracking=value;el('Follow').setAttribute('aria-pressed',String(value));dirty=true}
   function run(value){playing=value;el('Play').textContent=playing?tr('停止','Pause'):tr('再生','Play');dirty=true}
+  tr.onChange(()=>{delete el('Note').dataset.trip;run(playing);});
   function caption(leg){return leg.start+' → '+leg.end+'<small>'+widthKm(leg.km)+'</small>'}
   function route(reset){
     const progress=!reset&&trip?hours/trip.hours:0;
