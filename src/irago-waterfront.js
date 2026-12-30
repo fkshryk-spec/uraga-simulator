@@ -1,14 +1,10 @@
 // Ise Bay visual layer. Coordinates in degrees, local dimensions in metres.
-// See IRAGO-LAND.md. No collision geometry, vessel rules or route changes.
+// See IRAGO-LAND.md. Physical gates use the same axes in bridge-spans.js.
 import works from '../assets/nagoya/works.json' with {type:'json'};
 import {iseSites,ferryYard} from './ise-sites.js';
+import {crossings} from './nagoya-decks.js';
+export {crossings};
 const rad=Math.PI/180;
-export const crossings=[
-  ['West',136.83444,35.05210,.1,758],
-  ['West',136.83437,35.05164,.16,758],
-  ['Central',136.86029,35.05340,6.25,1170],
-  ['East',136.87892,35.05339,-14.3,700]
-];
 // Motor pools are illustrative subsets. Rows are deliberately separated by
 // clear traffic aisles, never filled to the site's published maximum.
 export const pools=[
@@ -124,8 +120,8 @@ export function nagoyaScene(T,scene,model,surface){
       join(end(n,1),along(fork,0,n?-8.5:8.5,0),41,44,16.9);
       join(end(n,-1),project(136.823,35.0521-n*.00048),41,21,15);
     }
-    join(fork,end(2,-1),44,57);join(end(2,1),end(3,-1),57,40);
-    join(end(3,1),project(136.8917,35.0507),40,21);
+    join(fork,end(2,-1),44,57);join(end(2,1),end(3,-1),57,43);
+    join(end(3,1),project(136.8917,35.0507),43,21);
     flush(center,17400);
     // The light list rounds to 0.1 minute. Attach the visible lamps to the
     // seaward edge of the model at the listed longitudes.

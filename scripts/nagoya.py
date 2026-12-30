@@ -91,7 +91,7 @@ def bridge(name,col,L,H,span,w,clearance):
     bake(name)
 bridge('West',0xcf4239,758,127,405,15,39)
 bridge('Central',0xf6f6f1,1170,195,590,33,55)
-bridge('East',0x317fbe,700,130,410,33,38)
+bridge('East',0x317fbe,700,130,410,33,41)
 # Modular deck between bridge endpoints.
 box(0x71868c,0,0,0,100,34,4)
 for s in [-1,1]:
