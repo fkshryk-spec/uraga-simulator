@@ -82,9 +82,11 @@ const ryukyuHarbors=modelLoader('ryukyu','ryukyu-harbor','ryukyuHarbors',{
 });
 const polar=modelLoader('polar','polar-scene','polarScene',{POLAR_SHIP:modelPack('icebreaker'),POLAR_BASE:modelPack('syowa')});
 const crew=modelLoader('crew','crew-model','crewModel',{CREW_GLB:modelPack('mooring','crew')});
+const raftGLB=modelPack('raft','harbor');
 const harborKit=modelLoader('harbor','harbor-kit','harborKit',{HARBOR_GLB:modelPack('kit','harbor'),
   URAGA_GLB:modelPack('uraga','harbor'),HARBOR_TEXTURE:modelPack('materials','harbor','webp')});
 const north=modelLoader('north','north','openNorth',{
+  RAFT_GLB:raftGLB,
   OSAKA_GLB:osakaGLB,
   SUPPLY_GLB:modelPack('supply','harbor'),
   BRITAIN_GLB:modelPack('britain','harbor'),
@@ -112,6 +114,7 @@ const run=bundleWithAreas((areaModule,roofModule,masks)=>{
     '--define:OBSERVER_PACK='+JSON.stringify(observer),'--define:NORTH_PACK='+JSON.stringify(north),'--define:NAGOYA_PACK='+JSON.stringify(nagoya),'--alias:#area-data='+areaModule,
     '--define:POLAR_PACK='+JSON.stringify(polar),'--define:YARD_MASKS='+JSON.stringify(masks),
     '--define:CREW_PACK='+JSON.stringify(crew),'--define:HARBOR_PACK='+JSON.stringify(harborKit),
+    '--define:RAFT_GLB='+JSON.stringify(raftGLB),
     '--define:MODEL_RUNTIME='+JSON.stringify(runtime),'--define:FLEET_PACK='+JSON.stringify(fleet),
     '--define:EQUIPMENT_PACK='+JSON.stringify(equipment),
     '--define:SHIBAURA_PACK='+JSON.stringify(shibaura),

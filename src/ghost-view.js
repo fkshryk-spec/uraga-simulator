@@ -1,3 +1,4 @@
+import {raftView} from './ghost-raft-view.js';
 // Ghosts are draw-only. Never add another player's boat to the AIS list,
 // pilot AI, forecast silhouettes or ship traffic that feeds collision tests.
 const civilian=new Set(('pleasure oceanYacht container cargo container400 container364 liner1912 ferry icebreaker pctc roro cable cargoFerry121 ferry144 ferry145 ferry199 cruise230 ferry224 coastal499 box499 oil499 cement499 bulk190 cape290 lng tanker jetfoil passenger polarCruise fishing generalCargo jpCoaster utility tug survey vehicleCarrier shirahama').split(' '));
@@ -7,7 +8,8 @@ const domestic=new Set('kurofune escort escort133 escort150 escort161 escort248 
 export function ghostShape(model,japan){
   if(civilian.has(model)||japan&&domestic.has(model))return model;
 }
-export function ghostView(T,scene,makeBoat,env,layer,offset){
+export function ghostView(T,scene,makeBoat,env,layer,offset,decode){
+  let rig;
   const visible=new Map(),paint=new Map(),v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3();
   let state,selected,prompt,english=false;
   function closePrompt(){
@@ -44,7 +46,14 @@ export function ghostView(T,scene,makeBoat,env,layer,offset){
     };
     cancel.onclick=closePrompt;
     prompt.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')closePrompt();});
-    prompt.append(name,note,confirm,cancel);document.body.append(prompt);cancel.focus({preventScroll:true});
+    prompt.append(name,note,confirm,cancel);
+    if(restore&&state.beginGhostRaft&&!state.ghostRaft){
+      note.textContent=english?'For gentle contact only. Share your ship, align parallel at 1×, relative speed at most 0.68 kt. Other collisions end your voyage.':'自船を表示し、等倍で平行に並び、相対速力0.68 kt以下で静かに寄せます。通常の接触や高速接触は航海終了です。';
+      const start=action(english?'Come alongside':'目差し横付けを始める','ghostRaft',true);
+      start.onclick=()=>{if(selected===rec&&rec.solid)state.beginGhostRaft(rec.id);closePrompt();};
+      prompt.append(start);
+    }
+    document.body.append(prompt);cancel.focus({preventScroll:true});
     return true;
   }
   function add(g,model){
@@ -146,6 +155,8 @@ export function ghostView(T,scene,makeBoat,env,layer,offset){
       tags.push([left,top,half]);button.style.left=left+'px';button.style.top=top+'px';button.hidden=false;
     }
     for(const [k,rec] of visible)if(!seen.has(k)){remove(rec);visible.delete(k);}
+    if(s?.ghostRaft||s?.ghosts?.some(g=>g.raft&&g.raft.phase!=='clear'))rig??=raftView(T,scene,decode);
+    rig?.draw(s,visible,time,env);
   }
   function pick(x,y,rect){
     let near=Infinity,target;
@@ -160,7 +171,7 @@ export function ghostView(T,scene,makeBoat,env,layer,offset){
     return activate(target);
   }
   function dispose(){
-    closePrompt();state=null;
+    closePrompt();state=null;rig?.dispose();
     for(const rec of visible.values())remove(rec);
     visible.clear();
     for(const material of paint.values())material.dispose();

@@ -106,7 +106,7 @@ export async function newScene(T,tools,canvas,glass,start){
   if(start.dock){yaw=start.dock.buoy?.82:1.03;pitch=.52;zoom=1.32;}
   if(polarSky&&start.season==='aurora'){yaw=-.41;pitch=.118;zoom=1.98;}
   const controls=new AbortController(),signal=controls.signal;
-  const players=ghostView(T,scene,makeBoat,env,canvas.parentElement,offset);
+  const players=ghostView(T,scene,makeBoat,env,canvas.parentElement,offset,pack=>runtime.decode(pack,readPack));
   let tap;
   canvas.addEventListener('pointerdown',e=>{
     tap=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;

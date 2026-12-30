@@ -24,6 +24,7 @@ import {bisanStarts} from './bisan-ports.js';
 import {bisanRoute} from './bisan-rules.js';
 import {departureParts,departureInstant} from './departure-clock.js';
 import {hasCalendarTraffic} from './traffic-calendar.js';
+import {trafficScenes,offersTrafficScenes,validTrafficScene} from './departure-traffic.js';
 export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o.dataset.route===route);
 // Port-specific ships are omitted entirely outside their own chart.
 const extraShip=o=>o.dataset.extra!==undefined;
@@ -101,6 +102,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
           <label id="launchSky"><span id="launchSkyLabel"></span><select id="launchWeather">
             <option value="fair"></option><option value="auto"></option><option value="rain"></option><option value="fog"></option><option value="rough"></option>
           </select></label>
+          <label id="launchSceneBox" hidden><span id="launchSceneLabel"></span>
+            <select id="launchScene" aria-describedby="launchHint"></select></label>
           <div id="launchToggles">
             <label><input id="launchCurrent" type="checkbox" checked><b id="launchCurrentLabel"></b></label>
             <label><input id="launchSound" type="checkbox" checked><b id="launchSoundLabel"></b></label>
@@ -191,12 +194,15 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   const trafficGroup=id=>bisanRoute(id)?'bisan':'other';
   const simulatedFor=id=>hasCalendarTraffic(id)&&choices[trafficGroup(id)];
   const simulated=()=>!$('TrafficOption').hidden&&$('Simulated').checked;
+  const selectedScene=()=>validTrafficScene($('Route').value,$('Scene').value)?$('Scene').value:'';
   function trafficGuide(id,live){
     const bisan=bisanRoute(id),akashi=['akashi','awaji'].includes(id);
     const supported=hasCalendarTraffic(id);
-    $('TrafficOption').hidden=!supported||live;
+    $('SceneBox').hidden=!offersTrafficScenes(id);
+    const scene=selectedScene();
+    $('TrafficOption').hidden=!supported||live||!!scene;
     $('Simulated').checked=!live&&simulatedFor(id);
-    $('TrafficGuide').hidden=!bonus||!(bisan||akashi||region==='tokyo'&&supported);
+    $('TrafficGuide').hidden=!!scene||!bonus||!(bisan||akashi||region==='tokyo'&&supported);
     $('Sources').hidden=!bisan;
     set('Sources','根拠資料：GitHub','Sources · GitHub');
     set('GuideTitle','混雑の目安（模擬・推定）','Traffic patterns · simulated estimates');
@@ -261,7 +267,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       }
       return;
     }
-    $('Hint').textContent=simulated()?tr('指定日時に応じた架空交通です。実際のAISは使いません。','Simulated fleet for this date and time. No live AIS.'):
+    $('Hint').textContent=selectedScene()?tr('出航時の模擬配置です。実際のAISは使いません。採点はありません。','Simulated starting traffic · no AIS or scoring.'):
+      simulated()?tr('指定日時に応じた架空交通です。実際のAISは使いません。','Simulated fleet for this date and time. No live AIS.'):
       bisanRoute(id)?tr('初回取得のAIS船位を使います。小型船の一部は模擬です。','Initial AIS positions. Some small boats may be simulated.'):
       tr('AISは初回取得の船位です。履歴は出航後「過去を指定」。','Initial AIS snapshot. For history, select Past time after departure.');
   }
@@ -468,6 +475,11 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     [...$('Weather').options].forEach((o,i)=>o.textContent=tr(...skies[i]));
     set('CurrentLabel','潮流を適用','Current drift');
     set('SimulatedLabel','日時別の模擬交通','Simulated traffic');
+    set('SceneLabel','交通の場面','Traffic scene');
+    const scene=$('Scene').value;
+    $('Scene').replaceChildren(new Option(tr('通常（AIS・日時別）','Normal · AIS or schedule'),''),
+      ...Object.entries(trafficScenes).map(([key,label])=>new Option(tr(...label),key)));
+    if(Object.hasOwn(trafficScenes,scene))$('Scene').value=scene;
     $('Date').ariaLabel=tr('出航日','Departure date');
     $('Hour').ariaLabel=tr('出航時刻・時','Hour');
     $('Minute').ariaLabel=tr('出航時刻・分','Minute');
@@ -534,6 +546,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(id==='Date')dateEdited=true;else timeEdited=true;
     conditions('fixed');check();
   };
+  $('Scene').onchange=()=>conditions(mode);
   $('Simulated').onchange=()=>{
     choices[trafficGroup($('Route').value)]=$('Simulated').checked;
     conditions(mode);
@@ -544,7 +557,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     source.value=$('Route').value;
     if(region!=='tokyo')byId('westShip').value=$('Ship').value;
     byId('westPart').value=$('Part').value;
-    close();start(mode==='capture'?'capture':'morning',instant(),$('Current').checked,$('Weather').value,simulated(),$('Drive199').value);
+    close();start(mode==='capture'?'capture':'morning',instant(),$('Current').checked,$('Weather').value,simulated(),$('Drive199').value,selectedScene());
   }
   const choice=$('Chart');
   $('Form').onsubmit=e=>{

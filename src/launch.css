@@ -110,6 +110,14 @@ html[lang=en] #launchTitle{font-size:clamp(35px,4.8vw,93px);letter-spacing:0}
 #launchToggles input:disabled+b{opacity:.5}
 #launchDialog #launchSky{display:flex;align-items:center;gap:12px;margin-top:10px}
 #launchDialog #launchSkyLabel{margin:0;flex:none}
+#launchDialog #launchSceneBox:not([hidden]){display:flex;align-items:center;gap:12px;margin-top:6px}
+#launchDialog #launchSceneLabel{margin:0;flex:none}
+#launchDialog #launchSceneBox[hidden]{display:none}
+#launchDialog #launchScene{flex:1;min-width:0;height:34px;min-height:34px}
+@media(min-width:781px) and (min-height:650px) and (max-height:840px){
+  .launchHomeView:has(#launchSceneBox:not([hidden])){padding-block:12px}
+  #launchDialog #launchForm:has(#launchSceneBox:not([hidden])){gap:7px}
+}
 #launchDialog #launchWeather{height:34px;min-height:34px;flex:1;color:var(--launchSea);font-weight:700;background-color:#133345}
 #launchDialog #launchWeather option{color:#f5fbff;background-color:#113049}
 #launchWest label[hidden]{display:none!important}
@@ -402,7 +410,7 @@ html[lang=en] header .brand{margin-left:210px}
   .launchSection{flex-direction:column-reverse;align-items:end;gap:4px}
   #launchDialog #launchObserve{font-size:11px;min-height:31px}
 }
-body.watching>:not(#observer,#homePort,#watchLoading,#atlasSaveBox,[data-ghost-own],.ghostPrompt,.ghostNotice,style,script){visibility:hidden!important;pointer-events:none!important}
+body.watching>:not(#observer,#homePort,#watchLoading,#atlasSaveBox,[data-ghost-own],.ghostPrompt,.ghostNotice,.ghostRaftHUD,style,script){visibility:hidden!important;pointer-events:none!important}
 #watchLoading{position:fixed;inset:0;z-index:11001;display:grid;place-content:center;color:#9bf5ec;background:#0c2536}
 #watchLoading button{margin:12px;padding:8px;background:#173b49;border-radius:8px}
 .launchSection{gap:clamp(5px,.65vw,10px)}

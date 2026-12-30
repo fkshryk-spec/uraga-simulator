@@ -358,7 +358,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
 
   const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere();
   const labels=[],layer=document.getElementById('labels');
-  const players=ghostView(T,scene,makeBoat,env,layer);
+  const players=ghostView(T,scene,makeBoat,env,layer,null,async pack=>(await modelTools()).decode(pack,readPack));
   const portsInView=harbourMarkers(layer);
   let inSight=[],labelled=[];
   // Use the hull's projected centre line for touch hits even on a single-pixel

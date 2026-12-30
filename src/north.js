@@ -1,5 +1,5 @@
 import {oceanLabels} from './north-en.js';
-import {requestPersistence} from './device-store.js';
+import {requestPersistence,shipKey,saveShipValue} from './device-store.js';
 import {ghostSession} from './ghost-session.js';
 import {automatic,openRecords,seaEntry} from './atlas-store.js';
 import {northern,fetchAurora,describeAurora} from './north-aurora.js';
@@ -158,7 +158,7 @@ export function openNorth(T,tools){
   signal.addEventListener('abort',()=>{++serial;currentFetch?.abort();closeScene();root.remove();},{once:true});
   function restoreButton(){
     try{
-      const v=JSON.parse(localStorage.getItem(storage)),a=v?.state;
+      const v=JSON.parse(localStorage.getItem(shipKey(storage))),a=v?.state;
       const route=routes.find(r=>r.id===a?.id&&r.region===a?.region);
       if(v?.version===1&&route&&a.ship?.id===v.options?.ship?.id&&a.id===v.options.id&&a.region===v.options.region&&
          [a.start,a.end,a.index].every(Number.isInteger)&&a.start>=0&&a.start<a.end&&
@@ -461,11 +461,22 @@ export function openNorth(T,tools){
     $('gulfPanama').hidden=!panamaHandoff(s,track);
     if(s.done){put('expRemain',s.goal+'　到着');$('expPause').disabled=true;}
   }
-  function run(now){
+  let background;
+  document.addEventListener('visibilitychange',()=>{
+    clearInterval(background);
+    if(!document.hidden||!ghosts.sharing)return;
+    background=setInterval(()=>{
+      if(!s||!document.hidden||!ghosts.sharing||s.done||s.rate!==1){clearInterval(background);return;}
+      run(performance.now(),true);
+    },300);
+  },{signal});
+  signal.addEventListener('abort',()=>clearInterval(background),{once:true});
+  function run(now,hidden=false){
     if(!s||signal.aborted)return;
     const wall=s.done||s.paused?0:Math.max(0,Math.min(.25,(now-last)/1000));last=now;
     const dt=wall*s.rate;
     if(!s.paused&&!s.done)refresh(s);
+    const before={lon:s.lon,lat:s.lat,epoch:s.epoch};
     const assisted=!!s.dock;
     if(assisted){
       s.appliedRate=s.rate;s.rateReason='';
@@ -483,9 +494,16 @@ export function openNorth(T,tools){
         }
       }).finally(()=>{clearTimeout(timer);if(c===fetchingAurora)fetchingAurora=null;});
     }
+    if(s.ghostSelf&&s.epoch>before.epoch){
+      const delta=offset(before,s),seconds=(s.epoch-before.epoch)/1000;
+      s.ghostSelf.overGround={vx:delta.x/seconds,vz:delta.z/seconds};
+      s.ghostSelf.level=Number.isFinite(w.level)?w.level:null;
+      s.ghostSelf.crossWind=w.windMS*.018*s.windage*Math.sin((s.heading-w.windDir)*Math.PI/180);
+    }
     if(ghosts.frame(s.done?null:s,ghostShip,()=>s,s.heading*Math.PI/180,s.appliedRate??s.rate,!s.paused&&!s.done,true)){
       s.paused=true;setHelm();$('ghostEnd').showModal();
     }
+    if(hidden)return;
     lights=scene.draw(s,track,w,ice,now/1000,solar);
     if(now-lastUI>180||!lastUI){info(w,ice);lastUI=now;}
     if(now-lastMap>(full?1300:450)||!lastMap){
@@ -583,7 +601,7 @@ export function openNorth(T,tools){
   $('expPause').onclick=()=>{s.paused=!s.paused;setHelm();};
   $('saveTrip').onclick=()=>{
     try{
-      localStorage.setItem(storage,JSON.stringify({version:1,state:s,options:opts}));
+      saveShipValue(storage,JSON.stringify({version:1,state:s,options:opts}));
       requestPersistence();restoreButton();
       message('この端末に保存しました　'+nm(s.at));
       s.paused=true;setHelm();openRecords(record);

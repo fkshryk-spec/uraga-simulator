@@ -1,6 +1,6 @@
 // Named portable checkpoints. Never serialise AIS records, URLs, device paths,
 // shared charts, executable state, the live ship registry or camera references.
-import {requestPersistence,persistenceStatus,settingsFile,applySettings} from './device-store.js';
+import {requestPersistence,persistenceStatus,settingsFile,applySettings,uniqueSaveId,shipKey,shipSlot} from './device-store.js';
 const text=(ja,en)=>globalThis.document?.documentElement?.lang==='en'?en:ja;
 const prefix='uraga.book.v1.';
 const numeric=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
@@ -54,10 +54,10 @@ export function decodeEntry(source){
   if(v?.version!==1||typeof v.name!=='string'||v.name.length>48||!numeric(v.at,0,1e13)||!validEntry(v.data))throw Error(text('この航海記録は読み込めません','This voyage cannot be opened'));
   return v;
 }
-export function saveEntry(data,name,auto=false){
+export function saveEntry(data,name,auto=false,profile=shipSlot()){
   if(!validEntry(data))throw Error(text('航行中に保存してください','Save while underway'));
   const at=Date.now(),record=JSON.stringify({version:1,at,data,name:String(name||data.id).trim().slice(0,48)});
-  const slot=prefix+(auto?'auto.'+data.kind:'user.'+at);
+  const slot=shipKey(prefix+(auto?'auto.'+data.kind:'user.'+at+'.'+uniqueSaveId()),profile);
   try{localStorage.setItem(slot,record);}catch{throw Error(text('保存できません。空き容量とサイトの保存設定を確認してください。','Could not save. Check available space and site storage permissions.'));}
   return slot;
 }
@@ -80,6 +80,8 @@ export function openRecords(getData,restore){
   const output=box.querySelector('p'),rows=box.querySelector('article'),bar=box.querySelector('section');
   const say=t=>output.textContent=t;
   const status=document.createElement('small'),note=document.createElement('small');
+  const profile=shipSlot();
+  box.querySelector('strong').textContent+=profile.startsWith('r')?'':text('　保存枠 ',' · Slot ')+profile;
   status.id='devicePersistence';status.setAttribute('aria-live','polite');
   status.style.display=note.style.display='block';
   status.style.color='#8be7d6';
@@ -150,7 +152,9 @@ export function openRecords(getData,restore){
     for(const [key,v] of entries.sort((a,b)=>b[1].at-a[1].at)){
       const group=document.createElement('section'),row=document.createElement('div'),label=document.createElement('span');
       label.textContent=v.name.replace(/^自動保存　/,text('自動保存　','Autosave · '));
-      const meta=document.createElement('small');meta.textContent=v.data.id+' · '+v.data.key+'　'+new Date(v.at).toLocaleString(text('ja-JP','en-GB'));
+      const id=key.match(/\.slot-([a-z0-9]+)$/)?.[1]??'1';
+      const scope=id===profile?text('このタブ','This tab'):id.startsWith('r')?text('別のタブ','Other tab'):text('保存枠 ','Slot ')+id;
+      const meta=document.createElement('small');meta.textContent=scope+' · '+v.data.id+' · '+v.data.key+'　'+new Date(v.at).toLocaleString(text('ja-JP','en-GB'));
       row.append(label);
       if(restore)row.append(btn(text('再開','Resume'),async b=>{b.disabled=true;try{await restore(v.data);box.close();}finally{b.disabled=false;}}));
       row.append(btn(text('書出','Export'),()=>download(JSON.stringify(v),'uraga-'+v.at+'.json')),btn(text('削除','Delete'),b=>{if(b.textContent===text('削除','Delete')){b.textContent=text('確定','Confirm');return;}localStorage.removeItem(key);draw();}));

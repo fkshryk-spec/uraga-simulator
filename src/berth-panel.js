@@ -10,7 +10,7 @@ export function thrusterControls(spec,tr){
 }
 export function thrusterCondition(sim,tr){
   if(sim.anchor)return tr('投錨中は使用不可','Unavailable at anchor');
-  if(!sim.berthFace)return tr('岸壁付近・4 kt未満で使用可','Near a quay, below 4 kt');
+  if(!sim.berthFace&&!sim.ghostRaft)return tr('岸壁付近・4 kt未満で使用可','Near a quay, below 4 kt');
   if(!effect(sim.own.speed))return tr('4 kt未満で使用可','Slow to below 4 kt');
   return tr('操作可','Ready');
 }
@@ -153,7 +153,7 @@ export function berthPanel(engine,helm){
   const set=(el,t)=>{if(el.textContent!==t)el.textContent=t};
   return function refresh(sim,tr,enabled){
     const hasGaps=readout(sim,tr,enabled);
-    const show=enabled&&sim.own.spec.coastal499&&!sim.ended&&!sim.anchor&&sim.berthFace&&effect(sim.own.speed)>0;
+    const show=enabled&&sim.own.spec.coastal499&&!sim.ended&&!sim.anchor&&(sim.berthFace||sim.ghostRaft?.phase==='approach')&&effect(sim.own.speed)>0;
     const cargo=cargoStatus(sim),stateNow=berthStatus(sim);
     const notice=messages[cargo==='ready'&&sim.mooring?.work&&workTime(sim)<32?'pending':cargo],secured=!!sim.mooring;
     const hard=stateNow==='hard',gap=sim.berthFace?.gap;
@@ -213,8 +213,8 @@ export function berthPanel(engine,helm){
     set(right,joy?tr('右回頭 ↷','Stbd ↷'):tr('船首 右 ▶','Bow stbd ▶'));
     const tag={hard:tr('接触が強めです・減速を','Firm contact · Slow down'),
       touch:tr('防舷材に接触','Fender contact'),rest:tr('接岸・停止','Alongside · Stopped'),
-      close:tr('岸壁まで 約','Quay ~')+Math.round(sim.berthFace.gap)+' m'}[state];
-    set(status,tag+tr('  ·  推定','  ·  est.'));
+      close:tr('岸壁まで 約','Quay ~')+Math.round(sim.berthFace?.gap??0)+' m'}[state];
+    set(status,(sim.ghostRaft?tr('目差し接近','Coming alongside'):tag)+tr('  ·  推定','  ·  est.'));
     status.classList.toggle('warn',state==='hard');
     const dash=document.getElementById('dash'),chart=document.getElementById('chart');
     const top=dash.getBoundingClientRect().top;

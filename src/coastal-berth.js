@@ -124,7 +124,7 @@ export function demand(sim,x=0,y=0,yaw=0){
   if(!b.spec.coastal499)return;
   const state=sim.berthing??={};
   checkTelegraph(b,state);
-  const active=!sim.anchor&&!sim.ended&&effect(b.speed)>0&&berthAt(sim);
+  const active=!sim.anchor&&!sim.ended&&effect(b.speed)>0&&(berthAt(sim)||sim.ghostRaft?.phase==='approach');
   state.x=active?clamp(x):0;
   state.y=active&&b.spec.joystick?clamp(y):0;
   state.twist=active&&b.spec.joystick?clamp(yaw):0;
@@ -150,7 +150,7 @@ export function lowSpeedStep(sim,dt){
   if(!h)return;
   checkTelegraph(b,h);
   const {gain,yawGain}=effect(b.speed)?localThrusters(b,sim):{gain:0,yawGain:0};
-  if(!gain||sim.anchor||!berthAt(sim)){
+  if(!gain||sim.anchor||!berthAt(sim)&&sim.ghostRaft?.phase!=='approach'){
     demand(sim);
   }
   // The twin-rudder mixer can balance the bow jet to crab without yaw,
@@ -161,7 +161,7 @@ export function lowSpeedStep(sim,dt){
   b.heading+=h.turn*dt;
   b.x+=Math.cos(b.heading)*h.sway*dt;
   b.z+=Math.sin(b.heading)*h.sway*dt;
-  if(h.braking&&(b.throttle||!gain||!sim.berthFace||Math.abs(b.speed)<.002))h.braking=false;
+  if(h.braking&&(b.throttle||!gain||!sim.berthFace&&!sim.ghostRaft||Math.abs(b.speed)<.002))h.braking=false;
   if(pair&&(h.assisted||h.braking)){
     // The vectoring mixer works independently of the main shaft lag.
     const v=follow(b.speed,h.y*(h.y<0?1.1:1.5)*KNOT,4.5,dt);

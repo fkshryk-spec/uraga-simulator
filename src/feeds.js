@@ -140,7 +140,7 @@ export function createDepartureFeeds(now=()=>performance.now(),tracks=[]){
     const start=live?(area.liveStart??=epoch):request.at;
     const time=live?'live':start;
     let traffic;
-    if(!live&&request.simulated&&!request.history)traffic=Promise.resolve({simulated:true});
+    if(request.scene||!live&&request.simulated&&!request.history)traffic=Promise.resolve({simulated:true});
     else if(!live&&(request.history||ids.length)){
       // Freeze the actual departure point. A weather station can be 5 km
       // away and the player can sail while the vessel list is still loading.

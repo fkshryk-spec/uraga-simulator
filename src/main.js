@@ -60,6 +60,7 @@ import {useSample,createDepartureFeeds,AISLimit,fallbackTraffic,applyCapture,app
 import {markName} from './light-chart.js';
 import {referenceLabels} from './reference-language.js';
 import {helmLanguage} from './helm-language.js';
+import {tideAt as ghostTide} from './tide.js';
 import {ghostSession} from './ghost-session.js';
 import {positionText,project,unproject,fixedEpoch} from './coordinates.js';
 import {projectedMarks,fromYokosukaLine,centre,offersWestExit} from './zones.js';
@@ -79,6 +80,8 @@ import {bisanStarts} from './bisan-ports.js';
 import {presetTime,savedWeather} from './preset.js';
 import {departureInstant,departureParts} from './departure-clock.js';
 import {hasCalendarTraffic,exerciseCounts} from './traffic-calendar.js';
+import {trafficScenes,validTrafficScene,installScene,sceneTrafficLabel} from './departure-traffic.js';
+import {setWater} from './simulation.js';
 import {waterPanel,sampleLevel} from './water-panel.js';
 import {entryEstimate} from './harbour-space.js';
 import {rulesFor} from './regulatory-audit.js';
@@ -434,12 +437,12 @@ function run(){
       cover.feed.weather=presetWeather(weather,cover.own,previewEpoch)??savedWeather(cover.own,previewEpoch)??presetWeather('fair',cover.own,previewEpoch);
       view.center();view.orbit(-95,9);view.zoom(.94);mapDirty=true;
     },
-    start:(mode,at,enabled,weather,simulated,drive199)=>{
+    start:(mode,at,enabled,weather,simulated,drive199,scene)=>{
       ships.ferry199=configure199(shipRegister.ferry199,drive199);
     ambience.depart();
     sky=weather;
     previewEpoch=null;drift=enabled;chosenEpoch=at??Date.now();
-    request={at:chosenEpoch,ids:morningIds,calendar:mode==='morning',simulated,
+    request={at:chosenEpoch,ids:morningIds,calendar:mode==='morning',simulated,scene,sceneFor:select.value,
       polar:select.value==='syowa'&&at===syowaEpoch(+$('westPart').value),
       nightFerry:select.value==='ikiTsushima'&&at===ikiEpoch(+$('westPart').value)};
     radio.reset();flow='archive';setRate(0);
@@ -594,14 +597,16 @@ function run(){
     target.feed.simulated=mode==='morning'&&!!request.simulated;
     target.feed.historyRequested=mode==='morning'&&!!request.history;
     target.feed.weather=presetWeather(sky,target.own,trip.start)??savedWeather(target.own,trip.start);
+    if(request.scene)installScene(target,request.scene);
     const current=()=>target===sim&&pendingDeparture===trip;
     try{
       const record=await trip.record;
       if(!current()||target.ended)return;
-      if(record.simulated)applyTraining(target,record,reserve);
+      if(target.trafficScene)setWater(target,record.epoch,(_,x,z)=>record.water(record.epoch,x,z));
+      else if(record.simulated)applyTraining(target,record,reserve);
       else{applyCapture(target,record);captured=record;}
     }catch(error){
-      if(!current()||target.ended)return;
+      if(!current()||target.ended||target.trafficScene)return;
       fallbackTraffic(target,reserve);
       target.feed.failed=mode==='morning'&&request.history?'morning':true;
       target.feed.limited=error instanceof AISLimit;
@@ -656,6 +661,7 @@ function run(){
       $('areaStatus').hidden=false;
       return;
     }
+    if(request.scene&&(request.history||request.sceneFor!==id||!validTrafficScene(id,request.scene)))request.scene='';
     acceptedPart=$('westPart').value;
     $('areaStatus').hidden=true;
     pendingDeparture=null;
@@ -698,7 +704,10 @@ function run(){
       catch {if(sim.west)resetWest(sim,true,chosenEpoch);else useSample(sim,ais,true,chosenEpoch);}
     }
     if(waiting)sampleNow(sim,mode);
-    else chooseWeather(sim,captured?captured.weather:presetWeather(sky,sim.own,sim.epoch)??sim.feed.weather);
+    else{
+      if(request.scene)installScene(sim,request.scene);
+      chooseWeather(sim,captured?captured.weather:presetWeather(sky,sim.own,sim.epoch)??sim.feed.weather);
+    }
     preparePolar(sim,sky,()=>{mapDirty=true;});
     $('ending').hidden=true;$('notice').hidden=true;orderBase=indicated(sim.own);sim.own.routeSpeed=orderBase===routeKnots()&&merchantGear(sim.own.spec);panel();toggleHold(false);setBow(false);syncClock();setClean(false);
     startFlights(sim);
@@ -1225,8 +1234,24 @@ function run(){
   });
   window.addEventListener('keyup',e=>keys.delete(navKeys[e.code]));
   window.addEventListener('blur',()=>{keys.clear();});
+  // requestAnimationFrame can stop on a hidden tab. Only a player who
+  // opted into sharing keeps a 1× voyage running. Never draw or play audio.
+  let shipTimer;
   document.addEventListener('visibilitychange',()=>{
-    last=performance.now();if(document.hidden)silenceBugle(); if(document.hidden&&!sim.ended)toggleHold(true);
+    clearInterval(shipTimer);
+    last=performance.now();
+    if(!document.hidden)return;
+    silenceBugle();
+    if(!ghosts.sharing||rate!==1){if(!sim.ended)toggleHold(true);return;}
+    shipTimer=setInterval(()=>{
+      if(!document.hidden||!ghosts.sharing||sim.ended||rate!==1||observing||launch.isOpen()){
+        clearInterval(shipTimer);if(document.hidden&&!sim.ended)toggleHold(true);return;
+      }
+      const now=performance.now(),elapsed=Math.min(1,Math.max(0,(now-last)/1000));last=now;
+      const running=!paused&&!hasModal();
+      if(running)runAtRate(sim,elapsed,1,waiting?null:checkpoints.log);
+      if(!sim.ended&&ghosts.frame(sim,sim.own.spec,()=>unproject(sim.own),sim.own.heading,1,running))sim.ended='ghost';
+    },300);
   });
   window.addEventListener('resize',()=>{view.resize();if($('voyagePanel').open)drawVoyage($('voyageMap'),sim,en);mapDirty=true;});
   clicks('lockSkip',()=>{if(releasePassage(sim)||skipLock(sim))mapDirty=true;});
@@ -1512,7 +1537,7 @@ function run(){
       t('reason',reasons[sim.ended]);checkpoints.ending();$('ending').hidden=false;keys.clear();
     }
   }
-  const ghosts=ghostSession($('ghostSettings'));
+  const ghosts=ghostSession($('ghostSettings'),undefined,ghostTide);
   let ghostsDrawn=false;
   function frame(now){
     if(observing||sim.atPark||launch.isOpen()||sim.ended)ghosts.frame(null);
@@ -1610,6 +1635,14 @@ function run(){
         t('aisStatus',tr('日時別の模擬交通','Scheduled exercise traffic'));
         t('aisAge',waiting?tr('準備中…','Preparing…'):sim.traffic.filter(s=>s.active).length+tr('隻 · 実AIS不使用',' vessels · no live AIS'));
         t('aisDelay','');
+      }
+      if(sim.trafficScene){
+        const visible=sim.traffic.filter(ship=>ship.active);
+        for(const ship of visible)ship.name=sceneTrafficLabel(ship,tr);
+        t('aisStatus',tr('模擬 · ','Sim · ')+tr(...trafficScenes[sim.trafficScene]));
+        t('aisAge',visible.length+tr('隻 · 実AIS不使用',visible.length===1?' vessel · no AIS':' vessels · no AIS'));
+        t('aisDelay','');
+        t('projectionNote',tr('出航時の配置・針路は推定','Starting traffic and courses estimated'));
       }
       if(bisanRoute(sim.mode)&&!waiting){
         if(sim.feed.simulated||fallbackAIS){

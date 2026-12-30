@@ -53,3 +53,11 @@ export function connectGhosts(id,receive,update){
     close(){closed=true;clearTimeout(timer);clearTimeout(alarm);clearInterval(heartbeat);
       if(alive)send(packet(0xe0));socket?.close();}};
 }
+
+export function connectLocal(id,receive,update){
+  const channel=new BroadcastChannel('uraga-sim-local-v1');
+  let closed=false;
+  channel.onmessage=e=>{if(!closed&&Array.isArray(e.data))receive(e.data);};
+  queueMicrotask(()=>{if(!closed)update(true);});
+  return {send(a){if(!closed)channel.postMessage(a);},close(){closed=true;channel.close();}};
+}

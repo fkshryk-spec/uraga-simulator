@@ -2,7 +2,8 @@ export const gl=(ja,en)=>globalThis.document?.documentElement?.lang==='en'?en:ja
 const controls={
  'ゴースト':'Ghost ships','他プレーヤーの表示':'Other players','近くの3隻':'Nearest 3','範囲内の全隻':'All in range',
  '接続する':'Connect','切断する':'Disconnect','自船も表示する':'Share my ship',
- 'EMQXの公開テスト回線に10分間接続します。自船の共有をオンにするとゲーム内の位置・向き、船型・寸法、倍率、送信時刻、一時IDと適用した表示名を公開します。船を選び、実体化を確定した後に接触すると自分の航海が終了します。':'10-minute connection to a public EMQX test server. Sharing publishes your simulated position, heading, ship type and size, time scale, timestamp, temporary ID and optional alias. Confirming a solid ship enables contact that ends your voyage.',
+ '同じブラウザー内だけで接続':'Connect within this browser only',
+ '通常は公開テスト回線に10分間接続します。ブラウザー内だけの接続は外部に送りません。自船の表示をオンにするとゲーム内の位置・向き・速度、船型・寸法、倍率、時刻、一時ID、表示名、横付け先の一時IDと係留状況を共有します。実体化した船への通常の接触で航海が終了します。共有中は等倍なら別タブに移っても航行します。':'10-minute session on a public test server, or local tabs only with no external sharing. Share my ship sends your simulated position, heading, speed, hull type and size, time scale, timestamp, temporary ID, alias and rafting status including the other temporary ID. Normal contact with a solid ship ends your voyage. At 1×, shared voyages continue in background tabs.',
  '表示名':'Display name','匿名':'Anonymous','任意の表示名':'Optional display name','例　urasim_maru1':'e.g. urasim_maru1','適用':'Apply','匿名に戻す':'Go anonymous',
  '使える言葉とルール':'Allowed words and rules',
  "登録語を1〜3語。区切りは半角空白、_ - . ' 。末尾に番号1〜99を付けられます。禁止の組み合わせは使えません。半角20文字まで。実名や連絡先は入力しないでください。":"Choose 1 to 3 words. Separate them with a space, _ - . or an apostrophe. End with 1–99 if you like. Some combinations are blocked. Up to 20 ASCII characters. No real names or contact details.",

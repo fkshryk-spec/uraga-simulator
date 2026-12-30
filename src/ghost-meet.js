@@ -1,5 +1,5 @@
 import {gl,venue} from './ghost-language.js';
-import {requestPersistence} from './device-store.js';
+import {requestPersistence,shipKey,shipSlot,shipSlotReady,saveShipValue} from './device-store.js';
 import {shipKeys} from './ghost-keys.js';
 import {aliasWords, validAlias} from './ghost-alias.js';
 
@@ -59,11 +59,15 @@ export function meetControls(el,q,getPosition,signal){
   const storeKey='uraga.ghost.alias';
   function message(){
     result.style.color='#ace9db';
-    result.textContent=alias?alias+gl('（共有時に公開）',' (public while sharing)'):gl('匿名','Anonymous');
+    const slot=shipSlot();
+    result.textContent=(slot.startsWith('r')?'':gl('保存枠 ','Slot ')+slot+' · ')+
+      (alias?alias+gl('（共有時に公開）',' (public while sharing)'):gl('匿名','Anonymous'));
   }
   function load(){
-    try{alias=validAlias(localStorage.getItem(storeKey));}catch{}
+    const slot=shipSlot();
+    try{alias=validAlias(localStorage.getItem(shipKey(storeKey)));}catch{}
     fieldName.value=alias;fieldName.removeAttribute('aria-invalid');message();
+    shipSlotReady.then(id=>{if(id!==slot&&fieldName.isConnected&&!fieldName.value)load();});
   }
   window.addEventListener('uraga-language',()=>{
     message();
@@ -80,8 +84,8 @@ export function meetControls(el,q,getPosition,signal){
     alias=validAlias(value);fieldName.removeAttribute('aria-invalid');
     message();
     try{
-      if(alias){localStorage.setItem(storeKey,alias);requestPersistence();}
-      else localStorage.removeItem(storeKey);
+      saveShipValue(storeKey,alias||null);
+      if(alias)requestPersistence();
     }catch{result.textContent+=gl(' · この航海のみ',' · This voyage only');}
     return true;
   }
