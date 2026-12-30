@@ -12,6 +12,7 @@ import {limitNote,restrictSelect,civilianOnly,cubaNotice,excluded,hiddenShip,syo
 import {isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura,fitsSakura} from './sakura-route.js';
 import {isTane,taneShip,fitsTane} from './tane-route.js';
+import {isNahaEntry} from './naha-approach.js';
 import {regions,nagoyaDeparture} from './world.js';
 import {portStart} from './ports.js';
 import {viaAshibe} from './offshore.js';
@@ -250,7 +251,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     }
     if(id==='ryukyu'){
       const row=$('Route').selectedOptions[0],part=+$('Part').value;
-      row.textContent=isTane(id,part)||isSakura(id,part)?tr(...regions.ryukyu.starts[part]):tr(...regions.ryukyu.route);
+      row.textContent=isTane(id,part)||isSakura(id,part)||isNahaEntry(id,part)?tr(...regions.ryukyu.starts[part]):tr(...regions.ryukyu.route);
     }
     if(live){
       const now=departureParts(id,Date.now());
@@ -286,6 +287,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       }
       if(isTane(id,+$('Part').value))set('Hint','鹿児島と種子島・屋久島を結ぶ模擬便。経路、岸壁位置、操船性能は推定。水深未確認。','Simulated island services. Estimated track, berth and handling. Depths unverified.');
       else if(isSakura(id,+$('Part').value))set('Hint','桜島フェリーの短い推定経路。両港とも可動橋の約160 m沖が目標。鹿児島本港発の79 m級は仮想岸壁まで自動接岸の試作あり。','Estimated track to 160 m off each ramp. Auto berth trial at a simulated quay for the 79 m ferry from Kagoshima.');
+      else if(isNahaEntry(id,+$('Part').value))set('Hint','那覇水路は屈曲・狭水路。信号は模擬。実航海には使えません。','Narrow, curved channel. Simulated signals. Not for navigation.');
       else if(id==='ryukyu')set('Hint','7港を結ぶ推定経路。港内は手動操船。岸壁近くの目標点で次の区間を表示します。','Estimated track between seven ports. Steer manually in port. The next leg appears near each berth.');
       if($('Route').value==='aden'){
         const speed=$('GroupSpeed').value||'12',part=+$('Part').value;
@@ -341,7 +343,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       electric:tr('電気推進・双ポッド・船首スラスター','Twin electric pods · bow thruster'),
       singleDual:tr('単軸・船首船尾スラスター','Single screw · bow and stern thrusters'),
       pod:tr('主軸・CRPポッド・船首スラスター','Main · CRP pod · bow thruster'),single:tr('単軸・船首スラスター','Single screw · bow thruster')})[type];
-    const guidance=tane?(taneShip(+$('Part').value)==='jetfoil30'?
+    const guidance=isNahaEntry(id,+$('Part').value)?tr('防波堤外側から干ノ瀬と浅ノ瀬の間を通り、那覇ふ頭へ。管制は模擬、水深未確認。','Outside the breakwaters, through Tokuchi to Naha Wharf. Simulated control, depth unverified.'):tane?(taneShip(+$('Part').value)==='jetfoil30'?
       tr('ジェットフォイル30m級専用。対水15 ktから浮上、25 ktで離水、35 ktで翼走。港内は艇走。','30 m hydrofoil only. Lift at 15 kt STW, hull clear at 25 kt, foilborne at 35 kt. Hullborne in port.'):
       tr('貨物フェリー121m級専用。低速で船首スラスターを使えます。','121 m cargo ferry only. Bow thruster available at low speed.')):
       ise&&oversize?tr('73m級カーフェリーを選択してください。','Choose the 73 m car ferry.'):sakura?tr('桜島の模擬経路は全長175 m以下。防波堤の開口部に注意。水深未確認。','Simulated crossing · LOA ≤175 m. Watch the breakwater openings. Depth unverified.'):inlet?tr('浦賀港は小型船専用（模擬、全長30 m・喫水2.5 m以下）。渡船に注意。水深未確認。','Uraga Harbour · simulated approach, LOA ≤30 m, draft ≤2.5 m. Watch for the ferry. Depth unverified.'):

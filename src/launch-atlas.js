@@ -1,6 +1,7 @@
 import {isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura} from './sakura-route.js';
 import {isTane,taneShip,taneApproach,taneStarts} from './tane-route.js';
+import {nahaPart,nahaTitle,nahaTrack} from './naha-approach.js';
 import {atlasCatalogue,kinds,zones,fold,detailsFor,englishRows,photo,fits,sizeBand} from './atlas-index.js';
 import {createChart} from './atlas-chart.js';
 import {atlasEnglish as englishMode,atlasText as tr,bindAtlasLabels,atlasShip,shipEnglish} from './atlas-en.js';
@@ -25,6 +26,7 @@ const url='https://github.com/uraga-sim-dev/uraga-simulator/blob/main/docs/globe
 const options=(el,set,top)=>el.replaceChildren(...(top?[new Option(tr(top),'')]:[]),...Object.entries(set).map(([k,v])=>new Option(tr(v),k)));
 const starts=p=>{
   if(p.kind==='view')return {'view':'鑑賞'};
+  if(p.portId==='naha')return {auto:englishMode()?'Port approach (north)':'那覇港入港（北側）',tokuchi:nahaTitle[englishMode()?1:0]};
   if(isTane(p.id,p.part))return {auto:englishMode()?'Depart from port':'出港から',mid:englishMode()?'On approach':'入港手前から'};
   if(p.alongside)return {auto:'港内から・目差し係留'};
   if(isIseFerry(p.id,p.part))return {auto:'この港の開始地点',mid:englishMode()?'Before crossing · large ships':'横断手前から・大型船あり'};
@@ -196,7 +198,9 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     if(v?.id==='escort150'&&!why)$('Reason').textContent+=englishMode()?' · Estimated handling':'　操船性能は推定';
     $('Hull').disabled=!v||!!p.why;
     $('Nearby').hidden=!p.terminal||p.vessels.length>0;
-    if(p.main&&v)$('Trip').textContent=uragaPlan($('Start').value,v,p);
+    if(p.portId==='naha'&&$('Start').value==='tokuchi')$('Trip').textContent=nahaTitle[englishMode()?1:0]+'\n'+
+      (englishMode()?'Simulated inbound signal · depth unverified':'入航信号は模擬・水深未確認');
+    else if(p.main&&v)$('Trip').textContent=uragaPlan($('Start').value,v,p);
     else if(englishMode())$('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'Simulated route\n':p.alongside?'No set route · Simulated mooring\n':'No set route · Estimated track\n')+routeLabel(p,v).split('\n').slice(1).join('\n')+(p.near>.5?'\nPort is about '+nm(p.near)+' NM from the starting waypoint':'');
     else $('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'標準航路あり（模擬）\n':p.alongside?'標準航路なし・係留船は模擬\n':'標準航路なし・周辺の推定経路\n')+routeLabel(p,v).split('\n').slice(1).join('\n')+(p.near>.5?'\n区間の基準点から港まで約 '+nm(p.near)+' NM':'');
     $('Next').disabled=p.kind!=='view'&&(!v||!!p.why);
@@ -326,7 +330,10 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   };
   $('Search').oninput=()=>filter();
   for(const id of ['Region','Kind','Vessel','Size','Course'])$(id).onchange=()=>filter();
-  $('Start').onchange=hullOptions;$('Hull').onchange=hullNote;
+  $('Start').onchange=()=>{
+    if(selected?.portId==='naha')map.update(list,$('Start').value==='tokuchi'?{...selected,line:nahaTrack}:selected);
+    hullOptions();
+  };$('Hull').onchange=hullNote;
   $('Plus').onclick=()=>map.zoom(1.65);$('Minus').onclick=()=>map.zoom(1/1.65);$('Reset').onclick=()=>map.home();
   $('List').onclick=hide;
   $('Saves').onclick=()=>openRecords(null,async entry=>{await resume(entry);});
@@ -335,6 +342,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     if(!p||$('Next').disabled)return;
     state.recent=[p.uid,...state.recent.filter(r=>r!==p.uid)].slice(0,24);persist();hide();
     if(p.kind==='view'){observe();return;}
+    if(p.portId==='naha'&&mode==='tokuchi'){normal({id:p.id,part:nahaPart,key:v.id});return;}
     if(isTane(p.id,p.part)){
       normal({id:p.id,part:mode==='mid'?taneApproach(p.part):p.part,key:v.id});
       return;

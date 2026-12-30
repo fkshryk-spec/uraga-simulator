@@ -86,7 +86,7 @@ export function atlasCatalogue(){
     if(!Number.isFinite(p.lon+p.lat)||restricted(p.lon,p.lat))return;
     const z=zone(p),both=p.id==='syowa'||p.route?.crossBorder===true||
       (p.route&&p.route.points.some(v=>/東京港|横浜港|神戸港|横須賀|博多港|長崎港/.test(v[2]))&&z!=='jp');
-    const s=[p.name,p.en,p.full,p.id,p.portId,p.route?.name,p.note,groupNames[p.region],zones[z],kinds[p.kind]].filter(Boolean).join(' ');
+    const s=[p.name,p.en,p.full,p.id,p.portId,p.portId==='naha'?'唐口 トウクチ Tokuchi 那覇水路 防波堤外側':null,p.route?.name,p.note,groupNames[p.region],zones[z],kinds[p.kind]].filter(Boolean).join(' ');
     const line=p.line??lines[p.id]??[];
     const place=String(p.name),pref=z==='jp'||both?prefectures.filter(([,pattern])=>pattern.test(place)).map(([k])=>k).join(' '):'';
     const hasStandard=line.length>1&&!p.route?.localOnly&&!(p.port&&p.near>0.5);

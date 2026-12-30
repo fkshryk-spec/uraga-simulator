@@ -96,6 +96,8 @@ import {rulesFor} from './regulatory-audit.js';
 import {applyPilotBoarding} from './pilot-boarding.js';
 import {pilotPanel} from './pilot-display.js';
 import {berthPanel} from './berth-panel.js';
+import {nahaPart} from './naha-approach.js';
+import {nahaPanel} from './naha-panel.js';
 import {dockingPanel} from './docking-panel.js';
 import {dockingActive,setDocking} from './docking-drive.js';
 import {openRecords,automatic,gameEntry,restoreGame} from './atlas-store.js';
@@ -176,7 +178,7 @@ function run(){
     option.hidden=option.disabled=true;
     $('westPart').append(option);
   }
-  for(const id of [140,141,142,143,181,182,...Object.keys(taneStarts)]){
+  for(const id of [140,141,142,143,nahaPart,181,182,...Object.keys(taneStarts)]){
     const [ja,en]=regions.ryukyu.starts[id],option=new Option(ja,id);
     Object.assign(option.dataset,{route:'ryukyu',ja,en});
     option.hidden=option.disabled=true;
@@ -450,6 +452,7 @@ function run(){
   }
   const pilotHUD=pilotPanel();
   const berthHUD=berthPanel(engine,helm);
+  const nahaHUD=nahaPanel();
   $('ambienceToggle').addEventListener('click',pilotHUD.cancel);
   $('ambienceVolume').addEventListener('input',pilotHUD.cancel);
   function pilotCheck(id,key,epoch,part){
@@ -619,7 +622,7 @@ function run(){
     const kanmon=sim.mode.startsWith('kanmon'),kii=['kiiOsaka','kiiNaruto','awaji','naruto'].includes(sim.mode);
     const title=v?.route.tane?['種子島・屋久島','Tanegashima / Yakushima']:v?.route.sakura?['桜島フェリー','Sakurajima Ferry']:regions[sim.mode]?.shortLabel??regions[sim.mode]?.label;
     const islandRoute=$('situation').querySelector('option[value="ryukyu"]');
-    if(islandRoute)islandRoute.textContent=v?.route.sakura||v?.route.tane?tr(...regions.ryukyu.starts[+acceptedPart]):tr(...regions.ryukyu.route);
+    if(islandRoute)islandRoute.textContent=v?.route.sakura||v?.route.tane||v?.route.nahaEntry?tr(...regions.ryukyu.starts[+acceptedPart]):tr(...regions.ryukyu.route);
     t('regionName',v?.route.chart?title[en?1:0]:v?(kanmon?tr('関門海峡','Kanmon Strait'):kii?tr('紀伊水道','Kii Channel'):tr('瀬戸内海','Seto Inland Sea')):tr('浦賀水道','Uraga Channel'));
     t('regionEn',en?'SHIP SIMULATOR':v?.route.chart?title[1].toUpperCase():v?(kanmon?'KANMON STRAIT':kii?'KII CHANNEL':'SETO INLAND SEA'):'URAGA CHANNEL');
     $('morningTime').title=tr('出航日の朝8時に変更','Switch to 08:00 on the departure date');
@@ -1623,7 +1626,7 @@ function run(){
   function frame(now){
     if(sim.tender||sim.rescue||observing||sim.atPark||launch.isOpen()||sim.ended)ghosts.frame(null);
     if(navMap.active&&(sim.ended||launch.isOpen()||sim.atPark||observing))navMap.close();
-    if(observing){berthHUD(sim,tr,false);pilotHUD.cancel();last=now;requestAnimationFrame(frame);return;}
+    if(observing){berthHUD(sim,tr,false);nahaHUD(sim,tr,false);pilotHUD.cancel();last=now;requestAnimationFrame(frame);return;}
     const activeSeconds=sim.atPark?0:Math.max(0,(now-last)/1000);last=now;
     const dt=Math.min(.20,activeSeconds);
     const boatFrame=boats(sim,dt);
@@ -1772,6 +1775,7 @@ function run(){
     else if(!navMap.active&&sim.signal&&!clean&&!$('chart').classList.contains('folded'))chart.draw(sim,en);
     autoHUD(clean||sim.atPark||navMap.active||previewEpoch!==null||hasModal());
     berthHUD(sim,tr,!clean&&!sim.atPark&&!navMap.active&&previewEpoch===null&&!paused&&!hasModal());
+    nahaHUD(sim,tr,!clean&&!sim.atPark&&!navMap.active&&previewEpoch===null&&!hasModal()&&!launch.isOpen());
     if(navMap.active)navMap.draw(now);
     recovery.frame(launch.isOpen()||observing);
     if(!checkpoints.isOpen()&&!sim.rescue)radio.update();

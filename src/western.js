@@ -7,6 +7,7 @@ import {voyageProjection,ikiEpoch} from './offshore.js';
 import {initSyowa,syowaEpoch,syowaPart} from './syowa.js';
 import {isIseFerry,iseCrossing} from './ise-ferry.js';
 import {isSakura,sakuraCrossing} from './sakura-route.js';
+import {isNahaEntry,nahaEntry} from './naha-approach.js';
 import {isTane,taneShip,taneCrossing,fitsTane} from './tane-route.js';
 import {viaAshibe} from './offshore.js';
 import {ikiAids} from './iki-ports.js';
@@ -274,6 +275,7 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   if(reason)throw new RangeError(reason);
   let route=itineraries[mode];
   if(isSakura(mode,part))route=sakuraCrossing(route,part);
+  if(isNahaEntry(mode,part))route=nahaEntry(route);
   if(isTane(mode,part)){
     if(!fitsTane(ships[ship],part))throw new RangeError('船型が種子島・屋久島の選択航路と一致しません');
     route=taneCrossing(route,part);
@@ -496,6 +498,7 @@ export function westInfo(sim,tr){
       status=tr(from.name,from.en)+' → '+tr(to.name,to.en);
       cue=sim.automatic?.mode==='berth'?tr('自動接岸の試作・仮想岸壁','Trial auto berth · simulated quay'):v.route.sakura?tr('推定経路。港内は手動操船。目標は可動橋の約160 m沖。','Estimated track. Steer manually in port. Aim about 160 m off the ramp.'):tr('推定経路。各港の目標点で次の区間を表示。港内は手動操船。','Estimated track. Next leg at each stop. Steer manually in port.');
       if(v.route.tane)cue=tr('推定経路・港内は手動操船。岸壁位置は概略、水深未確認。','Estimated track. Steer manually in port. Quays approximate, depths unverified.');
+      if(v.route.nahaEntry)cue=tr('唐口から那覇水路。管制信号は模擬、経路は推定。水深未確認。','Tokuchi to Naha Channel. Simulated signals, estimated track. Depth unverified.');
     }else if(sim.mode==='ikiTsushima'){
       status=v.route.chart.viaAshibe?(v.toIzuhara?tr('芦辺 → 厳原','Ashibe → Izuhara'):tr('博多 → 芦辺','Hakata → Ashibe')):
         v.toIzuhara?tr('郷ノ浦新港 → 厳原','Gonoura → Izuhara'):tr('博多 → 郷ノ浦新港','Hakata → Gonoura');

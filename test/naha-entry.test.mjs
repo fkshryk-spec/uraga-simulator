@@ -1,0 +1,67 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import ships from '../data/ships.json' with {type:'json'};
+import {startWest} from '../src/western.js';
+import {advanceFrame} from '../src/simulation.js';
+import {commandHelm,commandSpeed} from '../src/orders.js';
+import {nahaStage,nahaSignals,nahaFlags,nahaPart} from '../src/naha-approach.js';
+import {signalAt} from '../src/mark-signals.js';
+import {regions} from '../src/world.js';
+import {gameEntry,restoreGame} from '../src/atlas-store.js';
+const start=(part=nahaPart)=>startWest(ships,'ryukyu','ferry145','archive',part);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+
+test('Naha · the outside option does not mutate the standard northern leg',()=>{
+  const north=start(143),s=start(),v=s.west,c=v.route.chart;
+  assert.match(regions.ryukyu.starts[nahaPart][0],/唐口/);
+  assert.ok(v.route.nahaEntry);
+  assert.equal(v.path.length,13);
+  assert.equal(c.ports[1].key,'naha');
+  assert.ok(dist(s.own,v.path[2])>2400);
+  assert.ok(north.west.main.length>200);
+  assert.deepEqual(north.west.path,start(143).west.path);
+  assert.equal(nahaStage(north),-1);
+  assert.equal(nahaStage({}),-1);
+  for(let i=1;i<v.path.length;i++){
+    const a=v.path[i-1],b=v.path[i],heading=Math.atan2(b.x-a.x,a.z-b.z);
+    for(let k=0;k<=100;k++)assert.ok(!s.coast.ground({...s.own,heading,x:a.x+(b.x-a.x)*k/100,z:a.z+(b.z-a.z)*k/100}));
+  }
+});
+test('Naha · published buoy cycles, two simulated inbound stations and all six flag references',()=>{
+  const aids=start().west.route.chart.marks;
+  assert.equal(aids.filter(m=>m.name.includes('信号所')).length,2);
+  assert.equal(aids.filter(m=>m.name.includes('仮想導灯')&&m.light.estimated).length,2);
+  for(const [id,tint,cycle] of [[1,'green',6],[4,'red',3],[5,'green',3]]){
+    const {light}=aids.find(m=>m.en==='Naha buoy '+id);
+    assert.equal(light.period,cycle);
+    assert.equal(signalAt(light,0),tint);
+    assert.equal(signalAt(light,1),null);
+  }
+  assert.deepEqual(nahaFlags.map(a=>a[0]),['2N','2T','2S','2U','1Y','1T']);
+  assert.deepEqual(nahaSignals.map(x=>x.period),[2,2,3,6]);
+  assert.deepEqual(nahaSignals.map(x=>x.intervals.map(i=>i[2][0]).join('')),['w','r','rw','rrrwww']);
+});
+test('Naha · actual steering and propulsion through Tokuchi and into the wharf approach',()=>{
+  const s=start(),b=s.own,path=s.west.path,rad=Math.PI/180,legs=new Set();
+  let i=1,nearest=Infinity,restored=false;
+  for(let t=0;t<2300&&!s.ended&&!s.west.arrived;t++){
+    legs.add(nahaStage(s));
+    nearest=Math.min(nearest,dist(b,path[2]));
+    if(!restored&&nearest<30){
+      const clone=start();
+      restoreGame(clone,gameEntry(s,{id:'ryukyu',key:'ferry145',part:nahaPart,weather:'fair',drift:true}));
+      assert.ok(dist(clone.own,b)<1&&nahaStage(clone)===1);
+      restored=true;
+    }
+    if(i<path.length-1&&dist(b,path[i])<(i>=7?66:110))i++;
+    const p=path[i],end=dist(b,path.at(-1));
+    const e=(((Math.atan2(p.x-b.x,b.z-p.z)-b.heading)/rad+540)%360)-180-b.yawRate/rad*4;
+    const a=Math.abs(e);
+    commandHelm(b,Math.sign(e)*(a>8?35:a>4?20:a>2?10:a>.35?5:0));
+    commandSpeed(b,end>1350?6:end>650?5:3);
+    advanceFrame(s,1);
+  }
+  assert.ok(restored);
+  assert.deepEqual([...legs],[0,1,2,3]);
+  assert.ok(s.west.arrived&&!s.ended);
+});
