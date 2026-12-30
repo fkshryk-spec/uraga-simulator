@@ -9,6 +9,7 @@ import {releaseLines,nearestFace} from './coastal-berth.js';
 import {civilTugs,tugStep,tugOrder,tugReleaseBlock} from './tug.js';
 import {dockingGear,resetDocking} from './docking-drive.js';
 import {commandSpeed} from './orders.js';
+import {manualLineStep} from './manual-lines.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const seconds=2.25,haul=4,rad=Math.PI/180;
@@ -226,6 +227,11 @@ function spring(s,d,dt){
   d.open=d.theta>=.064;
 }
 export function departureStep(s,dt){
+  if(s.mooring?.work?.manual){
+    neutral(s);
+    manualLineStep(s,dt);
+    return true;
+  }
   if(!s.departure){
     if(s.mooring&&s.tugs)tugStep(s,dt);
     if(s.mooring?.work?.guardTugs&&(s.own.throttle||s.own.docking?.powered)&&!s.anchor&&workTime(s)>=5){

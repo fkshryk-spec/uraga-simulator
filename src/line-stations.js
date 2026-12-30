@@ -39,6 +39,20 @@ export function lineEnds(b,{edge:e,side},offset,transform){
 // Bitts lead to the same posts as the quay geometry, even on a reversed edge.
 export function leadPlan(b,face,ends,offset){
   const e=face.edge,n=pitch(e),span=length(e),used=new Map();
+  if(face.work?.stations){
+    const st=Math.sin(b.heading),ct=Math.cos(b.heading),{beam:B,length:L}=b.spec;
+    return face.work.stations.map(({at,post,bight})=>{
+      const end=at>0?0:1,layer=used.get(post)??0;
+      used.set(post,layer+1);
+      // Separate inboard bitts from side rollers and centreline chocks.
+      const p=(along,beam)=>({x:b.x+st*along+ct*beam,z:b.z-ct*along+st*beam,y:ends[end].ship.y});
+      const centre=Math.abs(at)>.45,arm=face.side*B*(at>.40?.33:at>.33?.40:.46);
+      const ship=centre?p(at*.91*L,0):p(at*L,arm*.83);
+      const fairlead=centre?p(at*L,0):p(at*L,arm);
+      const shore={...quayside(e,(post+.5)/n,-1),y:(e.height??3)+.42-offset+.064*layer};
+      return {ship,fairlead,shore,end,post,bight,layer};
+    });
+  }
   return leads.map(([,,end,direction],index)=>{
     const {ship,t,dir}=ends[end];
     const reach=b.spec.length*(direction<0?.29:.16);

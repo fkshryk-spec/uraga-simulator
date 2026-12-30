@@ -50,6 +50,7 @@ export function berthAt(sim){
 }
 export function releaseLines(sim,linesClear=false){
   const work=sim.mooring?.work;
+  if(work?.manual)return;
   // Before the first spring is fast the approach can still be aborted.
   if(!linesClear&&work?.pilotSecured&&work.release==null)return;
   if(!linesClear&&(work?.single||work?.guardTugs&&!sim.anchor&&sim.time-work.start>=5))return;
@@ -64,7 +65,7 @@ export function canAdjustAlongside(sim){
   const f=sim.berthFace,w=sim.mooring?.work;
   if(sim.ended||sim.anchor||sim.automatic||sim.departure||sim.noLanding||
      sim.ghostRaft||w?.service!=null||!f||f.edge.raftId!=null||f.gap>6)return false;
-  if(sim.mooring)return !!w&&!w.single&&!w.pilotSecured&&w.release==null&&
+  if(sim.mooring)return !!w&&!w.manual&&!w.single&&!w.pilotSecured&&w.release==null&&
     sim.mooring.edge.raftId==null&&sim.time-w.start<5;
   return !!sim.castOff||f.parallel&&Math.abs(sim.own.speed)<2*KNOT;
 }

@@ -42,6 +42,7 @@ export function approachGuide(sim,tr){
 export function workTime(sim){
   const w=sim.mooring?.work;
   if(!w)return -1;
+  if(w.manual)return 0;
   if(w.release==null)return sim.time-w.start;
   // Keep the forward spring until the stern has been eased clear.
   const t=sim.time-w.release;
@@ -49,7 +50,7 @@ export function workTime(sim){
 }
 export function castSequence(sim){
   const w=sim.mooring?.work;
-  if(!w||w.release!=null)return false;
+  if(!w||w.manual||w.release!=null)return false;
   w.sent=Math.max(0,Math.min(30,sim.time-w.start));
   w.keep=Math.max(0,(w.sent-5)/2.5);
   w.release=sim.time;
@@ -122,6 +123,7 @@ export function tendLines(sim,dt){
 export function workLabel(sim,tr){
   const w=sim.mooring?.work,t=workTime(sim);
   if(!w)return tr('もやい係留中','Moored');
+  if(w.manual)return w.manual.auto?tr('もやい仕上げ中','Tending lines'):tr('手動もやい · 機関停止','Manual lines · engine held');
   const {low,mm}=ropeSpec(sim.own.spec);
   const size=' · '+mm+' mm'+tr(' 推定',' est.');
   if(w.release!=null){

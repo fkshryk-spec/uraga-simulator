@@ -1,6 +1,16 @@
 *{box-sizing:border-box}
 #moorPanel:not([hidden]){display:flex;align-items:center;gap:12px;position:fixed;left:50%;transform:translateX(-50%);z-index:5;padding:7px 13px;border:1px solid #74d7cc;background:#082535f2;color:#b3fff1;font:14px/1.4 var(--type);max-width:90vw;width:max-content}
 #moorPanel.warning{color:#ffd09a;border-color:#ffad65}
+#lineOpen{flex:none}
+#lineDesk:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;position:fixed;top:clamp(60px,14vh,128px);z-index:7;left:50%;transform:translateX(-50%);padding:9px;max-height:45dvh;overflow:auto;width:min(310px,95vw);border:1px solid #60bdb9;border-radius:10px;background:#082535f7;color:#d2fafa;font:13px/1.4 var(--type);text-align:center;pointer-events:auto}
+#lineDesk select,#lineDesk output{grid-column:1/-1;white-space:pre-line}
+#lineDesk select{padding:6px;color:#f1ffff;background:#12394a;border:1px solid #46828b;border-radius:5px;font-size:16px}
+#lineDesk button{font-size:13px;padding:3px;min-height:36px;border:1px solid #59878f;border-radius:6px;color:#cdfff8;background:#133e50}
+#lineDesk output{text-align:center;font-variant-numeric:tabular-nums}
+@media(min-width:920px){#lineDesk:not([hidden]){left:16px;top:clamp(86px,19vh,185px);transform:none;width:min(295px,28vw)}}
+#lineDesk button[data-line=auto],#lineDesk button[data-line=clear],#lineDesk button[data-line=exit]{grid-column:span 2}
+#lineDesk button[data-line=haul]:enabled{color:#073141;background:#78ebd6}
+#lineDesk button:disabled{opacity:.65}
 #nahaPanel{position:fixed;left:50%;top:calc(clamp(16px,3.2vh,43px) + 104px);transform:translateX(-50%);z-index:5;width:max-content;max-width:92vw;max-height:60dvh;overflow:auto;border-radius:9px;padding:6px 11px;background:#052332ed;border:1px solid #80babc80;color:#e1f5ff;font:12px/1.6 system-ui,sans-serif}
 #nahaPanel summary{cursor:pointer;white-space:nowrap;text-align:center}
 #nahaPanel summary i{display:inline-block;border-radius:50%;width:8px;height:8px;background:#536b76;box-shadow:0 0 0 1px #7da5b8}
@@ -174,7 +184,19 @@ body:has(#ownMotion[aria-pressed=true]) #groundMetric #cog{color:#68e6ff}
 #aidDetails>*{border-top:1px solid #59879460;margin:0;padding:6px 4px;overflow-wrap:anywhere}
 #aidDetails>dt{color:#91ecdb;padding-right:14px}
 #voyageMap{cursor:help}
-#amamiCalls:not([hidden]){display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:9px}
+#amamiCalls:not([hidden]){display:grid;gap:9px;margin-bottom:9px}
+#amamiCalls section{display:grid;gap:4px;justify-items:stretch}
+#amamiCalls canvas{width:100%;height:auto;max-height:clamp(120px,22vh,200px);object-fit:contain;background:#09283d;border-radius:6px}
+#amamiCalls:not([hidden])~p{clear:both;padding-top:4px}
+@media(min-width:780px){
+  #amamiCalls:not([hidden]){float:right;width:43%}
+  #voyagePanel #amamiCalls:not([hidden])+#voyageMap{width:55%;min-height:402px}
+}
+@media(max-width:779px) and (orientation:landscape){
+  #amamiCalls:not([hidden]){grid-template-columns:1fr 1fr}
+  #amamiCalls small{grid-column:1 / -1}
+}
+
 #amamiCalls small{color:#d3e9ef;font-size:13px}
 #voyagePanel #amamiCalls button{min-height:36px;font-size:14px}
 #voyagePanel #amamiCalls button[aria-pressed=true]{background:#96f0d7;color:#102635}

@@ -131,7 +131,7 @@ export function rigCrew(T,source){
   const stations=[0,1].map(()=>({deck:person(false),land:person(true),line:strand(),eye:strand(),serving:add(root,'Serving')}));
   const hardware=root.children.filter(obj=>obj.isMesh);
   const local=(p,b)=>v(p.x-b.x,p.y,p.z-b.z);
-  let rigs,receivers,leads,winches;
+  let rigs,receivers,leads,winches,bitts=[];
   function winch(){
     const obj=new T.Group();obj.name='WinchAssembly';root.add(obj);
     add(obj,'WinchFoot');
@@ -162,6 +162,16 @@ export function rigCrew(T,source){
   // Four rollers use the same turned, collared profile as the serving.
   // The local Z axis points inboard. All measurements below are metres.
   const steel=new T.MeshLambertMaterial({color:0x546775});
+  function doubleBitt(){
+    const obj=new T.InstancedMesh(parts.get('Serving'),steel,4),p=new T.Object3D();
+    obj.name='Deck bitts';root.add(obj);
+    for(let i=0;i<4;i++){
+      p.position.set(0,i%2?.034:-.16,i<2?-.14:.14);
+      p.scale.set(i%2?3.2:2.65,i%2?.54:4.25,i%2?3.2:2.65);
+      p.updateMatrix();obj.setMatrixAt(i,p.matrix);
+    }
+    return obj;
+  }
   function fairlead(){
     const obj=new T.InstancedMesh(parts.get('Serving'),steel,6);
     obj.name='Fairlead';root.add(obj);
@@ -180,6 +190,7 @@ export function rigCrew(T,source){
   }
   function update(sim,face,ends,day,plan){
     root.visible=!!face;if(!face)return;
+    for(const obj of bitts)if(obj)obj.visible=false;
     const b=sim.own,n=v(face.edge.nx,0,face.edge.nz),f=v(Math.sin(b.heading),0,-Math.cos(b.heading));
     const across=v(-Math.cos(b.heading)*face.side,0,-Math.sin(b.heading)*face.side);
     root.position.set(b.x,0,b.z);
@@ -191,6 +202,13 @@ export function rigCrew(T,source){
         winches=[winch(),winch()];
         leads=plan.map(fairlead);
         receivers=plan.map(()=>person(true));
+      }
+      while(rigs.length<plan.length){
+        rigs.push({line:strand(),eye:strand(),heave:strand(),pouch:add(root,'MessengerPouch'),back:null});
+        leads.push(fairlead());receivers.push(person(true));
+      }
+      for(let i=plan.length;i<rigs.length;i++){
+        const h=rigs[i];h.line(0);h.eye(0);h.heave(0);h.pouch.visible=leads[i].visible=false;receivers[i](null);
       }
       work(sim,face,ends,plan,n,f,across);
       return;
@@ -261,7 +279,7 @@ export function rigCrew(T,source){
   function work(sim,face,ends,plan,n,f,across){
     const t=workTime(sim),b=sim.own,w=face.work;
     const spec=ropeSpec(b.spec),scale=spec.mm/44;
-    const active=w.single?.active??Math.min(5,Math.max(0,Math.floor(t/5)));
+    const active=w.manual?.active??w.single?.active??Math.min(5,Math.max(0,Math.floor(t/5)));
     const control=[];
     for(const [end,team] of stations.entries()){
       team.land(null);
@@ -283,7 +301,8 @@ export function rigCrew(T,source){
       team.deck(base,tending?front:look,{reach},sim.time+end,controls);
     }
     for(const [i,pair] of plan.entries()){
-      const a=w.single?.clocks?.[i]??(t-i*5),h=rigs[i],end=pair.end,back=w.release!=null||!!w.single?.clocks;
+      const row=w.manual?.rows[i],h=rigs[i],end=pair.end,back=w.release!=null||!!w.single?.clocks||row?.release;
+      const a=row?.age??w.single?.clocks?.[i]??(t-(i>=6?i-6:i)*5);
       const ship=local(pair.ship,b),post=local(pair.shore,b);
       const vec=f.clone().multiplyScalar(end?-1:1);
       // The springs turn toward midships, head and stern lines away from
@@ -295,6 +314,11 @@ export function rigCrew(T,source){
       lead.position.copy(ship).addScaledVector(across,-Math.min(.45,b.spec.beam*.028))
         .addScaledVector(vec,(i>=4?0:i===0||i===3?-1:1)*.61*size);
       lead.position.y+=.04;
+      if(pair.fairlead){
+        lead.position.copy(local(pair.fairlead,b));
+        const post=bitts[i]??=doubleBitt();
+        post.visible=true;post.position.copy(ship);post.rotation.y=-b.heading;
+      }
       const dir=post.clone().sub(ship);dir.y=0;dir.normalize();
       const wing=v(dir.z,0,-dir.x);
       // Stand behind the quay edge, offset across the lead. Step back
@@ -342,7 +366,7 @@ export function rigCrew(T,source){
         g.addScaledVector(ashore,d*wave*pull*.147);g.y+=d*.073*pull*wave;
         return g;
       });
-      const contacts=receivers[i](a<-.66||a>5.2?null:pierBase,ashore,phase,sim.time+i,hauling);
+      const contacts=receivers[i](a<-.66||a>5.2||row&&a===5?null:pierBase,ashore,phase,sim.time+i,hauling);
       const tip=from.clone().lerp(centre,pass);
       const arc=4*pass*(1-pass);
       tip.y-=Math.min(1.4,post.distanceTo(ship)*.06)*arc;
@@ -372,7 +396,8 @@ export function rigCrew(T,source){
       });
       const tension=ramp(a,4.1,4.9)*(.72+.28*ramp(t,30,32));
       const slack=Math.min(.75,ship.distanceTo(tip)*.035);
-      const sag=Math.min(1.4,Math.max(.035,slack*(1-tension)+.044+spec.elastic*1.4-(w.error||0)*3));
+      const sag=row&&a>=5?Math.min(1.55,.05+Math.sqrt(3*lead.position.distanceTo(post)*row.slack/8)):
+        Math.min(1.4,Math.max(.035,slack*(1-tension)+.044+spec.elastic*1.4-(w.error||0)*3));
       const acrossGap=(ship.x-post.x)*n.x+(ship.z-post.z)*n.z;
       function draw(drawLine,k){
         const first=ship.clone().addScaledVector(vec,(i%3-1)*.14).addScaledVector(wing,k*.05);

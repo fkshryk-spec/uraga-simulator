@@ -4,6 +4,7 @@ import {berthStatus,demand,effect,cargoStatus,releaseLines,canAdjustAlongside,ad
 import {workLabel,castSequence,workTime,approachGuide} from './mooring-work.js';
 import {indicated} from './orders.js';
 import {quayReadout} from './quay-readout.js';
+import {linePanel} from './line-panel.js';
 
 export function thrusterControls(spec,tr){
   if(!spec?.coastal499)return '';
@@ -51,6 +52,7 @@ export function berthPanel(engine,helm){
   let adjustable;
   adjust.onclick=()=>{if(adjustable)adjustAlongside(adjustable);};
   panel.append(line,cast,adjust);
+  const lines=linePanel(panel);
   const service=supplyPanel(panel,cast),unberth=departurePanel(panel,cast,line);
   document.body.append(box,panel);
   let moored;
@@ -192,6 +194,7 @@ export function berthPanel(engine,helm){
     adjustable=enabled&&canAdjustAlongside(sim)?sim:null;
     panel.hidden=!enabled||sim.ended!=null||!(hard||notice||secured||close||approach||sim.departure||adjustable);
     moored=secured?sim:null;
+    lines(sim,tr,set,!panel.hidden);
     const side=show&&innerWidth>=1000&&innerHeight>=620;
     if(!panel.hidden){
       const bits=[hard&&tr('強い接触・減速してください','Firm contact · slow down'),
@@ -214,6 +217,7 @@ export function berthPanel(engine,helm){
         bits.push(tr('操船休止・離岸選択まで','Held · unberth in ')+Math.ceil(32-elapsed)+tr('秒','s'));
       set(line,bits.filter(Boolean).join('　'));
       unberth(sim,tr,set);
+      if(work?.manual){cast.hidden=true;adjust.hidden=true;}
     }
     gear.hidden=!sim.own.spec.coastal499||!!sim.ended||sim.atPark===true;
     if(!gear.hidden){
