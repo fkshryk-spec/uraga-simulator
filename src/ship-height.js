@@ -14,7 +14,7 @@ const metres={
   coastal499:18.8,box499:21.4,oil499:18.3,cement499:19.5,
   bulk190:35,cape290:46,lng:56,tanker:38.045,vlcc:70.318,
   mikasa:42.63,kurofune:35.936,shimakaze:24.925,yukikaze:23.413,hibiki:22.932,
-  jetfoil:12.46,usCruiser:43.21,usCarrier:65,escort248:49,escort150:37,escort161:48.6,escort133:32.5
+  jetfoil:12.46,jetfoil30:12.55,usCruiser:43.21,usCarrier:65,escort248:49,escort150:37,escort161:48.6,escort133:32.5
 };
 const unknown=Object.freeze({height:null,source:'unknown',verified:false});
 const byId=new Map(),bySpec=new Map(),byHull=new Map();

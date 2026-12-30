@@ -68,6 +68,47 @@ test('Player vessels in both regional styles retain wing visibility and their or
   for(const g of cache.values())g.dispose();
 });
 
+test('30 m foil hinges, lamp deck and bridge move independently on one shared GLB',async()=>{
+  const fleet=await fleetModel(T,{packs:catalog,decode});
+  const a=makeBoat('jetfoil30'),b=makeBoat('jetfoil30');
+  new T.Scene().add(a,b);
+  fleet.apply(a);
+  while(fleet.pending)await new Promise(resolve=>setImmediate(resolve));
+  fleet.apply(a);fleet.apply(b);
+  const mesh=a.children[0],g=mesh.geometry;
+  assert.equal(a.userData.fleetReady,'jetfoil30');
+  assert.equal(g,b.children[0].geometry);
+  const bounds=o=>new T.Box3().setFromObject(o,true);
+  const near=(value,expected)=>assert.ok(Math.abs(value-expected)<.001,value+' vs '+expected);
+  b.userData.setLift(-6);
+  near(bounds(b).min.y,-2.2);
+  near(bounds(b).getSize(new T.Vector3()).z,30.3);
+  near(bounds(b).getSize(new T.Vector3()).x,8.5);
+  for(const [kt,lift,keel] of [[12,0,-4.9],[20,1.525,-3.375],[43,3.05,-1.85],[1,0,-2.2]]){
+    a.userData.setLift(kt);
+    near(mesh.position.y,lift);
+    near(bridgePose(ships.jetfoil30,bridgeLook(),lift).y,5.65+lift);
+    near(bounds(a).min.y,keel);
+    near(bounds(a).max.y,9.5+lift);
+    near(bounds(b).min.y,-2.2);
+  }
+  // At intermediate extension the struts should rotate, never shrink.
+  const i=g.attributes._hinge.array.indexOf(1);
+  assert.ok(i>=0);
+  const pivot=new T.Vector3(0,.6,-10.6),v=new T.Vector3();
+  const radius=g.attributes.position;
+  const r=v.fromBufferAttribute(radius,i).distanceTo(pivot);
+  for(const k of [4,6,8,10,12]){
+    a.userData.setLift(k);
+    near(mesh.getVertexPosition(i,v).distanceTo(pivot),r);
+  }
+  fleet.apply(a,3000);a.userData.setLift(43);
+  assert.equal(mesh.morphTargetInfluences,undefined);
+  fleet.apply(a);a.userData.setLift(1);
+  near(bounds(a).min.y,-2.2);
+  fleet.dispose();
+});
+
 test('Only nearby ships fetch a model and all its copies share the same reusable geometry',async()=>{
   const requests=[],fleet=await fleetModel(T,{packs:catalog,decode(name){requests.push(name);return decode(name);}});
   const scene=new T.Scene(),make=()=>{

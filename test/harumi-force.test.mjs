@@ -15,7 +15,7 @@ function testRun(p,astern,dock){
   if(dock){
     assert.ok(setDocking(s,true));
     const kind=b.docking.kind;
-    set=x=>assert.ok(dockingOrder(s,kind==='twin'?{port:x,starboard:x,rudder:angle}:
+    set=x=>assert.ok(dockingOrder(s,kind==='twin'||kind==='jet'?{port:x,starboard:x,rudder:angle}:
       kind==='electric'?{port:x,starboard:x,portPodAngle:angle,starboardPodAngle:angle}:kind==='pod'?{main:x,pod:x,podAngle:angle}:{main:x,rudder:angle}));
     step=()=>dockingStep(b,1/60);
   }else{
@@ -57,7 +57,7 @@ test('Harbour · astern kick, short ahead with pre-set starboard helm, port and 
   for(const [id,p] of Object.entries(ships)){
     const g=screwProfile(p),d=dockingGear(p);
     assert.ok(g,id);
-    if(g.pitch==='jet')continue; // traffic only
+    if(!p.reverseKnots)continue; // traffic only
     const reverse=testRun(p,true,false),kick=testRun(p,false,false);
     const r=d&&testRun(p,true,true),k=d&&testRun(p,false,true);
     for(const a of [reverse,r].filter(Boolean)){

@@ -91,6 +91,7 @@ const labels={
  "北極海": "Arctic Ocean",
  "南極海": "Southern Ocean",
  "参考画面 · 浦賀水道": "Sample view · Uraga Channel",
+ "参考画面 · 西之表港の高速船": "Sample view · Hydrofoil at Nishinoomote",
  "参考画面 · 北東航路": "Sample view · Northeast Passage",
  "参考画面 · 北西航路": "Sample view · Northwest Passage",
  "接近時の操船画面": "Port approach",

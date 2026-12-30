@@ -16,7 +16,8 @@ const profiles={
   escort:inward,asev:inward,usCruiser:inward,escort248:inward,escort150:inward,escort161:inward,escort133:inward,
   icebreaker:outward,mikasa:outward,shimakaze:outward,yukikaze:outward,hibiki:outward,
   liner1912:{pitch:'triple'},usCarrier:{pitch:'quad'},ferry224:{pitch:'pod'},
-  pleasure:{pitch:'outboard'},kurofune:{pitch:'paddle'},jetfoil:{pitch:'jet'}
+  pleasure:{pitch:'outboard'},kurofune:{pitch:'paddle'},jetfoil:{pitch:'jet'},
+  jetfoil30:{pitch:'jet',motorLag:1.25,jetLag:1.1}
 };
 // The 199 m hull can be fitted with four different drives. The normal helm
 // couples both electric pods. Docking mode resolves each unit separately.

@@ -23,6 +23,10 @@ export function thrusterCondition(sim,tr){
 export function berthPanel(engine,helm){
   const readout=quayReadout();
   const box=document.createElement('section');
+  const dash=document.getElementById('dash'),tools=document.getElementById('seaTools');
+  // The phone's view/chart buttons sit above the controls, even when folded.
+  // Neither the cargo notice nor the low-speed joystick may cover those taps.
+  const controlTop=()=> (tools?.offsetHeight?tools:dash).getBoundingClientRect().top;
   box.id='berth499';box.className='panel';box.hidden=true;
   box.innerHTML=`<div class="pad"><button class="stick" type="button"><i></i></button></div>
     <div class="berthText"><strong></strong><small></small><div class="berthKeys">
@@ -153,6 +157,23 @@ export function berthPanel(engine,helm){
   stick.addEventListener('pointermove',steer);
   window.addEventListener('blur',reset);
   document.addEventListener('visibilitychange',reset);
+  function placeControls(){
+    if(panel.hidden&&box.hidden)return;
+    const top=controlTop(),side=box.classList.contains('aside');
+    if(!panel.hidden){
+      const extra=!box.hidden&&!side?box.offsetHeight:0;
+      const margin=tools?.offsetHeight&&!extra?5:17;
+      const bottom=Math.round(innerHeight-top+extra+margin)+'px';
+      if(panel.style.bottom!==bottom)panel.style.bottom=bottom;
+    }
+    if(!box.hidden){
+      const chart=document.getElementById('chart');
+      const bottom=Math.round(innerHeight-(side?Math.min(top,chart.getBoundingClientRect().top||top):top)+9)+'px';
+      if(box.style.bottom!==bottom)box.style.bottom=bottom;
+    }
+  }
+  // Opening a different tab can resize the dashboard between simulation frames.
+  if(dash&&typeof ResizeObserver!=='undefined')new ResizeObserver(placeControls).observe(dash);
   const set=(el,t)=>{if(el.textContent!==t)el.textContent=t};
   return function refresh(sim,tr,enabled){
     const hasGaps=readout(sim,tr,enabled);
@@ -178,8 +199,6 @@ export function berthPanel(engine,helm){
       if(task)bits[1]=task+(secured?'':' · '+(gap??0).toFixed(1)+' m');
       set(line,bits.filter(Boolean).join('　'));
       unberth(sim,tr,set);
-      const extra=show&&!side?box.offsetHeight:0;
-      panel.style.bottom=Math.round(innerHeight-document.getElementById('dash').getBoundingClientRect().top+extra+17)+'px';
     }
     gear.hidden=!sim.own.spec.coastal499||!!sim.ended||sim.atPark===true;
     if(!gear.hidden){
@@ -190,7 +209,7 @@ export function berthPanel(engine,helm){
     if(current&&(sim!==current||!show)){reset();details.open=false;}
     current=show?sim:null;
     box.hidden=!show;
-    if(!show)return;
+    if(!show)return placeControls();
     const joy=!!sim.own.spec.joystick;
     const state=berthStatus(sim);
     box.classList.toggle('aside',side);
@@ -223,9 +242,6 @@ export function berthPanel(engine,helm){
       close:tr('岸壁まで 約','Quay ~')+Math.round(sim.berthFace?.gap??0)+' m'}[state];
     set(status,(sim.ghostRaft?tr('目差し接近','Coming alongside'):tag)+tr('  ·  推定','  ·  est.'));
     status.classList.toggle('warn',state==='hard');
-    const dash=document.getElementById('dash'),chart=document.getElementById('chart');
-    const top=dash.getBoundingClientRect().top;
-    const bottom=Math.round(innerHeight-(side?Math.min(top,chart.getBoundingClientRect().top||top):top)+9)+'px';
-    if(box.style.bottom!==bottom)box.style.bottom=bottom;
+    placeControls();
   };
 }

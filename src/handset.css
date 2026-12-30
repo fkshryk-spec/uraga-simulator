@@ -1,4 +1,10 @@
 #seaTools{display:none}
+#moorPanel:not(:has(button:not([hidden]))){pointer-events:none}
+#dash #metrics #speedMetric .metric-title:has(#foilState:not([hidden])) span,
+#dash #metrics #speedMetric.exceed #foilState{display:none}
+#dash #metrics #speedMetric:not(.exceed) #foilState:not([hidden]){
+  display:inline-block;font:700 11px/1.2 system-ui,sans-serif;letter-spacing:0;color:#86f1df;
+}
 /* The in-app browser can be only 500 CSS px tall in portrait. Reserve the
    whole bottom row for instruments regardless of orientation or toolbar size. */
 @media (max-width:680px),(max-height:530px){
@@ -76,7 +82,7 @@
   main #rate:not(.folded) #presets button{height:32px;font-size:13px}
   main #rate:not(.folded) input{height:23px;margin:0}
 
-  /* The three readings and both direct controls share a single row. */
+  /* Keep a way back to each control even when another drawer folds the dash. */
   body:not(.clean) main #dash{
     width:100%;min-width:0;grid-column:1/-1;grid-row:2;flex:none;
     max-height:calc(100dvh - var(--panel-y) - var(--deck-edge) - 41px);
@@ -97,6 +103,16 @@
     font:700 clamp(12px,3.6vw,15px)/1 system-ui,sans-serif;color:#0a2636;background:var(--sea);
   }
   body:not(.clean) main #dash.folded #deckTools #quickEngine{background:#15465b;color:#a4faf0;border-color:#6ccdbf}
+  body:not(.clean) #dash #deckTools #quickThruster:not([hidden]){display:flex;flex-direction:column;gap:1px}
+  body:not(.clean) #dash #deckTools #quickThruster.speedLocked:after{content:'≤6 kt';font-size:10px}
+  body:not(.clean) #dash #deckTools #quickThruster:disabled{opacity:1;color:#b6cbd5;background:#163241;border-color:#44616c}
+  body:not(.clean) #dash.driving #deckTools #quickThruster:not([aria-pressed=true]){box-shadow:inset 0 -3px #ffcc79}
+  body:not(.clean) main #dash.folded:has(#quickThruster:not([hidden])){
+    grid-template-columns:minmax(0,1fr) minmax(154px,50%);
+  }
+  body:not(.clean) main #dash.folded #deckTools #quickGroup #quickThruster{
+    flex:1.7 1 0;font-size:clamp(11px,3.2vw,14px);
+  }
   body:not(.clean) main #dash.folded #metrics{grid-column:1;grid-row:1;grid-template-columns:repeat(3,minmax(0,1fr))}
   body:not(.clean) #dash:is(.folded,.compact) #metrics,
   body:not(.clean) #dash:not(.compact) #metrics{
@@ -134,16 +150,18 @@
   body:not(.clean) #dash #groundMetric div>span>span{display:none}
   body:not(.clean) #dash #groundMetric strong{font-size:14px}
   body:not(.clean) #dash:not(.folded) #deckTools{
-    position:static;width:auto;padding:4px 68px 3px 5px;
+    position:sticky;inset:0 0 auto;z-index:3;background:#0a2738;width:auto;padding:4px 68px 3px 5px;
     flex-direction:row;align-items:center;gap:5px;
   }
   body:not(.clean) #dash #deckTools #quickGroup{display:flex;gap:4px;margin-right:auto}
+  body:not(.clean) #dash #deckTools #quickGroup button{transition:none}
   body:not(.clean) #dash #deckTools :is(button,#instrumentOpen,#quickGroup button){
     height:34px;min-width:63px;padding:0 7px;font:600 13px/1 system-ui,sans-serif;
   }
   body:not(.clean) main #dash #deckTools #instrumentOpen{flex:none;width:auto}
   body:not(.clean) main #dash:not(.folded)>.fold{
-    width:58px;height:34px;top:4px;right:5px;font:600 12px/1 system-ui,sans-serif;
+    z-index:4;
+    width:58px;height:34px;top:calc(4px + var(--panel-scroll,0px));right:5px;font:600 12px/1 system-ui,sans-serif;
   }
   body:not(.clean) #dash #shiftAngle{background-color:#342f27;color:#ffe2a6}
   body:not(.clean) #dash #rudderGauge{margin:0 10px 2px;font-size:10px}
@@ -192,6 +210,16 @@
   body:not(.clean) #dash #metrics :is(.metric-title,#helmMetric .metric-title){font-size:10px}
   body:not(.clean) #dash.folded #metrics output :is(b,#power,#rud){font-size:15px}
   body:not(.clean) #dash.folded #metrics output :is(i,em,#powerUnit){font-size:10px}
+  body:not(.clean) #dash.compact.folded:has(#quickThruster:not([hidden])) #metrics #legMetric{flex-wrap:wrap;gap:1px 6px;line-height:1.05}
+  body:not(.clean) #dash.compact.folded:has(#quickThruster:not([hidden])) #metrics #legMetric strong{font-size:10px}
+}
+@media(max-width:430px){
+  body:not(.clean) #dash:not(.folded) #deckTools #quickGroup button{min-width:clamp(40px,13vw,55px);padding:0 3px}
+  body:not(.clean) #dash:not(.folded) #deckTools #quickGroup #quickThruster{min-width:5.7em}
+  body:not(.clean) #dash:not(.folded) #deckTools:has(#quickThruster:not([hidden])) #instrumentOpen{min-width:0;padding:0 4px}
+  body:not(.clean) #dash:not(.folded) #deckTools:has(#quickThruster:not([hidden])) #unitBadge{display:none}
+  body:not(.clean) main #dash.folded:has(#quickThruster:not([hidden])) #metrics output :is(b,#rud){font-size:clamp(14px,4.2vw,17px)}
+  body:not(.clean) main #dash.folded:has(#quickThruster:not([hidden])) #metrics output :is(i,em){font-size:10px}
 }
 @media(min-width:681px) and (max-height:530px){
   body:not(.clean) header #tape{width:clamp(60px,100vw - 650px,260px);height:36px;top:0}
@@ -206,4 +234,24 @@
 @media(max-height:440px){
   body:not(.clean) #dash.compact #rudderGauge{display:none}
   body:not(.clean) #dash #orders #steer button{height:37px}
+}
+/* In landscape, keep clearances above the view menu and cargo notice.
+   Scroll the orders beneath the fixed row of control tabs when space runs out. */
+@media(max-height:530px){
+  body:not(.clean):has(#moorPanel:not([hidden])){--notice-height:40px}
+  body:not(.clean):has(#quayReadout:not([hidden])){--reading-height:79px}
+  body:not(.clean) main #dash:not(.folded){
+    max-height:calc(100dvh - var(--quay-y,var(--panel-y)) - var(--deck-edge) - 42px - var(--notice-height,0px) - var(--reading-height,0px));
+  }
+}
+@media(min-width:640px) and (max-height:530px){
+  body:has(#moorPanel:not([hidden])) #apControl:not(.hasOrders) #apBar{
+    transform:translateX(calc(50vw - 80px - var(--rail)));
+  }
+  body:not(.clean):has(#quayReadout:not([hidden])){--reading-height:40px}
+  body:not(.clean) #quayReadout{
+    width:min(850px,100vw - var(--rail) * 2);font-size:clamp(9px,1.3vw,11px);
+    grid-template-columns:repeat(6,minmax(0,1fr)) repeat(3,minmax(0,1.65fr));
+  }
+  body:not(.clean) #quayReadout>div:nth-child(n){grid-column:auto;padding:3px 0;gap:1px}
 }

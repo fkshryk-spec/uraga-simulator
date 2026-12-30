@@ -1934,6 +1934,38 @@
     "washout": 8,
     "lowSpeedGain": 0
   },
+  "jetfoil30": {
+    "name": "ジェットフォイル30m級",
+    "model": "jetfoil30",
+    "appearance": "jetfoil30",
+    "domesticOnly": true,
+    "color": "#f5f6f2",
+    "length": 30.3,
+    "beam": 8.5,
+    "draft": 2.2,
+    "draftEstimate": false,
+    "draftSource": "https://www.khi.co.jp/corp/kjps/mini/mini9.html",
+    "propulsion": "twin-waterjet",
+    "bridgeView": [8.9, 5.65, 8.5],
+    "serviceKnots": 43,
+    "maxKnots": 43,
+    "reverseKnots": 6,
+    "maxRudder": 30,
+    "telegraph": {
+      "ahead": [1, 3, 6, 10, 15, 20, 30, 43],
+      "astern": [1, 2, 4, 6],
+      "speedDisplay": "numeric"
+    },
+    "turnRatio": 5.2,
+    "bankDeg": 12,
+    "thrustLag": 1.25,
+    "shiftDelay": 0.4,
+    "yawLag": 2.4,
+    "rudderRate": 9,
+    "followLag": 0.32,
+    "flowLag": 0.08,
+    "handlingEstimate": true
+  },
   "jetfoil": {
     "name": "高速ジェット船",
     "model": "jetfoil",

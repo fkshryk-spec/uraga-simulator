@@ -15,7 +15,7 @@ const inland=new Set(['akashi','akashiKure','awaji','bisan','mizushima','tamashi
 
 export function hasCalendarTraffic(mode){
   return tokyo.has(mode)||inland.has(mode)||coastalKeys.includes(mode?.split('-')[0])||
-    /^(cargo|container364|container400|lng|cape290|roro|cable|ferry73|ropax|cargoFerry121|ferry144|ferry145|ferry199|ferry224|tanker|vlcc|liner1912)(-south|-inbound|-outbound|-harumiRun)?$/.test(mode);
+    /^(cargo|container364|container400|lng|cape290|roro|cable|jetfoil30|ferry73|ropax|cargoFerry121|ferry144|ferry145|ferry199|ferry224|tanker|vlcc|liner1912)(-south|-inbound|-outbound|-harumiRun)?$/.test(mode);
 }
 
 // Match the actual exercise lane, not an assumed inbound compass direction.

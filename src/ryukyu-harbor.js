@@ -1,5 +1,6 @@
 import {sakuraLandscape} from './sakura-land.js';
 import {sakuraPorts} from './sakura-ports.js';
+import {islandFrame,islandModels,fitIslandPort} from './tane-harbor.js';
 // Ship, port equipment and the seven local models share one decoder and
 // texture atlas. Only the closest island is resident, even at 2,000x.
 export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_GLB}){
@@ -30,11 +31,14 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
   function clear(group){
     if(!group)return;
     group.removeFromParent();
-    group.traverse(o=>o.geometry?.dispose());
+    group.userData.closed=true;
+    group.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();});
+    group.userData.pierMaterial?.dispose();
   }
   function load(key,centre){
     loading=true;
-    decode(packs[key],readPack).then(group=>{
+    const site=islandModels[key];
+    decode(packs[site?.asset??key],readPack).then(group=>{
       if(disposed||key!==now){clear(group);return;}
       const disposable=new Set();
       group.traverse(o=>{
@@ -49,6 +53,7 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
         o.position.y=o.name==='Quay'?2.92:o.name==='Walk'?2.95:Math.max(2.65,H);
       });
       for(const m of disposable)m.dispose();
+      if(site)fitIslandPort(T,group,key,centre,scene.userData.coastalLand,material);
       model=group;
       model.name=key+'・旅客埠頭（推定）';
       model.position.set(centre.x,0,centre.z);
@@ -60,11 +65,12 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
       const mountainBusy=volcano?.update(chart,camera,day);
       const portBusy=ports?.update(chart,camera,day);
       let wanted,centre;
-      if(chart)for(const {key,lon,lat} of chart.ports){
-        if(!Object.hasOwn(packs,key))continue;
+      if(chart)for(const port of chart.ports){
+        const {key,lon,lat,taneQuay}=port;
+        if(!Object.hasOwn(packs,islandModels[key]?.asset??key))continue;
         const p=chart.toLocal(lon,lat);
         if(Math.hypot(camera.x-p.x,camera.z-p.z)<8200){
-          wanted=key;centre=p;break;
+          wanted=key;centre=taneQuay?islandFrame(chart,port):p;break;
         }
       }
       if(now!==wanted){

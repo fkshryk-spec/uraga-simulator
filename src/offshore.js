@@ -1,3 +1,4 @@
+import {taneStarts} from './tane-route.js';
 // Independent chart planes: neither overlapping ports nor a change of area
 // may change the longitude/latitude of an existing voyage.
 const course=(label,route,starts,opts={})=>({
@@ -19,7 +20,7 @@ export const offshore={
     {0:['鹿児島新港出港','Kagoshima departure'],1:['名瀬港入港','Naze approach'],2:['亀徳港入港','Kametoku approach'],
       140:['和泊港入港','Wadomari approach'],141:['与論港入港','Yoron approach'],142:['本部港入港','Motobu approach'],143:['那覇港入港','Naha approach'],
       181:['桜島フェリー　鹿児島本港 → 桜島港','Sakurajima Ferry · Kagoshima → Sakurajima'],
-      182:['桜島フェリー　桜島港 → 鹿児島本港','Sakurajima Ferry · Sakurajima → Kagoshima']},
+      182:['桜島フェリー　桜島港 → 鹿児島本港','Sakurajima Ferry · Sakurajima → Kagoshima'],...taneStarts},
     {direction:['南航','Southbound']}),
   syowa:course(['南極・昭和基地','Antarctica · Syowa'],
     ['横須賀 → フリーマントル → 昭和基地沖','Yokosuka → Fremantle → Syowa'],

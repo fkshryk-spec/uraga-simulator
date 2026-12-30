@@ -8,8 +8,9 @@ const el=(tag,text)=>{
   return node;
 };
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
-export function dockingPanel(getSim,tr,changed){
+export function dockingPanel(getSim,tr,changed,modeChanged=()=>{}){
   const dash=document.getElementById('dash'),open=document.getElementById('dockDriveOpen');
+  const quick=document.getElementById('quickThruster');
   const panel=el('div');panel.id='drivePanel';panel.hidden=true;dash.append(panel);
   const locks=el('div');locks.className='shaftInstruments';locks.hidden=true;
   document.getElementById('instrumentPanel').querySelector('#graphicsInfo').before(locks);
@@ -29,12 +30,15 @@ export function dockingPanel(getSim,tr,changed){
     if(!setDocking(getSim(),on)&&dockingActive(getSim())!==on)return;
     changed(true);refresh();
   }
-  open.onclick=()=>toggle(true);
+  open.onclick=()=>{
+    if(dockingActive(getSim())&&quick)quick.click();
+    else toggle(true);
+  };
   function control(id,name,type,max){
     const row=el('div'),label=el('label',name),bar=el('input'),read=el('output'),zero=el('button','0');
     row.className='driveChannel';row.dataset.control=id;
     const angle=type==='angle',power=type==='power',twin=config.kind==='twin';
-    const paired=twin||config.kind==='electric';
+    const jet=config.kind==='jet',paired=twin||config.kind==='electric'||jet;
     const pitch=power&&config.pitch==='CPP';
     const targetText=el('span'),spin=el('span');
     if(twin&&power){
@@ -64,7 +68,7 @@ export function dockingPanel(getSim,tr,changed){
       const order=Math.round(s.order[id]*scale),actual=s.actual[id];
       if(Number(bar.value)!==order)bar.value=order;
       const rpm=id==='pod'?config.podRpm:config.rpm;
-      const useRpm=power&&!pitch;
+      const useRpm=power&&!pitch&&!jet;
       const val=Math.round(actual*(useRpm?rpm:scale));
       const measured=paired?short(val)+Math.abs(val)+(useRpm?' rpm':angle?'°':'%'):
         useRpm?sign(val)+Math.abs(val)+' rpm':format(val);
@@ -97,9 +101,10 @@ export function dockingPanel(getSim,tr,changed){
   function layout(gear){
     const twin=gear.kind==='twin',pod=gear.kind==='pod',electric=gear.kind==='electric';
     const rotation=gear.rotation==='inward'?tr('内回り','Inward'):tr('外回り','Outward');
-    const title=el('strong',electric?tr('電気推進・双ポッド','Twin electric pods'):
+    const jet=gear.kind==='jet';
+    const title=el('strong',jet?tr('双ウォータージェット','Twin waterjets'):electric?tr('電気推進・双ポッド','Twin electric pods'):
       pod?tr('CRP ポッド','CRP pod'):twin?tr('2軸2舵 ','Twin ')+gear.pitch+' · '+rotation:tr('単軸・単舵 ','Single ')+gear.pitch);
-    panel.classList.toggle('driveTwin',twin||electric);
+    panel.classList.toggle('driveTwin',twin||electric||jet);
     const head=el('div'),fields=el('div'),actions=el('div');
     head.className='driveTop';fields.className='driveFields';actions.className='driveActions';
     indicator=el('span');rot=el('span');rot.id='driveRot';
@@ -111,6 +116,7 @@ export function dockingPanel(getSim,tr,changed){
     const rudder=(id,name)=>control(id,name,'angle',gear.maxRudder);
     if(twin)fields.append(power('port',tr('左主機','P eng')),power('starboard',tr('右主機','S eng')),
       rudder('portRudder',tr('左舷舵','P rudder')),rudder('starboardRudder',tr('右舷舵','S rudder')));
+    else if(jet)fields.append(power('port',tr('左推力','P jet')),power('starboard',tr('右推力','S jet')),rudder('rudder',tr('偏向角','Nozzle')));
     else if(electric)fields.append(power('port',tr('左ポッド','P pod')),power('starboard',tr('右ポッド','S pod')),
       control('portPodAngle',tr('左旋回角','P angle'),'angle',180),control('starboardPodAngle',tr('右旋回角','S angle'),'angle',180));
     else if(pod)fields.append(power('main',tr('主軸','Main')),power('pod',tr('ポッド','Pod')),control('podAngle',tr('旋回角','Pod angle'),'angle',180));
@@ -142,7 +148,8 @@ export function dockingPanel(getSim,tr,changed){
       button.onclick=()=>{toggleDps(getSim());refresh();};
       actions.prepend(button);
     }
-    if(electric)actions.prepend(el('small',tr('左右独立 ±180°　指示 → 実応答（推定）','Independent ±180° · Order → actual (est.)')));
+    if(jet)actions.prepend(el('small',tr('推力・偏向角　指示 → 実応答（推定）','Thrust & nozzle · Order → actual (est.)')));
+    else if(electric)actions.prepend(el('small',tr('左右独立 ±180°　指示 → 実応答（推定）','Independent ±180° · Order → actual (est.)')));
     else if(!twin)actions.append(el('small',gear.pitch==='CPP'?tr('翼角比・出力は推定','Estimated pitch & output'):tr('回転数・出力は推定','Estimated')));
     panel.replaceChildren(head,fields,actions);
     if(gear.brakes){
@@ -172,9 +179,15 @@ export function dockingPanel(getSim,tr,changed){
     if(!same){
       config=dockingGear(b.spec);lang=tr('日','en');lastBoat=b;mode=null;
       open.hidden=!config;
+      if(quick){
+        quick.hidden=!config;
+        set(quick,config?.bow||config?.stern?tr('スラスター','Thrusters'):tr('離着岸','Dock'));
+      }
     }
     if(panel.hidden===active){
       panel.hidden=!active;dash.classList.toggle('driving',active);
+      dash.classList.remove('showOrders');
+      modeChanged();
     }
     locks.hidden=!config?.brakes;
     if(config?.brakes){
@@ -189,13 +202,19 @@ export function dockingPanel(getSim,tr,changed){
     if(!config)return;
     const knots=Math.abs(b.speed/KNOT);
     if(!active){
-      const blocked=!!(sim.ended||sim.anchor||sim.west?.lock||knots>DOCK_ENTRY_KT);
+      const blocked=!!(sim.ended||sim.atPark||sim.anchor||sim.west?.lock||knots>DOCK_ENTRY_KT);
       if(open.disabled!==blocked)open.disabled=blocked;
       set(open,knots>6?tr('離着岸 ≤6 kt','Dock ≤6 kt'):tr('離着岸','Dock'));
       open.title=config.bow||config.stern?tr('6 kt以下で個別推進・スラスター操作','Individual propulsion and thrusters at 6 kt or less'):
         tr('6 kt以下で左右主機と連動舵を操作','Independent shafts and linked rudders at 6 kt or less');
+      if(quick){
+        if(quick.disabled!==blocked)quick.disabled=blocked;
+        if(quick.title!==open.title)quick.title=open.title;
+        quick.classList.toggle('speedLocked',knots>DOCK_ENTRY_KT);
+      }
       return;
     }
+    if(quick){quick.disabled=false;quick.classList.remove('speedLocked');}
     if(mode!==config.kind){layout(config);mode=config.kind;}
     for(const draw of channels.values())draw(b.docking);
     if(config.brakes)for(const key of ['port','starboard']){

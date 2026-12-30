@@ -10,7 +10,7 @@ import {fits,atlasCatalogue} from '../src/atlas-index.js';
 import {snapshot,restore} from '../src/voyage-log.js';
 
 test('Sakurajima · both map pins follow a short crossing without changing the seven port service',()=>{
-  const pins=atlasCatalogue().filter(p=>p.id==='ryukyu'&&p.part>=181);
+  const pins=atlasCatalogue().filter(p=>p.id==='ryukyu'&&[181,182].includes(p.part));
   assert.equal(pins.length,2);
   assert.deepEqual(pins[0].line,pins[1].line.toReversed());
   for(const {part,line,nm} of pins){

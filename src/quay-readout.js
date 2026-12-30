@@ -38,7 +38,7 @@ export function berthingRange(sim){
 
 export function berthInstruments(sim,tr){
   const b=sim.own,d=b.docking,g=d??dockingGear(b.spec),a=d?.actual;
-  const paired=d?.kind==='twin',pod=d?.kind==='pod',electric=d?.kind==='electric';
+  const paired=d?.kind==='twin',pod=d?.kind==='pod',electric=d?.kind==='electric',waterjets=d?.kind==='jet';
   const direction=n=>(n<0?tr('左','P'):n>0?tr('右','S'):'')+Math.abs(n);
   const angle=n=>direction(Math.round(n))+'°';
   const sideways=n=>direction(Math.round(n*100))+'%';
@@ -47,8 +47,8 @@ export function berthInstruments(sim,tr){
     paired?angle(a.portRudder)+' / '+angle(a.starboardRudder):
     angle(a?.podAngle??a?.rudder??b.actualRudder);
   let engine=pct(a?.main??b.throttle),name=tr('主機指示','Engine order');
-  if(paired||electric){
-    name=electric?tr('ポッド回転 左 / 右','Pod RPM % P / S'):
+  if(paired||electric||waterjets){
+    name=waterjets?tr('推力 左 / 右','Thrust P / S'):electric?tr('ポッド回転 左 / 右','Pod RPM % P / S'):
       d.pitch==='CPP'?tr('主機翼角 左 / 右','Pitch P / S'):tr('主軸回転 左 / 右','RPM % P / S');
     engine=pct(a.port)+' / '+pct(a.starboard);
   }else if(pod){
@@ -68,7 +68,7 @@ export function berthInstruments(sim,tr){
     jet=sideways(a?.bow??0)+(g.stern?' / '+sideways(a?.stern??0):'');
   }
   const helm=electric?tr('ポッド角 左 / 右','Pod angle P / S'):paired?tr('舵角 左 / 右','Helm P / S'):
-    pod?tr('ポッド角','Pod angle'):tr('舵角','Rudder');
+    pod?tr('ポッド角','Pod angle'):waterjets?tr('偏向角','Nozzle angle'):g?.kind==='jet'?tr('操舵角','Steering'):tr('舵角','Rudder');
   return [helm,rudder,name,engine,jets,jet];
 }
 

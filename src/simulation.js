@@ -29,6 +29,7 @@ import {practiceHosts} from './alongside.js';
 import {nearbyQuays} from './quay-edges.js';
 import {tendLines} from './mooring-work.js';
 import {dockingStep,resetDocking,setDocking} from './docking-drive.js';
+import {foilDraft} from './jetfoil.js';
 export const RAD = Math.PI/180;
 export const STEP = 1/60;
 export const LIMIT = 12;
@@ -300,7 +301,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
 
 // Keep each civilian ship independent of the geographic exercise.
 export const merchantRoutes=[];
-for(const [id,key] of [['cargo','container'],['container364','container364'],['container400','container400'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],['bunker95','bunker95'],...coastalKeys.map(id=>[id,id]),['ferry73','ferry73'],['ropax','ropax'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry199','ferry199'],['cruise230','cruise230'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
+for(const [id,key] of [['cargo','container'],['container364','container364'],['container400','container400'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],['bunker95','bunker95'],...coastalKeys.map(id=>[id,id]),['jetfoil30','jetfoil30'],['ferry73','ferry73'],['ropax','ropax'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry199','ferry199'],['cruise230','cruise230'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
   for(const route of ['north','south','inbound','outbound','harumiRun']){
     if(route==='harumiRun'&&!['cargo','ropax',...coastalKeys].includes(id))continue;
     const scenario=route==='north'?id:id+'-'+route;
@@ -419,6 +420,7 @@ export function tick(sim,dt=STEP) {
   if(!sim.departure&&sim.mooring?.work?.pilotSecured&&sim.mooring.work.release==null&&own.throttle)own.throttle=0;
   if(!departureStep(sim,dt)&&sim.mooring&&(own.throttle||sim.anchor||tendLines(sim,dt)))releaseLines(sim);
   sim.berthFace=landingAt(sim);
+  if(own.spec.model==='jetfoil30')sim.draft=foilDraft(own.speed/KNOT);
   const guided=sim.west?.locks&&stepLock(sim,dt);
   const assisted=serviceStep(sim,dt);
   if(own.docking&&(sim.anchor||guided||sim.ocean?.pilot))setDocking(sim,false);

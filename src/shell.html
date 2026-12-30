@@ -146,6 +146,7 @@
  <option value="cement499" data-en="Coastal · 499 GT cement / limestone">内航499総トン型　セメント・石灰石</option>
  <option value="bulk190" data-route="djibouti" data-en="190 m bulk carrier" hidden disabled>ばら積み船190m級</option>
  <option value="cargoFerry121" data-en="Cargo ferry · 121 m">貨物フェリー121m級</option>
+ <option value="jetfoil30" data-en="Jetfoil (30 m class)">ジェットフォイル30m級</option>
  <option value="ferry73" data-en="73 m car ferry">カーフェリー73m級</option>
  <option value="ropax" data-en="79 m car ferry">フェリー79m級</option>
  <option value="ferry144" data-en="144 m ferry">フェリー144m級</option>
@@ -310,12 +311,16 @@
  </section>
  <section id="dash" class="panel compact">
   <div id="deckTools">
-   <div id="quickGroup"><button id="quickHelm" aria-controls="steer" aria-pressed="true" data-en="Helm">操舵</button><button id="quickEngine" aria-controls="lever" aria-pressed="false" data-en="Engine">機関</button></div>
+   <div id="quickGroup">
+    <button id="quickHelm" aria-controls="steer" aria-pressed="true" data-en="Helm">操舵</button>
+    <button id="quickEngine" aria-controls="lever" aria-pressed="false" data-en="Engine">機関</button>
+    <button id="quickThruster" type="button" aria-controls="drivePanel" aria-pressed="false" hidden></button>
+   </div>
    <button id="instrumentOpen" type="button" aria-haspopup="dialog" aria-controls="instrumentPanel"><b id="unitBadge">NM</b> <span data-en="Settings">設定</span></button>
   </div>
   <div id="metrics">
    <section id="speedMetric">
-    <div class="metric-title"><span data-en="STW · LOG">対水速力 STW</span><small class="limit" id="speedLimit">制限 12 kt</small></div>
+    <div class="metric-title"><span data-en="STW · LOG">対水速力 STW</span><small id="foilState" hidden></small><small class="limit" id="speedLimit">制限 12 kt</small></div>
     <output><b id="speed">12.0</b><i>kt</i></output>
     <div id="logLine"><span data-en="LOG">ログ速</span><div id="spdBar"><div id="fill"></div></div></div>
    </section>
@@ -343,6 +348,7 @@
     <div class="hint" id="engineAction"></div><div id="steamDial" hidden><span></span></div>
    </section>
   </div>
+  <div id="driveNotice" data-en="Docking active. A helm or engine order clears independent commands.">離着岸中です。舵・機関を操作すると個別指示は解除されます。</div>
   <div id="orders">
     <div id="rudderGauge" role="meter" aria-label="舵角指示器" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="0">
       <span class="port" data-en="PORT">左舷</span>
@@ -443,6 +449,7 @@
  <a href="https://tokenshi-kankyo.jp/water/pdf/202412teishitsu-report.pdf" target="_blank" rel="noopener" data-en="Tokyo Bay sediment survey, 2023, tables 2 and 21">九都県市・東京湾の底質調査結果（令和5年度）表2・21</a>。
  <span data-en="Depths and contours are estimates from 15 arc-second grids. Grey indicates missing data. Sediment labels show the dominant grain size at five sampled points. The safety contour is a visual guide only. Shaft RPM is estimated.">水深と等深線は15秒格子からの概算で、海図基準面に統一されていません。灰色は欠測、底質は採泥5地点の粒度から分類。安全等深線は表示用の目安です。軸回転数は推定です。</span></p>
  <section id="vesselSources"></section>
+ <p><a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/TANE-PORTS.md" target="_blank" rel="noopener noreferrer" data-en="Tanegashima and Yakushima · Estimated routes, berths and sources">種子島・屋久島の推定経路、岸壁と出典</a> · <a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/JETFOIL30.md" target="_blank" rel="noopener noreferrer" data-en="30 m hydrofoil · Specifications and estimated handling">ジェットフォイル30m級の諸元と推定操船性能</a></p>
  <p><b data-en="Straits of Florida · Cuba">フロリダ海峡・キューバ</b>　
  <a href="https://www.govinfo.gov/content/pkg/CFR-2025-title31-vol3/xhtml/CFR-2025-title31-vol3-sec515-207.html" target="_blank" rel="noopener">31 CFR §515.207</a> /
  <a href="https://www.govinfo.gov/content/pkg/CFR-2025-title31-vol3/xhtml/CFR-2025-title31-vol3-sec515-550.html" target="_blank" rel="noopener">§515.550</a> /
@@ -610,6 +617,7 @@
   <dt>C</dt><dd data-en="Switch between Aerial and Bridge views">俯瞰と船橋を切り替えます。</dd>
   <dt>G</dt><dd data-en="Open the live chart. Drag to pan, select a target or mark, and use the wheel to zoom. Esc returns to 3D.">航海図を開閉。ドラッグで移動、ホイールで拡縮、船や標識を選択。Escで戻る。</dd>
   <dt>M</dt><dd data-en="Zoom to the whole channel or back. You can also tap the chart">俯瞰を航行区間全体に広げる・戻す。海域図のタップも可</dd>
+  <dt data-en="Touch controls">スマホの操作盤</dt><dd data-en="Tap Helm, Engine or Thrusters to reopen the controls. At up to 6 kt, Thrusters starts independent control with neutral orders. Switching tabs preserves orders until you give a new helm or engine order.">閉じた操作盤は「操舵」「機関」「スラスター」から開けます。対水6 kt以下でスラスターを選ぶと、中立から個別操作を始めます。表示の切替だけでは指示は変わりません。通常の舵や機関に指示を出すと個別操作が解除されます。</dd>
   <dt data-en="Bridge">船橋</dt><dd data-en="Drag horizontally to look around 360° or vertically to look up and down. The camera shifts for a clear view aft. You can still steer and adjust the engine.">海や空を左右にドラッグして360°見回せます。上下のドラッグで見上げたり見下ろしたりできます。後ろを向くと船尾の先を見通せる位置に視点が移ります。見回し中も操舵・機関を操作できます。</dd>
   <dt data-en="Bridge interior">船橋内装</dt><dd data-en="The bridge view starts clear. In View, select Bridge and turn on Bridge interior to show the window frames, consoles and chart table. Heading, speed through water and rudder angle stay visible. This browser remembers the setting.">船橋は初期状態で内装なしです。「視点」で「船橋」を選び、「船橋内装」をONにすると窓枠・コンソール・計器盤・海図台が表示されます。針路・対水速力・実舵角は小さく表示します。選択はこのブラウザーに保存します。</dd>
   <dt data-en="Aerial">俯瞰</dt><dd data-en="Drag to orbit and use the wheel to zoom. Select Aerial to reset.">ドラッグで角度、ホイールで距離を変更。「俯瞰」を押すと元に戻ります。</dd>

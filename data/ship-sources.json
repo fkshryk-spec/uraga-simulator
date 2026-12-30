@@ -1203,6 +1203,40 @@
         }
       ]
     },
+    "jetfoil30": {
+      "name": ["ジェットフォイル30m級", "Jetfoil (30 m class)"],
+      "note": [
+        "全長30.3 m、幅8.5 m、航海速力43 ktを基準にした汎用船。15 ktから浮上し、25 ktで離水、35 ktで翼走状態。翼展開、喫水の変化、操船応答、旋回・停止性能は推定。",
+        "Generic 30.3 × 8.5 m waterjet ferry capped at 43 kt. Lift starts at 15 kt, the hull clears at 25 kt and steady foilborne running starts at 35 kt. Foil deployment, draft changes, handling, turning and stopping are estimates."
+      ],
+      "refs": [
+        {
+          "url": "https://www.vehicle.city.hiroshima.jp/hyperbook_web/model/detail?id=31381",
+          "title": ["交通科学館・船舶資料", "Transportation museum vessel record"],
+          "scope": ["全長、幅、推進方式", "Overall length, beam and propulsion"]
+        },
+        {
+          "url": "https://www.khi.co.jp/pressrelease/detail/20170630_1.html",
+          "title": ["高速旅客船の公表諸元", "Published hydrofoil particulars"],
+          "scope": ["航海速力、幅、推進方式。翼を下げた状態での全長は27.4 m", "Service speed, beam and propulsion. Length with foils down is 27.4 m"]
+        },
+        {
+          "url": "https://answers.khi.co.jp/en/mobility/20200731e-02/",
+          "title": ["全没翼型高速旅客船の構造", "Fully submerged foil system"],
+          "scope": ["15 ktで浮上開始、25 ktで離水、35 ktで翼走", "Lift at 15 kt, hull clear at 25 kt and foilborne at 35 kt"]
+        },
+        {
+          "url": "https://www.khi.co.jp/corp/kjps/mini/mini9.html",
+          "title": ["水中翼と最大喫水", "Foil position and draft"],
+          "scope": ["翼を上げて2.2 m、降ろして4.9 m", "2.2 m raised, 4.9 m lowered"]
+        },
+        {
+          "url": "https://www.khi.co.jp/corp/kjps/english/emini/emini5.html",
+          "title": ["艇走・翼走の旋回方式", "Turning on hull and foils"],
+          "scope": ["偏向器、逆噴射、船首スラスター、翼走旋回", "Deflectors, reversing, bow thruster and banked turns"]
+        }
+      ]
+    },
     "jetfoil": {
       "name": [
         "高速ジェット船 · 交通船",

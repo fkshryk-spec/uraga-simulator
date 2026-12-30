@@ -103,15 +103,15 @@ test('199 m · both azimuth drives can berth at Aomori with whole-percent panel 
 // Exercise the real panel handlers and rendered controls without a browser.
 test('199 m · switching hulls replaces panel controls, stops each motor and recentres every angle',t=>{
   function element(tag){
-    return {tag,children:[],dataset:{},classList:{toggle(){}},
+    return {tag,children:[],dataset:{},classList:{toggle(){},remove(){}},
       append(...nodes){this.children.push(...nodes);},
       prepend(...nodes){this.children.unshift(...nodes);},
       replaceChildren(...nodes){this.children=nodes;},
       before(node){const parent=byId('drivePanel');parent.children.splice(parent.children.indexOf(this),0,node);},
       getAttribute(k){return this[k]},setAttribute(k,v){this[k]=v}};
   }
-  const dash=element('div'),open=element('button');
-  dash.id='dash';open.id='dockDriveOpen';dash.append(open);
+  const dash=element('div'),open=element('button'),quick=element('button');
+  dash.id='dash';open.id='dockDriveOpen';quick.id='quickThruster';dash.append(open,quick);
   const tree=node=>[node,...node.children.flatMap(tree)];
   const instruments=element('section');instruments.id='instrumentPanel';dash.append(instruments);
   instruments.querySelector=sel=>{assert.equal(sel,'#graphicsInfo');return {before:n=>instruments.append(n)};};
@@ -144,4 +144,36 @@ test('199 m · switching hulls replaces panel controls, stops each motor and rec
     byId('driveExit').onclick();
     assert.equal(sim.own.docking,undefined);
   }
+  for(const ship of ['cargoFerry121','jetfoil30']){
+    sim.own=startWest(ships,'ryukyu',ship,'archive',ship==='jetfoil30'?210:0).own;
+    panel.refresh();
+    assert.equal(quick.hidden,false);
+    assert.equal(quick.textContent,'スラスター');
+    sim.own.speed=4;
+    panel.refresh();
+    assert.ok(quick.disabled);
+    sim.own.speed=.2;
+    panel.refresh();
+    assert.ok(!quick.disabled);
+    open.onclick();
+    const bow=byId('drive-bow');
+    bow.value=60;bow.oninput();
+    sim.own.speed=4;
+    panel.refresh();
+    assert.ok(!quick.disabled&&!quick.hidden);
+    assert.equal(sim.own.docking.order.bow,.6);
+    if(ship==='jetfoil30'){
+      Object.assign(sim.own.docking.actual,{port:.31,starboard:-.25,rudder:-5});
+      assert.deepEqual(berthInstruments(sim,ja).slice(0,4),['偏向角','左5°','推力 左 / 右','+31% / -25%']);
+    }
+    byId('driveStop').onclick();
+    assert.equal(sim.own.docking.order.bow,0);
+    assert.ok(!quick.disabled&&!quick.hidden);
+    byId('driveExit').onclick();
+    assert.equal(sim.own.docking,undefined);
+    assert.ok(quick.disabled);
+  }
+  sim.own=startWest(ships,'ryukyu','coastal499','archive',0).own;
+  panel.refresh();
+  assert.ok(quick.hidden&&open.hidden);
 });

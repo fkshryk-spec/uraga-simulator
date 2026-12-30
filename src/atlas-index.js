@@ -1,6 +1,7 @@
 // Departure planner. Marks are representatives, never injected positions.
 import {iseTrack,isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura,sakuraTrack,fitsSakura} from './sakura-route.js';
+import {isTane,taneStarts,taneApproach,taneTrack,taneShip,tanePort,fitsTane} from './tane-route.js';
 import {globeAreas} from './globe-areas.js';
 import {northPlaces} from './north-places.js';
 import {harbours,harbourFacts} from './harbour-directory.js';
@@ -51,7 +52,7 @@ const prefectures=[
  ['福岡県 Fukuoka',/博多|関門|壱岐・対馬|玄界灘/],
  ['長崎県 Nagasaki',/佐世保|壱岐|郷ノ浦|芦辺|厳原|比田勝|浅茅湾|対馬|立神|前畑|崎戸|崎辺|針尾|浦頭|倉島|新みなと|相浦|九十九島|大村湾/],
  ['大分県 Oita',/大分|別府(?!港・西ノ島)|国東|日出|杵築/],['宮崎県 Miyazaki',/日向灘/],
- ['鹿児島県 Kagoshima',/奄美|鹿児島|名瀬|亀徳|和泊|与論|志布志|若浜/],['沖縄県 Okinawa',/沖縄|本部港|那覇|宮古島/],
+ ['鹿児島県 Kagoshima',/奄美|鹿児島|名瀬|亀徳|和泊|与論|志布志|若浜|種子島|屋久島|西之表/],['沖縄県 Okinawa',/沖縄|本部港|那覇|宮古島/],
  ['瀬戸内海 Seto Inland Sea',/明石|播磨|備讃|来島|呉|広島|江田島|宇品|水島|宇野|岡山|高松|音戸|切串|小用|姫路/]
 ];
 export function sizeBand(length){return length<50?'s':length<100?'m':length<200?'l':'xl';}
@@ -98,6 +99,10 @@ export function atlasCatalogue(){
   }
   for(const p of globeAreas){
     const home=p.id==='north',id=home?'cargo':p.id,port=p.kind==='port';
+    if(isTane(id,p.part)){
+      add({...p,uid:'local.'+p.portId,port,full:taneStarts[p.part].join(' '),line:taneTrack(p.part)});
+      continue;
+    }
     const place=harbours.find(h=>h.id===p.portId);
     const zoneInfo=regions[id];
     const crossing=isSakura(id,p.part),ise=isIseFerry(id,p.part);
@@ -105,6 +110,13 @@ export function atlasCatalogue(){
     add({...p,id,uid:'local.'+(p.portId||id),full:ise?iseStarts[p.part].join(" ")+" 伊勢湾フェリー 伊良湖水道 横断 鳥羽港 伊良湖港 Isewan Ferry":crossing?zoneInfo.starts[p.part].join(" "):zoneInfo?.route?.join(' '),place,line,
       kind:port?'port':kindOf(p.name,zoneInfo?.route||p.name.includes('→')?'route':'area'),
       name:home?'浦賀水道':p.name,main:home,port});
+  }
+  for(const part of Object.keys(taneStarts).map(Number)){
+    if(taneApproach(part)===part)continue;
+    const [name,en]=taneStarts[part],line=taneTrack(part);
+    const [lon,lat]=line[Math.floor(line.length*.7)];
+    add({id:'ryukyu',part,uid:'course.tane.'+part,kind:'route',name,en,lon,lat,line,
+      full:ships[taneShip(part)].name+' '+(part<222?'高速船 ジェットフォイル hydrofoil jetfoil':'貨物 ferry freight')});
   }
   for(const [id,lon,lat,name,en] of [
     ['yoshikura',139.65565,35.29592,'吉倉','Yoshikura'],['taura',139.64044,35.29839,'田浦','Taura']]){
@@ -159,6 +171,7 @@ export function fits(item,key,mode='auto'){
   if(!ship)return 'この航路の対象船外';
   if(item.main)return '';
   if(isIseFerry(item.id,item.part))return key==='ferry73'?'':'73m級カーフェリー専用';
+  if(isTane(item.id,item.part))return fitsTane(ship,item.part)?'':ships[taneShip(item.part)].name+'専用';
   if(isSakura(item.id,item.part)&&!fitsSakura(ship))return '桜島の模擬経路は全長175 m以下';
   if(item.portId==='uragaPort'&&!inletFits(ship))return '浦賀港は全長30 m・喫水2.5 m以下（模擬）';
   if(item.alongside)return ['ropax','coastal499','escort','escort150'].includes(key)?'':'横須賀の目差し係留は4船型に対応';
@@ -171,6 +184,8 @@ export function fits(item,key,mode='auto'){
   return dims?fitReasons(ship,dims).join('、'):'';
 }
 export function detailsFor(p){
+  if(isTane(p.id,p.part))return {size:ships[taneShip(p.part)].name+'専用（模擬）',depth:'着岸地点の水深未確認',
+    law:'出入港時の規制・運航可否は未確認',routeNote:'推定経路・港内は手動操船。岸壁位置は概略。',source:'TANE-PORTS'};
   if(isIseFerry(p.id,p.part))return {size:'73m級カーフェリー専用（模擬）',depth:'港内水深未確認',law:'航路船を避航。横断時は対水12 kt制限の対象外。',routeNote:'経路は推定・大型船は模擬交通',source:'ISE-FERRY'};
   const f=p.place?harbourFacts(p.place).fields:{},dims=waterDimensions[p.id];
   const terminal=p.terminal,b=apronLimits(terminal),spec=terminal?.gulf?gulfDimensions[terminal.key]:null;
@@ -189,6 +204,9 @@ const pierPhotos={"ドーバー":"pier-uk-calais-0","ティルベリー":"pier-u
 // Only provide dimensions for a specified reference. Free-text Japanese
 // quay descriptions may contain multiple berths with different limits.
 export function englishRows(p){
+  if(isTane(p.id,p.part))return [['Vessel',taneShip(p.part)==='jetfoil30'?'30 m hydrofoil':'121 m freight ferry'],
+    ['Depth','Unverified at the simulated berth'],['Rules','Local restrictions and port clearances unverified.'],
+    ['Accuracy','Estimated track and quays. Steer manually in port. Not for navigation.']];
   if(isIseFerry(p.id,p.part))return [['Vessel','73 m car ferry'],['Depth','Port depths unverified'],['Rules','Give way to through traffic. 12 kt STW except when crossing.'],['Accuracy','Estimated track and simulated traffic. Not for navigation.']];
   const dims=waterDimensions[p.id],t=p.terminal,b=apronLimits(t);
   const ref=t?.gulf?gulfDimensions[t.key]:null;
@@ -209,6 +227,10 @@ export function englishRows(p){
     ['Accuracy','Representative positions. Tracks and durations are estimates. Not for navigation.']];
 }
 export function photo(p){
+  if(isTane(p.id,p.part)){
+    if(taneShip(p.part)==='cargoFerry121')return {id:'nishinoomote',caption:'参考画面 · 西之表港の高速船'};
+    return {id:p.portId??tanePort(p.part,true).key,caption:'接近時の操船画面'};
+  }
   if(isIseFerry(p.id,p.part)||isSakura(p.id,p.part))return {id:p.portId,caption:'接近時の操船画面'};
   if(p.port&&Object.hasOwn(pierPhotos,p.name))return {id:pierPhotos[p.name],caption:'接近時の操船画面'};
   const n=names.findIndex(name=>p.name.replace(/港$/,'')===name);

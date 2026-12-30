@@ -47,7 +47,7 @@ export function entrySpeed(p){
   return Math.min(p.maxKnots,p.serviceKnots||Infinity,p.coastal499||p.length<80?10:ferry?15:12);
 }
 export function eligible(key){
-  return !/^(mikasa|kurofune|shimakaze|yukikaze|hibiki|usCruiser|usCarrier|liner1912|icebreaker|jetfoil)$/.test(key);
+  return !/^(mikasa|kurofune|shimakaze|yukikaze|hibiki|usCruiser|usCarrier|liner1912|icebreaker|jetfoil|jetfoil30)$/.test(key);
 }
 export function station(p){
   return p.model==='escort'?project(139.89,34.814):project(139.473,35.136);

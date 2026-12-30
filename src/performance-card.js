@@ -66,6 +66,7 @@ export function performanceTrials(spec){
 }
 
 function propulsor(p,tr){
+  if(p.model==='jetfoil30')return tr('ウォータージェット2基・偏向器・船首スラスター','Twin waterjets, deflectors and bow thruster');
   if(p.appearance==='container400')return tr('1軸・固定ピッチ、船首スラスター2基一括','Single FPP · paired bow thrusters, common control');
   if(p.coastal499)return p.joystick?
     tr('1軸・ベクツイン舵とバウスラスター（接岸時ジョイスティック）','Single shaft · Vectwin rudders and bow thruster (docking joystick)'):
@@ -104,7 +105,8 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
   const stop=(speed,result)=>row(tr('停止距離・時間','Stop')+' · '+speed+' kt',
     result?measure(result.metres)+' / '+result.seconds.toFixed(1)+tr(' 秒',' s'):'—');
   const helm=rudderRange(p)+'°'+(p.model==='escort'?tr('（20 kt以上は20°）',' (20° at 20 kt or above)'):'');
-  const direction=tr('未反映（舵中央・静水では回頭なし）','Not modelled · no swing in still water at midships');
+  const direction=p.model==='jetfoil30'?tr('対象外（逆噴射）','Not applicable · reverse jets'):
+    tr('未反映（舵中央・静水では回頭なし）','Not modelled · no swing in still water at midships');
   const note=p.appearance==='ferry73'?tr('鳥羽・伊良湖間のカーフェリー。満載喫水3.811 m。速力は公表航海速力が上限。操船応答と船体形状は推定。','Toba–Irago car ferry. Loaded draft 3.811 m. Speed capped at service speed. Handling and hull form estimated.'):p.appearance==='bunker95'?tr('旅客船に横付けする補給船です。推進・速力・操船と補給は推定です。','Bunker vessel for alongside exercises. Estimated drive, speed, handling and transfer.'):p.appearance==='container400'?tr(
     '横24列・24,346 TEU級。喫水16.5 m（試験軽載15.4 m）、主機65,000 kW、船首スラスター3,000 kW×2、操船性能は模擬用の推定です。',
     '24 rows, 24,346 TEU class. Assumed draft 16.5 m (15.4 m light trial), 65 MW engine, two 3 MW bow thrusters and simulated manoeuvring.'):p.appearance==='pctc'?tr(
@@ -144,7 +146,9 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
     '</tbody></table><p>'+tr(
       '旋回は対水'+turn.knots+' ktから右舵'+turn.angle+'°。停止は舵中央で最大後進を指示し、前進速力がゼロになるまでの航跡長と時間です。',
       'Turn at '+turn.knots+' kt through water with '+turn.angle+'° starboard helm. Stops show track reach and time from full astern order at midships to zero headway.')+
-    '</p>'+(note?'<p>'+note+'</p>':'')+'<p>'+tr(
+    '</p>'+(p.model==='jetfoil30'?'<p>'+sourceLedger.vessels[id].note[en?1:0]+' '+tr(
+      '喫水は翼を上げた状態。舵角は艇走時の偏向器と翼走時の旋回指令を表す換算値です。',
+      'Draft with foils raised. Helm angles represent deflection on the hull and turn demand on the foils.')+'</p>':note?'<p>'+note+'</p>':'')+'<p>'+tr(
       '無風・無波・無流。通常航行の風圧による横流れを除外。浅水による操縦性の変化と船体沈下は未反映。資料は「出典」の「船舶の諸元と出典」に掲載。',
       'No wind, waves or current. Trials exclude wind drift. Shallow-water handling and squat are not modelled. See Sources › Vessel specifications and sources.')+
     '</p></section>';

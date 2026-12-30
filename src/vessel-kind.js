@@ -19,7 +19,7 @@ export function vesselKind(ship){
   if(model==='generalCargo'||model==='roro'||model==='pctc')return 'cargo';
   if(model==='bunker95')return 'tanker';
   if(model==='cable')return 'generic';
-  if(model==='jetfoil'||spec.model==='passenger'||model==='ferry'||model==='shirahama')return 'ferry';
+  if(model==='jetfoil'||model==='jetfoil30'||spec.model==='passenger'||model==='ferry'||model==='shirahama')return 'ferry';
   if(model==='tug'||model==='tanker'||model==='fishing'||model==='generic')return model;
   const type=Number(p.aisType??p.type);
   if(type===30)return 'fishing';

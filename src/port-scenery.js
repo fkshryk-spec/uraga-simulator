@@ -7,6 +7,7 @@ import {nearDocks,nearUkoBerth} from './port-zones.js';
 import {plateau,combineRoofs} from './port-plateau.js';
 import {portFittings} from './port-fittings.js';
 import {extent as sakuraGrid,sakuraDistrict} from './sakura-grid.js';
+import {islandFrame} from './tane-harbor.js';
 
 const ortho='https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/';
 const eox='https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/';
@@ -125,6 +126,8 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
   // Leave the near grids free for detailed online cells and building footprints.
   const chart=sim.west?.route.chart;
   const ferryDistrict=sakuraDistrict(chart);
+  const islands=chart?.ports?.filter(p=>p.taneQuay).map(p=>islandFrame(chart,p))??[];
+  const onPier=(x,z)=>islands.some(f=>f.inside(x,z));
   const orthoPack=chart?.ortho;
   const ferryEdges=chart?.ferryQuays&&chart.wharfEdges.map(([a,b])=>project((a[0]+b[0])/2,(a[1]+b[1])/2));
   const ferry=ferryEdges?(x,z)=>ferryEdges.some(p=>Math.hypot(x-p.x,z-p.z)<410):
@@ -160,7 +163,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
     img.src=orthoPack;
   }
   scene.add(root);
-  if(!local)source.detailedAt=(x,z)=>{if(port?.occupied(x,z))return true;if(ferryDistrict?.(x,z))return false;for(const c of cells.values())if(c.drawn&&has(c.b,x,z))return true;return false;};
+  if(!local)source.detailedAt=(x,z)=>{if(port?.occupied(x,z)||onPier(x,z))return true;if(ferryDistrict?.(x,z))return false;for(const c of cells.values())if(c.drawn&&has(c.b,x,z))return true;return false;};
   if(!local)source.equippedAt=(x,z)=>{
     for(const c of cells.values())if(c.docks?.userData.stats.quays&&has(c.b,x,z))return true;
     return false;
@@ -360,7 +363,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
       for(let j=2;j<p.length;j+=2)built.lineTo(p[j],p[j+1]);
       built.closePath();
       const {area,row}=block,[h,x,z]=row;
-      if(cuba?.occupied(x,z)||source.iragoOccupied?.(x,z)||ferryDistrict?.(x,z)||fromLocal(x,z)||!inland(x,z))continue;
+      if(cuba?.occupied(x,z)||source.iragoOccupied?.(x,z)||ferryDistrict?.(x,z)||onPier(x,z)||fromLocal(x,z)||!inland(x,z))continue;
       if((mode==='bay'||mode==='uraga')&&scene.userData.uragaCity?.occupied?.(x,z))continue;
       if(area<(detail?35:185)&&h<(detail?8:12))continue;
       if(!detail&&h<9&&area<350)continue;
@@ -393,7 +396,8 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
       const industrial=(x,z)=>test.isPointInPath(zone,u(x),v(z))||nearDocks(mode,...ll(x,z));
       const occupied=(x,z)=>cuba?.occupied(x,z)||scene.userData.bayFittings?.(x,z)||known.some(p=>Math.hypot(x-p.x,z-p.z)<72)||test.isPointInPath(built,u(x),v(z));
       const dockEdges=port?.replacesQuay?edges.filter(([x,z,u,v])=>!port.replacesQuay((x+u)/2,(z+v)/2)):edges;
-      const visibleEdges=mode==='irago'?dockEdges.filter(([x,z,u,v])=>!source.iragoQuay?.((x+u)/2,(z+v)/2)):dockEdges;
+      const visibleEdges=mode==='irago'?dockEdges.filter(([x,z,u,v])=>!source.iragoQuay?.((x+u)/2,(z+v)/2)):
+        islands.length?dockEdges.filter(([x,z,u,v])=>!onPier((x+u)/2,(z+v)/2)):dockEdges;
       const docks=portFittings({T,edges:visibleEdges,ground,industrial,occupied,contains:within,land:inland,detail,material:fittings,tidal:!!orthoPack,ferry});
       cell.docks=docks;
       root.add(docks);

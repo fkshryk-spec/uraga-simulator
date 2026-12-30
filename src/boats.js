@@ -16,6 +16,7 @@ import {islandFerry} from './ferry145.js';
 import {cruise230} from './cruise230.js';
 import {overnightFerry} from './ferry199.js';
 import {cargoFerry121} from './cargo-ferry121.js';
+import {hydrofoilMotion} from './jetfoil-view.js';
 import {hullEnamel,finishHull,topsidePaint} from './paint.js';
 import {vehicleCarrier} from './vehicle-carrier.js';
 import {lngCarrier} from './lng-carrier.js';
@@ -874,6 +875,12 @@ const civilModels=new Map([
   ['ferry224',[224.5,26,g=>civilFerry(g,true)]],
   ['shirahama', [79.1, 18, g => bayFerry(g, true)]],
   ['jetfoil', [27.4, 8.5, jetfoil]],
+  // The shared 27.4 m hull is the offline silhouette only. Its length
+  // with the foils raised is 30.3 m. The detailed model streams separately.
+  ['jetfoil30', [30.3, 8.5, g=>{
+    jetfoil(g);
+    g.box(white,0,9.37,-2.76,.12,.26,.12);
+  }]],
   ['utility', [24, 6, g => workboat(g, false)]],
   ['fishing', [24, 6, g => workboat(g, true)]]
 ]);
@@ -959,7 +966,7 @@ for(const [target,list] of Object.entries({
   'traffic-tanker':'tanker fuel118 product180 icefuel175 suez274 afra245 vlcc330 jpVlcc bunker95',
   'traffic-vehicle':'vehicleCarrier pctc roro roropax170',
   'traffic-bulk':'bulk190 icebulk190 cape290',
-  'traffic-ferry':'ferry ferry73 ferry144 ferry145 ferry199 ferry224 cargoFerry121 shirahama passenger cruise230 polarCruise cruise279 icecruise129 whale26 liner1912 jetfoil',
+  'traffic-ferry':'ferry ferry73 ferry144 ferry145 ferry199 ferry224 cargoFerry121 shirahama passenger cruise230 polarCruise cruise279 icecruise129 whale26 liner1912 jetfoil jetfoil30',
   'traffic-cargo':'generalCargo general98 reefer105 coast56 icecargo109',
   'traffic-generic':'utility pleasure cable survey supply67 research72 research83',
   'traffic-gas':'lng lpg225 icegas299',
@@ -1042,6 +1049,7 @@ export function makeBoat(kind, length, beam, variant = 0) {
       last=time;
     };
   }
+  if (kind === 'jetfoil30') group.userData.setLift=hydrofoilMotion(mesh);
   if (kind === 'jetfoil') {
     // Approximate foil take-off. Keep the waterline transform independent of
     // the renderer's world position and apply the lift to this mesh only.

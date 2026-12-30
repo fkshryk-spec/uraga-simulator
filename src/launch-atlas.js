@@ -1,5 +1,6 @@
 import {isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura} from './sakura-route.js';
+import {isTane,taneShip,taneApproach,taneStarts} from './tane-route.js';
 import {atlasCatalogue,kinds,zones,fold,detailsFor,englishRows,photo,fits,sizeBand} from './atlas-index.js';
 import {createChart} from './atlas-chart.js';
 import {atlasEnglish as englishMode,atlasText as tr,bindAtlasLabels,atlasShip,shipEnglish} from './atlas-en.js';
@@ -24,6 +25,7 @@ const url='https://github.com/uraga-sim-dev/uraga-simulator/blob/main/docs/globe
 const options=(el,set,top)=>el.replaceChildren(...(top?[new Option(tr(top),'')]:[]),...Object.entries(set).map(([k,v])=>new Option(tr(v),k)));
 const starts=p=>{
   if(p.kind==='view')return {'view':'鑑賞'};
+  if(isTane(p.id,p.part))return {auto:englishMode()?'Depart from port':'出港から',mid:englishMode()?'On approach':'入港手前から'};
   if(p.alongside)return {auto:'港内から・目差し係留'};
   if(isIseFerry(p.id,p.part))return {auto:'この港の開始地点',mid:englishMode()?'Before crossing · large ships':'横断手前から・大型船あり'};
   if(p.id==='syowa')return {out:'横須賀から',auto:'昭和基地の手前から',mid:'航路途中から'};
@@ -43,6 +45,7 @@ const starts=p=>{
 };
 function preferred(p){
   if(isIseFerry(p.id,p.part))return 'ferry73';
+  if(isTane(p.id,p.part))return taneShip(p.part);
   if(isSakura(p.id,p.part))return 'ropax';
   if(p.portId==='uragaPort')return 'pleasure';
   if(p.alongside)return 'ropax';
@@ -52,6 +55,7 @@ function preferred(p){
 }
 function title(p){
   if(isIseFerry(p.id,p.part))return iseStarts[p.part][englishMode()?1:0];
+  if(isTane(p.id,p.part))return taneStarts[p.part][englishMode()?1:0];
   if(isSakura(p.id,p.part))return regions.ryukyu.starts[p.part][englishMode()?1:0];
   if(!englishMode()&&p.portId==='uragaPort')return '浦賀港口 → 渡船場 → レンガドック';
   if(englishMode()){
@@ -251,7 +255,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     }
   }
   function filter(keep=false){
-    const key=$('Vessel').value,z=$('Region').value,kind=$('Kind').value,q=$('Search').value.trim().split(/\s+/).map(fold);
+    const key=$('Vessel').value,z=$('Region').value,kind=$('Kind').value,q=$('Search').value.trim().split(/\s+/).map(fold).filter(Boolean);
     const band=$('Size').value,course=$('Course').value;
     const chosen=state.group==='all'?null:state.group==='recommended'?suggested:state[state.group];
     cluster=null;
@@ -263,9 +267,11 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
       p.why=p.terminal&&!p.vessels.length?'航路と模擬岸壁の両方に適合する船がありません':key&&band&&p.vessels.some(v=>filterKey(p,v)===key&&sizeBand(v.length)!==band)?'指定した船の全長と条件が違います':key&&!p.vessels.some(v=>filterKey(p,v)===key)?fits(p,key.replace(/^sea\./,'').split('@')[0])||'この航路の対象船外':'';
       if(englishMode()&&p.why)p.why=p.terminal&&!p.vessels.length?'No ship fits both route and berth':band&&p.vessels.some(v=>filterKey(p,v)===key)?'Ship length outside filter':'Selected ship unavailable on this route';
     }
-    list.sort((a,b)=>Number(!!a.why)-Number(!!b.why)||(chosen?chosen.indexOf(a.uid)-chosen.indexOf(b.uid):0)||
+    // A named service should come before every port where that ship also fits.
+    const direct=p=>q.length&&q.every(t=>p.search.includes(t));
+    list.sort((a,b)=>Number(!!a.why)-Number(!!b.why)||Number(direct(b))-Number(direct(a))||(chosen?chosen.indexOf(a.uid)-chosen.indexOf(b.uid):0)||
       Number(b.main||false)-Number(a.main||false));
-    if(state.scope==='jp'&&list.some(p=>p.main&&!p.why)&&!chosen)list.unshift(...list.splice(list.findIndex(p=>p.main),1));
+    if(!q.length&&state.scope==='jp'&&list.some(p=>p.main&&!p.why)&&!chosen)list.unshift(...list.splice(list.findIndex(p=>p.main),1));
     const retain=keep&&selected&&list.includes(selected);
     const start=$('Start').value,ship=$('Hull').value;
     renderRows();select(retain?selected:list[0],false);
@@ -329,6 +335,10 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     if(!p||$('Next').disabled)return;
     state.recent=[p.uid,...state.recent.filter(r=>r!==p.uid)].slice(0,24);persist();hide();
     if(p.kind==='view'){observe();return;}
+    if(isTane(p.id,p.part)){
+      normal({id:p.id,part:mode==='mid'?taneApproach(p.part):p.part,key:v.id});
+      return;
+    }
     if(p.alongside){normal({id:p.id+(v.id==='ropax'?'':'-'+v.id),part:0,key:v.id});return;}
     if(p.route){
       const defaults={...p.defaults,ship:v};

@@ -20,13 +20,14 @@ test('globe covers every sailing route and identifies each harbour separately',(
 });
 
 import {ferryPorts} from '../src/sakura-route.js';
+import {taneMarkers} from '../src/tane-route.js';
 
 test('island ferry markers use the port coordinates in the charts',()=>{
   for(const id of ['ikiTsushima','ryukyu']){
     const stops=globeAreas.filter(g=>g.id===id&&g.kind==='port');
-    assert.equal(stops.length,id==='ryukyu'?9:4);
+    assert.equal(stops.length,id==='ryukyu'?9+taneMarkers.length:4);
     for(const g of stops){
-      const point=[...itineraries[id].chart.ports,...ferryPorts].find(p=>p.name===g.name);
+      const point=[...itineraries[id].chart.ports,...ferryPorts,...taneMarkers].find(p=>p.name===g.name);
       assert.deepEqual([g.lon,g.lat],[point.lon,point.lat],g.name);
     }
   }

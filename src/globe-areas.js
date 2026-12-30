@@ -1,5 +1,6 @@
 import {iseTerminals} from './ise-ferry.js';
 import {ferryPorts} from './sakura-route.js';
+import {taneMarkers} from './tane-route.js';
 import {harbours} from './harbour-directory.js';
 import {regions} from './world.js';
 
@@ -101,6 +102,7 @@ port('ikiTsushima',145,'ashibe','芦辺港','Ashibe',129.752533,33.8087005);
 port('ikiTsushima',146,'izuhara','厳原港','Izuhara',129.2920545,34.1968035);
 for(const p of iseTerminals)port('irago',p.part,p.key,p.name,p.en,p.lon,p.lat);
 for(const p of ferryPorts)port('ryukyu',p.part,p.key,p.name,p.en,p.lon,p.lat);
+for(const p of taneMarkers)port('ryukyu',p.part,p.key,p.name,p.en,p.lon,p.lat);
 port('ryukyu',0,'kagoshima','鹿児島新港','Kagoshima',130.56869,31.580565);
 port('ryukyu',1,'naze','名瀬港','Naze',129.494905,28.387398);
 port('ryukyu',2,'kametoku','亀徳港','Kametoku',129.023888,27.738067);

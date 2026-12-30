@@ -1,6 +1,9 @@
 #dash #correction #dockDriveOpen{flex:0 0 auto;padding-inline:7px;background:#13474e;color:#91f3de;border-color:#59a9a5}
 #dash #correction #dockDriveOpen:disabled{background:transparent;color:#b9d4dc;opacity:1}
-#drivePanel[hidden],body main #dash.driving #orders,body.clean:not(.bridgeView) main #dash.driving #orders,#dash.driving #quickGroup{display:none!important}
+#drivePanel[hidden],body main #dash.driving:not(.showOrders) #orders,body.clean:not(.bridgeView) main #dash.driving:not(.showOrders) #orders,
+#dash.driving.showOrders #drivePanel,#dash #deckTools #quickThruster[hidden]{display:none!important}
+#dash #deckTools #quickThruster,#driveNotice{display:none}
+#dash.driving.showOrders #driveNotice{display:block;color:#ffda9a;text-align:center;padding:3px 5px;font-size:12px}
 #drivePanel{--f:clamp(11px,1.6cqw,14px);font-size:var(--f);color:#d5ebf4;padding:5px 9px 8px;border-top:1px solid #719fac61;line-height:1.3;font-variant-numeric:tabular-nums;touch-action:manipulation}
 #drivePanel button{background:#164050;color:#e5f6f6;padding:4px 10px;border:1px solid #598595;border-radius:5px;min-height:26px;font-size:inherit;white-space:nowrap}
 #drivePanel button:hover{background:#23576c}

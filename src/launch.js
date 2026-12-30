@@ -11,6 +11,7 @@ import {publicEdition} from './edition.js';
 import {limitNote,restrictSelect,civilianOnly,cubaNotice,excluded,hiddenShip,syowaBlocked} from './passage-rules.js';
 import {isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura,fitsSakura} from './sakura-route.js';
+import {isTane,taneShip,fitsTane} from './tane-route.js';
 import {regions,nagoyaDeparture} from './world.js';
 import {portStart} from './ports.js';
 import {viaAshibe} from './offshore.js';
@@ -249,7 +250,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     }
     if(id==='ryukyu'){
       const row=$('Route').selectedOptions[0],part=+$('Part').value;
-      row.textContent=isSakura(id,part)?tr(...regions.ryukyu.starts[part]):tr(...regions.ryukyu.route);
+      row.textContent=isTane(id,part)||isSakura(id,part)?tr(...regions.ryukyu.starts[part]):tr(...regions.ryukyu.route);
     }
     if(live){
       const now=departureParts(id,Date.now());
@@ -283,7 +284,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
         if(viaAshibe(+$('Part').value))set('Hint','博多（那の津）→ 芦辺 → 厳原。旧航路の模擬便。船型・経路・時刻は推定。121 m級は芦辺着岸不可。','Hakata → Ashibe → Izuhara · former service. Estimated ship, course and times. 121 m class cannot berth at Ashibe.');
         else set('Hint','博多 → 郷ノ浦新港 → 厳原。2027年1月2日からの変更案内に基づく模擬便。入港時刻・経路は推定。','Hakata → Gonoura → Izuhara · change announced for 2 Jan 2027. Estimated route and times.');
       }
-      if(isSakura(id,+$('Part').value))set('Hint','桜島フェリーの短い推定経路。両港とも可動橋の約160 m沖が目標。鹿児島本港発の79 m級は仮想岸壁まで自動接岸の試作あり。','Estimated track to 160 m off each ramp. Auto berth trial at a simulated quay for the 79 m ferry from Kagoshima.');
+      if(isTane(id,+$('Part').value))set('Hint','鹿児島と種子島・屋久島を結ぶ模擬便。経路、岸壁位置、操船性能は推定。水深未確認。','Simulated island services. Estimated track, berth and handling. Depths unverified.');
+      else if(isSakura(id,+$('Part').value))set('Hint','桜島フェリーの短い推定経路。両港とも可動橋の約160 m沖が目標。鹿児島本港発の79 m級は仮想岸壁まで自動接岸の試作あり。','Estimated track to 160 m off each ramp. Auto berth trial at a simulated quay for the 79 m ferry from Kagoshima.');
       else if(id==='ryukyu')set('Hint','7港を結ぶ推定経路。港内は手動操船。岸壁近くの目標点で次の区間を表示します。','Estimated track between seven ports. Steer manually in port. The next leg appears near each berth.');
       if($('Route').value==='aden'){
         const speed=$('GroupSpeed').value||'12',part=+$('Part').value;
@@ -317,7 +319,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const heavy=id==='bayTokyo'&&ulcvStart($('Part').value);
     const sakura=isSakura(id,+$('Part').value);
     const ise=isIseFerry(id,+$('Part').value);
-    const oversize=ise&&$('Ship').value!=='ferry73'||sakura&&!fitsSakura(vesselSpecs[$('Ship').value])||inlet&&!inletFits(vesselSpecs[$('Ship').value])||!!heavy&&$('Ship').value!=='container400'||atTatsumi&&!fitsTatsumi(vesselSpecs[$('Ship').value]);
+    const tane=isTane(id,+$('Part').value);
+    const oversize=tane&&!fitsTane(vesselSpecs[$('Ship').value],+$('Part').value)||ise&&$('Ship').value!=='ferry73'||sakura&&!fitsSakura(vesselSpecs[$('Ship').value])||inlet&&!inletFits(vesselSpecs[$('Ship').value])||!!heavy&&$('Ship').value!=='container400'||atTatsumi&&!fitsTatsumi(vesselSpecs[$('Ship').value]);
     const box=$('Restrictions'),button=$('Start'),blocked=invalid||oversize||!!result?.blocked||
       (region!=='tokyo'&&(!$('Ship').value||!!excluded(id,$('Ship').value)));
     const gear=thrusterControls(vesselSpecs[$('Ship').value],tr);
@@ -334,10 +337,14 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const jets=rig?.bow?(rig.stern?tr('船首船尾スラスター','bow and stern thrusters'):tr('船首スラスター','bow thruster')):
       rig?.stern?tr('船尾スラスター','stern thruster'):tr('スラスターなし','no thrusters');
     const drive=type&&({twin:tr('2軸2舵 ','Twin screw ')+rig.pitch+' · '+jets,
+      jet:tr('双ウォータージェット・船首スラスター','Twin waterjets · bow thruster'),
       electric:tr('電気推進・双ポッド・船首スラスター','Twin electric pods · bow thruster'),
       singleDual:tr('単軸・船首船尾スラスター','Single screw · bow and stern thrusters'),
       pod:tr('主軸・CRPポッド・船首スラスター','Main · CRP pod · bow thruster'),single:tr('単軸・船首スラスター','Single screw · bow thruster')})[type];
-    const guidance=ise&&oversize?tr('73m級カーフェリーを選択してください。','Choose the 73 m car ferry.'):sakura?tr('桜島の模擬経路は全長175 m以下。防波堤の開口部に注意。水深未確認。','Simulated crossing · LOA ≤175 m. Watch the breakwater openings. Depth unverified.'):inlet?tr('浦賀港は小型船専用（模擬、全長30 m・喫水2.5 m以下）。渡船に注意。水深未確認。','Uraga Harbour · simulated approach, LOA ≤30 m, draft ≤2.5 m. Watch for the ferry. Depth unverified.'):
+    const guidance=tane?(taneShip(+$('Part').value)==='jetfoil30'?
+      tr('ジェットフォイル30m級専用。対水15 ktから浮上、25 ktで離水、35 ktで翼走。港内は艇走。','30 m hydrofoil only. Lift at 15 kt STW, hull clear at 25 kt, foilborne at 35 kt. Hullborne in port.'):
+      tr('貨物フェリー121m級専用。低速で船首スラスターを使えます。','121 m cargo ferry only. Bow thruster available at low speed.')):
+      ise&&oversize?tr('73m級カーフェリーを選択してください。','Choose the 73 m car ferry.'):sakura?tr('桜島の模擬経路は全長175 m以下。防波堤の開口部に注意。水深未確認。','Simulated crossing · LOA ≤175 m. Watch the breakwater openings. Depth unverified.'):inlet?tr('浦賀港は小型船専用（模擬、全長30 m・喫水2.5 m以下）。渡船に注意。水深未確認。','Uraga Harbour · simulated approach, LOA ≤30 m, draft ≤2.5 m. Watch for the ferry. Depth unverified.'):
       heavy?(oversize?tr('400m級コンテナ船を選んでください。','Select the 24,000 TEU ship.'):ulcvGuide(heavy,english())):atTatsumi?(oversize?tr('辰巳の接岸体験は全長80 m以下・喫水5 m未満の船を選択してください。','For this exercise select a ship up to 80 m with draft under 5 m.'):
       +$('Part').value===150?tr('右へ離岸し、南へ回頭。青海を南から回って辰巳の青い上屋へ。模擬経路・水深欠測あり。','Move off to starboard and turn south. Round Aomi to the south for the blue shed. Simulated track with depth gaps.'):
       tr('青い上屋が目印。岸壁の公表水深は5 m。接岸位置・水深の適用範囲は推定。','Look for the blue shed. Published quay depth 5 m. Berth position and depth coverage estimated.')):
@@ -529,7 +536,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     for(const [id,label] of Object.entries(names)){
       if(![...source.options].some(o=>area(o)===id))continue;
       const b=document.createElement('button');
-      b.type='button';b.dataset.area=id;b.textContent=id==='ryukyu'?tr('桜島・奄美・沖縄','Sakurajima / Amami / Okinawa'):tr(...label);
+      b.type='button';b.dataset.area=id;b.textContent=id==='ryukyu'?tr('鹿児島・種子島・屋久島・奄美・沖縄','Kagoshima / Tanegashima / Yakushima / Amami / Okinawa'):tr(...label);
       b.onclick=()=>{if(id!==region)choose(id);};
       $('Areas').append(b);
     }
@@ -569,7 +576,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   $('Route').onchange=()=>{remembered.set(region,$('Route').value);parts();conditions(mode);loadSelection();};
   $('Part').onchange=()=>{
     if(isIseFerry($('Route').value,+$('Part').value))$('Ship').value='ferry73';
-    if($('Route').value==='ryukyu'&&['ropax','ferry145'].includes($('Ship').value))
+    if(isTane($('Route').value,+$('Part').value))$('Ship').value=taneShip(+$('Part').value);
+    else if($('Route').value==='ryukyu'&&['ropax','ferry145'].includes($('Ship').value))
       $('Ship').value=isSakura('ryukyu',+$('Part').value)?'ropax':'ferry145';
     if($('Route').value==='ikiTsushima'&&['ropax','cargoFerry121'].includes($('Ship').value))
       $('Ship').value=viaAshibe(+$('Part').value)?'ropax':'cargoFerry121';

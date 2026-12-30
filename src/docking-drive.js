@@ -11,6 +11,7 @@ const follow=(x,target,dt,tau)=>x+(target-x)*(-Math.expm1(-dt/tau));
 const slew=(x,target,dt,rate)=>x+clip(target-x,dt*rate);
 const square=x=>x*Math.abs(x);
 const groups={
+  jetfoil30:['jet',2060],
   ferry73:['twin',195],ferry:['twin',210],ferry144:['twin',150],bunker95:['twin',190],roro:['twin',135],cable:['twin',165],
   ferry145:['singleDual',145],ferry224:['pod',120,130],
   cargoFerry121:['single',170],container:['single',100],container364:['single',80],container400:['single',76],
@@ -41,6 +42,7 @@ export function dockingGear(spec){
 }
 export const dockingActive=sim=>!!sim?.own?.docking;
 const controls={
+  jet:['port','starboard','rudder','bow'],
   twin:['bow','stern','port','starboard','portRudder','starboardRudder'],
   pod:['bow','main','pod','podAngle'],
   electric:['bow','port','starboard','portPodAngle','starboardPodAngle'],
@@ -80,7 +82,7 @@ export function setDocking(sim,on){
   stopActuators(b);
   const {kind}=gear,order=blank(gear),actual=blank(gear);
   if(kind==='twin')actual.portRudder=actual.starboardRudder=b.actualRudder;
-  if(kind==='single'||kind==='singleDual')actual.rudder=b.actualRudder;
+  if(kind==='single'||kind==='singleDual'||kind==='jet')actual.rudder=b.actualRudder;
   if(kind==='pod'||kind==='electric')b.actualRudder=0;
   b.docking={...gear,order,actual,sway:b.harbourSway||0,powered:false,jet:{bow:0,stern:0},...localThrusters(b,sim)};
   return true;
@@ -154,7 +156,17 @@ export function dockingStep(b,dt,waveDrag=0,currentGradient=0,sim){
   let lateral=jet*((a.bow??0)+(a.stern??0));
   let moment=jet*arm*(d.jet.bow-d.jet.stern)*d.yawGain;
   let surge=0;
-  if(d.kind==='electric'){
+  if(d.kind==='jet'){
+    // Bucket direction reverses thrust without reversing the pump.
+    // Both deflectors follow the common helm. No screw walk or prop wash.
+    const angle=a.rudder*pi180,port=.5*square(a.port),stbd=.5*square(a.starboard);
+    const side=-drive*(port+stbd)*Math.sin(angle);
+    surge=(port+stbd)*Math.cos(angle);
+    lateral+=side;
+    moment+=drive*(port-stbd)*Math.cos(angle)*span*.5-.44*L*side;
+    b.actualRudder=a.rudder;
+    b.helm=b.rudder=d.order.rudder;
+  }else if(d.kind==='electric'){
     // Each pod supplies half the rated thrust. Its lateral component acts
     // aft of centre, its axial component at half the shaft spacing.
     const left=a.portPodAngle*pi180,right=a.starboardPodAngle*pi180;

@@ -7,6 +7,7 @@ import {voyageProjection,ikiEpoch} from './offshore.js';
 import {initSyowa,syowaEpoch,syowaPart} from './syowa.js';
 import {isIseFerry,iseCrossing} from './ise-ferry.js';
 import {isSakura,sakuraCrossing} from './sakura-route.js';
+import {isTane,taneShip,taneCrossing,fitsTane} from './tane-route.js';
 import {viaAshibe} from './offshore.js';
 import {ikiAids} from './iki-ports.js';
 import {prepareOffshore,initOffshore,offshoreZone,offshoreInfo,seedPassage,groupDeparture} from './passage-ocean.js';
@@ -265,6 +266,7 @@ export function startAt(mode,path,part){
   return part===2?Math.max(0,path.length-3):part===1?mid:0;
 }
 export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='syowa'?syowaEpoch(part):mode==='ikiTsushima'?ikiEpoch(part):fixedEpoch,groupKnots=12,scene=''){
+  if(isTane(mode,part))ship??=taneShip(part);
   ship??=mode==='bayTokyo'&&inletPart(part)?'pleasure':mode==='bayTokyo'&&ulcvStart(part)?'container400':mode==='bayTokyo'&&tatsumiPart(part)?'coastal499':mode==='syowa'?'icebreaker':mode==='ikiTsushima'?(viaAshibe(part)?'ropax':'cargoFerry121'):
     isIseFerry(mode,part)?'ferry73':isSakura(mode,part)?'ropax':mode==='ryukyu'?'ferry145':mode==='ondoKure'?'pleasure':regions[mode]&&!regions[mode].domestic?'container':'escort';
   if(mode==='syowa')part=syowaPart(part);
@@ -272,6 +274,10 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   if(reason)throw new RangeError(reason);
   let route=itineraries[mode];
   if(isSakura(mode,part))route=sakuraCrossing(route,part);
+  if(isTane(mode,part)){
+    if(!fitsTane(ships[ship],part))throw new RangeError('船型が種子島・屋久島の選択航路と一致しません');
+    route=taneCrossing(route,part);
+  }
   // Keep both navigable lanes, the visual guide and traffic aligned. The
   // outbound guide follows its own simulated track on the other side.
   if(mode==='irago'){
@@ -387,7 +393,7 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   const limit=mode==='suez'||mode==='redSea'&&part===1?(ships[ship].model==='tanker'&&ships[ship].draft>44*.3048?14:16)/1.852:
     mode==='bosporus'||mode==='dardanelles'||mode==='redSea'&&part===2||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
   if(mode==='aden'&&part<2)epoch=Math.floor(epoch/86400000)*86400000+60000*groupDeparture(part,groupKnots);
-  const knots=route.iseFerry?(part>=185?13:4):route.sakura?3:mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
+  const knots=route.iseFerry?(part>=185?13:4):route.sakura?3:route.tane?(ship==='jetfoil30'?3:4):mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
   const startHeading=route.initialHeading??heading;
   const own=setCruise(createBoat(ships[ship],pos.x,pos.z,startHeading),mode==='syowa'?[6,5,6.65,0,3][part]:kimitsu?2:exercise?.approach?2:chibaQuay||exercise?0:knots);
   if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;
@@ -489,6 +495,7 @@ export function westInfo(sim,tr){
       const [from,to]=(v.route.sakura??v.route.chart).ports.slice(v.ryukyuLeg,v.ryukyuLeg+2);
       status=tr(from.name,from.en)+' → '+tr(to.name,to.en);
       cue=sim.automatic?.mode==='berth'?tr('自動接岸の試作・仮想岸壁','Trial auto berth · simulated quay'):v.route.sakura?tr('推定経路。港内は手動操船。目標は可動橋の約160 m沖。','Estimated track. Steer manually in port. Aim about 160 m off the ramp.'):tr('推定経路。各港の目標点で次の区間を表示。港内は手動操船。','Estimated track. Next leg at each stop. Steer manually in port.');
+      if(v.route.tane)cue=tr('推定経路・港内は手動操船。岸壁位置は概略、水深未確認。','Estimated track. Steer manually in port. Quays approximate, depths unverified.');
     }else if(sim.mode==='ikiTsushima'){
       status=v.route.chart.viaAshibe?(v.toIzuhara?tr('芦辺 → 厳原','Ashibe → Izuhara'):tr('博多 → 芦辺','Hakata → Ashibe')):
         v.toIzuhara?tr('郷ノ浦新港 → 厳原','Gonoura → Izuhara'):tr('博多 → 郷ノ浦新港','Hakata → Gonoura');

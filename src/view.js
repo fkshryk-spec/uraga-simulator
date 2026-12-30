@@ -391,14 +391,17 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       if(!renderer.compat&&patrol.apply(body,b.spec,Math.hypot(camera.position.x-b.x,camera.position.y,camera.position.z-b.z),detail===3))streaming=true;
     }else if(fleet&&shipDetail&&!b.reference&&fleet.apply(body,distance))streaming=true;
     body.visible=true;
-    body.userData.setLift?.(Math.abs(b.speed)*(b.giveWayFactor??1)/KNOT);
+    const knots=(b.spec.model==='jetfoil30'?b.speed:Math.abs(b.speed))*(b.giveWayFactor??1)/KNOT;
+    const lift=body.userData.setLift?.(knots)??0;
     body.userData.turnPaddles?.(b.speed,t);
     body.userData.setAnchored?.(b.navStatus===1||b.navStatus===5);
     const scale=Math.min(1,11/b.spec.length);
     const motion=env.motion?.(b.x,b.z,t,b.spec.length,b.heading);
-    body.position.set(b.x,.015+(motion?.y??Math.sin(t*1.61)*.034*scale),b.z);
-    body.rotation.set(motion?.pitch??Math.cos(t*1.61)*.008*scale,-b.heading,
-      (motion?.roll??Math.sin(t*.91)*.011*scale)+clamp((b.yawRate||0)*-.11,-.11,.11),'YXZ');
+    const damping=1-.83*lift,rate=b.yawRate||0;
+    const bank=lift?clamp(-Math.atan(rate*b.speed/9.80665),-12*RAD,12*RAD)*lift:0;
+    body.position.set(b.x,.015+damping*(motion?.y??Math.sin(t*1.61)*.034*scale),b.z);
+    body.rotation.set(damping*(motion?.pitch??Math.cos(t*1.61)*.008*scale),-b.heading,
+      damping*(motion?.roll??Math.sin(t*.91)*.011*scale)+(1-lift)*clamp(rate*-.11,-.11,.11)+bank,'YXZ');
   }
 
   const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere();
@@ -671,7 +674,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     bayWater(inBay&&!renderer.compat,local);
     shelf(renderer.compat?null:sim.west?.geography);
     env.uniforms.extent.value.fromArray(sim.west?.geography.bounds??coast.bounds);
-    const h=b.heading,escort=b.spec.model==='escort',civil=isMerchant(b.spec);
+    const h=b.heading,escort=b.spec.model==='escort',foil=b.spec.model==='jetfoil30',civil=foil||isMerchant(b.spec);
     // Keep the sea, floating marks, hulls and eye in a sea-relative frame.
     const offset=sim.level?.offset??0;
     showMemorial(offset,inBay&&dist(b,site)<9500,parked||b.spec.appearance!=='mikasa');
@@ -723,7 +726,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       camera.fov=film.fov;
     }else if(bow) {
       const hull=groups.get(ownId);
-      const pose=bridgePose(b.spec,look,b.spec.model==='jetfoil'?hull.children[0].position.y:0);
+      const pose=bridgePose(b.spec,look,hull.userData.setLift?hull.children[0].position.y:0);
       normalTilt=look.rise-pose.pitch;
       if(optics===20&&!look.wing)pose.x=wing*(b.spec.beam*.51+.35);
       camera.position.set(pose.x,pose.y,pose.z).applyQuaternion(hull.quaternion).add(hull.position);
@@ -741,7 +744,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       const framing=shortView?(controls?.classList.contains('folded')?1.08:1.45):1;
       const r=framing*(19.4*zoom+(escort?1.46*b.spec.length:civil?1.425*b.spec.length:0)*Math.sqrt(zoom))*(1+(Math.max(1,Math.min(1.6,Math.pow(1/camera.aspect,.57)))-1)*clamp(2-zoom/100,0,1));
       const d=Math.cos(a)*r;
-      const height=.55+(escort?6:civil?11:0)+r*Math.sin(a);
+      const height=.55+(escort?6:foil?5+groups.get(ownId).children[0].position.y:civil?11:0)+r*Math.sin(a);
       camera.position.set(b.x-d*Math.sin(yaw),lowSea?Math.max(3.6,height):height,b.z+d*Math.cos(yaw));
       camera.rotation.set(-a+((escort||civil) ? -.038 : .038),-yaw,0,'YXZ');
       camera.fov=47;

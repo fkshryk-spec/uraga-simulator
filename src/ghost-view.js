@@ -1,7 +1,8 @@
 import {raftView} from './ghost-raft-view.js';
+import {KNOT} from './units.js';
 // Ghosts are draw-only. Never add another player's boat to the AIS list,
 // pilot AI, forecast silhouettes or ship traffic that feeds collision tests.
-const civilian=new Set(('pleasure oceanYacht container cargo container400 container364 liner1912 ferry icebreaker pctc roro cable bunker95 cargoFerry121 ferry73 ferry144 ferry145 ferry199 cruise230 ferry224 coastal499 box499 oil499 cement499 bulk190 cape290 lng tanker jetfoil passenger polarCruise fishing generalCargo jpCoaster utility tug survey vehicleCarrier shirahama').split(' '));
+const civilian=new Set(('pleasure oceanYacht container cargo container400 container364 liner1912 ferry icebreaker pctc roro cable bunker95 cargoFerry121 ferry73 ferry144 ferry145 ferry199 cruise230 ferry224 coastal499 box499 oil499 cement499 bulk190 cape290 lng tanker jetfoil jetfoil30 passenger polarCruise fishing generalCargo jpCoaster utility tug survey vehicleCarrier shirahama').split(' '));
 const domestic=new Set('kurofune escort escort133 escort150 escort161 escort248 asev usCarrier usCruiser mikasa shimakaze yukikaze hibiki'.split(' '));
 
 // Never accept geometry URLs or material definitions from the network.
@@ -123,6 +124,9 @@ export function ghostView(T,scene,makeBoat,env,layer,offset,decode){
         rec.base??=mesh.geometry;
         const near=distance<Math.min(1300,Math.max(230,g.length*5));
         mesh.geometry=(near&&fleet?.geometryFor?.(boat.userData.fleetKey))||rec.base;
+        // A remote vessel reports velocity over ground, not through water.
+        // Project it onto the bow only for the display of the moving foils.
+        if(model==='jetfoil30')boat.userData.setLift?.(((g.vx??0)*Math.sin(h)-(g.vz??0)*Math.cos(h))/KNOT);
       }
       const motion=env.motion?.(x,z,time,g.length,h);
       boat.position.set(x,.025+(motion?.y??0),z);

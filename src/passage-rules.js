@@ -5,7 +5,7 @@ import ships from '../data/ships.json' with {type:'json'};
 
 import {shipHeight} from './ship-height.js';
 import {jpClearances} from './jp-clearances.js';
-const civilian=new Set(['container','container364','container400','lng','cape290','roro','cable','tanker','vlcc','ferry73','ropax','ferry144','cruise230','ferry199','ferry224','pleasure','liner1912','bulk190']);
+const civilian=new Set(['container','container364','container400','lng','cape290','roro','cable','tanker','vlcc','jetfoil30','ferry73','ropax','ferry144','cruise230','ferry199','ferry224','pleasure','liner1912','bulk190']);
 export const estimatedAir=id=>shipHeight(id).height;
 // Published regular-transit dimensions only. Estimated air drafts must
 // not disqualify a vessel. The Panamax voyage uses the original locks.

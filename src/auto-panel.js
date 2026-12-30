@@ -108,6 +108,8 @@ export function autoPanel(getSim,tr,refresh){
   // an order, including a held joystick and touch sliders on the drive panel.
   const takeover=e=>{
     const sim=getSim();
+    // Returning to the active docking tab does not issue a new order.
+    if(sim?.own?.docking&&e.target.closest?.('#dockDriveOpen'))return;
     if((sim?.automatic||sim?.pilotRefusal)&&e.target.closest?.('#drivePanel button,#drivePanel input,#dockDriveOpen,#berth499 button,#berth499 input,.shaftInstruments button,#castOff')){
       manualControl(sim);close();refresh();update();
     }

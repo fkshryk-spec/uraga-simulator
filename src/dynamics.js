@@ -1,6 +1,7 @@
 // SI units. Heading is clockwise from north, +x east and +z south.
 import {shaftFit,propFlow,brakeForces,helmForce,maxRpm} from './shaft-flow.js';
 import {KNOT} from './units.js';
+import {stepJetfoil} from './jetfoil.js';
 import {screwProfile,walkFactor,washFactor} from './harbour-force.js';
 export {KNOT};
 // Existing yaw, resistance and turning-circle trials use 30° as their scale.
@@ -188,6 +189,7 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
   const previous = boat.actualRudder;
   stepSteering(boat,dt,target,max);
   const helm = (previous + boat.actualRudder) / (2*trialHelm(p));
+  if(p.model==='jetfoil30')return stepJetfoil(boat,dt,helm,waveDrag,currentGradient);
   // Force per unit mass, scaled by the characteristic braking acceleration.
   // Ahead motion can reduce the effectiveness of astern thrust.
   const accel = top ** 2 / (2 * trialLength(p) * p.stopRatio);
