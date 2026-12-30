@@ -15,7 +15,8 @@ const passages=new Map(merchantRoutes.map(r=>[r.scenario,r.route]));
 for(const id of ['north','south','inbound','outbound','harumiRun'])passages.set(id,id);
 for(const id of ['yokosuka','asev','escort150','escort161','escort133','escort248','usCarrier','usCruiser','kurofune','yukikaze','hibiki','shimakaze'])passages.set(id,'north');
 const chibaScenes={dezu:['出洲・仮バースチャレンジ（499総トン型ケミカル）','Dezu · temporary berth (499 GT chemical tanker)']};
-export const trafficOptions=id=>id==='chiba'?chibaScenes:trafficScenes;
+const northOptions={...trafficScenes,closeMeeting:['反航船の接近（自動操舵の試行）','Close encounter · pilot trial']};
+export const trafficOptions=id=>id==='chiba'?chibaScenes:passages.get(id)==='north'?northOptions:trafficScenes;
 export const offersTrafficScenes=id=>id==='chiba'||passages.has(id);
 export const validTrafficScene=(id,key)=>offersTrafficScenes(id)&&Object.hasOwn(trafficOptions(id),key);
 const types={
@@ -35,6 +36,7 @@ function slots(route,scene){
     case 'fishing':return [
       ['fishing',890,640,6,2.6],['fishing',1160,845,172,2.1],['fishing',1580,695,12,3.4]];
     case 'catching':return [['coastal499',1060,slow,0,5.6]];
+    case 'closeMeeting':return [['roro',1900,-50,180,11]];
     case 'meeting':return [['roro',1150,other,180,11],['tanker',2440,other-160,180,9.3]];
     // Keep the southbound crossing clear of the Nakanose junction.
     case 'crossing':return [['ropax',south?2450:1490,610,-90,11.6]];
@@ -47,7 +49,7 @@ function slots(route,scene){
 }
 export function createSceneTraffic(sim,key){
   const route=passages.get(sim.scenario??sim.mode);
-  if(!route||sim.west||!Object.hasOwn(trafficScenes,key))return [];
+  if(!route||sim.west||!validTrafficScene(sim.scenario??sim.mode,key))return [];
   const own=sim.own,c=Math.cos(own.heading),s=Math.sin(own.heading);
   const entries=slots(route,key).map(([type,forward,right,turn,knots],i)=>{
     const ship=sim.ships[type],spec=type==='fishing'?{model:'fishing',length:19,beam:4.8,draft:1.6}:

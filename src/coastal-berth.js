@@ -51,6 +51,7 @@ export function berthAt(sim){
 export function releaseLines(sim,linesClear=false){
   const work=sim.mooring?.work;
   // Before the first spring is fast the approach can still be aborted.
+  if(!linesClear&&work?.pilotSecured&&work.release==null)return;
   if(!linesClear&&(work?.single||work?.guardTugs&&!sim.anchor&&sim.time-work.start>=5))return;
   if(!sim.mooring)return;
   if(sim.mooring.edge.key===(sim.west?.route?.chart?.viaAshibe?'ashibe':'gonoura'))sim.west?.departGonoura?.(sim);

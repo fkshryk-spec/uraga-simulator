@@ -1,12 +1,12 @@
 // Civil unberthing exercise. Times, forces and line properties are illustrative.
 // Static orders never move the ship during checks, single-up or line retrieval.
-import {hullGap} from './hull-gap.js';
+import {hullGap,fenderLayout,fixedPads} from './hull-gap.js';
 import {unproject} from './coordinates.js';
 import {fenderLift} from './fender-contact.js';
 import {lineEnds,leadPlan} from './line-stations.js';
 import {ropeSpec,workTime,tendLines} from './mooring-work.js';
-import {releaseLines} from './coastal-berth.js';
-import {civilTugs,tugStep,tugOrder} from './tug.js';
+import {releaseLines,nearestFace} from './coastal-berth.js';
+import {civilTugs,tugStep,tugOrder,tugReleaseBlock} from './tug.js';
 import {dockingGear,resetDocking} from './docking-drive.js';
 import {commandSpeed} from './orders.js';
 
@@ -32,34 +32,41 @@ export function mayUnberth(sim){
 // No globally mandatory tug table. Environmental and ship thresholds below
 // are local simulator choices. Count only on the offshore side, at the ends.
 export function tugGuidance(sim){
-  const b=sim.own,p=b.spec,L=p.length,e=sim.mooring?.edge;
+  const b=sim.own,p=b.spec,L=p.length,e=sim.mooring?.edge??sim.departure?.edge;
   if(!civilTugs(sim))return {count:0,available:false};
   const w=sim.feed?.weather,wind=w?.wind||0,c=sim.current;
-  const adverse=wind>=10||Math.hypot(c?.vx||0,c?.vz||0)>=.65;
+  const current=Math.hypot(c?.vx||0,c?.vz||0);
+  const adverse=wind>=10||current>=.65;
   const hazard=p.model==='tanker'||/lng|oil499|bunker95/.test(p.appearance);
-  const restricted=e&&Math.hypot(e.u-e.x,e.v-e.z)<L*1.20;
-  const assist=p.coastal499||dockingGear(p)?.bow;
+  const restricted=!!e&&Math.hypot(e.u-e.x,e.v-e.z)<L*1.20;
+  const impaired=!!(b.portLocked||b.starboardLocked);
+  const assist=!!(p.coastal499||dockingGear(p)?.bow);
   let count=L>=165?2:L>=130?1:L>=100&&!assist?1:0;
-  if(assist&&L<220&&L>=130&&!restricted&&!hazard&&!adverse)count--;
-  if(restricted||hazard||adverse||!assist&&L>=80)count=Math.max(1,count);
-  if(L>=165&&(wind>=14||hazard||restricted))count=2;
+  if(assist&&L<220&&L>=130&&!restricted&&!hazard&&!adverse&&!impaired)count--;
+  if(restricted||hazard||adverse||impaired||!assist&&L>=80)count=Math.max(1,count);
   const {lon,lat}=unproject(b);
   const yokohama=lon>=139.62&&lon<=139.714&&lat>=35.375&&lat<=35.484;
-  return {count,available:true,adverse,hazard,restricted,assist,yokohama};
+  return {count,available:true,adverse,hazard,restricted,assist,impaired,yokohama,wind,current};
 }
 function slots(sim){
-  const d=sim.departure,p=d.side===1?'p':'s';
+  const d=sim.departure??sim.mooring,p=d?.side===1?'p':'s';
   return [p+'b',p+'a'];
 }
 export function tugProgress(sim){
   const list=sim.tugs?.boats||[],need=tugGuidance(sim).count;
-  const ready=slots(sim).filter(slot=>list.some(t=>t.slot===slot&&t.phase==='ready')).length;
-  return {need,ready,called:list.length};
+  const open=slots(sim),assigned=list.filter(t=>open.includes(t.slot));
+  const ready=assigned.filter(t=>t.phase==='ready').length;
+  return {need,ready,called:list.length,pending:assigned.length-ready,
+    loaded:list.some(t=>tugReleaseBlock(sim,t)==='loaded')};
 }
 function request(sim,pair=false){
-  const open=slots(sim);
-  const jobs=pair||tugGuidance(sim).count>1?open:open.slice(0,1);
-  return jobs.every(slot=>sim.tugs?.boats.some(t=>t.slot===slot)||tugOrder(sim,slot,'call'));
+  const open=slots(sim),need=pair?2:tugGuidance(sim).count;
+  let called=open.filter(slot=>sim.tugs?.boats.some(t=>t.slot===slot)).length;
+  for(const slot of open){
+    if(called>=need)break;
+    if(!sim.tugs?.boats.some(t=>t.slot===slot)&&tugOrder(sim,slot,'call'))called++;
+  }
+  return called>=need;
 }
 function neutral(sim){
   const b=sim.own;
@@ -87,6 +94,22 @@ function leads(s,b=s.own){
   const m=s.mooring,off=s.level?.offset??0;
   return leadPlan(b,m,lineEnds(b,m,off),off);
 }
+// Outermost available shoulder pad on the selected end, in the ship's
+// forward axis. Use the same finite quay and pad intervals as hullGap().
+function pivotArm(b,e,sign){
+  const dx=e.u-e.x,dz=e.v-e.z,L=b.spec.length;
+  const {count,spacing,form}=fenderLayout(e,L);
+  const fx=Math.sin(b.heading),fz=-Math.cos(b.heading);
+  const origin=(e.x-b.x)*fx+(e.z-b.z)*fz;
+  const axis=(dx*fx+dz*fz)/(count*spacing);
+  let far=0;
+  for(let j=0;j<count;j++)for(const [offset,width,reach] of fixedPads[form]){
+    const middle=sign*(origin+axis*((j+.5)*spacing+offset)+reach*(e.nx*fx+e.nz*fz));
+    const radius=Math.abs(axis)*width*.5;
+    if(middle-radius<=L*.5)far=Math.max(far,Math.min(L*.5,middle+radius));
+  }
+  return far>=L*.2?sign*far:null;
+}
 export function startDeparture(s,quick=false){
   if(!mayUnberth(s)||s.departure)return false;
   const m=s.mooring;
@@ -111,6 +134,10 @@ export function departureOrder(s,cmd){
   if(d.phase==='select'&&['bow','stern','direct'].includes(cmd)){
     if(tg.need>tg.ready){request(s);return false;}
     const idx=cmd==='bow'?3:cmd==='stern'?0:-1;
+    if(idx>=0){
+      d.arm=pivotArm(b,d.edge,idx===3?-1:1);
+      if(d.arm==null){d.noPad=true;return false;}
+    }
     const order=[5,4,3,2,1,0].filter(i=>i!==idx);
     Object.assign(d,{phase:'single',mode:cmd,idx,order,at:s.time});
     return true;
@@ -122,7 +149,7 @@ export function departureOrder(s,cmd){
       b.helm=d.side*Math.min(30,b.spec.maxRudder||30);
       return true;
     }
-    if(cmd==='slip'&&!engine(b)&&!b.docking?.powered&&Math.abs(d.power)<.016&&d.tension<.5&&tg.need<=tg.ready){
+    if(cmd==='slip'&&(d.open||tg.ready>0)&&!engine(b)&&!b.docking?.powered&&Math.abs(d.power)<.016&&d.tension<.5&&tg.need<=tg.ready){
       d.phase='recover';d.at=s.time;neutral(s);return true;
     }
   }
@@ -130,15 +157,14 @@ export function departureOrder(s,cmd){
     if(cmd==='way'&&!b.docking&&d.mode!=='direct'){
       b.helm=0;commandSpeed(b,d.mode==='bow'?2.4:-1.8);return true;
     }
-    if(cmd==='letgo'&&d.clear){
+    if(cmd==='letgo'&&d.clear&&!tg.loaded){
       for(const t of [...(s.tugs?.boats??[])])tugOrder(s,t.slot,'release');
       delete s.departure;return true;
     }
     if(['pull','push','stop'].includes(cmd)){
       const boats=s.tugs?.boats??[];
       if(!boats.length)return false;
-      for(const t of boats)tugOrder(s,t.slot,cmd,b.spec.length>220?3:1);
-      return true;
+      return boats.map(t=>tugOrder(s,t.slot,cmd,b.spec.length>220?3:1)).every(Boolean);
     }
   }
   return false;
@@ -167,8 +193,9 @@ function spring(s,d,dt){
   d.travel=clamp(d.travel+d.u*dt,-.24,Math.min(1.9,d.rest*.10));
   const helm=Math.sin(rad*d.side*d.rudder);
   const moment=d.tension*(B*.31+L*.039)+duty*L*helm*(sign>0?.58:.17);
-  const weather=(.00057*L*Math.max(1,B*.56)*air*Math.abs(air)+.46*L*(p.draft||B*.28)*current*Math.abs(current))*L*.47;
-  const tow=9.80665*d.side*(sign*(s.tugs?.moment||0)-L*.47*(s.tugs?.sideForce||0));
+  const lever=Math.abs(d.arm??.48*L);
+  const weather=(.00057*L*Math.max(1,B*.56)*air*Math.abs(air)+.46*L*(p.draft||B*.28)*current*Math.abs(current))*lever;
+  const tow=9.80665*d.side*(sign*(s.tugs?.moment||0)-lever*(s.tugs?.sideForce||0));
   const jets=b.docking?.order??{},cmd=sign===1?jets.stern:jets.bow??s.berthing?.x;
   const jet=-(cmd||0)*d.side*mass**.69*L*.32;
   const loss=d.omega*(.112+4*Math.abs(d.omega));
@@ -176,7 +203,7 @@ function spring(s,d,dt){
   d.omega=clamp(d.omega+dt*((moment+weather+tow+jet)/inertia-loss),-max,max);
   d.theta=clamp(d.theta+dt*d.omega,0,.23);
   if(d.theta<=0&&d.omega<0)d.omega=0;
-  const yaw=d.theta*d.side*sign,arm=.48*L*sign;
+  const yaw=d.theta*d.side*sign,arm=d.arm??.48*L*sign;
   const h=A.h+yaw;
   const x=A.x+arm*(fx-Math.sin(h))+fx*d.travel*sign;
   const z=A.z+arm*(fz+Math.cos(h))+fz*d.travel*sign;
@@ -184,7 +211,10 @@ function spring(s,d,dt){
   next.x+=nx*lift;next.z+=nz*lift;
   if(!s.coast.ground(next)&&!s.coast.outside(next)){
     Object.assign(b,{x:next.x,z:next.z,heading:h});
-  }else d.omega=0;
+  }else{
+    d.omega=0;
+    d.theta=(b.heading-A.h)*d.side*sign;
+  }
   const lead=leads(s)[d.idx];
   d.length=distance(lead);
   // Ease the unloaded line before a receiver lifts the eye off the post.
@@ -206,8 +236,8 @@ export function departureStep(s,dt){
   const d=s.departure,b=s.own;
   if(d.phase==='clear'){
     const g=gap(s,d);
-    d.clear=(g.bow==null||g.bow>4)&&(g.stern==null||g.stern>4)&&
-      (g.mid==null||g.mid>4);
+    const face=nearestFace(b,[d.edge]);
+    d.clear=(!face||face.gap>4)&&[g.bow,g.mid,g.stern,g.fender].every(n=>n==null||n>4);
     if(s.mooring||d.clear&&!s.tugs?.boats?.length&&s.time-d.at>15)delete s.departure;
     return false;
   }
@@ -223,6 +253,17 @@ export function departureStep(s,dt){
   }
   neutral(s);
   if(d.phase==='checks'||d.phase==='select'){tendLines(s,dt);return true;}
+  // A new wind/current or a lost tug must not leave the ship apparently
+  // secured with every line already shown aboard.
+  const tg=tugProgress(s);
+  if(tg.ready<tg.need){
+    d.at+=dt;
+    if(!tg.pending&&s.time>=(d.retryAt??0)){
+      request(s);
+      d.retryAt=s.time+3;
+    }
+    return true;
+  }
   const holding=d.phase==='single',elapsed=s.time-d.at;
   q.clocks=Array(6).fill(holding?7:0);
   if(holding){
@@ -238,10 +279,9 @@ export function departureStep(s,dt){
       q.active=d.idx;return true;
     }
   }else{
-    q.clocks[d.idx]=5*(1-elapsed/haul);
+    q.clocks[d.idx]=Math.max(0,5*(1-elapsed/haul));
     if(elapsed<haul)return true;
   }
-  if(tugProgress(s).ready<tugGuidance(s).count){request(s);return true;}
   releaseLines(s,true);
   Object.assign(d,{phase:'clear',at:s.time,tension:0,clear:false});
   return true;

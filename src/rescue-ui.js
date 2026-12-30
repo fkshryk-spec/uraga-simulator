@@ -87,8 +87,8 @@ export function rescueUI({ships,getSim,english,home,start,horn,prepare}){
     const choices=Object.fromEntries(Object.keys(ships).filter(eligible).map(k=>[k,name(k)]));
     dialog.innerHTML='<h2>'+title()+'</h2><b id="exercisePlace"></b><br><small>'+tr('訓練用人形を使う安全な模擬海域。他船交通なし・実航海不可。','Isolated exercise area · no traffic · training dummy only · not for navigation.')+'</small>'+
      '<div class="recoveryLayout">'+select('exerciseHull',tr('船型','Vessel'),choices)+select('exerciseSide',tr('人形の投下側','Release side'),{1:tr('右舷','Starboard'),'-1':tr('左舷','Port')})+
-     select('exerciseLight',tr('時刻','Time'),{day:tr('昼間','Day'),night:tr('夜間','Night')})+select('exerciseTurn',tr('旋回の案内','Turn cues'),{A:tr('アンダーソン','Anderson'),W:tr('ウィリアムソン','Williamson')})+'</div>'+
-     '<p>'+tr('まず落水側を声に出し、見張りを付けます。発光ブイ付き救命浮環と海上位置標識は自動投下。落水側へ舵を切り船尾を離し、機関を中立に。船が離れたら旋回に必要な推力を戻します。','Call out the side and post a lookout. A lighted ring and a position marker release automatically. Turn towards the release to swing the stern clear. Order stop, then restore steerage once clear.')+'</p>'+
+     select('exerciseLight',tr('時刻','Time'),{day:tr('昼間','Day'),night:tr('夜間','Night')})+select('exerciseTurn',tr('旋回の案内','Turn cues'),{A:tr('アンダーソン','Anderson'),W:tr('ウィリアムソン','Williamson'),S:tr('シャルノー（発見遅れ）','Scharnow (delayed report)')})+'</div>'+
+     '<p>'+tr('落水側を声に出し、見張りを付けます。発光ブイ付き救命浮環と海上位置標識は自動投下。すぐに発見した場合は落水側へ舵を切り船尾を離し、機関を中立に。船が離れたら旋回に必要な推力を戻します。','Call out the side and post a lookout. A lighted ring and a position marker release automatically. For immediate discovery, turn towards the release to swing the stern clear. Order stop, then restore steerage once clear.')+'</p>'+
      '<div class="recoveryMethods">'+diagram(tr('アンダーソン','Anderson'),tr('視認中に一旋回。約250°で舵中央が目安。船首から約15°で停止を図る例も。','In sight. Single turn, amidships near 250°. Some ships check way at 15° off the bow.'),'M38 79V47C38 -5 104 2 96 48Q91 71 52 66')+
      diagram(tr('ウィリアムソン','Williamson'),tr('夜間など。約60°で反対舵、反方位20°手前で中央。','Poor visibility. Reverse at 60°, amidships 20° before reciprocal.'),'M38 79V67Q39 50 63 46C116 36 38 -31 38 42V61')+
      diagram(tr('シャルノー','Scharnow'),tr('発見が遅れた例。約240°で反対舵、反方位20°手前で中央。','Delayed report. Reverse near 240°, amidships 20° before reciprocal.'),'M38 79V33C38 2 99 2 89 34Q82 51 55 43Q38 39 38 61')+'</div>'+
@@ -110,7 +110,7 @@ export function rescueUI({ships,getSim,english,home,start,horn,prepare}){
   function result(sim){
     const r=sim.rescue;
     const verdict={contact:tr('接触・3 kt超　0点','Contact over 3 kt · 0'),screw:tr('プロペラ付近で終了','Propeller zone reached'),limit:tr('訓練範囲を超えました','Exercise limit reached'),recovered:tr('救助完了・人形回収','Dummy recovered'),exit:tr('訓練終了','Drill ended')};
-    const closest=r.match==='W'?tr('ウィリアムソン','Williamson'):r.match==='A'?tr('アンダーソン','Anderson'):tr('旋回未完了','Incomplete');
+    const closest=r.match==='S'?tr('シャルノー','Scharnow'):r.match==='W'?tr('ウィリアムソン','Williamson'):r.match==='A'?tr('アンダーソン','Anderson'):tr('旋回未完了','Incomplete');
     dialog.innerHTML='<h2>'+verdict[r.done]+'</h2><b>'+place(sim.own.spec)+' · '+name(r.cfg.ship)+'</b><p>'+tr('航跡の傾向','Track resembles')+' · '+closest+'　'+fix(sim.time-r.started,' s')+'</p><canvas id="recoveryPlot" width="1400" height="470"></canvas>'+
       '<p>'+tr('縦距','Advance')+' '+fix(r.advance,' m')+'　'+tr('横距','Transfer')+' '+fix(r.transfer,' m')+'　'+tr('旋回径','Tactical diameter')+' '+fix(r.diameter,' m')+'</p>'+
       '<p>'+tr('開始','Initial')+' '+fix(r.entry,' kt')+'　'+tr('旋回中最低','Turn minimum')+' '+fix(r.min,' kt')+'　'+tr('接近','Approach')+' '+fix(r.approach,' kt')+'　'+tr('減速開始から停止','Stopping displacement')+' '+fix(r.stop,' m')+'</p>'+
@@ -178,21 +178,23 @@ export function rescueUI({ships,getSim,english,home,start,horn,prepare}){
     }
     const heading=Math.round(norm(b.heading/deg))%360;
     const stopping=b.spec.length*(b.spec.stopRatio||7)*(Math.max(0,b.speed/KNOT)/b.spec.maxKnots)**2;
-    const cmd=r.method==='W'?'Williamson':'Anderson';
+    const cmd=r.method==='S'?'Scharnow':r.method==='W'?'Williamson':'Anderson';
     const alarm=r.sign===1?tr('落水、右舷！','Man overboard, starboard side!'):tr('落水、左舷！','Man overboard, port side!');
     let cue=tr('人形投下に備えてください','Stand by for dummy release');
     if(m){
       const helm=t.opposite?tr('反対舵','opposite helm'):tr('舵中央','amidships');
-      const aim=tr('あと','In ')+Math.ceil(t.left)+'° '+helm+' · '+Math.round(t.heading)%360+'°';
+      const aim=t.runIn?'':tr('あと','In ')+Math.ceil(t.left)+'° '+helm+' · '+Math.round(t.heading)%360+'°';
       cue=t.center?tr('舵中央。風上から接近し、船首に来たら中立','Midships. Approach from upwind. Neutral at the bow.'):
        tr('舵いっぱい ','Hard ')+side(t.second?-r.sign:r.sign)+' · '+aim;
-      if(r.age<6)cue=alarm+tr('　浮環・位置を記録。落水側へ舵、中立',' Ring out · position marked · turn to release side, neutral');
+      if(t.runIn)cue=tr('発見遅れを再現・直進　報告まで ','Delayed report exercise · straight for ')+Math.ceil(t.runIn)+' m';
+      else if(r.age<6&&r.method!=='S')cue=alarm+tr('　浮環・位置を記録。落水側へ舵、中立',' Ring out · position marked · turn to release side, neutral');
+      else if(r.method==='S'&&!r.order)cue=alarm+' '+cue;
       else if(m.nearScrew)cue=tr('危険　プロペラ接近。中立にしてやり直す','Propeller risk · neutral, break off and retry');
       else if(r.separated&&m.distance<Math.max(40,b.spec.length*.7)&&m.along<-.11*b.spec.length)cue=tr('船尾へ流れています。後進せず再接近','Abaft midships. Do not back down. Re-approach.');
       else if(r.separated&&m.distance<Math.max(25,b.spec.length*.6))cue=tr('中立。はしご横2〜5 m、前後差0.5 kt未満','Neutral · 2–5 m off ladder · fore/aft <0.5 kt')+' · '+fix(r.hold,' / 5 s');
       else if(r.returning&&m.distance<500&&m.speed>3)cue=tr('速すぎます。減速 ','Too fast · slow to ')+(m.distance<200?'2':'3')+' kt · '+aim;
       else if(r.returning&&m.speed>2&&m.along>0&&m.distance<stopping+b.spec.length*.5)cue=tr('今の速力では停止余裕不足。減速 ','Too fast to stop · slow down ')+aim;
-      else if(r.method==='A'&&r.turn>=r.slow&&!t.center)cue=tr('減速を開始 · ','Slow down · ')+aim;
+      else if(r.method==='A'&&r.turn>=r.slow&&m.speed>2)cue=tr('減速を開始 · ','Slow down · ')+aim;
       else if(t.second||t.center)cue+=' · '+(m.distance<200?'2':m.distance<500?'3':'6–8')+' kt';
       if(r.returning&&m.distance>500&&m.speed>3&&m.along>0)cue+=tr(' · 減速まで約',' · slow in ~')+Math.round(Math.max(0,m.distance-Math.max(500,stopping+b.spec.length*.5)))+' m';
     }

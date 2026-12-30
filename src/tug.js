@@ -63,12 +63,21 @@ function overLand(sim,t){
   const p={x:b.x+c*x-s*z,z:b.z+s*x+c*z,heading:h-yaw,spec:{length:36,beam:10}};
   return sim.coast.outside?.(p)||sim.coast.ground(p);
 }
+export function tugReleaseBlock(sim,t){
+  const d=sim.departure;
+  if(!d)return '';
+  if(d.phase!=='checks'&&d.phase!=='select'&&!d.clear&&t.side===-d.side&&t.arm)return 'departing';
+  if(t.mode!=='stop'||Math.abs(t.force)>.25||t.tension>.25)return 'loaded';
+  return '';
+}
 export function tugOrder(sim,slot,mode,level=2,method=slot==='aft'||slot==='fore'?'hook':'head'){
   const state=tugState(sim);
   const deny=msg=>{state.result=msg;return false;};
   const t=state.boats.find(b=>b.slot===slot);
   if(mode==='release'){
     if(!t)return false;
+    const blocked=tugReleaseBlock(sim,t);
+    if(blocked)return deny(blocked);
     state.boats=state.boats.filter(item=>item!==t);
     state.result='released';return true;
   }

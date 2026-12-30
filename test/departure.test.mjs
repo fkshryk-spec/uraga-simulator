@@ -8,6 +8,7 @@ import {startWest} from '../src/western.js';
 import {advanceFrame} from '../src/simulation.js';
 import {demand} from '../src/coastal-berth.js';
 import {hullGap} from '../src/hull-gap.js';
+import {tugOrder} from '../src/tug.js';
 import {startDeparture,departureOrder,tugGuidance,tugProgress} from '../src/unberth.js';
 function moored(){
  let s=startWest(ships,'chiba','coastal499','archive',127);
@@ -33,6 +34,8 @@ test('Civilian unberthing · checks do not steer the ship, tugs make fast then p
   }
   assert.deepEqual([b.x,b.z,b.heading],initial);
   assert.ok(order('direct'));
+  assert.equal(tugOrder(s,'pb','release'),false);
+  assert.equal(s.tugs.result,'departing');
   advanceFrame(s,15);
   assert.equal(s.mooring,null);
   assert.equal(order('letgo'),false);
@@ -40,7 +43,11 @@ test('Civilian unberthing · checks do not steer the ship, tugs make fast then p
   advanceFrame(s,21);
   assert.ok(s.departure.clear);
   assert.ok(s.tugs.boats.every(t=>t.tension>0));
+  assert.equal(order('letgo'),false);
+  assert.equal(tugOrder(s,'pb','release'),false);
+  assert.equal(s.tugs.result,'loaded');
   assert.ok(order('stop'));
+  assert.equal(order('letgo'),false);
   advanceFrame(s,5);
   assert.ok(order('letgo'));
   assert.equal(s.tugs.boats.length,0);
@@ -56,6 +63,8 @@ for(const mode of ['bow','stern'])test('Chiba · springing the '+mode+' off uses
   advanceFrame(s,6);
   assert.equal(m.work.single.clocks.filter(x=>x>0).length,1);
   assert.equal(s.departure.idx,mode==='bow'?3:0);
+  assert.equal(Math.sign(s.departure.arm),mode==='bow'?-1:1);
+  assert.equal(order('slip'),false);
   const posts=[...m.work.single.posts];
   advanceFrame(s,3);
   assert.equal(s.departure.theta,0);
@@ -107,6 +116,57 @@ test('Departure · no universal tug requirement or naval spring prompts',()=>{
   s.own.spec={...s.own.spec,model:'escort'};
   assert.equal(mayUnberth(s),false);
   assert.equal(startDeparture(s),false);
+});
+test('Departure · stronger wind during single-up pauses recovery until an offshore end tug connects',()=>{
+  const s=moored(),m=s.mooring;
+  assert.ok(startDeparture(s,true));
+  assert.ok(departureOrder(s,'direct'));
+  advanceFrame(s,6);
+  const clocks=m.work.single.clocks.slice();
+  s.feed.weather={wind:13,from:180};
+  advanceFrame(s,10);
+  assert.deepEqual(m.work.single.clocks,clocks);
+  assert.equal(tugProgress(s).need,1);
+  assert.equal(tugProgress(s).pending,1);
+  assert.equal(s.departure.phase,'single');
+  advanceFrame(s,18);
+  assert.equal(tugProgress(s).ready,1);
+  assert.equal(s.departure.phase,'clear');
+  assert.equal(s.mooring,null);
+});
+test('Departure · a midship tug cannot satisfy the end station requirement and large ships cannot skip it',()=>{
+  const s=moored(),b=s.own;
+  // Synthetic station test only. Preserve the original berth clearance
+  // while replacing the coaster's beam with the much wider test hull.
+  const delta=(ships.container400.beam-b.spec.beam)/2;
+  b.x+=s.mooring.edge.nx*delta;
+  b.z+=s.mooring.edge.nz*delta;
+  b.spec=ships.container400;
+  assert.ok(startDeparture(s,true));
+  assert.ok(tugOrder(s,'pm','call'));
+  advanceFrame(s,20);
+  assert.ok(!s.ended);
+  assert.equal(tugProgress(s).need,2);
+  assert.equal(tugProgress(s).ready,0);
+  assert.equal(tugProgress(s).pending,0);
+  assert.equal(departureOrder(s,'direct'),false);
+  assert.equal(s.departure.phase,'select');
+  assert.equal(tugProgress(s).pending,2);
+});
+test('Departure · current, berth length, machinery and cargo change estimates independently',()=>{
+  const s=moored(),b=s.own;
+  b.spec=ships.ferry145;
+  assert.equal(tugGuidance(s).count,0);
+  s.current={vx:.7,vz:0};
+  assert.equal(tugGuidance(s).count,1);
+  s.current=null;
+  b.portLocked=true;
+  assert.equal(tugGuidance(s).count,1);
+  b.portLocked=false;
+  s.mooring.edge={x:0,z:0,u:150,v:0};
+  assert.equal(tugGuidance(s).count,1);
+  b.spec=ships.bunker95;
+  assert.ok(tugGuidance(s).hazard&&!tugGuidance(s).restricted&&tugGuidance(s).count===1);
 });
 
 

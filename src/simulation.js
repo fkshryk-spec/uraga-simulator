@@ -66,6 +66,7 @@ const clearAtStart = (own,ship) => dist(own,ship) > START_CLEARANCE_YD * METRES_
 import places from '../data/places.json' with {type:'json'};
 import {zone,project,entranceInfo,trainingResult,projectedMarks} from './zones.js';
 import {settleHelm} from './orders.js';
+import {stepAutomatic,blendOrders} from './auto-steering.js';
 import {stepHeading} from './steady.js';
 import {touchesRaft} from './rafts.js';
 import {passengerTraffic,updateSchedule} from './scheduled.js';
@@ -414,6 +415,8 @@ export function tick(sim,dt=STEP) {
     else if(coast.ground(own))sim.ended='land';
     return;
   }
+  if(sim.automatic)stepAutomatic(sim,dt);
+  if(!sim.departure&&sim.mooring?.work?.pilotSecured&&sim.mooring.work.release==null&&own.throttle)own.throttle=0;
   if(!departureStep(sim,dt)&&sim.mooring&&(own.throttle||sim.anchor||tendLines(sim,dt)))releaseLines(sim);
   sim.berthFace=landingAt(sim);
   const guided=sim.west?.locks&&stepLock(sim,dt);
@@ -422,6 +425,7 @@ export function tick(sim,dt=STEP) {
   if(sim.ocean)oceanStep(sim);
   if(!sim.anchor&&!guided&&!sim.mooring&&!assisted){
   if(own.steady)stepHeading(own,dt);
+  if(sim.automatic)blendOrders(sim,dt);
   beginTurn(own);
   const waveDrag=windStep(own,sim.feed?.weather,dt);
   if(own.docking)dockingStep(own,dt,waveDrag,sim.driftOff?0:sim.current?.gradient,sim);

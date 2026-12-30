@@ -78,6 +78,37 @@ test('Williamson cue latches opposite helm after the first swing in either direc
     finishRecovery(sim,'exit');assert.equal(r.match,'W');
   }
 });
+test('Scharnow delayed report uses each hull calibration, then reverses through reciprocal plus lead',()=>{
+  const turns=new Set();
+  for(const ship of Object.keys(plan))for(const side of [-1,1]){
+    const sim=exercise({ship,method:'S',side}),r=sim.rescue;
+    const report=nextOrder(r);
+    assert.ok(report.runIn>=ships[ship].length*2&&report.heading===0);
+    sim.own.z-=report.runIn+1;stepRecovery(sim,.01);
+    assert.ok(nextOrder(r).opposite);
+    assert.ok(r.reverse>180+r.mid&&r.mid>0);
+    turns.add(r.reverse);
+    sim.own.helm=side*30;stepRecovery(sim,.01);
+    for(const yaw of [150,r.reverse+2,r.reverse+22,181+r.mid,179+r.mid,180]){
+      sim.own.heading=yaw*side*deg;sim.time+=1;stepRecovery(sim,.01);
+      const cue=nextOrder(r);
+      if(yaw===150){assert.ok(!cue.second);continue;}
+      assert.ok(cue.second);
+      assert.equal(cue.heading,180+side*r.mid);
+      assert.equal(cue.center,yaw<180+r.mid);
+    }
+    finishRecovery(sim,'exit');assert.equal(r.match,'S');
+  }
+  assert.ok(turns.size>6);
+});
+test('a running thruster is not neutral at the recovery ladder',()=>{
+  const sim=exercise(),b=sim.own,r=sim.rescue;
+  b.throttle=b.thrust=0;
+  b.docking={order:{bow:0},actual:{bow:.5}};
+  assert.ok(!relative(b,r.dummy,r.dummy.vx,r.dummy.vz).neutral);
+  b.docking.actual.bow=0;
+  assert.ok(relative(b,r.dummy,r.dummy.vx,r.dummy.vz).neutral);
+});
 test('Contact speed and propeller zone are distinct',()=>{
   for(const [speed,along,reason] of [[3,0,false],[3.01,0,'contact'],[0,-.448,'screw']]){
     const sim=exercise(),r=sim.rescue,b=sim.own;

@@ -132,7 +132,7 @@ def helm(width,d,pilot,front,col):
                         [(hi,y+.041,rear-.387),(hi,y+.401,rear-.286)])
     bar(alloy,(mx-width*.5,y+.424,rear-.244),(mx+width*.5,y+.424,rear-.244),.029,6)
 
-def shell(L,w,d,skin,end,tube):
+def shell(L,w,d,skin,end,tube,single=False):
     # Starboard profile follows the chine, side, gunwale and inside coaming.
     top=d+(.205 if tube else .315)
     stations=[(-.5,.04,.31),(-.466,.361,.19),(-.39,.732,.08),
@@ -164,7 +164,21 @@ def shell(L,w,d,skin,end,tube):
     casing(mist,0,d+.176,-.352*L,w*1.07,.047,.105*L,.142)
     box(black,0,d+.221,-.338*L,.19,.022,.045)
     for s in sides:box(gold,s*w*.431,d+.222,-.369*L,.069,.018,.076)
-    lifting_eyes(L,d+.04)
+    if not single:
+        lifting_eyes(L,d+.04)
+    else:
+        # Single suspended arch. Keel -0.39, crown +1.97; feet on the
+        # reinforced deck outboard of both seats. Centreline at z=0.
+        for side in sides:
+            x=side*.68
+            box(steel,x,d+.048,0,.151,.035,.89)
+            for z in (-.36,.36):
+                bar(slate,(x,d+.08,z),(side*.64,1.52,0),.082,8)
+                box(gold,x,d+.093,z,.114,.04,.084)
+            bar(steel,(side*.64,1.52,0),(side*.49,1.802,0),.079,8)
+            bar(amber,(side*.49,1.802,0),(0,1.802,0),.088,8)
+        box(dark,0,1.838,0,.286,.035,.123)
+        loop(gold,(0,1.90,0),.053,.017)
 
 def fender(L,B,d,tone,fast):
     # Continuous inflatable collar. Raised bow, reinforced underside, black
@@ -230,10 +244,10 @@ def outboard(x,L,large):
     for n in range(3):box(grip,x,.833+.027*n,z+d*.442-.021,w*.391,.013,.022)
     bar(black,(x+.101,.53,z-.23),(x+.172,.42,z-.594),.042,5)
 
-def safety_arch(L,w,d,c,high):
+def safety_arch(L,w,d,c,high,single=False):
     # Tubular aft guard with lights, folding navigation staff and whip.
     z=L*.254
-    h=d+(1.673 if high else 1.568)
+    h=d+(1.43 if single else 1.673 if high else 1.568)
     for s in sides:
         x=s*w
         bar(steel,(x,d+.036,z-.222),(x,h-.147,z),.061,6)
@@ -252,7 +266,7 @@ def safety_arch(L,w,d,c,high):
 def rib(L,B,col,fast,civil):
     d=.252 if not fast else .282
     w=B*.405
-    shell(L,w,d,slate if civil else col,.374,True)
+    shell(L,w,d,slate if civil else col,.374,True,fast and civil)
     fender(L,B,d,col,fast)
     x=.278 if B<=2.5 else .312
     seat=.047*L
@@ -277,7 +291,7 @@ def rib(L,B,col,fast,civil):
             casing(grip,X,d+.045,-.204*L,.29,.106,.438,.057)
             for t in (-.147,.147):post(chrome,X,d+.035,-.18*L+t,.031,.381,6)
             bar(steel,(X,d+.417,-.18*L-.147),(X,d+.417,-.18*L+.147),.035,6)
-    safety_arch(L,B*.224,d,amber if civil else dark,fast)
+    safety_arch(L,B*.224,d,amber if civil else dark,fast,fast and civil)
     box(grip,0,d+.111,.372*L,w*1.58,.34,.124)
     for x in ((-.317,.317) if fast else (0,)):outboard(x,L,fast)
 
@@ -384,7 +398,7 @@ def cabin(L,B,d,kind):
 
 for name,L,B,col in [('launch',7.9,3,0x536d81),('work',11,3.4,0x466c7a),
                       ('rib',6.3,2.5,0x45636e),('fast',7.5,2.8,0x303d4a),
-                      ('rescue',5.8,2.2,orange),('rapid',7,2.5,amber),
+                      ('rescue',5.8,2.2,orange),('rapid',6.5,2.55,amber),
                       ('shuttle',10,3.6,0xe56832)]:
     if name in ('rib','fast','rescue','rapid'):
         rib(L,B,col,name in ('fast','rapid'),name in ('rapid','rescue'))

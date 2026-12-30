@@ -283,7 +283,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
         if(viaAshibe(+$('Part').value))set('Hint','博多（那の津）→ 芦辺 → 厳原。旧航路の模擬便。船型・経路・時刻は推定。121 m級は芦辺着岸不可。','Hakata → Ashibe → Izuhara · former service. Estimated ship, course and times. 121 m class cannot berth at Ashibe.');
         else set('Hint','博多 → 郷ノ浦新港 → 厳原。2027年1月2日からの変更案内に基づく模擬便。入港時刻・経路は推定。','Hakata → Gonoura → Izuhara · change announced for 2 Jan 2027. Estimated route and times.');
       }
-      if(isSakura(id,+$('Part').value))set('Hint','桜島フェリーの短い推定経路。両港とも可動橋の約160 m沖が目標。港内は手動操船。','Estimated Sakurajima crossing. The route ends about 160 m off each ramp. Steer manually in port.');
+      if(isSakura(id,+$('Part').value))set('Hint','桜島フェリーの短い推定経路。両港とも可動橋の約160 m沖が目標。鹿児島本港発の79 m級は仮想岸壁まで自動接岸の試作あり。','Estimated track to 160 m off each ramp. Auto berth trial at a simulated quay for the 79 m ferry from Kagoshima.');
       else if(id==='ryukyu')set('Hint','7港を結ぶ推定経路。港内は手動操船。岸壁近くの目標点で次の区間を表示します。','Estimated track between seven ports. Steer manually in port. The next leg appears near each berth.');
       if($('Route').value==='aden'){
         const speed=$('GroupSpeed').value||'12',part=+$('Part').value;

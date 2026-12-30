@@ -72,7 +72,7 @@ export function tenderPanel(getSim,tr,ready){
 }
 
 export function tenderView(T,scene){
-  let loading,assets,boat,rig,arms,painter,shelf,access;
+  let loading,assets,boat,rig,arms,cradles,painter,shelf,access,operator;
   const root=new T.Group(),up=new T.Vector3(0,1,0);
   scene.add(root);root.visible=false;
   function prepare(asset){
@@ -87,7 +87,9 @@ export function tenderView(T,scene){
       const m=assets.get(k).clone();rig.add(m);return m;
     }
     shelf=part('shelf');access=part('access');painter=part('painter');
-    arms=[-1,1].map(sign=>({sign,mount:part('davitBase'),jib:part('jib'),falls:part('falls'),hook:part('hook')}));
+    operator=part('operator');
+    cradles=[-1,1].map(sign=>({sign,stand:part('cradle'),strap:part('strap')}));
+    arms=[-1,0,1].map(sign=>({sign,mount:part('davitBase'),jib:part('jib'),ram:part('ram'),falls:part('falls'),hook:part('hook')}));
   }
   return (q,camera)=>{
     root.visible=!!q&&!!assets;
@@ -109,18 +111,32 @@ export function tenderView(T,scene){
     const roll=(.013*Math.sin(q.clock*2.3)-.07*q.turn)*p.detach;
     boat.position.set(q.x,y,q.z);boat.rotation.set(pitch,-q.heading,roll,'YXZ');
     rig.position.set(b.sx,b.y,b.sz);rig.rotation.y=-b.h;rig.scale.x=q.dir;
-    shelf.scale.z=(L+3.4)/10.4;access.position.z=L*.5+.71;
-    for(const {sign,mount,jib,falls,hook} of arms){
+    shelf.scale.z=(L+3.4)/10.4;access.position.z=L*.5+.49;
+    operator.position.z=access.position.z-.12;
+    operator.rotation.y=.13+.24*p.detach;
+    operator.position.x=.97*(1-Math.cos(operator.rotation.y));
+    for(const {sign,stand,strap} of cradles){
+      stand.position.z=strap.position.z=sign*.29*L;
+      strap.visible=p.single&&p.lash>0;
+      strap.scale.y=p.lash;
+    }
+    for(const {sign,mount,jib,ram,falls,hook} of arms){
+      const active=(sign===0)===p.single;
+      mount.visible=jib.visible=ram.visible=falls.visible=hook.visible=active;
+      if(!active)continue;
       const z=sign*.29*L;
       mount.position.z=z;
       jib.position.set(.77,1,z);jib.rotation.z=-p.angle;
+      ram.position.set(.515,.21,z-.23);
+      const delta=new T.Vector3(.77+2.59*Math.sin(p.angle),1+2.59*Math.cos(p.angle),z-.23).sub(ram.position);
+      ram.scale.y=delta.length();ram.quaternion.setFromUnitVectors(up,delta.normalize());
       hook.position.set(p.tipX,p.hookY-b.y,z);
       falls.position.set(p.tipX,p.hookY+.4-b.y,z);
       falls.scale.y=p.tipY-p.hookY-.4;
     }
     painter.visible=p.painter>0;
     if(painter.visible){
-      painter.position.set(3.4,.32,-4.87*shelf.scale.z);
+      painter.position.set(1.32,.39,-4.87*shelf.scale.z);
       const span=new T.Vector3(p.tipX,y+.69-b.y,-L*.445).sub(painter.position);
       painter.scale.y=span.length()*p.painter;painter.quaternion.setFromUnitVectors(up,span.normalize());
     }

@@ -16,6 +16,8 @@ const notices={
   limit:['別の配置を選んでください。最大3隻です','Choose a free station. Limit 3'],
   reverse:['反転前に STOP を指示してください','Order STOP before reversing'],
   residual:['推力が下がるまで操船画面で待機','Resume until thrust drops'],
+  departing:['岸壁から離れてからタグを放してください','Move clear of the berth before letting go'],
+  loaded:['タグを停止して張力と推力が下がるまで待機','Stop tugs and wait for line tension and thrust to drop'],
   released:['タグ支援を解除しました','Tug released'],
   automatic:['速力超過でタグが自動離脱しました','Tugs detached due to speed'],
   approach:['接近中','Approaching'],rig:['ライン準備中','Rigging'],ready:['接続完了','Connected'],

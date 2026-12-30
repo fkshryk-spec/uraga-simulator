@@ -32,7 +32,7 @@ export function departurePanel(panel,cast,line){
     box.hidden=line.hidden=false;
     box.style.display=ready?'grid':'none';
     if(!ready){
-      if(s.mooring&&!s.mooring.work?.release&&s.own.spec.length>=165&&s.mooring.edge.raftId==null&&tugGuidance(s).available)cast.hidden=true;
+      if(s.mooring&&s.mooring.work?.release==null&&s.mooring.edge.raftId==null&&tugGuidance(s).count>0)cast.hidden=true;
       return;
     }
     shown.clear();
@@ -47,9 +47,13 @@ export function departurePanel(panel,cast,line){
       const gaps=hullGap(b,d.side,[d.edge]);
       const dist=n=>n==null?'—':Math.max(0,n).toFixed(1)+' m';
       const gap=tr('船首 ','Bow ')+dist(gaps.bow)+tr('　船尾 ','  Stern ')+dist(gaps.stern);
-      const status=tr('タグ接続 ','Tugs made fast ')+tg.ready+tr(' · 必要 ',' · required ')+tg.need+tr('（推定）',' (est.)');
+      const factors=[b.spec.length+' m',plan.assist?tr('バウ有','Bow thruster'):tr('バウ無','No bow thruster'),
+        plan.hazard&&tr('危険物想定','Hazardous cargo assumed'),plan.restricted&&tr('岸壁長制約','Short berth'),
+        plan.impaired&&tr('主機制限','Engine restricted'),plan.wind>=10&&tr('強風','Strong wind'),
+        plan.current>=.65&&tr('強潮流','Strong current')].filter(Boolean);
+      const status=tr('タグ接続 ','Tugs made fast ')+tg.ready+tr(' · 必要 ',' · required ')+tg.need+tr('（推定）',' (est.)')+' · '+factors.join(' / ');
       const waiting=tg.ready<tg.need;
-      const requireTug=()=>option('call',tg.called>tg.ready?tr('タグ接近中','Tugs approaching'):tr('船首尾にタグ要請','Call tugs fore and aft'),tg.called>tg.ready);
+      const requireTug=()=>option('call',tg.pending?tr('タグ接近中','Tugs approaching'):tr('船首尾にタグ要請','Call tugs fore and aft'),!!tg.pending);
       if(d.phase==='checks'){
         const n=d.task;
         title=(n+1)+' / '+checks.length+tr('　模擬確認 · ','  Sim. check · ')+tr(...checks[n]);
@@ -61,6 +65,7 @@ export function departurePanel(panel,cast,line){
       }else if(d.phase==='select'){
         title=waiting?tr('離岸前にタグを要請','Make tugs fast before letting go'):tr('もやいを減らす · 最後に残す索を選択','Single up · select the last line');
         info=plan.available?status:gap;
+        if(d.noPad)info=tr('支点側に防舷材なし・別の離岸方法を選択','No pad at this end · choose another departure');
         if(plan.available&&tg.ready<2)requireTug();
         if(!waiting){
           option('bow',tr('後部索で船首を開く','Bow off · aft spring'));
@@ -80,8 +85,8 @@ export function departurePanel(panel,cast,line){
         info=gap+' · '+d.length.toFixed(2)+' m (+'+d.stretch.toFixed(2)+') · '+d.tension.toFixed(1)+tr(' kN 推定',' kN est.');
         if(!b.docking)option('ease',bow?tr('後進＋岸壁側へ舵','Astern + helm to quay'):tr('前進＋岸壁側へ舵','Ahead + helm to quay'));
         option('stop',tr('機関停止','Stop engine'));
-        option('slip',tr('索を放し回収','Let go & recover'),!!b.throttle||b.docking?.powered||Math.abs(d.power)>=.016||d.tension>=.5||waiting);
-        if(waiting)requireTug();
+        option('slip',tr('索を放し回収','Let go & recover'),!d.open&&!tg.ready||!!b.throttle||b.docking?.powered||Math.abs(d.power)>=.016||d.tension>=.5||waiting);
+        if(waiting||plan.available&&tg.ready<2&&!d.open)requireTug();
       }else if(d.phase==='recover'){
         title=tr('スプリング回収中 · 機関使用不可','Recovering spring · engines blocked');
         info=gap;
@@ -95,9 +100,15 @@ export function departurePanel(panel,cast,line){
           option('stop',tr('タグ停止','Stop tugs'));
           option('push',tr('タグ押せ','Tugs push'));
         }
-        if(d.clear)option('letgo',tg.called?tr('タグ解放','Let go the tug'):tr('完了','Done'));
+        if(d.clear&&tg.loaded)info+=tr(' · タグ停止後、張力と推力の低下を待つ',' · Stop tugs and wait for tension and thrust to drop');
+        if(d.clear)option('letgo',tg.called?tr('タグ解放','Let go the tug'):tr('完了','Done'),tg.loaded);
       }
-      if(s.tugs?.result==='shore'&&(d.phase==='checks'||d.phase==='select'))info+=tr(' · タグ進路に陸地',' · Tug approach obstructed');
+      if(waiting&&(d.phase==='single'||d.phase==='recover')){
+        title=tr('索の回収を保留・タグ接続待ち','Line recovery paused · waiting for tugs');
+        info=status;
+        requireTug();
+      }
+      if(s.tugs?.result==='shore')info+=tr(' · タグ進路に陸地',' · Tug approach obstructed');
     }
     set(label,title);set(values,info);
     for(const btn of Object.values(buttons))btn.hidden=!shown.has(btn);

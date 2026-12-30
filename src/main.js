@@ -74,6 +74,8 @@ import {orders,wheelOrder,engineResponse,commandSpeed,commandPivot,commandHelm,i
 import {KNOT,fastHelm,merchantGear,rudderRange} from './dynamics.js';
 import {createDisplay} from './display.js';
 import {compass, makeChart} from './instruments.js';
+import {autoPanel} from './auto-panel.js';
+import {manualControl} from './auto-steering.js';
 import {changeHeading,plannedHeading} from './steady.js';
 import {oysterStatus} from './oysters.js';
 import {setupRadio} from './radio-panel.js';
@@ -254,6 +256,9 @@ function run(){
   const aisPanel=setupAIS({getSim:()=>sim,isEnglish:()=>en});
   aisPanel.addEventListener('close',()=>{last=performance.now();keys.clear();mapDirty=true;});
   const tr=(ja,eng)=>en?eng:ja;
+  const autoHUD=autoPanel(()=>sim,tr,()=>{
+    orderBase=indicated(sim.own);refreshTrim();mapDirty=true;
+  });
   const driveHUD=dockingPanel(()=>sim,tr,switched=>{
     if(switched){
       keys.clear();orderBase=0;
@@ -939,6 +944,7 @@ function run(){
   $('trackPilot').onclick=()=>{if(sim.ocean){
     if(sim.syowa?.manualRam){toggleRam();return;}
     if(dockingActive(sim))setDocking(sim,false);
+    manualControl(sim);
     setPilot(sim,!sim.ocean.pilot);if(!sim.ocean.pilot)setRate(0);mapDirty=true;
   }};
   // The selected rate remains the target. Compare actual simulated time with
@@ -990,6 +996,7 @@ function run(){
     }
   }
   function helm(angle){
+    manualControl(sim);
     if(sim.anchor)return;
     if(dockingActive(sim))setDocking(sim,false);
     if(sim.syowa)setPilot(sim,false);
@@ -998,12 +1005,13 @@ function run(){
   for(let n=1;n<=10;n++)$('shiftAngle').add(new Option(n+'°',String(n),n===5,n===5));
   $('shiftAngle').onchange=()=>{$('shiftAngle').blur();mapDirty=true;};
   for(const [id,side] of [['toPort',-1],['toStarboard',1]]){
-    clicks(id,()=>{if(!sim.ended&&!sim.anchor)changeHeading(sim.own,side*Number($('shiftAngle').value));mapDirty=true;});
+    clicks(id,()=>{if(!sim.ended&&!sim.anchor){manualControl(sim);changeHeading(sim.own,side*Number($('shiftAngle').value));}mapDirty=true;});
   }
   clicks('cancelAim',()=>helm(0));
   for(const btn of $('pivotOrders').querySelectorAll('button')){
     clicks(btn.id,()=>{
       if(sim.anchor||sim.ended||orderBase!==0)return;
+      manualControl(sim);
       if(commandPivot(sim.own,Number(btn.dataset.pivot)))mapDirty=true;
     });
   }
@@ -1021,6 +1029,7 @@ function run(){
     }
   }
   function engine(v,adjust=false,routeSpeed=false){
+    manualControl(sim);
     if(sim.anchor)return;
     if(dockingActive(sim))setDocking(sim,false);
     if(sim.syowa)setPilot(sim,false);
@@ -1221,8 +1230,8 @@ function run(){
     const k=e.code;
     if(dockingActive(sim)&&!hasModal()&&!navMap.active){
       if(e.target.closest?.('#drivePanel input')&&k.startsWith('Arrow'))return;
-      if(k==='KeyN'){e.preventDefault();driveHUD.stop();return;}
-      if(navKeys[k]||k==='KeyX'){e.preventDefault();return;}
+      if(k==='KeyN'){e.preventDefault();manualControl(sim);driveHUD.stop();return;}
+      if(navKeys[k]||k==='KeyX'){e.preventDefault();manualControl(sim);return;}
     }
     if(!e.repeat&&!hasModal()&&!navMap.active&&!sim.ended&&optics.key(k)){e.preventDefault();return;}
     if(optics.active&&k==='KeyG')optics.close();
@@ -1283,6 +1292,7 @@ function run(){
   let chartStamp=-Infinity,frames=0,elapsed=0;
   const polarPanel=createPolarPanel(toggleRam);
   function hud(){
+    if(sim.automatic&&orderBase!==indicated(sim.own)){orderBase=indicated(sim.own);refreshTrim();}
     driveHUD.refresh();
     polarPanel(sim,en,clean||sim.ended||navMap.active||previewEpoch!==null);
     if(sim.ocean){
@@ -1537,7 +1547,8 @@ function run(){
         (sim.time-lastMap>.22||sim.signal)&&last-chartStamp>=80)){
       chart.draw(sim,en);lastMap=sim.time;chartStamp=last;
     }
-    if(atGoal(sim)&&!checkpoints.isOpen()){
+    if(atGoal(sim)&&!sim.berthVisit&&!checkpoints.isOpen()){
+      manualControl(sim,false);
       if(!launch.isOpen()){
         ambience.close();
         routeSignals.cancel();horn.cancel();keys.clear();setClean(false);
@@ -1713,6 +1724,7 @@ function run(){
       mapDirty=false;
     }
     else if(!navMap.active&&sim.signal&&!clean&&!$('chart').classList.contains('folded'))chart.draw(sim,en);
+    autoHUD(clean||sim.atPark||navMap.active||previewEpoch!==null||hasModal());
     berthHUD(sim,tr,!clean&&!sim.atPark&&!navMap.active&&previewEpoch===null&&!paused&&!hasModal());
     if(navMap.active)navMap.draw(now);
     recovery.frame(launch.isOpen()||observing);

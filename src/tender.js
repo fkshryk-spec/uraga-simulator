@@ -7,7 +7,7 @@ export const types={
   launch:['内火艇','Launch',7.9,3,10,3,20],work:['作業艇','Work boat',11,3.4,12,4,25],
   rib:['複合型作業艇','RIB',6.3,2.5,20,1.65,12],sport:['高速複合艇','High-speed RIB',6.3,2.5,28,1.4,11],
   fast:['大型複合艇','Large RIB',7.5,2.8,35,1.18,10],rescue:['救助艇','Rescue boat',5.8,2.2,8,2,15],
-  rapid:['高速救助艇','Fast rescue boat',7,2.5,22,1.48,12],shuttle:['通船','Tender',10,3.6,11,3.6,23]
+  rapid:['高速救助艇','Fast rescue boat',6.5,2.55,22,1.48,12],shuttle:['通船','Tender',10,3.6,11,3.6,23]
 };
 export function tenders(p){
   const id=p.appearance??p.model;
@@ -55,28 +55,44 @@ function near(b,q){
   const u=q.x-b.x,w=q.z-b.z,c=Math.cos(b.heading),s=Math.sin(b.heading);
   return Math.abs(u*c+w*s)<b.spec.beam/2+q.spec.beam*.54&&Math.abs(u*s-w*c)<(b.spec.length+q.spec.length)/2;
 }
-// Times are compressed for viewing. The same configuration drives both
-// falls, the boat's lifting eyes, recovery, and the phase shown on the HUD.
-const duration=10.5, swing=.64;
+// One virtual stroke in seconds for the outward and return sequence.
+// The fast craft uses a single lifting arch. Keep the other six craft
+// on the illustrated pair of lifting eyes. See HARBOR-CONTROLS.md.
+const swing=.64;
+const waterTime=q=>3.45+(q.key==='rapid'?(q.base.y+1.07)/.9+.2:2.6);
+const cycle=q=>waterTime(q)+4.45;
+// Ramp up/down over 0.2 s. Peak winch speed 0.9 m/s.
+function payout(t,distance){
+  const duration=distance/.9+.2;
+  if(t<=0)return 0;
+  if(t>=duration)return distance;
+  if(t<.2)return 2.25*t*t;
+  if(duration-t<.2)return distance-2.25*(duration-t)**2;
+  return .9*(t-.1);
+}
 const smooth=u=>{const v=Math.min(1,Math.max(0,u));return v*v*(3-2*v);};
 function reach(a){return .77+2.12*Math.cos(a)+4.8*Math.sin(a);}
 export function davitPose(q){
   const t=q.stroke, f=(start,end)=>smooth((t-start)/(end-start));
   const angle=swing*f(1.15,3.45);
   const tipY=q.base.y+1+4.8*Math.cos(angle)-2.12*Math.sin(angle);
-  const y=(q.base.y+.73+.34*f(.6,1.15))*(1-f(3.45,6.05));
-  const detach=f(6.85,8.1),away=f(8.65,duration);
-  const hookY=y+1.10+detach*(tipY-1.10-.98);
-  return {angle,tipY,tipX:reach(angle),y,hookY,detach,away,painter:1-f(8.1,8.65)};
+  const single=q.key==='rapid',water=waterTime(q),h=q.base.y+.73+.34*f(.6,1.15);
+  const y=single?Math.max(0,h-payout(t-3.45,q.base.y+1.07)):h*(1-f(3.45,water));
+  const detach=f(water+.8,water+2.05),away=f(water+2.6,cycle(q));
+  const eye=single?1.97:1.10,hookY=y+eye+detach*(tipY-eye-.98);
+  return {angle,tipY,tipX:reach(angle),y,hookY,detach,away,painter:1-f(water+2.05,water+2.6),
+    single,lash:1-f(.35,.6)};
 }
 export function davitLabel(q){
   const t=q.stroke;
   if(q.phase==='ride')return null;
   if(q.phase==='back')return ['航跡を戻る','Retracing track'];
-  if(q.phase==='lift')return t>8.65?['引き寄せ','Coming alongside']:t>8.1?['ペインターを取る','Securing painter']:
-    t>6.05?['フック取付','Connecting hooks']:t>3.45?['揚収中','Hoisting']:t>1.15?['振り込み','Swinging in']:['格納','Stowing'];
+  const elapsed=t-waterTime(q),single=q.key==='rapid';
+  if(q.phase==='lift')return elapsed>2.6?['引き寄せ','Coming alongside']:elapsed>2.05?['ペインターを取る','Securing painter']:
+    elapsed>0?['フック取付',single?'Connecting hook':'Connecting hooks']:t>3.45?['揚収中','Hoisting']:t>1.15?['振り込み','Swinging in']:['格納','Stowing'];
+  if(single&&t>=.35&&t<1.15)return ['固縛解除・吊り上げ','Unlashing and lifting'];
   return t<1.15?['格納位置','Stowed']:t<3.45?['振り出し','Swinging out']:q.y>0?['降下中','Lowering']:
-    t<6.85?['着水','Waterborne']:t<8.1?['フック外し','Releasing hooks']:t<8.65?['ペインターを放す','Releasing painter']:['離脱','Moving clear'];
+    elapsed<.8?['着水','Waterborne']:elapsed<2.05?['フック外し',single?'Releasing hook':'Releasing hooks']:elapsed<2.6?['ペインターを放す','Releasing painter']:['離脱','Moving clear'];
 }
 function place(q){
   const p=davitPose(q),r=q.dir*(p.tipX+2.4*p.away),b=q.base;
@@ -113,6 +129,7 @@ export function tenderStep(s,dt){
   const b=s.own;
   q.t+=dt;q.clock+=dt;
   if(q.phase==='lower'||q.phase==='lift'){
+    const duration=cycle(q);
     q.stroke=Math.min(duration,Math.max(0,q.stroke+(q.phase==='lift'?-dt:dt)));
     place(q);
     if(q.stroke===0&&q.phase==='lift')delete s.tender;

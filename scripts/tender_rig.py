@@ -1,4 +1,4 @@
-"""Side boarding station and twin falls. Metres, outboard +x, bow -z."""
+"""Side boarding station. Separate arm, ram and hook for each eye."""
 from bunker95 import bar, box, emit, post, sides, mist, dark, steel, rubber, white, gold, window, panel, red
 from math import sin, cos, pi
 
@@ -13,19 +13,23 @@ def fittings():
     box(white,.34,3.58,0,.32,.19,10.55)
     for i in range(-4,5):
         box(steel,.38,1.8,i*1.12,.11,3.5,.09)
-    box(dark,1.57,-.14,0,4.15,.25,10.45)
-    box(0x456e69,1.58,-.025,0,4.14,.06,10.42)
-    box(mist,3.65,-.11,0,.08,.25,10.5)
-    box(gold,3.58,.008,0,.11,.018,10.4)
+    # Open water between two narrow, separately braced cradle beams.
+    # Just the inboard walkway and shell door sill form a continuous deck.
+    box(dark,.72,-.135,0,1.52,.22,10.45)
+    box(steel,.72,-.026,0,1.52,.06,10.42)
+    box(mist,1.49,-.11,0,.08,.25,10.5)
+    for k in range(-22,23):
+        box(panel,1.02,.014,.225*k,.78,.017,.083)
+    box(gold,1.399,.025,0,.064,.023,10.4)
     for k in (-4.65,-2,0,2,4.65):
-        bar(mist,(-.35,-1.48,k),(3.55,-.2,k),.22)
-        bar(steel,(1.08,-1,k),(1.08,-.2,k),.18)
-        bar(steel,(2.35,-.55,k),(2.35,-.2,k),.16)
+        bar(mist,(-.35,-1.02,k),(1.44,-.19,k),.14)
     for side in sides:
-        for i in range(4):
-            post(white,.61+i*.94,0,side*5.16,.052,1.07)
+        for i in range(2):
+            post(white,.54+i*.88,0,side*5.16,.052,1.07)
         for h in (.52,1.06):
-            bar(white,(.53,h,side*5.16),(3.44,h,side*5.16),.056,6)
+            bar(white,(.53,h,side*5.16),(1.42,h,side*5.16),.055,6)
+            bar(white,(1.42,h,side*5.16),(1.42,h,side*4.56),.055,6)
+        post(gold,1.42,0,side*4.56,.05,1.07)
     for s in sides:
         box(rubber,.57,1.22,s*2.95,.22,2.42,.22)
         box(panel,.56,2.59,s*3.56,.18,.73,1.02)
@@ -34,8 +38,8 @@ def fittings():
         box(0x2a9979,.555,1.62,s*4.84,.07,.42,.48)
         box(white,.6,1.62,s*4.84,.04,.08,.32)
         box(white,.6,1.62,s*4.84,.04,.32,.08)
-    post(dark,3.4,0,-4.87,.115,.39)
-    post(steel,3.4,.39,-4.87,.18,.05)
+    post(dark,1.32,0,-4.87,.115,.39)
+    post(steel,1.32,.39,-4.87,.18,.05)
     emit('shelf','harbor',False)
     bar(0xe6b268,(0,0,0),(0,1,0),.039,6)
     emit('painter','harbor',False)
@@ -52,18 +56,46 @@ def fittings():
     bar(steel,(.93,1,-.99),(.93,1.2,-.99),.035)
     box(panel,.63,2.46,0,.28,.14,.92)
     box(0xffefc2,.76,2.445,0,.07,.083,.78)
-    # Rail and boarding steps on the aft side. Ladder to near the water.
-    for i in sides:
-        z=.36*i
-        segment(white,[(2.42,.02,z),(2.42,.98,z),(3.32,1.47,z),(3.78,1.47,z),(3.91,1.31,z),(3.91,-2.75,z)],.06)
-        for h in (-.31,-1.65):
-            bar(steel,(3.47,h,z),(3.91,h,z),.06)
-    for j in range(3):
-        box(steel,2.59+j*.34,.08+j*.18,0,.35,.15,.78)
-        box(gold,2.75+j*.34,.156+j*.18,0,.034,.023,.79)
-    for j in range(10):
-        bar(gold,(3.91,.12-.3*j,-.36),(3.91,.12-.3*j,.36),.048)
+    # Stowed boarding ladder beside door, operator podium and closure gate.
+    for z in (-.26,.26):
+        bar(rubber,(.84,.1,z+.49),(.84,1.07,z+.49),.039)
+    for j in range(6):
+        bar(gold,(.84,.14+.137*j,.23),(.84,.14+.137*j,.75),.047)
+    for z in (-.41,.16):
+        post(panel,1.31,0,z,.066,.89)
+    box(steel,1.31,.91,-.125,.27,.11,.69)
+    for z,c in ((-.27,red),(-.15,gold),(-.03,0x269568)):
+        post(c,1.32,.968,z,.06,.043)
     emit('access','harbor',False)
+    # A deck operator watches the boat, hands at the controls.
+    suit=0x295184
+    for z in (-.13,.13):
+        box(rubber,.946,.061,z,.254,.12,.117)
+        bar(suit,(.918,.102,z),(.985,.82,z),.167,7)
+        bar(suit,(.958,1.252,z*1.63),(1.068,.986,z*1.91),.129,8)
+        bar(suit,(1.068,.986,z*1.91),(1.264,1.044,z),.105,8)
+        box(rubber,1.283,1.025,z,.11,.077,.097)
+    box(suit,.964,.869,0,.231,.314,.324)
+    box(0xf55a19,.967,1.162,0,.293,.407,.366)
+    box(0xf8ee85,.969,1.253,0,.297,.069,.369)
+    box(panel,.97,1.049,0,.303,.044,.383)
+    post(0xc98455,1.01,1.366,0,.217,.219,10)
+    post(dark,1.038,1.493,0,.221,.065,10)
+    post(white,1.017,1.555,0,.281,.042,10)
+    post(white,1.006,1.592,0,.227,.087,10)
+    emit('operator','harbor',False)
+    # One structural arm holds each end of the cradle. Two straps are
+    # independent of the number of hooks and are released before lifting.
+    box(steel,1.865,-.108,0,3.79,.236,.178)
+    bar(mist,(-.135,-1.28,0),(3.624,-.18,0),.189)
+    bar(panel,(1.958,-.568,0),(1.966,-.115,0),.103)
+    box(white,2.89,.144,0,1.31,.291,.179)
+    for s in sides:
+        bar(rubber,(2.89,.29,0),(2.89+s*.71,.62,0),.115)
+    emit('cradle','harbor',False)
+    segment(gold,[(1.757,.02,0),(1.57,1.33,0),(1.91,1.55,0),(3.843,1.55,0),(4.164,1.27,0),(3.69,.01,0)],.04)
+    box(steel,4.105,1.078,0,.083,.142,.106)
+    emit('strap','harbor',False)
     # Fixed seats, inclined supports, foot and independent cable winch.
     box(panel,.77,.05,0,.92,.1,.85)
     box(white,.77,.49,0,.56,.83,.51)
@@ -81,10 +113,10 @@ def fittings():
     for i in sides:
         post(gold,1.26,.63,.75+.097*i,.035,.19)
         post(red,1.26,.82,.75+.097*i,.069,.054)
-    box(steel,2.89,.16,0,1.28,.3,.21)
-    for s in sides:
-        bar(rubber,(2.89,.29,0),(2.89+s*.69,.62,0),.115)
     emit('davitBase','harbor',False)
+    bar(steel,(0,0,0),(0,1,0),.129,10)
+    bar(gold,(0,0,0),(0,.462,0),.209,10)
+    emit('ram','harbor',False)
     # Paired cheeks, boom heel, return sheave and tip pin. Pivot (.77,1)
     # tip (2.12,4.8) relative to the rotating origin in tender.js.
     for side in sides:
@@ -107,6 +139,5 @@ def fittings():
     segment(gold,[(0,.2,0),(-.087,.12,0),(-.09,.036,0),(-.04,-.014,0),(.05,-.014,0),(.094,.063,0)],.043)
     bar(red,(.087,.067,0),(0,.15,0),.015)
     emit('hook','harbor',False)
-    for side in sides:
-        bar(0x263443,(side*.075,0,0),(side*.075,1,0),.034,6)
+    bar(0x263443,(0,0,0),(0,1,0),.041,8)
     emit('falls','harbor','tender')
