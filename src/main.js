@@ -2,7 +2,8 @@ import {bayInfo} from './bay-rules.js';
 import {releasePassage,waitText} from './passage-control.js';
 import {sailConvoy} from './feeds.js';
 import {startFlights,airStatus} from './air-traffic.js';
-import {setPilot,engageFast} from './passage-ocean.js';
+import {setPilot} from './passage-ocean.js';
+import {chooseRate,rateCeiling,runAtRate} from './passage-rate.js';
 import {ikiEpoch,viaAshibe} from './offshore.js';
 import {syowaEpoch,setManualRam} from './syowa.js';
 import {preparePolar,applyStationForecast,createPolarPanel} from './polar-panel.js';
@@ -55,9 +56,10 @@ import {publicEdition} from './edition.js';
 import {skipLock} from './locks.js';
 import {availableSpace} from './limits.js';
 import {useSample,createDepartureFeeds,AISLimit,fallbackTraffic,applyCapture,applyTraining,renderFeeds} from './feeds.js';
+import {ghostSession} from './ghost-session.js';
 import {positionText,project,unproject,fixedEpoch} from './coordinates.js';
 import {projectedMarks,fromYokosukaLine,centre,offersWestExit} from './zones.js';
-import {PLACES,situations,merchantRoutes,alongsideStarts,advanceFrame,RAD,clamp,makeCoast,startSim,formatCOG} from './simulation.js';
+import {PLACES,situations,merchantRoutes,alongsideStarts,RAD,clamp,makeCoast,startSim,formatCOG} from './simulation.js';
 import {portStart} from './ports.js';
 import {orders,wheelOrder,engineResponse,commandSpeed,commandPivot,commandHelm,indicated,TRIMS,trimmedSpeed} from './orders.js';
 import {KNOT,fastHelm,merchantGear,rudderRange} from './dynamics.js';
@@ -696,9 +698,8 @@ function run(){
     $('ending').hidden=true;$('notice').hidden=true;orderBase=indicated(sim.own);sim.own.routeSpeed=orderBase===routeKnots()&&merchantGear(sim.own.spec);panel();toggleHold(false);setBow(false);syncClock();setClean(false);
     startFlights(sim);
     if(!waiting)checkpoints.begin();
-    for(const btn of oceanRates)btn.hidden=!sim.ocean;
     $('trackPilot').hidden=!sim.ocean;
-    pace.max=presets.length-1-(sim.ocean?0:oceanRates.length);
+    configureRates();
     setRate(0);chartChange(-4);
     if(id==='tugPractice')view.orbit(300,72);
     // Start on the water side, clear of the bridge cables and gantry cranes.
@@ -869,7 +870,16 @@ function run(){
   const presets=[...$('presets').querySelectorAll('[data-rate]')];
   const oceanRates=presets.filter(el=>Number(el.dataset.rate)>=1000);
   const pace=$('pace');
-  pace.max=presets.length-1-oceanRates.length;
+  function configureRates(){
+    const max=rateCeiling(sim);
+    for(const btn of presets){
+      btn.hidden=Number(btn.dataset.rate)>max;
+      btn.disabled=false;
+    }
+    pace.max=presets.findLastIndex(btn=>!btn.hidden);
+    $('presets').classList.toggle('openWater',max>=1000&&!sim.ocean);
+  }
+  configureRates();
   function toggleRam(){
     if(!sim.syowa||sim.ended)return;
     if(!setManualRam(sim,!sim.syowa.manualRam))return;
@@ -897,11 +907,13 @@ function run(){
     if(limited)t('effectiveRate',tr('実効 ','Actual ')+(actual<10?actual.toFixed(1):Math.round(actual))+'×');
     rateWall=rateAdvanced=0;
   }
-  function setRate(index) {
+  function setRate(index,automatic=null) {
     const requested=Number(presets[index].dataset.rate);
-    if(requested>=1000&&(dockingActive(sim)||!engageFast(sim,requested)))index=0;
-    if(sim.ocean&&requested<1000)sim.ocean.fast=false;
-    rate=Number(presets[index].dataset.rate);
+    const result=automatic??chooseRate(sim,requested);
+    rate=result.rate;
+    index=presets.findIndex(btn=>Number(btn.dataset.rate)===rate);
+    $('rateGuard').hidden=!result.note;
+    if(result.note)t('rateGuard',tr(...result.note)+' · '+tr('自動制限 ','Limit ')+rate+'×');
     observeRate(0,0);
     t('factor',rate+'×');$('factor').style.color=rate===3?'#ffa1c1':'';
     const percent=100*index/Number(pace.max);
@@ -1471,7 +1483,7 @@ function run(){
     if(sim.ended) {
       if($('ending').hidden){ambience.close();routeSignals.cancel();horn.cancel();radio.reset();}
       if(clean)setClean(false);
-      const reasons={entered:tr('航路外コースで航路に進入しました','Stay-outside exercise · Entered route'),
+      const reasons={ghost:tr('実体化した船と接触しました。記録から再開できます。','Contact with a solid ghost. Resume from a save.'),entered:tr('航路外コースで航路に進入しました','Stay-outside exercise · Entered route'),
         polar:tr('波・氷の衝撃が続いたため、ここで終了しました','Sustained wave or ice impacts · exercise ended'),
         departed:tr('指定の浦賀水道航路を外れました','Left the assigned route'),
         earlyExit:tr('横須賀向けの235°線より手前で北航側を離れました','Left northbound lane before 235° line'),
@@ -1485,7 +1497,10 @@ function run(){
       t('reason',reasons[sim.ended]);checkpoints.ending();$('ending').hidden=false;keys.clear();
     }
   }
+  const ghosts=ghostSession($('ghostSettings'));
+  let ghostsDrawn=false;
   function frame(now){
+    if(observing||sim.atPark||launch.isOpen()||sim.ended)ghosts.frame(null);
     if(navMap.active&&(sim.ended||launch.isOpen()||sim.atPark||observing))navMap.close();
     if(observing){berthHUD(sim,tr,false);pilotHUD.cancel();last=now;requestAnimationFrame(frame);return;}
     const activeSeconds=sim.atPark?0:Math.max(0,(now-last)/1000);last=now;
@@ -1528,17 +1543,19 @@ function run(){
       // minutes at high acceleration, or log an empty traffic snapshot.
       const activeRate=waiting?1:rate;
       const islandPilot=(sim.mode==='ikiTsushima'||sim.mode==='ryukyu'||sim.syowa)&&sim.ocean?.pilot;
-      advanceFrame(sim,dt,activeRate,waiting?null:checkpoints.log);
+      const limited=runAtRate(sim,dt,activeRate,waiting?null:checkpoints.log);
+      if(limited.rate<activeRate)setRate(0,limited);
       if(sim.syowa)applyStationForecast(sim);
       if(islandPilot&&!sim.ocean.pilot&&rate>1)setRate(0);
       if(sim.syowa?.warning&&rate>1)setRate(0);
       if(sim.crossing?.reason&&rate>1)setRate(0);
       if(sim.crossing?.stop&&sim.own.throttle===0&&orderBase!==0){orderBase=0;refreshTrim();}
       if(sim.mode==='redSea')sailConvoy(sim);
-      if(rate>=1000&&!sim.ocean?.fast)setRate(0);
+      if(rate>=1000&&sim.ocean&&!sim.freeSailing&&!sim.ocean.fast)setRate(0);
       if(rate>=60&&!sim.ended)observeRate(activeSeconds,sim.time-previousTime);
       visualTime+=dt*Math.min(2.5,Math.sqrt(activeRate));
     }else if(rateWall||!$('effectiveRate').hidden)observeRate(0,0);
+    if(!sim.ended&&!launch.isOpen()&&ghosts.frame(sim,sim.own.spec,()=>unproject(sim.own),sim.own.heading,waiting?1:rate,running))sim.ended='ghost';
     const wall=Date.now();
     const second=Math.floor((sim.epoch+sim.time*1000)/1000)+Math.floor(wall/60000);
     if(feedClock!==second||mapDirty){
@@ -1600,6 +1617,8 @@ function run(){
       feedClock=second;
     }
 
+    if(ghostsDrawn||sim.ghosts?.length)mapDirty=true;
+    ghostsDrawn=!!sim.ghosts?.length;
     if(running||mapDirty||(view.streaming&&(previewEpoch!==null||!sim.ended||atGoal(sim)))) {
       if(previewEpoch!==null){
         view.draw({...cover,epoch:previewEpoch},false,0,en,true);

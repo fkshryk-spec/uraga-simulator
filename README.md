@@ -189,3 +189,5 @@ Copyright (c) 2026 Uraga Simulator
 [出航地図・保存と再開](DEPARTURE-ATLAS.md) ／ [世界マップのAIS履歴・欠測と利用条件](AIS-HISTORY.md) ／ [沿岸航路・各国資料・クルーズ船](COASTAL-PASSAGES.md) ／ [目差し係留](ALONGSIDE.md) ／ [係留作業](BRIDGE-AND-MOORING.md)
 
 実航海には使用できません。操船時は出航時のAIS、鑑賞時は受信範囲の最新報告または選択した1隻の過去記録を使用します。法規の再現範囲は限定的です。各地の景観・船型・操船性能は推定を含みます。
+
+[航行倍率・他のプレーヤーの表示と通信条件](GHOSTS.md)

@@ -1,7 +1,8 @@
 import {osakaLandmarks} from './osaka-landmarks.js';
+import {ghostView} from './ghost-view.js';
 import {britishLandmarks} from './british-landmarks.js';
 import {supplyLandmarks} from './supply-landmarks.js';
-import {commercialTraffic} from './coastal-water.js';
+import {voyageTraffic} from './north-traffic.js';
 import {windRig} from './wind-lng.js';
 import {curtain} from './north-curtain.js';
 import {northern} from './north-aurora.js';
@@ -105,6 +106,21 @@ export async function newScene(T,tools,canvas,glass,start){
   if(start.dock){yaw=start.dock.buoy?.82:1.03;pitch=.52;zoom=1.32;}
   if(polarSky&&start.season==='aurora'){yaw=-.41;pitch=.118;zoom=1.98;}
   const controls=new AbortController(),signal=controls.signal;
+  const players=ghostView(T,scene,makeBoat,env,canvas.parentElement,offset);
+  let tap;
+  canvas.addEventListener('pointerdown',e=>{
+    tap=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+  },{signal});
+  canvas.addEventListener('pointermove',e=>{
+    if(tap&&Math.hypot(tap.x-e.clientX,tap.y-e.clientY)>=6)tap=null;
+  },{signal});
+  canvas.addEventListener('pointerup',e=>{
+    if(tap?.id===e.pointerId&&Math.hypot(tap.x-e.clientX,tap.y-e.clientY)<6){
+      players.pick(e.clientX,e.clientY,canvas.getBoundingClientRect());
+    }
+    tap=null;
+  },{signal});
+  canvas.addEventListener('pointercancel',()=>tap=null,{signal});
   canvas.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);},{signal});
   canvas.addEventListener('pointermove',e=>{
     if(!drag)return;
@@ -148,9 +164,6 @@ export async function newScene(T,tools,canvas,glass,start){
     boat.rotation.set(mt.pitch,-h,mt.roll+roll,'YXZ');
     return boat;
   }
-  const kind=start.region==='is'?'fishing':start.region==='fk'?'squid':'trawler';
-  const ambient=[{id:kind,model:'fishing',length:31,beam:7},{id:'cargo',model:'generalCargo',length:110,beam:17},
-    {id:'pleasure',model:'pleasure',length:13,beam:4}];
   const tender={id:'launch',model:'utility',length:12,beam:3.7};
   let lastWidth=0,lastHeight=0,clock=0,lastWall,started=0;
   function draw(s,track,w,ice,now,solar){
@@ -205,22 +218,7 @@ export async function newScene(T,tools,canvas,glass,start){
       if(ice.formation==='tow'&&pair.length===2)towLine(pair);
     }
     locations?.draw(s,time);
-    if(!commercialTraffic(s,show,p=>!isLand(p.lon,p.lat),time)&&!s.dock&&(!ice||s.region==='nw'&&thick<3)){
-      for(const [j,b] of ambient.entries()){
-        if(ice&&j!==2)continue;
-        // Model opposing traffic in route coordinates. Changing the player's
-        // throttle cannot move a contact, even on a multi-day passage.
-        const period=12800,startAt=track.stages[s.start].at;
-        const distance=s.at-startAt+s.elapsed*(j===1?11:6)*kt+j*3610;
-        const along=1350-distance+period*Math.floor((distance+5050)/period);
-        if(Math.abs(along)>4800||s.at+along<0||s.at+along>track.length)continue;
-        const routePos=track.position(s.at+along);
-        const a=routePos.heading*rad,dist=225+j*126;
-        const p=move(routePos,dist*Math.cos(a),dist*Math.sin(a));
-        const {x,z,d}=offset(s,p);
-        if(d>s.ship.beam+b.beam&&!isLand(p.lon,p.lat))show('ambient'+j,b,x,z,routePos.heading+180,time);
-      }
-    }
+    voyageTraffic(s,track,ice,show,time);
     if(s.tender&&s.done){
       if(!started)started=clock;
       const d=35+(clock-started)*3;
@@ -249,6 +247,7 @@ export async function newScene(T,tools,canvas,glass,start){
       }else camera.lookAt(0,len*.089,0);
     }
     env.update(camera,own,time);wakeBoat(own,time);
+    players.draw(s,camera,canvas,fleet,time,s.region==='jp',w.visibility);
     renderer.render(scene,camera);glassFX.draw(s,w,bridge,time);
     return lights;
   }
@@ -256,7 +255,7 @@ export async function newScene(T,tools,canvas,glass,start){
   const traffic=()=>Array.from(vessels,([key,{boat}])=>key!=='own'&&boat.visible?[boat.position.x,boat.position.z]:null).filter(Boolean);
   return {draw,traffic,resetFocus:reset,focus:()=>{bridge=false;if(focus)reset();else{focus=true;zoom=1.1;yaw=start.dock.buoy?-1.36:start.dock.linesOnly?-1.05:-.42;pitch=.5;}return focus;},view:()=>{reset();look=0;tilt=start.season==='aurora'?-.11:0;return bridge=!bridge;},wiper:glassFX.wiper,
     dispose(){
-      closed=true;rig?.dispose();locations?.dispose();controls.abort();land.dispose();pier?.dispose();
+      closed=true;players.dispose();rig?.dispose();locations?.dispose();controls.abort();land.dispose();pier?.dispose();
       for(const {boat} of vessels.values())boat.removeFromParent();
       breakerModel?.traverse(o=>o.geometry?.dispose());
       fleet.dispose();runtime.dispose();mat.dispose();sun.shadow.dispose();

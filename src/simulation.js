@@ -356,11 +356,11 @@ export function setWater(sim,epoch,currentAt){
 // Accumulate fractions of a physics step, not wall time. A change of rate
 // therefore affects only the new frame. Round away sub-nanostep noise at
 // integer boundaries so that e.g. 144 frames still give 60 ticks per second.
-export function advanceFrame(sim,wallSeconds,rate=1,log=null){
+export function advanceFrame(sim,wallSeconds,rate=1,log=null,guardedFree=false){
   if(sim.ended || !(wallSeconds>0) || !(rate>0))return 0;
   // Keep the lock sequence visible even on a fast passage.
   if(sim.west?.lock)rate=1;
-  if(rate>=1000&&!sim.ocean?.fast)rate=1;
+  if(rate>=1000&&!guardedFree&&!sim.ocean?.fast)rate=1;
   const total=sim.frameRemainder+wallSeconds*rate/STEP;
   const count=Math.floor(total+1e-9);
   if(!Number.isSafeInteger(count))return 0;
@@ -368,13 +368,14 @@ export function advanceFrame(sim,wallSeconds,rate=1,log=null){
   let done=0;
   while(done<count && !sim.ended){
     // The independent polar track controller integrates metres and seconds.
-    // Keep the normal 60 Hz physics loop for hand steering and every other ship.
+    // Offshore free sailing can take 0.1 s steps with the proximity guard
+    // active. Close approaches return to the ordinary 60 Hz loop.
     const batch=sim.syowa&&sim.ocean.pilot&&rate>=60?
-      Math.min(count-done,rate>=1000?120:15):1;
+      Math.min(count-done,rate>=1000?120:15):guardedFree&&rate>=1000?Math.min(count-done,6):1;
     tick(sim,batch*STEP);
     if(log&&sim.time>=log.due&&!sim.ended)log.save(sim);
     done+=batch;
-    if((rate>1&&(sim.west?.lock||sim.crossing?.reason))||(rate>=1000&&!sim.ocean.fast))break;
+    if((rate>1&&(sim.west?.lock||sim.crossing?.reason))||(rate>=1000&&!guardedFree&&!sim.ocean.fast))break;
   }
   if(sim.ended)sim.frameRemainder=0;
   return done;

@@ -76,6 +76,10 @@
 #expConsole{right:18px;bottom:18px;display:grid;gap:8px;max-width:calc(74vw - 35px)}
 .expRow{justify-content:space-between;flex-wrap:wrap;gap:6px}
 #expKnots{font-size:21px}
+#rateGuard{color:#ffe6a7}
+#coastFailure{margin:auto;border:1px solid #689ba4;border-radius:13px;color:#f1fafb;background:#09232f;padding:22px;max-width:min(420px,92vw);line-height:1.55}
+#coastFailure::backdrop{background:#001019b5}
+#coastRetry{background:#8af2de;color:#072935}
 #manualHelm label{display:flex;align-items:center;gap:6px}
 #manualHelm output{width:52px}
 #observer.expedition input[type=range]{accent-color:var(--t);width:clamp(75px,9vw,168px);padding:0;margin:0}

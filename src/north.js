@@ -1,3 +1,4 @@
+import {ghostSession} from './ghost-session.js';
 import {automatic,openRecords,seaEntry} from './atlas-store.js';
 import {northern,fetchAurora,describeAurora} from './north-aurora.js';
 import {berthPlan,startBerth,stepBerth,berthStatus,assistBerth,releaseBerth,availableBerths} from './gulf-berth.js';
@@ -5,10 +6,11 @@ import {berthText} from './gulf-info.js';
 import {apronIssue} from './atlantic-plans.js';
 import css from './north.css';
 import {routes,notes,ports} from './north-routes.js';
-import {loadLand,isLand} from './north-land.js';
+import {loadLand} from './north-land.js';
+import {rates,savedRate,voyageFrame} from './north-rate.js';
 import {nordicRule} from './nordic-ice.js';
 import {iceLaw,fetchIce} from './north-ice.js';
-import {chart,initial,polar,fleet,embark,limits,advance,sampleState,status,offset,rejoin,groupFor,panamaHandoff} from './north-voyage.js';
+import {shape,chart,initial,polar,fleet,embark,limits,sampleState,status,offset,rejoin,groupFor,panamaHandoff} from './north-voyage.js';
 import {forecast,loadWeather} from './north-weather.js';
 import {chartView} from './north-map.js';
 import {gulfTarget} from './gulf-targets.js';
@@ -21,7 +23,7 @@ import {localWater} from './coastal-water.js';
 const regions={...seas,ne:'北東航路',nw:'北西航路',is:'アイスランド',fk:'フォークランド',cu:'キューバ',gulf:'米国湾岸'};
 const names={...seas,ne:'ロシア北岸',nw:'カナダ北極諸島',is:'アイスランド一周',fk:'Falkland Islands / Islas Malvinas',cu:'カリブ海・メキシコ湾',gulf:'米国湾岸・エネルギー航路'};
 const gulfNote='海外民間船のみ。超大型原油船は海上原油港・沖合から。旧閘門へ接続できるのは180m級のみ。新閘門と欧州の到着港は未収録。';
-const rates=[1,5,20,100,600,3600,14400];
+
 const storage='uraga.ocean.v1';
 const utc=t=>new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC';
 const nm=d=>(d/1852).toFixed(d<18520?1:0)+' NM';
@@ -30,6 +32,11 @@ const options=obj=>Object.entries(obj).map(([id,name])=>'<option value="'+id+'">
 const timeOptions=Object.fromEntries(rates.map(r=>[r,r.toLocaleString()+' 倍']));
 const attribution='<a target="_blank" rel="noopener" href="https://open-meteo.com/">Open-Meteo</a> · Copernicus Marine / ECMWF / NOAA / DWD · ECCC GeoMet · GSHHG / GEBCO　<a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/OCEAN.md" target="_blank" rel="noopener">出典・推定範囲 ↗</a>';
 const setup=`
+<dialog id="coastFailure" aria-labelledby="coastTitle">
+ <strong id="coastTitle">海岸線のデータを取得できませんでした</strong>
+ <p>この海域の出航に必要です。通信の回復を待ってから、同じ設定で再試行できます。</p>
+ <div class="expRow"><button type="button" id="coastHome">スタートに戻る</button><button type="button" id="coastRetry">再試行</button></div>
+</dialog>
 <div id="expSetup">
   <div class="expHead"><span>URAGA　/　OCEAN PASSAGES</span><b>遠洋航海</b><button id="loadTrip" hidden>保存した航海を再開</button></div>
   <div class="expTabs">${Object.entries(regions).map(([k,v])=>'<button data-region="'+k+'">'+v+'</button>').join('')}</div>
@@ -66,7 +73,7 @@ const setup=`
      <div class="pair">
        ${select('weather','気象・海象',{live:'実天候優先',estimate:'推定天候',manual:'手動天候'})}
        ${select('phenomenon','手動天候',Object.fromEntries(['晴れ','曇り','霧','雨','みぞれ','降雪','地吹雪','吹雪','凍雨'].map(s=>[s,s])))}
-       ${select('rate','時間倍率',timeOptions)}
+       ${select('rate','時間倍率（接近時に自動減速）',timeOptions)}
        <label class="tick"><input id="lightSnow" type="checkbox">降雪描画を軽くする</label>
        <label class="polar tick"><input id="water" type="checkbox" checked>船首の融雪散水</label>
      </div>
@@ -88,13 +95,14 @@ const setup=`
 </div>`;
 const helm=`
 <div id="expSail" hidden>
+ <dialog id="ghostEnd" class="panel"><h2>シミュレーション終了</h2><p>実体化した船と接触しました。</p><button id="ghostBack">出航設定に戻る</button><button id="ghostAgain">接触した船を消して再開</button></dialog>
  <canvas id="expSea"></canvas><canvas id="expPrecip"></canvas>
  <div id="expTop" class="frost"><b id="expLocation"></b><span id="expTime"></span><small id="expPos"></small></div>
  <div id="expData" class="frost"><b id="expWx"></b><span id="expIce"></span><small id="expAge"></small><small id="expAurora" hidden></small>
  <div id="wingHUD" hidden><span id="wingData"></span><button type="button" id="wingSwitch">帆を格納</button></div>
  <div id="mistPanel" hidden><canvas id="mistRadar" width="256" height="256" aria-label="模擬レーダー 北が上 3海里"></canvas>
  <div><b>視界不良　減速・見張り強化</b><span id="mistSignal"></span><small>模擬レーダー　北上・3 NM<br>緑は周辺船　橙は船首方向</small></div></div>
- <details><summary>気象・船団・入港情報</summary>
+ <details><summary>気象・船団・ゴースト・入港情報</summary><div id="oceanGhost"></div>
  ${select('underway','天候変更', {live:'実天候優先',estimate:'推定天候',...Object.fromEntries(['晴れ','曇り','霧','雨','みぞれ','降雪','地吹雪','吹雪','凍雨'].map(k=>[k,'手動 · '+k]))})}
  <div id="expMore"></div><small id="solarSource" hidden><a href="https://www.swpc.noaa.gov/products/aurora-30-minute-forecast" target="_blank" rel="noopener">NOAA SWPC</a> · <a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/AURORA.md" target="_blank" rel="noopener">オーロラの出典と推定 ↗</a></small><small id="hokkaidoSource" hidden><a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">気象庁アメダス</a> · <a href="https://www.jma.go.jp/bosai/seawarning/" target="_blank" rel="noopener">海上警報・予報</a> · 海上は推定</small><small>${attribution}</small></details></div>
  <div id="expRadio" role="status"></div>
@@ -102,7 +110,8 @@ const helm=`
  <div id="expConsole" class="frost">
  <div id="dockHUD" hidden><small>自動接岸・離岸（模擬）</small><strong id="dockStatus"></strong><span id="dockGap"></span><button id="dockCam">接続を見る</button><button type="button" id="dockLeave" hidden>離岸</button></div>
  <div class="expRow"><strong id="expKnots"></strong><b id="expCourse"></b><span id="expRemain"></span><button id="gulfPanama" hidden>運河から太平洋へ</button></div>
- <div class="expRow"><button id="pilotToggle">自動航行</button><button type="button" id="dockAssist" hidden>接岸アシスト</button><button id="expPause">一時停止</button><select id="expRate" aria-label="時間倍率">${options(timeOptions)}</select>
+ <small id="rateGuard" hidden></small>
+ <div class="expRow"><button id="pilotToggle">自動航行</button><button type="button" id="dockAssist" hidden>接岸アシスト</button><button id="expPause">一時停止</button><select id="expRate" aria-label="設定倍率（接近時に自動減速）">${options(timeOptions)}</select>
  <button id="viewTrip">船橋</button><button id="tripWiper" hidden>ワイパー</button>
  <button id="saveTrip">保存</button><button id="changeTrip">出航設定</button></div>
  <div class="expRow" id="manualHelm"><label>機関 <input type="range" min="-5" max="20" step=".5" id="power"><output id="powerOut"></output></label>
@@ -137,7 +146,12 @@ export function openNorth(T,tools){
   const message=text=>{radio=text;until=performance.now()+3600;};
   const record=()=>s&&!s.done?seaEntry(s,opts):null;
   const autoRecord=automatic(record,signal);
-  const closeScene=()=>{autoRecord();fetchingAurora?.abort();fetchingAurora=null;lights=null;cancelAnimationFrame(frame);scene?.dispose();scene=null;s=null;};
+  const ghosts=ghostSession($('oceanGhost'),signal);
+  let ghostShip;
+  $('ghostBack').onclick=()=>{$('ghostEnd').close();$('changeTrip').click();};
+  $('ghostEnd').oncancel=e=>e.preventDefault();
+  $('ghostAgain').onclick=()=>{$('ghostEnd').close();s.rate=1;s.paused=false;setHelm();};
+  const closeScene=()=>{ghosts.terminate();autoRecord();fetchingAurora?.abort();fetchingAurora=null;lights=null;cancelAnimationFrame(frame);scene?.dispose();scene=null;s=null;};
   signal.addEventListener('abort',()=>{++serial;currentFetch?.abort();closeScene();root.remove();},{once:true});
   function restoreButton(){
     try{
@@ -152,6 +166,30 @@ export function openNorth(T,tools){
     }catch{}
   }
   restoreButton();
+  let retryLaunch=null;
+  const coastFailure=$('coastFailure');
+  coastFailure.oncancel=e=>e.preventDefault();
+  $('coastHome').onclick=()=>{coastFailure.close();tools.home();};
+  $('coastRetry').onclick=()=>{
+    const resume=retryLaunch;retryLaunch=null;
+    requestLand(track.route.region);
+    if(resume)launch(...resume);
+  };
+  function requestLand(region){
+    const key=++serial;landReady=false;
+    coastFailure.close();
+    put('coastStatus','海岸線を読み込み中…');
+    loading=loadLand(region,readPack).then(()=>{
+      if(key!==serial||signal.aborted)return;
+      landReady=true;put('coastStatus','地点をタップして途中から出航');
+      overview();check();
+    },e=>{
+      if(key!==serial||signal.aborted)return;
+      console.warn('Coast',e);
+      put('coastStatus','海岸線を取得できませんでした');
+      coastFailure.showModal();
+    });
+  }
   function configure(id,restore){
     if(id==='gulf')id='gulf-houston-east';
     const route=routes.find(r=>r.id===id);
@@ -160,6 +198,7 @@ export function openNorth(T,tools){
     const group=groupFor(route);
     gulfZoom=false;$('gulfChartTools').hidden=!route.gulf;
     if(restore)opts={...opts,...restore,ship:fleet(group).find(h=>h.id===restore.ship.id)};
+    opts.rate=savedRate(opts.rate)??20;
     for(const b of root.querySelectorAll('[data-region]'))b.setAttribute('aria-pressed',String(group===b.dataset.region));
     root.classList.toggle('temperate',!polar(region));
     const fill=(key,pairs,v)=>{$(key).innerHTML=options(Object.fromEntries(pairs));$(key).value=v;};
@@ -190,17 +229,7 @@ export function openNorth(T,tools){
     put('expRule',region==='no'?nordicRule(route):route.gulf?gulfNote:polar(region)?notes[region]+' '+iceLaw(region)+'　初めての航海には9月がおすすめです。冬は海峡が閉じることがあります。':notes[region]);
     put('expPorts',ports.filter(p=>p.region?groupFor(p)===group:track.points.some(q=>offset(p,q).d<150000))
       .map(p=>[p.name,posText(p),p.note].filter(Boolean).join('　')).join('\n')||'岸壁と水深は未確認。入港位置は模擬用です。');
-    if(old!==region||!landReady){
-      const key=++serial;landReady=false;
-      put('coastStatus','海岸線を読み込み中…');
-      loading=loading.then(async()=>{
-        if(key!==serial)return;
-        await loadLand(region,readPack);
-        if(key!==serial)return;
-        landReady=true;put('coastStatus','地点をタップして途中から出航');
-        overview();check();
-      }).catch(e=>{console.warn('Coast',e);put('coastStatus','海岸線の取得に失敗。海域を選び直してください。');});
-    }
+    if(old!==region||!landReady)requestLand(region);
     feeds={};check();overview();refresh(embark(opts,track),true);
   }
   function overview(){
@@ -334,7 +363,7 @@ export function openNorth(T,tools){
   if(saved){
     const a=saved.state,t=chart(planned),v=fleet(groupFor(planned)).find(v=>v.id===saved.key);
     if(saved.id===planned.id&&v&&a.end<t.stages.length&&a.index>=0&&a.index<t.points.length-1&&
-       a.at>=t.stages[a.start].at&&a.at<=t.stages[a.end].at&&rates.includes(a.rate)){
+       a.at>=t.stages[a.start].at&&a.at<=t.stages[a.end].at&&savedRate(a.rate)){
       const o=initial(t);
       for(const k of ['start','end','season','formation','role','mode','manual','weather','phenomenon','easy','rate','permit','water','lightSnow']){
         if(typeof saved.options?.[k]===typeof o[k])o[k]=saved.options[k];
@@ -375,6 +404,8 @@ export function openNorth(T,tools){
     put('expPause',s.paused?'再開':'一時停止');$('expRate').value=s.rate;
   }
   function info(w,i){
+    $('rateGuard').hidden=!s.rateReason;
+    if(s.rateReason)put('rateGuard','適用 '+s.appliedRate+'倍　'+s.rateReason+'で自動減速中');
     $('wingHUD').hidden=s.ship.id!=='windlng';
     if(s.ship.id==='windlng'&&s.wing){
       put('wingData',wingReadout(s)+(s.wingModel==='failed'?'\n帆船体の読込失敗・簡易船体で表示':''));
@@ -423,14 +454,16 @@ export function openNorth(T,tools){
   }
   function run(now){
     if(!s||signal.aborted)return;
-    const dt=s.done||s.paused?0:Math.min(.25,(now-last)/1000)*s.rate;last=now;
+    const wall=s.done||s.paused?0:Math.max(0,Math.min(.25,(now-last)/1000));last=now;
+    const dt=wall*s.rate;
     if(!s.paused&&!s.done)refresh(s);
     const assisted=!!s.dock;
     if(assisted){
+      s.appliedRate=s.rate;s.rateReason='';
       stepBerth(s,dt);
       if(!s.dock)finishAssist();
     }
-    const {w,ice}=assisted?sampleState(s,feeds):advance(s,track,feeds,dt,isLand);
+    const {w,ice}=assisted?sampleState(s,feeds):voyageFrame(s,track,feeds,wall);
     if(assisted&&s.ship.id==='windlng')wingStep(s,w,dt,ports);
     if(northern(s.region)&&s.season==='today'&&!fetchingAurora&&now-lastSolar>=5*60000){
       const c=fetchingAurora=new AbortController(),timer=setTimeout(()=>c.abort(),11000);
@@ -440,6 +473,9 @@ export function openNorth(T,tools){
           lastSolar=now;
         }
       }).finally(()=>{clearTimeout(timer);if(c===fetchingAurora)fetchingAurora=null;});
+    }
+    if(ghosts.frame(s.done?null:s,ghostShip,()=>s,s.heading*Math.PI/180,s.appliedRate??s.rate,!s.paused&&!s.done,true)){
+      s.paused=true;setHelm();$('ghostEnd').showModal();
     }
     lights=scene.draw(s,track,w,ice,now/1000,solar);
     if(now-lastUI>180||!lastUI){info(w,ice);lastUI=now;}
@@ -453,9 +489,12 @@ export function openNorth(T,tools){
     locked=true;$('expSetup').inert=true;check();
     try{
       await loading;
-      if(signal.aborted||!landReady)return;
+      if(signal.aborted)return;
+      if(!landReady){retryLaunch=[resume,docking];return;}
       const st=resume??embark(opts,track);
-      if(!resume&&!docking&&manualStart){st.pilot=false;st.rate=Math.min(20,st.rate);}
+      st.rate=savedRate(st.rate)??1;
+      if(st.dock)st.rate=Math.min(20,st.rate);
+      if(!resume&&!docking&&manualStart)st.pilot=false;
       if(resume)st.ship=opts.ship; // Restore the current catalogue entry, not stale dimensions.
       if(!resume&&(limits(opts,track).error||sampleState(st,feeds).ice?.blocked))return;
       if(docking){
@@ -465,7 +504,7 @@ export function openNorth(T,tools){
       }
       scene=await newScene(T,tools,$('expSea'),$('expPrecip'),st);
       if(signal.aborted){closeScene();return;}
-      s=st;
+      s=st;ghostShip={...s.ship,model:shape(s.ship)};
       assistControls();
       if(!resume){
         const {w}=sampleState(s,feeds);
@@ -531,7 +570,7 @@ export function openNorth(T,tools){
     if(s.weather==='manual')s.phenomenon=a;
     refresh(s,true);lastUI=0;
   };
-  $('expRate').onchange=()=>{s.rate=+$('expRate').value;};
+  $('expRate').onchange=()=>{s.rate=savedRate(+$('expRate').value)??1;lastUI=0;};
   $('expPause').onclick=()=>{s.paused=!s.paused;setHelm();};
   $('saveTrip').onclick=()=>{
     try{
@@ -576,7 +615,7 @@ export function openNorth(T,tools){
   $('viewTrip').onclick=()=>{const bridge=scene.view();put('dockCam','接続を見る');put('viewTrip',bridge?'船外':'船橋');$('tripWiper').hidden=!bridge;};
   $('tripWiper').onclick=()=>{put('tripWiper',scene.wiper()?'ワイパー 入':'ワイパー 切');};
   window.addEventListener('keydown',e=>{
-    if(!s||e.target?.matches('input,select')||e.metaKey||e.ctrlKey||e.altKey)return;
+    if(!s||$('ghostEnd').open||e.target?.matches('input,select')||e.metaKey||e.ctrlKey||e.altKey)return;
     if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Space'].includes(e.code))return;
     if(s.dock&&e.code!=='Space')return;
     if(e.code==='Space')$('expPause').click();

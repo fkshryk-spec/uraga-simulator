@@ -1,4 +1,5 @@
 import {bayTransit} from './bay-transit.js';
+import {ghostView} from './ghost-view.js';
 import {quayFittings} from './quay-fittings.js';
 import {bindHullSection} from './hull-gap.js';
 import {ikiScenery} from './iki-scenery.js';
@@ -355,6 +356,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
 
   const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere();
   const labels=[],layer=document.getElementById('labels');
+  const players=ghostView(T,scene,makeBoat,env,layer);
   const portsInView=harbourMarkers(layer);
   let inSight=[],labelled=[];
   // Use the hull's projected centre line for touch hits even on a single-pixel
@@ -362,6 +364,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   function pickContact(x,y){
     const rect=canvas.getBoundingClientRect();
     if(!rect.width||!rect.height)return;
+    if(players.pick(x,y,rect))return 'ghost-tap';
     const project=(body,offset)=>new T.Vector3(0,body.userData.length*.04,offset)
       .applyMatrix4(body.matrixWorld).applyMatrix4(vp);
     let best=Infinity,id;
@@ -816,6 +819,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       near.push(t);
     }
     inSight=near;
+    players.draw(sim.cover||sim.ended||film?null:sim,camera,canvas,shipDetail?fleet:null,time,
+      domestic,plan?camera.far:visibility,en,clean);
     drawRouteFlags(T,sim,groups,day,bow,near);
     shipLights(sim,camera,groups,ownId,day,overview&&!bow,renderer.getPixelRatio());
     near.sort((a,c)=>Number(!!c.line)-Number(!!a.line)||dist(a,b)-dist(c,b));
@@ -949,7 +954,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     },
     dispose(){
       try{
-        finished=true;harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
+        finished=true;players.dispose();harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
         shibaura?.dispose?.();
         tatsumi?.dispose?.();
         nagoya?.dispose?.();

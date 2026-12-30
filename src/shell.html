@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja" data-edition="public">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src https://ais.openwaters.io 'self' https://api.adsb.lol https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/tokyo-air-feed/ https://geo.weather.gc.ca https://services.swpc.noaa.gov/json/ovation_aurora_latest.json https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json https://www.jma.go.jp/bosai/amedas/data/ https://api.open-meteo.com https://marine-api.open-meteo.com https://archive-api.open-meteo.com https://tiles.openfreemap.org https://tiles.maps.eox.at https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/ https://shi-works.com/pmtiles/plateau/PLATEAU_2023_LOD0.pmtiles https://s3.amazonaws.com/elevation-tiles-prod/; object-src 'none'; frame-src 'none'; base-uri 'none'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src https://ais.openwaters.io 'self' wss://broker.emqx.io:8084/mqtt https://api.adsb.lol https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/tokyo-air-feed/ https://geo.weather.gc.ca https://services.swpc.noaa.gov/json/ovation_aurora_latest.json https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json https://www.jma.go.jp/bosai/amedas/data/ https://api.open-meteo.com https://marine-api.open-meteo.com https://archive-api.open-meteo.com https://tiles.openfreemap.org https://tiles.maps.eox.at https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/ https://shi-works.com/pmtiles/plateau/PLATEAU_2023_LOD0.pmtiles https://s3.amazonaws.com/elevation-tiles-prod/; object-src 'none'; frame-src 'none'; base-uri 'none'">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b2333">
@@ -385,6 +385,7 @@
   </section>
   <section class="panel" id="rate">
    <div><svg><use href="#clock"/></svg><span id="rateLabel" data-en="Time scale">時間倍率</span><span id="effectiveRate" hidden></span><strong id="factor">1×</strong></div>
+   <small id="rateGuard" hidden role="status"></small>
    <input type="range" id="pace" min="0" max="9" step="1" value="0" aria-label="時間倍率" aria-valuetext="1×">
    <div id="presets"><button data-rate="1">1×</button><button data-rate="2">2×</button><button data-rate="3">3×</button><button data-rate="5">5×</button><button data-rate="10">10×</button><button data-rate="20">20×</button><button data-rate="30">30×</button><button data-rate="60">60×</button><button data-rate="100">100×</button><button data-rate="200">200×</button><button id="trackPilot" hidden aria-pressed="false" style="grid-column:span 3" data-ja="航路追従" data-en="Track pilot">航路追従</button><button data-rate="1000" id="oceanRate" hidden>1000×</button><button data-rate="2000" id="oceanRate2" hidden>2000×</button></div>
   </section>
@@ -411,7 +412,7 @@
    <option value="light" data-en="Light">軽量</option>
   </select>
  </div>
- <p id="graphicsInfo"></p>
+ <p id="graphicsInfo"></p><div id="ghostSettings"></div>
  <p data-en="Select a ship or its label to pin the target. Motion and CPA are simulated.">船体かラベルを押すと目標を固定します。相対方位は自船の船首基準です。針路・速力・最接近予測はシミュレーション上の値です。</p>
  <p id="sessionUnits" hidden data-en="Storage is unavailable. This setting lasts until you reload.">保存できないため、再読み込みまでの設定です。</p>
  <p data-en="All vessels start in NM by default. Auto uses NM for civilian vessels and yd for escorts. NM switches to metres below 0.10 NM. Depth, draft and UKC stay in metres.">初期設定は全船とも海里です。自動を選ぶと、民間船は海里、護衛艦はヤードで表示します。海里表示では0.10 NM未満をメートルに切り替えます。水深・喫水・船底余裕は常にメートルです。</p>
@@ -521,6 +522,7 @@
 </dialog>
 <dialog id="manual" class="panel">
  <div class="title"><h2 data-en="Controls">操作方法</h2><button id="dismiss" title="閉じる"><svg><use href="#close"/></svg></button></div>
+ <p data-en="Time scale goes up to 20× in domestic inshore exercises and 2,000× offshore. Near shores, ports, known shoals and traffic it decreases automatically. Re-select the desired scale once clear. Free sailing stays manual.">「時間倍率」は国内の狭い航路で最大20倍、海外・長距離の外洋で最大2000倍です。陸岸・港・収録された浅瀬・他船に近づくと自動で倍率が下がります。離れた後で希望の倍率を選び直してください。自由航行中の操船は手動のままです。</p>
  <p data-en="Red edges enclose Uraga and Nakanose. Amber dashes mark gates and the shared edge. Red and white mark the Uraga centre and A–B. The cyan dashes mark Line E.">赤線は浦賀水道・中ノ瀬航路の両端、橙破線は出入口と共通境界、赤白線は浦賀水道航路中央の目安と南側のA–B線、水色の破線はE線です。</p>
  <p data-en="Keep right in Uraga. Northbound only in Nakanose. Both routes have a 12 kt through-water limit except when crossing. Cross promptly and as perpendicularly as possible, giving way to traffic following the route.">浦賀水道航路は中央より右側、中ノ瀬航路は北航のみ。両航路とも横断時を除き対水12 kt以下。横断はできる限り直角に、速やかに。衝突のおそれがあるときは航路に沿う船を避けます。</p>
  <p data-en="A 10 m boat may use the route. The stay-outside exercise ends on entry. Escort and container exercises assume a prescribed voyage for ships of 50 m or more. Keep right while following the route. Northbound exercises also allow the Yokosuka departure below.">10 m艇は航路航行義務の対象外で、進入も可能です。「航路外コース」に限り進入で終了します。護衛艦とコンテナ船は50 m以上で指定区間を通る航海を想定し、航路に沿う間は進行方向の右側を航行します。北航中は下記の横須賀向け離脱も選べます。</p>

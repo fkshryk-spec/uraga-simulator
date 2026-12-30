@@ -849,7 +849,10 @@ body.clean:not(.bridgeView) main :is(.fold,#correction){display:none!important}
 @media(max-width:369px){header .logo{display:none}nav button{font-size:11px}}
 #rate #presets{grid-template-columns:repeat(3,minmax(0,1fr)) repeat(2,minmax(0,1.22fr));column-gap:clamp(2px,.28vw,5px)}
 #rate #presets button,#rateLabel,#effectiveRate,#factor{white-space:nowrap}
-#effectiveRate{color:#ffda91;font-variant-numeric:tabular-nums}
+#effectiveRate,#rateGuard{color:#ffda91;font-variant-numeric:tabular-nums}
+#rateGuard{font-size:11px}
+#presets.openWater #oceanRate,#presets.openWater #oceanRate2{grid-column:span 2}
+#presets.openWater #oceanRate2{grid-column:span 3}
 @media(max-width:860px),(max-height:610px){#rate>div:first-child{gap:3px}#rate svg{display:none}}
 @media(max-height:535px) and (max-width:680px){#rate>div:first-child{font-size:9px;gap:2px}#rate #factor{font-size:13px}#rate:not(.folded)>.fold{width:18px;right:2px}}
 #dash #pivotOrders{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1.25fr;align-items:center;text-align:center;font-size:13px;white-space:nowrap}
@@ -1080,7 +1083,7 @@ body.clean main #dash #deckTools{display:none!important}
 #airInfo,#airOption{display:block;font-size:12px;line-height:1.5;color:#a4d8e7}
 #airOption input{accent-color:#80ead8;vertical-align:middle}
 #oceanRate,#trackPilot{font-variant-numeric:tabular-nums}
-#oceanRate[hidden],#trackPilot[hidden]{display:none}
+#presets [data-rate][hidden],#trackPilot[hidden],#rateGuard[hidden]{display:none}
 #trackPilot[aria-pressed=true]{color:#092c3e;background:#86efdd}
 
 body.watching #dash,body:has(#airPick:not([hidden])) #dash {display:none!important}

@@ -1,0 +1,181 @@
+import {connectGhosts} from './ghost-link.js';
+// No free text or user-selected asset names on the wire.
+const types=[
+ ['cargo','貨物船'],['ferry145','フェリー'],['tanker','タンカー'],['container','コンテナ船'],
+ ['icebreaker','砕氷船'],['cruise230','クルーズ船'],['fishing','漁船'],['pleasure','小型船'],
+ ['roro','RORO船'],['lng','LNG船'],['bulk190','ばら積み船'],['pctc','自動車船'],
+ ['survey','調査船'],['cable','敷設船'],['tug','曳船'],['oceanYacht','ヨット'],
+ ['ferry224','フェリー'],['ferry199','フェリー'],['ferry','フェリー'],['polarCruise','探検客船'],
+ ['container400','コンテナ船'],['coastal499','内航船'],['cargoFerry121','貨物フェリー'],
+ ['generalCargo','一般貨物船'],['jpCoaster','小型貨物船'],['utility','作業船'],['passenger','客船'],
+ ['ferry144','フェリー'],['container364','コンテナ船'],['box499','内航船'],['oil499','内航タンカー'],
+ ['cement499','セメント船'],['cape290','ばら積み船'],['jetfoil','高速船']
+];
+const rad=Math.PI/180,wrap=x=>((x%360)+540)%360-180;
+const ttl=8500,step=2100,scale=111195;
+const keyOK=id=>typeof id==='string'&&/^[a-f0-9]{16}$/.test(id);
+const allowed=(lon,lat)=>Math.abs(lon)<=180&&Math.abs(lat)<=85&&lat> -60&&
+  !(lon>123&&lon<125&&lat>25&&lat<26.5)&&!(lon>131&&lon<132.5&&lat>36.9&&lat<37.6);
+export function positionMessage(id,ship,pos,heading,rate){
+  if(!allowed(pos.lon,pos.lat))return;
+  const shape=ship.appearance??ship.model;
+  const code=types.findIndex(t=>t[0]===shape);
+  if(code===-1)return;
+  return [id,Date.now(),code,Math.round(ship.length*10),Math.round(ship.beam*10),Math.round(pos.lon*1e5),
+    Math.round(pos.lat*1e5),Math.round(wrap(heading)*10),Math.round(rate)];
+}
+export function positionReport(a,now){
+  if(!Array.isArray(a)||a.length!==9||!keyOK(a[0])||!a.slice(1).every(Number.isSafeInteger))return;
+  const [id,time,kind,l,b,x,y,h,rate]=a,lon=x/1e5,lat=y/1e5;
+  if(Math.abs(time-now)>15000||!types[kind]||l<20||l>4500||b<5||b>800||b>l||
+     !allowed(lon,lat)||Math.abs(h)>1800||rate<1||rate>2000)return;
+  const [model,label]=types[kind];
+  return {id,time,lon,lat,model,label,heading:h/10,length:l/10,beam:b/10,rate};
+}
+function relative(own,p){
+  const x=wrap(p.lon-own.lon)*scale*Math.cos(rad*(own.lat+p.lat)/2),z=(own.lat-p.lat)*scale;
+  return {x,z,d:Math.hypot(x,z)};
+}
+// Swept separation axes in the centre-of-ship frame. Do not let remote
+// messages announce collisions. Each client decides only for its own hull.
+export function crosses(a,b,last,now){
+  let enter=0,exit=1;
+  const axes=h=>[[Math.sin(h),-Math.cos(h)],[Math.cos(h),Math.sin(h)]];
+  const u=axes(a.heading),v=axes(b.heading);
+  for(const [x,z] of [...u,...v]){
+    const reach=(s,w)=>.47*s.length*Math.abs(w[0][0]*x+w[0][1]*z)+.48*s.beam*Math.abs(w[1][0]*x+w[1][1]*z);
+    const radius=reach(a,u)+reach(b,v),p=last.x*x+last.z*z,vel=now.x*x+now.z*z-p;
+    if(Math.abs(vel)<1e-8){if(Math.abs(p)>radius)return false;continue;}
+    const l=(-radius-p)/vel,r=(radius-p)/vel;
+    enter=Math.max(enter,Math.min(l,r));exit=Math.min(exit,Math.max(l,r));
+    if(enter>exit)return false;
+  }
+  return true;
+}
+export function crewAt(rows,own,now,all=false){
+  const list=[];
+  for(const [id,r] of rows){
+    if(now-r.at>ttl){rows.delete(id);continue;}
+    const p=r.next,q=r.prev;
+    const f=Math.min(1,Math.max(0,(now-r.at)/Math.max(250,p.time-q.time)));
+    const lon=wrap(q.lon+wrap(p.lon-q.lon)*f),lat=q.lat+(p.lat-q.lat)*f;
+    const delta=relative(own,{lon,lat});
+    if(delta.d>18000||!allowed(lon,lat)){r.last=null;continue;}
+    list.push({...p,lon,lat,heading:(q.heading+wrap(p.heading-q.heading)*f)*rad,...delta,solid:r.solid});
+  }
+  list.sort((a,b)=>Number(b.solid)-Number(a.solid)||a.d-b.d);
+  return all?list:list.slice(0,3);
+}
+export function ghostSession(el,signal){
+  el.innerHTML=`<div style="display:flex;gap:.45em;align-items:center;flex-wrap:wrap"><strong>ゴースト</strong>
+   <select aria-label="他プレーヤーの表示" data-ghost-range><option value="3">近くの3隻</option><option value="all">範囲内の全隻</option></select>
+   <button type="button" data-ghost-on aria-pressed="false">接続する</button></div>
+   <label style="display:flex;align-items:center;gap:6px"><input style="width:1.1em;min-width:1.1em" type="checkbox" data-ghost-share disabled>自船も表示する</label>
+   <small data-ghost-status role="status"></small>
+   <small style="display:block;line-height:1.55">EMQXの公開テスト回線に10分間接続します。自船の共有をオンにするとゲーム内の位置・向き、船型・寸法、倍率、送信時刻と一時IDを公開します。船を押すと実体化し、接触すると自分の航海が終了します。</small>`;
+  el.style.cssText='margin:8px 0;padding:10px;border:1px solid #65d3cb4d;border-radius:12px;text-align:left;line-height:1.6';
+  const q=s=>el.querySelector('[data-ghost-'+s+']'),button=q('on'),share=q('share'),range=q('range'),status=q('status');
+  const toast=document.createElement('div');
+  toast.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:19%;max-width:83vw;z-index:45;background:#082433ec;color:#ffdf8e;font:600 13px/1.55 system-ui;padding:8px 15px;pointer-events:none;border-radius:9px';
+  toast.hidden=true;document.body.append(toast);
+  const peers=new Map();
+  let enabled=false,link=null,online=false,id='',owner,shipRef,lastSent=0,lastNotice='',started=0,expires=0,offline=!navigator.onLine;
+  function notice(t){toast.textContent=t;toast.hidden=!t;expires=performance.now()+4200;}
+  function describe(t){if(t!==lastNotice)status.textContent=lastNotice=t;}
+  function detach(){
+    if(owner){delete owner.solidifyGhost;delete owner.ghosts;}
+    owner=null;shipRef=null;
+  }
+  function retire(){
+    if(link&&id&&lastSent)link.send([id]);
+    link?.close();link=null;online=false;id='';lastSent=0;peers.clear();
+    detach();
+  }
+  function receive(a){
+    if(!Array.isArray(a)||a[0]===id||!keyOK(a[0]))return;
+    if(a.length===1){peers.delete(a[0]);return;}
+    const p=positionReport(a,Date.now());if(!p||!owner)return;
+    const old=peers.get(p.id),now=performance.now();
+    if(!old&&peers.size>=512)return;
+    if(old&&p.time<=old.next.time)return;
+    const d=relative(anchor,p).d;
+    if(d>90000){peers.delete(p.id);return;}
+    const continuous=old&&p.model===old.next.model&&p.time-old.next.time<=ttl&&
+      relative(old.next,p).d<=50+.045*(p.time-old.next.time)*Math.max(p.rate,old.next.rate);
+    peers.set(p.id,{next:p,prev:continuous?old.next:p,at:now,solid:!!(continuous&&old.solid),last:continuous?old.last:null});
+  }
+  function connect(){
+    if(!enabled||offline||link||!owner)return;
+    id=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
+    started=performance.now();
+    link=connectGhosts(id,receive,v=>{
+      online=v;if(!v){peers.clear();if(owner)owner.ghosts=[];notice('共有回線が切れました。単独で操船を続けます。');}
+    });
+  }
+  function update(){
+    button.textContent=enabled?'切断する':'接続する';button.setAttribute('aria-pressed',enabled);
+    share.disabled=!enabled;
+    if(!enabled){retire();share.checked=false;}
+    else connect();
+  }
+  button.onclick=()=>{enabled=!enabled;update();};
+  share.onchange=()=>{if(!share.checked&&link&&lastSent)link.send([id]);lastSent=0;};
+  let anchor=null;
+  const terminate=()=>{enabled=false;update();toast.hidden=true;};
+  const offlineChanged=()=>{
+    offline=!navigator.onLine;
+    if(offline){retire();notice('オフラインのため、取得済みの情報で操船を続けます。');}
+    else notice('接続が戻りました。');
+  };
+  const stop=()=>{terminate();toast.remove();};
+  window.addEventListener('offline',offlineChanged,{signal});
+  window.addEventListener('online',offlineChanged,{signal});
+  window.addEventListener('pagehide',terminate,{signal});
+  signal?.addEventListener('abort',stop,{once:true});
+  function solidifyGhost(key){
+    const r=peers.get(key);
+    if(r&&!r.solid){r.solid=true;r.last=null;notice('実体化しました。接触に注意してください。');}
+  }
+  return {terminate,frame(s,ship,position,heading,rate,play,north=false){
+    const now=performance.now();
+    if(now>=expires&&!toast.hidden)toast.hidden=true;
+    if(!s){if(owner||enabled)terminate();return false;}
+    if(offline){describe('オフライン · 取得済みの情報で操船中');return false;}
+    if(!enabled){describe('未接続 · 単独で操船中');return false;}
+    if(owner!==s||shipRef!==ship){
+      if(owner)retire();
+      owner=s;shipRef=ship;
+      Object.defineProperties(s,{ghosts:{value:[],writable:true,configurable:true},solidifyGhost:{value:solidifyGhost,configurable:true}});
+    }
+    anchor=position();
+    if(!allowed(anchor.lon,anchor.lat)){
+      if(link)retire();describe('この海域では共有を休止します');return false;
+    }
+    connect();
+    if(now-started>600000){terminate();notice('10分の体験接続が終わりました。設定から再接続できます。');return false;}
+    if(!online){describe('テスト回線に接続中 · 操船は継続できます');s.ghosts=[];return false;}
+    const msg=positionMessage(id,ship,anchor,heading/rad,rate);
+    if(share.checked&&msg&&now-lastSent>=step){link.send(msg);lastSent=now;}
+    const list=crewAt(peers,anchor,now,range.value==='all');
+    describe((share.checked?(msg?'自船も表示中':'この船は共有対象外'):'見るだけ')+' · 18 km以内 '+list.length+'隻 · 10分で切断');
+    let hit=false;
+    for(const g of list){
+      const row=peers.get(g.id);
+      if(g.solid&&play){
+        const previous=row.last&&now-row.last.time<900?row.last:g;
+        if(crosses({length:ship.length,beam:ship.beam,heading},g,previous,g))hit=true;
+        row.last={x:g.x,z:g.z,time:now};
+      }else row.last=null;
+      if(north)g.heading/=rad;
+      else {g.x+=s.own.x;g.z+=s.own.z;}
+    }
+    s.ghosts=list;
+    if(hit){
+      // Ship states are independent. Send one final pose when sharing, never
+      // a command to stop a peer. Allow that last frame to reach its viewer.
+      if(share.checked&&msg){link?.send(msg);lastSent=0;}
+      terminate();return true;
+    }
+    return false;
+  }};
+}

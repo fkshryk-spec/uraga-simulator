@@ -347,7 +347,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const warning=['iwoto','minamitori'].includes(id)?tr('一般の立ち入りは制限されています。沖合までのコースです。','Restricted access · offshore only.'):['hormuz','blacksea','blackFree','redSea','aden'].includes(id)?tr('シミュレーターであり、実航海には使用不可。現実の情勢を反映していません。','Simulation only. Not for navigation. Current events are not modelled.'):'';
     const cuba=notice?notice.cargo+tr('（31 CFR §515.207、例外 §515.550）',' (31 CFR §515.207, exceptions §515.550)')+
       (id==='cubaLoop'?'':tr('経路・海流は推定です。',' Route and current estimated.')):'';
-    const island=id==='cubaLoop'?tr('高速航行は開始地点で「沖合一周」を選択。外洋では航路追従で1000倍・2000倍、陸岸や他船に近づくと1倍に戻ります。礁は概略、浅瀬・コースは推定です。','Select an offshore loop for 1000× or 2000× track pilot. It returns to 1× near land or traffic. Reefs approximate, shoals and tracks estimated.'):'';
+    const island=id==='cubaLoop'?tr('高速航行は開始地点で「沖合一周」を選択。外洋では航路追従で1000倍・2000倍、陸岸や他船に近づくと自動で倍率が下がります。礁は概略、浅瀬・コースは推定です。','Select an offshore loop for 1000× or 2000× track pilot. Time scale drops near land or traffic. Reefs approximate, shoals and tracks estimated.'):'';
     const polar=id==='syowa'?tr('推定航路を自動航行。舵・機関の操作で手動に切替。豪州から約21日間を最大2,000倍で再生。氷厚・水深・操船性能は推定。法規未確認。','Estimated auto track. Use the helm or engine for manual control. About 21 days from Australia at up to 2,000×. Ice, depths and handling estimated. Rules unverified.'):'';
     $('Restrictions').dataset.note=[note,polar,warning,cuba,island].filter(Boolean).join('　');
     check();
@@ -364,7 +364,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       label.textContent=button.disabled?tr('海域を読み込み中…','Loading chart…'):
         state==='error'?tr('海域を再読み込み','Retry chart download'):
         bonus?tr('操船開始','Start sailing'):tr('浦賀水道で操船開始','Start in Uraga');
-      if(state==='error')set('Hint','海域を読み込めません。再試行するか別の海域を選んでください。','Cannot load this chart. Retry or select another area.');
+      if(state==='error')set('Hint',navigator.onLine?'海域を読み込めません。再試行するか別の海域を選んでください。':'オフラインのため地図を読み込めません。ここで接続を待って再読み込みするか、スタート画面に戻ってください。','Chart unavailable. Wait here and retry, or return to start.');
     }
     status(task?'loading':'');
     check();

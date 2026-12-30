@@ -7,9 +7,17 @@
 - 海岸線の基礎は Paul Wessel と Walter H. F. Smith による [GSHHG 2.3.7](https://www.soest.hawaii.edu/pwessel/gshhg/) です。2017年6月15日公開の [Shapefile 版](https://www.soest.hawaii.edu/pwessel/gshhg/gshhg-shp-2.3.7.zip) から GSHHS の full、Level 1 を抽出しました。範囲外の位置関係を見るための広域図だけに intermediate、Level 1 を使います。エニセイ川とハタンガ川には WDBII の full、Level 01 の水域を加え、河口の途切れを模擬接続しました。ミシシッピ川下流では WDBII の full、Level 02 の線を中心に片側0.00355度（およそ350〜395 m）の範囲を模擬河道とし、河口とニューオーリンズ港口の間を補間しています。川幅も水深も実測値ではありません。海岸線の出典は Wessel & Smith (1996), [JGR 101, 8741–8743](https://doi.org/10.1029/96JB00104) です。
 - GSHHG 由来の部分には LGPL v3 以降が適用されます。原配布物の[利用条件](assets/north/LICENSE.TXT)、[LGPL v3](assets/north/COPYING.LESSERv3)、[GPL v3](assets/north/COPYINGv3) と[加工用スクリプト](scripts/north-land.py)を同梱しています。
 - ハバナ、マリエル、マイアミ、ポート・エバーグレーズ、ニューオーリンズの港口は [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) の海岸線を別区画で使用しています。[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 適用のデータは [data/cuba.json](data/cuba.json) と [data/neworleans.json](data/neworleans.json) の polygons です。五つの抽出範囲はスクリプト内の caribbean と mississippi を参照してください。この処理が使うのは海岸線のみです。
-- 陸上の大きな起伏は [GMT 配布の earth_gebco_02m_p](https://www.generic-mapping-tools.org/remote-datasets/earth-gebco.html) を基にしています。配布元資料にある原典は GEBCO Compilation Group (2025), [GEBCO 2025 Grid](https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29) です。[GEBCO の利用条件・免責事項](https://www.gebco.net/data-products/gridded-bathymetry-data)を参照してください。公開データの加工物で、GEBCO やデータ提供元による認証はありません。2 分格子は南北約3.7 km、東西は緯度により変わります。海面下の値は使いません。
+- 陸上の大きな起伏は [GMT 配布の earth_gebco_02m_p](https://www.generic-mapping-tools.org/remote-datasets/earth-gebco.html) を基にしています。配布元資料にある原典は GEBCO Compilation Group (2025), [GEBCO 2025 Grid](https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29) です。[GEBCO の利用条件・免責事項](https://www.gebco.net/data-products/gridded-bathymetry-data)を参照してください。公開データの加工物で、GEBCO やデータ提供元による認証はありません。2 分格子は南北約3.7 km、東西は緯度により変わります。陸上の表示には海面下の値を使用していません。
 
 シエンフエゴス湾には[キューバ周遊用OSMの追加区画](ATLANTIC-QUAYS.md)を使用しています。米国湾岸の一部では[模擬水路](GULF.md)を加えています。
+
+## 早送りと浅海の目安
+
+遠洋航海の設定倍率は 1、5、20、100、600、1,000、2,000 倍です。港、海岸線、接近する他船、国内の狭水路、浅海域では画面に理由と適用倍率を表示し、離れたところで設定倍率に戻ります。固定隊列の僚船は接近判定から外しています。接岸アシスト中は最大20倍です。
+
+[浅海格子の作成手順](scripts/north-shoals.py)は、上記の GEBCO 由来の同じ地形データから、収録海域内で標高が −20 m 以上かつ 0 m 未満のセルを抽出します。2分格子のため細かな瀬や浚渫水路を判別できません。潮位・船底余裕を示す資料ではありません。表示に減速理由が出ない場合でも水深が確認済みとは限りません。
+
+[自動減速のしきい値](src/north-rate.js)は操作しやすさのための推定値です。シミュレーター内の再生時間にのみ作用し、法定速力や実船の機関出力を表すものではありません。実航海には使えません。
 
 ## 収録範囲と表現
 
