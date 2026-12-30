@@ -209,7 +209,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const bisan=bisanRoute(id),akashi=['akashi','awaji'].includes(id);
     const supported=hasCalendarTraffic(id);
     $('SceneBox').hidden=!offersTrafficScenes(id);
-    const group=(id==='chiba'?'chiba':'uraga')+english(),pick=$('Scene');
+    const group=Object.keys(trafficOptions(id)).join(' ')+english(),pick=$('Scene');
     if(pick.dataset.group!==group){
       const previous=pick.value;
       pick.dataset.group=group;

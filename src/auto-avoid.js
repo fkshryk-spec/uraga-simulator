@@ -6,14 +6,15 @@ import {project} from './coordinates.js';
 import {closest,zone} from './zones.js';
 import {safeWater} from './traffic-water.js';
 
-const rad=Math.PI/180, wrap=a=>(a%360+540)%360-180;
+const rad=Math.PI/180;
 const dot=(x,z,h)=>x*Math.sin(h)-z*Math.cos(h);
 const right=(x,z,h)=>x*Math.cos(h)+z*Math.sin(h);
 const previous=new WeakMap();
+const aft=Math.sin(Math.PI/8);
 
 function category(t){
-  if(t.navStatus===7||t.fishingRun||t.spec?.model==='fishing'||+t.aisType===30)return 'fishing';
-  if(t.navStatus===8||+t.aisType===36||t.spec?.model==='sail')return 'sailing';
+  if(t.navStatus===7||t.fishingRun)return 'fishing';
+  if(t.navStatus===8||t.underSail)return 'sailing';
   if(t.restricted||[2,3,4,6].includes(t.navStatus))return 'restricted';
   return t.spec?.length>=200?'giant':'power';
 }
@@ -43,7 +44,7 @@ function readContact(sim,t,velocity){
 // across the chart somewhere in Ise Bay. The TSS axis comes from the chart.
 function through(sim,row,h){
   const {t,vx,vz}=row;
-  if(sim.zone?.crossing&&t.zone?.id===sim.zone.id&&!t.zone.crossing)return true;
+  if(sim.zone?.crossing&&sim.zone.id&&t.zone?.id===sim.zone.id&&!t.zone.crossing&&!t.zone.wrong)return true;
   const axis=sim.west?.route?.chart?.tss?.separation?.[0];
   if(sim.mode!=='irago'||!axis?.length)return false;
   const line=axis.map(([lon,lat])=>project(lon,lat));
@@ -72,111 +73,232 @@ function openLeg(sim,rows,row,h,knots){
   });
 }
 
-function proposal(sim,state,row,rows,last){
+
+// A decision refers to the heading before the encounter. The course
+// follower may ask for a return as soon as the ship is off its track.
+// Never feed that new heading back into the avoidance angle.
+function classify(sim,row,h,base){
+  const {t,x,z,vx,vz,range}=row;
+  const ahead=dot(x,z,h),along=dot(vx,vz,h),motion=Math.hypot(vx,vz);
+  if(motion<.2)return 'stationary';
+  if(through(sim,row,h))return 'route-crossing';
+  if(along<-.95*motion&&ahead>.95*range)return 'head-on';
+  // Use the aspect as seen from the vessel being passed. Relative bearing
+  // can cross the aft-sector boundary during a pass without changing roles.
+  if(along<base*KNOT&&x*vx+z*vz>aft*range*motion)return 'overtaking';
+  if(ahead< -aft*range&&along>base*KNOT)return 'overtaken';
+  return 'crossing';
+}
+
+function standOn(sim,row,kind,side){
+  if(kind==='overtaken')return true;
+  if(kind!=='crossing')return false;
+  const own=sim.zone,other=row.t.zone;
+  const {t,vx,vz,actual}=row;
+  let lane=own?.id&&!own.crossing&&!own.wrong;
+  if(lane&&own.id===other?.id)lane=other.crossing||Math.abs(other.along)<.26;
+  else if(lane&&own.id==='uraga'&&!other?.id&&actual.seconds>0&&actual.seconds<=600){
+    // Require a projected entry across the fairway, not merely an
+    // outside contact or a course aimed at either end of the route.
+    const pos={x:t.x+vx*actual.seconds,z:t.z+vz*actual.seconds,heading:Math.atan2(vx,-vz)};
+    const at=zone(pos);
+    lane=at.id===own.id&&Math.abs(at.along)<.26;
+  }else lane=false;
+  if(lane&&row.type!=='restricted'&&(row.type!=='fishing'||sim.own.spec.length>=200))return true;
+  if(['restricted','fishing','sailing'].includes(row.type))return false;
+  return side==='port';
+}
+
+// For a crossing, compare times at the intersection of the directed
+// tracks, not just the magnitude of CPA. A large CPA ahead of the bow
+// is not an acceptable alternative to passing astern.
+function aftClear(row,h,knots,pad){
+  const transverse=right(row.vx,row.vz,h);
+  if(Math.abs(transverse)<.001)return false;
+  const eta=-right(row.x,row.z,h)/transverse;
+  const along=dot(row.vx,row.vz,h);
+  return eta>=0&&dot(row.x,row.z,h)+(along-knots*KNOT)*eta>=pad;
+}
+
+function proposal(sim,state,row,rows,last,prior){
   const {t,x,z,vx,vz,actual,type,range,bearing,relativeSpeed}=row;
   const b=sim.own,base=Math.max(0,state.speed),course=state.course;
-  const held=last?.ship===t?last:null;
-  const h=(held?.leg??course)*rad;
-  const ahead=dot(x,z,h),side=right(x,z,h),along=dot(vx,vz,h),across=right(vx,vz,h);
   const motion=Math.hypot(vx,vz),length=b.spec.length+t.spec.length;
-  const stopped=motion<.2,sea=through(sim,row,h);
-  const heads=along<-.94*motion&&ahead>.94*range;
-  const gaining=along<base*KNOT&&x*vx+z*vz>Math.sin(Math.PI/8)*range*motion;
-  const kind=held?.leg!=null?'head-on':stopped?'stationary':sea?'route-crossing':
-    heads?'head-on':gaining?'overtaking':ahead<-.383*range&&along>base*KNOT?'overtaken':'crossing';
-  // A stationary ship lying across the track can span far more than its beam.
+  if(last&&(last.kind==='stationary')!==(motion<.2))last=null;
+  const leg=last?.leg??course,h=leg*rad;
+  const ahead=dot(x,z,h),side=right(x,z,h),along=dot(vx,vz,h),across=right(vx,vz,h);
+  const kind=last?.kind??classify(sim,row,h,base);
+  const sea=kind==='route-crossing';
+  const origin=last?.side??(side>0?'starboard':'port');
   const aspect=(t.heading??h+Math.PI/2)-h;
   const width=b.spec.beam+t.spec.length*Math.abs(Math.sin(aspect))+t.spec.beam*Math.abs(Math.cos(aspect));
   const margin=sea?Math.max(500,.8*length+100):kind==='stationary'?width*.5+24:
     kind==='head-on'?Math.max(125,.49*length+55):Math.max(110,.60*length+45);
-  const planned=trial(row,h,base);
+  const plan=trial(row,state.course*rad,base);
   const near=p=>p.seconds>0&&p.seconds<=600&&p.distance<margin;
+  // While waiting outside the fairway, also sample intermediate speeds.
+  // Clear at cruise and clear at the reduced speed need not mean clear
+  // during the acceleration between them.
+  const accelerating=sea&&state.danger?.through&&actual.seconds>0&&actual.seconds<480&&
+    actual.distance<margin+250&&!aftClear(row,course*rad,base,margin)&&
+    [.25,.5,.75].some(f=>near(trial(row,course*rad,base*f+(1-f)*state.danger.knots)));
+  const risk=near(actual)||near(plan)||accelerating;
+  if(!last&&!risk)return;
+  const opening=actual.state==='opening';
+  if(last&&kind==='head-on'&&!risk&&opening&&range>margin&&along>=0)return;
   const emergency=actual.seconds!=null&&actual.seconds<55&&actual.distance<.5*length+18;
-  const giveWay=sea||kind!=='crossing'||['restricted','fishing','sailing'].includes(type)||
-    side>0&&!(sim.zone?.id&&!sim.zone.crossing&&t.zone?.crossing&&t.zone.id===sim.zone.id);
-  const order=(turn,knots,ja,en,extra={})=>({
-    target:String(t.id),kind,type,through:sea,range,bearing,relativeSpeed,
-    cpa:actual.distance??range,tcpa:actual.seconds??0,motion:actual.state,
-    turn,knots:Math.min(base,knots),reason:[ja,en],emergency,...extra
-  });
-  // Hold the parallel leg until the stern is clear. Route guidance may
-  // already be asking to turn back to port as the cross-track error grows.
-  if(held?.leg!=null&&ahead<-.55*length)return;
-  if(held?.leg==null&&!near(actual)&&!near(planned))return;
-  // A berthing ferry can still be moving sideways when the commanded
-  // forward speed reaches zero. A conflict calls for a latched hold.
-  if(state.mode==='berth')return order(0,0,'入港中に他船接近・待機','Traffic on approach · hold');
-  if(!giveWay&&!emergency)return;
+  const hidden=Number.isFinite(sim.feed?.weather?.visibility)&&range>sim.feed.weather.visibility;
+  const keep=last?.keep??(!hidden&&standOn(sim,row,kind,origin));
+  const failed=keep&&near(actual)&&actual.seconds<Math.min(160,60+b.spec.length*.38)&&
+    actual.distance<.52*length+30;
+  const assist=keep&&(emergency||failed||last?.role==='assist');
+  const role=keep?(assist?'assist':'stand-on'):'give-way';
+  function order(turn,knots,ja,en,phase,extra={}){
+    const limit=Math.min(base,Math.max(0,knots));
+    return {target:String(t.id),kind,type,through:sea,range,bearing,relativeSpeed,
+      cpa:actual.distance,tcpa:actual.seconds,motion:actual.state,margin,
+      turn,leg,heading:(360+leg+turn)%360,knots:limit,reason:[ja,en],emergency,role,keep,
+      side:origin,reduction:base-limit,phase,...extra};
+  }
+  if(state.mode==='berth')return risk?order(0,0,'入港中に他船接近・待機','Traffic on approach · hold','stop',{role:'give-way'}):null;
+  if(kind==='stationary')return risk?order(0,0,'前方に停止船・停止指令','Stopped vessel ahead · stop ordered','stop'):null;
+
+  if(role==='stand-on'){
+    if(!risk)return;
+    const same=prior?.target===String(t.id);
+    const heading=same?prior.heading:(360+b.heading/rad)%360;
+    // Prefer the established heading while the leg permits. A bend or
+    // channel boundary takes precedence over holding across a shoal.
+    const straight=Math.abs((course-heading+540)%360-180)<5&&openLeg(sim,rows,row,heading*rad,base);
+    return order(0,base,'保持船・針路と速力を保持','Stand on · maintain course and speed','keep',
+      {heading:straight?heading:course});
+  }
   if(kind==='overtaken'){
-    // Braking directly in front of an overtaker makes matters worse.
-    const aim=h+20*rad;
-    if(emergency&&trial(row,aim,base).distance>actual.distance+10&&openLeg(sim,rows,row,aim,base))
-      return order(20,base,'船尾に他船接近・右転','Close astern · turn to starboard');
-    return;
+    if(!risk&&!last?.turn)return;
+    if(ahead>.6*length&&opening)return;
+    // Do not brake directly in front of a faster contact from astern.
+    const angle=last?.turn||(side>0?-20:20),aim=h+angle*rad;
+    if((last?.turn||trial(row,aim,base).distance>actual.distance+10)&&openLeg(sim,rows,row,aim,base))
+      return order(angle,base,'後方接近・協力動作','Close astern · assisting action','turn');
+    return order(0,base,'後方接近・進路を監視','Close astern · monitor','keep');
   }
+  if(kind==='overtaking'){
+    if(!risk&&(!last||ahead<=0||Math.abs(side)>margin+40||plan.seconds>750))return;
+    // Follow rather than pass. Unlike ordinary cruise control, allow
+    // active braking when coasting will consume the available separation.
+    const k=Math.max(0,along/KNOT-.5);
+    const urgent=ahead<margin&&b.speed>along+.4;
+    return order(0,urgent?0:k,'追越しを控え先行船に追従','Hold back behind slower vessel',urgent?'stop':'slow',{heading:course});
+  }
+
   if(kind==='head-on'){
-    const leg=h/rad;
-    const settle=held?.settle||-side>=margin-Math.min(65,base*KNOT*7.5);
+    if(ahead<-.55*length&&opening&&!near(plan))return;
+    const settle=last?.phase==='parallel'||-side>=margin-Math.min(65,base*KNOT*7.5);
     const angle=settle?0:20,aim=h+angle*rad;
-    const free=openLeg(sim,rows,row,aim,base);
-    if(!free)return order(0,0,'右転余地不足・停止指令','No clear starboard leg · stop ordered');
-    const slow=!settle&&trial(row,aim,base).distance<margin;
-    const turn=wrap(leg+angle-course);
-    if(settle)return order(turn,base,'反航船が通過するまで保針','Hold until clear of opposing ship',{leg,settle});
-    if(slow)return order(turn,base*.55,'行き会い・右転と減速','Head-on · turn to starboard and slow',{leg});
-    return order(turn,base,'行き会い・右転','Head-on · turn to starboard',{leg});
+    if(!openLeg(sim,rows,row,aim,base))
+      return order(0,0,'右転余地不足・停止指令','No clear starboard leg · stop ordered','stop');
+    if(settle)return order(0,Math.min(last?.knots??base,base),'反航船が通過するまで保針','Hold until clear of opposing ship','parallel');
+    const slow=last?.reduction>0||trial(row,aim,base).distance<margin;
+    if(slow)return order(angle,Math.min(last?.knots??base,base*.55),'行き会い・右転と減速','Head-on · turn to starboard and slow','turn');
+    return order(angle,base,'行き会い・右転','Head-on · turn to starboard','turn');
   }
-  if(ahead<0&&!emergency)return;
-  if(kind==='overtaking')return order(0,Math.max(0,along/KNOT-.5),'追越しを控え先行船に追従','Hold back behind slower vessel');
-  if(kind==='stationary')return order(0,0,'前方に停止船・停止指令','Stopped vessel ahead · stop ordered');
-  if(emergency)return order(0,0,'他船接近・停止指令','Close quarters · stop ordered');
-  // Cross the through lane on the original heading. Judge both lanes
-  // before entering. Do not slow to cut in front of a crossing vessel.
   if(sea){
-    const limit=Math.min(4.5,base);
-    const eta=-side/across;
-    if(eta<=0&&!near(actual))return;
-    if(eta>0&&ahead+(along-limit*KNOT)*eta<.5*length+45)
-      return order(0,0,'航路船の通過待ち・停止指令','Wait for through traffic · stop ordered');
-    return type==='giant'?order(0,limit,'巨大船の船尾を通過','Pass astern of large through ship'):
-      order(0,limit,'横断前に航路船を避航','Give way to through traffic');
+    // Do not hold a fixed heading across a bend on the approach.
+    // Keep the chart's crossing leg and watch both streams before resuming.
+    const eta=-right(x,z,course*rad)/right(vx,vz,course*rad);
+    if(!risk&&(!last||!(eta>0&&eta<600)||aftClear(row,course*rad,base,margin)))return;
+    if(!(eta>0)&&!near(actual))return;
+    // A later arrival in a second stream must not trigger a cut across
+    // its bow when the ferry is already waiting for a nearer ship.
+    if(!accelerating&&!last&&!near(plan)&&actual.seconds>360&&plan.distance>margin*2)return;
+    const limit=Math.min(4.5,last?.knots??base,base,Math.abs(along)>.20*motion?3.5:Infinity,
+      state.danger?.through&&state.danger.knots>0?state.danger.knots:Infinity);
+    if(eta>0&&!aftClear(row,course*rad,limit,.5*length+45)&&near(actual))
+      return order(0,0,'航路船の通過待ち・停止指令','Wait for through traffic · stop ordered','stop',{heading:course});
+    return type==='giant'?order(0,limit,'巨大船の船尾を通過','Pass astern of large through ship','slow',{heading:course}):
+      order(0,limit,'横断前に航路船を避航','Give way to through traffic','slow',{heading:course});
   }
-  const cause={restricted:['操縦等に制約のある船','Restricted vessel'],fishing:['漁船','Fishing vessel'],
-    sailing:['帆船','Sailing vessel']}[type]??['右舷横切り船','Starboard crossing'];
-  if(side>0&&!sim.zone?.id&&!sim.west?.channelRule&&
-    trial(row,h+30*rad,base).distance>=margin&&openLeg(sim,rows,row,h+30*rad,base))
-    return order(30,base,cause[0]+'を避航・右転',cause[1]+' · turn to starboard');
+
+  // Clear only when range is opening with room to resume, or the
+  // crossing ship has changed course/speed and both tracks are clear.
+  const past=side*across>0||ahead<0;
+  if(!risk&&opening&&range>margin&&past)return;
+  if(!risk&&last&&range>margin+75&&trial(row,h,base).distance>margin+40&&
+    (opening||Math.abs(across)<.15||last.phase==='keep'))return;
+  if(!last&&ahead<0&&!emergency)return;
+  const cause=assist?['保持船の協力動作','Stand-on intervention']:hidden?['視界制限','Restricted visibility']:
+    {restricted:['操縦等に制約のある船','Restricted vessel'],fishing:['操業中の漁船','Fishing vessel'],
+    sailing:['帆走中の船','Sailing vessel']}[type]??['右舷横切り船','Starboard crossing'];
+  const slowing=(k)=>order(0,k,cause[0]+'・減速',cause[1]+' · slow down','slow');
+  const stop=()=>order(0,0,cause[0]+'・停止指令',cause[1]+' · stop ordered','stop');
+  if(emergency&&!last?.turn)return stop();
+  if(last?.phase==='parallel'&&near(actual)&&actual.distance<.5*length+25)return stop();
+  if(last?.phase==='parallel')return order(0,last.knots,'相手の船尾を確認中','Keep clear of stern','parallel');
+  if(last?.turn){
+    // Level out once a parallel leg will also leave the contact well clear.
+    const parallel=trial(row,h,last.knots);
+    if(parallel.distance>=margin+45&&(past||aftClear(row,h,last.knots,.5*length+40)))
+      return order(0,last.knots,'相手の船尾を確認中','Keep clear of stern','parallel');
+    const aim=h+last.turn*rad;
+    if(!openLeg(sim,rows,row,aim,last.knots))return stop();
+    const slow=emergency||trial(row,aim,last.knots).distance<margin&&near(actual);
+    return order(last.turn,slow?Math.min(last.knots,emergency?0:base*.45):last.knots,
+      cause[0]+(slow?'・右転と減速':'・右転'),cause[1]+(slow?' · turn and slow':' · turn to starboard'),'turn');
+  }
+  if(last?.phase==='stop')return stop();
+  if(!last?.reduction&&origin==='starboard'&&!sim.zone?.id&&!sim.west?.channelRule){
+    for(const factor of [1,.55]){
+      for(const turn of [30,45]){
+        const k=base*factor,aim=h+turn*rad;
+        if(trial(row,aim,k).distance>=margin&&aftClear(row,aim,k,.5*length+40)&&openLeg(sim,rows,row,aim,k))
+          return order(turn,k,cause[0]+(factor===1?'・右転':'・右転と減速'),cause[1]+(factor===1?' · turn to starboard':' · turn and slow'),'turn');
+      }
+    }
+  }
+  if(past&&last?.phase==='slow')return slowing(last.knots);
   for(const fraction of [.65,.4,.2]){
-    const k=base*fraction;
-    if(trial(row,h,k).distance>=margin+30)
-      return order(0,k,cause[0]+'を避航・減速',cause[1]+' · slow down');
+    const k=Math.min(base*fraction,last?.knots??base);
+    if(trial(row,h,k).distance>=margin+30&&aftClear(row,h,k,.5*length+40))return slowing(k);
   }
-  return order(0,0,'CPA不足・停止指令','Insufficient CPA · stop ordered');
+  return stop();
 }
 
 export function assessTraffic(sim,state){
+  const prior=state.standOn;
+  state.standOn=null;
   if(!['avoid','berth'].includes(state.mode)||!Number.isFinite(state.speed)||!Number.isFinite(state.course)){
     previous.delete(state);return null;
   }
   const own=groundVector(sim)??groundVector(sim.own);
-  if(!own)return null;
+  if(!own){previous.delete(state);return null;}
   const rows=[];
   for(const t of sim.traffic??[]){
     const row=readContact(sim,t,own);
     if(row)rows.push(row);
   }
   const last=previous.get(state);
-  const held=last?.sim===sim&&sim.time>=last.time&&sim.time-last.time<=3?last:null;
+  const held=last?.sim===sim&&sim.time>=last.time&&sim.time-last.time<=3?last.contacts:null;
+  const contacts=new Map();
   let result=null,ship;
   for(const row of rows){
-    const p=proposal(sim,state,row,rows,held);
+    const p=proposal(sim,state,row,rows,held?.get(row.t),prior);
     if(!p)continue;
+    if(p.role==='stand-on'){
+      if(!state.standOn||p.tcpa<state.standOn.tcpa)state.standOn=p;
+      continue;
+    }
+    if(p.through)contacts.set(row.t,p);
     if(!result||Number(p.emergency)>Number(result.emergency)||
-      p.emergency===result.emergency&&(p.knots<result.knots||p.knots===result.knots&&p.tcpa<result.tcpa)){
+      p.emergency===result.emergency&&(p.knots<result.knots||p.knots===result.knots&&(p.tcpa??Infinity)<(result.tcpa??Infinity))){
       result=p;ship=row.t;
     }
   }
-  if(result?.leg!=null)previous.set(state,{sim,ship,time:sim.time,leg:result.leg,settle:result.settle});
-  else previous.delete(state);
+  // Latch only orders actually issued. A discarded candidate may need
+  // a fresh assessment after another, more urgent contact clears.
+  if(result){
+    contacts.set(ship,result);
+    state.standOn=null;
+  }
+  previous.set(state,{sim,time:sim.time,contacts});
   return result;
 }

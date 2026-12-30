@@ -74,7 +74,10 @@ export function manualControl(sim,byPlayer=true){
   const s=sim.automatic;
   delete sim.pilotRefusal;
   if(!s)return;
-  if(byPlayer&&!s.done)s.interventions++;
+  if(byPlayer&&!s.done){
+    s.interventions++;
+    sim.pilotNotice={at:sim.time,danger:s.danger??s.standOn,targetHeading:s.targetHeading,targetKnots:s.targetKnots};
+  }else delete sim.pilotNotice;
   // Drop only the controller. Preserve thrust, ordered and actual rudder,
   // residual swing, individual thrusters, tow, and any fast lines.
   const b=sim.own;
@@ -88,6 +91,7 @@ export function setAutomatic(sim,mode){
   if(mode==='manual'){manualControl(sim);return true;}
   if(sim.automatic?.mode===mode&&!sim.automatic.hold)return true;
   const b=sim.own,heading=wrap(b.heading/rad),knots=indicated(b);
+  delete sim.pilotNotice;
   const resume=mode==='berth'?berthResume(sim):null;
   if(resume&&!resume.ok){
     manualControl(sim,false);
@@ -210,9 +214,10 @@ export function stepAutomatic(sim,dt){
       guide(sim,s,path);
     }
     if(s.mode==='berth'){s.course=s.targetHeading;s.speed=s.targetKnots;}
-    const d=s.danger=s.mode==='avoid'||s.mode==='berth'?assessTraffic(sim,s):null;
+    s.danger=s.mode==='avoid'||s.mode==='berth'?assessTraffic(sim,s):null;
+    const d=s.danger??s.standOn;
     if(s.mode!=='berth'){
-      s.targetHeading=wrap(s.course+(d?.turn||0));
+      s.targetHeading=wrap(d?.heading??s.course);
       s.targetKnots=clip(d?.knots??s.speed,0,s.speed);
       if(d)s.reason=d.reason;
 
@@ -220,10 +225,10 @@ export function stepAutomatic(sim,dt){
     }
     if(d){
       const prev=s.log.at(-1);
-      if(!prev||prev.target!==d.target||sim.time-prev.at>=5||prev.emergency!==d.emergency){
+      if(!prev||prev.target!==d.target||sim.time-prev.at>=5||prev.emergency!==d.emergency||prev.phase!==d.phase||prev.role!==d.role){
         const abort=s.mode==='berth';
         s.log.push({at:sim.time,...d,turn:abort?0:d.turn,knots:abort?0:s.targetKnots,
-          reduction:abort?s.speed:s.speed-s.targetKnots,action:abort?'hold':'avoid'});
+          reduction:abort?s.speed:s.speed-s.targetKnots,action:abort?'hold':d.role==='stand-on'?'keep':'avoid'});
         if(s.log.length>720)s.log.shift();
       }
     }
@@ -233,7 +238,10 @@ export function stepAutomatic(sim,dt){
     if(sim.mooring?.work)sim.mooring.work.pilotSecured=true;
   }
   else if(s.mode!=='hold'){
-    const brake=s.targetKnots===0&&b.speed>KNOT;
+    // Large ships can coast past a slower vessel even on a small
+    // ahead order. Brake below the cap before resuming ahead power.
+    const d=s.danger,brake=s.targetKnots===0?b.speed>KNOT:
+      !!d&&d.reduction>0&&!d.through&&b.speed/KNOT>s.targetKnots+1.2;
     commandSpeed(b,brake?-Math.min(3,b.spec.reverseKnots):s.targetKnots);
   }
 }

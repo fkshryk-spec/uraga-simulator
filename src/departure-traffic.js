@@ -14,12 +14,18 @@ export const trafficScenes={
 const passages=new Map(merchantRoutes.map(r=>[r.scenario,r.route]));
 for(const id of ['north','south','inbound','outbound','harumiRun'])passages.set(id,id);
 for(const id of ['yokosuka','asev','escort150','escort161','escort133','escort248','usCarrier','usCruiser','kurofune','yukikaze','hibiki','shimakaze'])passages.set(id,'north');
-const chibaScenes={dezu:['出洲・仮バースチャレンジ（499総トン型ケミカル）','Dezu · temporary berth (499 GT chemical tanker)']};
 const northOptions={...trafficScenes,closeMeeting:['反航船の接近（自動操舵の試行）','Close encounter · pilot trial']};
-export const trafficOptions=id=>id==='chiba'?chibaScenes:passages.get(id)==='north'?northOptions:trafficScenes;
+const pilotScenes={...northOptions,
+  starboard:['南口手前・右舷からの横切り','Before south gate · crossing from starboard'],
+  port:['南口手前・左舷からの横切り','Before south gate · crossing from port'],
+  leader:['南口手前・低速の先行船','Before south gate · slower ship ahead']
+};
+const chibaScenes={dezu:['出洲・仮バースチャレンジ（499総トン型ケミカル）','Dezu · temporary berth (499 GT chemical tanker)']};
+export const trafficOptions=id=>id==='chiba'?chibaScenes:id==='cargo'?pilotScenes:passages.get(id)==='north'?northOptions:trafficScenes;
 export const offersTrafficScenes=id=>id==='chiba'||passages.has(id);
 export const validTrafficScene=(id,key)=>offersTrafficScenes(id)&&Object.hasOwn(trafficOptions(id),key);
 const types={
+  cargoFerry121:['貨客船','Cargo ferry'],bunker95:['燃料補給船','Bunkering vessel'],
   fishing:['漁船','Fishing boat'],coastal499:['内航貨物船','Coastal cargo ship'],
   ropax:['フェリー','Ferry'],roro:['RORO船','Ro-ro ship'],
   tanker:['タンカー','Tanker'],box499:['内航コンテナ船','Coastal box ship']
@@ -36,6 +42,9 @@ function slots(route,scene){
     case 'fishing':return [
       ['fishing',890,640,6,2.6],['fishing',1160,845,172,2.1],['fishing',1580,695,12,3.4]];
     case 'catching':return [['coastal499',1060,slow,0,5.6]];
+    case 'starboard':return [['cargoFerry121',1550,1550,-90,12]];
+    case 'port':return [['cargoFerry121',1550,-1550,90,12]];
+    case 'leader':return [['bunker95',1180,0,0,6]];
     case 'closeMeeting':return [['roro',1900,-50,180,11]];
     case 'meeting':return [['roro',1150,other,180,11],['tanker',2440,other-160,180,9.3]];
     // Keep the southbound crossing clear of the Nakanose junction.

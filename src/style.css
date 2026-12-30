@@ -1139,17 +1139,23 @@ body:is(.launching,.clean,.navChartOpen,.watching,.usingOptics) #apControl{displ
 #apBar{display:flex;gap:4px;justify-content:center}
 #apControl button{padding:6px 13px;border:1px solid #93dde180;border-radius:8px;background:#08283bef;font-size:12px;font-weight:650;white-space:nowrap;cursor:pointer;color:#e4fbff}
 #apControl button[aria-pressed=true],#apControl button:hover:enabled{background:#76ead4;color:#092a34}
-#apControl #apManual{color:#ffe3a2;border-color:#e8ba70a6}
-#apControl #apManual:hover{color:#122232}
-#apData,#apMenu{margin-top:4px;padding:7px 11px;background:#061e31ed;border:1px solid #8ee8dc77;border-radius:11px;box-shadow:0 4px 14px #041b2c36;width:min(270px,90vw)}
+#apControl :is(#apManual,#apDismiss){color:#ffe3a2;border-color:#e8ba70a6}
+#apControl :is(#apManual,#apDismiss):hover{color:#122232}
+#apData,#apMenu,#apHandover{margin-top:4px;padding:7px 11px;background:#061e31ed;border:1px solid #8ee8dc77;border-radius:11px;box-shadow:0 4px 14px #041b2c36;width:min(270px,90vw)}
 #apData{width:min(240px,86vw)}
 #apMenu{position:absolute;left:50%;transform:translateX(-50%);top:100%;display:grid;gap:5px;pointer-events:auto;max-height:51vh;overflow:auto;padding:12px}
 #apControl #apMenu button{text-align:left;min-height:35px}
 #apControl button:disabled{opacity:.46;cursor:not-allowed}
 #apTitle,#apOrders{font-size:13px;color:#85efda;white-space:pre}
 #apContext{font-size:11px;color:#d0e7f2;overflow-wrap:anywhere}
+#apData.contact,#apHandover{width:min(286px,93vw);overflow-wrap:anywhere}
+#apEncounter{color:#e1edf3}
+#apData.contact #apContext{font-size:12px;font-weight:700;color:white}
+#apManeuver{font-weight:700;color:#9beadf}
+#apHandover{white-space:pre-line;color:#dbeef7}
+#apHandover::first-line{font-weight:700;color:#85efda}
 #apData.conflict{border-color:#ffd38e}
-#apData.conflict #apReason{color:#ffd38e}
+#apData.conflict :is(#apReason,#apManeuver){color:#ffd38e}
 #apControl small{display:block;font-size:11px;color:#b6d1e0}
 #apMenu small{text-align:left}
 #apMenu #apHint{color:#98f1df;line-height:1.45}
@@ -1160,18 +1166,24 @@ body:is(.launching,.clean,.navChartOpen,.watching,.usingOptics) #apControl{displ
 
 /* Give the quay gauges their own row, also on a portrait phone. */
 body:has(#quayReadout:not([hidden])) #apControl{top:calc(var(--quay-y) + 92px)}
-body:has(#apControl.hasOrders:not([hidden])) #notice{top:calc(clamp(16px,3.2vh,43px) + 196px)}
-body:has(#quayReadout:not([hidden])):has(#apControl.hasOrders:not([hidden])) #notice{top:calc(var(--quay-y) + 220px)}
+body:has(#apData.contact:not([hidden]),#apHandover:not([hidden])) #notice{--ap-extra:36px}
+body:has(#apControl.hasOrders:not([hidden])) #notice{top:calc(clamp(16px,3.2vh,43px) + 196px + var(--ap-extra,0px))}
+body:has(#quayReadout:not([hidden])):has(#apControl.hasOrders:not([hidden])) #notice{top:calc(var(--quay-y) + 220px + var(--ap-extra,0px))}
 @media(min-width:850px){
   #apControl.hasOrders{display:flex;width:max-content;gap:4px;align-items:stretch}
   #apControl.hasOrders #apBar{flex-direction:column}
   #apControl.hasOrders #apBar button{flex:1}
-  #apControl.hasOrders #apData{margin:0;padding:4px 8px;line-height:1.3}
+  #apControl.hasOrders :is(#apData,#apHandover){margin:0;padding:4px 8px;line-height:1.3}
+}
+@media(min-width:850px) and (max-width:940px){
+  #apControl #apBar button{padding-inline:6px}
+  #apData.contact,#apHandover{width:255px}
 }
 @media(max-width:849px){
   body:has(#quayReadout:not([hidden])) #apControl{top:calc(var(--quay-y) + 81px)}
-  body:has(#apControl.hasOrders:not([hidden])) #notice{top:228px}
-  body:has(#apControl.hasOrders:not([hidden])):has(#quayReadout:not([hidden])) #notice{top:calc(var(--quay-y) + 210px)}
+  body:has(#apData.contact:not([hidden]),#apHandover:not([hidden])) #notice{--ap-extra:84px}
+  body:has(#apControl.hasOrders:not([hidden])) #notice{top:calc(228px + var(--ap-extra,0px))}
+  body:has(#apControl.hasOrders:not([hidden])):has(#quayReadout:not([hidden])) #notice{top:calc(var(--quay-y) + 210px + var(--ap-extra,0px))}
 }
 @media(max-height:540px){
   #apControl #apMenu{max-height:40vh}
