@@ -4,7 +4,7 @@ export async function shibauraModel(T,{scene,readPack,decode,loadSurface}){
   return shibauraLayer(T,scene,mesh,loadSurface());
 }
 
-export function shibauraLayer(T,scene,model,surface){
+export function wharfMaterial(T,surface){
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,surface);
@@ -20,6 +20,11 @@ export function shibauraLayer(T,scene,model,surface){
         diffuseColor.rgb*=1.+clamp((tint-.68)*.42,vec3(-.13),vec3(.10));
       }`);
   };
+  return material;
+}
+
+export function shibauraLayer(T,scene,model,surface){
+  const material=wharfMaterial(T,surface);
   const fixed=[],sources=new Set();
   model.traverse(node=>{
     if(!node.isMesh)return;

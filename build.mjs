@@ -66,6 +66,7 @@ const ships=Object.fromEntries(readdirSync('assets/fleet').filter(n=>/^[a-z0-9-]
 const fleet=modelLoader('fleet','fleet-model','fleetModel',{FLEET_GLB:ships});
 const equipment=modelLoader('equipment','equipment-model','equipmentModel',{EQUIPMENT_GLB:modelPack('kit','equipment')});
 const shibaura=modelLoader('shibaura','shibaura','shibauraModel',{SHIBAURA_GLB:modelPack('loop','shibaura')});
+const tatsumi=modelLoader('tatsumi','tatsumi-scene','tatsumiModel',{TATSUMI_GLB:modelPack('quay','tatsumi')});
 const nagoya=modelLoader('nagoya','irago-waterfront','nagoyaModel',{NAGOYA_GLB:modelPack('harbor','nagoya')});
 const ferryPorts=JSON.parse(read('assets/ryukyu/ports.json'));
 const ryukyuHarbors=modelLoader('ryukyu','ryukyu-harbor','ryukyuHarbors',{
@@ -101,6 +102,7 @@ const run=bundleWithAreas((areaModule,roofModule,masks)=>{
     '--define:MODEL_RUNTIME='+JSON.stringify(runtime),'--define:FLEET_PACK='+JSON.stringify(fleet),
     '--define:EQUIPMENT_PACK='+JSON.stringify(equipment),
     '--define:SHIBAURA_PACK='+JSON.stringify(shibaura),
+    '--define:TATSUMI_PACK='+JSON.stringify(tatsumi),
     '--define:RYUKYU_HARBORS='+JSON.stringify(ryukyuHarbors),
     '--define:SCENERY_PACK='+JSON.stringify(scenery),'--define:CHART_PACKS='+JSON.stringify(chartIndex),'--alias:#roof-data='+roofModule,
     '--alias:three=./vendor/three.module.min.js','--alias:uraga-traffic=./src/training-traffic.js',
@@ -135,7 +137,7 @@ writeFileSync('docs/'+observer.file,watch.stdout);
 writeFileSync('docs/'+scenery.file,js);
 for(const [name,body] of polarBodies)writeFileSync('docs/'+name,body);
 for(const file of readdirSync('docs/areas'))
-  if(/^(polar-(icebreaker|syowa|scene)|crew-(scene|mooring)|harbor-(scene|kit|materials)|models-scene|surfaces-marine|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene)|ryukyu-(scene|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
+  if(/^(polar-(icebreaker|syowa|scene)|crew-(scene|mooring)|harbor-(scene|kit|materials)|models-scene|surfaces-marine|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene)|tatsumi-(quay|scene)|ryukyu-(scene|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 writeFileSync('docs/'+havana.file,harborCode);
 for(const file of readdirSync('docs/areas'))
   if(/^(northland-(ne|nw|is|fk|cu)|north-scene|nagoya-(harbor|scene))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);

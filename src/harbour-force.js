@@ -15,7 +15,21 @@ const profiles={
   liner1912:{pitch:'triple'},usCarrier:{pitch:'quad'},ferry224:{pitch:'pod'},
   pleasure:{pitch:'outboard'},kurofune:{pitch:'paddle'},jetfoil:{pitch:'jet'}
 };
-export const screwProfile=p=>profiles[p.appearance??p.model];
+// The 199 m hull can be fitted with four different drives. The normal helm
+// couples both electric pods. Docking mode resolves each unit separately.
+// Simulation estimates: motor time constants in seconds, azimuth in deg/s,
+// thrust and tunnel jet factors relative to the common length-scaled fit.
+const ferry199={
+  twin:{kind:'twin',...inward,rpm:145,motorLag:2.8,jetLag:1.25,driveScale:1,jetScale:1},
+  pod:{kind:'pod',pitch:'pod',rpm:125,podRpm:135,motorLag:3.6,podLag:1.8,podRate:9,
+    jetLag:1.1,driveScale:1.05,jetScale:1.1},
+  electric:{kind:'electric',pitch:'pod',rpm:140,motorLag:1.4,podRate:12,
+    jetLag:.95,driveScale:1.1,jetScale:1.2},
+  single:{kind:'single',...right,rpm:115,motorLag:5.2,jetLag:1.6,driveScale:.9,jetScale:.85}
+};
+export const screwProfile=p=>p.appearance==='ferry199'?
+  (Object.hasOwn(ferry199,p.propulsion199)?ferry199[p.propulsion199]:ferry199.twin):
+  profiles[p.appearance??p.model];
 
 // Fraction of signed axial force acting sideways at the stern (+ starboard).
 // With negative pitch a CPP keeps turning in the same direction. An FPP

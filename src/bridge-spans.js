@@ -10,6 +10,7 @@ import {westBridges} from './west-routes.js';
 import {ondoSpans} from './ondo.js';
 import {jpClearances} from './jp-clearances.js';
 import {worldClearances} from './world-clearances.js';
+import {quayPoint,roadBridge} from './tatsumi.js';
 
 const rad=Math.PI/180;
 const english=['Yokohama Bay Bridge','Tsurumi Tsubasa','Rainbow Bridge','Tokyo Gate Bridge'];
@@ -32,6 +33,12 @@ function linear(name,en,line,width,output,rail=false){
 }
 function japan(){
   const spans=[];
+  for(let i=1;i<roadBridge.length;i++){
+    const a=quayPoint(roadBridge[i-1][0],-roadBridge[i-1][1]),b=quayPoint(roadBridge[i][0],-roadBridge[i][1]);
+    spans.push(deck('新末広橋','Shin-Suehiro Bridge',{x:(a.x+b.x)/2,z:(a.z+b.z)/2},
+      Math.atan2(b.x-a.x,a.z-b.z)/rad,Math.hypot(b.x-a.x,b.z-a.z),18,jpClearances['新末広橋'],
+      {meshStart:roadBridge[i-1][2],meshEnd:roadBridge[i][2],segment:i-1}));
+  }
   for(const [i,[name,kind,lon,lat,angle,length]] of bayBridges.entries()){
     spans.push(deck(name,english[i],project(lon,lat),90+angle,kind==='truss'?760:length,kind==='centre'?38:32,jpClearances[name]));
     for(const axis of approaches[kind])linear(name,english[i],axis,kind==='truss'?24:28,spans);

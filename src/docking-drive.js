@@ -24,6 +24,10 @@ export const DOCK_ENTRY_KT=6;
 export function dockingGear(spec){
   if(!spec||spec.coastal499)return null;
   const id=spec.appearance??spec.model;
+  if(id==='ferry199'){
+    const fit=screwProfile(spec);
+    return {...fit,bow:true,stern:fit.kind==='twin',maxRudder:fit.pitch==='pod'?0:rudderRange(spec)};
+  }
   if(Object.hasOwn(unassistedTwins,id)){
     return {kind:'twin',bow:false,stern:false,maxRudder:rudderRange(spec),
       ...screwProfile(spec),rpm:unassistedTwins[id],podRpm:0};
@@ -38,10 +42,12 @@ export const dockingActive=sim=>!!sim?.own?.docking;
 const controls={
   twin:['bow','stern','port','starboard','portRudder','starboardRudder'],
   pod:['bow','main','pod','podAngle'],
+  electric:['bow','port','starboard','portPodAngle','starboardPodAngle'],
   singleDual:['bow','stern','main','rudder'],
   single:['bow','main','rudder']
 };
-const isAngle=key=>key==='rudder'||key.endsWith('Rudder')||key==='podAngle';
+const podAngle=key=>key==='podAngle'||key.endsWith('PodAngle');
+const isAngle=key=>key==='rudder'||key.endsWith('Rudder')||podAngle(key);
 function blank(gear){
   return Object.fromEntries(controls[gear.kind].filter(key=>gear[key]!==false).map(key=>[key,0]));
 }
@@ -73,7 +79,7 @@ export function setDocking(sim,on){
   const {kind}=gear,order=blank(gear),actual=blank(gear);
   if(kind==='twin')actual.portRudder=actual.starboardRudder=b.actualRudder;
   if(kind==='single'||kind==='singleDual')actual.rudder=b.actualRudder;
-  if(kind==='pod')b.actualRudder=0;
+  if(kind==='pod'||kind==='electric')b.actualRudder=0;
   b.docking={...gear,order,actual,sway:b.harbourSway||0,powered:false,jet:{bow:0,stern:0},...localThrusters(b,sim)};
   return true;
 }
@@ -86,7 +92,7 @@ export function dockingOrder(sim,changes){
   if(!entries.length||entries.some(([k,v])=>!Number.isFinite(v)||
     !(Object.hasOwn(d.order,k)||k==='rudder'&&d.kind==='twin')))return false;
   for(const [key,value] of entries){
-    const x=clip(value,key==='podAngle'?180:isAngle(key)?d.maxRudder:1);
+    const x=clip(value,podAngle(key)?180:isAngle(key)?d.maxRudder:1);
     if(key==='rudder'&&d.kind==='twin')d.order.portRudder=d.order.starboardRudder=x;
     else d.order[key]=x;
   }
@@ -107,20 +113,20 @@ function motors(d,p,dt){
   const a=d.actual,o=d.order;
   for(const key of controls[d.kind]){
     if(!Object.hasOwn(o,key))continue;
-    if(key==='podAngle'){
-      const diff=(o[key]-a[key]+540)%360-180;
-      let angle=a[key]+clip(diff===-180&&o[key]>a[key]?180:diff,dt*9);
+    if(podAngle(key)){
+      const diff=(o[key]-a[key]+540)%360-180,travel=dt*(d.podRate??9);
+      let angle=a[key]+clip(diff===-180&&o[key]>a[key]?180:diff,travel);
       if(angle>180)angle-=360;
       if(angle< -180)angle+=360;
-      a[key]=Math.abs(diff)<=dt*9?o[key]:angle;
+      a[key]=Math.abs(diff)<=travel?o[key]:angle;
     }else if(isAngle(key))a[key]=slew(a[key],o[key],dt,p.rudderRate||3);
     else if(key==='bow'||key==='stern'){
       // Motor lag is independent of the reduction in force on the hull.
-      d.jet[key]=follow(d.jet[key],o[key],dt,1.25);
+      d.jet[key]=follow(d.jet[key],o[key],dt,d.jetLag??1.25);
       if(Math.abs(d.jet[key])<1e-6&&o[key]===0)d.jet[key]=0;
       a[key]=d.jet[key]*d.gain;
     }else{
-      const tau=key==='pod'?1.8:Math.max(1.8,Math.min(8,p.thrustLag*.42));
+      const tau=key==='pod'?(d.podLag??1.8):(d.motorLag??Math.max(1.8,Math.min(8,p.thrustLag*.42)));
       a[key]=follow(a[key],o[key],dt,tau);
     }
     if(Math.abs(a[key])<1e-6&&o[key]===0)a[key]=0;
@@ -134,12 +140,24 @@ export function dockingStep(b,dt,waveDrag=0,currentGradient=0,sim){
   Object.assign(d,localThrusters(b,sim));
   motors(d,p,dt);
   const a=d.actual,pair=d.kind==='twin',pod=d.kind==='pod';
-  const scale=Math.sqrt(145/L),drive=.058*scale;
-  const jet=.018*scale,arm=.4*L;
+  const scale=Math.sqrt(145/L),drive=.058*scale*(d.driveScale??1);
+  const jet=.018*scale*(d.jetScale??1),arm=.4*L;
+  const span=p.twinShaft?.spacingM??p.beam*.44;
   let lateral=jet*((a.bow??0)+(a.stern??0));
   let moment=jet*arm*(d.jet.bow-d.jet.stern)*d.yawGain;
   let surge=0;
-  if(pod){
+  if(d.kind==='electric'){
+    // Each pod supplies half the rated thrust. Its lateral component acts
+    // aft of centre, its axial component at half the shaft spacing.
+    const left=a.portPodAngle*pi180,right=a.starboardPodAngle*pi180;
+    const port=.5*square(a.port),stbd=.5*square(a.starboard);
+    const fp=port*Math.cos(left),fs=stbd*Math.cos(right);
+    const side=-drive*(port*Math.sin(left)+stbd*Math.sin(right));
+    surge=fp+fs;
+    lateral+=side;
+    moment+=drive*(fp-fs)*span*.5-.44*L*side;
+    b.actualRudder=0;
+  }else if(pod){
     const angle=a.podAngle*pi180,forward=.6*square(a.main),aft=.4*square(a.pod);
     const side=-drive*aft*Math.sin(angle);
     surge=forward+aft*Math.cos(angle);
@@ -151,7 +169,6 @@ export function dockingStep(b,dt,waveDrag=0,currentGradient=0,sim){
     b.actualRudder=(left+right)*.5;
     b.helm=b.rudder=pair?(d.order.portRudder+d.order.starboardRudder)*.5:d.order.rudder;
     surge=(port+stbd)*.5;
-    const span=p.twinShaft?.spacingM??p.beam*.44;
     moment+=drive*(port-stbd)*span*.25;
     const u=Math.sin(left*pi180),w=Math.sin(right*pi180);
     // Resolve the common ahead component separately. With opposed shafts

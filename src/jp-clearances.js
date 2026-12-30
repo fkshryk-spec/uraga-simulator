@@ -19,6 +19,7 @@ export const jpClearances={
   '東京ゲートブリッジ':{height:52.2,datum:channel,url:tokyo,bands:[[310,52.2]]},
   '東京湾アクアブリッジ':unknown('https://www.pref.chiba.lg.jp/doukei/aqualine/aqualinegaiyou/index.html'),
   'あけみ橋':unknown('https://www.city.koto.lg.jp/470208/machizukuri/dorohashi/hashiichiran/kowankyoku/16696.html'),
+  '新末広橋':unknown('https://www.city.koto.lg.jp/470208/machizukuri/dorohashi/hashiichiran/kowankyoku/16693.html'),
   'ゆりかもめ高架橋':unknown('https://www.yurikamome.co.jp/company/about.html'),
   'りんかい線高架橋':unknown('https://www.twr.co.jp/about/tabid/176/Default.aspx'),
 

@@ -196,7 +196,7 @@ export function harbourMarkers(layer){
         if(!(vector.z>0&&vector.z<1&&a>26&&a<w-26&&b>22&&b<h))continue;
         const prior=groups.find(g=>Math.abs(a-g.a)<(metres>8000?180:100)&&Math.abs(b-g.b)<60);
         if(prior){if(!prior.ports.includes(p))prior.ports.push(p);continue;}
-        groups.push({ports:[p],a,b,far:metres>12000});
+        groups.push({ports:[p],a,b,far:metres>12000,alongside:metres<400});
       }
       const reserved=[];
       for(const g of groups){
@@ -205,7 +205,11 @@ export function harbourMarkers(layer){
         if(used>=(compact?2:5))break;
         const x=Math.max(86,Math.min(w-86,a));
         const minY=compact?67:83;
-        const y=[46,75,105,27,-33].map(offset=>b-offset).find(y=>
+        // On tall phones even 105 px can still be inside the protected
+        // area around our hull. Try above it before dropping a nearby port.
+        const offsets=[46,75,105,27,-33];
+        if(g.alongside&&compact&&!bow)offsets.push(Math.round(.16*h+20));
+        const y=offsets.map(offset=>b-offset).find(y=>
           y>minY&&y<Math.min(h-45,base-22)&&!blocked(x,y)
           &&(bow||Math.abs(x-w*.5)>w*.105||y<h*.39)
           &&!drawn.some(d=>Math.abs(x-d.x)<176&&Math.abs(y-d.y)<50)

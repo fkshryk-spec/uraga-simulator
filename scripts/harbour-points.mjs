@@ -22,4 +22,7 @@ for(const [key,ids] of Object.entries({blackFree:'odesa chornomorsk pivdennyi my
 for(const [i,p] of etajimaPorts.entries()){const {lon,lat}=unproject(p);add('jetty'+i,['切串港・西沖','切串港・吹越','小用港','高田港','中町港','天応港','広島港・宇品','呉港・中央桟橋'][i],lon,lat,'src/etajima-ports.js',p.en)}
 for(const [id,r] of Object.entries(bisanPorts))add(id,({mizushima:'水島港',tamashima:'水島港・玉島地区',okayama:'岡山港',uno:'宇野港',takamatsu:'高松港'})[id],...r.points.at(-1),'src/bisan-ports.js',id);
 for(const p of read('places').filter(p=>p.ja.includes('港')))add(p.ja==='久里浜港'?'kurihama':'kanaya',p.ja,p.lon,p.lat,'data/places.json',p.en);
+// A reference on the model shoreline in front of the cargo office.
+// No assignment of a particular berth or Tokyo-wide WPI figures.
+add('tatsumi','東京港・辰巳ふ頭',139.811883,35.640812,'data/coast.json','Tokyo · Tatsumi');
 console.log(JSON.stringify(rows));

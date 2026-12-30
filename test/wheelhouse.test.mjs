@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import {Scene,Matrix4,Vector3,PerspectiveCamera,Raycaster} from '../vendor/three.module.min.js';
 import {bridgeLook} from '../src/bridge-camera.js';
+import {setupBridgeInterior} from '../src/bridge-readout.js';
 import ships from '../data/ships.json' with {type:'json'};
 import {startWest} from '../src/western.js';
 import {landingAt} from '../src/coastal-berth.js';
@@ -13,6 +14,31 @@ const {wheelhouse,showWheelhouse}=await import('../src/wheelhouse.js');
 const {quayFittings,lineEnds}=await import('../src/quay-fittings.js');
 const {handlingPhase}=await import('../src/line-handlers.js');
 resolver.deregister();
+
+test('Interior defaults on, survives reloads and works with storage blocked',()=>{
+  const memory=new Map();
+  const host={localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}};
+  const label={},notice={hidden:true};
+  let refreshes=0;
+  const button={querySelector:()=>label,setAttribute:(k,v)=>button[k]=v};
+  let read;
+  function load(storage=host){
+    read=setupBridgeInterior(button,notice,()=>refreshes++,storage);
+  }
+  function check(enabled){
+    assert.equal(button['aria-pressed'],String(enabled));
+    assert.equal(label.textContent,enabled?'ON':'OFF');
+    assert.equal(showWheelhouse(bridgeLook(),true,1,false,read()),enabled);
+  }
+  load();check(true);assert.equal(memory.size,0);
+  button.onclick();check(false);load();check(false);
+  button.onclick();check(true);load();check(true);assert.ok(notice.hidden);
+  memory.set('uraga.bridge.interior','unknown');
+  load();check(true);
+  load({get localStorage(){throw Error('blocked');}});
+  check(true);button.onclick();check(false);assert.equal(notice.hidden,false);
+  assert.equal(refreshes,3);
+});
 
 test('Generic bridge is clear on each wing, both magnifications and outer view',()=>{
   assert.ok(showWheelhouse(bridgeLook(),true,1,false));

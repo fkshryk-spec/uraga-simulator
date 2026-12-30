@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {portPaint} from './paint.js';
 import {hasAriakeModel} from './ariake.js';
+import {inTatsumiYard} from './tatsumi.js';
 import {roofStream} from './roof-stream.js';
 import coast from '../data/coast.json' with {type:'json'};
 
@@ -504,7 +505,7 @@ export function makeCity(scene){
   group.name='東京湾岸・PLATEAU 2020';
   // Retain the footprint data for shadows, replacing only the massing above it.
   const stream=roofStream('tokyo',group,(rows,detailed)=>cityBlock(
-    rows.filter(([,x,z])=>!hasAriakeModel(x,z)&&!bayTransitOccupied(x,z)),material,null,detailed));
+    rows.filter(([,x,z])=>!hasAriakeModel(x,z)&&!inTatsumiYard(x,z)&&!bayTransitOccupied(x,z)),material,null,detailed));
   let shadeVersion=-1;
   const shade=scene.userData.quayShade;
   let quay,quayJob,job,shadow,failed=false;
@@ -759,7 +760,7 @@ export function makeShore(scene,terrain){
   scene.add(group);
   let ground,canopy;
   const stream=roofStream('shore',group,(rows,detailed,tanks)=>{
-    const mapped=rows.filter(([,x,z])=>!bayTransitOccupied(x,z)&&!shedOccupied(x,z));
+    const mapped=rows.filter(([,x,z])=>!bayTransitOccupied(x,z)&&!shedOccupied(x,z)&&!inTatsumiYard(x,z));
     const m=cityBlock(mapped,material,{ground,tanks},detailed);
     m.layers.enable(12);
     return m;

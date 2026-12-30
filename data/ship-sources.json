@@ -355,6 +355,29 @@
         }
       ]
     },
+    "ferry199": {
+      "name": [
+        "フェリー199m級",
+        "199 m ferry"
+      ],
+      "note": [
+        "同じ船体で4方式を比較する模擬船です。喫水、推進装置、スラスター、操縦性能は推定です。",
+        "Four simulated drives share this hull. Draft, propulsion, thrusters and handling are estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "造船所公表の主要目",
+            "Builder specifications"
+          ],
+          "url": "https://www.jmuc.co.jp/news/2017/10/post-54.php",
+          "scope": [
+            "全長・幅・航海速力の参考",
+            "Reference length, beam and service speed"
+          ]
+        }
+      ]
+    },
     "ferry224": {
       "name": [
         "フェリー224m級",

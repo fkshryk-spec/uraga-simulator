@@ -1,8 +1,8 @@
 # 船の近景モデル
 
-この試作には[船型台帳](../../data/ships.json)の35件を収録しています。改修前の31件にRORO船、ケーブル敷設船、離島航路用のフェリー145m級、大型自動車専用船を加えました。台帳には選択対象外の試作や、特定の航路でのみ選べる船も含みます。
+この試作には[船型台帳](../../data/ships.json)の36件を収録しています。台帳には選択対象外の試作や、特定の航路でのみ選べる船も含みます。
 
-[名古屋港・遠洋航海の追加モデル](../../OCEAN.md)は pctc.glb、polarCruise.glb、oceanYacht.glb です。探検クルーズ船とヨットは遠洋航海の選択肢で、上の35件の集計には含めていません。
+[名古屋港・遠洋航海の追加モデル](../../OCEAN.md)は pctc.glb、polarCruise.glb、oceanYacht.glb です。探検クルーズ船とヨットは遠洋航海の選択肢で、上の36件の集計には含めていません。
 
 ## 船型と外観の対応
 
@@ -17,6 +17,7 @@
 | 内航499総トン型 | coastal499、box499、oil499、cement499 | 各キーと同名 | 各船型の乾舷に合わせた錨と舷側の開口部 |
 | フェリー | ropax、ferry144、ferry224、cargoFerry121 | ferry、ferry144、ferry224、cargoFerry121 | 車両甲板の通気口、窓の縦枠、トレーラーの縁 |
 | 離島航路のフェリー | ferry145 | ferry145 | 船首荷役デリック、船尾両舷の格納式ランプ、船橋脇の救助艇、客室の窓列 |
+| 長距離フェリー | ferry199 | ferry199 | 前方の船橋とウイング、右舷と船尾の格納式ランプ、客室のバルコニー、救命艇、段状の展望デッキ |
 | RORO船 | roro | roro | 収納中のランプ、閉囲式車両甲板、通風機、救命艇 |
 | ケーブル敷設船 | cable | cable | 作業甲板、船尾のAフレームと滑車、クレーン、ドラム |
 | 小型艇・高速船 | pleasure、jetfoil | pleasure、jetfoil | 舷側の小開口部、船体周りの陰影。水中翼の浮上量は元の計算を使用 |
@@ -26,7 +27,12 @@
 
 同じ全長200 m級でも日本近海では `jpFeeder`、海外では `cargo` を使う場合があります。タンカーとVLCCは共通の原型を台帳の全長・幅に応じて縦横に変形します。VLCC専用の実船図面から個別に復元したものではありません。
 
-このフォルダの45ファイルには、表のほかに他船向けの `generalCargo`、`jpCoaster`、`jpGrab`、`vehicleCarrier`、`patrol`、`patrolSmall`、`utility`、`fishing`、`passenger`、`shirahama`、`tug` も含まれます。遠くの交通船やデータ取得に失敗した場合などは元の軽量な形状を使います。
+このフォルダの49個のGLBには、表のほかに他船向けの `generalCargo`、`jpCoaster`、`jpGrab`、`vehicleCarrier`、`patrol`、`patrolSmall`、`utility`、`fishing`、`passenger`、`shirahama`、`tug` も含まれます。遠くの交通船やデータ取得に失敗した場合などは元の軽量な形状を使います。
+
+## 長距離フェリー199m級
+
+- [造船所の主要目](https://www.jmuc.co.jp/news/2017/10/post-54.php)に記載の全長199.70 m、型幅27.20 mを参考に、ゲーム用に全長199 m、幅27 mの汎用船体を設計しました。[運航会社の船内案内図](https://www.sunflower.co.jp/route/facilities/twilight/inboard-map/pdf/inboard-map_01.pdf)で5～7階の配置を、[船の紹介記事](https://advectionfog.net/ocean/photo_sf_furano2017.html)で船橋より後ろにある右舷ランプと右舷のプロムナードの位置関係を確認しました。
+- [軽量モデル](../../src/ferry199.js)と[近景用の艤装](../../scripts/fleet_models.py)は船名・会社のロゴ・実船の塗装を使わずに作成しました。船首の係船機、両舷の救命艇、煙突、船尾ランプなどの形状や配置は推定です。喫水6.8 m、船体中央から前方66 mの視点、眼高24.8 m、水面上の最高点40.5 mはいずれもゲーム用の値です。ランプは航走中の格納状態で固定しています。
 
 ## 奄美・沖縄航路のフェリー145m級
 

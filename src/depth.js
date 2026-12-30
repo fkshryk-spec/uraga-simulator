@@ -4,6 +4,7 @@
 import {ondoBed,ondoReach} from './ondo.js';
 import {kimitsuBasin} from './kisarazu.js';
 import {dredgedDepth} from './harbor-depth.js';
+import {tatsumiBed} from './tatsumi.js';
 import {isDry,passageFloor} from './waterways.js';
 import {tideAt} from './tide.js';
 import {depth as grid} from '#area-data';
@@ -14,22 +15,30 @@ const masked=new WeakMap();
 export function transitFloor(point){
   if(!Number.isFinite(point?.lon)||!Number.isFinite(point.lat))return null;
   if(kimitsuBasin(point))return null;
+  const tatsumi=tatsumiBed(point);
+  if(tatsumi!=null)return isDry(point)?null:tatsumi;
   if(ondoReach(point))return isDry(point)?null:ondoBed(point);
   const port=dredgedDepth(point);
   return port==null?passageFloor(point):isDry(point)?null:Math.max(10.5,port);
 }
 export function depthAt(point){
-  if(point&&ondoReach(point))return transitFloor(point);
+  if(point&&(ondoReach(point)||tatsumiBed(point)!=null))return transitFloor(point);
   const floor=transitFloor(point),base=gridDepth(point);
   return floor==null?base:Math.max(floor,base??0);
 }
 export function portEstimate(point){
   const floor=transitFloor(point);
+  if(tatsumiBed(point)!=null)return floor!=null;
   return floor!=null&&floor>(gridDepth(point)??0);
 }
 // The 10 m chart contour is advisory. Apply the vessel-specific allowance
 // after the tide, and only on the model's navigable water, never on land.
 export function soundings(pos,epoch,draft){
+  if(tatsumiBed(pos)!=null){
+    const bottom=transitFloor(pos),tide=tideAt(epoch,pos);
+    const depth=bottom==null?null:bottom+(tide?.offset??0);
+    return {bottom,tide,depth,ukc:depth!=null&&draft>0?depth-draft:null,estimated:depth!=null};
+  }
   if(kimitsuBasin(pos))return {tide:null,bottom:null,depth:null,ukc:null,estimated:false,kisarazu:true};
   if(pos&&ondoReach(pos)){
     const design=transitFloor(pos);

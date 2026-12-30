@@ -67,8 +67,30 @@ export function contactMotion(ship){
     speed:Number.isFinite(speed)?(speed/KNOT).toFixed(1)+' kt':'—'};
 }
 
+// Keep the setting outside the voyage so changing ships or rebuilding the
+// renderer cannot reset it. Storage may be blocked in embedded browsers.
+export function setupBridgeInterior(button,notice,refresh,host=globalThis){
+  const key='uraga.bridge.interior';
+  let enabled=true;
+  try{enabled=host.localStorage.getItem(key)!=='off';}catch{}
+  function sync(){
+    button.setAttribute('aria-pressed',String(enabled));
+    button.querySelector('b').textContent=enabled?'ON':'OFF';
+  }
+  sync();
+  button.onclick=()=>{
+    enabled=!enabled;
+    sync();
+    try{host.localStorage.setItem(key,enabled?'on':'off');notice.hidden=true;}
+    catch{notice.hidden=false;}
+    refresh();
+  };
+  return ()=>enabled;
+}
+
 export function setupBridgeReadout({$,t,tr,getSim,isEnglish,openContact,refresh,view}){
   const dialog=$('instrumentPanel'),units=$('distanceUnits');
+  const interior=setupBridgeInterior($('bridgeInterior'),$('interiorSession'),refresh);
   const quality=$('graphicsQuality'),qualityKey='uraga.graphics.quality';
   try{const saved=localStorage.getItem(qualityKey);if(['auto','high','light'].includes(saved))quality.value=saved;}catch{}
   view.setQuality(quality.value);
@@ -107,6 +129,7 @@ export function setupBridgeReadout({$,t,tr,getSim,isEnglish,openContact,refresh,
   }
   $('contactHold').onclick=toggleTarget;
   return {
+    get interior(){return interior();},
     reset(){useDistanceFor(getSim().own.spec);sync();},
     update(){
       const sim=getSim();

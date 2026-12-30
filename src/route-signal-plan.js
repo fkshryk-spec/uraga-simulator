@@ -29,6 +29,7 @@ export function signalEligible(boat,area){
 }
 function plannedSignal(sim,area,p){
   const mode=sim.mode;
+  if(area==='tokyoPort'&&sim.west?.route?.exercise?.tatsumi)return 'TYO-2M';
   if(area==='tokyoPort'&&['harumi','harumiRun'].includes(mode))return 'TYO-2H';
   if(area==='tokyo'){
     if(mode==='yokosuka'||sim.trip?.yokoLeaving||sim.trip?.yokoExit)return '5';

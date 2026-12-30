@@ -180,6 +180,149 @@ def island_ferry():
         rod(white,(s*11.71,12.64,-7),(s*11.76,6.4,.8),.65,4)
         rod(trim,(s*11.72,13.41,-7),(s*11.74,7.17,.8),.084,5)
 
+def overnight_ferry():
+    # Raked glazing, split wipers, roof visor and open bridge wings.
+    box(white,0,25.95,-65.29,20.73,.21,.72)
+    box(trim,0,25.82,-65.54,20.69,.08,.14)
+    for i in range(-6,6):
+        x=(i+.5)*1.62
+        rod(ink,(x-.12,25.78,-65.13),(x+.47,24.42,-64.65),.031,4)
+        rod(ink,(x+.43,24.83,-64.81),(x+.43,24.14,-64.56),.038,4)
+    # Radar platforms, aerials and signal yards on the central A-frame.
+    for h in (29,32,35):
+        width=13-(h-29)
+        for s in sides:
+            rod(pearl,(s*width*.46,h,-57),(0,h-1.54,-57),.084)
+            box(ink,s*width*.46,h+.25,-57,.23,.39,.29)
+        if h>29:
+            box(pearl,0,h,-58.3,1.55,.29,3.18)
+            box(trim,0,h+.46,-59.21,.94,.69,.92)
+            box(white,0,h+1,-59.21,6.24 if h==32 else 4.48,.36,.45)
+    rod(ink,(0,39.98,-57),(0,40.48,-57),.27,8)
+    for s in sides:
+        rod(white,(s*2.32,26.18,-57),(s*.17,35.01,-57),.18,7,.09)
+        rod(white,(s*2,26.18,-54.1),(0,32,-57),.12)
+        rod(white,(s*8.26,26.16,-58.83),(s*8.26,32.79,-58.83),.074)
+        stack(s*5.62,26.16,-56.42,.84,.94,grey)
+        rod(white,(s*5.62,27.07,-56.42),(s*5.62,28.54,-56.42),1.08,12,.69)
+        for j in range(4):
+            z=-62.42+j*2.36
+            rod(white,(s*11.49,23.9,z),(s*11.89,25.85,z),.09,4)
+        rail(s*13.32,23.26,-63.9,-55.24)
+        box(safety if s<0 else 0x339773,s*13.3,24.22,-63.91,.28,.43,.46)
+        # Forecastle breakwater, winches, chain runs, fairleads and bitts.
+        for (z,x,h),(z1,x1,h1) in zip(FORE_199,FORE_199[1:]):
+            a,b=(s*x,h,z),(s*x1,h1,z1)
+            face(white,a,b,(s*x1,h1+.93,z1),(s*x,h+.93,z))
+            rod(pearl,(s*x,h+.93,z),(s*x1,h1+.93,z1),.093,5)
+        drum(s*3.96,14.91,-83.02,2.47,.97,trim)
+        rod(ink,(s*3.96,14.91,-83.02),(s*3.19,14.27,-90.08),.16,7)
+        box(trim,s*3.19,14.38,-90.08,1.41,.25,1.67)
+        for dx in (-.46,.46):
+            box(grey,s*3.19+dx,14.62,-90.07,.19,.47,1.44)
+        rod(gold,(s*3.19-.63,14.8,-90.38),(s*3.19+.63,14.8,-90.38),.19,8)
+        rod(white,(s*1.17,14.12,-87.5),(s*1.17,14.59,-87.5),.44,8)
+        rod(grey,(s*1.17,14.59,-87.5),(s*1.17,14.68,-87.5),.48,8)
+        box(white,s*.74,18.53,-92,1.53,.123,.16)
+        rod(ink,(s*1.43,18.53,-92),(s*1.43,18.91,-92),.093,7)
+        for z,x,h in [(-89,5.7,14.34),(-79,9.14,13.8),(-73,10,13.66)]:
+            box(grey,s*x,h,z,1.03,.24,2.24)
+            for dz in (-.62,.62):stack(s*x,h+.12,z+dz,.32,.78,ink)
+        rod(pearl,(s*.14,18.19,-92),(s*3.03,14.43,-90.02),.057,4)
+        box(white,s*3.42,13.96,-73.89,3.82,.86,3.32)
+        box(trim,s*3.42,14.47,-73.89,3.92,.19,3.43)
+        # The balcony dividers sit between the recessed glazed doors.
+        rail(s*11.64,19.8,-17.94,30)
+        for k in range(16):
+            box(white,s*11.06,21.36,-18.34+k*3.08,1.66,3.12,.105)
+        for k in range(10):
+            box(glass,s*7.14,24.56,-49.71+k*2.54,.14,.93,1.11)
+        for z in (-42.6,-31.8):
+            # Enclosed launches with twin davits and stepped cabin roofs.
+            x=s*8.95
+            box(white,x,26.16,z+.8,1.74,.52,2.56)
+            box(glass,x,26.42,z+.8,1.77,.32,2.62)
+            box(safety,x,26.69,z+.8,1.84,.22,2.67)
+            box(cream,s*10.45,24.45,z,.12,.16,6.9)
+            for dz in (-3.13,3.13):
+                rod(pearl,(s*7.39,23,z+dz),(s*7.78,26.84,z+dz),.146,6)
+                rod(white,(s*7.78,26.84,z+dz),(x,27.05,z+dz),.14,6)
+                rod(ink,(x,27.04,z+dz),(x,25.74,z+dz),.06)
+        for z in (-18,-14,-10,-6,24,28):
+            x=s*9.22
+            rod(white,(x,23.61,z-1.4),(x,23.61,z+1.4),.51,9)
+            for dz in (-.79,.79):
+                rod(grey,(x,23.61,z+dz),(x,23.61,z+dz+.12),.54,9)
+                box(trim,x,23.15,z+dz,1.34,.31,.16)
+        rail(s*10.17,23,-52,49)
+        rail(s*12.3,19.8,-61,62)
+        rail(s*12.58,16.6,63,75)
+        for j in range(7):
+            box(pearl,s*8.75,23.69+.29*j,41,.145,.106,9.88)
+        for j in range(3):
+            z=4+6.3*j
+            box(pearl,s*5.4,23.54,z,3.43,1.12,4.53)
+            box(white,s*5.4,24.14,z,3.56,.18,4.71)
+            for k in range(4):
+                box(trim,s*5.4,24.27,z-1.42+k*.9,2.92,.09,.48)
+        # Recessed vehicle deck vents and sheltered stern mooring pockets.
+        for z in (-25,-16,-7,2,11,20,29,64):
+            box(dark,s*13.36,11.98,z,.075,1.04,4.87)
+            for dz in (-1.39,0,1.39):
+                box(white,s*13.41,11.98,z+dz,.09,1.13,.18)
+        # Flush service doors, coamings, inset lights and folding ladders.
+        for z in (-20.5,24.5):
+            box(trim,s*13.36,8.92,z,.074,4.51,3.77)
+            box(white,s*13.398,8.92,z,.065,4.18,3.47)
+            for dz in (-.82,.82):
+                rod(ink,(s*13.42,10.02,z+dz),(s*13.47,10.02,z+dz),.33,10)
+            box(grey,s*13.44,8.92,z,.047,4.17,.105)
+            box(gold,s*13.44,6.91,z,.07,.16,3.52)
+            for j in range(8):
+                box(pearl,s*13.39,7.54+.49*j,z+2.5,.1,.097,.87)
+            for dz in (2.1,2.9):
+                box(grey,s*13.41,9.25,z+dz,.109,4.3,.09)
+        for j in range(5):
+            box(white,s*12.46,14.61,87.2+j*1.94,.08,1.53,.19)
+        drum(s*7.13,14.25,90,1.97,.78,grey)
+        for j in range(4):
+            box(pearl,s*9.83,17.84,79.5+j*1.28,4.56,.16,.31)
+        for j in range(6):
+            box(gold,s*9.72,13.455,84.6+j*2.04,.18,.09,1.14)
+        for x in (1.9,5.34):
+            box(cream,x*s,13.45,87.1,.12,.08,15.71)
+    # Across the stepped terraces and down to the after weather deck.
+    for h,z,w in [(23,52.6,7),(19.8,65.6,9),(16.6,78.6,9)]:
+        for s in sides:
+            for y in (h+.55,h+1.05):box(pearl,s*(w+1.16)/2,y,z,w-1.16,.085,.085)
+            for x in range(1,w+1,2):box(pearl,s*x,h+.53,z,.08,1.06,.08)
+            for y in (h+.55,h+1.05):
+                rod(pearl,(s*w,y,z),(s*(w+3.15),y,z-3.6),.051,4)
+        for j in range(14):
+            box(grey,0,h-.1-.23*j,z+.31+j*.32,2.35,.21,.36)
+        for s in sides:
+            rod(white,(s*1.16,h+1,z),(s*1.16,h-2.22,z+4.63),.072)
+            box(white,s*1.16,h-2.71,z+4.63,.095,1.06,.095)
+    # Stowed vehicle ramps, edge markings, stiffeners and hydraulic rams.
+    for j in range(10):
+        box(pearl,-4.81+j*1.29,8.31,99.36,.21,9.95,.26)
+    for j in range(6):
+        box(trim,1,3.94+j*1.75,99.42,12.98,.16,.14)
+    for s in sides:
+        x=1+s*6.41
+        box(gold,x,8.32,99.36,.24,9.94,.28)
+        rod(trim,(x,4.2,98.32),(x+s*1.66,12.7,99.21),.16,7)
+        rod(grey,(x,4.2,98.32),(x+s*.78,8.16,98.73),.34,7)
+        box(gold,13.47,8.37,-39+s*4.24,.05,9.18,.19)
+    for j in range(8):
+        box(pearl,13.47,8.36,-42.76+j*1.07,.051,9.14,.19)
+    for y in (4.16,8.38,12.61):
+        box(trim,13.49,y,-39,.02,.21,8.36)
+
+# Inboard edge of forecastle bulwarks on the shared JS loft (Z, half beam, Y).
+FORE_199=[(-99.24,.08,15.08),(-97,2.34,14.84),(-93,5.22,14.44),
+          (-87,8.49,14.07),(-80,10.71,13.79),(-72,12.09,13.54),(-64,12.82,13.39)]
+
 def freight(cable):
     fore,eye,beam,z = (39,20,9.8,-28) if cable else (55,24,13.5,-45)
     mast(eye,z,31 if cable else 35.5,11 if cable else 15)
@@ -288,7 +431,8 @@ profiles = {
  'jpCoaster':(13.2,10,'c'), 'jpGrab':(13.2,10,'c'),
  'coastal499':(3.94,2.15,'s'), 'box499':(4.04,2.35,'s'), 'oil499':(3.49,1.83,'s'),
  'cement499':(3.92,2.25,'s'), 'cargoFerry121':(8.97,8.2,'r'),
- 'ferry':(7.48,7.2,'p'), 'ferry144':(10.5,9.9,'p'), 'ferry145':(11.2,10.32,'p'), 'ferry224':(12.9,12.2,'p'),
+ 'ferry':(7.48,7.2,'p'), 'ferry144':(10.5,9.9,'p'), 'ferry145':(11.2,10.32,'p'),
+ 'ferry199':(14.3,13.4,'p'), 'ferry224':(12.9,12.2,'p'),
  'passenger':(5.96,5.8,'p'), 'shirahama':(7.48,7.2,'p'), 'jetfoil':(2.52,1.95,'p'),
  'lng':(18.8,15.1,'t'), 'bulk190':(7.34,5.49,'b'), 'cape290':(10,6.5,'b'),
  'vehicleCarrier':(12,12,'r'), 'liner1912':(12.98,11,'h'),
@@ -464,6 +608,8 @@ def outfit(key,pos):
     if key=='polarCruise':expedition()
     if key=='ferry145':
         island_ferry()
+    if key=='ferry199':
+        overnight_ferry()
     if key in ('roro','cable'):
         freight(key=='cable')
     project_fittings(key,pos)

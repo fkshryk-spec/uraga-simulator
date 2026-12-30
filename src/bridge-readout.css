@@ -105,6 +105,9 @@ body.clean #bridgeReadout,#bridgeReadout[hidden]{display:none}
 }
 @media(min-width:681px) and (min-height:531px){
   body:has(#bridgeReadout:not([hidden])) #oceanData:not(.folded){max-height:calc(100dvh - max(90px,11vh) - 332px);overflow:auto;scrollbar-width:thin}
+  body.bridgeView:has(#bridgeReadout:not([hidden])):has(#views:not(.folded)) #oceanData:not(.folded){
+    max-height:calc(100dvh - max(90px,11vh) - 398px)
+  }
 }
 @container orders (max-width:680px){
   #dash #orders #correction label{display:none}
@@ -154,3 +157,42 @@ body.clean #bridgeReadout,#bridgeReadout[hidden]{display:none}
 #instrumentPanel th{background:#113347;color:#bcdde9;width:42%;font-weight:500}
 #instrumentPanel td{background:#0d293d;color:#f5fbff}
 @media(max-width:480px){#instrumentPanel :is(th,td){padding:6px;font-size:12px}}
+
+#views #wingControls{flex-wrap:wrap}
+#views #wingControls #bridgeInterior{
+  flex:0 0 100%;font-size:13px;letter-spacing:0;
+  border:1px solid #81dfce75;gap:10px
+}
+#views #bridgeInterior[aria-pressed=false]{background:#12394c;color:#e4f9ff}
+#bridgeInterior b{font:700 11px/1 system-ui,sans-serif;border-radius:4px;padding:3px 5px;background:#092635;color:#8bf4dc}
+#bridgeInterior[aria-pressed=false] b{color:#cfdee6;background:#061f30}
+#views #interiorSession{width:100%;text-align:center;color:#ffdf96}
+@media(max-width:940px),(max-height:610px){
+  #views button svg{display:none}
+}
+@media(min-width:681px) and (max-width:790px),(min-height:531px) and (max-height:610px){
+  #views #wingControls :is(#wingPort,#wingStarboard){font-size:10px;letter-spacing:-.07em}
+}
+
+/* Keep the live readings (including the actual, not ordered, rudder) in the
+   original helm. No extra overlay over the sea or the steering controls. */
+body.bridgeView:has(#bridgeInterior[aria-pressed=false]) #dash{
+  & #metrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}
+  & #metrics :is(#groundMetric,#legMetric,#engineMetric,#activeTarget,#rudRate,.limit){display:none}
+  & #metrics section{align-items:center}
+  & #metrics .metric-title{justify-content:center}
+  & #metrics :is(#courseMetric,#speedMetric) .metric-title span{display:block;font-size:0}
+  & #metrics #courseMetric .metric-title span:after{content:'HDG';font-size:11px}
+  & #metrics #speedMetric .metric-title span:after{content:'STW';font-size:11px}
+  @media(min-width:681px) and (min-height:531px){
+    &.folded{height:auto}
+    &.folded>.fold{width:25%;min-height:40px}
+    &.folded #metrics{width:75%;padding:3px 0}
+    & #metrics output b{font-size:18px}
+    @container helm (min-width:591px){
+      & #metrics section{flex-direction:row;gap:8px}
+      &:not(.folded) #metrics{min-height:47px}
+      & #deckTools,&:not(.folded)>.fold{top:8px}
+    }
+  }
+}

@@ -17,6 +17,7 @@
 
 | 橋 | 判定高 | 確認した値と資料 |
 |---|---:|---|
+| 新末広橋 | 未確認 | [江東区の橋梁案内](https://www.city.koto.lg.jp/470208/machizukuri/dorohashi/hashiichiran/kowankyoku/16693.html)で位置と橋長を確認。模型の桁の高さは外観用の推定。通過可能とは判定しません。 |
 | 横浜ベイブリッジ | 55 | [横浜市の建設史](https://www.city.yokohama.lg.jp/kurashi/machizukuri-kankyo/doro/kousokudoro/kennsetushi.files/0011_20250924.pdf#page=7)の中央径間、航路幅260 mの設計値。基準面は未確認。[海保の水路誌追補](https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/101/101-2020-01.pdf#page=80)は橋の桁下高を53～56 mと記載。各位置との対応は未確認。 |
 | 鶴見つばさ橋 | 49 | [横浜市の建設史](https://www.city.yokohama.lg.jp/kurashi/machizukuri-kankyo/doro/kousokudoro/kennsetushi.files/0012_20250924.pdf#page=7)に主航路幅450 mの桁下空間を記載。[海保の水路誌追補](https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/101/101-2020-01.pdf#page=80)にも49 mと記載。建設史での基準面は未確認。 |
 | レインボーブリッジ（東京港連絡橋） | 52、50、48.5、42.7 | [東京都港湾局・表VII-5-1](https://www.kouwan.metro.tokyo.lg.jp/documents/d/kouwan/23500_dai_88kai_1-2_2#page=55)の略最高高潮面からの高さ。橋の中央部の全幅250、300、380、500 mにそれぞれ対応。[断面図](https://www.kouwan.metro.tokyo.lg.jp/documents/d/kouwan/23626_86shiryo1_2#page=9)を参照。 |

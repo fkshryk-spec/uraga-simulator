@@ -40,7 +40,10 @@ import {setupAIS} from './ais-panel.js';
 import {morningIds} from './morning.js';
 import coast from '../data/coast.json' with {type:'json'};
 import terrain from '../data/terrain.json' with {type:'json'};
-import ships from '../data/ships.json' with {type:'json'};
+import shipRegister from '../data/ships.json' with {type:'json'};
+import {configure199} from './ferry199-drive.js';
+import {fitsTatsumi,tatsumiPart} from './tatsumi.js';
+const ships={...shipRegister};
 import ais from 'uraga-traffic';
 import {createOptics} from './optics.js';
 import {crossingText} from './bridge-passage.js';
@@ -407,7 +410,8 @@ function run(){
       cover.feed.weather=presetWeather(weather,cover.own,previewEpoch)??savedWeather(cover.own,previewEpoch)??presetWeather('fair',cover.own,previewEpoch);
       view.center();view.orbit(-95,9);view.zoom(.94);mapDirty=true;
     },
-    start:(mode,at,enabled,weather,simulated)=>{
+    start:(mode,at,enabled,weather,simulated,drive199)=>{
+      ships.ferry199=configure199(shipRegister.ferry199,drive199);
     ambience.depart();
     sky=weather;
     previewEpoch=null;drift=enabled;chosenEpoch=at??Date.now();
@@ -501,7 +505,8 @@ function run(){
     const starts=sim.mode==='ondoKure'?ondoStarts:regions[sim.mode]?.starts??bisanStarts[sim.mode];
     for(const o of $('westPart').options)if(+o.value<3)o.textContent=starts?tr(...starts[+o.value]):regions[sim.mode]?.port?
       portStart(sim.mode,+o.value,en):en?o.dataset.en:o.dataset.ja;
-    for(const option of $('westPart').querySelectorAll('[data-route]'))option.hidden=option.disabled=option.dataset.route!==sim.mode||['126','127'].includes(option.value)&&!sim.own.spec.coastal499;
+    for(const option of $('westPart').querySelectorAll('[data-route]'))option.hidden=option.disabled=option.dataset.route!==sim.mode||
+      ['126','127'].includes(option.value)&&!sim.own.spec.coastal499||tatsumiPart(option.value)&&!fitsTatsumi(sim.own.spec);
     $('tideChoice').hidden=!v?.westPath;
     pressed('flowarchive',flow==='archive');pressed('flowN',flow==='N');pressed('flowS',flow==='S');
     t('flowN',tr('模擬 北流','Sim N'));t('flowS',tr('模擬 南流','Sim S'));
@@ -587,6 +592,7 @@ function run(){
     }
     const departure=mode==='morning'?request.at:mode==='capture'?Date.now():mode==='restart'&&!changed&&captured?(captured.epoch??captured.target??captured.fetched):chosenEpoch;
     restrictSelect($('westShip'),id,en);
+    if(tatsumiPart($('westPart').value)&&(id!=='bayTokyo'||!fitsTatsumi(ships[$('westShip').value])))$('westPart').value='0';
     if(['126','127'].includes($('westPart').value)&&(id!==$('westPart').selectedOptions[0]?.dataset.route||!ships[$('westShip').value]?.coastal499))$('westPart').value='0';
     const pilot=pilotCheck(id,$('westShip').value,departure,+$('westPart').value);
     if(pilot.blocked){
@@ -1202,16 +1208,19 @@ function run(){
     $('spdBar').classList.toggle('restricted',sim.zone.limit);
     $('fill').style.width=clamp(Math.abs(speed)/b.spec.maxKnots*100,0,100)+'%';
     if(highSpeed!==fastHelm(b.spec,b.speed))panel();
-    const podControl=b.docking?.kind==='pod';
-    t('rudTitle',podControl?tr('ポッド角','Pod angle'):b.docking?.kind==='twin'?tr('平均舵角','Mean rudder'):tr('実舵角','Actual rudder'));
+    const podControl=b.docking?.kind==='pod',electric=b.docking?.kind==='electric';
+    t('rudTitle',electric?tr('ポッド角 左 / 右','Pod angle P/S'):podControl?tr('ポッド角','Pod angle'):b.docking?.kind==='twin'?tr('平均舵角','Mean rudder'):tr('実舵角','Actual rudder'));
     const rud=Math.round((podControl?b.docking.actual.podAngle:b.actualRudder)*10)/10,power=indicated(b);
     const rateNow=Math.round((b.rudderVelocity||0)*10)/10;
-    t('rudSide',rud<0?tr('左','P'):rud>0?tr('右','S'):'');t('rud',Math.abs(rud));
-    t('rudRate',rateNow?(rateNow>0?'→':'←')+Math.abs(rateNow).toFixed(1)+'°/s':'');
+    t('rudSide',electric?'':rud<0?tr('左','P'):rud>0?tr('右','S'):'');
+    $('rud').style.fontSize=electric?'0.66em':'';
+    t('rud',electric?[b.docking.actual.portPodAngle,b.docking.actual.starboardPodAngle].map(Math.round).join(' / '):Math.abs(rud));
+    t('rudRate',!electric&&rateNow?(rateNow>0?'→':'←')+Math.abs(rateNow).toFixed(1)+'°/s':'');
     $('actualNeedle').style.left=dialPosition(b.actualRudder);
     $('orderNeedle').style.left=dialPosition(b.rudder);
     $('rudderGauge').setAttribute('aria-valuenow',rud);
     $('rudderGauge').classList.toggle('counter',!!b.counter);
+    $('rudderGauge').hidden=electric;
     $('rudderGauge').title=tr('白い針は実舵角、金色の三角は目標舵角','White · actual rudder / gold · target');
     const split=b.spec.twinShaft,ready=split&&orderBase===0&&!dockingActive(sim)&&b.spec.appearance!=='ferry224';
     $('pivotOrders').hidden=!ready;
@@ -1358,7 +1367,11 @@ function run(){
       $('notice').querySelector('span').textContent=Math.abs(speed)>6?tr('引き波注意・減速してください','Reduce speed · Minimise wake'):tr('引き波注意・低速で航行','Keep slow · Minimise wake');
     }
     const barrier=$('spanWarning'),span=sim.crossing;
-    barrier.hidden=!span?.reason||!!sim.ended;
+    // At the warehouse the railway is behind the quay, not across the basin.
+    // Keep the detailed indication and all stop/clearance checks active.
+    const behindTatsumi=sim.west?.route.exercise?.tatsumi&&span?.b.name==='りんかい線高架橋'&&
+      !span.stop&&span.gap>100&&b.x>5340&&b.x<6400&&b.z> -43472&&b.z< -43000;
+    barrier.hidden=!span?.reason||!!sim.ended||behindTatsumi;
     if(!barrier.hidden){
       const text=crossingText(span,tr);
       const alongside=sim.west?.route.exercise&&!span.stop&&span.gap>100&&Math.abs(b.speed)<.3*KNOT;
@@ -1513,7 +1526,7 @@ function run(){
       if(previewEpoch!==null){
         view.draw({...cover,epoch:previewEpoch},false,0,en,true);
       }else{
-        if(!navMap.active&&(!sim.ended||atGoal(sim)))view.draw(sim,bow,visualTime,en,clean);
+        if(!navMap.active&&(!sim.ended||atGoal(sim)))view.draw(sim,bow,visualTime,en,clean,readout.interior);
         if(optics.active)optics.update();
         hud();
         document.body.classList.toggle('moored',!!sim.anchor);

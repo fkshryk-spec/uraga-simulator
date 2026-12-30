@@ -3,7 +3,7 @@ import {harbours,harbourKeys,harbourFacts,coordinates} from '../src/harbour-dire
 
 const wpi='https://msi.nga.mil/Publications/WPI';
 const groups=[
-  ['東京湾',p=>['yokohama','kawasaki','tokyo','chiba','yokosuka','kisarazu','kimitsu','futtsu','kurihama','kanaya','tateyama'].includes(p.id)],
+  ['東京湾',p=>['yokohama','kawasaki','tokyo','tatsumi','chiba','yokosuka','kisarazu','kimitsu','futtsu','kurihama','kanaya','tateyama'].includes(p.id)],
   ['日本の各港・島・海峡',p=>p.id==='miyako'||p.lon>=128&&p.lon<146&&p.lat>25&&p.lat<46&&p.id!=='ulsan'&&p.id!=='busan'],
   ['キューバ・米国',p=>p.lon< -70&&p.lat>20||p.source?.includes('cuba')],
   ['黒海・アゾフ海と周辺',p=>p.source?.includes('black')||p.source?.includes('bosporus')||p.source?.includes('dardanelles')],
@@ -19,7 +19,7 @@ const text=[`# 港名と港の基本情報・出典一覧
 
 **実航海には使用できません。** 港区・桟橋を含む${harbours.length}地点を収録。個別の岸壁や港の資料を照合した${harbours.filter(p=>p.doc).length}地点を含みます。仕様の出典を紐付けられなかった${unknown}地点は「未確認」です。港名を検索して、各項目の原資料を確認できます。
 
-- [東京湾西岸](harbour-west.md) ／ [東京湾東岸・横須賀・ハバナ](harbour-east.md) ／ [北海道・東北・新潟・舞鶴・大洗](harbour-japan.md) ／ [フロリダ・マリエル・豪州](harbour-overseas.md)
+- [東京湾西岸](harbour-west.md) ／ [東京湾東岸・横須賀・ハバナ](harbour-east.md) ／ [辰巳・名古屋・北海道・東北・新潟・舞鶴・大洗](harbour-japan.md) ／ [フロリダ・マリエル・豪州](harbour-overseas.md)
 - [海域別の景観と利用条件](scenery-sources.md) ／ [地形の照合](harbour-terrain-check.md) ／ [建物の位置の照合](harbour-footprints.md)
 - [海上保安庁等の法規資料と対応項目](../src/regulatory-audit.js) ／ [海外港の資料](../src/foreign-audit.js) ／ [座標の対応表](../data/harbour-index.json)
 

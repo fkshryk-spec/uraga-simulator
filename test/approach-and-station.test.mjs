@@ -37,7 +37,7 @@ test('Near-field building matches preserve width, aspect ratio and height limits
 });
 for(const {mode,part,side} of dockingStarts){
   test(mode+' · alongside start, transverse jets, fenders and lines in the full simulation',()=>{
-    for(const id of ['ferry144','roro','cable']){
+    for(const id of ['ferry144','ferry199','roro','cable']){
       const sim=startWest(ships,mode,id,'archive',part);
       const orig=sim.own.heading;
       sim.driftOff=true;sim.traffic=[];

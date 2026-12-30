@@ -2,9 +2,9 @@
 
 3D画面で港名を押すと港の基本情報が開きます。「＋数字」は周囲の港をまとめたものです。ミニマップの「港名」で表示を切り替え、「港一覧」から視界外の港を探せます。
 
-**実航海には使用できません。** 港区・桟橋を含む190地点を収録。個別の岸壁や港の資料を照合した24地点を含みます。仕様の出典を紐付けられなかった39地点は「未確認」です。港名を検索して、各項目の原資料を確認できます。
+**実航海には使用できません。** 港区・桟橋を含む191地点を収録。個別の岸壁や港の資料を照合した25地点を含みます。仕様の出典を紐付けられなかった39地点は「未確認」です。港名を検索して、各項目の原資料を確認できます。
 
-- [東京湾西岸](harbour-west.md) ／ [東京湾東岸・横須賀・ハバナ](harbour-east.md) ／ [北海道・東北・新潟・舞鶴・大洗](harbour-japan.md) ／ [フロリダ・マリエル・豪州](harbour-overseas.md)
+- [東京湾西岸](harbour-west.md) ／ [東京湾東岸・横須賀・ハバナ](harbour-east.md) ／ [辰巳・名古屋・北海道・東北・新潟・舞鶴・大洗](harbour-japan.md) ／ [フロリダ・マリエル・豪州](harbour-overseas.md)
 - [海域別の景観と利用条件](scenery-sources.md) ／ [地形の照合](harbour-terrain-check.md) ／ [建物の位置の照合](harbour-footprints.md)
 - [海上保安庁等の法規資料と対応項目](../src/regulatory-audit.js) ／ [海外港の資料](../src/foreign-audit.js) ／ [座標の対応表](../data/harbour-index.json)
 
@@ -41,6 +41,17 @@
 35.1694°N  139.8174°E　一部確認 ／ [個別資料・位置](harbour-east.md#kanaya)
 
 - [千葉県｜専用施設一覧 浜金谷港](https://www.pref.chiba.lg.jp/cs-kisarazu-k/shisetsu/senyou.html)　対象岸壁・岸壁長・岸壁水深
+
+<a id="tatsumi"></a>
+
+### 東京港・辰巳ふ頭
+
+35.6408°N  139.8119°E　一部確認 ／ [個別資料・位置](harbour-japan.md#tatsumi)
+
+- [東京都港湾局｜東京港の主な港湾施設](https://www.kouwan.metro.tokyo.lg.jp/documents/d/kouwan/7kousei_1#page=17)　対象岸壁・岸壁長・岸壁水深・対象船型
+- [貨物輸送のご案内｜辰巳貨物営業所](https://www.tokaikisen.co.jp/cargo/)　対象岸壁・主な貨物
+- [辰巳営業所｜案内図](https://www.tokaikisen.co.jp/cargo/pdf/tatsumi_map.pdf)　対象岸壁
+- [e-Gov｜港則法 第16条](https://laws.e-gov.go.jp/law/323AC0000000174)　速力制限
 
 <a id="yokohama"></a>
 
@@ -92,6 +103,7 @@
 
 - [千葉県｜地区ごとの概要（木更津港）](https://www.pref.chiba.lg.jp/cs-kisarazu-k/shoukai/gaiyou/chiku.html)　対象岸壁・主な貨物
 - [千葉県｜木更津港・君津地区](https://www.pref.chiba.lg.jp/kouwan/news/documents/26kisarazuall.pdf#page=6)　対象岸壁
+- [千葉県｜木更津港の主要施設（10ページ）](https://www.pref.chiba.lg.jp/kouwan/shingikai/chiba-cnp/documents/260331cnpkeikaku.pdf#page=10)　対象岸壁
 
 <a id="futtsu"></a>
 
@@ -1284,7 +1296,7 @@
 
 22.5460°N  88.3100°E　一部確認 ／ [収録地点](../data/kolkata.json) ／ [WPI 49560 · Calcutta](https://msi.nga.mil/Publications/WPI)
 
-- [コルカタ港｜VTS・通報](https://smportkolkata.shipping.gov.in/smpk/wp-content/uploads/2025/05/ilovepdf_merged-48.pdf#page=1)　VTS・通報
+- [コルカタ港｜VTS・通報](https://smportkolkata.shipping.gov.in/smpk/wp-content/uploads/2026/04/KOLKATA-June-2026-2.pdf#page=1)　VTS・通報
 
 <a id="mundra"></a>
 
@@ -1292,6 +1304,7 @@
 
 22.7330°N  69.6990°E　一部確認 ／ [収録地点](../data/mundra.json) ／ [WPI 48617 · Mundra](https://msi.nga.mil/Publications/WPI)
 
+- [ムンドラ港｜水先](https://www.adaniports.com/-/media/Project/Ports/PortsAndTerminals/Mundra-Documents/Marine-Documents/port-information-booklet.pdf#page=32)　水先
 - [ムンドラ港｜VTS・通報](https://www.dgll.nic.in/about-DGLL/Service-reminders/vts)　VTS・通報
 
 <a id="portsaid"></a>

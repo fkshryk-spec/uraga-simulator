@@ -13,6 +13,7 @@ import {carExporter,sloop,cruise} from './ocean-vessels.js';
 import {capeBulker} from './cape290.js';
 import {civilFerry} from './civil-ferries.js';
 import {islandFerry} from './ferry145.js';
+import {overnightFerry} from './ferry199.js';
 import {cargoFerry121} from './cargo-ferry121.js';
 import {hullEnamel,finishHull,topsidePaint} from './paint.js';
 import {vehicleCarrier} from './vehicle-carrier.js';
@@ -780,6 +781,7 @@ const civilModels=new Map([
   }]],
   ['ferry144',[144,23,g=>civilFerry(g,false)]],
   ['ferry145',[145,24,islandFerry]],
+  ['ferry199',[199,27,overnightFerry]],
   ['ferry224',[224.5,26,g=>civilFerry(g,true)]],
   ['shirahama', [79.1, 18, g => bayFerry(g, true)]],
   ['jetfoil', [27.4, 8.5, jetfoil]],

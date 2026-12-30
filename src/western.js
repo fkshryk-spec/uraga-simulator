@@ -1,5 +1,6 @@
 import tokyoCoast from '../data/coast.json' with {type:'json'};
 import {allDockingStarts as dockingStarts,alongsideRoute} from './docking-starts.js';
+import {tatsumiPart} from './tatsumi.js';
 import {voyageProjection,ikiEpoch} from './offshore.js';
 import {initSyowa,syowaEpoch,syowaPart} from './syowa.js';
 import {viaAshibe} from './offshore.js';
@@ -259,7 +260,7 @@ export function startAt(mode,path,part){
   return part===2?Math.max(0,path.length-3):part===1?mid:0;
 }
 export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='syowa'?syowaEpoch(part):mode==='ikiTsushima'?ikiEpoch(part):fixedEpoch,groupKnots=12){
-  ship??=mode==='syowa'?'icebreaker':mode==='ikiTsushima'?(viaAshibe(part)?'ropax':'cargoFerry121'):
+  ship??=mode==='bayTokyo'&&tatsumiPart(part)?'coastal499':mode==='syowa'?'icebreaker':mode==='ikiTsushima'?(viaAshibe(part)?'ropax':'cargoFerry121'):
     mode==='ryukyu'?'ferry145':mode==='ondoKure'?'pleasure':regions[mode]&&!regions[mode].domestic?'container':'escort';
   if(mode==='syowa')part=syowaPart(part);
   const reason=excluded(mode,ship);
@@ -361,7 +362,9 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
     // room on the water side and clear the ends of the short quay.
     const extra=Math.max(0,(ships[ship].beam-26)/2,(ships[ship].length-224.5)/4);
     const direction=mode==='aomori'?1:-1;
-    const lead=Math.max(0,(ships[ship].length-224.5)*.55);
+    // At Aomori the 199 m ferry needs 79.6 m of quay either side of
+    // midships for lines. The shared departure point leaves 74 m forward.
+    const lead=mode==='aomori'&&ship==='ferry199'?-10:Math.max(0,(ships[ship].length-224.5)*.55);
     pos.x+=direction*extra*Math.cos(heading)+lead*Math.sin(heading);
     pos.z+=direction*extra*Math.sin(heading)-lead*Math.cos(heading);
   }
@@ -369,7 +372,8 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
     mode==='bosporus'||mode==='dardanelles'||mode==='redSea'&&part===2||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
   if(mode==='aden'&&part<2)epoch=Math.floor(epoch/86400000)*86400000+60000*groupDeparture(part,groupKnots);
   const knots=mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
-  const own=setCruise(createBoat(ships[ship],pos.x,pos.z,heading),mode==='syowa'?[6,5,6.65,0,3][part]:kimitsu?2:exercise?.approach?2:chibaQuay||exercise?0:knots);
+  const startHeading=route.initialHeading??heading;
+  const own=setCruise(createBoat(ships[ship],pos.x,pos.z,startHeading),mode==='syowa'?[6,5,6.65,0,3][part]:kimitsu?2:exercise?.approach?2:chibaQuay||exercise?0:knots);
   if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;
   const sim={ships,coast:index,own,traffic:[],mode,trip:{},trail:[{...pos}],time:0,frameRemainder:0,
     zone:{id:null,limit:false,distance:0},over:false,ended:null,
@@ -499,7 +503,9 @@ export function westInfo(sim,tr){
     else cue=tr(...regions[sim.mode].route);
     if(v.route.exercise){
       status=tr(v.route.exercise.ja,v.route.exercise.en);
-      cue=tr('接岸位置は模擬・水深未確認','Simulated berth · unverified depth');
+      cue=v.route.exercise.fromShibaura?tr('青海の南を回り、辰巳の青い上屋前へ。参考線・水深欠測あり','Round Aomi to the south. Look for the blue shed. Simulated track with depth gaps.'):
+        v.route.exercise.tatsumi?tr('青い上屋前へ・接岸位置は模擬、岸壁公表水深5 m','Blue shed · simulated berth, published depth 5 m'):
+        tr('接岸位置は模擬・水深未確認','Simulated berth · unverified depth');
     }
     if(sim.ocean)cue=offshoreInfo(sim,tr)||cue;
     const nagoya=sim.mode==='irago'&&unproject(sim.own).lat>34.95;

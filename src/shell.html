@@ -144,6 +144,7 @@
  <option value="ropax" data-en="79 m car ferry">フェリー79m級</option>
  <option value="ferry144" data-en="144 m ferry">フェリー144m級</option>
  <option value="ferry145" data-en="145 m ferry">フェリー145m級</option>
+ <option value="ferry199" data-en="199 m ferry">フェリー199m級</option>
  <option value="ferry224" data-en="224 m ferry">フェリー224m級</option>
  <option value="tanker" data-en="180 m tanker">タンカー180m級</option>
  <option value="vlcc" data-en="330 m VLCC">大型原油タンカー330m級</option>
@@ -375,6 +376,8 @@
    <div id="wingControls">
     <button id="wingPort" aria-pressed="false" aria-keyshortcuts="[" data-en="Port wing">左舷ウイング</button>
     <button id="wingStarboard" aria-pressed="false" aria-keyshortcuts="]" data-en="Stbd wing">右舷ウイング</button>
+    <button type="button" id="bridgeInterior" aria-pressed="true" title="窓枠・機器類 / Window frames and instruments"><span data-en="Bridge interior">船橋内装</span><b aria-hidden="true">ON</b></button>
+    <small id="interiorSession" hidden data-en="This setting lasts until reload.">再読み込みまでの設定です</small>
    </div>
   </section>
   <section class="panel" id="rate">
@@ -587,6 +590,7 @@
   <dt>G</dt><dd data-en="Open the live chart. Drag to pan, select a target or mark, and use the wheel to zoom. Esc returns to 3D.">航海図を開閉。ドラッグで移動、ホイールで拡縮、船や標識を選択。Escで戻る。</dd>
   <dt>M</dt><dd data-en="Zoom to the whole channel or back. You can also tap the chart">俯瞰を航行区間全体に広げる・戻す。海域図のタップも可</dd>
   <dt data-en="Bridge">船橋</dt><dd data-en="Drag horizontally to look around 360° or vertically to look up and down. The camera shifts for a clear view aft. You can still steer and adjust the engine.">海や空を左右にドラッグして360°見回せます。上下のドラッグで見上げたり見下ろしたりできます。後ろを向くと船尾の先を見通せる位置に視点が移ります。見回し中も操舵・機関を操作できます。</dd>
+  <dt data-en="Bridge interior">船橋内装</dt><dd data-en="In View, select Bridge and switch Bridge interior off to hide the window frames and instruments. Heading, speed through water and rudder angle stay visible. This browser remembers the setting.">「視点」で「船橋」を選び、「船橋内装」をOFFにすると窓枠と機器類が消えます。針路・対水速力・実舵角は小さく表示します。選択はこのブラウザーに保存します。</dd>
   <dt data-en="Aerial">俯瞰</dt><dd data-en="Drag to orbit and use the wheel to zoom. Select Aerial to reset.">ドラッグで角度、ホイールで距離を変更。「俯瞰」を押すと元に戻ります。</dd>
   <dt>Space　/　R</dt><dd data-en="Pause or resume / Restart">一時停止・再開 ／ 最初から</dd>
  </dl>

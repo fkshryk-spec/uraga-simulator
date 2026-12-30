@@ -1,4 +1,5 @@
 import ships from '../data/ships.json' with {type:'json'};
+import {configure199,driveChoices199} from './ferry199-drive.js';
 import {createBoat, setCruise, stepBoat, rudderRange, trialHelm} from './dynamics.js';
 import {commandHelm, commandSpeed, settleHelm} from './orders.js';
 import {STEP} from './simulation.js';
@@ -74,6 +75,7 @@ function propulsor(p,tr){
   if(p.appearance==='roro')return tr('2軸・2舵想定','Twin screw and twin rudder assumed');
   if(p.appearance==='cable')return tr('2軸・可変ピッチ','Twin CPP');
   if(p.appearance==='ferry144')return tr('等価2軸（参考船は1軸・可変ピッチ）','Twin equivalent (reference ship: single CPP)');
+  if(p.appearance==='ferry199')return tr(...driveChoices199[p.propulsion199]);
   if(p.appearance==='ferry224')return tr('等価2軸（参考船は反転式ポッド併用）','Twin equivalent (reference ship: CRP pod)');
   if(p.propulsion==='direct-diesel')return tr('ディーゼル直結・推力1系統','Direct diesel · one thrust channel');
   if(p.propulsion==='outboard')return tr('船外機','Outboard');
@@ -90,7 +92,7 @@ function propulsor(p,tr){
 export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' m'){
   const spec=typeof ship==='string'?ships[ship]:ship?.spec??ship;
   const id=Object.keys(ships).find(k=>ships[k]===spec||ships[k].name===spec?.name);
-  const p=ships[id],data=performanceTrials(p);
+  const p=id==='ferry199'?configure199(ships[id],spec.propulsion199):ships[id],data=performanceTrials(p);
   if(!data)return '';
   const tr=(ja,english)=>en?english:ja;
   const name=sourceLedger.vessels[id]?.name[en?1:0]??p.name;

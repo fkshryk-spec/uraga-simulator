@@ -85,6 +85,20 @@ test('All six Tokyo Bay ports include berth, pilot, traffic and speed references
   assert.ok(nearbyPorts({lat:35.45,lon:139.7},8).some(v=>v.p.id==='yokohama'));
   assert.deepEqual(nearbyPorts({lat:23.148,lon:-82.355},12).map(v=>v.p.id),['havana']);
 });
+test('Tatsumi has a separate cargo quay label and distinguishes the simulation from confirmed dimensions',()=>{
+  const p=find('tatsumi');
+  assert.equal(nearbyPorts({lat:35.64081,lon:139.81188},.1)[0].p,p);
+  assert.equal(p.name,'東京港・辰巳ふ頭');assert.match(p.en,/Tatsumi/);
+  const {fields,sources,status}=harbourFacts(p);
+  assert.equal(status,'一部確認');
+  assert.match(fields.berth[0],/NA～NM.*13船席.*模擬.*未確認/);
+  assert.equal(fields.berth[1],'一部確認');
+  assert.match(fields.length[0],/計1,040 m/);assert.match(fields.depth[0],/5\.0 m/);
+  assert.match(fields.size[0],/1,000載貨重量トン/);assert.match(fields.cargo[0],/神津島/);
+  assert.equal(fields.loa,undefined);assert.equal(fields.draft,undefined);
+  assert.ok(harbourSummary(fields).includes('size'));
+  assert.ok(sources.some(([,url])=>url.endsWith('/cargo/pdf/tatsumi_map.pdf')));
+});
 test('Panel and map keep the same facts when switching between sailing areas',()=>{
   for(const key of ['aomori','hakodate','maizuruEast','niigata','sendai','oarai','moji','takamatsu','osaka','nagoya','havana','everglades','mariel','miami','odesa','mariupol','darwin','cairns']){
     const p=find(key);

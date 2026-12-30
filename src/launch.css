@@ -487,3 +487,4 @@ dialog.portReview header{position:sticky;inset:0 auto auto;z-index:1;width:100%;
 body:is(.clean,.watching,.launching,.parked) .pilotCaption,body:has(#notice:not([hidden]),#edgeWarning:not([hidden])) .pilotCaption{display:none}
 @media(max-width:850px),(max-height:540px){.pilotCaption:not([hidden]){font-size:11px;top:65px;max-width:48vw;line-height:1.35;padding:3px 6px}.pilotCaption b{font-size:10px}}
 @media(orientation:portrait) and (max-width:780px){.pilotCaption:not([hidden]){max-width:90vw;top:100px}}
+#launchDrive199Box[hidden],#rudderGauge[hidden]{display:none!important}

@@ -65,6 +65,7 @@ area('blackFree',34.23,44.35);
 // Only ports served by a selectable route or a local harbour scenario.
 // A harbour-directory entry on its own does not imply a navigable route.
 const stops={
+  tatsumi:['bayTokyo',148],
   tokyo:['bayTokyo',2],kisarazu:['bayKisarazu',2],kimitsu:['bayKisarazu',0],
   futtsu:['bayKisarazu',0],yokosuka:['bayYokosuka',2],kurihama:['bayKurihama',2],
   chiba:['chiba',2],yokohama:['yokohama',2],kawasaki:['kawasaki',2],

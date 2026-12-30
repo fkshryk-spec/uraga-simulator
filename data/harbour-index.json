@@ -159,6 +159,7 @@
 ["okayama","岡山港",133.975,34.598,"src/bisan-ports.js","okayama",null],
 ["kurihama","久里浜港",139.715338,35.220039,"data/places.json","Kurihama",null],
 ["kanaya","金谷港",139.817391,35.16936,"data/places.json","Kanaya",null],
+["tatsumi","東京港・辰巳ふ頭",139.811883,35.640812,"data/coast.json","Tokyo · Tatsumi",null],
 ["shimonoseki","下関港",130.933333,33.933333,"WPI","Shimonoseki",[61700,"Shimonoseki",11.0,null,null,null,true,false,[]]],
 ["moji","門司港",130.966667,33.95,"WPI","Moji Ko",[62140,"Moji Ko",9.4,200.0,null,null,true,false,[]]],
 ["kokura","小倉港区",130.883333,33.883333,"WPI","Kokura Ko",[62130,"Kokura Ko",11.0,null,null,null,true,false,[]]],

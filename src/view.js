@@ -110,6 +110,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   let polarView,polarLoading=false;
   const loopCentre=project(139.7564,35.63735);
   let shibaura,shibauraLoading=false;
+  let tatsumi,tatsumiLoading=false;
   let nagoya,nagoyaLoading=false;
   let ryukyuHarbors,ryukyuLoading=false;
   const quayRoot=new T.Group();scene.add(quayRoot);
@@ -542,7 +543,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
 
   const poseAt=renderPoses();
   let lastFleet=null;
-  function draw(sim,bow,time,en,clean=false) {
+  function draw(sim,bow,time,en,clean=false,showInterior=true) {
     lastSpec=sim.own.spec;
     const {own,traffic}=sim,wx=sim.feed.weather;
     const film=sim.atPark?departure(sim.filmClock??0,own,site):null;
@@ -639,7 +640,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(fleetPending||fleet?.pending)streaming=true;
     const domestic=!foreign(sim.mode)&&!foreign(sim.own.chartKey);
     if(!parked)place(b,ownId,time,domestic);
-    const cabin=showWheelhouse(look,bow,optics,film||sim.cover||renderer.compat);
+    const cabin=showWheelhouse(look,bow,optics,film||sim.cover||renderer.compat,showInterior);
     const side=bow&&!film&&!clean?sightLabel(look,en):'';
     const direction=cabin?[side,en?'Bridge · estimated layout':'船橋 · 推定配置'].filter(Boolean).join(' · '):side;
     if(sight.textContent!==direction){sight.textContent=direction;sight.hidden=!direction;}
@@ -745,6 +746,17 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     if(shibauraLoading)streaming=true;
     if(shibaura)shibaura.update(nearLoop,loopCentre,offset,day);
+    const tatsumiRange=inBay&&!sim.cover&&!plan&&!renderer.compat?
+      Math.hypot(camera.position.x-5849,camera.position.z+43405):Infinity;
+    const nearTatsumi=tatsumiRange<3200;
+    if(nearTatsumi&&!tatsumiLoading&&tatsumi===undefined&&typeof TATSUMI_PACK!=='undefined'){
+      tatsumiLoading=true;
+      loadModelLayer(TATSUMI_PACK).then(layer=>{
+        if(finished)layer.dispose();else tatsumi=layer;
+      }).catch(e=>{tatsumi=false;console.warn('Tatsumi',e);}).finally(()=>{tatsumiLoading=false;});
+    }
+    if(tatsumiLoading)streaming=true;
+    if(tatsumi)tatsumi.update(nearTatsumi,offset,day,tatsumiRange);
     const irago=sim.mode==='irago'&&!sim.cover&&!plan&&!renderer.compat;
     if(irago&&!nagoyaLoading&&nagoya===undefined&&typeof NAGOYA_PACK!=='undefined'){
       nagoyaLoading=true;
@@ -926,6 +938,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       try{
         finished=true;harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
         shibaura?.dispose?.();
+        tatsumi?.dispose?.();
         nagoya?.dispose?.();
         ryukyuHarbors?.dispose?.();
         if(decoder){hullSurface(null);decoder.dispose();}

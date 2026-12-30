@@ -13,6 +13,8 @@ import {portStart} from './ports.js';
 import {viaAshibe} from './offshore.js';
 import {allDockingStarts as dockingStarts} from './docking-starts.js';
 import {dockingGear} from './docking-drive.js';
+import {configure199,driveChoices199} from './ferry199-drive.js';
+import {fitsTatsumi,tatsumiPart} from './tatsumi.js';
 import {ondoStarts} from './ondo.js';
 import {kisarazuPart} from './kisarazu.js';
 import {bisanStarts} from './bisan-ports.js';
@@ -73,6 +75,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
             <label><span id="launchShipLabel"></span><select id="launchShip"></select></label>
             <label><span id="launchPartLabel"></span><select id="launchPart"></select></label>
           </div>
+          <label id="launchDrive199Box" hidden><span id="launchDrive199Label"></span><select id="launchDrive199"></select></label>
           <label id="launchConvoy" hidden><span id="launchGroupLabel"></span><select id="launchGroupSpeed"></select></label>
           <div id="launchRestrictions" role="note" hidden></div>
           <div class="auditRoute"><div><label for="launchRoute" id="launchRouteLabel"></label><button type="button" id="launchAudit"></button></div><select id="launchRoute"></select></div>
@@ -266,7 +269,9 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const needsIcebreaker=id==='syowa'&&!!excluded(id,$('Ship').value);
     const result=invalid||needsIcebreaker?null:checkPassage?.(id,$('Ship').value,at,$('Weather').value,+$('Part').value);
     rulesButton($('Audit'),id,english(),()=>result);
-    const box=$('Restrictions'),button=$('Start'),blocked=invalid||!!result?.blocked||
+    const atTatsumi=id==='bayTokyo'&&tatsumiPart($('Part').value);
+    const oversize=atTatsumi&&!fitsTatsumi(vesselSpecs[$('Ship').value]);
+    const box=$('Restrictions'),button=$('Start'),blocked=invalid||oversize||!!result?.blocked||
       (region!=='tokyo'&&(!$('Ship').value||!!excluded(id,$('Ship').value)));
     const gear=thrusterControls(vesselSpecs[$('Ship').value],tr);
     const docking=gear&&gear+tr('（岸壁付近・4 kt未満）',' (near a quay, below 4 kt)');
@@ -276,13 +281,18 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       tr('県資料の西岸壁7〜12号は水深11 m。奥の現況水深は未確認。','West 7–12 published depth 11 m. Inner depth unknown.'):id==='chiba'&&+$('Part').value===127?
       tr('県公表の所定水深はA〜Eが10 m、F〜Hが12 m。接岸位置は推定。','Published design depths A–E 10 m, F–H 12 m. Berth location estimated.'):'';
     const exercise=dockingStarts.some(x=>x.mode===id&&x.part===+$('Part').value);
-    const rig=dockingGear(vesselSpecs[$('Ship').value]),type=rig?.kind;
+    $('Drive199Box').hidden=$('Ship').value!=='ferry199';
+    const rig=dockingGear(configure199(vesselSpecs[$('Ship').value],$('Drive199').value)),type=rig?.kind;
     const jets=rig?.bow?(rig.stern?tr('船首船尾スラスター','bow and stern thrusters'):tr('船首スラスター','bow thruster')):
       rig?.stern?tr('船尾スラスター','stern thruster'):tr('スラスターなし','no thrusters');
     const drive=type&&({twin:tr('2軸2舵 ','Twin screw ')+rig.pitch+' · '+jets,
+      electric:tr('電気推進・双ポッド・船首スラスター','Twin electric pods · bow thruster'),
       singleDual:tr('単軸・船首船尾スラスター','Single screw · bow and stern thrusters'),
       pod:tr('主軸・CRPポッド・船首スラスター','Main · CRP pod · bow thruster'),single:tr('単軸・船首スラスター','Single screw · bow thruster')})[type];
-    const guidance=exercise?tr('開始位置は模擬。水深・受入可否は未確認。','Simulated start. Depth and berth suitability unverified.'):'';
+    const guidance=atTatsumi?(oversize?tr('辰巳の接岸体験は全長80 m以下・喫水5 m未満の船を選択してください。','For this exercise select a ship up to 80 m with draft under 5 m.'):
+      +$('Part').value===150?tr('右へ離岸し、南へ回頭。青海を南から回って辰巳の青い上屋へ。模擬経路・水深欠測あり。','Move off to starboard and turn south. Round Aomi to the south for the blue shed. Simulated track with depth gaps.'):
+      tr('青い上屋が目印。岸壁の公表水深は5 m。接岸位置・水深の適用範囲は推定。','Look for the blue shed. Published quay depth 5 m. Berth position and depth coverage estimated.')):
+      exercise?tr('開始位置は模擬。水深・受入可否は未確認。','Simulated start. Depth and berth suitability unverified.'):'';
     box.textContent=[box.dataset.note,result?.message,berthNote,guidance,docking,
       drive&&tr('離着岸（6 kt以下・推定）','Dock (≤6 kt, estimated) ')+drive].filter(Boolean).join('　');
     box.hidden=!box.textContent;
@@ -436,6 +446,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     }
     set('Bonus','おまけ　他海域・追加船','Extras · Areas and ships');
     set('ShipLabel','自船','Your vessel');
+    set('Drive199Label','推進方式（模擬）','Drive (simulated)');
+    const prevDrive=$('Drive199').value;
+    $('Drive199').replaceChildren(...Object.entries(driveChoices199).map(([key,labels])=>new Option(tr(...labels),key)));
+    $('Drive199').value=prevDrive||'twin';
     set('PartLabel','開始地点','Starting point');
     set('Conditions','開始条件','Conditions');
     set('Fixed','朝 8 時','08:00');
@@ -486,6 +500,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     loadSelection();
     $('Language').focus({preventScroll:true});
   };
+  $('Drive199').onchange=check;
   $('Ship').onchange=()=>{
     if(coasterPart()&&!vesselSpecs[$('Ship').value]?.coastal499)$('Part').value='0';
     if(region==='tokyo')routes($('Ship').value);
@@ -496,6 +511,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if($('Route').value==='ikiTsushima'&&['ropax','cargoFerry121'].includes($('Ship').value))
       $('Ship').value=viaAshibe(+$('Part').value)?'ropax':'cargoFerry121';
     if($('Route').value==='bayTokyo'&&$('Part').value==='132')$('Ship').value='ferry145';
+    if($('Route').value==='bayTokyo'&&tatsumiPart($('Part').value)&&!fitsTatsumi(vesselSpecs[$('Ship').value]))$('Ship').value='coastal499';
     nightClock();
     if(coasterPart()&&!vesselSpecs[$('Ship').value]?.coastal499)$('Ship').value='coastal499';
     conditions(mode);check();
@@ -518,7 +534,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     source.value=$('Route').value;
     if(region!=='tokyo')byId('westShip').value=$('Ship').value;
     byId('westPart').value=$('Part').value;
-    close();start(mode==='capture'?'capture':'morning',instant(),$('Current').checked,$('Weather').value,simulated());
+    close();start(mode==='capture'?'capture':'morning',instant(),$('Current').checked,$('Weather').value,simulated(),$('Drive199').value);
   }
   const choice=$('Chart');
   $('Form').onsubmit=e=>{

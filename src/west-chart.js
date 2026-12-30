@@ -167,7 +167,7 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
       line(l.points,'#'+l.color.toString(16),l.deep?4:1.4,l.dash?[5,4]:[],l.loop);
       if(l.fill){ctx.fillStyle='#ff77994d';ctx.fill();}
     }
-    if(chart.fairways){
+    if(chart.fairways&&!v.route.exercise?.tatsumi){
       line(path,'#f9f8e8',full?2:1.7,[7,5]);
       if(v.other)line(v.other,'#7acedd',1.4,[4,5]);
     }
@@ -234,7 +234,7 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
   let sections;
   // The strait has an illustrative steering line, no surveyed depth contour.
   if(ondo)line(path,'#fff',full?2.5:1.7,[7,4]);
-  else if(!chart&&!v.tide.noGuide){
+  else if((!chart||v.route.exercise?.tatsumi)&&!v.tide.noGuide){
     // Never draw the white guide under a shoal or a gap in depth coverage.
     ctx.beginPath();
     sections=routeDepthSections(path,own.spec).known;
@@ -272,7 +272,8 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
     ctx.fillStyle=next===i?'#ffd478':'#d8f8ff';
     ctx.beginPath();ctx.arc(px,py,i===next?4:1.6,0,Math.PI*2);ctx.fill();
   }
-  if(!ondo&&!chart&&!sim.freeSailing&&!v.tide.noGuide)shoalOverlay(ctx,path,own.spec,w,h,a=>(a-cx)*m+w/2,b=>(b-cz)*m+h/2,en,full);
+  if(!ondo&&(!chart&&!sim.freeSailing||v.route.exercise?.tatsumi)&&!v.tide.noGuide)
+    shoalOverlay(ctx,path,own.spec,w,h,a=>(a-cx)*m+w/2,b=>(b-cz)*m+h/2,en,full);
   if(fairways&&m>.005){
     const arrow=(mark,size,color)=>{
       if(x(mark)<-18||x(mark)>w+18||y(mark)<-18||y(mark)>h+18)return;

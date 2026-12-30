@@ -685,6 +685,64 @@
     "lowSpeedGain": 0.45,
     "rudderOrders": "merchant"
   },
+  "ferry199": {
+    "name": "フェリー199m級",
+    "model": "passenger",
+    "appearance": "ferry199",
+    "color": "#f4f6f7",
+    "length": 199,
+    "beam": 27,
+    "draft": 6.8,
+    "draftEstimate": true,
+    "propulsion": "diesel-cpp",
+    "bridgeView": [
+      66,
+      24.8,
+      7
+    ],
+    "maxKnots": 26,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        15,
+        24,
+        26
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 12,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "turnRatio": 3.2,
+    "rudderExponent": 0.66,
+    "stopRatio": 3.6,
+    "thrustLag": 8,
+    "shiftDelay": 3.2,
+    "yawLag": 9.5,
+    "rudderRate": 3,
+    "followLag": 0.45,
+    "flowLag": 0.1,
+    "aheadGain": 1.45,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "rudderOrders": "merchant",
+    "serviceKnots": 24,
+    "propulsion199": "twin"
+  },
   "ferry224": {
     "name": "フェリー224m級",
     "model": "passenger",

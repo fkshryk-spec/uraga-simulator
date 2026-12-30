@@ -10,7 +10,7 @@ import {startWest} from '../src/western.js';
 import {tick,advanceFrame} from '../src/simulation.js';
 import {snapshot,restore} from '../src/voyage-log.js';
 
-const twin=['ropax','ferry144','roro','cable'];
+const twin=['ropax','ferry144','ferry199','roro','cable'];
 const withoutJets=['escort','escort248','escort161','escort133','asev','usCruiser','icebreaker'];
 const single=['cargoFerry121','container','container364','tanker','vlcc','lng','bulk190','cape290','pctc'];
 function trial(key,order={},kt=0){

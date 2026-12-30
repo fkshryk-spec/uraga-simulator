@@ -2,6 +2,14 @@
 
 [国内港の表示データ](../src/harbour-japan.js)では、[地図索引](../data/harbour-index.json)の地点に港名を表示します。表示される緯度経度は各港・地区の代表点です。岸壁ごとの長さ・公称水深は港湾施設の紹介に限ります。個船の最大船長や許容喫水は未確認で、岸壁長・水深や過去の寄港実績から算出していません。実際の入出港や航海の判断には使えません。
 
+<a id="tatsumi"></a>
+
+## 東京港・辰巳ふ頭
+
+[東京都港湾局「東京港の主な港湾施設」](https://www.kouwan.metro.tokyo.lg.jp/documents/d/kouwan/7kousei_1#page=17)（2026年8月1日現在）と[公共係留施設の一覧](https://www.kouwan.metro.tokyo.lg.jp/jigyo/shingikai/dai_88kai_1-2_3.pdf#page=31)によると、NA～NMの13船席は総延長1,040 m、前面水深5.0 m、対象船型は1,000載貨重量トン級です。港湾局の表には内貿雑貨用の上屋1棟、床面積3,600 m²の記載があります。
+
+[貨物輸送の案内](https://www.tokaikisen.co.jp/cargo/)には、大島・利島・新島・式根島・神津島に送る車両、建材、家電、家具などを辰巳で受け付けるとあります。[営業所の案内図](https://www.tokaikisen.co.jp/cargo/pdf/tatsumi_map.pdf)で所在地を確認し、[所在地の地図リンク](https://www.mapion.co.jp/phonebook/M26020/13108/21330963348/)の目印に最も近い[ゲーム内の海岸線](../data/coast.json)上に港名の代表点を置きました。上屋前の接岸位置は模擬です。実際に使われる船席は未確認です。
+
 <a id="nagoya"></a>
 
 ## 名古屋港・金城ふ頭

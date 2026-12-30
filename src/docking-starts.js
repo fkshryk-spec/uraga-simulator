@@ -1,4 +1,5 @@
 import {project,unproject} from './coordinates.js';
+import {quayExercise,tatsumiStarts} from './tatsumi.js';
 
 // Short, local exercises parallel to the chart's shoreline. These are
 // simulation start points, not berth allocations or operating limits.
@@ -8,9 +9,19 @@ export const dockingStarts=[
   {mode:'sendai',part:131,ja:'仙台港・フェリーふ頭右舷横付け',en:'Sendai · starboard side alongside',
     a:[141.008076,38.273141],b:[141.005806,38.273638],side:1}
 ];
-export const allDockingStarts=[...dockingStarts,
+export const allDockingStarts=[...dockingStarts,...tatsumiStarts,
   {...dockingStarts[0],part:132,approach:true,ja:'芝浦ふ頭・斜め進入から左舷接岸',en:'Shibaura · angled port approach'}];
 export function alongsideRoute(route,exercise,spec){
+  if(exercise.tatsumi){
+    const points=quayExercise(exercise,spec).map(p=>{const {lon,lat}=unproject(p);return [lon,lat];});
+    if(exercise.fromShibaura){
+      const [a,b]=alongsideRoute(route,dockingStarts[0],spec).points;
+      const p=project(...a),q=project(...b);
+      points.unshift(a);
+      return {...route,name:exercise.ja,en:exercise.en,points,exercise,initialHeading:Math.atan2(q.x-p.x,p.z-q.z)};
+    }
+    return {...route,name:exercise.ja,en:exercise.en,points,exercise};
+  }
   const a=project(...exercise.a),b=project(...exercise.b);
   const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz),u=dx/L,v=dz/L;
   const large=(spec.gt??0)>=50000||!spec.gt&&spec.length>=250;

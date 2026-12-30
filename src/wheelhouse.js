@@ -2,8 +2,8 @@ import * as T from 'three';
 
 // A generic visual impression, shared across ships. It is intentionally
 // independent of the exterior model, the view origin and the helm controls.
-export function showWheelhouse(look,bow,optics,covering){
-  return bow&&!covering&&!look.wing&&optics===1&&Math.abs(look.yaw)<1.22&&Math.abs(look.rise)<.80;
+export function showWheelhouse(look,bow,optics,covering,enabled=true){
+  return enabled&&bow&&!covering&&!look.wing&&optics===1&&Math.abs(look.yaw)<1.22&&Math.abs(look.rise)<.80;
 }
 
 export function wheelhouse(scene){

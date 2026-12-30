@@ -15,6 +15,16 @@ function port(id,sources,fields){
 }
 
 export const JAPAN_HARBOURS=[
+  port('tatsumi',[
+    ['東京都港湾局｜東京港の主な港湾施設','https://www.kouwan.metro.tokyo.lg.jp/documents/d/kouwan/7kousei_1#page=17'],
+    ['貨物輸送のご案内｜辰巳貨物営業所','https://www.tokaikisen.co.jp/cargo/'],
+    ['辰巳営業所｜案内図','https://www.tokaikisen.co.jp/cargo/pdf/tatsumi_map.pdf']
+  ],{
+    berth:partial('内貿雑貨用のNA～NM（13船席）。上屋前の接岸位置は模擬です。伊豆諸島向け貨物船が使う船席は未確認です。',1,2,3),
+    length:checked('計1,040 m',1),depth:checked('前面 5.0 m',1),
+    size:checked('1,000載貨重量トン級',1),
+    cargo:checked('大島・利島・新島・式根島・神津島向けに車両、建材、家電、家具などを受け付け',2)
+  }),
   port('nagoya',[
     ['名古屋港管理組合｜金城ふ頭の岸壁','https://www.port-of-nagoya.jp/english/aboutport/facilities/1001388.html'],
     ['名古屋港管理組合｜客船案内','https://www.port-of-nagoya.jp/kanko/senpaku/cruiseguide/1004445.html'],
