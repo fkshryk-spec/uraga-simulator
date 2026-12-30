@@ -766,7 +766,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(shift)camera.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,shift,canvas.clientWidth,canvas.clientHeight);
     else if(camera.view?.enabled)camera.clearViewOffset();
     camera.updateProjectionMatrix();
-    env.update(camera,b,time);
+    env.update(camera,b,time,sim.tender);
     rainField.update(camera,time,rain*(detail===3?.24:detail===2?.6:1),wind,from,day,plan,reduced||detail>=2);
     yokosukaWalls(camera,sim.time,day,offset,!inBay,renderer.getPixelRatio());
     horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!inBay);

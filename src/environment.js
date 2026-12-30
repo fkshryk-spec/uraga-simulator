@@ -266,6 +266,7 @@ uniform float mirrorOn;
 uniform vec2 viewport;
 uniform float time;
 uniform vec4 hull;
+uniform vec4 tenderPose, tenderWater;
 uniform vec4 extent;
 uniform vec2 hullSize;
 uniform float wind;
@@ -414,6 +415,26 @@ void main() {
 #ifdef URAGA_WATER
   if(port>0.&&shade<1.45)col=chibaWaterline(col,local,chop,ripple,rough,port);
 #endif
+  // The mother ship keeps its own occlusion. Disturb only the patch at
+  // the boat, with a short spreading ripple as the falls unload.
+  if(tenderWater.w>0. && d<65.){
+    vec2 delta=p-tenderPose.xy;
+    vec2 boat=mat2(tenderPose.z,-tenderPose.w,tenderPose.w,tenderPose.z)*delta;
+    float halfLength=.48*tenderWater.y;
+    float beam=.46*tenderWater.x*(1.-.61*smoothstep(.31,1.03,-boat.y/halfLength));
+    float rim=length(vec2(boat.x,max(0.,abs(boat.y)-halfLength+beam)))-beam;
+    float elapsed=tenderWater.z;
+    float edge=rim+.24*(ripple.b-.5)+.19*(chop.a-.5);
+    float shadow=(1.-smoothstep(-.25,.88,rim))*tenderWater.w;
+    col*=1.-vec3(.54,.42,.32)*shadow;
+    float wave=edge-elapsed*.86;
+    float lobe=1.-smoothstep(.01,.2,abs(wave));
+    float fizz=smoothstep(.38,.71,mix(chop.a,ripple.b,.62));
+    float splash=smoothstep(-.08,.15,elapsed)*(1.-smoothstep(.32,2.4,elapsed));
+    float froth=(1.-smoothstep(.04,.32,abs(edge)))*(.13+.41*splash)+lobe*.63*splash;
+    col+=vec3(.066,.112,.14)*cos(20.*wave)*splash*daylight*(1.-smoothstep(.12,.52,abs(wave)));
+    col=mix(col,mix(vec3(.1,.16,.18),vec3(.81,.94,.94),daylight),froth*(.34+.66*fizz)*tenderWater.w);
+  }
   float air=d/(1.+cameraPosition.y*.00135);
   vec3 horizon=mix(vec3(.765,.86,.919),vec3(.632,.707,.754),overcast);
   col=mix(col,skyLight(horizon,.025,0.,overcast),1.-exp(-air*.00021));
@@ -560,6 +581,7 @@ export function environment(scene,terrain,coast) {
     moonDir:{value:new T.Vector3()},
     tex:{value:makeSurfaceTexture()},spectral:{value:waveTile()},shore:{value:shoreTint(coast)},
     time:{value:0},hull:{value:new T.Vector4()},
+    tenderPose:{value:new T.Vector4(0,0,1,0)},tenderWater:{value:new T.Vector4(0,0,0,0)},
     hullSize:{value:new T.Vector2(3.1,10)},mirror:{value:null},mirrorOn:{value:0},
     viewport:{value:new T.Vector2(1,1)},cloudCover:{value:.5},wind:{value:windSpeed},waveOrigin:{value:new T.Vector2()},
     swellGain:{value:1},longWave:{value:new T.Vector4(0,0,0,0)},waveHeight:{value:0},
@@ -662,7 +684,14 @@ export function environment(scene,terrain,coast) {
     return uniforms.daylight.value=Number.isFinite(day)?clamp(day,0,1):1;
   }
   return {uniforms,updateSky,lightY,skyBox,water,land,surface,motion,setWind,setDaylight,windOverride:Number.isFinite(param)&&param>=0?windSpeed:null,get wind(){return windSpeed;},
-    update(camera,b,time) {
+    update(camera,b,time,tender) {
+    const contact=uniforms.tenderWater.value;
+    if(tender){
+      const q=tender;
+      uniforms.tenderPose.value.set(q.x,q.z,Math.cos(q.heading),Math.sin(q.heading));
+      contact.set(q.spec.beam,q.spec.length,q.phase==='lower'?q.stroke-6.05:4,
+        Math.max(0,1-q.y/.58));
+    }else contact.w=0;
     skyBox.position.copy(camera.position);
     // Keep the fine grid at the hull in chase view, even for the 150 m escort.
     // A close bridge view and a high chart view follow the camera instead.

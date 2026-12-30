@@ -105,7 +105,9 @@ export function tenderView(T,scene){
       boat=assets.get(kind);root.add(boat);
     }
     const y=q.y+p.detach*.042*Math.sin(q.clock*2);
-    boat.position.set(q.x,y,q.z);boat.rotation.y=-q.heading;
+    const pitch=(q.speed*.004+.006*Math.sin(q.clock*1.48))*p.detach;
+    const roll=(.013*Math.sin(q.clock*2.3)-.07*q.turn)*p.detach;
+    boat.position.set(q.x,y,q.z);boat.rotation.set(pitch,-q.heading,roll,'YXZ');
     rig.position.set(b.sx,b.y,b.sz);rig.rotation.y=-b.h;rig.scale.x=q.dir;
     shelf.scale.z=(L+3.4)/10.4;access.position.z=L*.5+.71;
     for(const {sign,mount,jib,falls,hook} of arms){
