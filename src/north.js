@@ -422,7 +422,7 @@ export function openNorth(T,tools){
       $('wingSwitch').setAttribute('aria-pressed',String(s.wing.armed));
     }
     put('expLocation',regions[groupFor(track.route)]+'　'+s.segment);
-    put('expTime',utc(s.epoch));put('expPos',posText(s));
+    put('expTime',utc(s.epoch));put('expPos',posText(s)+'　水深未確認');
     put('expWx',fmtWx(w)+'　波 '+w.wave.toFixed(1)+' m　視程 '+(w.visibility/1000).toFixed(1)+' km');
     put('expIce',i?fmtIce(i)+'　'+i.status:packText(w.pack));
     put('expAge',[w.source,w.at?'取得 '+utc(w.at):'',i?.source,w.visibilityText].filter(Boolean).join('　'));

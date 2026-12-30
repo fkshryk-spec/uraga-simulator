@@ -25,7 +25,9 @@ test('Arctic passes are local, include permit, draught, western exception and mi
   assert.equal(iceReport({...jan,ship:'lng',formation:'solo'}).blocked,true);
   assert.equal(iceReport({...jan,route:'nw'}).blocked,true);
   assert.equal(iceReport({...sep,permit:false}).blocked,true);
-  assert.equal(iceReport({...sep,ship:'bulk',segment:'サンニコフ海峡'}).blocked,true);
+  // The modelled depth limit is advisory. Independently assessed ice,
+  // visibility and permit restrictions still hold.
+  assert.equal(iceReport({...sep,ship:'bulk',segment:'サンニコフ海峡'}).blocked,false);
   assert.equal(iceReport({...sep,ship:'bulk',segment:'カラ海'}).blocked,false);
   assert.equal(iceReport({...sep,visibility:90}).blocked,true);
   assert.equal(iceReport({...sep,ship:'warship'}).status,'情報不足');

@@ -745,6 +745,36 @@ def outfit(key,pos):
                 box(pearl,s*4.79,h+.41,dz,1.53,.82,2.96)
                 box(white,s*4.79,h+.87,dz,1.82,.18,3.17)
                 box(trim,s*5.565,h+.43,dz,.11,.46,2.7)
+    if key=='usCarrier':
+        # Aft walkway and transom, deep bays and a second recessed gallery.
+        box(trim,0,4.96,158.55,30.2,1.06,1.11)
+        box(grey,0,5.55,159.04,31.35,.28,2.62)
+        box(dark,0,13.53,159.5,31.9,3.33,3.22)
+        box(trim,0,11.68,160.5,33.2,.4,4.8)
+        box(grey,0,15.42,161.77,34,.49,5.76)
+        box(trim,0,15.89,164.45,34,.43,.34)
+        for x in range(-15,16,3):
+            box(grey,x,13.55,161.63,.28,3.39,1.63)
+            box(trim,x,14.94,162,.59,.25,1.2)
+            rod(pearl,(x,11.91,162.72),(x,12.85,162.72),.05)
+            if abs(x)<14:
+                rod(trim,(x,5.3,158.23),(x,7.94,161.11),.15,4)
+                rod(grey,(x,15.42,163.73),(x,18.69,166.13),.135,4)
+        for y in (12.43,12.86):
+            rod(pearl,(-15,y,162.72),(15,y,162.72),.048)
+        for s in sides:
+            for i in range(4):
+                box(trim,s*(4.6+i*2.92),13.4,161.3,1.8,1.32,.14)
+                for j in range(4):box(grey,s*(4.6+i*2.92),12.95+j*.29,161.4,1.77,.105,.15)
+            for x in (5,12):
+                box(ink,x*s,6.84,159.32,2.4,1.1,.16)
+                for i in (-1,1):
+                    rod(grey,(x*s+i*.94,6.29,159.47),(x*s+i*.94,7.38,159.47),.11)
+            for i in range(7):
+                z=136+3*i
+                x=s*(24.86-.265*(z-136))
+                rod(trim,(s*(19.4-.08*(z-136)),10,z),(x,18.51,z),.27,4)
+                rod(grey,(s*(19.4-.08*(z-136)),14.3,z),(x,18.51,z),.165,4)
     if key=='cargoFerry121':
         for x,z in [(-4.21,2),(-4.21,16),(-1.4,4),(4.21,7)]:
             for s in sides:

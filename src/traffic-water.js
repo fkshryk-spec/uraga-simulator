@@ -1,4 +1,4 @@
-import {gridDepth,soundings} from './depth.js';
+import {depthEvidence} from './depth.js';
 import {project,unproject} from './coordinates.js';
 import {availableSpace} from './limits.js';
 // Index projected edges once. A hull sweep only inspects the narrow strip
@@ -66,17 +66,15 @@ export function safeWater(sim,t,point,pad=0){
   // A conservative game mask. Unknown water outside the charted channels
   // must not become a deep-water shortcut for an autonomous vessel.
   if(channels&&draft>chart.fairwayDepth)return false;
-  const epoch=sim.epoch+(sim.time??0)*1000;
+  // Unknown soundings cannot exclude a contact from the water.
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
     const a={x:x+fore*i*s+side*j*c,z:z-fore*i*c+side*j*s};
     if(edge&&coast.outside(a))return false;
     if(channels&&!withinFairway(channels,a.x,a.z))return false;
     if(!depth)continue;
     const pos=unproject(a);
-    // Only near the draught threshold is the full tide and dredging model
-    // necessary. Avoid nine tide interpolations per probe in deep water.
-    const raw=gridDepth(pos);
-    if(raw!=null&&raw<draft+5&&soundings(pos,epoch,draft).depth<draft)return false;
+    const evidence=depthEvidence(pos);
+    if(evidence&&evidence.depth<draft)return false;
   }
   return true;
 }

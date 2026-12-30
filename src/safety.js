@@ -1,4 +1,4 @@
-import {depthAt,soundings,depthWarning} from './depth.js';
+import {depthAt,depthEvidence,depthWarning} from './depth.js';
 import {unproject} from './coordinates.js';
 
 export function validContact(t){
@@ -56,7 +56,8 @@ export function shallowHull(b,read=depthAt){
 export function safetyScan(sim,vx,vz,touch,raft){
   const b=sim.own,h={spec:b.spec},p=sim.forecast??={coast:sim.coast,own:h};
   p.own=h;
-  const draft=(sim.draft??b.spec.draft)+(sim.ulcv?.squat??0);
+  const draft=sim.draft??b.spec.draft;
+  sim.depthUnverified=false;
   sim.shallowWarning=false;
   const near=sim.traffic.filter(t=>t.active&&
     Math.hypot(t.x-b.x,t.z-b.z)<(b.spec.length+t.spec.length+b.spec.beam+t.spec.beam)/2+2*(Math.abs(t.speed)+Math.hypot(vx,vz))+10);
@@ -73,7 +74,12 @@ export function safetyScan(sim,vx,vz,touch,raft){
     }
     if(sim.west&&raft(p,touch))return 'raft';
     if(i%4===0&&hullTouches(h,pos=>{
-      const {depth}=soundings(pos,sim.epoch+((sim.time??0)+sec)*1000,draft);
+      const evidence=depthEvidence(pos);
+      if(!evidence){
+        if(!i)sim.depthUnverified=true;
+        return false;
+      }
+      const {depth}=evidence;
       const warning=depthWarning(depth,draft);
       if(warning==='caution')sim.shallowWarning=true;
       return warning==='shoal';

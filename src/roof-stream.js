@@ -35,6 +35,8 @@ export function roofStream(kind,group,build){
   }
   function receive(e,data){
     e.data=data;
+    // Keep the survey attached to the same row through filtering and binning.
+    for(const [i,v,f] of data.lod2??[])data.rows[i].lod2=[v,f];
     for(const i of data.tanks)siteTanks.add(data.rows[i]);
     const bins=new Map(),side=950;
     for(const row of data.rows){

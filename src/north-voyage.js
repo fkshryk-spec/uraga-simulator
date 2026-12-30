@@ -118,8 +118,7 @@ export function limits(s,track){
       return {end:gate,tender:true,note:'大型・深喫水船はポート・ウィリアムで錨泊。上陸はテンダーを使用（模擬）。'};
     if(track.stages.slice(start,end+1).some(inside))return {end,error:'狭水道の模擬制限を超えます。小型船か湾外出発を選択してください。'};
   }
-  const hazard=track.points.find(p=>p.at>=track.stages[start].at&&p.at<=track.stages[end].at&&ship.draft>p.draft);
-  if(hazard)return {end,error:hazard.segment+'　模擬喫水上限 '+hazard.draft+' m。船か区間を変更してください。'};
+  // Estimated passage depths cannot establish a navigation restriction.
   return {end};
 }
 export function embark(options,track,now){

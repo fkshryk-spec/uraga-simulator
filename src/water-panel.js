@@ -1,6 +1,6 @@
 import {tideAt} from './tide.js';
 import {estimateDepth} from './shore-depth.js';
-import {soundings,depthWarning} from './depth.js';
+import {soundings,depthWarning,depthEvidence} from './depth.js';
 export {soundings};
 import {unproject,timeFmt,dateFmt} from './coordinates.js';
 import {formatDistance} from './distance.js';
@@ -40,24 +40,25 @@ export function sampleLevel(sim,t,tr){
     t('tideStatus',depth==null?tr('現在地の水深は未確認','Local depth unknown'):tr('整備水深 ','Design depth ')+num(depth)+tr(' · 現況未確認',' · present depth unknown'));
     const button=document.getElementById('waterDetails');
     button.title=tr('音戸瀬戸の整備諸元','Ondo design dimensions');
-    button.classList.toggle('urgent',depth!=null&&draft>depth);return;
+    button.classList.remove('urgent');return;
   }
-  const low=!!depthWarning(depth,draft)||sim.shallowWarning;
+  const evidence=depthEvidence(unproject(sim.own));
+  const low=!!depthWarning(evidence?.depth,draft)||sim.shallowWarning;
+  const unknown=tr('水深未確認','Depth unverified');
   const label=tide?tr('潮位 ','Tide ')+tr(tide.name,englishStation(tide.name))+' '+tide.level.toFixed(2)+' m '+(tide.trend>0?'↑':tide.trend<0?'↓':'→'):tr('潮位データ範囲外','Tide unavailable');
   if(tide?.next){
-    t('tideStatus',tr('推算潮位 ','Tide est. ')+tide.level.toFixed(2)+' m LAT '+(tide.trend>0?'↑':tide.trend<0?'↓':'→'));
+    t('tideStatus',unknown+' · '+tr('推算潮位 ','Tide est. ')+tide.level.toFixed(2)+' m LAT '+(tide.trend>0?'↑':tide.trend<0?'↓':'→'));
     t('projectionNote',(tide.next.high?tr('次の満潮 ','High '):tr('次の干潮 ','Low '))+turnTime(tide)+' · '+tide.next.level.toFixed(2)+' m');
     const button=document.getElementById('waterDetails');
     button.title=tr('現地の満干潮と潮位曲線','Local tide predictions and curve');
     button.classList.remove('urgent');
     return;
   }
-  const alt=bottom==null?estimateDepth(unproject(sim.own),sim.coast):null;
-  const reading=estimated?tr('想定水深 ','Model depth ')+num(depth):alt?tr('近傍推定 ','Nearby est. ')+num(alt.depth+(tide?.offset??0)):tr('水深 ','Depth ')+num(depth);
+  const reading=evidence?tr('公表岸壁水深 ','Berth depth ')+num(evidence.depth)+(sim.depthUnverified?' · '+unknown:''):unknown;
   t('tideStatus',reading+' · '+label+(low?tr(' · 浅水注意',' · Shallow'):''));
   const button=document.getElementById('waterDetails');
   button.classList.toggle('urgent',low);
-  button.title=tr('天文潮位は代表地点の表基準。UKC概算 ','Station predictions use a local datum. Est. UKC ')+num(ukc);
+  button.title=evidence?tr('公表水深と喫水の差 ','Published depth minus draft ')+num(evidence.depth-draft):tr('船底余裕は未確認','Under-keel clearance unverified');
 }
 function plot(svg,pos,at,tr){
   const station=tideAt(at,pos);
@@ -136,7 +137,7 @@ export function waterPanel(getSim,tr,refresh){
       estimated?['航行水域・基準水深','Model bed depth',num(bottom)]:['海底格子の水深','Grid depth',num(bottom)],
       ['平均海面との差','Sea level vs MSL',tide?signed(tide.offset):'—'],
       estimated?['想定水深（補正後）','Adjusted depth',num(depth)]:['推算水深','Est. depth',num(depth)],
-      ['船底余裕（概算）','Est. static UKC',num(ukc)]
+      ['公表水深と喫水の差','Published depth minus draft',depthEvidence(pos)?num(depthEvidence(pos).depth-(sim.draft??sim.own.spec.draft)):tr('水深未確認','Depth unverified')]
     ];
     const chiba=pos.lon>=140.088&&pos.lon<=140.102&&pos.lat>=35.591&&pos.lat<=35.595;
     if(sim.mode==='irago'){

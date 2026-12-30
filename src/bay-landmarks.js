@@ -565,6 +565,12 @@ export function bayLandmarks(scene){
       if(dist>range+480){release(s);continue;}
       if(!s.group&&dist<=range)build(s,sim,low);
       if(s.group)updateDetail(s,dist);
+      if(s.group&&s.type==='icon'&&['hotel','office','tower'].includes(s.row[1])){
+        const coast=scene.userData.uragaCity?.group;
+        s.group.visible=!(coast?.visible&&coast.children.some(mesh=>mesh.visible&&
+          mesh.userData.measuredIcons?.some(([h,x,z])=>Math.abs(s.row[5]-h)<10&&
+            Math.hypot(x-s.x,z-s.z)<(s.row[1]==='hotel'?42:10))));
+      }
       const lights=s.group?.userData.lamps;
       if(lights){
         lights.visible=opacity>0;

@@ -58,7 +58,7 @@ export function ulcvStep(sim,dt,depth){
   st.squat=Math.min(2.5,.007*kt*kt*(1+.6*confined));
   st.margin=water>0?water-draft-st.squat:null;
   st.berth=near?.e;
-  st.blocked=near?.e.part===154||!!near&&st.margin<=0;
+  st.blocked=near?.e.part===154||!!near&&near.d<=100&&(sim.draft??draft)>=near.e.depth;
   const ready=sim.tugs?.boats.filter(t=>t.phase==='ready')??[];
   if(!f||f.gap>160||!ready.length)st.assisted=false;
   else if(ready.some(t=>Math.abs(t.force)>1))st.assisted=true;

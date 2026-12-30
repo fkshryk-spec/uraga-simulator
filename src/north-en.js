@@ -615,6 +615,7 @@ const terms={
   "減水期": "Low water season",
   "・模擬水深": " · Simulated depth",
   "m　浅瀬注意": "m  Beware of shoals",
+  "水深未確認": "Depth unverified",
   "喫水余裕不足": "Low under-keel clearance",
   "同速15 kt換算（待機なし・推定） 喜望峰": "15 kt, no waits (est.) · Cape of Good Hope",
   "／ スエズ": "/ Suez",

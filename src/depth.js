@@ -60,6 +60,15 @@ export function soundings(pos,epoch,draft){
   const estimated=floor!=null&&(bottom!==base||depth!==raw);
   return {tide,bottom,depth,ukc,estimated};
 }
+// Only nominal depths tied to documented berth strips may decide grounding.
+// Neither a positive grid sample nor a model floor certifies a fairway.
+export function depthEvidence(pos){
+  if(!Number.isFinite(pos?.lon)||!Number.isFinite(pos.lat))return null;
+  const berth=ulcvBed(pos);
+  if(berth!=null&&!isDry(pos))return {depth:berth,reference:'ULCV-PORTS.md'};
+  if(tatsumiBed(pos)!=null&&!isDry(pos))return {depth:5,reference:'TATSUMI.md'};
+  return null;
+}
 export function depthWarning(depth,draft){
   if(!Number.isFinite(depth))return null;
   if(draft>0&&depth<draft)return 'shoal';

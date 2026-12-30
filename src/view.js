@@ -31,6 +31,7 @@ import {trafficAppearance} from './vessel-kind.js';
 import {coastalAppearance} from './coastal-merchant.js';
 import {foreign} from './passage-rules.js';
 import {departure} from './departure.js';
+import {prepareVerny,westWaterfront} from './verny.js';
 import {makeMikasa} from './mikasa.js';
 import {mikasaSite,memorialPark,prepareMikasaGround} from './mikasa-park.js';
 import {project,unproject} from './coordinates.js';
@@ -175,6 +176,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   lightCamera.updateProjectionMatrix();
   scene.add(hemi,sun,sun.target);
   prepareMikasaGround(terrain);
+  prepareVerny(terrain);
+  const west=westWaterfront(T,scene);
   const env=environment(scene,terrain,coast),defaultWind=env.wind;
   // Only the Chiba Central Wharf comparison uses this daylight treatment.
   // Shading follows the simulated sun; neither the clock nor the weather changes.
@@ -634,6 +637,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     env.land.position.y=-offset;
     scene.userData.tideOffset=offset;
     streaming=shore(b,overview&&!bow,offset,reduced,inBay&&!sim.cover);
+    streaming=west.update(inBay&&!sim.cover?b:null,offset,sim.epoch+sim.time*1000,day)||streaming;
     streaming=env.surface.updateBay(inBay&&!sim.cover&&!renderer.compat,b,reduced||canvas.clientWidth<820)||streaming;
     streaming=env.surface.update(inBay&&!sim.cover&&!renderer.compat,reduced||canvas.clientWidth<820,b.z< -11600)||streaming;
     if(!city && inBay && b.z<-29500)city=makeCity(scene);
@@ -981,7 +985,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         osaka?.dispose?.();
         ryukyuHarbors?.dispose?.();
         if(decoder){hullSurface(null);decoder.dispose();}
-        hose.dispose();fittings.dispose();islandPorts?.dispose();
+        west.dispose();hose.dispose();fittings.dispose();islandPorts?.dispose();
         portLayer?.dispose();
         coastSun.dispose();
         rainField.dispose();shoals.dispose();

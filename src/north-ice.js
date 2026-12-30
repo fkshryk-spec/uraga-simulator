@@ -208,7 +208,7 @@ function restrictions(o,c,own,ship,escorted){
   const escort=!high&&(c.conc>6||c.pressure>.52||ship.independentRio< -10||
     own.pc==='IA'&&risk||c.closed&&c.conc>=4)||own.id==='lng'&&c.east&&c.closed&&c.conc>8;
   const reason=o.permit===false?'許可期間外（模擬）':
-    own.draft>c.limit?'喫水超過・上限 '+c.limit+' m（推定）':
+    // Estimated depth limits remain advisory, independent of ice clearance.
     o.visibility<150?'視程不足・回復待ち':
     c.closed&&!high&&c.conc>=6&&(c.nw||c.east||own.pc==='IA')?'冬季の氷級不足・氷況の改善待ち':
     c.pressure>=.94&&own.id!=='breaker'?'氷圧上昇・後退か迂回':
@@ -220,7 +220,7 @@ function restrictions(o,c,own,ship,escorted){
   if(escort)return {status:'砕氷船護衛必須',blocked:!escorted,escort,reason:escorted?
     (ship.edge?'幅の狭い氷路・両舷の抵抗増':'先導船に続き減速'):'単独不可・砕氷船の合流待ち'};
   const condition=ship.rio<0?'RIO 低下・減速':o.visibility<1000?'視界不良・減速':c.pressure>.55?'氷圧上昇':
-    c.old>=.5?'多年氷が混在':c.conc>=5?'流氷の密接度上昇':c.limit<Infinity?'浅い海峡・喫水注意':'';
+    c.old>=.5?'多年氷が混在':c.conc>=5?'流氷の密接度上昇':c.limit<Infinity?'水深未確認':'';
   return {status:condition?'条件付き可':'単独航行可',blocked:false,reason:condition||'模擬基準内',escort};
 }
 function invalid(){

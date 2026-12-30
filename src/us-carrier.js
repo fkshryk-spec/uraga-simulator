@@ -1,6 +1,5 @@
 import * as T from 'three';
 import {hullEnamel,finishHull} from './paint.js';
-import { parkAircraft } from './carrier-aircraft.js';
 
 // A generic 333 m flattop. Metres above the waterline, bow along -Z.
 // Dimensions and approximations are documented in 米空母モデル.md.
@@ -58,7 +57,7 @@ function build(){
   const stations=[
     [-164,.15,.4],[-155,2.2,6],[-141,6.8,11.8],[-118,12.6,16.2],
     [-90,17.1,19.9],[-58,19.7,21.7],[-31,20.42,22.5],[52,20.42,22.5],
-    [91,19.7,22],[124,17.2,20.5],[144,12,18.9],[158,7.3,17.6]
+    [91,19.7,22],[124,18.6,20.5],[144,16.8,18.9],[158,14.6,17.6]
   ];
   const sections=stations.map(([z,w,t],i)=>{
     const r=i===0?1:0;
@@ -235,8 +234,7 @@ function build(){
     for(let i=-3;i<=3;i++)box(ash,26.45+i,hi+1.45,z+.42,.103,2.59,.13);
     rod(black,[26.45,hi,z],[26.45,hi+6.3,z],.225,8,.07);
   }
-  // Parked aircraft and tractors share the hull's cached vertex buffer.
-  parkAircraft({tri,quad,cap,band,rod});
+  // Aircraft stream separately. Only the tow tractors are baked into the ship.
   for(const [x,z] of [[25,7],[24,12],[21,60],[21,66],[-22.4,79],[-22,87]]){
     box(0x272d31,x,20.12,z,2.86,.1,4.6);
     box(0xd99d2e,x,20.86,z,2.3,.84,4.14);

@@ -43,7 +43,8 @@ export function landTest(rings){
   };
 }
 export function compileRoofs(kind){
-  let sources,rings;
+  let sources,rings,legacyCoast;
+  const actual=new Map();
   const skip=new Set(),features=new Set();
   if(kind==='bay'){
     sources=[load('buildings'),load('coastal-buildings'),load('chiba-buildings')];
@@ -63,12 +64,32 @@ export function compileRoofs(kind){
     skip.add('-6885,-3903');
   }
   const land=landTest(rings),tiles=new Map(),seen=new Set();
+  // Replace older PLATEAU/GSI rows only when the new roof passes this
+  // particular scene's shoreline check. Preserve tank classifications.
+  if(kind==='bay'||kind==='shore'){
+    const coast=load('kanagawa-plateau');
+    const measured=load('kanagawa-lod2');
+    legacyCoast=sources[kind==='bay'?1:sources.length-1];
+    const tankSites=new Set(legacyCoast.tanks.map(i=>key(legacyCoast.roofs[i])));
+    const roofs=[],tanks=[];
+    coast.roofs.forEach((row,i)=>{
+      if(!land(row)||skip.has(key(row)))return;
+      if(measured[i]){
+        const [,vertices,triangles]=measured[i];
+        actual.set(row,[vertices,triangles]);
+      }
+      if(coast.replace[i].some(xy=>tankSites.has(xy.join(','))))tanks.push(roofs.length);
+      roofs.push(row);
+      for(const xy of coast.replace[i])skip.add(xy.join(','));
+    });
+    sources.splice(sources.indexOf(legacyCoast),0,{roofs,tanks});
+  }
   let water=0,total=0;
   for(const src of sources){
     const tanks=new Set(src.tanks);
     for(const [i,row] of src.roofs.entries()){
       const [h,x,z]=row;
-      if(features.has(key(row))||skip.has(key(row))&&src===sources.at(-1))continue;
+      if(features.has(key(row))||skip.has(key(row))&&src===(legacyCoast??sources.at(-1)))continue;
       // At Shibaura PLATEAU also describes the anchorage of Rainbow Bridge.
       // Keep it out of the generic windowed tower pass. The separate Blender
       // asset includes its concrete shell and a passage for the lower deck.
@@ -90,6 +111,7 @@ export function compileRoofs(kind){
       if(!tiles.has(id))tiles.set(id,{x:(a+.5)*cell,z:(b+.5)*cell,side:cell,max:0,rows:[],tanks:[]});
       const tile=tiles.get(id);
       if(tanks.has(i))tile.tanks.push(tile.rows.length);
+      else if(actual.has(row))(tile.lod2??=[]).push([tile.rows.length,...actual.get(row)]);
       tile.rows.push(row);
       tile.max=Math.max(h,tile.max);
       total++;
@@ -146,7 +168,7 @@ export function roofManifest(pack,masks={}){
     const {tiles,water,total}=compileRoofs(name);
     if(name!=='west')reserveYardSpace(tiles,masks);
     console.log(name,tiles.length,'tiles,',total,'roofs,',water,'water overlaps omitted');
-    index[name]=tiles.map(({x,z,side,max,rows,tanks})=>({x,z,side,max,...pack({rows,tanks})}));
+    index[name]=tiles.map(({x,z,side,max,rows,tanks,lod2})=>({x,z,side,max,...pack({rows,tanks,lod2})}));
   }
   return index;
 }

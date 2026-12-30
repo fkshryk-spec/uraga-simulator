@@ -1,3 +1,4 @@
+import {airGroup} from './deck-air.js';
 // One compressed ship per file, not a catalogue download. All visible copies
 // of a design reuse the same geometry. Keep the original hierarchy, paint,
 // paddles, heave, hydrofoil lift, navigation lights and shadow settings.
@@ -66,7 +67,26 @@ export async function fleetModel(T,{readPack,decode,packs=FLEET_GLB}){
     if(!scaled.has(style))scaled.set(style,source.clone().scale(style.x,style.y,style.z));
     return scaled.get(style);
   }
+  let deck;
+  const aircraft=new WeakMap();
+  function flightDeck(){
+    if(!packs.deckair)return;
+    if(!deck){
+      deck={parts:new Map(),loading:true};
+      loading++;
+      decode(packs.deckair,readPack).then(root=>root.traverse(obj=>{
+        if(!obj.isMesh)return;
+        const geometry=mountFleet(T,obj);
+        if(closed)geometry.dispose();
+        else deck.parts.set(obj.name,geometry);
+      })).catch(err=>{deck.parts.clear();console.warn('Deck detail unavailable',err);})
+        .finally(()=>{deck.loading=false;loading--;});
+    }
+    return deck;
+  }
   function restore(body){
+    aircraft.get(body)?.userData.release();
+    aircraft.delete(body);
     const mesh=body.children[0];
     if(mesh&&base.has(mesh)){
       mesh.geometry=base.get(mesh);
@@ -91,12 +111,19 @@ export async function fleetModel(T,{readPack,decode,packs=FLEET_GLB}){
     if(state.fleetReady===key)return false;
     if(state.fleetReady)restore(body);
     const item=reduced?undefined:request(name,distance===null);
+    const air=key==='usCarrier'?flightDeck():null;
+    if(air&&(air.loading||!air.parts.size))return air.loading;
     const geometry=reduced?silhouette(state.silhouette):item?.geometry;
     if(geometry){
       // Retain the original non-indexed silhouette if the Havana fallback
       // happened to finish before the Blender package.
       if(!base.has(mesh))base.set(mesh,mesh.userData?.havanaBase??mesh.geometry);
       mesh.geometry=geometry;state.fleetReady=key;
+      if(air){
+        const display=airGroup(T,air.parts,mesh);
+        body.add(display);
+        aircraft.set(body,display);
+      }
       pool.add(body);
       for(const b of pool)if(!b.parent&&b!==body)restore(b);
     }
@@ -111,6 +138,7 @@ export async function fleetModel(T,{readPack,decode,packs=FLEET_GLB}){
     for(const {geometry} of known.values())geometry?.dispose();
     for(const geometry of traffic?.values()??[])geometry.dispose();
     for(const geometry of scaled.values())geometry.dispose();
+    for(const geometry of deck?.parts.values()??[])geometry.dispose();
     traffic?.clear();scaled.clear();
     known.clear();
   }};

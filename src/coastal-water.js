@@ -50,7 +50,7 @@ export function localWater(s){
   if(season){
     const [a,b,lo,hi]=season,high=a>b?month>=a||month<=b:month>=a&&month<=b;
     const depth=(high?hi:lo)+.6*Math.sin(s.lon*6+s.lat*4);
-    return (high?'増水期':'減水期')+'・模擬水深 '+depth.toFixed(1)+' m　浅瀬注意'+(depth<s.ship.draft+1?'　喫水余裕不足':'')+'（推定）';
+    return (high?'増水期':'減水期')+'・模擬水深 '+depth.toFixed(1)+' m（推定）　水深未確認';
   }
   if(s.id==='af'||s.id==='af-suez')return '同速15 kt換算（待機なし・推定） 喜望峰 '+duration('af',15)+' ／ スエズ '+duration('af-suez',15);
   if(s.region==='cn')return '沿岸VTS・模擬交通　'+(s.lat>32?'黄海・渤海':s.lat>27?'長江河口・杭州湾':'華南・珠江河口')+'　浅瀬・'+rising+'（推定）';

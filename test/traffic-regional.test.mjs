@@ -9,6 +9,7 @@ import {network} from '../src/traffic-graph.js';
 import {regionalLanes,prepareWestVoyages} from '../src/traffic-regional.js';
 import {safeWater,safeAdvance} from '../src/traffic-water.js';
 import {portNames} from '../src/ports.js';
+import {quayPoint} from '../src/tatsumi.js';
 import {cleanTraffic} from '../src/safety.js';
 
 test('every packed chart assigns directed lanes or holds moving reports, including small river craft',()=>{
@@ -80,7 +81,13 @@ test('traffic uses full beam, bow, exclusion boxes and vessel-specific depth, re
   const pos=project(139.68,35.162);
   const small={...pos,heading:0,spec:{length:20,beam:5,draft:1}};
   assert.equal(safeWater(sim,small,small),true);
-  assert.equal(safeWater(sim,{...small,spec:{...small.spec,draft:13}},small),false);
+  // A coarse shallow grid cell does not invalidate a vessel report.
+  const deep={...small,spec:{...small.spec,draft:13}};
+  assert.equal(safeWater(sim,deep,small),true);
+  // Preserve both sides of the draught test in a published 5 m berth.
+  const published=quayPoint(540,50);
+  assert.equal(safeWater(sim,small,published),true);
+  assert.equal(safeWater(sim,deep,published),false);
   const aground=6;
   const snapshot={features:[{id:1,geometry:{type:'Point',coordinates:[139.68,35.162]},
     properties:{kind:'vessel',type:70,draught:12.5,cog:0,nav_status:aground,sog:6}}]};

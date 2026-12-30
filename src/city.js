@@ -3,13 +3,16 @@ import * as T from 'three';
 import {portPaint} from './paint.js';
 import {hasAriakeModel} from './ariake.js';
 import {inTatsumiYard} from './tatsumi.js';
+import {inVerny} from './verny.js';
+import {addPlateauMesh} from './plateau-lod2.js';
 import {roofStream} from './roof-stream.js';
 import coast from '../data/coast.json' with {type:'json'};
 
 
 // Draw in the same local metre grid and daylight colour space as the coast.
 // uv = metres along a wall, metres from the first storey. Horizontal surfaces
-// use planar UV. profile.x is a stable seed, profile.y is the local roof level.
+// use planar UV. profile.x is a stable seed, abs(profile.y) the roof level.
+// A negative height identifies a blind end wall. No extra per-vertex fields.
 export function facade(daylight={value:1}) {
   return new T.ShaderMaterial({
     fog:true,
@@ -43,7 +46,7 @@ export function facade(daylight={value:1}) {
         return ((floor(b)-floor(a))*width+min(fract(b),width)-min(fract(a),width))/span;
       }
       void main(){
-        float id=meta.x,h=meta.y;
+        float id=meta.x,h=abs(meta.y);
         vec3 V=cameraPosition-wp;
         float dist=length(V);
         V/=max(.001,dist);
@@ -58,6 +61,17 @@ export function facade(daylight={value:1}) {
         if(h<22.&&id>=0.&&id<1.){
           vec3 pigment=mix(vec3(.47,.64,.64),vec3(.84,.50,.36),smoothstep(.28,.77,finish));
           wall=mix(wall,pigment,.64*smoothstep(.44,.81,fract(id*107.)));
+        }
+        // Keep adjacent faces consistent in colour, but vary construction,
+        // floor spacing and window style by building rather than by camera.
+        float palette=fract(id*29.87);
+        vec2 metre=max(fwidth(st),vec2(.003));
+        float closeFace=1.-smoothstep(.21,1.14,max(metre.x,metre.y));
+        if(id>=0.){
+          vec3 basePaint=palette<.21?vec3(.91,.882,.792):
+            palette<.43?vec3(.622,.709,.756):palette<.65?vec3(.72,.692,.644):
+            palette<.84?vec3(.835,.849,.842):vec3(.568,.437,.374);
+          wall=mix(wall,basePaint,h<24.?.59:.42);
         }
         vec3 c,emission=vec3(0.);
         if(id<0.){
@@ -75,6 +89,22 @@ export function facade(daylight={value:1}) {
             c+=.14*pow(max(dot(reflect(-L,n),V),0.),18.);
           }
           c*=mix(vec3(.62,.695,.76),vec3(1.08,1.04,.975),lit);
+        }else if(meta.y<0.){
+          // Windowless service walls, precast joints and recessed vents.
+          float bay=3.6+3.4*finish;
+          float joint=band(st.x/bay,.021,metre.x/bay);
+          float jointY=band(st.y/3.4,.024,metre.y/3.4);
+          float reveal=band(st.x/bay+.032,.049,metre.x/bay);
+          float panel=rand2(floor(st/vec2(bay,3.4))+id*19.);
+          c=wall*(.96+(panel-.5)*.107*closeFace-.18*max(joint,jointY)-.06*reveal);
+          if(h>6.&&palette>.47){
+            float vent=band(st.x/(bay*2.)+.5,.184,metre.x/(bay*2.))
+                      *(1.-smoothstep(.37,.62,abs(st.y-h*.78)));
+            c=mix(c,vec3(.23,.292,.32)+.12*band(st.y/.18,.27,metre.y/.18),vent);
+          }
+          c*=1.-.24*exp(-abs(h-st.y-.6)*2.7);
+          c*=mix(vec3(.56,.62,.69),vec3(1.18,1.13,1.03),sun);
+          c*=.65+.35*smoothstep(.0,3.,st.y);
         }else if(id>2.){
           // Corrugated siding, loading bays and a clerestory on low, broad
           // industrial footprints. The original wall plane remains fixed.
@@ -98,13 +128,19 @@ export function facade(daylight={value:1}) {
           }else{
             float cap=1.-smoothstep(.4,.65,h-st.y);
             float spacing=7.8+4.*fract(seed*11.);
-            float doors=band(st.x/spacing,.46,fp.x/spacing)*(1.-smoothstep(3.8,4.2,st.y));
-            float strip=band(st.x/2.45,.85,fp.x/2.45)*(1.-smoothstep(.58,1.2,abs(st.y-h*.73)));
+            float xBay=st.x/spacing;
+            float loading=rand2(vec2(floor(xBay+.5),seed*58.));
+            float doors=band(xBay,.42+.18*palette,fp.x/spacing)*(1.-smoothstep(3.8,4.2,st.y));
+            doors*=mix(.76,smoothstep(.1,.28,loading),closeFace);
+            float strip=band(st.x/(2.22+.95*finish),.78,fp.x/(2.22+.95*finish))
+                       *(1.-smoothstep(.46,1.12,abs(st.y-h*(.65+.17*palette))))*step(.18,seed);
             c=mix(wall,trim,cap);
             c*=1.-.17*band(st.x/.59,.21,fp.x/.59);
             c=mix(c,vec3(.185,.257,.29),strip*.93);
             emission=vec3(.611,.59,.455)*strip*smoothstep(.75,.83,seed);
-            c=mix(c,wall*.56,doors);
+            c=mix(c,wall*(.46+.23*finish),doors);
+            c*=1.-.185*band(xBay+.5,.041,fp.x/spacing);
+            c=mix(c,trim,.54*(1.-smoothstep(.08,.43,abs(st.y-h*.87))));
             // Rolled shutter ribs, recessed loading bays and a low sill.
             float nearBay=doors*(1.-smoothstep(.09,.58,fp.y));
             float edge=band(st.x/spacing,.414,fp.x/spacing);
@@ -116,20 +152,31 @@ export function facade(daylight={value:1}) {
         }else if(N.y>.5){
           c=mix(vec3(.41,.46,.5),vec3(.81,.808,.79),fract(id*117.));
           if(h<12.)c=mix(c,mix(vec3(.169,.242,.313),vec3(.443,.254,.196),warm),.56);
-          vec2 sheets=st/vec2(2.2,4.4);
+          vec2 sheets=st/vec2(1.42+1.71*palette,3.67+2.41*finish);
           vec2 fp=max(fwidth(sheets),vec2(.002));
           c*=1.-.165*max(band(sheets.x,.045,fp.x),band(sheets.y,.028,fp.y));
           c*=.96+.08*mix(rand2(floor(st/6.)),.5,smoothstep(.25,.9,max(fp.x,fp.y)));
+          if(h>13.&&palette>.61){
+            float bay=band(sheets.x*.4,.68,fp.x*.4)*band(sheets.y*.55,.29,fp.y*.55);
+            c=mix(c,vec3(.25,.369,.426),bay*.45);
+          }
           if(N.y<.9999)c*=mix(vec3(.63,.69,.76),vec3(1.21,1.14,1.08),sun);
         }else{
           bool glass=(id<.26 || h>142.&&id<.58) && h>23.;
-          bool balcony=!glass && h>14. && id>.43;
-          float floorHt=glass?3.95:2.87+.58*finish;
+          bool balcony=!glass && h>12. && id>.61;
+          bool ribbon=!glass&&!balcony&&h>9.&&finish>.48;
+          float floorHt=glass?3.65+.64*palette:ribbon?3.64:2.84+.62*finish;
           floorHt=h/max(1.,floor(h/floorHt+.5));
-          vec2 tile=st/vec2(glass?1.75:2.72+fract(id*9.)*.9,floorHt);
+          float pitch=glass?1.48+.77*finish:balcony?3.38+.84*palette:ribbon?1.88+.47*palette:2.41+1.43*palette;
+          vec2 tile=st/vec2(pitch,floorHt);
           vec2 fp=max(fwidth(tile),vec2(.002));
-          float winX=band(tile.x+.5,glass?.954:(balcony?.809:.675),fp.x);
-          float winY=band(tile.y+.5,glass?.808:(balcony?.762:.57),fp.y);
+          float winX=band(tile.x+.5,glass?.954:balcony?.809:ribbon?.926:.39+.23*finish,fp.x);
+          float winY=band(tile.y+.5,glass?.808:balcony?.762:ribbon?.46:.39+.2*palette,fp.y);
+          // Stair cores and interspersed solid bays break the repeating grid.
+          float rhythm=3.+floor(palette*5.);
+          float core=band(tile.x/rhythm,.94/rhythm,fp.x/rhythm);
+          if(!glass&&finish>.2)winX*=1.-core;
+          float floorTint=rand2(vec2(id*74.,floor(tile.y)));
           float cell=rand2(floor(tile)+vec2(id*301.));
           // Stable window occupancy, fading to its average at a distance
           // rather than turning the whole building into a field of sparks.
@@ -140,11 +187,12 @@ export function facade(daylight={value:1}) {
           cell=mix(cell,.5,smoothstep(.37,1.55,max(fp.x,fp.y)));
           // The reflected skyline is lower on the facade as the observer
           // climbs. Integrate thin mullions, spandrels and balcony rails.
-          float skyline=.056+.09*rand2(floor(vec2((N.x+V.z)*9.,id*87.)));
+          float skyline=.058+.074*rand2(floor(vec2(N.x*9.,id*87.)))+.016*V.z;
           float ref=smoothstep(-.13,.21,-V.y-skyline+st.y*.00086+.05*N.x);
           float grazing=pow(1.-clamp(dot(N,V),0.,1.),3.);
           vec3 pane=mix(vec3(.073,.128,.159),vec3(.489,.702,.839),ref);
-          pane*=.69+.52*cell;
+          pane*=.67+.38*cell+.25*mix(floorTint,.5,blur);
+          pane*=mix(vec3(.84,1.03,1.04),vec3(1.09,.974,.916),palette);
           pane+=vec3(.16,.20,.24)*grazing;
           pane+=vec3(.97,.927,.776)*smoothstep(.84,.95,cell)*.27;
           if(glass)wall=mix(wall,vec3(.275,.417,.49),.82);
@@ -155,7 +203,7 @@ export function facade(daylight={value:1}) {
           float closePane=winX*(1.-blur);
           c*=1.-.25*closePane*winY*band(tile.y+.32,.145,fp.y);
           c+=.11*closePane*band(tile.y-.19,.048,fp.y);
-          float column=band(tile.x/4.,.047,fp.x/4.);
+          float column=band(tile.x/rhythm,.166/rhythm,fp.x/rhythm);
           c=mix(c,wall*1.06,column*.8);
           if(balcony){
             float rail=band(tile.y-.203,.31,fp.y);
@@ -168,7 +216,7 @@ export function facade(daylight={value:1}) {
           }
           float seam=band(tile.y,.04,fp.y);
           c*=1.-.20*seam;
-          if(!glass&&h>5.){
+          if(!glass&&h>5.&&palette>.59){
             // Recesses at street level, masonry piers, and shop awnings.
             float cover=1.-smoothstep(.11,.52,max(fp.x,fp.y));
             float bays=band(tile.x*.5+.5,.78,fp.x*.5);
@@ -190,6 +238,10 @@ export function facade(daylight={value:1}) {
         // Static contact occlusion in facade metres. Fade subpixel lips
         // before they alias. Interior lights are applied after this pass.
         if(N.y<.5){
+          if(st.y<0.){
+            c=mix(c,vec3(.34,.352,.355)*(.68+.48*sun),smoothstep(.0,.13,-st.y));
+            emission*=smoothstep(-.13,.0,st.y);
+          }
           float contact=1.-smoothstep(-.12,.84,abs(st.y));
           float lip=1.-smoothstep(.07,.67,abs(h-st.y-.24));
           float visible=1.-smoothstep(.32,1.65,fwidth(st.y));
@@ -266,6 +318,16 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
         indices.push(k,k+1,k+2,k,k+2,k+3);
       }
     }else{
+      if(longSide&&!tank){
+        // Orient seams with the building rather than north. Align to a
+        // local origin as well, avoiding metre UV precision loss offshore.
+        const [a,b]=longSide,tx=(b.x-a.x)/longest,tz=(b.y-a.y)/longest;
+        for(let i=0;i<ring.length;i++){
+          const x=ring[i].x-a.x,z=ring[i].y-a.y;
+          uv[2*(start+i)]=x*tx+z*tz;
+          uv[2*(start+i)+1]=z*tx-x*tz;
+        }
+      }
       for(const [a,b,c] of T.ShapeUtils.triangulateShape(ring,[])){
         indices.push(start+a,start+c,start+b);
       }
@@ -283,14 +345,19 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
         bx=(b.x-tank[1])/rb; bz=(b.y-tank[2])/rb;
       }
       const k=pos.length/3;
-      const gable=pitch&&i%2!==pitch.axis,h=gable?height:eave;
+      const gable=pitch&&i%2!==pitch.axis;
+      const [u,v]=longSide;
+      const endWall=Math.abs(nx*(v.x-u.x)+nz*(v.y-u.y))>.82*longest;
+      const blind=!tank&&(height<3.2||length<3.8||gable||
+        (endWall&&length<longest*.74&&(seed>.33||height<18)));
+      const h=(gable?height:eave)*(blind?-1:1);
       vertex(a.x,base-skirt,a.y,ax,0,az,s,-skirt,seed,h);
       vertex(a.x,base+eave,a.y,ax,0,az,s,eave,seed,h);
       vertex(b.x,base+eave,b.y,bx,0,bz,s+length,eave,seed,h);
       vertex(b.x,base-skirt,b.y,bx,0,bz,s+length,-skirt,seed,h);
       indices.push(k,k+1,k+2,k,k+2,k+3);
       if(gable){
-        vertex((a.x+b.x)/2,base+height,(a.y+b.y)/2,nx,0,nz,s+length/2,height,seed,height);
+        vertex((a.x+b.x)/2,base+height,(a.y+b.y)/2,nx,0,nz,s+length/2,height,seed,h);
         indices.push(k+1,k+4,k+2);
       }
       s+=length;
@@ -300,13 +367,17 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
   for(const row of rows){
     if(pending){pending.end=indices.length;pending=null;}
     const [height,cx,cz]=row;
+    if(inVerny(cx,cz))continue;
     const ring=[];
     for(let k=3;k<row.length;k+=2)ring.push(new T.Vector2(cx+row[k]/2,cz+row[k+1]/2));
     // Neighbouring roof patches often form parts of the same tower.
     const scale=height<18?9:site?15:48;
     const seed=((Math.imul(Math.floor(cx/scale),73856093)^Math.imul(Math.floor(cz/scale),19349663))>>>0)%65521/65521;
-    const area=T.ShapeUtils.area(ring);
-    if(roofDetail&&area>=340&&area<22000&&height>=5&&height<=38&&ring.length<=10&&!site?.tanks?.has(row)){
+    // Projected 3D Tiles and vector tiles can have opposite ring winding.
+    // Keep the stored footprint untouched while making wall normals face out.
+    const signedArea=T.ShapeUtils.area(ring),area=Math.abs(signedArea);
+    if(signedArea<0)ring.reverse();
+    if(!row.lod2&&roofDetail&&area>=340&&area<22000&&height>=5&&height<=38&&ring.length<=10&&!site?.tanks?.has(row)){
       pending={row,start:indices.length,area,seed};
       lots.push(pending);
     }
@@ -322,14 +393,29 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
       }
       // A level terrace on sloping ground, measured against the visible mesh.
       if(site.ground.bounds)[bottom,top]=site.ground.bounds(ring,bottom,top);
-      const base=site.ground.bounds?top+.04:Math.max(ground,top-height+.6);
+      else if(roofDetail&&area>100){
+        // In the bay view only a height sampler is available. Check long
+        // facades between corners for terrain crossing the skirt or eaves.
+        for(let k=0;k<ring.length;k++){
+          const a=ring[k],b=ring[(k+1)%ring.length];
+          const steps=Math.min(10,Math.ceil(a.distanceTo(b)/22));
+          for(let j=1;j<steps;j++){
+            const t=j/steps,y=site.ground(a.x+t*(b.x-a.x),a.y+t*(b.y-a.y));
+            bottom=Math.min(bottom,y);
+            top=Math.max(top,y);
+          }
+        }
+      }
+      const base=site.ground.bounds?top+.04:Math.max(ground,top-Math.min(1,height*.12));
       if(pending){pending.base=bottom-.42;pending.height=height+base-pending.base;}
-      const hall=area>1050 && height<20;
+      if(roofDetail&&row.lod2&&addPlateauMesh(row,base,bottom,seed,pos,indices,vertex))continue;
+      const hall=(area>1050&&height<20)||(area>2900&&height<26&&seed<.67);
       const pitch=roofDetail&&site.gables!==false&&!tank&&(hall||height<14&&area>180&&seed<.47)?warehousePitch(ring,height,seed):null;
       edge=shell(ring,base,height,tank?-1-seed:hall?3+seed:seed,base-bottom+.65,tank?row:null,pitch);
       roof=base+height;
       if(pitch||!roofDetail||tank||height<13||area<1200)continue;
     }else{
+      if(roofDetail&&row.lod2&&addPlateauMesh(row,3.2,0,seed,pos,indices,vertex))continue;
       const hall=area>1050&&height<20;
       if(pending){pending.base=.3;pending.height=height+2.9;}
       const pitch=roofDetail&&height<20&&(hall||height<13&&area>180&&seed<.47)?warehousePitch(ring,height,seed):null;
@@ -675,7 +761,7 @@ function* hillsideCanopy(terrain,roofs,daylight={value:1}){
       if(u+v>1){u=1-u;v=1-v;}
       const x=p[a]+dx*u+ex*v,z=p[a+2]+dz*u+ez*v;
       const h=p[a+1]*(1-u-v)+p[b+1]*u+p[c+1]*v;
-      if(h<9||occupied.has(cell(x,z)))continue;
+      if(h<9||occupied.has(cell(x,z))||inVerny(x,z))continue;
       if(cape&&Math.hypot(x+430,z+678)<21)continue;
       const ix=Math.floor(x/side),iz=Math.floor(z/side),key=ix*128+iz;
       let tile=tiles.get(key);
@@ -756,13 +842,17 @@ import {shedOccupied} from './kimitsu-shed.js';
 
 export function makeShore(scene,terrain){
   const group=new T.Group(),material=facade(scene.userData.daylight);
-  scene.userData.uragaCity={group,material,terrainAt:()=>ground,occupied:(x,z)=>bayTransitOccupied(x,z)||shedOccupied(x,z)};
+  scene.userData.uragaCity={group,material,terrainAt:()=>ground,occupied:(x,z)=>inVerny(x,z)||bayTransitOccupied(x,z)||shedOccupied(x,z)};
   group.name='浦賀・東京湾岸の建物';
   scene.add(group);
   let ground,canopy;
   const stream=roofStream('shore',group,(rows,detailed,tanks)=>{
     const mapped=rows.filter(([,x,z])=>!bayTransitOccupied(x,z)&&!shedOccupied(x,z)&&!inTatsumiYard(x,z));
     const m=cityBlock(mapped,material,{ground,tanks},detailed);
+    // Only replace a far landmark when its matching city mesh is attached.
+    // Partial downloads and evicted tiles must restore the distant silhouette.
+    const icons=mapped.filter(([h,x,z])=>h>=100&&x>-10900&&x< -10100&&z> -23200&&z< -22600);
+    if(icons.length)m.userData.measuredIcons=icons;
     m.layers.enable(12);
     return m;
   });
