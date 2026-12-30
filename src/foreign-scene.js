@@ -1,4 +1,5 @@
 import {portForm} from './pier-parts.js';
+import {inletFrames} from './alternate-inlets.js';
 import {addBlackTerminals} from './black-terminals.js';
 import {harbourGeometry,harbourMaterial} from './harbour-buildings.js';
 import * as T from 'three';
@@ -207,12 +208,14 @@ function harborDetail(group,land,districts){
   return {update,clear,has:r=>selected.has(r)};
 }
 export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
+  const inlets=mode==='ryukyu'?inletFrames(chart):[];
   const cells=new Map(),part=new T.Object3D();
   const stone=[0xddd4c4,0xb7b9b9,0xe1dacb,0xc8bdb1,0xaaa9a6];
   // Approximate sun-faded plaster near Havana, distinct from industrial quays.
   const plaster=[0xe4cab2,0xc5d1c9,0xe1dacb,0xdcb99e,0xc9b9ac,0xb5c9d3,0xe3d0a9];
   for(const [lon,lat,w,d,h,bearing] of chart.buildings??[]){
     const {x,z}=(chart.toLocal??project)(lon,lat);
+    if(inlets.some(p=>p.inside(x,z)))continue;
     if(!coast.inland(x,z))continue;
     const key=Math.floor(x/1200)+','+Math.floor(z/1200);
     if(!cells.has(key))cells.set(key,[]);
@@ -312,6 +315,7 @@ export function foreignScene(scene,line,suspension){
       if(aids.length)addMarks(group,null,aids,!!chart.waterLevels,scene,'navigationWorld');
       const placeholders=[];
       for(const port of ports){
+          if(port.key==='inobe'||port.key==='chabana')continue;
         if(chart.key==='syowa')continue; // Port-specific geometry and fast ice, no generic pier.
         if(port.landmark==='liberty'){group.add(liberty(port));continue;}
         if(port.landmark==='barrier'){group.add(openBarrier(port));continue;}

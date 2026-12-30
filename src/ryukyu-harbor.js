@@ -1,10 +1,12 @@
 import {sakuraLandscape} from './sakura-land.js';
+import {inletFrames} from './alternate-inlets.js';
 import {sakuraPorts} from './sakura-ports.js';
 import {islandFrame,islandModels,fitIslandPort} from './tane-harbor.js';
 // Ship, port equipment and the seven local models share one decoder and
 // texture atlas. Only the closest island is resident, even at 2,000x.
 export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_GLB}){
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  const reef=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,opacity:.37});
   const surface=loadSurface();
   const volcano=packs.sakuraNature?sakuraLandscape(T,{scene,readPack,decode,packs}):null;
   const ports=packs.sakuraPorts?sakuraPorts(T,{scene,readPack,decode,pack:packs.sakuraPorts,material}):null;
@@ -27,7 +29,7 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
     s.uniforms.lampLevel=night;
   };
   const night={value:0},failures=new Set();
-  let model,now,loading=false,disposed=false;
+  let model,now,loading=false,disposed=false,diversion,diversionKey,diversionLoading=false,frames,chartFrame;
   function clear(group){
     if(!group)return;
     group.removeFromParent();
@@ -60,13 +62,40 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
       scene.add(model);
     }).catch(e=>{failures.add(key);console.warn('Ferry terminal',key,e);}).finally(()=>{loading=false;});
   }
+  function secondary(chart,camera){
+    if(chartFrame!==chart){chartFrame=chart;frames=chart?inletFrames(chart):[];}
+    const frame=frames?.find(p=>packs[p.key]&&Math.hypot(camera.x-p.x,camera.z-p.z)<(diversionKey===p.key?5600:4900));
+    if(frame?.key!==diversionKey){
+      clear(diversion);diversion=null;diversionKey=frame?.key;
+    }
+    if(!frame||diversion||diversionLoading||disposed||failures.has(frame.key))return;
+    diversionLoading=true;
+    decode(packs[frame.key],readPack).then(group=>{
+      if(disposed||diversionKey!==frame.key){clear(group);return;}
+      const old=new Set();
+      group.traverse(o=>{
+        if(!o.isMesh)return;
+        old.add(o.material);
+        if(o.name==='ReefTint')o.material=reef;
+        else{o.material=material;o.layers.enable(12);}
+        if(!o.geometry.hasAttribute('normal'))o.geometry.computeVertexNormals();
+      });
+      for(const m of old)m.dispose();
+      group.name=frame.key+' · alternate ferry berth';
+      group.position.set(frame.x,0,frame.z);
+      diversion=group;
+      scene.add(group);
+    }).catch(e=>{failures.add(frame.key);console.warn('Alternate ferry berth',e);}).finally(()=>{diversionLoading=false;});
+  }
   return {
     update(chart,camera,day){
+      secondary(chart,camera);
       const mountainBusy=volcano?.update(chart,camera,day);
       const portBusy=ports?.update(chart,camera,day);
       let wanted,centre;
       if(chart)for(const port of chart.ports){
         const {key,lon,lat,taneQuay}=port;
+        if(frames.some(f=>f.key===key))continue;
         if(!Object.hasOwn(packs,islandModels[key]?.asset??key))continue;
         const p=chart.toLocal(lon,lat);
         if(Math.hypot(camera.x-p.x,camera.z-p.z)<8200){
@@ -79,8 +108,8 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
       if(wanted&&!loading&&!model&&!failures.has(wanted))load(wanted,centre);
       night.value=1-day;
       material.emissive.setScalar(.011*night.value);
-      return !!(loading||mountainBusy||portBusy);
+      return !!(loading||diversionLoading||mountainBusy||portBusy);
     },
-    dispose(){disposed=true;volcano?.dispose();ports?.dispose();clear(model);material.dispose();}
+    dispose(){disposed=true;volcano?.dispose();ports?.dispose();clear(model);clear(diversion);reef.dispose();material.dispose();}
   };
 }

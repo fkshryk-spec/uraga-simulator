@@ -2,6 +2,7 @@
 // data enters this module and it cannot modify the simulation or its rings.
 import * as T from 'three';
 import {cubaScenery} from './cuba-scenery.js';
+import {inletFrames} from './alternate-inlets.js';
 import {sceneryFeatures} from './watch-vector.js';
 import {nearDocks,nearUkoBerth} from './port-zones.js';
 import {plateau,combineRoofs} from './port-plateau.js';
@@ -127,6 +128,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
   const chart=sim.west?.route.chart;
   const ferryDistrict=sakuraDistrict(chart);
   const islands=chart?.ports?.filter(p=>p.taneQuay).map(p=>islandFrame(chart,p))??[];
+  if(mode==='ryukyu'&&chart)islands.push(...inletFrames(chart));
   const onPier=(x,z)=>islands.some(f=>f.inside(x,z));
   const orthoPack=chart?.ortho;
   const ferryEdges=chart?.ferryQuays&&chart.wharfEdges.map(([a,b])=>project((a[0]+b[0])/2,(a[1]+b[1])/2));

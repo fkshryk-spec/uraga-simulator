@@ -5,6 +5,7 @@ import {registerHooks} from 'node:module';
 import * as T from '../vendor/three.module.min.js';
 import {voyageProjection} from '../src/offshore.js';
 import {ryukyuHarbors} from '../src/ryukyu-harbor.js';
+import {callSites} from '../src/amami-calls.js';
 import sites from '../assets/ryukyu/ports.json' with {type:'json'};
 import ports from '../data/ryukyu.json' with {type:'json'};
 import roofs from '../data/ryukyu-roofs.json' with {type:'json'};
@@ -26,6 +27,38 @@ async function decode(key){
 }
 const turn=()=>new Promise(r=>setImmediate(r));
 const point=([lon,lat])=>chart.toLocal(lon,lat);
+
+test('伊延・茶花の岸壁は寄港変更の前から見え、実際の岸線の始点と長さに合う',async()=>{
+  const models=Object.fromEntries(callSites.map(({key})=>[key,key]));
+  const scene=new T.Scene(),layer=ryukyuHarbors(T,{scene,packs:models,decode,loadSurface:()=>({})});
+  for(const {key,berth} of callSites){
+    const [a,b]=berth.map(point);
+    assert.equal(chart.ports.some(p=>p.key===key),false);
+    assert.equal(layer.update(chart,a,1),true);
+    await turn();
+    const group=scene.children[0];
+    assert.equal(scene.children.length,1);
+    assert.ok(group.name.startsWith(key));
+    assert.equal(group.position.x,a.x);assert.equal(group.position.z,a.z);
+    for(const name of ['Terminal','Apron','Breakwaters','InnerBasin','ReefTint','Hills']){
+      assert.ok(group.getObjectByName(name)?.geometry.attributes.color,name);
+    }
+    const g=group.getObjectByName('Quay').geometry.attributes.position;
+    const length=Math.hypot(b.x-a.x,b.z-a.z);
+    let u0=Infinity,u1=-Infinity;
+    for(let i=0;i<g.count;i++){
+      const u=(g.getX(i)*(b.x-a.x)+g.getZ(i)*(b.z-a.z))/length;
+      u0=Math.min(u0,u);u1=Math.max(u1,u);
+    }
+    assert.ok(Math.abs(u0)<.1&&Math.abs(u1-length)<.1);
+    const changed={...chart,ports:[{key,lon:berth[0][0],lat:berth[0][1]}]};
+    assert.equal(layer.update(changed,a,1),false);
+    assert.equal(scene.children.length,1);
+    layer.update(chart,{x:a.x+6000,z:a.z},1);
+    assert.equal(scene.children.length,0);
+  }
+  layer.dispose();
+});
 
 test('奄美・沖縄の乗り場7か所と岸壁の向きが航路の投影面に一致する',async()=>{
   assert.equal(sites.length,7);

@@ -3,6 +3,7 @@
 // Pairing crossings along the cut also preserves disconnected headlands.
 import * as T from 'three';
 import {project} from './coordinates.js';
+import {inletFrames} from './alternate-inlets.js';
 import {cityBlock,facade} from './city.js';
 import {roofStream} from './roof-stream.js';
 import {kanmonGrid,kanmonHeight,kanmonShader,mapKanmon,nearKanmon} from './kanmon-terrain.js';
@@ -282,6 +283,12 @@ export function westLand(scene,geo,material){
     update.tiles=tiles;
     if(!height){
       height=terrainHeight(geo.elevation,geo.toLocal);
+      if(geo.mode==='ryukyu'){
+        // Avoid DEM roof heights poking through the two new aprons. This
+        // changes only the land renderer, never soundings or collisions.
+        const dem=height,frames=inletFrames(geo);
+        height=(x,z,bank)=>frames.some(f=>f.inside(x,z))?2.1:dem(x,z,bank);
+      }
       if(geo.mode==='irago'){
         // A surface model includes tank and roof tops. Level only the
         // reclaimed vehicle yards, industrial berths and runway (estimates).

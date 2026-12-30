@@ -83,6 +83,7 @@ const osaka=modelLoader('osaka','osaka-landmarks','osakaModel',{OSAKA_GLB:osakaG
 const ferryPorts=JSON.parse(read('assets/ryukyu/ports.json'));
 const ryukyuHarbors=modelLoader('ryukyu','ryukyu-harbor','ryukyuHarbors',{
   RYUKYU_GLB:{...Object.fromEntries(ferryPorts.map(({key})=>[key,modelPack(key,'ryukyu')])),
+    inobe:modelPack('inobe','ryukyu'),chabana:modelPack('chabana','ryukyu'),
     sakuraPorts:modelPack('sakura-ports','harbor'),sakuraNature:modelPack('sakura-nature','ryukyu'),sakuraDem:modelPack('sakura-dem','ryukyu','gz')}
 });
 const polar=modelLoader('polar','polar-scene','polarScene',{POLAR_SHIP:modelPack('icebreaker'),POLAR_BASE:modelPack('syowa')});
