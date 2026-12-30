@@ -280,6 +280,19 @@ function run(){
     ['views','視点','View'],['rate','時間倍率','Time scale']
   ];
   const shortcuts=new Map();
+  let closeRateNote=null;
+  function clockStatus(note){
+    closeRateNote=note;
+    const alert=note&&tr(...note);
+    $('rateGuard').hidden=!note;
+    if(note)t('rateGuard',alert+' · '+tr('自動制限 ','Limit ')+rate+'×');
+    const shortcut=shortcuts.get('rate');
+    if(!shortcut)return;
+    if(note||rate>1)shortcut.dataset.clock=(note?'⚠ ':'')+rate+'×';
+    else delete shortcut.dataset.clock;
+    shortcut.title=alert||tr('時間倍率','Time scale');
+    shortcut.setAttribute('aria-label',[tr('時間倍率','Time scale'),alert,rate+'×'].filter(Boolean).join(' '));
+  }
   const narrowWindow=window.matchMedia('(max-width:680px), (max-height:530px)');
   const smallFolded=new Set();
   function labelPanels(){
@@ -304,6 +317,7 @@ function run(){
       if(shortcut){
         shortcut.textContent=en&&id==='oceanData'?'WX / AIS':name;
         shortcut.setAttribute('aria-label',btn.title);
+        if(id==='rate')clockStatus(closeRateNote);
         shortcut.setAttribute('aria-expanded',String(!folded));
       }else if(narrowWindow.matches&&!folded)btn.textContent=tr('閉じる','Close');
     }
@@ -993,8 +1007,7 @@ function run(){
     const result=automatic??chooseRate(sim,requested);
     rate=result.rate;
     index=presets.findIndex(btn=>Number(btn.dataset.rate)===rate);
-    $('rateGuard').hidden=!result.note;
-    if(result.note)t('rateGuard',tr(...result.note)+' · '+tr('自動制限 ','Limit ')+rate+'×');
+    clockStatus(result.note);
     observeRate(0,0);
     t('factor',rate+'×');$('factor').style.color=rate===3?'#ffa1c1':'';
     const percent=100*index/Number(pace.max);
@@ -1655,6 +1668,7 @@ function run(){
       const islandPilot=(sim.mode==='ikiTsushima'||sim.mode==='ryukyu'||sim.syowa)&&sim.ocean?.pilot;
       const limited=runAtRate(sim,dt,activeRate,waiting||sim.rescue?null:checkpoints.log);
       if(limited.rate<activeRate)setRate(0,limited);
+      else if(activeRate>1&&limited.note?.[0]!==closeRateNote?.[0])clockStatus(limited.note);
       if(sim.syowa)applyStationForecast(sim);
       if(islandPilot&&!sim.ocean.pilot&&rate>1)setRate(0);
       if(sim.syowa?.warning&&rate>1)setRate(0);

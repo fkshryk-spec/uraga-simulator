@@ -67,6 +67,9 @@
     font:600 clamp(10px,3vw,13px)/1 system-ui,sans-serif;letter-spacing:0;color:#d8f9fc;
   }
   #seaTools button[aria-expanded=true]{background:#7cebd9;color:#08283c}
+  #seaTools button[data-clock]{flex-direction:column;gap:2px}
+  #seaTools button[data-clock]::after{content:attr(data-clock);font-size:10px;color:#ffdb8b}
+  #seaTools button[data-clock][aria-expanded=true]::after{color:#133747}
   body.chartOnly #seaTools [aria-controls=views]{display:none}
   body:not(.clean) main :is(#chart,#views,#rate):not(.folded){
     position:absolute;grid-area:auto;bottom:calc(100% + 5px);z-index:11;
