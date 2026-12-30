@@ -6,6 +6,7 @@ import {oceanStep,riverGate} from './passage-ocean.js';
 import {polarStep} from './syowa.js';
 import {iceContact} from './manual-ice.js';
 import {windStep} from './wind-drift.js';
+import {coastSpec} from './ais-coast.js';
 import {trafficFilter,civilianContact,cubaChart,merchantAppearance,reportType} from './merchant-port.js';
 import {vesselKind,vesselDimensions} from './vessel-kind.js';
 import {safeAdvance} from './traffic-water.js';
@@ -115,7 +116,9 @@ export const situations={
   harumi:['pleasure',139.771,35.642,55,0]
 };
 export const alongsideStarts=[];
-for(const area of ['yoshikura','taura'])for(const key of ['escort','escort150','coastal499']){
+const commonHosts=['escort','escort150','coastal499'];
+const alongsideChoices={yoshikura:[...commonHosts,'escort161','escort133','cruise230'],taura:commonHosts};
+for(const [area,choices] of Object.entries(alongsideChoices))for(const key of choices){
   const scenario=area+'-'+key;
   situations[scenario]=[key,...situations[area].slice(1)];
   alongsideStarts.push({area,key,scenario});
@@ -198,15 +201,9 @@ export function touch(a,b) {
   return !separated(a.heading,a.spec,b.spec) && !separated(b.heading,b.spec,a.spec);
 }
 
-// Identify documented AIS identities independently of type 55. A code
-// alone does not identify an operator, a flag, or an individual patrol craft.
-export function trafficModel(p,id){
-  const name=String(p.name||'').trim().toUpperCase();
-  const jcg=/^(?:JAPAN COAST GUARD|JCGS?)(?:[\s-]|$)/.test(name);
-  if(jcg){
-    const size=p.length||105;
-    return {model:size<50?'patrolSmall':'patrol',length:size,beam:p.beam||(size<50?6.5:14.6),jcg:true};
-  }
+export function trafficModel(p,id,overseas=false){
+  const patrol=coastSpec(p,id,overseas);
+  if(patrol)return patrol;
   // Preserve the broad traffic classes used for route planning. A container
   // ship, for example, still follows the same rules as other cargo ships.
   const kind=vesselKind(p);
@@ -249,7 +246,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
     if(reference&&(!observed||!references))continue;
     if(allow&&!allow(p))continue;
     const type=allow?reportType(p):p.type,nav=reportedStatus(p);
-    const spec=trafficModel(allow?{...p,type:Number(type)}:p,id);
+    const spec=trafficModel(allow?{...p,type:Number(type)}:p,id,!!allow);
     if(!allow&&nav===5)applySupportModel(p,spec);
     if(!allow&&!spec.jcg&&!spec.naval&&['cargo','tanker'].includes(spec.model)){
       const appearance=coastalAppearanceFor(p,id);
@@ -368,8 +365,9 @@ export function setWater(sim,epoch,currentAt){
 // Accumulate fractions of a physics step, not wall time. A change of rate
 // therefore affects only the new frame. Round away sub-nanostep noise at
 // integer boundaries so that e.g. 144 frames still give 60 ticks per second.
+import {departureStep} from './unberth.js';
 export function advanceFrame(sim,wallSeconds,rate=1,log=null,guardedFree=false){
-  if(sim.ended || !(wallSeconds>0) || !(rate>0))return 0;
+  if(sim.tender||sim.rescue?.done||sim.ended || !(wallSeconds>0) || !(rate>0))return 0;
   // Keep the lock sequence visible even on a fast passage.
   if(sim.west?.lock)rate=1;
   if(rate>=1000&&!guardedFree&&!sim.ocean?.fast)rate=1;
@@ -378,7 +376,7 @@ export function advanceFrame(sim,wallSeconds,rate=1,log=null,guardedFree=false){
   if(!Number.isSafeInteger(count))return 0;
   sim.frameRemainder=Math.max(0,total-count);
   let done=0;
-  while(done<count && !sim.ended){
+  while(done<count && !sim.ended && !sim.rescue?.done){
     // The independent polar track controller integrates metres and seconds.
     // Offshore free sailing can take 0.1 s steps with the proximity guard
     // active. Close approaches return to the ordinary 60 Hz loop.
@@ -394,6 +392,7 @@ export function advanceFrame(sim,wallSeconds,rate=1,log=null,guardedFree=false){
 }
 
 export function tick(sim,dt=STEP) {
+  if(sim.tender||sim.rescue?.done)return;
   if(sim.ended) return;
   const {own,traffic,coast}=sim;
   sim.time+=dt;
@@ -415,7 +414,7 @@ export function tick(sim,dt=STEP) {
     else if(coast.ground(own))sim.ended='land';
     return;
   }
-  if(sim.mooring&&(own.throttle||sim.anchor||tendLines(sim,dt)))releaseLines(sim);
+  if(!departureStep(sim,dt)&&sim.mooring&&(own.throttle||sim.anchor||tendLines(sim,dt)))releaseLines(sim);
   sim.berthFace=landingAt(sim);
   const guided=sim.west?.locks&&stepLock(sim,dt);
   const assisted=serviceStep(sim,dt);
@@ -451,6 +450,7 @@ export function tick(sim,dt=STEP) {
   const vx=guided?Math.sin(own.heading)*own.speed:(own.x-oldX)/dt;
   const vz=guided?-Math.cos(own.heading)*own.speed:(own.z-oldZ)/dt;
   groundMotion(sim,vx,vz);
+  if(sim.rescue){recordTrack(sim);sim.rescue.step(sim,dt);return;}
   if(!sim.mooring&&!guided){
     updateLines(sim);
     if(sim.mooring)delete sim.swayAssist;

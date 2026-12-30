@@ -20,7 +20,11 @@
 - [艦上ヘリの公開資料](https://www.navy.mil/Resources/Fact-Files/Display-FactFiles/Article/2166650/mh-60-sea-hawk-helicopter/mh-60-seahawk-helicopter/)のローター直径を参照。
 - [船体断面](src/us-carrier.js)の艦尾付近を広げ、[Blender](scripts/fleet_models.py)で張り出した甲板の下に通路、手すり、支柱、通風口、補強材を追加。輪郭は推定。実船の内部構造や設計寸法を示すものではない。
 
+整備員8人と牽引車3台は同じGLBに独立した二つの形状として加え、機体と同様にインスタンスを使って配置した。車止め、係止チェーン、機体下のフックと補助タンク等は外観から推定した静止形状。甲板上の人員や牽引車等は架空の配置で、作業手順を再現するものではない。
+
 ## 岸壁と都市
+
+田浦・長浦・吉倉・吾妻島・船越・追浜方面は[西側の海辺](FUNAKOSHI.md)参照。
 
 [補給用岸壁の制作](scripts/service-yard.py)では[国土地理院の全国最新写真](https://maps.gsi.go.jp/development/ichiran.html#seamlessphoto)の保管タイル 16/58195/25892 を芝地・舗装・道路の目視参考にした。[地理院の利用規約](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)。表示用岸壁は長さ約366 m。岸壁端の係船柱、防舷材、移動式クレーン、照明、コンテナ、車両、路面、駐車場、柵と植栽は景観用の推定配置。実在の車両や荷役状況を示すものではない。周辺の粗い地形メッシュの標高を表示用に調整。岸線や船の衝突用データ、航路標識はこの景観のために変更していない。
 

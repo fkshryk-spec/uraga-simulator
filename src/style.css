@@ -1113,3 +1113,22 @@ body:is(.clean,.usingOptics) #polarPanel,#polarPanel[hidden],body:has(#chart[ope
 @media(max-width:900px),(max-height:620px){#polarPanel{top:61px;font-size:11px;padding:4px 8px;max-width:245px}#polarPanel strong{font-size:12px}}
 @media(max-width:560px){#polarPanel{top:54px;bottom:auto;left:8px;transform:none;max-height:42vh;overflow:auto}}
 @media(max-height:520px){#polarPanel{max-height:46vh;overflow:auto}}
+#boatLaunch{border-block:1px solid #50737d;padding:8px 0;margin-bottom:10px;font-size:13px}
+#boatLaunch select{max-width:100%}#boatLaunch button{min-height:36px}
+#smallCraft[open]{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;background:none;border:0;color:white;box-sizing:border-box;padding:0;touch-action:none;user-select:none}
+#smallCraft::backdrop{background:transparent;backdrop-filter:none}
+body:has(#smallCraft[open])>:not(#smallCraft,#scene,script,style){visibility:hidden!important}
+#smallCraft button,#smallCraft label,#smallCraft output{background:#062638ef;border:1px solid #97d7df;border-radius:10px;color:#fff;font:600 14px/1.5 system-ui;padding:9px}
+#smallCraft button{min-height:46px;min-width:74px;touch-action:none}
+#smallCraft button:active,#smallCraft .return{background:#84f6de;color:#062638}
+#smallCraft button.urgent{background:#ffca63}
+#smallCraft output{position:absolute;top:12px;left:12px;max-width:calc(100% - 50px)}
+#smallCraft .return{position:absolute;left:12px;top:85px}
+#smallCraft footer{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:6px}
+#smallCraft label{position:absolute;right:12px;bottom:78px;display:grid;justify-items:center;gap:5px}
+#smallCraft input{writing-mode:vertical-lr;direction:rtl;appearance:auto;width:38px;height:min(33vh,210px);accent-color:#84f6de}
+
+.shaftInstruments:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:7px 0}.shaftInstruments button{min-height:42px;font-size:12px}.shaftInstruments small{grid-column:1/-1}
+#smallCraft .crewView{position:absolute;left:12px;top:139px}
+#smallCraft.handling :is(footer,label,.return:disabled){display:none}
+#smallCraft.handling output{border-left:3px solid #71ebd5;background:#042538e6}

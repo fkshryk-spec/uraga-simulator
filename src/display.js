@@ -146,7 +146,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
   function releaseCover(){
     if(!detailedCover)return;
     detailedCover=false;
-    if(!offline)try{engine.resize();}catch(error){lost('resize',error);}
+    if(!offline)try{engine.resize(undefined,level);}catch(error){lost('resize',error);}
   }
   // Apply changes only immediately before rendering. Resizing an idle canvas
   // would erase the paused image. Never use sailing levels for a preview.

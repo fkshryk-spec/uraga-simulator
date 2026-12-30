@@ -92,10 +92,11 @@ export function setupBridgeReadout({$,t,tr,getSim,isEnglish,openContact,refresh,
   const dialog=$('instrumentPanel'),units=$('distanceUnits');
   const interior=setupBridgeInterior($('bridgeInterior'),$('interiorSession'),refresh);
   const quality=$('graphicsQuality'),qualityKey='uraga.graphics.quality';
-  try{const saved=localStorage.getItem(qualityKey);if(['auto','high','light'].includes(saved))quality.value=saved;}catch{}
+  try{const saved=localStorage.getItem(qualityKey);if(['auto','high','medium','light'].includes(saved))quality.value=saved;}catch{}
   view.setQuality(quality.value);
   quality.onchange=()=>{
     try{localStorage.setItem(qualityKey,quality.value);}catch{$('sessionUnits').hidden=false;}
+    const launch=document.getElementById('launchQuality');if(launch)launch.value=quality.value;
     view.setQuality(quality.value);refresh();
   };
   let targetId;

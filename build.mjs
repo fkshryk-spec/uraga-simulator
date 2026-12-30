@@ -123,6 +123,11 @@ const run=bundleWithAreas((areaModule,roofModule,masks)=>{
     '--define:SITE_FORM_GLB='+JSON.stringify(Object.fromEntries(['kanmon','kure','tokyo','yokohama','chiba','uraga','haneda','gantry'].map(k=>[k,modelPack(k+'-scenes','surfaces')]))),
     '--define:ARIAKE_GLB='+JSON.stringify(modelPack('ariake','harbor')),
     '--define:ONDO_GLB='+JSON.stringify(modelPack('ondo','harbor')),
+    '--define:AIS_WHITE_GLB='+JSON.stringify(modelPack('ais-white','harbor')),
+    '--define:RESCUE_GLB='+JSON.stringify(modelPack('rescue','crew')),
+    ...['FUNA_GLB:funako','OPPA_GLB:oppama','YOSHI_GLB:yoshikura','TENDER_GLB:tender'].map(pair=>{
+      const [key,file]=pair.split(':');return '--define:'+key+'='+JSON.stringify(modelPack(file,'harbor'));
+    }),
     '--define:VERNY_GLB='+JSON.stringify(modelPack('verny','harbor')),'--define:YARD_GLB='+JSON.stringify(modelPack('service-yard','harbor')),
     '--define:PIER_GLB='+JSON.stringify(pierGLB),'--define:HOSE_GLB='+JSON.stringify(hoseGLB),'--define:MOORING_GLB='+JSON.stringify(fittingsGLB),
     '--define:CREW_PACK='+JSON.stringify(crew),'--define:HARBOR_PACK='+JSON.stringify(harborKit),
@@ -171,7 +176,7 @@ writeFileSync('docs/'+observer.file,watch.stdout);
 writeFileSync('docs/'+scenery.file,js);
 for(const [name,body] of polarBodies)writeFileSync('docs/'+name,body);
 for(const file of readdirSync('docs/areas'))
-  if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|mooring|fittings|bunker)|vehicles-[a-zA-Z0-9-]+|harbor-(scene|verny|service-yard|ariake|ondo|pier|kit|materials|atlantic|coastal|osaka|supply|britain|uraga)|models-scene|surfaces-((tokyo|kanmon|kure|yokohama|chiba|uraga|haneda|gantry)-scenes|marine|navigation(-west|-world)?|landform|iceform)|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene)|tatsumi-(quay|scene)|ryukyu-(scene|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
+  if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|rescue|mooring|fittings|bunker)|vehicles-[a-zA-Z0-9-]+|harbor-(scene|ais-white|funako|oppama|yoshikura|tender|verny|service-yard|ariake|ondo|pier|kit|materials|atlantic|coastal|osaka|supply|britain|uraga)|models-scene|surfaces-((tokyo|kanmon|kure|yokohama|chiba|uraga|haneda|gantry)-scenes|marine|navigation(-west|-world)?|landform|iceform)|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene)|tatsumi-(quay|scene)|ryukyu-(scene|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 writeFileSync('docs/'+havana.file,harborCode);
 for(const file of readdirSync('docs/areas'))
   if(/^(northland-(ne|nw|is|fk|cu|ak|uk|no|me|jp|af|sa|cn)|north-scene|nagoya-(harbor|scene))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);

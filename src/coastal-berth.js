@@ -48,7 +48,10 @@ export function landingAt(sim){
 export function berthAt(sim){
   return sim.own.spec.coastal499?landingAt(sim):null;
 }
-export function releaseLines(sim){
+export function releaseLines(sim,linesClear=false){
+  const work=sim.mooring?.work;
+  // Before the first spring is fast the approach can still be aborted.
+  if(!linesClear&&(work?.single||work?.guardTugs&&!sim.anchor&&sim.time-work.start>=5))return;
   if(!sim.mooring)return;
   if(sim.mooring.edge.key===(sim.west?.route?.chart?.viaAshibe?'ashibe':'gonoura'))sim.west?.departGonoura?.(sim);
   sim.mooring=null;sim.castOff=true;sim.tieSince=null;
@@ -72,6 +75,7 @@ export function updateLines(sim){
   sim.mooring={edge:f.edge,side:f.side,work:{start:sim.time,offset,
     pose:{x:b.x,z:b.z,h:b.heading,speed:Math.max(0,b.speed),travel:Math.max(0,Math.min(2.7,f.gap-.94))},
     drop:Math.max(1.12,.057*b.spec.length)-(f.edge.height??3)-.42+offset}};
+  if(!f.edge.raftId&&b.spec.length>=165&&['passenger','cargo','container','tanker'].includes(b.spec.model)&&!b.spec.military&&!b.spec.naval&&!['mikasa','kurofune','icebreaker'].includes(b.spec.appearance))sim.mooring.work.guardTugs=true;
   if(sim.tugs){
     sim.tugs.sway=sim.tugs.moment=sim.tugs.sideForce=sim.tugs.axial=0;
     for(const tug of sim.tugs.boats){

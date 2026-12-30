@@ -13,12 +13,12 @@ import {balticRoute} from './nordic-ice.js';
 import {floes,weatherGlass} from './north-effects.js';
 import {waterfront} from './north-quays.js';
 import {ports} from './north-routes.js';
+import {oceanQuality} from './north-quality.js';
 
-export async function newScene(T,tools,canvas,glass,start){
+export async function newScene(T,tools,canvas,glass,start,preset='auto'){
   const {makeBoat,readPack,environment,wake}=tools;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.55,38500);
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.4));
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   scene.fog=new T.FogExp2(0xaccedf,.00012);
@@ -27,6 +27,7 @@ export async function newScene(T,tools,canvas,glass,start){
   scene.add(sun,hemi);
   const extent=start.ship.length*.69+12;
   sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  const quality=oceanQuality(renderer,canvas,sun,camera,preset);
   Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,far:950});
   sun.shadow.normalBias=extent*.003;
   const runtime=(await readPack(tools.runtime))(T,{readPack}),ctx={...tools,...runtime,scene};
@@ -169,13 +170,11 @@ export async function newScene(T,tools,canvas,glass,start){
     return boat;
   }
   const tender={id:'launch',model:'utility',length:12,beam:3.7};
-  let lastWidth=0,lastHeight=0,clock=0,lastWall,started=0;
+  let clock=0,lastWall,started=0;
   function draw(s,track,w,ice,now,solar){
     const W=canvas.clientWidth,H=canvas.clientHeight;
     if(!W||!H)return;
-    if(lastWidth!==W||lastHeight!==H){
-      camera.aspect=W/H;camera.updateProjectionMatrix();renderer.setSize(W,H,false);lastWidth=W;lastHeight=H;
-    }
+    const detail=quality.update(W,H,devicePixelRatio,s.paused?0:now-(lastWall??now));
     if(!s.paused)clock+=Math.min(.2,now-(lastWall??now))*Math.min(4,Math.sqrt(s.rate));
     lastWall=now;
     const time=clock;
@@ -184,7 +183,7 @@ export async function newScene(T,tools,canvas,glass,start){
     const calm=(near?.31:1)*(1-.078*thick);
     env.setWind(w.windMS*calm,w.wave*calm,w.waveDir);
     env.updateSky(s.epoch,s);
-    const lights=polarSky?.(s,w,solar,now,time);
+    const lights=polarSky?.(s,w,solar,now,time,detail);
     const light=u.sunVector.value;
     const day=clamp((light.y+.115)*3.9,.055,1);
     const wet=clamp(w.precip/3,0,1),veil=clamp(1-w.visibility/12500,0,1);
@@ -205,7 +204,7 @@ export async function newScene(T,tools,canvas,glass,start){
     rig?.(self,s);
     cable.visible=false;
     own.heading=h;own.speed=s.speed*kt;
-    iceDraw?.(s,ice??w.pack,time);
+    iceDraw?.(s,ice??w.pack,time,detail);
     if(ice){
       const pair=[];
       for(const [k,v] of ice.ships.entries()){
@@ -256,12 +255,13 @@ export async function newScene(T,tools,canvas,glass,start){
     }
     env.update(camera,own,time);wakeBoat(own,time);
     players.draw(s,camera,canvas,fleet,time,s.region==='jp',w.visibility,document.documentElement.lang==='en');
-    renderer.render(scene,camera);glassFX.draw(s,w,bridge,time);
+    renderer.render(scene,camera);glassFX.draw(s,w,bridge,time,detail);
     return lights;
   }
   const reset=()=>{if(focus){focus=false;yaw=start.dock?.buoy?.82:1.03;pitch=.52;zoom=1.32;}};
   const traffic=()=>Array.from(vessels,([key,{boat}])=>key!=='own'&&boat.visible?[boat.position.x,boat.position.z]:null).filter(Boolean);
   return {draw,traffic,resetFocus:reset,focus:()=>{bridge=false;if(focus)reset();else{focus=true;zoom=1.1;yaw=start.dock.buoy?-1.36:start.dock.linesOnly?-1.05:-.42;pitch=.5;}return focus;},view:()=>{reset();look=0;tilt=start.season==='aurora'?-.11:0;return bridge=!bridge;},wiper:glassFX.wiper,
+    setQuality:quality.set,
     dispose(){
       closed=true;players.dispose();rig?.dispose();locations?.dispose();controls.abort();land.dispose();pier?.dispose();
       for(const {boat} of vessels.values())boat.removeFromParent();

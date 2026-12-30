@@ -3,7 +3,7 @@ import {auroraField,skyTransmission} from './north-aurora.js';
 // Angles stay in geographic space. The camera can turn while the field
 // remains over the same bearing. Fine structure is illustrative.
 const lights=`
-uniform float auroraTime, auroraGain;
+uniform float auroraTime, auroraGain, auroraReflection;
 uniform sampler2D auroraOval, auroraRays;
 vec3 polarArc(float a,float y,float t,float seed,float height) {
   // A folded lower oxygen line, broad body and narrow magnetic rays.
@@ -74,6 +74,7 @@ export function curtain(T,env){
   const oval=new T.DataTexture(levels,levels.length,1,T.RedFormat);
   oval.magFilter=oval.minFilter=T.LinearFilter;oval.wrapS=T.RepeatWrapping;oval.needsUpdate=true;
   Object.assign(u,{auroraTime:{value:0},auroraGain:{value:0},auroraOval:{value:oval},auroraRays:{value:rayMap(T)}});
+  u.auroraReflection={value:1};
   function append(material,token,extra){
     if(!material.fragmentShader.includes(token))throw Error('Northern sky shader changed');
     material.fragmentShader=lights+material.fragmentShader.replace(token,token+extra);
@@ -82,9 +83,10 @@ export function curtain(T,env){
     col+=aurora(view)*(1.-.91*opacity)*(1.-.94*deck)*(1.-.48*filaments);`);
   // Soft reflected light only; use the local wave normal, not a screen overlay.
   append(env.water.material,'reflection=skyLight(reflection,rise,cloud,overcast);',`
-    reflection+=aurora(r)*.37*(1.-overcast);`);
+    if(auroraReflection>.5)reflection+=aurora(r)*.37*(1.-overcast);`);
   let field,prev,then=-Infinity,tick=-Infinity;
-  return (s,w,record,now,clock)=>{
+  return (s,w,record,now,clock,detail=0)=>{
+    u.auroraReflection.value=detail===3?0:1;
     if(!field||prev!==record||Math.abs(s.epoch-then)>60000||now-tick>=1||s.rate!==field.rate){
       field=auroraField(s,record);field.rate=s.rate;
       prev=record;then=s.epoch;tick=now;

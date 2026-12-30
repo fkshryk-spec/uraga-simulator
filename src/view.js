@@ -27,6 +27,7 @@ import {makeShoals} from './shoal-view.js';
 import {projectedMarks,yokosukaLine,firstFort,offersWestExit} from './zones.js';
 import {KNOT,isMerchant} from './dynamics.js';
 import {makeBoat,hullSurface} from './boats.js';
+import {coastView} from './coast-view.js';
 import {trafficAppearance} from './vessel-kind.js';
 import {coastalAppearance} from './coastal-merchant.js';
 import {foreign} from './passage-rules.js';
@@ -91,6 +92,8 @@ export function renderPoses(){
   };
 }
 
+import {tenderView} from './tender-panel.js';
+import {rescueView} from './rescue-view.js';
 export function makeView(canvas,terrain,coast,reduced=false,backend='webgl2') {
   canvas.dataset.renderer=backend;
   const renderer=backend==='webgl2'?openRenderer(canvas,T.WebGLRenderer,reduced):makeCompatRenderer(canvas,backend);
@@ -144,6 +147,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     try{return await (await modelTools()).decode(pack,readPack);}
     finally{landmarks--;}
   };
+  const smallCraft=tenderView(T,scene);
+  const patrol=coastView(T,async()=>(await modelTools()).decode(AIS_WHITE_GLB,readPack));
+  const rescue=rescueView(T,scene,async()=>(await modelTools()).decode(RESCUE_GLB,readPack));
   const hose=hoseView(T,quayRoot,async()=>(await modelTools()).decode(HOSE_GLB,readPack));
   const fittings=quayFittings(quayRoot,async pack=>(await modelTools()).decode(pack,readPack));
   let islandPorts;
@@ -263,11 +269,11 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(portLayer?.source!==source||portLayer.vessel!==sim.own){
       portLayer?.dispose();
       portLayer=portFactory({Group,CanvasTexture,Vector4,ShaderMaterial,MeshLambertMaterial,Object3D,
-        Color,BoxGeometry,CylinderGeometry,InstancedMesh},
+        Color,BoxGeometry,CylinderGeometry,InstancedMesh,SphereGeometry:T.SphereGeometry,BufferGeometry:T.BufferGeometry},
         {scene,env,source,sim,coast,unproject,project,cityBlock,
           detail:cuba&&havanaFactory?ctx=>havanaFactory({...ctx,hull:groups.get('own-'+sim.own.spec.model),
             T:{Group,CanvasTexture,Vector4,ShaderMaterial,MeshLambertMaterial,Object3D,Color,BoxGeometry,
-              CylinderGeometry,InstancedMesh,Mesh:T.Mesh,BufferGeometry:T.BufferGeometry,Vector3:T.Vector3,
+              CylinderGeometry,InstancedMesh,Mesh:T.Mesh,SphereGeometry:T.SphereGeometry,BufferGeometry:T.BufferGeometry,Vector3:T.Vector3,
               Float32BufferAttribute:T.Float32BufferAttribute,DoubleSide:T.DoubleSide,RepeatWrapping:T.RepeatWrapping,
               SRGBColorSpace:T.SRGBColorSpace,DodecahedronGeometry:T.DodecahedronGeometry}}):null});
       portLayer.vessel=sim.own;
@@ -302,6 +308,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const shoals=makeShoals(scene,env);
   const reflected=new T.PerspectiveCamera();
   const target=new T.WebGLRenderTarget(2,2);
+  let detail=0;
   let lastMirror=null,mirrorWidth=2,mirrorHeight=2;
   const groups=new Map();
   const shipLights=navigationLights(scene);
@@ -314,6 +321,22 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
     const natural=previewRatio||renderRatio(w,h,window.devicePixelRatio,reduced&&!renderer.compat);
+    detail=level;
+    const shadowPixels=level===3?384:level===2?768:1536;
+    if(sun.shadow.mapSize.x!==shadowPixels){
+      sun.shadow.mapSize.set(shadowPixels,shadowPixels);
+      sun.shadow.map?.dispose();sun.shadow.map=null;
+      const limit=level===3?1:level===2?2:8;
+      scene.traverse(o=>{
+        for(const m of Array.isArray(o.material)?o.material:[o.material]){
+          for(const tex of [m?.map,m?.normalMap,...Object.values(m?.uniforms||{}).map(x=>x?.value)]){
+            if(!tex?.isTexture||tex.isRenderTargetTexture)continue;
+            const hi=tex.userData.defaultAF??=tex.anisotropy;
+            if(tex.anisotropy!==Math.min(hi,limit)){tex.anisotropy=Math.min(hi,limit);tex.needsUpdate=true;}
+          }
+        }
+      });
+    }
     const {ratio,mirror}=sailingBuffers(w,h,natural,reduced||renderer.compat||previewRatio?0:level);
     if(!mirrorOnly)renderer.setDrawingBufferSize(w,h,ratio);
     mirrorWidth=Math.max(1,Math.round(w*mirror));
@@ -341,12 +364,13 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const appearance=domestic?coastalAppearance(base,b.spec.length,distance===null?null:id,
       distance===null||distance<(renderer.compat?460:1100)):base;
     if(previous && (previous.userData.appearance!==appearance||previous.userData.length!==b.spec.length||
-        previous.userData.beam!==b.spec.beam||previous.userData.reference!==!!b.reference)){
+        previous.userData.beam!==b.spec.beam||previous.userData.coastKey!==b.spec.coastKey||previous.userData.reference!==!!b.reference)){
       scene.remove(previous);groups.delete(id);
     }
     if(!groups.has(id)){
       const {model,length,beam}=b.spec;
       const body=makeBoat(appearance,length,beam,b.spec.variant,b.spec.sternMark);
+      body.userData.coastKey=b.spec.coastKey;
       body.userData.reference=!!b.reference;
       if(b.reference)body.traverse(p=>{
         if(p.material)p.material=Array.isArray(p.material)?p.material.map(ghost):ghost(p.material);
@@ -361,7 +385,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const body=groups.get(id);
     // The first placement can start a model request after the frame's pending check.
     // Keep the stationary departure preview drawing until the hull can be swapped.
-    if(fleet&&shipDetail&&!b.reference&&fleet.apply(body,distance))streaming=true;
+    if(b.spec.coastKey&&distance!==null){
+      if(!renderer.compat&&patrol.apply(body,b.spec,Math.hypot(camera.position.x-b.x,camera.position.y,camera.position.z-b.z),detail===3))streaming=true;
+    }else if(fleet&&shipDetail&&!b.reference&&fleet.apply(body,distance))streaming=true;
     body.visible=true;
     body.userData.setLift?.(Math.abs(b.speed)*(b.giveWayFactor??1)/KNOT);
     body.userData.turnPaddles?.(b.speed,t);
@@ -614,7 +640,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     scene.fog.color.lerp(clearAir,.64*sunlight);
     if(sim.syowa)hemi.intensity+=day*(sim.syowa.thickness ? .62:.3);
     // Keep the whole silhouette while concentrating texels around small ferries.
-    const shadowSize=Math.max(42,Math.hypot(b.spec.length,b.spec.beam)*.57);
+    const shadowSize=Math.max(42,Math.hypot(b.spec.length,b.spec.beam)*(detail>=2?.5:.57));
     if(lightCamera.right!==shadowSize){
       // Scale the shadow offset with the actual texel footprint. A fixed
       // bias left moving PCF stripes on the long sides of large ships.
@@ -636,14 +662,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     showMemorial(offset,inBay&&dist(b,site)<9500,parked||b.spec.appearance!=='mikasa');
     env.land.position.y=-offset;
     scene.userData.tideOffset=offset;
-    streaming=shore(b,overview&&!bow,offset,reduced,inBay&&!sim.cover);
-    streaming=west.update(inBay&&!sim.cover?b:null,offset,sim.epoch+sim.time*1000,day)||streaming;
-    streaming=env.surface.updateBay(inBay&&!sim.cover&&!renderer.compat,b,reduced||canvas.clientWidth<820)||streaming;
-    streaming=env.surface.update(inBay&&!sim.cover&&!renderer.compat,reduced||canvas.clientWidth<820,b.z< -11600)||streaming;
+    streaming=shore(b,overview&&!bow,offset,reduced||detail===3,inBay&&!sim.cover);
+    streaming=west.update(inBay&&!sim.cover?b:null,offset,sim.epoch+sim.time*1000,day,reduced||detail>=2)||streaming;
+    streaming=env.surface.updateBay(inBay&&!sim.cover&&!renderer.compat,b,reduced||detail>=2||canvas.clientWidth<820)||streaming;
+    streaming=env.surface.update(inBay&&!sim.cover&&!renderer.compat,reduced||detail>=2||canvas.clientWidth<820,b.z< -11600)||streaming;
     if(!city && inBay && b.z<-29500)city=makeCity(scene);
     if(city){
       city.visible=inBay&&b.z<-27600;
-      const pending=city.userData.stream(b,overview&&!bow,offset,reduced);
+      const pending=city.userData.stream(b,overview&&!bow,offset,reduced||detail>=2);
       streaming=streaming||pending;
     }
     const contacts=sim.feed.references?.length?traffic.concat(sim.feed.references):traffic;
@@ -735,12 +761,13 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const lift=handset&&!bow&&!clean
       ?(toolbar?(landscape?-.015:.035):clamp(160/canvas.clientHeight-.13,.065,landscape?.17:.205))
       :compact?.269:portrait?.01:clamp((950-canvas.clientHeight)*.00038,0,.105);
-    const shift=optics>1||clean||overview&&!bow?0:Math.round(canvas.clientHeight*(bow?Math.min(.08,lift):lift));
+    smallCraft(sim.tender,camera);
+    const shift=sim.tender||optics>1||clean||overview&&!bow?0:Math.round(canvas.clientHeight*(bow?Math.min(.08,lift):lift));
     if(shift)camera.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,shift,canvas.clientWidth,canvas.clientHeight);
     else if(camera.view?.enabled)camera.clearViewOffset();
     camera.updateProjectionMatrix();
     env.update(camera,b,time);
-    rainField.update(camera,time,rain,wind,from,day,plan,reduced);
+    rainField.update(camera,time,rain*(detail===3?.24:detail===2?.6:1),wind,from,day,plan,reduced||detail>=2);
     yokosukaWalls(camera,sim.time,day,offset,!inBay,renderer.getPixelRatio());
     horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!inBay);
     const guide=clean||sim.hideRoutes?null:courseGuide(sim);
@@ -757,6 +784,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     bayRail(sim,camera,day,offset,plan,reduced||renderer.compat);
     kimitsu(sim,camera,day,offset,plan,reduced||renderer.compat);
     quayRoot.visible=!plan&&!sim.cover;
+    if(rescue(sim,camera,day))streaming=true;
     hose.update(sim,groups.get(ownId),groups.get(receiverId));
     if(quayRoot.visible&&fittings.update(sim,offset,day,groups.get(ownId)))streaming=true;
     islandRoot.visible=!plan&&sim.mode==='ikiTsushima';
@@ -814,7 +842,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       }).catch(e=>{ryukyuHarbors=false;console.warn('Ferry harbors',e);}).finally(()=>{ryukyuLoading=false;});
     }
     if(ryukyuLoading||ryukyuHarbors&&ryukyuHarbors.update(ryukyuChart,camera.position,day))streaming=true;
-    streaming=env.surface.updateAriake(scene.userData.ariake?.visible,reduced||canvas.clientWidth<820)||streaming;
+    streaming=env.surface.updateAriake(scene.userData.ariake?.visible,reduced||detail>=2||canvas.clientWidth<820)||streaming;
     streaming=surroundings(sim,overview)||streaming;
     streaming=portDetails(sim,plan,inBay)||streaming;
     streaming=coastSun.update(renderer,camera,inBay&&!sim.cover&&!renderer.compat,offset,plan,reduced)||streaming;
@@ -826,7 +854,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     env.skyBox.visible=!overview||bow;
     if(overview&&!bow&&!renderer.compat)renderer.setClearColor(0x0a1e2c,1);
     drawTugs(sim,shipDetail?fleet:null);
-    ownWake(b,film?film.clock-13:sim.time,!parked);
+    if(sim.tender)ownWake(sim.tender,sim.tender.clock,sim.tender.phase==='ride');
+    else ownWake(b,film?film.clock-13:sim.time,!parked);
     const near=[];
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -850,17 +879,17 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     near.sort((a,c)=>Number(!!c.line)-Number(!!a.line)||dist(a,b)-dist(c,b));
     let k=0;
     for(const other of near) {
-      if(dist(b,other)<3000&&other.speed*(other.giveWayFactor??1)>1.1 && k<trails.length) trails[k++](poseAt(other,sim),sim.time);
+      if(dist(b,other)<3000&&other.speed*(other.giveWayFactor??1)>1.1 && k<(detail===3?2:detail===2?5:trails.length)&&k<trails.length) trails[k++](poseAt(other,sim),sim.time);
     }
-    while(k<trails.length) trails[k++](b,sim.time,false);
+    while(k<(detail===3?2:detail===2?5:trails.length)&&k<trails.length) trails[k++](b,sim.time,false);
     route.update(camera,canvas.clientWidth,canvas.clientHeight,offersWestExit(sim.mode));
     shoals.root.visible=false; // Do not reflect the simulated depth overlay.
     if(env.uniforms.mirrorOn){
-      const enabled=camera.position.y<200&&!reduced;
+      const enabled=camera.position.y<200&&!reduced&&detail<3;
       env.uniforms.mirrorOn.value=enabled?1:0;
       // Ripples still animate every frame. In Havana we can reuse the
       // reflected skyline briefly while the camera is nearly stationary.
-      const port=enabled&&sim.mode==='havana'&&portLayer;
+      const port=enabled&&(detail===2?scene:sim.mode==='havana'&&portLayer);
       if(!port)lastMirror=null;
       const reuse=port&&lastMirror?.layer===port&&lastMirror.shift===shift&&
         lastMirror.fov===camera.fov&&Math.abs(sim.time-lastMirror.time)<.06&&
@@ -978,7 +1007,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     },
     dispose(){
       try{
-        finished=true;players.dispose();harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
+        finished=true;patrol.dispose();players.dispose();harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
         shibaura?.dispose?.();
         tatsumi?.dispose?.();
         nagoya?.dispose?.();

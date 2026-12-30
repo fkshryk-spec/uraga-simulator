@@ -1,3 +1,4 @@
+import {coastLabel} from './ais-coast.js';
 import {reportedStatus} from './ais-mooring.js';
 import {whistleAt,soundHorn,stopHorns} from './whistle.js';
 import {dateFmt,timeFmt,positionText,project,fixedEpoch} from './coordinates.js';
@@ -118,7 +119,7 @@ export function aisRecords(sim,english=false){
     const offsetSeconds=sim.feed?.morning&&Number.isFinite(seen)?Math.round((seen-historyTarget(sim.feed))/1000):null;
     const model=feature?null:ship?.spec?.model;
     const type=model==='fishing'?tr(...kinds[30]):model==='pleasure'?tr('プレジャーボート','Pleasure craft'):
-      ship?.spec?.jcg?tr('海保 ','JCG ')+(ship.spec.model==='patrolSmall'?tr('巡視艇','Patrol craft'):tr('巡視船','Patrol vessel')):kindName(p,tr);
+      ship?.spec?.coastKey?coastLabel(ship.spec,tr):ship?.spec?.jcg?tr('海保 ','JCG ')+(ship.spec.model==='patrolSmall'?tr('巡視艇','Patrol craft'):tr('巡視船','Patrol vessel')):kindName(p,tr);
     const reported=position(feature);
     const mmsi=masked?dash:mmsiOf(p,id);
     const name=masked?tr(ship.spec.name,ship.spec.nameEn):clean(shipLabel(ship?.name||p.name,id))||mmsi;
@@ -237,6 +238,13 @@ function renderRecord(area,sim,r,tr){
     if(ship.navStatus===7&&!ship.spec.fishingMethod)
       box.append(el('div','aisNote',tr('漁法不明のため灯火は非トロール船と仮定。','Gear unknown. Non-trawling lights assumed.')));
     if(ship.exercise)box.append(el('div','aisNote',tr('演習用の仮想船です。実際の配置ではありません。','Exercise contact only. No reported position.')));
+    else if(ship.spec?.coastKey){
+      const dim=metres(ship.spec.length)+' × '+metres(ship.spec.beam);
+      const estimated=ship.spec.lengthEstimated||ship.spec.beamEstimated;
+      box.append(el('div','aisNote',type+' · '+dim+' · '+(estimated?
+        tr('外観・欠測寸法は推定。所属未確認。','Estimated appearance and missing dimensions. Operator unverified.'):
+        tr('外観は推定。所属未確認。','Estimated appearance. Operator unverified.'))));
+    }
     else if(ship.spec?.jcg)box.append(el('div','aisNote',tr('AISの識別情報から海保と推定。船体は汎用モデルです。','JCG inferred from AIS identity. Generic patrol model.')));
     if(ship.spec?.appearanceEstimate)box.append(el('div','aisNote',tr('外観は内航499総トン型で代用しています。総トン数と積荷は未確認です。','Estimated appearance using a 499 GT coaster. Tonnage and cargo not verified.')));
     if(ship.fishingRun)box.append(el('div','aisNote',tr('操業位置と動きは練習用の想定です。','Exercise fishing grounds and movements.')));

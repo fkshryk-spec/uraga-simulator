@@ -63,13 +63,13 @@ export function sailingQuality(){
   let mode='auto',level=0,elapsed=0,frames=0,slow=0,fast=0;
   function reset(){
     elapsed=frames=slow=fast=0;
-    level=mode==='light'?3:0;
+    level=mode==='light'?3:mode==='medium'?2:0;
   }
   return {
     get level(){return level;},
     reset,
     set(value){
-      const next=value==='high'||value==='light'?value:'auto';
+      const next=value==='high'||value==='light'||value==='medium'?value:'auto';
       if(next!==mode){mode=next;reset();}
     },
     sample(seconds){

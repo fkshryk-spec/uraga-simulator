@@ -202,6 +202,9 @@ export function tugStep(sim,dt){
     state.moment+=lateral*t.arm*spec.length-axial*t.side*spec.beam*.5;
     state.axial+=axial;
   }
+  // Approach and load the towline while secured. The mooring solver
+  // receives the forces; the free-running integrator must not move twice.
+  if(sim.mooring){state.sway=0;return;}
   const old=state.sway;
   state.sway+=(9.80665*state.sideForce/(1.75*mass)-old*(.009+.024*Math.abs(old)))*dt;
   if(!state.boats.length&&Math.abs(state.sway)<.00001)state.sway=0;

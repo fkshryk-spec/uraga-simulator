@@ -1,33 +1,21 @@
-import {supportClass} from './ais-mooring.js';
+import {aisCodes,civilianReport,coastSpec} from './ais-coast.js';
+export {civilianReport};
 import {regions} from './world.js';
 import {domesticHull} from './coastal-fleet.js';
 
-// Positive class allowlist. Djibouti retains cargo and tankers only.
-// Neither AIS class 35 nor unclassified or official vessels qualify.
+// Merchant filters are separate from the display-only AIS patrol exception.
 export const cubaChart=key=>key==='cuba'||key==='cubaLoop'||regions[key]?.pack==='cuba';
-// The two historical warships use passenger dynamics. Check the actual
-// appearance and identity before normalising an AIS or exercise contact.
-const militaryModel=/^(?:mikasa|kurofune|escort\d*|patrol(?:Small)?|carrier|usCarrier|usCruiser|asev|ase|msc|mst|shimakaze|yukikaze|hibiki)$/i;
-const historicalName=/^(?:黒船(?:\s*サスケハナ号|・外輪船78m級)?|78 m paddle steamer|三笠|サスケハナ号|kurofune|mikasa)(?:$|\s*\()/i;
-const aisCodes=p=>[p.type,p.ship_type,p.shipType,p.aisType,p.ais_type,p.vessel_type];
 export const reportType=p=>aisCodes(p).find(v=>v!=null);
-export function civilianReport(p){
-  if(!p||supportClass(p)||p.isMilitary||p.naval||p.jcg||p.military||p.is_military||p.warship||p.isWarship)return false;
-  const codes=aisCodes(p);
-  if([p.model,p.appearance,p.shipId,p.id,...codes].some(v=>typeof v==='string'&&militaryModel.test(v)))return false;
-  if(codes.some(v=>Number(v)===35))return false;
-  const name=String(p.name??'').normalize('NFKC').trim().replace(/[@ ]+$/,'');
-  if(historicalName.test(name))return false;
-  const description=[...codes,p.type_name,p.subtype,p.ship_type_name,p.vessel_type_name,p.operator].join(' ').normalize('NFKC');
-  if(/\bcruiser\b/i.test(description))return false;
-  return !/\b(?:military|naval|navy|warship|coast[ -]?guard|patrol|frigate|destroyer|battleship|submarine|aircraft carrier|U\.?S\.?S\.?|USNS|USCGC|USCGS?|USAV|USN|HMS|INS|FS|JS|JCGS?|PLAN|HMAS|RFA|HNLMS|army|armada|militar|guardacostas?|patrullera|fragata|guerra)\b|海軍|軍艦|護衛艦|巡視船|巡視艇|駆逐艦|巡洋艦|航空母艦|戦艦|潜水艦/i.test(name+' '+description);
-}
+const guardFix=p=>p?.kind==='vessel'&&!!coastSpec(p,p.mmsi,true);
+const floridaFix=p=>merchantReport(p,true)||guardFix(p);
+const djiboutiFix=p=>merchantReport(p)||guardFix(p);
+const foreignFix=p=>civilianReport(p)||guardFix(p);
 // All named overseas charts screen military reports, including replays.
 // Only Cuba and Djibouti additionally require an allowlisted AIS type.
 export function trafficFilter(key){
-  if(cubaChart(key))return p=>merchantReport(p,true);
-  if(key==='djibouti')return p=>merchantReport(p);
-  return regions[key]&&!regions[key].domestic?civilianReport:null;
+  if(cubaChart(key))return floridaFix;
+  if(key==='djibouti')return djiboutiFix;
+  return regions[key]&&!regions[key].domestic?foreignFix:null;
 }
 export function civilianContact(t){
   return !!t?.spec&&!domesticHull(t.spec)&&civilianReport(t)&&civilianReport(t.spec);
@@ -45,12 +33,22 @@ export function trafficOrigin(sim){
 export function screenRestoredTraffic(sim){
   const allow=trafficFilter(trafficOrigin(sim)?.chartKey);
   if(!allow)return;
-  const feed=sim.feed,omitted=new Set();
+  const feed=sim.feed,omitted=new Set(),guards=new Map();
   for(const f of feed?.snapshot?.features??[]){
-    if(f.properties?.kind==='vessel'&&!allow(f.properties))omitted.add(String(f.id));
+    if(f.properties?.kind!=='vessel')continue;
+    if(!allow(f.properties))omitted.add(String(f.id));
+    else if(guardFix(f.properties))guards.set(String(f.id),coastSpec(f.properties,f.id,true));
   }
   for(const t of [...sim.traffic,...(feed?.references??[])]){
-    if(!civilianContact(t)||t.observed&&!allow(t))omitted.add(String(t.id));
+    const guard=guards.get(String(t.id));
+    if(guard){
+      // Revalidate the fix and the saved hull. Never import a prototype or
+      // a naval contact by giving it the ID of a valid civilian patrol.
+      if(!t.observed||t.exercise||t.spec?.coastKey!==guard.coastKey||t.spec.model!==guard.model||
+         t.spec.appearance||t.spec.naval||t.spec.jcg||!coastSpec({...t,type:55},t.id,true))
+        omitted.add(String(t.id));
+      else t.spec={...guard,...(t.spec.draft?{draft:t.spec.draft}:{})};
+    }else if(!civilianContact(t)||t.observed&&!allow(t))omitted.add(String(t.id));
   }
   if(!omitted.size)return;
   const keep=t=>!omitted.has(String(t.id));

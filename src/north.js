@@ -32,6 +32,7 @@ const nm=d=>(d/1852).toFixed(d<18520?1:0)+' NM';
 const select=(id,name,choices={})=>'<label>'+name+'<select id="'+id+'">'+options(choices)+'</select></label>';
 const options=obj=>Object.entries(obj).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('');
 const timeOptions=Object.fromEntries(rates.map(r=>[r,r.toLocaleString()+' 倍']));
+const qualityOptions={auto:'自動調整',high:'高画質',medium:'中画質',light:'低画質'};
 const attribution='<a target="_blank" rel="noopener" href="https://open-meteo.com/">Open-Meteo</a> · Copernicus Marine / ECMWF / NOAA / DWD · ECCC GeoMet · GSHHG / GEBCO　<a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/OCEAN.md" target="_blank" rel="noopener">出典・推定範囲 ↗</a>';
 const setup=`
 <dialog id="coastFailure" aria-labelledby="coastTitle">
@@ -60,6 +61,7 @@ const setup=`
     <div class="pair">${select('fromLeg','開始区間')}${select('toLeg','目的地')}</div>
     <div class="pair">${select('season','時期')}${select('hull','自船')}</div>
     <div id="shipSummary"></div>
+    ${select('tripQuality','操船時の画質',qualityOptions)}
     <div id="auroraSetup" hidden>
      <button type="button" id="expAuroraPreset">オーロラの夜に出航準備</button>
      <small id="auroraHint"></small>
@@ -104,7 +106,9 @@ const helm=`
  <div id="wingHUD" hidden><span id="wingData"></span><button type="button" id="wingSwitch">帆を格納</button></div>
  <div id="mistPanel" hidden><canvas id="mistRadar" width="256" height="256" aria-label="模擬レーダー 北が上 3海里"></canvas>
  <div><b>視界不良　減速・見張り強化</b><span id="mistSignal"></span><small>模擬レーダー　北上・3 NM<br>緑は周辺船　橙は船首方向</small></div></div>
- <details><summary>気象・船団・ゴースト・入港情報</summary><div id="oceanGhost"></div>
+ <details><summary>気象・船団・画質・ゴースト・入港情報</summary>
+ ${select('expQuality','操船時の画質',qualityOptions)}
+ <div id="oceanGhost"></div>
  ${select('underway','天候変更', {live:'実天候優先',estimate:'推定天候',...Object.fromEntries(['晴れ','曇り','霧','雨','みぞれ','降雪','地吹雪','吹雪','凍雨'].map(k=>[k,'手動 · '+k]))})}
  <div id="expMore"></div><small id="solarSource" hidden><a href="https://www.swpc.noaa.gov/products/aurora-30-minute-forecast" target="_blank" rel="noopener">NOAA SWPC</a> · <a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/AURORA.md" target="_blank" rel="noopener">オーロラの出典と推定 ↗</a></small><small id="hokkaidoSource" hidden><a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">気象庁アメダス</a> · <a href="https://www.jma.go.jp/bosai/seawarning/" target="_blank" rel="noopener">海上警報・予報</a> · 海上は推定</small><small>${attribution}</small></details></div>
  <div id="expRadio" role="status"></div>
@@ -151,6 +155,20 @@ export function openNorth(T,tools){
   const autoRecord=automatic(record,signal);
   const ghosts=ghostSession($('oceanGhost'),signal);
   let ghostShip;
+  const mainQuality=document.getElementById('graphicsQuality');
+  function syncQuality(mode){
+    $('expQuality').value=$('tripQuality').value=mode;
+    scene?.setQuality(mode);
+  }
+  syncQuality(mainQuality?.value||'auto');
+  for(const id of ['expQuality','tripQuality'])$(id).onchange=e=>{
+    e.stopPropagation();
+    syncQuality(e.target.value);
+    if(mainQuality){
+      mainQuality.value=e.target.value;
+      mainQuality.dispatchEvent(new Event('change'));
+    }
+  };
   $('ghostBack').onclick=()=>{$('ghostEnd').close();$('changeTrip').click();};
   $('ghostEnd').oncancel=e=>e.preventDefault();
   $('ghostAgain').onclick=()=>{$('ghostEnd').close();s.rate=1;s.paused=false;setHelm();};
@@ -529,7 +547,7 @@ export function openNorth(T,tools){
         if(!plan||plan.error){message(plan?.error||'岸壁データを取得できません。');return;}
         startBerth(st,plan);
       }
-      scene=await newScene(T,tools,$('expSea'),$('expPrecip'),st);
+      scene=await newScene(T,tools,$('expSea'),$('expPrecip'),st,$('tripQuality').value);
       if(signal.aborted){closeScene();return;}
       s=st;ghostShip={...s.ship,model:shape(s.ship)};
       assistControls();

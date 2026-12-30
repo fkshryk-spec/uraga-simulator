@@ -1,0 +1,112 @@
+"""Side boarding station and twin falls. Metres, outboard +x, bow -z."""
+from bunker95 import bar, box, emit, post, sides, mist, dark, steel, rubber, white, gold, window, panel, red
+from math import sin, cos, pi
+
+def segment(c, pts, width, n=6):
+    for u,v in zip(pts,pts[1:]):
+        bar(c,u,v,width,n)
+
+def fittings():
+    # Solid casing, recessed shell opening with sliding panel and dog handles.
+    # Only the platform and rear bulkhead stretch along the length of the craft.
+    box(mist,-.19,1.77,0,1.1,3.65,10.4)
+    box(white,.34,3.58,0,.32,.19,10.55)
+    for i in range(-4,5):
+        box(steel,.38,1.8,i*1.12,.11,3.5,.09)
+    box(dark,1.57,-.14,0,4.15,.25,10.45)
+    box(0x456e69,1.58,-.025,0,4.14,.06,10.42)
+    box(mist,3.65,-.11,0,.08,.25,10.5)
+    box(gold,3.58,.008,0,.11,.018,10.4)
+    for k in (-4.65,-2,0,2,4.65):
+        bar(mist,(-.35,-1.48,k),(3.55,-.2,k),.22)
+        bar(steel,(1.08,-1,k),(1.08,-.2,k),.18)
+        bar(steel,(2.35,-.55,k),(2.35,-.2,k),.16)
+    for side in sides:
+        for i in range(4):
+            post(white,.61+i*.94,0,side*5.16,.052,1.07)
+        for h in (.52,1.06):
+            bar(white,(.53,h,side*5.16),(3.44,h,side*5.16),.056,6)
+    for s in sides:
+        box(rubber,.57,1.22,s*2.95,.22,2.42,.22)
+        box(panel,.56,2.59,s*3.56,.18,.73,1.02)
+        for j in range(5):
+            box(steel,.66,2.31+.126*j,s*3.56,.07,.043,.93)
+        box(0x2a9979,.555,1.62,s*4.84,.07,.42,.48)
+        box(white,.6,1.62,s*4.84,.04,.08,.32)
+        box(white,.6,1.62,s*4.84,.04,.32,.08)
+    post(dark,3.4,0,-4.87,.115,.39)
+    post(steel,3.4,.39,-4.87,.18,.05)
+    emit('shelf','harbor',False)
+    bar(0xe6b268,(0,0,0),(0,1,0),.039,6)
+    emit('painter','harbor',False)
+    box(steel,.5,1.16,0,.21,2.36,1.75)
+    box(0x101f29,.62,1.13,0,.05,2.14,1.49)
+    box(gold,.71,.071,0,.29,.12,1.58)
+    box(mist,.67,1.16,-1.41,.13,2.2,1.26)
+    box(white,.755,1.17,-1.41,.06,2.02,1.1)
+    for k in (.26,1.08,1.98):
+        bar(panel,(.81,k,-1.96),(.81,k,-1.71),.063)
+    for c,r,x in [(steel,.51,.8),(window,.41,.82)]:
+        bar(c,(x,1.53,-1.41),(x+.032,1.53,-1.41),r,12)
+    bar(panel,(.81,1,-.99),(.93,1,-.99),.045)
+    bar(steel,(.93,1,-.99),(.93,1.2,-.99),.035)
+    box(panel,.63,2.46,0,.28,.14,.92)
+    box(0xffefc2,.76,2.445,0,.07,.083,.78)
+    # Rail and boarding steps on the aft side. Ladder to near the water.
+    for i in sides:
+        z=.36*i
+        segment(white,[(2.42,.02,z),(2.42,.98,z),(3.32,1.47,z),(3.78,1.47,z),(3.91,1.31,z),(3.91,-2.75,z)],.06)
+        for h in (-.31,-1.65):
+            bar(steel,(3.47,h,z),(3.91,h,z),.06)
+    for j in range(3):
+        box(steel,2.59+j*.34,.08+j*.18,0,.35,.15,.78)
+        box(gold,2.75+j*.34,.156+j*.18,0,.034,.023,.79)
+    for j in range(10):
+        bar(gold,(3.91,.12-.3*j,-.36),(3.91,.12-.3*j,.36),.048)
+    emit('access','harbor',False)
+    # Fixed seats, inclined supports, foot and independent cable winch.
+    box(panel,.77,.05,0,.92,.1,.85)
+    box(white,.77,.49,0,.56,.83,.51)
+    for s in sides:
+        box(steel,.77,.95,s*.226,.51,.5,.096)
+        bar(mist,(.77,.15,s*.32),(.77,.82,s*.19),.135)
+    bar(dark,(.77,1,-.35),(.77,1,.35),.29,12)
+    box(steel,.83,.24,.72,.76,.39,.6)
+    bar(dark,(.81,.64,.42),(.81,.64,1.02),.4,12)
+    for z in (.44,1):
+        bar(gold,(.81,.64,z-.04),(.81,.64,z+.04),.58,12)
+    for i in range(7):
+        bar(panel,(.81,.64,.5+i*.066),(.81,.64,.538+i*.066),.43,12)
+    box(dark,1.24,.45,.75,.17,.4,.34)
+    for i in sides:
+        post(gold,1.26,.63,.75+.097*i,.035,.19)
+        post(red,1.26,.82,.75+.097*i,.069,.054)
+    box(steel,2.89,.16,0,1.28,.3,.21)
+    for s in sides:
+        bar(rubber,(2.89,.29,0),(2.89+s*.69,.62,0),.115)
+    emit('davitBase','harbor',False)
+    # Paired cheeks, boom heel, return sheave and tip pin. Pivot (.77,1)
+    # tip (2.12,4.8) relative to the rotating origin in tender.js.
+    for side in sides:
+        z=.119*side
+        segment(white,[(0,0,z),(0,3.2,z),(.49,4.24,z),(1.19,4.78,z),(2.12,4.8,z)],.18,4)
+        segment(mist,[(0,.45,z),(.41,3.16,z),(.84,4.09,z),(1.53,4.75,z)],.127,4)
+        for k in (1,2,3):
+            bar(steel,(0,k,z),(.13*k,k,z),.075)
+    for x,y in ((0,0),(.5,4.25),(1.2,4.8),(2.12,4.8)):
+        bar(dark,(x,y,-.13),(x,y,.13),.285,12)
+        for side in sides:
+            bar(gold,(x,y,side*.2),(x,y,side*.25),.21,12)
+    segment(dark,[(-.16,0,0),(-.16,3.31,0),(.37,4.33,0),(1.14,4.94,0),(2.12,4.94,0)],.038)
+    emit('jib','harbor',False)
+    # Hook throat at the boat eye, with two visible cheeks and safety latch.
+    for i in sides:
+        box(gold,0,.4,.062*i,.225,.24,.045)
+    bar(panel,(0,.4,-.103),(0,.4,.103),.121,10)
+    bar(dark,(0,.27,0),(0,.17,0),.068,8)
+    segment(gold,[(0,.2,0),(-.087,.12,0),(-.09,.036,0),(-.04,-.014,0),(.05,-.014,0),(.094,.063,0)],.043)
+    bar(red,(.087,.067,0),(0,.15,0),.015)
+    emit('hook','harbor',False)
+    for side in sides:
+        bar(0x263443,(side*.075,0,0),(side*.075,1,0),.034,6)
+    emit('falls','harbor','tender')

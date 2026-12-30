@@ -43,9 +43,11 @@ for(const side of [-1,1]){
         const fraction=(side*Math.PI-heading)/(b.heading-heading);
         const tactical=side*(x+(b.x-x)*fraction);
         assert.ok(advance>0&&advance<4.5*hull.length);
+        const drop=1-b.speed/(hull.maxKnots*1852/3600);
+        assert.ok(drop>.30&&drop<.35);
         assert.ok(tactical>3*hull.length&&tactical<4*hull.length);
-        assert.ok(Math.abs(tactical-1312.58)<.1);
-        assert.ok(Math.abs((i+fraction)*STEP-226.39)<.1);
+        assert.ok(Math.abs(tactical-1287.15)<.1);
+        assert.ok(Math.abs((i+fraction)*STEP-244.54)<.1);
         return;
       }
     }

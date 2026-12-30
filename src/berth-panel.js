@@ -1,4 +1,5 @@
 import {supplyPanel} from './bunker-service.js';
+import {departurePanel} from './departure-panel.js';
 import {berthStatus,demand,effect,cargoStatus,releaseLines} from './coastal-berth.js';
 import {workLabel,castSequence,workTime,approachGuide} from './mooring-work.js';
 import {indicated} from './orders.js';
@@ -42,7 +43,7 @@ export function berthPanel(engine,helm){
   panel.id='moorPanel';panel.className='panel';panel.hidden=true;
   cast.type='button';cast.id='castOff';
   panel.append(line,cast);
-  const service=supplyPanel(panel,cast);
+  const service=supplyPanel(panel,cast),unberth=departurePanel(panel,cast,line);
   document.body.append(box,panel);
   let moored;
   cast.onclick=()=>{if(moored&&!castSequence(moored))releaseLines(moored);};
@@ -155,14 +156,15 @@ export function berthPanel(engine,helm){
   const set=(el,t)=>{if(el.textContent!==t)el.textContent=t};
   return function refresh(sim,tr,enabled){
     const hasGaps=readout(sim,tr,enabled);
-    const show=enabled&&sim.own.spec.coastal499&&!sim.ended&&!sim.anchor&&(sim.berthFace||sim.ghostRaft?.phase==='approach')&&effect(sim.own.speed)>0;
+    const working=sim.departure&&sim.departure.phase!=='clear';
+    const show=enabled&&!working&&sim.own.spec.coastal499&&!sim.ended&&!sim.anchor&&(sim.berthFace||sim.ghostRaft?.phase==='approach')&&effect(sim.own.speed)>0;
     const cargo=cargoStatus(sim),stateNow=berthStatus(sim);
     const notice=messages[cargo==='ready'&&sim.mooring?.work&&workTime(sim)<32?'pending':cargo],secured=!!sim.mooring;
     const hard=stateNow==='hard',gap=sim.berthFace?.gap;
     const close=!hasGaps&&gap<18&&Math.abs(sim.own.speed)<2.1;
     const raft=(sim.mooring??sim.berthFace)?.edge?.raftId!=null;
     const approach=raft&&gap<=90?tr('目差し係留 · 船間距離は推定','Rafting · gaps estimated'):approachGuide(sim,tr);
-    panel.hidden=!enabled||sim.ended!=null||!(hard||notice||secured||close||approach);
+    panel.hidden=!enabled||sim.ended!=null||!(hard||notice||secured||close||approach||sim.departure);
     moored=secured?sim:null;
     const side=show&&innerWidth>=1000&&innerHeight>=620;
     if(!panel.hidden){
@@ -175,6 +177,7 @@ export function berthPanel(engine,helm){
       const task=service(sim,tr,set);
       if(task)bits[1]=task+(secured?'':' · '+(gap??0).toFixed(1)+' m');
       set(line,bits.filter(Boolean).join('　'));
+      unberth(sim,tr,set);
       const extra=show&&!side?box.offsetHeight:0;
       panel.style.bottom=Math.round(innerHeight-document.getElementById('dash').getBoundingClientRect().top+extra+17)+'px';
     }

@@ -43,7 +43,7 @@ export function createTrackLoader(now,requests){
   let pending=0,after=0;
   return function requestTrace(ship){
     const {id,seen}=ship;
-    if(!ship.observed||!/^[1-9][0-9]{8}$/.test(String(id))||!Number.isFinite(seen))return null;
+    if(ship.spec?.coastKey||!ship.observed||!/^[1-9][0-9]{8}$/.test(String(id))||!Number.isFinite(seen))return null;
     const key=id+':'+seen;
     if(cache.has(key))return cache.get(key);
     const stamp=now();

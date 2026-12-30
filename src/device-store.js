@@ -113,7 +113,7 @@ const fields={
   'uraga.language':enums(['ja','en']),
   'uraga.ghost.alias':v=>v!==''&&validAlias(v)===v,
   'uraga.bridge.interior':toggle,
-  'uraga.graphics.quality':enums(['auto','high','light']),
+  'uraga.graphics.quality':enums(['auto','high','medium','light']),
   'uraga.distance.v1':enums(['auto','nm','yd','m']),
   'uraga.harbour.labels':toggle,
   'uraga.vhf.receive':toggle,

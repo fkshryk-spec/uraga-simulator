@@ -23,6 +23,12 @@ test('Twin · preset slews each blade independently, preserves power and respect
     assert.equal(d.pitch,id==='icebreaker'?'FPP':'CPP');
     assert.equal(d.rotation,id==='icebreaker'?'outward':'inward');
     assert.ok(dockingOrder(s,{port:.4,starboard:-.6}));
+    if(d.linked){
+      for(const mode of ['v','open'])assert.equal(rudderPreset(s,mode),false);
+      assert.equal(dockingOrder(s,{portRudder:10,starboardRudder:-10}),false);
+      assert.ok(dockingOrder(s,{rudder:15}));assert.equal(d.order.portRudder,d.order.starboardRudder);
+      assert.ok(rudderPreset(s,'parallel'));continue;
+    }
     assert.ok(rudderPreset(s,'v'));
     assert.equal(d.order.portRudder,angle,id);
     assert.equal(d.order.starboardRudder,-angle,id);

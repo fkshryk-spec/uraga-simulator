@@ -43,6 +43,11 @@ export function roseSeason(ms){
 export function westWaterfront(T,scene){
   let closed=false;
   const entries=[
+    // LOD1 roads draped over the same dry triangles as the coastal renderer.
+    // Screenshots, collision geometry and the chart use the same metre grid.
+    {name:'Oppama',x:-10350,z:-8075,y:0,yaw:0,pack:OPPA_GLB,range:920,center:[-10545,-8155],half:[2405,1015]},
+    {name:'Funakoshi',x:-10200,z:-6170,y:0,yaw:0,pack:FUNA_GLB,range:920,center:[-10650,-6245],half:[2300,895]},
+    {name:'Yoshikura',x:-9250,z:-4550,y:0,yaw:0,pack:YOSHI_GLB,range:920,center:[-10775,-4560],half:[2175,790]},
     {name:'Verny',x:-8626,z:-3859,y:2.25,yaw:0,pack:VERNY_GLB,range:2300,center:[-8360,-3775]},
     {name:'Service apron',x:-6652.8,z:-5360.8,y:2.25,yaw,pack:YARD_GLB,range:2550,center:[-6527,-5228]}
   ];
@@ -79,10 +84,16 @@ export function westWaterfront(T,scene){
     }finally{layer.pending=false;}
   }
   return {
-    update(boat,offset,ms,day){
+    update(boat,offset,ms,day,low=false){
       let pending=false;
       for(const l of entries){
-        const [u,w]=l.center,near=!!boat&&Math.hypot(u-boat.x,w-boat.z)<l.range;
+        const [u,w]=l.center;
+        const range=boat?Math.hypot(Math.max(0,Math.abs(u-boat.x)-(l.half?.[0]??0)),
+          Math.max(0,Math.abs(w-boat.z)-(l.half?.[1]??0))):Infinity;
+        const near=range<(low&&l.half?385:l.range);
+        if(l.half&&l.root&&range>l.range+850){
+          release(l.root);l.root=null;l.bulbs=null;l.seasons={};
+        }
         if(near&&!l.root&&!l.pending&&!(Date.now()<l.retry))load(l);
         if(l.pending)pending=true;
         if(!l.root)continue;

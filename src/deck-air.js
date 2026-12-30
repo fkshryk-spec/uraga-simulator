@@ -1,6 +1,8 @@
 // X starboard, -Z towards the bow, metres above the displayed sea surface.
 // Decorative display only. Angles and parking sites are schematic.
 export const deckSpots={
+  deckTechnician:[[12,-95,-123],[14,-96,130],[-22,-19,82],[-21,-16,115],[-14,32,76],[8,71,-101],[10,79,-121],[8,101,-44]],
+  deckTractor:[[10,-91,-10],[-18,-23,31],[4,75,-39]],
   jetFold:[[19,-102,1],[21,-81,1],[21,-28,12],[-34,8,-9],[-30,30,-10],[-24,56,-4],[-15,149,-8]],
   jetOpen:[[-31,-37,-12],[-20,110,-16,20.08]],
   podFold:[[22,-49,8,20.08],[-34,-13,-6],[-18,130,-11]],

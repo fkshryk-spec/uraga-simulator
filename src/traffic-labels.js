@@ -17,7 +17,7 @@ export function selectContact(sim,id){
 export function trackContacts(sim,ships){
   const selected=selectedContact(sim),list=[];
   for(const ship of ships){
-    if(ship.active===false)continue;
+    if(ship.active===false||ship.spec?.coastKey)continue;
     if(selected!==undefined&&String(ship.id)===selected){
       list.unshift(ship); // give a user request the first available AIS slot
     }else if(!ship.reference){

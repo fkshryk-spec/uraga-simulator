@@ -24,7 +24,7 @@ import {bisanStarts} from './bisan-ports.js';
 import {bisanRoute} from './bisan-rules.js';
 import {departureParts,departureInstant} from './departure-clock.js';
 import {hasCalendarTraffic} from './traffic-calendar.js';
-import {trafficScenes,offersTrafficScenes,validTrafficScene} from './departure-traffic.js';
+import {trafficOptions,offersTrafficScenes,validTrafficScene} from './departure-traffic.js';
 export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o.dataset.route===route);
 // Port-specific ships are omitted entirely outside their own chart.
 const extraShip=o=>o.dataset.extra!==undefined;
@@ -102,6 +102,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
           <label id="launchSky"><span id="launchSkyLabel"></span><select id="launchWeather">
             <option value="fair"></option><option value="auto"></option><option value="rain"></option><option value="fog"></option><option value="rough"></option>
           </select></label>
+          <label><span id="launchQualityLabel"></span><select id="launchQuality"></select></label>
           <label id="launchSceneBox" hidden><span id="launchSceneLabel"></span>
             <select id="launchScene" aria-describedby="launchHint"></select></label>
           <div id="launchToggles">
@@ -132,6 +133,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     </div>`;
   document.body.append(dialog);
   const $=id=>byId('launch'+id);
+  $('Quality').onchange=()=>{const field=byId('graphicsQuality');field.value=$('Quality').value;field.dispatchEvent(new Event('change'));};
   const set=(id,ja,en)=>{$(id).textContent=tr(ja,en);};
   const source=byId('situation');
   for(const [id,count,initial] of [['Hour',24,12],['Minute',60,0]]){
@@ -199,6 +201,19 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const bisan=bisanRoute(id),akashi=['akashi','awaji'].includes(id);
     const supported=hasCalendarTraffic(id);
     $('SceneBox').hidden=!offersTrafficScenes(id);
+    const group=(id==='chiba'?'chiba':'uraga')+english(),pick=$('Scene');
+    if(pick.dataset.group!==group){
+      const previous=pick.value;
+      pick.dataset.group=group;
+      pick.replaceChildren(new Option(tr('通常（AIS・日時別）','Normal · AIS or schedule'),''),
+        ...Object.entries(trafficOptions(id)).map(([key,label])=>new Option(tr(...label),key)));
+      if(validTrafficScene(id,previous))pick.value=previous;
+    }
+    if(pick.value==='dezu'&&($('Ship').value!=='oil499'||$('Part').value!=='127'))pick.value='';
+    if(id==='chiba'){
+      const start=$('Part').querySelector('option[value="127"]');
+      if(start)start.textContent=pick.value==='dezu'?tr('出洲ふ頭・仮バース（推定）','Dezu · simulated berth'):tr(quayStart.dataset.ja,quayStart.dataset.en);
+    }
     const scene=selectedScene();
     $('TrafficOption').hidden=!supported||live||!!scene;
     $('Simulated').checked=!live&&simulatedFor(id);
@@ -291,6 +306,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       tr('伊良湖水道航路は横断時を除き対水12 kt以下。伊勢湾第4〜6号は左舷側（500総トン以上への航行指導）。名古屋港の経路は推定。','Irago 12 kt STW except crossing. JCG guidance for 500+ GT · leave Ise Nos. 4–6 to port. Simulated Nagoya approach.')+
       (vesselSpecs[$('Ship').value]?.draft>=10?tr(' 喫水に注意。北航路の公表水深は10〜12 m。船底余裕は未確認。',' Check draft. North Channel published depth 10–12 m. Clearance unknown.'):''):id==='bayKisarazu'&&+$('Part').value===kisarazuPart?
       tr('県資料の西岸壁7〜12号は水深11 m。奥の現況水深は未確認。','West 7–12 published depth 11 m. Inner depth unknown.'):id==='chiba'&&+$('Part').value===127?
+      selectedScene()==='dezu'?tr('出洲西岸へ右舷付け。A〜C岸壁の公称水深7.5 m。仮バース位置は推定、実際の使用可否は未確認。','Berth starboard side to at Dezu. A–C design depth 7.5 m. Simulated berth, use unverified.'):
       tr('県公表の所定水深はA〜Eが10 m、F〜Hが12 m。接岸位置は推定。','Published design depths A–E 10 m, F–H 12 m. Berth location estimated.'):'';
     const exercise=dockingStarts.some(x=>x.mode===id&&x.part===+$('Part').value);
     $('Drive199Box').hidden=$('Ship').value!=='ferry199';
@@ -475,11 +491,11 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     [...$('Weather').options].forEach((o,i)=>o.textContent=tr(...skies[i]));
     set('CurrentLabel','潮流を適用','Current drift');
     set('SimulatedLabel','日時別の模擬交通','Simulated traffic');
+    set('QualityLabel','画質','Graphics');
+    $('Quality').replaceChildren(...[['auto','自動','Auto'],['high','高','High'],['medium','中','Medium'],['light','低','Low']].map(([key,ja,en])=>new Option(tr(ja,en),key)));
+    $('Quality').value=byId('graphicsQuality').value;
     set('SceneLabel','交通の場面','Traffic scene');
-    const scene=$('Scene').value;
-    $('Scene').replaceChildren(new Option(tr('通常（AIS・日時別）','Normal · AIS or schedule'),''),
-      ...Object.entries(trafficScenes).map(([key,label])=>new Option(tr(...label),key)));
-    if(Object.hasOwn(trafficScenes,scene))$('Scene').value=scene;
+    $('Scene').dataset.group='';
     $('Date').ariaLabel=tr('出航日','Departure date');
     $('Hour').ariaLabel=tr('出航時刻・時','Hour');
     $('Minute').ariaLabel=tr('出航時刻・分','Minute');
@@ -509,7 +525,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     show(true);
   }
   $('Language').onclick=()=>{
-    const state={bonus,region,mode,ship:$('Ship').value,part:$('Part').value,route:$('Route').value};
+    const state={bonus,region,mode,ship:$('Ship').value,part:$('Part').value,route:$('Route').value,scene:selectedScene()};
     byId('language').click();
     home();atlas.hide();
     section(state.bonus);remembered.set(state.region,state.route);
@@ -517,6 +533,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     $('Ship').value=state.ship;routes(state.ship);$('Part').value=state.part;
     $('Ship').value=state.ship;nightClock();
     conditions(state.mode);
+    if(state.scene&&validTrafficScene(state.route,state.scene)){
+      $('Scene').value=state.scene;
+      conditions(state.mode);check();
+    }
     loadSelection();
     $('Language').focus({preventScroll:true});
   };
@@ -546,7 +566,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(id==='Date')dateEdited=true;else timeEdited=true;
     conditions('fixed');check();
   };
-  $('Scene').onchange=()=>conditions(mode);
+  $('Scene').onchange=()=>{
+    if(selectedScene()==='dezu'){$('Part').value='127';$('Ship').value='oil499';}
+    conditions(mode);check();
+  };
   $('Simulated').onchange=()=>{
     choices[trafficGroup($('Route').value)]=$('Simulated').checked;
     conditions(mode);

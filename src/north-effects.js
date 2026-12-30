@@ -73,7 +73,7 @@ export function floes(T,scene,water,iceForms){
     return g;
   }
   let last=0,dx=0,dz=0;
-  function draw(s,ice,time){
+  function draw(s,ice,time,detail=0){
     for(const mesh of fields)mesh.count=0;
     cover.value=ice?.conc*.1||0;mantle.value=clamp((ice?.snow||0)*2,0,1);
     if(!ice||ice.conc<.06)return;
@@ -120,9 +120,9 @@ export function floes(T,scene,water,iceForms){
         const j=ridge?6:Math.floor(rand(a+22,b+1)*6);
         const tint=.80+.14*n+Math.min(.14,ice.snow*.55)-(ice.old>.25&&l>.85?.15:0);
         put(j,x,z,r,(.33+ice.thickness*.64)*(ridge?1.9:1),.49+.78*n,l*6,lift+.042*Math.sin(time+a)+.05*l,tint);
-        if(!lvl&&Math.abs(side)>bow*.20&&Math.hypot(x,z)<760){
+        if(!lvl&&Math.abs(side)>bow*.20&&Math.hypot(x,z)<[760,640,470,280][detail]){
           const dir=(a+b)*3.47;
-          for(let k=0;k<3;k++){
+          for(let k=0;k<(detail>1?4-detail:3);k++){
             const u=dir+k*.38;
             put((j+k)%6,x+r*1.1*Math.cos(u),z+r*Math.sin(u),Math.min(8,(.07+n*.19)*r),
               .23+.12*l,.54+l*.48,l*2+k,.025,.92);
@@ -140,7 +140,7 @@ export function floes(T,scene,water,iceForms){
 export function weatherGlass(canvas){
   const g=canvas.getContext('2d');
   let wipe=true,had=false;
-  function draw(s,w,bridge,t){
+  function draw(s,w,bridge,t,detail=0){
     const rain=['雨','凍雨','みぞれ'].includes(w.kind),ground=w.kind==='地吹雪',storm=w.kind==='吹雪';
     const snow=ground||storm||w.kind==='降雪';
     const glass=bridge&&(rain||snow||s.icing>.1);
@@ -152,7 +152,8 @@ export function weatherGlass(canvas){
     g.clearRect(0,0,W,H);
     const flow=(w.windDir-s.heading)*rad;
     const vx=-Math.sin(flow)*w.windMS*15,vy=ground?12:rain?420:80;
-    const n=(storm?830:ground?560:340)*(s.lightSnow?.35:1)*Math.min(1.7,W/1150);
+    const density=[1,.93,.68,.4][detail];
+    const n=(storm?830:ground?560:340)*(s.lightSnow?.35:1)*density*Math.min(1.7,W/1150);
     if(rain||snow){
       g.strokeStyle=rain?'#e2f2ff7a':'#f8ffffbf';
       for(let k=0;k<3;k++){
@@ -169,7 +170,7 @@ export function weatherGlass(canvas){
     if(spray){
       const surge=Math.max(0,Math.sin(t*6.28/w.period))**6;
       g.fillStyle='#ffffff96';
-      for(let i=0;i<130*surge;i++)g.fillRect(W*(.5+(rand(i,33)-.5)*.78),H*(.77-rand(9,i)*.36*surge),2,3);
+      for(let i=0;i<130*surge*density;i++)g.fillRect(W*(.5+(rand(i,33)-.5)*.78),H*(.77-rand(9,i)*.36*surge),2,3);
     }
     if(!glass)return;
     const frost=clamp(s.icing+(w.temp<1?.28:.10),.08,.8);

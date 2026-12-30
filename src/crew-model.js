@@ -261,7 +261,7 @@ export function rigCrew(T,source){
   function work(sim,face,ends,plan,n,f,across){
     const t=workTime(sim),b=sim.own,w=face.work;
     const spec=ropeSpec(b.spec),scale=spec.mm/44;
-    const active=Math.min(5,Math.max(0,Math.floor(t/5)));
+    const active=w.single?.active??Math.min(5,Math.max(0,Math.floor(t/5)));
     const control=[];
     for(const [end,team] of stations.entries()){
       team.land(null);
@@ -283,7 +283,7 @@ export function rigCrew(T,source){
       team.deck(base,tending?front:look,{reach},sim.time+end,controls);
     }
     for(const [i,pair] of plan.entries()){
-      const a=t-i*5,h=rigs[i],end=pair.end,back=w.release!=null;
+      const a=w.single?.clocks?.[i]??(t-i*5),h=rigs[i],end=pair.end,back=w.release!=null||!!w.single?.clocks;
       const ship=local(pair.ship,b),post=local(pair.shore,b);
       const vec=f.clone().multiplyScalar(end?-1:1);
       // The springs turn toward midships, head and stern lines away from
@@ -322,7 +322,7 @@ export function rigCrew(T,source){
       centre.y=post.y+.655+.05*wave*(1-lift)-down*.655;
       const grasp=centre.clone().addScaledVector(ashore,-radius);
       const grip=receive.clone().lerp(grasp,ramp(a,2.83,3.17));
-      if(i===active&&t<30){
+      if(i===active&&(t<30||back&&a>=0&&a<=5)){
         const lever=ramp(a,3.42,4.13)-ramp(a,4.76,5.05);
         const pre=across.clone().negate();
         const look=pre.clone().lerp(forward,ramp(a,0,.26)-ramp(a,3.01,3.57));

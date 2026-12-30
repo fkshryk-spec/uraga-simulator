@@ -262,7 +262,7 @@ export function startAt(mode,path,part){
   const mid=({kurushima:2,kurushimaEast:5,kanmon:5,kanmonEast:8,naruto:1,akashi:2})[mode]??Math.floor((path.length-1)/2);
   return part===2?Math.max(0,path.length-3):part===1?mid:0;
 }
-export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='syowa'?syowaEpoch(part):mode==='ikiTsushima'?ikiEpoch(part):fixedEpoch,groupKnots=12){
+export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='syowa'?syowaEpoch(part):mode==='ikiTsushima'?ikiEpoch(part):fixedEpoch,groupKnots=12,scene=''){
   ship??=mode==='bayTokyo'&&inletPart(part)?'pleasure':mode==='bayTokyo'&&ulcvStart(part)?'container400':mode==='bayTokyo'&&tatsumiPart(part)?'coastal499':mode==='syowa'?'icebreaker':mode==='ikiTsushima'?(viaAshibe(part)?'ropax':'cargoFerry121'):
     mode==='ryukyu'?'ferry145':mode==='ondoKure'?'pleasure':regions[mode]&&!regions[mode].domestic?'container':'escort';
   if(mode==='syowa')part=syowaPart(part);
@@ -288,14 +288,17 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   if(chibaQuay){
     if(!ships[ship].coastal499)throw new RangeError('千葉中央ふ頭の接岸開始点は内航499型用です');
     // Follow the OSM waterfront in the same local metric plane as collision.
-    const a=project(140.101652,35.593919),b=project(140.088980,35.594543);
+    const dezu=scene==='dezu'&&ship==='oil499';
+    const a=dezu?project(140.10546,35.59346):project(140.101652,35.593919);
+    const b=dezu?project(140.10886,35.59989):project(140.088980,35.594543);
     const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
     const offset=ships[ship].beam/2+(ships[ship].joystick?9:6.05);
-    const points=[.5,.72].map(f=>{
+    // Keep the reference endpoint beyond the general 220 m arrival trigger.
+    const points=(dezu?[.32,.77]:[.5,.72]).map(f=>{
       const p=unproject({x:a.x+f*dx+offset*dz/len,z:a.z+f*dz-offset*dx/len});
       return [p.lon,p.lat];
     });
-    route={...route,points,chibaQuay:true};
+    route={...route,points,chibaQuay:true,dezu};
   }
   const kimitsu=mode==='bayKisarazu'&&part===kisarazuPart;
   if(kimitsu){
@@ -500,7 +503,7 @@ export function westInfo(sim,tr){
     else if(v.route.chart.tss)cue=tr('白破線は自船側の参考線・水色は対向','White dashes · your track, cyan · opposing');
     else if(v.portRule)cue=approachNote(v.portRule,tr);
     else if(v.route.chibaQuay){
-      status=tr('千葉中央ふ頭・右舷接岸','Chiba Chuo · starboard berth');
+      status=v.route.dezu?tr('出洲ふ頭・右舷仮バース（推定）','Dezu · simulated starboard berth'):tr('千葉中央ふ頭・右舷接岸','Chiba Chuo · starboard berth');
       cue=tr('停止・岸壁から約4 m以内でもやい','Stop within ~4 m to tie up');
     }
     else if(v.route.kimitsu){

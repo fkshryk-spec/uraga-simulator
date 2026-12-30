@@ -1,5 +1,6 @@
 import {fixedEpoch,project,unproject,timeFmt} from './coordinates.js';
 import {latestAIS,boundsAt,withinDeadline} from './ais.js';
+import {coastSpec} from './ais-coast.js';
 import {trafficFilter,civilianReport,reportType} from './merchant-port.js';
 import wx from '../data/weather-eight.json' with {type:'json'};
 
@@ -13,7 +14,8 @@ const iso=ms=>new Date(ms).toISOString().replace('.000Z','Z');
 // to identify candidate vessels, never to fill in a missing past position.
 export function historyCandidates(snapshot,origin){
   const candidates=[];
-  for(const {id,geometry} of snapshot.features){
+  for(const {id,geometry,properties} of snapshot.features){
+    if(coastSpec(properties,id))continue;
     if(!/^[1-9][0-9]{8}$/.test(String(id)))continue;
     const pos=project(...geometry.coordinates);
     candidates.push({id,distance:Math.hypot(pos.x-origin.x,pos.z-origin.z)});
@@ -40,6 +42,7 @@ export function fromTrack(track,feature,target=fixedEpoch,origin){
   const allow=trafficFilter(origin?.chartKey);
   const fix=allow?Object.fromEntries(Object.entries(p).map(([k,x])=>[k,Array.isArray(x)?x[index]:x])):p;
   const type=allow?reportType(fix)??reportType(v):v.type;
+  if(coastSpec(v,feature.id)||coastSpec({...fix,type},feature.id))return null;
   if(allow&&(!civilianReport(v)||!allow({...fix,type})))return null;
   const properties={name:fix.name||v.name,mmsi:feature.id,imo:v.imo,length:v.length,beam:v.beam,
     callsign:v.callsign,flag:v.flag,type,kind:'vessel',source:'Open Waters · track',seen:p.times[index]};

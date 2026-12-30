@@ -113,6 +113,8 @@ test('199 m · switching hulls replaces panel controls, stops each motor and rec
   const dash=element('div'),open=element('button');
   dash.id='dash';open.id='dockDriveOpen';dash.append(open);
   const tree=node=>[node,...node.children.flatMap(tree)];
+  const instruments=element('section');instruments.id='instrumentPanel';dash.append(instruments);
+  instruments.querySelector=sel=>{assert.equal(sel,'#graphicsInfo');return {before:n=>instruments.append(n)};};
   const byId=id=>tree(dash).find(node=>node.id===id);
   globalThis.document={createElement:element,getElementById:byId};
   t.after(()=>delete globalThis.document);

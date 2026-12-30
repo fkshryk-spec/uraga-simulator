@@ -35,6 +35,24 @@ test('Park, quay and seasonal roses are paintable Blender meshes with JST season
   prepareVerny({positions});
   assert.deepEqual(positions,[-8350,.07,-3750,-8450,0,-3866.17,-8150,.07,-3650,0,34,500]);
 });
+test('Yokosuka west waterfront sections retain pavement, rails, waterfront and their local fittings',async()=>{
+  for(const key of ['oppama','funako','yoshikura']){
+    const root=await decode('harbor/'+key);
+    for(const id of ['Pavement','Railway','Seawall','IslandCanopy','Lanterns',key==='yoshikura'?'SmallPier':'Yard']){
+      const g=root.getObjectByName(id)?.geometry;
+      assert.ok(g?.attributes.color?.count>0,key+' '+id);
+      assert.equal(g.attributes.color.count,g.attributes.position.count);
+      g.computeBoundingBox();
+      const {min,max}=g.boundingBox;
+      assert.ok([...min.toArray(),...max.toArray()].every(Number.isFinite));
+      if(id==='SmallPier'){
+        const corner=[-9057.4+9250,2.2,-4287.7+4550],end=[-9067+9250,2.2,-4265+4550];
+        for(const p of [corner,end])assert.ok(g.boundingBox.distanceToPoint(new T.Vector3(...p))<.1);
+        assert.ok(max.y>7&&max.y<8);
+      }
+    }
+  }
+});
 test('Both poses of all four aircraft use the specified extents with tyres resting on the deck',async()=>{
   const dimensions={jetOpen:[13.6,4.9,18.3],podOpen:[13.6,4.9,18.3],domeOpen:[24.6,5.6,17.6],
     rotorOpen:[16.4,5.1,19.64],jetFold:[9.37,4.9,18.3],podFold:[9.47,4.9,18.3],
@@ -59,7 +77,9 @@ test('Aircraft pack loads only for the carrier, is instanced across copies, and 
   for(const o of [s,b]){
     f.apply(o);f.apply(o);
     assert.equal(o.children.length,2);
-    assert.equal(o.children[1].children.length,8);
+    assert.equal(o.children[1].children.length,10);
+    assert.equal(o.children[1].getObjectByName('deckTechnician').count,8);
+    assert.equal(o.children[1].getObjectByName('deckTractor').count,3);
     for(const m of o.children[1].children)assert.equal(m.count,deckSpots[m.name].length);
   }
   assert.equal(s.children[1].children[0].geometry,b.children[1].children[0].geometry);

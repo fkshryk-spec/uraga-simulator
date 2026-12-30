@@ -61,7 +61,7 @@ test('close and simplified meshes retain distinct forms, dimensions and shared g
 test('keep precise nearby scheduled models and distinguish very large container ships',()=>{
   assert.equal(trafficAppearance({spec:{model:'ferry'}},12),'ferry');
   assert.equal(trafficAppearance({spec:{model:'jetfoil'}},12),'jetfoil');
-  assert.equal(trafficAppearance({aisType:70,spec:trafficModel({type:70,name:'JCG SAMPLE'})},12),'patrol');
+  assert.equal(trafficAppearance({aisType:55,spec:trafficModel({type:55,name:'JCG SAMPLE',length:105})},12),'patrol');
   assert.equal(trafficAppearance({spec:{model:'cargo',length:364}},12),'container364');
   assert.equal(trafficAppearance({spec:{model:'cargo',length:364}},2500),'container364Far');
   assert.equal(trafficAppearance({spec:{model:'cargo',length:364}},9200),'traffic-container');

@@ -14,8 +14,10 @@ export const trafficScenes={
 const passages=new Map(merchantRoutes.map(r=>[r.scenario,r.route]));
 for(const id of ['north','south','inbound','outbound','harumiRun'])passages.set(id,id);
 for(const id of ['yokosuka','asev','escort150','escort161','escort133','escort248','usCarrier','usCruiser','kurofune','yukikaze','hibiki','shimakaze'])passages.set(id,'north');
-export const offersTrafficScenes=id=>passages.has(id);
-export const validTrafficScene=(id,key)=>offersTrafficScenes(id)&&Object.hasOwn(trafficScenes,key);
+const chibaScenes={dezu:['出洲・仮バースチャレンジ（499総トン型ケミカル）','Dezu · temporary berth (499 GT chemical tanker)']};
+export const trafficOptions=id=>id==='chiba'?chibaScenes:trafficScenes;
+export const offersTrafficScenes=id=>id==='chiba'||passages.has(id);
+export const validTrafficScene=(id,key)=>offersTrafficScenes(id)&&Object.hasOwn(trafficOptions(id),key);
 const types={
   fishing:['漁船','Fishing boat'],coastal499:['内航貨物船','Coastal cargo ship'],
   ropax:['フェリー','Ferry'],roro:['RORO船','Ro-ro ship'],

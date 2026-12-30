@@ -1,3 +1,4 @@
+import {shaftFit,coupled,propFlow,brakeForces,helmForce} from './shaft-flow.js';
 import {KNOT,rudderRange} from './dynamics.js';
 import {localThrusters,releaseLines} from './coastal-berth.js';
 import {screwProfile,walkFactor,washFactor} from './harbour-force.js';
@@ -29,7 +30,7 @@ export function dockingGear(spec){
     return {...fit,bow:true,stern:fit.kind==='twin',maxRudder:fit.pitch==='pod'?0:rudderRange(spec)};
   }
   if(Object.hasOwn(unassistedTwins,id)){
-    return {kind:'twin',bow:false,stern:false,maxRudder:rudderRange(spec),
+    return {kind:'twin',linked:coupled(spec),brakes:shaftFit(spec),bow:false,stern:false,maxRudder:rudderRange(spec),
       ...screwProfile(spec),rpm:unassistedTwins[id],podRpm:0};
   }
   if(!Object.hasOwn(groups,id))return null;
@@ -92,10 +93,12 @@ export function dockingOrder(sim,changes){
   const entries=Object.entries(changes);
   if(!entries.length||entries.some(([k,v])=>!Number.isFinite(v)||
     !(Object.hasOwn(d.order,k)||k==='rudder'&&d.kind==='twin')))return false;
+  if(d.linked&&changes.portRudder!=null&&changes.starboardRudder!=null&&changes.portRudder!==changes.starboardRudder)return false;
+  if(['port','starboard'].some(k=>sim.own[k+'Locked']&&changes[k]))return false;
   delete d.target;
   for(const [key,value] of entries){
     const x=clip(value,podAngle(key)?180:isAngle(key)?d.maxRudder:1);
-    if(key==='rudder'&&d.kind==='twin')d.order.portRudder=d.order.starboardRudder=x;
+    if((key==='rudder'||d.linked&&key.endsWith('Rudder'))&&d.kind==='twin')d.order.portRudder=d.order.starboardRudder=x;
     else d.order[key]=x;
   }
   d.powered=Object.keys(d.order).some(key=>!isAngle(key)&&d.order[key]!==0);
@@ -106,7 +109,7 @@ export function dockingOrder(sim,changes){
 // Presets only move the helm orders. Each blade still has to slew.
 export function rudderPreset(sim,mode){
   const d=sim?.own?.docking;
-  if(d?.kind!=='twin'||!['v','open','parallel'].includes(mode))return false;
+  if(d?.kind!=='twin'||d.linked&&mode!=='parallel'||!['v','open','parallel'].includes(mode))return false;
   const angle=Math.min(35,d.maxRudder);
   const port=mode==='v'?angle:mode==='open'?-angle:0;
   return dockingOrder(sim,{portRudder:port,starboardRudder:port===0?0:-port});
@@ -181,7 +184,13 @@ export function dockingStep(b,dt,waveDrag=0,currentGradient=0,sim){
     const normal=.5*washFactor(d)*ahead;
     surge-=normal*(u*u+w*w);
     const inflow=square(v/(5*KNOT))*(u+w);
-    const side=-drive*(normal*(u*Math.cos(left*pi180)+w*Math.cos(right*pi180))+.24*wash+.085*inflow);
+    let side=-drive*(normal*(u*Math.cos(left*pi180)+w*Math.cos(right*pi180))+.24*wash+.085*inflow);
+    if(d.brakes){
+      const brake=brakeForces(b);
+      surge+=brake.surge/drive;moment+=brake.moment;
+      side=-(helmForce(p,propFlow(b,'port',dt,a.port),left,d.sway)+
+        helmForce(p,propFlow(b,'starboard',dt,a.starboard),right,d.sway))*.55;
+    }
     lateral+=side;moment-=.42*L*side;
     if(pair&&port*stbd<0){
       // In a crab away from the backing side, that propeller's side jet

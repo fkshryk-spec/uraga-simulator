@@ -87,7 +87,7 @@ function hornBuffer(hz,duration){
 }
 
 // Sound time stays in real seconds, independent of the simulation frame rate.
-export function soundHorn(ship,duration,listener=null){
+export function soundHorn(ship,duration,listener=null,volume=1){
   if(duration!==1&&!(duration>=4&&duration<=6))return false;
   const a=listener?whistleAt(ship,listener):
     {audible:true,frequency:pitch(ship.spec),gain:1,pan:0,delay:0,distance:0};
@@ -97,7 +97,7 @@ export function soundHorn(ship,duration,listener=null){
     if(voices.size>=(listener?7:8))return false;
     const voice=context.createBufferSource(), gain=context.createGain();
     voice.buffer=hornBuffer(a.frequency,duration);
-    gain.gain.value=.12*a.gain;
+    gain.gain.value=.12*a.gain*Math.max(0,Math.min(1,volume));
     let tail=voice;
     if(listener){
       const filter=context.createBiquadFilter();

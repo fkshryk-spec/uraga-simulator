@@ -13,7 +13,7 @@ export function vesselKind(ship){
   const p=ship?.properties??ship??{},spec=p.spec??p;
   // Prefer explicit variants on scheduled, synthetic and classified reports.
   const model=spec.appearance??spec.model;
-  if(spec.jcg)return 'generic';
+  if(spec.jcg||spec.coastKey)return 'generic';
   if(coastalTypes.has(model))return coastalTypes.get(model);
   if(model==='container364'||model==='container400'||model==='container')return 'container';
   if(model==='generalCargo'||model==='roro'||model==='pctc')return 'cargo';
@@ -49,6 +49,7 @@ export function vesselDimensions(ship){
 // distance, including low-power devices using the same meshes via Canvas.
 export function trafficAppearance(ship,distance,compat=false){
   const {spec}=ship;
+  if(spec.coastKey)return spec.model;
   if(spec.appearance==='bulk190'||spec.appearance==='vehicleCarrier'){
     if(distance<=(compat?1600:3200))return spec.appearance;
     return spec.appearance==='bulk190'?'traffic-bulk':'traffic-vehicle';
