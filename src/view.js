@@ -49,6 +49,7 @@ import {seaConditions} from './weather.js';
 import {daylight} from './marks.js';
 import {pickAid} from './aid-pick.js';
 import {drawRouteFlags} from './route-flags.js';
+import {drawBowColours} from './bow-colours.js';
 import {navigationLights} from './navigation-lights.js';
 import {tugView} from './tug-view.js';
 import {makeKure} from './kure.js';
@@ -900,6 +901,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     players.draw(sim.cover||sim.ended||film?null:sim,camera,canvas,shipDetail?fleet:null,time,
       domestic,plan?camera.far:visibility,en,clean);
     drawRouteFlags(T,sim,groups,day,bow,near);
+    drawBowColours(T,sim,groups,near,domestic,light.y,from);
     shipLights(sim,camera,groups,ownId,day,overview&&!bow,renderer.getPixelRatio());
     near.sort((a,c)=>Number(!!c.line)-Number(!!a.line)||dist(a,b)-dist(c,b));
     let k=0;
