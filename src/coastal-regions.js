@@ -15,6 +15,18 @@ const rules={
   af:'通常時の民間航路。港ごとに事前通報・水先・VTSを確認。バラスト水・排出の規制と現地の入港許可判定は未再現。'
 };
 const details={
+ 'jp-muroran':'標準航路なし・港内自由航行（推定）。白鳥大橋の下を通って入江地区へ。水深未確認。',
+ 'jp-tomakomai':'標準航路なし・港内自由航行（推定）。太平洋航路の西港区。信号管制は未再現。水深未確認。',
+ 'jp-tomakomai-east':'標準航路なし・港内自由航行（推定）。東港区の防波堤開口から周文ふ頭へ。水深未確認。',
+ 'jp-muroran-aomori':'室蘭入江地区から白鳥大橋・津軽海峡を経て青森を結ぶ模擬航路。航跡・入出港位置は推定。水深未確認。',
+ 'jp-west-hachinohe':'太平洋側・苫小牧西港発着。西港区の信号管制は未再現。航跡は推定。水深未確認。',
+ 'jp-west-sendai':'太平洋側・苫小牧西港発着。西港区の信号管制は未再現。航跡は推定。水深未確認。',
+ 'jp-west-oarai':'太平洋側・苫小牧西港発着。西港区の信号管制は未再現。航跡は推定。水深未確認。',
+ 'jp-west-nagoya':'苫小牧西港・名古屋は仙台経由。西港区の信号管制は未再現。仙台では自動係留せず折り返します。航跡は推定。水深未確認。',
+ 'jp-east-akita':'日本海側・苫小牧東港の周文ふ頭発着。津軽海峡を経由。航跡と入出港位置は推定。水深未確認。',
+ 'jp-east-niigata':'苫小牧東港・日本海の寄港便。途中港は自動で係留せず折り返します。航跡は推定。水深未確認。',
+ 'jp-east-tsuruga':'日本海側・苫小牧東港の周文ふ頭発着。津軽海峡を経由。航跡と入出港位置は推定。水深未確認。',
+ 'jp-east-tsuruga-via':'苫小牧東港・日本海の寄港便。途中港は自動で係留せず折り返します。航跡は推定。水深未確認。',
  'jp-hokkaido':'標準航路なし・港内自由航行（推定）。石狩湾からフェリーふ頭、第３号ふ頭、運河の海側へ。運河の内部は対象外。',
  'jp-hidaka':'標準航路なし・自由航行（推定）。浦河と日高沿岸、えりも岬を越えて釧路の西港と東港へ。橋の手前まで。水深未確認。',
  'jp-ice':'標準航路なし・自由航行（推定）。網走から知床岬を回り羅臼まで。流氷・視界に注意。実際の可航域は未確認。',
@@ -39,12 +51,26 @@ const details={
  'jp-bay':'西大分から別府湾、日出、杵築、国東半島へ。','jp-oki':'境港から隠岐の島前・島後を回る模擬経路。'
 };
 const titles={
+ 'jp-tomakomai-east':'北海道・苫小牧東港',
+ 'jp-muroran-aomori':'北海道・津軽海峡',
+ 'jp-west-hachinohe':'北海道・八戸線',
+ 'jp-west-sendai':'北海道・仙台線',
+ 'jp-west-oarai':'北海道・大洗線',
+ 'jp-west-nagoya':'北海道・仙台経由',
+ 'jp-east-akita':'北海道・秋田線',
+ 'jp-east-niigata':'北海道・秋田経由',
+ 'jp-east-tsuruga':'北海道・直行',
+ 'jp-east-tsuruga-via':'北海道・秋田・新潟経由','jp-east-tsuruga-via-back':'北海道・新潟・秋田経由',
+ 'jp-muroran':'北海道・室蘭港',
+ 'jp-tomakomai':'北海道・苫小牧港',
  'jp-hokkaido':'北海道・小樽','jp-hidaka':'北海道・日高と釧路','jp-ice':'北海道・流氷','jp-miura':'三浦半島・西岸','jp-misaki':'三崎・城ヶ島',
   jp:'崎戸・佐世保湾',ak:'南東部フェリー','ak-valdez':'プリンス・ウィリアム湾','ak-chain':'アリューシャン列島',uk:'英仏海峡・北東航','uk-west':'英仏海峡・南西航','uk-deep':'ドーバー・深水航路','uk-thames':'テムズ川・ロンドン','uk-solent':'ソレント海峡','uk-east':'東海岸・フォース湾','uk-irish':'アイリッシュ海','uk-clyde':'クライド湾・スコットランド西岸','uk-isles':'オークニー・シェットランド','uk-bristol':'ブリストル海峡',no:'ノルウェー沿岸','no-sound':'エーレスンド海峡','no-bothnia':'ボスニア湾','no-belt':'デンマーク諸海峡',
  me:'ホルムズ海峡・出航','me-in':'ホルムズ海峡・入航','me-gulf':'ペルシャ湾','me-doraleh':'ドラレ・タジュラ湾','me-red':'紅海・アデン湾',cn:'黄海・東シナ海','cn-south':'華南・珠江河口',sa:'ブラジル東岸','sa-panama':'パナマ運河・旧閘門','sa-neo':'パナマ運河・新閘門','sa-west':'太平洋岸','sa-galapagos':'ガラパゴス','sa-magellan':'マゼラン海峡','sa-beagle':'ビーグル水道','sa-amazon':'アマゾン川',af:'喜望峰経由','af-suez':'スエズ経由','af-south':'南部アフリカ','af-east':'東アフリカ','af-west':'西アフリカ','af-north':'地中海・北アフリカ','af-islands':'インド洋の島々','af-atlantic':'大西洋の島々','af-helena':'セントヘレナ島','nw-alaska':'アラスカ北岸補給','jp-tempo':'天保山・安治川','jp-oki':'隠岐航路','jp-bay':'別府湾','jp-lagoon':'境水道・中海','jp-tsushima':'対馬一周'
 };
 
-const whole=new Set(['jp-yokohama','jp-kobe','jp-hakata','jp-ice','jp-hidaka','jp-hokkaido','jp-yard','ak-valdez','ak-cordova','uk-calais','uk-dunkirk','uk-wight','jp-beppu','jp-oita','jp-shibushi','jp-oki']);
+const whole=new Set([
+ 'jp-tomakomai-east','jp-muroran-aomori','jp-west-hachinohe','jp-west-sendai','jp-west-oarai','jp-west-nagoya','jp-east-akita','jp-east-niigata','jp-east-tsuruga','jp-east-tsuruga-via',
+ 'jp-tomakomai','jp-muroran','jp-yokohama','jp-kobe','jp-hakata','jp-ice','jp-hidaka','jp-hokkaido','jp-yard','ak-valdez','ak-cordova','uk-calais','uk-dunkirk','uk-wight','jp-beppu','jp-oita','jp-shibushi','jp-oki']);
 const anchors=/レッドドッグ|ウェインライト|プルドー湾|カクトヴィク|ウトキアグヴィク|コツェビュー|クグルクトゥク|ミナ・アル・ファハル|バスラ沖/;
 const sea=/洋$|ロフォーテン諸島$|港外$|灘$|北口$|南口$|航路$|瀬戸$|沖$|方面|海峡|水道$|海$|湾$|海流|河口|水路|半島|東航|出航|入航|浅瀬|海峡|ナローズ|フィヨルド$|ベル[ト]$|ノールカップ|スカゲラク|カテガット|喜望峰|岬$|タワー|クレブラ|閘門|ガトゥン湖|ハンバー|海$|ナイル川|ラプラタ川|アマゾン川|中海|デルタ|三角州|島々|九十九島|弓ヶ浜|安治川|浚渫/;
 const industry=/ホーマー|ドゥクム|ソハール|アンカレッジ|ティーズ|イミンガム|グランジマウス|ミルフォード|キルケネス|ハンメル|釧路・西港|前畑|ングクラ|バルク|サルダーニャ|リチャーズ|レッキ|アパパ|サラテ/;
@@ -82,7 +108,7 @@ export function addCoasts(routes,ports,notes){
     const region=id.slice(0,2),points=source.map(p=>p.slice());
     if(id==='nw-nuuk')points.push(...nw.points.slice(0,b).reverse());
     const from=points[0][2],to=points.at(-1)[2];
-    const title=titles[id]?titles[id]+'　':'';
+    const title=key=>titles[key]?titles[key]+'　':'';
     const note=details[id]??(id.startsWith('no-baltic')?'多島海のフェリーを想定。現行ダイヤや運航の有無は未確認。':
       /sa-magellan|sa-beagle/.test(id)?'鑑賞・自由航行。水先・通航条件未確認。':
       /af-(nile|congo|niger)/.test(id)?'河口の浅瀬と水位は季節別の推定。':rules[region]);
@@ -95,7 +121,7 @@ export function addCoasts(routes,ports,notes){
       ports.push({region,name,lon,lat,kind,coastal:true,key:id+'-'+name,note:info+'港湾配置は推定・可航水深未確認'});
     }
     const sets=whole.has(id)||id.startsWith('no-baltic')?[false,true]:[false];
-    for(const back of sets)routes.push({region,id:id+(back?'-back':''),name:title+(back?to+' → '+from:from+' → '+to),note,
+    for(const back of sets)routes.push({region,id:id+(back?'-back':''),name:title(back&&titles[id+'-back']?id+'-back':id)+(back?to+' → '+from:from+' → '+to),note,
       points:back?[...points].reverse():points,defaultShip:shipFor(id),coastal:true,localOnly:note.startsWith('標準航路なし')});
   }
   const ferry=routes.find(r=>r.id==='is-ferry');

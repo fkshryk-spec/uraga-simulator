@@ -229,6 +229,7 @@ function spring(s,d,dt){
 export function departureStep(s,dt){
   if(s.mooring?.work?.manual){
     neutral(s);
+    if(s.tugs)tugStep(s,dt);
     manualLineStep(s,dt);
     return true;
   }

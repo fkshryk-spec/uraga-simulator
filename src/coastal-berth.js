@@ -7,6 +7,7 @@ import {nearbyQuays,ikiRestriction} from './quay-edges.js';
 import {isUlcv} from './ulcv.js';
 import {fenderLift} from './fender-contact.js';
 import {hostFaces} from './alongside.js';
+import {ferryCpp} from './ferry-cpp.js';
 export {nearbyQuays};
 const rad=Math.PI/180,clamp=x=>Math.min(1,Math.max(-1,x));
 const follow=(v,target,t,dt)=>v+(target-v)*(1-Math.exp(-dt/t));
@@ -82,10 +83,19 @@ export function updateLines(sim){
   sim.noLanding=sim.west?.route?.nagoya?.key==='R2'&&f?.edge.key==='nagoya-R2'?'work':ikiRestriction(sim);
   if(!f||f.gap>6)sim.castOff=false;
   if(isUlcv(b)&&(!sim.ulcv?.assisted||sim.ulcv.blocked)){sim.tieSince=null;return;}
+  // Keep auto take-up for an intentional, steady push with both jets.
+  // A single jet, unequal or reversed orders, release, or loss of contact
+  // disarms it. Neutral still requests the usual immediate settling check.
+  const d=b.docking,o=d?.order;
+  const pressing=ferryCpp(b.spec)&&f?.parallel&&!sim.castOff&&!sim.noLanding&&
+    h?.contactUntil>sim.time+2.75&&o?.bow*f.side>0&&o.bow===o.stern&&
+    !o.main&&!o.port&&!o.starboard&&sim.groundSpeed<.1*KNOT;
+  if(pressing)h.pushStart??=sim.time;
+  else if(h?.pushStart!=null)delete h.pushStart;
   const stopped=f&&f.gap<=3.8&&f.parallel&&f.across<.14&&
     Math.min(f.along,f.len-f.along)>=b.spec.length*.4&&
     !sim.noLanding&&!sim.castOff&&!sim.anchor&&
-    !b.docking?.powered&&Math.abs(b.docking?.sway??b.harbourSway??0)<.10&&
+    (!d?.powered||pressing&&sim.time-h.pushStart>=10)&&Math.abs(d?.sway??b.harbourSway??0)<.10&&
     !b.throttle&&!h?.x&&!h?.twist&&!(h?.warningUntil>sim.time)&&
     Math.abs(b.speed)<.3*KNOT&&Math.abs(h?.sway||0)<.10&&sim.groundSpeed<.35*KNOT;
   if(!stopped||f.gap<1&&fenderLift(b,f)>.001){sim.tieSince=null;return;}
@@ -207,7 +217,9 @@ function settleAgainstPad(b,h,side,closing){
   const d=b.docking;
   if(!d)return;
   if(d.sway*side>0)d.sway=rebound;
-  for(const key of ['bow','stern']){
+  // Stop penetration, not the active thrusters. Otherwise a gentle
+  // fender touch cancels only the shoreward command and arms auto lines.
+  if(!ferryCpp(b.spec))for(const key of ['bow','stern']){
     if(d.order[key]*side>0)d.order[key]=0;
     if(d.jet[key]*side>0)d.jet[key]=d.actual[key]=0;
   }

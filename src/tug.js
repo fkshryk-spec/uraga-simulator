@@ -3,11 +3,12 @@
 import {KNOT} from './dynamics.js';
 import {zone} from './zones.js';
 
-// [key, transverse sign (starboard positive), forward arm/L, ja, en]
+// Estimated reinforced stations on the parallel body, not the stem or
+// transom. [key, transverse sign (+ stbd), forward arm/L, ja, en].
 export const tugSlots=[
-  ['pb',-1,.40,'左舷船首','Port bow'],['sb',1,.40,'右舷船首','Starboard bow'],
+  ['pb',-1,.30,'左舷船首','Port bow'],['sb',1,.30,'右舷船首','Starboard bow'],
   ['pm',-1,0,'左舷中央','Port midships'],['sm',1,0,'右舷中央','Starboard midships'],
-  ['pa',-1,-.40,'左舷船尾','Port quarter'],['sa',1,-.40,'右舷船尾','Starboard quarter'],
+  ['pa',-1,-.30,'左舷船尾','Port quarter'],['sa',1,-.30,'右舷船尾','Starboard quarter'],
   ['aft',0,-.50,'船尾後方','Astern'],['fore',0,.50,'船首前方','Ahead']
 ];
 export const tugMethods={
@@ -17,12 +18,18 @@ export const tugMethods={
   rudder:['かじ船','Steering tug',['aft']]
 };
 export const tugMethod=t=>t.method??(t.side?'head':'hook');
-export const tugLevels=['OMEGA','DEAD SLOW','SLOW','HALF','FULL','MAX FULL'];
+export const tugLevels=['OMEGA','DEAD SLOW','HALF','79%','FULL','MAX FULL'];
 // Approximate multipliers supplied with the simulator brief. Static tonnes-force.
-const fraction=[.13,.27,.54,.79,1,1.08];
+const fraction=[.13,.27,.50,.79,1,1.08];
+const maxSpeed=6*KNOT;
+export function bollardPull(kind,mode,level=4){
+  const rated=kind==='rudder'?53:kind==='along'?(mode==='push'?42:35):
+    mode==='push'?57:53;
+  return mode==='stop'?0:rated*fraction[level];
+}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function civilTugs(sim){
-  return !['mikasa','kurofune'].includes(sim?.own?.spec?.appearance)&&['container','tanker','cargo','passenger'].includes(sim?.own?.spec?.model)
+  return !sim?.own?.spec?.naval&&!sim?.own?.spec?.military&&!['mikasa','kurofune'].includes(sim?.own?.spec?.appearance)&&['container','tanker','cargo','passenger'].includes(sim?.own?.spec?.model)
     &&sim.own.spec.length>=50;
 }
 export function tugState(sim){
@@ -65,10 +72,59 @@ function overLand(sim,t){
 }
 export function tugReleaseBlock(sim,t){
   const d=sim.departure;
-  if(!d)return '';
-  if(d.phase!=='checks'&&d.phase!=='select'&&!d.clear&&t.side===-d.side&&t.arm)return 'departing';
-  if(t.mode!=='stop'||Math.abs(t.force)>.25||t.tension>.25)return 'loaded';
+  if(d&&d.phase!=='checks'&&d.phase!=='select'&&!d.clear&&t.side===-d.side&&t.arm)return 'departing';
+  if(t.phase==='ready'&&(t.mode!=='stop'||Math.abs(t.force)>.25||t.tension>.25))return 'loaded';
   return '';
+}
+function pose(b,t){
+  const {x,z,yaw}=tugPoint(b.spec,t),c=Math.cos(b.heading),s=Math.sin(b.heading);
+  return {x:b.x+c*x-s*z,z:b.z+s*x+c*z,heading:b.heading-yaw};
+}
+// Include the mothership's advance, drift and local turning velocity
+// in the 6 kt limit. If even tracking a fixed station is impossible,
+// release rather than drawing a tug being dragged faster than it can go.
+function travel(b,t,dt,gap=t.gap,angle=t.angle){
+  const prev=t.pose??pose(b,t),limit=maxSpeed*dt;
+  const distance=p=>Math.hypot(p.x-prev.x,p.z-prev.z);
+  const from=t.gap,turn=t.angle||0;
+  const at=f=>{
+    t.gap=from+(gap-from)*f;
+    t.angle=turn+((angle||0)-turn)*f;
+    return pose(b,t);
+  };
+  let dest=at(1);
+  if(distance(dest)>limit){
+    if(distance(at(0))>limit+1e-8)return false;
+    let lo=0,hi=1;
+    for(let i=0;i<12;i++){
+      const f=(lo+hi)*.5;
+      if(distance(at(f))>limit)hi=f;else lo=f;
+    }
+    dest=at(lo);
+  }
+  t.speed=distance(dest)/dt;t.pose=dest;
+  return true;
+}
+// Towline off. The tug leaves in world coordinates, never moving with
+// its former charge. It no longer counts for force or departure checks.
+function castOff(sim,t){
+  const state=sim.tugs,b=sim.own;
+  const p=t.pose??pose(b,t),c=Math.cos(b.heading),s=Math.sin(b.heading);
+  const dx=t.side||0,dz=t.side?0:-Math.sign(t.arm);
+  (state.leaving??=[]).push({...t,phase:'leaving',pose:p,force:0,tension:0,speed:0,
+    vx:c*dx-s*dz,vz:s*dx+c*dz,travelled:0});
+}
+function withdraw(sim,dt){
+  const st=sim.tugs;
+  if(!st.leaving?.length)return;
+  st.leaving=st.leaving.filter(t=>{
+    t.speed=Math.min(2.75,t.speed+dt*.52);
+    const step=dt*t.speed;
+    t.travelled+=step;t.pose.x+=t.vx*step;t.pose.z+=t.vz*step;
+    if(t.travelled>=62)return false;
+    const p={...t.pose,spec:{length:36,beam:10}};
+    return !sim.coast?.outside?.(p)&&!sim.coast?.ground?.(p);
+  });
 }
 export function tugOrder(sim,slot,mode,level=2,method=slot==='aft'||slot==='fore'?'hook':'head'){
   const state=tugState(sim);
@@ -78,6 +134,7 @@ export function tugOrder(sim,slot,mode,level=2,method=slot==='aft'||slot==='fore
     if(!t)return false;
     const blocked=tugReleaseBlock(sim,t);
     if(blocked)return deny(blocked);
+    castOff(sim,t);
     state.boats=state.boats.filter(item=>item!==t);
     state.result='released';return true;
   }
@@ -89,17 +146,21 @@ export function tugOrder(sim,slot,mode,level=2,method=slot==='aft'||slot==='fore
   if(mode==='call'){
     const loc=tugSlots.find(p=>p[0]===slot);
     if(t||!loc||state.boats.length>=3)return deny('limit');
+    if(state.leaving?.some(q=>q.slot===slot))return deny('leaving');
     if(!tugMethods[method]?.[2]?.includes(slot))return deny('station');
     if(loc[1]&&state.boats.some(q=>q.side===loc[1]&&
       (method==='along'||tugMethod(q)==='along')&&Math.abs(loc[2]-q.arm)*sim.own.spec.length<24))return deny('crowded');
     const candidate={slot,method,angle:0,side:loc[1],arm:loc[2],level:2,mode:'stop',reply:'approach',
-      gap:65,phase:'approach',rig:2,delay:0,force:0,tension:0};
-    for(let gap=65;gap>=0;gap-=5)if(overLand(sim,{...candidate,gap}))return deny('shore');
-    candidate.id=[1,2,3].find(i=>!state.boats.some(a=>a.id===i));
+      gap:60,phase:'approach',rig:2,delay:0,force:0,tension:0,speed:0};
+    for(let gap=candidate.gap;gap>=0;gap-=5)if(overLand(sim,{...candidate,gap}))return deny('shore');
+    candidate.pose=pose(sim.own,candidate);
+    candidate.id=[1,2,3].find(i=>!state.boats.some(a=>a.id===i)&&!state.leaving?.some(a=>a.id===i));
+    if(!candidate.id)return deny('leaving');
     state.boats.push(candidate);state.result='';return true;
   }
   if(!t||!['push','pull','brake','check'].includes(mode)||!Number.isInteger(level)||level<0||level>=fraction.length)return false;
   const kind=tugMethod(t);
+  if(kind==='head'&&!tugMethods.head[2].includes(t.slot))return deny('station');
   if(kind==='hook'&&mode!=='pull')return deny('brake');
   if(mode==='brake'&&kind!=='rudder')return deny('station');
   const checkBow=mode==='check';
@@ -155,6 +216,7 @@ export function tugStep(sim,dt){
   const mass=spec.displacementTons??spec.length*spec.beam*(sim.draft??spec.draft??8)*.72*1.025;
   const inertia=1.45*mass*(.255*spec.length)**2;
   state.sideForce=0;state.moment=0;state.axial=0;
+  withdraw(sim,dt);
   if(state.boats.length){
     state.level=kt>4?2:kt>2.5?1:0;
     state.remaining=state.level===2?Math.max(0,state.remaining-dt):4;
@@ -167,17 +229,26 @@ export function tugStep(sim,dt){
       state.check=.25;
       if(state.boats.some(t=>overLand(sim,t)))release='shore';
     }
-    if(release){state.boats=[];state.result=release;state.level=0;state.remaining=4;}
+    if(release){
+      for(const t of state.boats)castOff(sim,t);
+      state.boats=[];state.result=release;state.level=0;state.remaining=4;
+    }
   }else state.level=0;
-  for(const t of state.boats){
+  for(let i=state.boats.length-1;i>=0;i--){
+    const t=state.boats[i];
+    const advance=(gap,angle)=>{
+      if(travel(b,t,dt,gap,angle))return true;
+      castOff(sim,t);state.boats.splice(i,1);state.result='automatic';return false;
+    };
     // A simulated approach along a single assigned station, not a tug
     // route planner. Orders can be queued while preparing the line.
     if(t.phase==='approach'){
-      t.gap=Math.max(12,t.gap-3.5*dt);
+      if(!advance(Math.max(12,t.gap-3*dt)))continue;
       if(t.gap<=12){t.phase='rig';if(t.mode==='stop')t.reply='rig';}
       continue;
     }
     if(t.phase==='rig'){
+      if(!advance())continue;
       t.rig-=dt;
       if(t.rig<=0){t.phase='ready';if(t.mode==='stop')t.reply='ready';}
       continue;
@@ -187,12 +258,12 @@ export function tugStep(sim,dt){
     const targetGap=idle?t.gap:kind==='hook'?36:kind==='rudder'?19:
       kind==='along'||t.mode==='push'?0:20;
     const angle=kind==='rudder'&&!idle?(t.mode==='brake'?0:t.mode==='push'?.78:-.78):t.angle||0;
-    if(kind==='rudder'&&t.delay<=0)t.angle+=clamp(angle-t.angle,-.22*dt,.22*dt);
-    if(t.delay<=0)t.gap+=clamp(targetGap-t.gap,-2.5*dt,2.5*dt);
+    if(!advance(t.delay>0?t.gap:t.gap+clamp(targetGap-t.gap,-2.5*dt,2.5*dt),
+      kind==='rudder'&&t.delay<=0?t.angle+clamp(angle-t.angle,-.22*dt,.22*dt):t.angle))continue;
     const ready=t.delay<=0&&Math.abs(t.gap-targetGap)<.001&&Math.abs((t.angle||0)-angle)<.001;
-    const capacity=idle?0:kind==='rudder'?53:kind==='along'?(t.mode==='push'?42:-35):
-      t.mode==='push'?57:-53;
-    let requested=ready?capacity*fraction[t.level]*efficiency(kt):t.delay>0?t.force:0;
+    const signed=kind==='rudder'||t.mode==='push'?1:-1;
+    let requested=ready?signed*bollardPull(kind,t.mode,t.level)*efficiency(kt):t.delay>0?t.force:0;
+    if(!idle&&!ready&&t.delay<=0)t.reply=t.mode==='pull'?'payOut':'closing';
     if(t.checkBow){
       // Limit the corrective moment to positive yaw already present under
       // reverse thrust. Gain and maximum TF are simulator settings.

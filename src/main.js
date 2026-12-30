@@ -1,3 +1,4 @@
+import {shodoStart,shodoFits} from './shodo.js';
 import {panel as callPanel,callStarts,isCall} from './amami-calls.js';
 import {bayInfo} from './bay-rules.js';
 import {releasePassage,waitText} from './passage-control.js';
@@ -624,11 +625,18 @@ function run(){
     t('fixedTime',v?tr('演習','Exercise'):tr('添付例','Sample'));
     const kanmon=sim.mode.startsWith('kanmon'),kii=['kiiOsaka','kiiNaruto','awaji','naruto'].includes(sim.mode);
     const title=v?.route.tane?['種子島・屋久島','Tanegashima / Yakushima']:v?.route.sakura?['桜島フェリー','Sakurajima Ferry']:regions[sim.mode]?.shortLabel??regions[sim.mode]?.label;
+    for(const key of ['bisan','hiroshima']){
+      const opt=$('situation').querySelector('option[value="'+key+'"]');
+      if(opt){
+        opt.dataset.offshoreLabel??=opt.textContent;
+        opt.textContent=key===sim.mode&&v?.route.shodo?tr(v.route.name,v.route.en):opt.dataset.offshoreLabel;
+      }
+    }
     const nagoyaOption=$('situation').querySelector('option[value=irago]');
     if(nagoyaOption)nagoyaOption.textContent=v?.route.nagoya?tr(v.route.nagoya.ja,v.route.nagoya.en):tr(...regions.irago.route);
     const islandRoute=$('situation').querySelector('option[value="ryukyu"]');
     if(islandRoute)islandRoute.textContent=v?.route.sakura||v?.route.tane||v?.route.nahaEntry||isCall(sim.mode,+acceptedPart)?tr(...regions.ryukyu.starts[+acceptedPart]):tr(...regions.ryukyu.route);
-    t('regionName',v?.route.chart?title[en?1:0]:v?(kanmon?tr('関門海峡','Kanmon Strait'):kii?tr('紀伊水道','Kii Channel'):tr('瀬戸内海','Seto Inland Sea')):tr('浦賀水道','Uraga Channel'));
+    t('regionName',v?.route.shodo?(v.route.shodo.atata?tr('小方・阿多田島','Ogata / Atata'):tr('小豆島','Shodoshima')):v?.route.chart?title[en?1:0]:v?(kanmon?tr('関門海峡','Kanmon Strait'):kii?tr('紀伊水道','Kii Channel'):tr('瀬戸内海','Seto Inland Sea')):tr('浦賀水道','Uraga Channel'));
     t('regionEn',en?'SHIP SIMULATOR':v?.route.chart?title[1].toUpperCase():v?(kanmon?'KANMON STRAIT':kii?'KII CHANNEL':'SETO INLAND SEA'):'URAGA CHANNEL');
     $('morningTime').title=tr('出航日の朝8時に変更','Switch to 08:00 on the departure date');
     const real=waiting==='capture'||sim.feed.real&&!sim.feed.presetTime;
@@ -718,7 +726,7 @@ function run(){
     if(inletPart($('westPart').value)&&(id!=='bayTokyo'||!inletFits(ships[$('westShip').value])))$('westPart').value='0';
     if(['126','127'].includes($('westPart').value)&&(id!==$('westPart').selectedOptions[0]?.dataset.route||!ships[$('westShip').value]?.coastal499))$('westPart').value='0';
     const part=+$('westPart').value;
-    const pilot=isTane(id,part)&&!fitsTane(ships[$('westShip').value],part)?
+    const pilot=!shodoFits(shodoStart(id,part),$('westShip').value)?{blocked:true,message:tr('小豆島の対象船を選んでください。','Choose a vessel for Shodoshima.')} :isTane(id,part)&&!fitsTane(ships[$('westShip').value],part)?
       {blocked:true,message:tr('このコースの指定船型を選んでください。','Select the vessel for this crossing.')}:
       isIseFerry(id,part)&&$('westShip').value!=='ferry73'?
       {blocked:true,message:tr('この横断便は73m級カーフェリー専用です。','Select the 73 m car ferry for this crossing.')}:
@@ -753,7 +761,7 @@ function run(){
     if(!sim.west)$('westShip').value=situations[id][0];
     silenceBugle();
     sim.atPark=id==='mikasa';
-    sim.freeSailing=!!sim.west?.route?.nagoya?.face||!!regions[id]?.free||!!regions[id]?.port||['bunkerPractice','anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(sim.mode);
+    sim.freeSailing=!!sim.west?.route?.shodo?.stop||!!sim.west?.route?.shodo?.quay||!!sim.west?.route?.shodo?.tide||!!sim.west?.route?.nagoya?.face||!!regions[id]?.free||!!regions[id]?.port||['bunkerPractice','anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(sim.mode);
     sim.filmClock=0;sim.filmStart=null;
     $('parkIntro').hidden=!sim.atPark;
     if(sim.atPark){
@@ -793,6 +801,8 @@ function run(){
     setRate(0);chartChange(-4);
     if(id==='tugPractice')view.orbit(300,72);
     if(id==='bunkerPractice')view.orbit(190,72);
+    if(sim.west?.route?.shodo?.tide||sim.west?.route?.shodo?.stop)view.center();
+    if(sim.west?.route?.shodo?.quay)view.orbit(-sim.west.route.shodoQuay.dir*112+57,70);
     // Start on the water side, clear of the bridge cables and gantry cranes.
     const berth=sim.west?.route.exercise;
     if((berth?.ulcv&&berth.part!==154)||(berth?.part===130&&sim.own.spec.appearance==='ferry199'))view.orbit(245,58);
@@ -852,6 +862,8 @@ function run(){
   };
   for(const id of ['westShip','westPart'])$(id).onchange=()=>{
     $(id).blur();
+    const sd=shodoStart(sim.mode,$('westPart').value);
+    if(sd&&!shodoFits(sd,$('westShip').value))$('westShip').value=sd.ship;
     const ng=nagoyaStart(sim.mode,$('westPart').value);
     if(ng&&(id==='westPart'||!nagoyaFit(ng,ships[$('westShip').value])))$('westShip').value=ng.ship;
     if(id==='westPart'&&isIseFerry(sim.mode,+$('westPart').value))$('westShip').value='ferry73';

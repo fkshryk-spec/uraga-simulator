@@ -32,3 +32,7 @@
 ## 海外の資料と未確認点
 
 [北極・アラスカ](ARCTIC-SUPPLY.md) ／ [英国](BRITAIN.md) ／ [北欧](NORDIC.md) ／ [中国・中南米](ASIA-SOUTH.md) ／ [中東・ドラレ](MIDEAST.md) ／ [アフリカ](AFRICA.md) ／ [景観](SUPPLY-LANDMARKS.md) ／ [大西洋側の港](ATLANTIC-PORTS.md) ／ [米国湾岸](GULF-BERTHS.md) ／ [硬翼帆](WIND-LNG.md) ／ [オーロラ](AURORA.md) ／ [南極](POLAR.md)
+
+## 北海道発着の港内練習と道外航路（2026年12月31日確認）
+
+[室蘭](MURORAN.md)の入江、[苫小牧](TOMAKOMAI.md)の西港と東港から、[道外へ向かう9航路](HOKKAIDO-FERRIES.md)を往復できます。[接岸練習と資料上の限界](HOKKAIDO-PORTS.md)を確認してください。実航海には使えません。

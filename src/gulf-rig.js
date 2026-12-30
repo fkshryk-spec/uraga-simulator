@@ -110,7 +110,7 @@ export function rig(T,group,port,models,material,art){
           const station=(x-d.x)/s.ship.length;
           const inset=Math.abs(station)>.4?(station>0?(lng?10:5):2.6):1.1;
           const u=clamp(6*d.lines-i,0,1);
-          const end=[b,.43,.75],hands=grips?.[i];
+          const end=[b,.43,port.berth?1.215:.75],hands=grips?.[i];
           if(hands&&u>.64&&u<1){
             const hold=ease(clamp((u-.64)/.2,0,1))*ease(clamp((1-u)/.04,0,1));
             end[0]+=(hands.x-b)*hold;end[1]+=(hands.y-.43)*hold;end[2]+=(hands.z-.75)*hold;

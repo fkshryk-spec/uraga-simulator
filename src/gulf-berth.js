@@ -205,8 +205,14 @@ export function assistBerth(s,ports,track){
     const t=gulfTarget(p);return {p,d:t?offset(s,t.point).d:Infinity};
   }).filter(o=>o.d<=reach).sort((a,b)=>a.d-b.d);
   if(!choices.length)return {error:nearby[0].p.name+'方面へ接近してください（30 km以内）。'};
+  // Honour the selected destination in a cluster of parallel faces.
+  const destination=track?.stages?.[s.end]?.name;
+  const source=track?.stages?.[s.start]?.name;
+  const selected=name=>choices.find(o=>o.p.berth&&o.p.name===name);
+  const target=track?.route?.quay?selected(source):selected(destination)??selected(source);
+  // Do not silently substitute the next quay if the selected ship cannot fit.
   let failure;
-  for(const {p}of choices){
+  for(const {p}of target?[target]:choices){
     const plan=berthPlan(p.key,s.ship,p);
     if(!plan||plan.error){failure??=p.name+'　'+(plan?.error||'岸壁未確認');continue;}
     const gap=plan.travel+plan.stop,to=positionAt(plan,s.ship,gap);

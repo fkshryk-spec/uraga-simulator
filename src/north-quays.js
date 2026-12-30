@@ -101,6 +101,14 @@ export function waterfront(T,scene,tools,kit,snowCoat){
     const us=port.gulf||usPorts.has(port.name),atlantic=us||cuPorts.has(port.name)||(port.coastal&&!barges);
     const target=gulfTarget(port),plan=atlantic&&models.has('QuayDeck')?apronPlan(port):null;
     root.name=port.name+'・港湾景観（模擬配置）';
+    if(port.berth){
+      // GLB carries the full apron and posts. Only the working lines and
+      // crew are dynamic. Their anchor frame starts at the fender plane.
+      root.rotation.y=target.theta;
+      const deck=new T.Group();deck.position.set(0,2.9,.785);root.add(deck);
+      return {root,location:target.point,crew:docksideHandlers(T,tools,deck),
+        rig:rig(T,deck,port,models,tools.paint,art)};
+    }
     if(port.kind==='loop'){
       if(!fixtures(root,'FloatingMooring',[[0,0,0]])){
         solid(root,0xe5ae32,0,.44,0,9,1.8,9,barrel);

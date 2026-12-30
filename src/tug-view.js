@@ -69,12 +69,26 @@ export function tugView(scene){
     const aftLine=new T.Line(line.geometry.clone(),line.material);
     aftLine.frustumCulled=false;
     const arrow=new T.ArrowHelper(new T.Vector3(1,0,0),new T.Vector3(),20,0x61ffe3,5,3);
-    group.add(body,line,aftLine,arrow);
-    parts.push({body,line,aftLine,arrow});
+    // A crossed ring marks the single reinforced station in use on the
+    // assisted ship. It belongs to the force overlay, not the vessel livery.
+    const cross=[];
+    for(let i=0;i<24;i++){
+      for(const j of [i,i+1])cross.push(0,Math.sin(j*Math.PI/12),Math.cos(j*Math.PI/12));
+    }
+    cross.push(0,-.8,-.8,0,.8,.8,0,-.8,.8,0,.8,-.8);
+    const marker=new T.LineSegments(new T.BufferGeometry().setAttribute('position',
+      new T.Float32BufferAttribute(cross,3)),new T.LineBasicMaterial({color:0xffe9a9}));
+    const foam=new T.BufferAttribute(new Float32Array(2*16*2*3),3);
+    foam.setUsage(T.DynamicDrawUsage);
+    const wash=new T.LineSegments(new T.BufferGeometry().setAttribute('position',foam),
+      new T.LineBasicMaterial({color:0xe8fff5,transparent:true,depthWrite:false}));
+    wash.frustumCulled=false;
+    group.add(body,line,aftLine,arrow,marker,wash);
+    parts.push({body,line,aftLine,arrow,marker,wash});
   };
   const arrowDirection=new T.Vector3();
   return (sim,fleet)=>{
-    const boats=sim.tugs?.boats;
+    const boats=sim.tugs?.leaving?.length?[...sim.tugs.boats,...sim.tugs.leaving]:sim.tugs?.boats;
     group.visible=!!boats?.length;
     if(!group.visible)return;
     const b=sim.own;
@@ -84,18 +98,43 @@ export function tugView(scene){
     group.position.set(b.x,0,b.z);group.rotation.y=-b.heading;
     while(parts.length<boats.length)add();
     for(let i=0;i<parts.length;i++){
-      const t=boats[i],{body,line,aftLine,arrow}=parts[i];
-      body.visible=!!t;line.visible=aftLine.visible=false;arrow.visible=false;
+      const t=boats[i],{body,line,aftLine,arrow,marker,wash}=parts[i];
+      body.visible=!!t;line.visible=aftLine.visible=false;arrow.visible=marker.visible=wash.visible=false;
       if(!t)continue;
       body.geometry=detail??shared;
-      const {x,z,sx,sz,yaw}=tugPoint(b.spec,t),kind=tugMethod(t);
+      const station=tugPoint(b.spec,t),{sx,sz}=station,kind=tugMethod(t);
+      let {x,z,yaw}=station;
+      if(t.pose){
+        const dx=t.pose.x-b.x,dz=t.pose.z-b.z,c=Math.cos(b.heading),s=Math.sin(b.heading);
+        x=c*dx+s*dz;z=-s*dx+c*dz;yaw=b.heading-t.pose.heading;
+      }
       const bob=.17*Math.sin(sim.time*1.6+i*2);
       body.position.set(x,bob,z);body.rotation.set(.009*Math.sin(sim.time+i),yaw,.024*Math.sin(sim.time*1.22+i),'YXZ');
-      line.visible=t.phase!=='approach';
+      line.visible=t.phase==='rig'||t.phase==='ready';
+      const rise=Math.max(4,Math.min(b.spec.length*.057,b.spec.beam*.31));
+      marker.visible=kind==='head'&&t.phase!=='leaving'&&!!sim.tugs.vectors;
+      if(marker.visible){
+        marker.position.set(sx+t.side*.23,rise*.69,sz);
+        marker.scale.setScalar(Math.min(1.8,rise*.24));
+      }
+      const thrust=Math.min(1,Math.abs(t.force)/57),way=Math.min(1,(t.speed||0)/3.0867);
+      wash.visible=thrust+way>.14;
+      if(wash.visible){
+        wash.position.set(x,.23,z);wash.rotation.y=yaw;
+        wash.material.opacity=Math.min(.75,.45*way+.6*thrust);
+        const v=wash.geometry.attributes.position;
+        const speed=t.phase==='leaving'||t.force<0?-1:1;
+        let at=0;
+        for(const sign of [-1,1])for(let j=0;j<16;j++)for(const k of [j,j+1]){
+          const d=k/16,ripple=Math.sin(sim.time*5-k*2+i)*.4;
+          v.setXYZ(at++,sign*(3.7+d*(3+4*way)+ripple),.12*Math.sin(k*3+sim.time),
+            speed*(12+d*(9+11*way+8*thrust)));
+        }
+        v.needsUpdate=true;
+      }
       const tint=sim.tugs.level===2?0xff5f50:sim.tugs.level===1?0xffc454:0xdad9cb;
       if(line.visible){
         line.material.color.setHex(tint);
-        const rise=Math.max(4,Math.min(b.spec.length*.057,b.spec.beam*.31));
         const leads=kind==='along'?[-10,10]:[kind==='hook'?9:-10];
         for(const [index,lead] of leads.entries()){
           const strand=index?aftLine:line;
@@ -106,7 +145,7 @@ export function tugView(scene){
           const sag=Math.min(2.4,.13*Math.hypot(endX-sx,endZ-startZ))*
             (1-Math.min(.97,t.tension/54));
           for(let k=0;k<=16;k++){
-            const a=k/16;
+            const a=(k/16)*(t.phase==='rig'?Math.max(0,1-t.rig/2):1);
             vertices.setXYZ(k,sx+(endX-sx)*a,rise+(4.2+bob-rise)*a-4*a*(1-a)*sag,startZ+(endZ-startZ)*a);
           }
           vertices.needsUpdate=true;

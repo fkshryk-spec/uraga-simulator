@@ -6,6 +6,12 @@ import {move,offset,rad} from './north-voyage.js';
 // midpoint of the visible fender face, not the centre of a berthed hull.
 export function gulfTarget(port){
   if(!port?.gulf&&(!port?.coastal||port.kind==='barge'))return null;
+  if(port.berth){
+    const {lon,lat,theta,width}=port.berth,point={lon,lat};
+    const at=x=>move(point,x*Math.cos(theta),-x*Math.sin(theta));
+    return {point,theta,width,range:offset(port,point).d,buoy:false,shore:point,
+      apronZ:.785,fenderZ:-.44,fenderDepth:.69,edge:[at(-width/2),at(width/2)]};
+  }
   if(port.kind==='loop'){
     const point=move(port,-177,-177);
     return {point,buoy:true,range:offset(port,point).d};

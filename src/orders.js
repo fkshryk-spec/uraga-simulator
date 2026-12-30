@@ -68,6 +68,10 @@ export function trialPower(p,kt){
   return null;
 }
 export function engineResponse(b,en=false){
+  if(!b.throttle&&!b.pivot&&Math.abs(b.speed)>KNOT&&(
+    b.spec.appearance==='ferry145'&&b.mainPitch===0||
+    b.spec.appearance==='ferry144'&&b.portPitch===0&&b.starboardPitch===0))
+    return en?'CPP 0 · weak helm':'翼角0・舵効低下';
   if(b.steamWait>0)return (en?'Order delay ':'伝令待ち ')+Math.ceil(b.steamWait)+(en?' s':' 秒');
   if(b.spec.steam&&b.throttle*b.spec.maxKnots>b.spec.steam.naturalKt)return (en?'Forced ':'強圧通風 ')+Math.round(b.draught*100)+'%';
   const left=b.spec.shiftDelay-b.neutralTime;

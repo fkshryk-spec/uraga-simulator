@@ -284,6 +284,25 @@ function beach(T,lon,lat,dx,dy,L,H,vertices,colors,indices,base,colour){
     }
   });
 }
+// Estimated graded yards under the Blender quay meshes only. This mask
+// never changes the coast, the elevation data, navigation or depth checks.
+// Centre lon/lat, half-width and half-length (metres), 180 m transition.
+const yards=[
+  [141.6328,42.6400,560,535],[141.660,42.642,1850,1100],[141.699,42.639,1620,1040],
+  [141.819,42.610,570,515],[141.783,42.610,515,625],[141.805,42.609,520,625],
+  [140.975,42.326,360,415],[140.944,42.346,300,218],[140.933,42.365,530,420],
+  [140.968,42.335,480,360],[140.989,42.345,875,820]
+];
+function gradedYard(a,b){
+  if(a<140.91||a>141.83||b<42.31||b>42.66)return 0;
+  let distance=180;
+  for(const [lon,lat,w,h] of yards){
+    const x=81900*Math.abs(a-lon)-w;
+    if(x<distance)distance=Math.min(distance,Math.max(x,M*Math.abs(b-lat)-h));
+  }
+  const t=clamp(1-distance/180);
+  return t*t*(3-2*t);
+}
 function reliefPatch(T,lon,lat,dx,dy,n,material,forms){
   const halo=Math.ceil(n*.23);
   const mask=coverage(lon,lat,dx,dy,n,halo);
@@ -311,11 +330,13 @@ function reliefPatch(T,lon,lat,dx,dy,n,material,forms){
     const terminal=tropical&&a>-80.46&&a<-80.453&&b>22.138&&b<22.145;
     const apron=terminal?clamp((.0024-Math.abs(a+80.45636))/.0008)
       *clamp((.0024-Math.abs(b-22.141))/.0008):0;
-    points[k+1]=n>=48&&d<step*1.18?1:h-Math.max(0,h-1.9)*apron;
+    const yard=active.region==='jp'?gradedYard(a,b):0;
+    points[k+1]=n>=48&&d<step*1.18?1:h-Math.max(0,h-1.9)*Math.max(apron,yard);
     const t=clamp(h/330+.11*rough+(tropical?-.3:0));
     const cover=clamp((h-(basalt?420:tropical||dry||green&&Math.abs(lat)<46?2800:tussock?940:300)+wave*130+rough*55)/185);
     const value=(.90+.22*wave+.115*rough)*(.68+.32*clamp((d-step)/45));
     for(let j=0;j<3;j++)colors[k+j]=value*((low[j]*(1-t)+rock[j]*t)*(1-cover)+(.63+j*.06)*cover);
+    if(yard)for(let j=0;j<3;j++)colors[k+j]+=(.155+.018*rough-colors[k+j])*yard;
   }
   const grid=forms?.indices(n);
   for(let i=0;i<n;i++)for(let j=0;j<n;j++){

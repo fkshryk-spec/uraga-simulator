@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {nearbyQuays} from './quay-edges.js';
 import {finishChibaQuay} from './chiba-apron.js';
-import {fenderLayout} from './hull-gap.js';
+import {fenderLayout,portableFenders,renderedFenders} from './hull-gap.js';
 
 export function fixtureMap(source){
   const parts=new Map();
@@ -60,7 +60,36 @@ export function berthHardware(root,source,layout){
     }
     buckets.clear();
   }
-  let last,ox,oz,spec,rollers,buffer,stamp=0;
+  let last,ox,oz,spec,rollers,buffer,stamp=0,portable;
+  const assist=new T.Group();
+  assist.name='補助防舷材';
+  root.add(assist);
+  function hangFenders(sim){
+    const f=sim.mooring??sim.berthFace;
+    const rows=portableFenders(sim);
+    assist.visible=rows.length>0;
+    if(!rows.length){
+      if(f)renderedFenders.delete(f);
+      return rows;
+    }
+    const {nx,nz}=f.edge;
+    if(!portable){
+      portable=batch(assist,'AirFender',2);
+      portable.frustumCulled=false;
+      portable.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    }
+    assist.position.set(ox,0,oz);
+    portable.count=rows.length;
+    rows.forEach(({x,z,depth,diameter},i)=>{
+      pose.position.set(x-ox+nx*depth/2,1,z-oz+nz*depth/2);
+      pose.rotation.set(0,Math.atan2(nx,nz),Math.PI*.5,'YXZ');
+      pose.scale.set(diameter,4.32,depth);
+      pose.updateMatrix();portable.setMatrixAt(i,pose.matrix);
+    });
+    portable.instanceMatrix.needsUpdate=true;
+    renderedFenders.set(f,Math.min(...rows.map(row=>row.gap)));
+    return rows;
+  }
   const socketKinds=new Set(['ShorePost','PierPad','PierLadder','EdgeCap','PontoonSection','ApronSection']);
   let sx,sz,lastScenery,owners=new Map();
   function decorations(s){
@@ -151,6 +180,7 @@ export function berthHardware(root,source,layout){
     if(last!==sim||spec!==b.spec||Math.hypot(ox-b.x,oz-b.z)>150)rebuild(sim);
     pier.position.y=-offset;
     decorations(sim);
+    const pads=hangFenders(sim);
     float.visible=!!buffer&&deploy>.001;
     if(!float.visible)return;
     const ct=Math.cos(b.heading),st=Math.sin(b.heading);
@@ -159,7 +189,8 @@ export function berthHardware(root,source,layout){
       const dx=f.x+ox-b.x,dz=f.z+oz-b.z;
       const fore=Math.max(0,Math.abs(dx*st-dz*ct)-spec.length*.5);
       const beam=Math.max(0,Math.abs(dx*ct+dz*st)-spec.beam*.5);
-      const amount=deploy*(1-T.MathUtils.smoothstep(Math.hypot(fore,beam),10,195));
+      const replaced=pads.some(p=>(p.x-ox-f.x)**2+(p.z-oz-f.z)**2<5**2);
+      const amount=replaced?0:deploy*(1-T.MathUtils.smoothstep(Math.hypot(fore,beam),10,195));
       if(Math.abs(amount-f.amount)<.002)return;
       f.amount=amount;changed=true;
       const scale=Math.max(.001,amount),reach=.87*amount;
@@ -171,7 +202,8 @@ export function berthHardware(root,source,layout){
     if(changed)buffer.instanceMatrix.needsUpdate=true;
   }
   return {parts,update,dispose(){
-    for(const obj of [pier,float,scenic]){clear(obj);obj.removeFromParent();}
+    if(last)renderedFenders.delete(last.mooring??last.berthFace);
+    for(const obj of [pier,float,scenic,assist]){clear(obj);obj.removeFromParent();}
     owners.clear();
     for(const g of parts.values())g.dispose();
     paint.dispose();coping.dispose();

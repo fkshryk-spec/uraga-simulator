@@ -1,4 +1,5 @@
 import {shaftFit,coupled,propFlow,brakeForces,helmForce} from './shaft-flow.js';
+import {ferryCpp,ferryBlade} from './ferry-cpp.js';
 import {KNOT,rudderRange} from './dynamics.js';
 import {localThrusters,releaseLines} from './coastal-berth.js';
 import {screwProfile,walkFactor,washFactor} from './harbour-force.js';
@@ -34,7 +35,14 @@ export function dockingGear(spec){
     return {kind:'twin',linked:coupled(spec),brakes:shaftFit(spec),bow:false,stern:false,maxRudder:rudderRange(spec),
       ...screwProfile(spec),rpm:unassistedTwins[id],podRpm:0};
   }
-  if(!Object.hasOwn(groups,id))return null;
+  if(!Object.hasOwn(groups,id)){
+    // Historic twins with fixed-pitch screws: independent shafts, common
+    // helm. No extra jets, brakes or independent rudder fittings inferred.
+    const fit=screwProfile(spec);
+    if(!spec.twinShaft||fit?.pitch!=='FPP')return null;
+    return {...fit,kind:'twin',linked:true,brakes:false,bow:false,stern:false,
+      maxRudder:rudderRange(spec),rpm:spec.maxKnots>25?250:125,podRpm:0};
+  }
   const [kind,rpm,podRpm=0]=groups[id];
   return {kind,bow:true,stern:id!=='bunker95'&&id!=='ferry73'&&(kind==='twin'||kind==='singleDual'),maxRudder:kind==='pod'?0:rudderRange(spec),
     ...screwProfile(spec),
@@ -97,6 +105,9 @@ export function dockingOrder(sim,changes){
     !(Object.hasOwn(d.order,k)||k==='rudder'&&d.kind==='twin')))return false;
   if(d.linked&&changes.portRudder!=null&&changes.starboardRudder!=null&&changes.portRudder!==changes.starboardRudder)return false;
   if(['port','starboard'].some(k=>sim.own[k+'Locked']&&changes[k]))return false;
+  if(sim.berthing?.pushStart!=null&&entries.some(([k,v])=>v!==d.order[k])){
+    delete sim.berthing.pushStart;sim.tieSince=null;
+  }
   delete d.target;
   for(const [key,value] of entries){
     const x=clip(value,podAngle(key)?180:isAngle(key)?d.maxRudder:1);
@@ -199,7 +210,15 @@ export function dockingStep(b,dt,waveDrag=0,currentGradient=0,sim){
     surge-=normal*(u*u+w*w);
     const inflow=square(v/(5*KNOT))*(u+w);
     let side=-drive*(normal*(u*Math.cos(left*pi180)+w*Math.cos(right*pi180))+.24*wash+.085*inflow);
-    if(d.brakes){
+    if(ferryCpp(p)){
+      // Per-rudder share of the equivalent area. Only the corresponding
+      // propeller supplies an ahead race, even with the rudders linked.
+      const force=pair?(ferryBlade(b,'port',dt,a.port,left)+
+        ferryBlade(b,'starboard',dt,a.starboard,right))/2:ferryBlade(b,'main',dt,a.main,left);
+      // Opposed screws interact across the stern. Retain the 144 m
+      // split-power trial fit as an estimated reduction in lateral force.
+      side=-force*(pair&&port*stbd<0?.615:1);
+    }else if(d.brakes){
       const brake=brakeForces(b);
       surge+=brake.surge/drive;moment+=brake.moment;
       side=-(helmForce(p,propFlow(b,'port',dt,a.port),left,d.sway)+

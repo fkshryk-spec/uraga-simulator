@@ -1,3 +1,4 @@
+import {shodoTide} from './shodo.js';
 import {bayTransit} from './bay-transit.js';
 import {nagoyaTags} from './nagoya-navigation.js';
 import {ghostView} from './ghost-view.js';
@@ -125,6 +126,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   let tatsumi,tatsumiLoading=false;
   let isePorts,iseLoading=false;
   let nagoya,nagoyaLoading=false;
+  let mainland,fishery,loadingMainland=false,loadingFishery=false;
+  let shodoPorts,shodoSights,loadingPorts=false,loadingSights=false;
   let osaka,osakaLoading=false;
   let ryukyuHarbors,ryukyuLoading=false;
   const quayRoot=new T.Group();scene.add(quayRoot);
@@ -759,6 +762,29 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       camera.position.set(b.x-d*Math.sin(yaw),lowSea?Math.max(3.6,height):height,b.z+d*Math.cos(yaw));
       camera.rotation.set(-a+((escort||civil) ? -.038 : .038),-yaw,0,'YXZ');
       camera.fov=47;
+      // Frame the whole tidal crossing on arrival. Blend to the ordinary
+      // chase camera as the boat leaves, or the player rotates or zooms.
+      const stop=sim.west?.route.shodo;
+      if(stop?.stop&&!overview){
+        const target=project(...stop.points[1]),origin=project(...stop.points[0]);
+        const mix=1-clamp(Math.hypot(b.x-origin.x,b.z-origin.z)/85+Math.abs(orbit)/1.7+Math.abs(pitch)/.34+Math.abs(Math.log(zoom))/1.25,0,1);
+        if(mix>0){
+          const yaw0=(stop.see==='rafts'?130:stop.see==='park'?28:stop.see==='night'?149:24)*RAD+orbit;
+          const range=({park:96,rafts:128,pickup:26,night:16,unload:125}[stop.see])*Math.max(1,1/camera.aspect)*Math.sqrt(zoom);
+          camera.position.lerp(new T.Vector3(target.x-range*Math.sin(yaw0),range*(.65+pitch)+3,target.z+range*Math.cos(yaw0)),mix);
+          camera.rotation.set(camera.rotation.x*(1-mix)-Math.atan(.65+pitch)*mix,-yaw+(yaw-yaw0)*mix,0,'YXZ');
+        }
+      }
+      if(sim.west?.route.shodo?.tide&&!overview){
+        const target=project(134.188385,34.477031),p=project(...sim.west.route.shodo.points[0]);
+        const blend=1-clamp(Math.hypot(p.x-b.x,p.z-b.z)/120+Math.abs(orbit)/1.6+Math.abs(pitch)/.32+Math.abs(Math.log(zoom))/1.15,0,1);
+        if(blend>0){
+          const range=Math.max(218,185/camera.aspect)*Math.sqrt(zoom);
+          const yaw0=Math.PI/2+orbit;
+          camera.position.lerp(new T.Vector3(target.x-range*Math.sin(yaw0),range*(.54+pitch),target.z+range*Math.cos(yaw0)),blend);
+          camera.rotation.set(camera.rotation.x*(1-blend)-Math.atan(.54+pitch)*blend, -yaw+(yaw-yaw0)*blend,0,'YXZ');
+        }
+      }
       // A north-up view of the full Uraga lane, with space for the helm below.
       if(overview&&sim.west){
         camera.position.set(b.x,21300,b.z+3700);
@@ -855,6 +881,38 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(osakaLoading)streaming=true;
     if(osaka)osaka.draw(hanshin?{...bayPoint,projection:project,ground:scene.userData.kureGround,offset}:null,sim.time);
     const irago=sim.mode==='irago'&&!sim.cover&&!plan&&!renderer.compat;
+    const shodo=sim.west?.route.shodo,nearIsland=shodo&&bayPoint&&bayPoint.lon>134.11&&bayPoint.lon<134.43&&bayPoint.lat>34.38&&bayPoint.lat<34.62;
+    const nearOgata=shodo?.atata&&bayPoint&&bayPoint.lon<132.261;
+    const nearAtata=shodo?.atata&&bayPoint&&bayPoint.lon>132.252;
+    if(nearOgata&&!loadingMainland&&mainland===undefined&&typeof OGATA_PACK!=='undefined'){
+      loadingMainland=true;
+      loadModelLayer(OGATA_PACK).then(layer=>{if(finished)layer.dispose();else mainland=layer;})
+        .catch(e=>{mainland=false;console.warn('Ogata',e);}).finally(()=>{loadingMainland=false;});
+    }
+    if(nearAtata&&!loadingFishery&&fishery===undefined&&typeof ATATA_PACK!=='undefined'){
+      loadingFishery=true;
+      loadModelLayer(ATATA_PACK).then(layer=>{if(finished)layer.dispose();else fishery=layer;})
+        .catch(e=>{fishery=false;console.warn('Atata',e);}).finally(()=>{loadingFishery=false;});
+    }
+    if(loadingMainland||loadingFishery)streaming=true;
+    const seto=(nearAtata||nearOgata)?{...bayPoint,projection:project,ground:scene.userData.kureGround,offset,day,epoch:sim.epoch,moored:!!shodo.stop}:null;
+    if(mainland)mainland.draw(nearOgata?seto:null,sim.time);
+    if(fishery)fishery.draw(nearAtata?seto:null,sim.time);
+    if(nearIsland&&!loadingPorts&&shodoPorts===undefined&&typeof SHODO_PORTS!=='undefined'){
+      loadingPorts=true;
+      loadModelLayer(SHODO_PORTS).then(layer=>{
+        if(finished)layer.dispose();else shodoPorts=layer;
+      }).catch(e=>{shodoPorts=false;console.warn('Shodoshima harbours',e);}).finally(()=>{loadingPorts=false;});
+    }
+    if(nearIsland&&!loadingSights&&shodoSights===undefined&&typeof SHODO_SIGHTS!=='undefined'){
+      loadingSights=true;
+      loadModelLayer(SHODO_SIGHTS).then(layer=>{
+        if(finished)layer.dispose();else shodoSights=layer;
+      }).catch(e=>{shodoSights=false;console.warn('Shodoshima coast',e);}).finally(()=>{loadingSights=false;});
+    }
+    if(loadingPorts||loadingSights)streaming=true;
+    if(shodoPorts&&shodoPorts.update(!!nearIsland,camera.position,day,project))streaming=true;
+    if(shodoSights)shodoSights.draw(nearIsland?{...bayPoint,projection:project,ground:scene.userData.kureGround,offset,sandOffset:shodoTide(shodo,sim.epoch,sim.time),tide:shodo.tide??'auto'}:null,sim.time);
     if(irago&&!nagoyaLoading&&nagoya===undefined&&typeof NAGOYA_PACK!=='undefined'){
       nagoyaLoading=true;
       loadModelLayer(NAGOYA_PACK).then(layer=>{
@@ -1051,6 +1109,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         shibaura?.dispose?.();
         tatsumi?.dispose?.();
         isePorts?.dispose?.();
+        mainland?.dispose?.();
+        fishery?.dispose?.();
+        shodoPorts?.dispose?.();
+        shodoSights?.dispose?.();
         nagoya?.dispose?.();
         osaka?.dispose?.();
         ryukyuHarbors?.dispose?.();

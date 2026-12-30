@@ -1,3 +1,4 @@
+import {registerBerths} from './hokkaido-ports.js';
 // Geographic model tracks for exploring the coast, not charted channels.
 // [longitude, latitude, optional stage name, optional simulated draft cap (m)].
 // Some ports are approached offshore. Limits do not represent official clearance.
@@ -384,3 +385,4 @@ import {gulfRoutes} from './gulf-routes.js';
 ports.push(...gulfPorts);
 routes.push(...gulfRoutes(routes.find(r=>r.id==='cu-gulf').points));
 addCoasts(routes,ports,notes);
+registerBerths(routes,ports);

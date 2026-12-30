@@ -1,5 +1,7 @@
 export const atlasEnglish=()=>globalThis.document?.documentElement?.lang==='en';
 const labels={
+ "入港練習画面": "In-game harbour approach",
+ "砂州の推定表示": "Simulated sandbar (estimated)",
  "浦賀水道": "Uraga Channel",
  "航行範囲": "Coverage",
  "保存・再開": "Saved trips",

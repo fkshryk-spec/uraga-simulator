@@ -1,3 +1,4 @@
+import {shodoStarts,shodoStart,shodoFits,shodoNote} from './shodo.js';
 import {nagoyaStarts,nagoyaStart,nagoyaGuide,nagoyaFit} from './nagoya-berths.js';
 import {approaches,isCall,callStarts} from './amami-calls.js';
 // Departure planner. Marks are representatives, never injected positions.
@@ -40,7 +41,8 @@ Object.assign(aliases,{'北海道':'Hokkaido','石狩湾':'Ishikari Bay','小樽
 // Search tags for the Japanese coastal directory, including either bank of a strait.
 // No nearest-prefecture guessing across a channel or straight line between ports.
 const prefectures=[
- ['北海道 Hokkaido',/石狩湾|小樽|浦河|釧路|幣舞橋|網走|知床|羅臼|函館|津軽海峡/],
+ ['青森県 Aomori',/青森|八戸|津軽海峡/],['秋田県 Akita',/秋田/],['福井県 Fukui',/敦賀/],
+ ['北海道 Hokkaido',/石狩湾|小樽|室蘭|苫小牧|浦河|釧路|幣舞橋|網走|知床|羅臼|函館|津軽海峡/],
  ['青森県 Aomori',/青森|津軽海峡/],['宮城県 Miyagi',/仙台|塩釜/],['茨城県 Ibaraki',/大洗/],
  ['千葉県 Chiba 東京湾 Tokyo Bay',/千葉|木更津|船橋沖|富津|君津|浦賀水道/],
  ['東京都 Tokyo',/東京港|辰巳|芝浦|伊豆諸島|小笠原|二見港|硫黄島|南鳥島/],['東京湾 Tokyo Bay',/東京港|辰巳|芝浦|川崎|横浜|横須賀|久里浜/],
@@ -119,6 +121,17 @@ export function atlasCatalogue(){
       kind:port?'port':kindOf(p.name,zoneInfo?.route||p.name.includes('→')?'route':'area'),
       name:home?'浦賀水道':p.name,main:home,port});
   }
+  for(const s of shodoStarts.filter(x=>!x.near&&!x.quay)){
+    const [lon,lat]=s.tide?s.points[0]:s.points.at(-1);
+    if(s.atata){
+      const name=(s.stop?'広島 · ':'')+s.ja;
+      add({id:s.mode,uid:'local.atata-'+s.part,portId:'atata-'+s.part,kind:s.stop?'port':'route',port:!!s.stop,lon:s.stop?s.points[0][0]:lon,lat:s.stop?s.points[0][1]:lat,part:s.part,name,en:s.en,
+        full:'広島 大竹 小方港 阿多田島 あたたじま おがた フェリー ハマチ 晴海 Atata Ogata',line:s.stop?[]:s.points});
+      continue;
+    }
+    add({id:'bisan',uid:'local.shodo-'+s.part,portId:'shodo-'+s.part,kind:s.tide?'port':'route',port:!!s.tide,lon,lat,part:s.part,
+      name:'小豆島 · '+s.ja,en:'Shodoshima · '+s.en,full:'香川県 小豆島 瀬戸内海 しょうどしま Shodoshima '+({tonosho:'とのしょう 迷路のまち',fukuda:'ふくだ 姫路',sakate:'さかて 醤の郷 映画村',ikeda:'いけだ オリーブ公園 寒霞渓',sand:'余島 土庄 砂州'}[s.port]),line:s.tide?[]:s.points});
+  }
   for(const s of nagoyaStarts){
     const [lon,lat]=s.face?s.face[0]:s.points[0],a=s.key??'lane'+s.part;
     add({id:'irago',uid:'local.nagoya-'+a,portId:'nagoya-'+a,kind:'port',port:true,lon,lat,part:s.part,
@@ -183,6 +196,8 @@ export function fits(item,key,mode='auto'){
   const ship=ships[key];
   if(!ship)return 'この航路の対象船外';
   if(item.main)return '';
+  const shodo=shodoStart(item.id,item.part);
+  if(!shodoFits(shodo,key))return shodo.atata?'この便の対象船外':shodo.tide?'小型艇から鑑賞':'小豆島の練習船型を選択';
   if(!nagoyaFit(nagoyaStart(item.id,item.part),ship))return '模擬岸壁に対し全長・喫水超過';
   if(isIseFerry(item.id,item.part))return key==='ferry73'?'':'73m級カーフェリー専用';
   if(isTane(item.id,item.part))return fitsTane(ship,item.part)?'':ships[taneShip(item.part)].name+'専用';
@@ -198,6 +213,9 @@ export function fits(item,key,mode='auto'){
   return dims?fitReasons(ship,dims).join('、'):'';
 }
 export function detailsFor(p){
+  const s=shodoStart(p.id,p.part);
+  if(s?.atata)return {size:s.stop?'観察用小型艇':'73 m級代用フェリー・小型艇',depth:'水深未確認',law:'年末の誘導は模擬。実航海不可。',routeNote:shodoNote(s,false),source:'ATATA-ROUTE'};
+  if(s)return {size:s.tide?'小型艇':'73 m級フェリー・小型艇'+(s.port==='tonosho'?'・高速艇':''),depth:'港内・航路水深未確認',law:'海上交通安全法の航路は別途確認。実航海不可。',routeNote:shodoNote(s,false),source:'SHODO-ROUTES'};
   if(nagoyaStart(p.id,p.part))return {size:nagoyaStart(p.id,p.part).size||'航路通航',depth:'進入路水深未確認',law:'管制は模擬',routeNote:nagoyaGuide(nagoyaStart(p.id,p.part),false),source:'NAGOYA-BERTHS'};
   if(isCall(p.id,p.part))return {size:'8,000トン級・岸壁190 m（県資料）',depth:'岸壁 −9 m、進入路は未確認',
     law:'海象による変更を想定。運航可否・通報条件は未確認',routeNote:'経路・導灯位置は推定。実航海不可。',source:'AMAMI-CALLS'};
@@ -205,7 +223,7 @@ export function detailsFor(p){
     law:'出入港時の規制・運航可否は未確認',routeNote:'推定経路・港内は手動操船。岸壁位置は概略。',source:'TANE-PORTS'};
   if(isIseFerry(p.id,p.part))return {size:'73m級カーフェリー専用（模擬）',depth:'港内水深未確認',law:'航路船を避航。横断時は対水12 kt制限の対象外。',routeNote:'経路は推定・大型船は模擬交通',source:'ISE-FERRY'};
   const f=p.place?harbourFacts(p.place).fields:{},dims=waterDimensions[p.id];
-  const terminal=p.terminal,b=apronLimits(terminal),spec=terminal?.gulf?gulfDimensions[terminal.key]:null;
+  const terminal=p.terminal,b=apronLimits(terminal),spec=terminal?.gulf?gulfDimensions[terminal.key]:terminal?.berth??null;
   const berth=b&&[b.gas?'LNG船のみ':b.oil?'タンカーのみ':'',b.buoy?'沖合一点係留':b.width?'模擬岸壁 '+b.width+' m':'',
     b.arm?'アーム位置を考慮した全長上限 '+b.maxLength+' m':'',spec?.beam?'資料上の船幅目安 '+spec.beam+' m':''].filter(Boolean).join('、');
   const size=isSakura(p.id,p.part)?'全長175 m以下（ゲーム上の制限）':berth||f.size?.[0]||f.loa?.[0]||(dims?.width?'航路幅 '+dims.width.toFixed(1)+' m':null);
@@ -221,6 +239,8 @@ const pierPhotos={"ドーバー":"pier-uk-calais-0","ティルベリー":"pier-u
 // Only provide dimensions for a specified reference. Free-text Japanese
 // quay descriptions may contain multiple berths with different limits.
 export function englishRows(p){
+  const s=shodoStart(p.id,p.part);
+  if(s)return [[s.atata?'Ogata · Atata':'Shodoshima',shodoNote(s,true)],['Depth','Unknown · Not for navigation']];
   if(nagoyaStart(p.id,p.part))return [['Exercise',nagoyaGuide(nagoyaStart(p.id,p.part),true)]];
   if(isCall(p.id,p.part))return [['Facilities','8,000 t class · 190 m quay'],['Depth','9 m at berth · channel unverified'],['Route','Simulated diversion. Estimated track and light positions.']];
   if(isTane(p.id,p.part))return [['Vessel',taneShip(p.part)==='jetfoil30'?'30 m hydrofoil':'121 m freight ferry'],
@@ -228,7 +248,7 @@ export function englishRows(p){
     ['Accuracy','Estimated track and quays. Steer manually in port. Not for navigation.']];
   if(isIseFerry(p.id,p.part))return [['Vessel','73 m car ferry'],['Depth','Port depths unverified'],['Rules','Give way to through traffic. 12 kt STW except when crossing.'],['Accuracy','Estimated track and simulated traffic. Not for navigation.']];
   const dims=waterDimensions[p.id],t=p.terminal,b=apronLimits(t);
-  const ref=t?.gulf?gulfDimensions[t.key]:null;
+  const ref=t?.gulf?gulfDimensions[t.key]:t?.berth??null;
   const size=[b?.gas?'LNG carriers only':b?.oil?'Oil tankers only':'',
     b?.buoy?'Offshore single-point mooring':b?.width?'Simulated quay '+b.width+' m':'',
     b?.arm?'LOA up to '+b.maxLength+' m for arm access':'',
@@ -246,6 +266,14 @@ export function englishRows(p){
     ['Accuracy','Representative positions. Tracks and durations are estimates. Not for navigation.']];
 }
 export function photo(p){
+  const home=p.terminal?.berth?.area||p.route?.points.map(a=>ports.find(q=>q.berth&&q.name===a[2])?.berth.area).find(Boolean);
+  if(home)return {id:home,caption:'接近時の操船画面'};
+  for(const area of ['jp-muroran','jp-tomakomai']){
+    if(p.id===area||p.id===area+'-back'||p.uid?.startsWith('pier.jp.'+area+'-'))return {id:area,caption:'接近時の操船画面'};
+  }
+  const shodo=shodoStart(p.id,p.part);
+  if(shodo?.atata)return {id:'atata-'+shodo.port,caption:'接近時の操船画面'};
+  if(shodo)return {id:'shodo-'+shodo.port,caption:shodo.tide?'砂州の推定表示':'入港練習画面'};
   const ng=nagoyaStart(p.id,p.part);
   if(ng?.face)return {id:'nagoya-'+ng.key,caption:'接近時の操船画面'};
   if(isCall(p.id,p.part))return {id:Number(p.part)===227?'inobe':'chabana',caption:'接近時の操船画面'};

@@ -60,7 +60,18 @@ test('Twin · preset slews each blade independently, preserves power and respect
 
 test('Twin · invalid requests leave the helm alone on single, pod, unsupported and anchored vessels',()=>{
   for(const id of ['ferry224','ferry145','container'])assert.equal(rudderPreset(rig(id),'v'),false);
-  for(const id of ['coastal499','mikasa','shimakaze','yukikaze','hibiki','usCarrier']){
+  for(const id of ['mikasa','shimakaze','yukikaze','hibiki']){
+    const s=rig(id),d=s.own.docking;
+    assert.equal(d.pitch,'FPP');
+    assert.equal(d.linked,true);
+    assert.equal(d.brakes,false);
+    assert.equal(rudderPreset(s,'v'),false);
+    assert.equal(dockingOrder(s,{port:.4,starboard:-.4}),true);
+    assert.equal(dockingOrder(s,{stern:1}),false);
+    seconds(s,10);
+    assert.ok(s.own.heading>0);
+  }
+  for(const id of ['coastal499','liner1912','kurofune','usCarrier']){
     const s={own:createBoat(ships[id])};
     assert.equal(setDocking(s,true),false);
     assert.equal(rudderPreset(s,'open'),false);

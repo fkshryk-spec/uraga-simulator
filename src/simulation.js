@@ -327,8 +327,8 @@ export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   if(mode==='encounter'){
     for(const [id,label,spec,lon,lat,kt] of [
       ['demo-container364','コンテナ船364m級（演習）',{model:'cargo',appearance:'container364',length:364,beam:50.6},139.774,35.228,11],
-      ['demo-pl','海保 巡視船（演習）',{model:'patrol',length:105,beam:14.6,jcg:true},139.771,35.235,10],
-      ['demo-pc','海保 巡視艇（演習）',{model:'patrolSmall',length:30,beam:6.5,jcg:true},139.766,35.224,7]
+      ['demo-cargo','SIM Cargo 105',{model:'generalCargo',length:105,beam:14.6},139.771,35.235,10],
+      ['demo-utility','SIM Utility 30',{model:'utility',length:30,beam:6.5},139.766,35.224,7]
     ]){
       const t=contact(id,label,spec,project(lon,lat),180,kt);
       t.exercise=true;initTrafficTrack(t);scheduled.push(t);

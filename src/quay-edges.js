@@ -20,11 +20,12 @@ function portData(sim){
   const piers=[];
   // A short kink in the chart at V2 and the Garden dolphin must not
   // split the face into two unrelated berths during the final approach.
-  const target=sim.west?.route?.nagoya;
+  const island=sim.west?.route?.shodoQuay;
+  const target=island??sim.west?.route?.nagoya;
   if(target?.face){
     const [a,b]=target.face.map(p=>map(...p)),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);
     const sign=target.dir;
-    piers.push({key:'nagoya-'+target.key,x:a.x,z:a.z,u:b.x,v:b.z,
+    piers.push({key:(island?'shodo-':'nagoya-')+target.key,x:a.x,z:a.z,u:b.x,v:b.z,
       nx:-sign*dz/l,nz:sign*dx/l,height:3});
     ports.push(a);
   }
@@ -56,7 +57,7 @@ export function nearbyQuays(sim,range=800){
       if(l<30||edgeDistance(p,e)>range+120)continue;
       const a=(x+u)/2,b=(z+v)/2;
       if(piers.some(q=>edgeDistance({x:a,z:b},q)<4||
-        sim.west?.route?.nagoya?.face&&Math.abs((dx*q.nx+dz*q.nz)/l)<.04&&edgeDistance(p,q)<250&&
+        (sim.west?.route?.nagoya?.face||sim.west?.route?.shodoQuay)&&Math.abs((dx*q.nx+dz*q.nz)/l)<.04&&edgeDistance(p,q)<250&&
         Math.abs((a-q.x)*q.nx+(b-q.z)*q.nz)<5))continue;
       let nx=dz/l,nz=-dx/l;
       if(sim.coast.inland(a+nx*.8,b+nz*.8)){nx=-nx;nz=-nz;}

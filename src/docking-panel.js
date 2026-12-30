@@ -1,6 +1,8 @@
 import {toggleDps,dockingGear,setDocking,dockingOrder,dockingActive,rudderPreset,DOCK_ENTRY_KT} from './docking-drive.js';
 import {shaftState,shaftBrake} from './shaft-flow.js';
+import {shaftReadout} from './shaft-readout.js';
 import {KNOT} from './units.js';
+import {ferryCpp} from './ferry-cpp.js';
 
 const el=(tag,text)=>{
   const node=document.createElement(tag);
@@ -21,7 +23,7 @@ export function dockingPanel(getSim,tr,changed,modeChanged=()=>{}){
   });
   const hint=el('small');locks.append(hint);
   const channels=new Map(),helmButtons=new Map();
-  let mode,config,lang,lastBoat,indicator,rot;
+  let mode,config,lang,lastBoat,indicator,rot,water;
   function send(changes){
     if(!dockingOrder(getSim(),changes))return;
     changed(false);refresh();
@@ -40,10 +42,13 @@ export function dockingPanel(getSim,tr,changed,modeChanged=()=>{}){
     const angle=type==='angle',power=type==='power',twin=config.kind==='twin';
     const jet=config.kind==='jet',paired=twin||config.kind==='electric'||jet;
     const pitch=power&&config.pitch==='CPP';
+    const singleJet=type==='thrust'&&!paired;
+    if(singleJet)row.className+=' jetSingle';
     const targetText=el('span'),spin=el('span');
     if(twin&&power){
       spin.className='driveSpin';spin.setAttribute('role','img');label.append(spin);
     }
+    const split=power&&(twin||config.kind==='electric'||config.kind==='pod');
     const idref='drive-'+id;
     bar.type='range';bar.id=idref;bar.min=-max;bar.max=max;bar.step=1;bar.value=0;
     label.htmlFor=idref;read.setAttribute('for',idref);
@@ -57,12 +62,26 @@ export function dockingPanel(getSim,tr,changed,modeChanged=()=>{}){
     zero.type='button';zero.title=name+' '+tr('中立','Neutral');zero.setAttribute('aria-label',zero.title);
     zero.onclick=()=>send({[id]:0});
     row.append(label,bar);
-    if(paired){
+    const rpmText=el('span'),forceText=el('span');
+    if(split){
+      row.className+=' splitShaft';
+      const summary=el('div');summary.className='shaftSummary';
+      const metrics=[
+        [tr('指令','Order'),targetText],[tr('ピッチ','Pitch'),read],
+        [tr('軸回転','Shaft'),rpmText],[tr('推力','Thrust'),forceText]
+      ];
+      for(const [text,value] of metrics){
+        const field=el('span');field.append(el('small',text),value);summary.append(field);
+      }
+      summary.id='shaft-'+id;
+      bar.setAttribute('aria-describedby',summary.id);
+      row.append(zero,summary);
+    }else if(paired||singleJet){
       targetText.className='driveCmd';
       const arrow=el('span','→');arrow.className='driveArrow';arrow.setAttribute('aria-hidden','true');
       row.append(targetText,arrow);
     }
-    row.append(read,zero);
+    if(!split)row.append(read,zero);
     channels.set(id,s=>{
       if(type==='thrust')bar.disabled=!s.gain;
       const order=Math.round(s.order[id]*scale),actual=s.actual[id];
@@ -70,17 +89,24 @@ export function dockingPanel(getSim,tr,changed,modeChanged=()=>{}){
       const rpm=id==='pod'?config.podRpm:config.rpm;
       const useRpm=power&&!pitch&&!jet;
       const val=Math.round(actual*(useRpm?rpm:scale));
-      const measured=paired?short(val)+Math.abs(val)+(useRpm?' rpm':angle?'°':'%'):
+      const measured=paired||singleJet?short(val)+Math.abs(val)+(useRpm?' rpm':angle?'°':'%'):
         useRpm?sign(val)+Math.abs(val)+' rpm':format(val);
       const target=format(order);
-      if(paired){
-        set(targetText,short(order)+Math.abs(order)+(angle?'°':'%'));
+      if(split){
+        const axis=shaftReadout(getSim().own,id),rpm=Math.round(axis.rpm);
+        const signed=v=>(v>0?'+':'')+v+'%';
+        const force=Math.round(axis.thrust*100);
+        bar.disabled=axis.locked;
+        set(targetText,short(order)+Math.abs(order)+'%');
+        set(rpmText,rpm+' rpm');
+        set(forceText,signed(force));
+        forceText.dataset.side=force<0?'port':force>0?'starboard':'neutral';
         if(twin&&power){
           // A CPP reverses blade pitch while keeping its rotation. The FPP
           // changes direction with actual shaft RPM, not with the command.
           const aheadCW=(id==='port')===(config.rotation==='inward');
-          const clockwise=!pitch&&val<0?!aheadCW:aheadCW;
-          const stopped=getSim().own[id+'Locked']||!pitch&&!val;
+          const clockwise=rpm<0?!aheadCW:aheadCW;
+          const stopped=!rpm;
           const turn=stopped?'idle':clockwise?'cw':'ccw';
           if(spin.dataset.turn!==turn){
             spin.dataset.turn=turn;
@@ -88,9 +114,9 @@ export function dockingPanel(getSim,tr,changed,modeChanged=()=>{}){
             spin.setAttribute('aria-label',spin.title);
           }
         }
-      }
-      set(read,measured);
-      read.dataset.side=val<0?'port':val>0?'starboard':'neutral';
+      }else if(paired||singleJet)set(targetText,short(order)+Math.abs(order)+(angle?'°':'%'));
+      set(read,split?(pitch?(val>0?'+':'')+val+'%':tr('固定','Fixed')):measured);
+      read.dataset.side=split&&!pitch?'neutral':val<0?'port':val>0?'starboard':'neutral';
       bar.setAttribute('aria-valuetext',target);
       read.title=(pitch?tr('翼角指示 ','Pitch order '):tr('指示 ','Set '))+target+' · '+
         (type==='thrust'?tr('有効横力（推定） ','Effective force (est.) '):pitch?tr('実翼角比（推定） ','Actual pitch (est.) '):
@@ -103,6 +129,7 @@ export function dockingPanel(getSim,tr,changed,modeChanged=()=>{}){
     const rotation=gear.rotation==='inward'?tr('内回り','Inward'):tr('外回り','Outward');
     const jet=gear.kind==='jet';
     const title=el('strong',jet?tr('双ウォータージェット','Twin waterjets'):electric?tr('電気推進・双ポッド','Twin electric pods'):
+      gear.linked?tr('2軸・連動舵 ','Twin · common helm ')+gear.pitch:
       pod?tr('CRP ポッド','CRP pod'):twin?tr('2軸2舵 ','Twin ')+gear.pitch+' · '+rotation:tr('単軸・単舵 ','Single ')+gear.pitch);
     panel.classList.toggle('driveTwin',twin||electric||jet);
     const head=el('div'),fields=el('div'),actions=el('div');
@@ -114,7 +141,7 @@ export function dockingPanel(getSim,tr,changed,modeChanged=()=>{}){
     channels.clear();helmButtons.clear();
     const power=(id,name)=>control(id,name,'power',100);
     const rudder=(id,name)=>control(id,name,'angle',gear.maxRudder);
-    if(twin)fields.append(power('port',tr('左主機','P eng')),power('starboard',tr('右主機','S eng')),
+    if(twin)fields.append(power('port',tr('左主機','Port')),power('starboard',tr('右主機','Stbd')),
       rudder('portRudder',tr('左舷舵','P rudder')),rudder('starboardRudder',tr('右舷舵','S rudder')));
     else if(jet)fields.append(power('port',tr('左推力','P jet')),power('starboard',tr('右推力','S jet')),rudder('rudder',tr('偏向角','Nozzle')));
     else if(electric)fields.append(power('port',tr('左ポッド','P pod')),power('starboard',tr('右ポッド','S pod')),
@@ -148,10 +175,16 @@ export function dockingPanel(getSim,tr,changed,modeChanged=()=>{}){
       button.onclick=()=>{toggleDps(getSim());refresh();};
       actions.prepend(button);
     }
+    if(twin||electric||pod){
+      const hint=el('div',tr('← 後進　0　前進 →　｜　各軸の応答・推力は推定','← Astern  0  Ahead → · Estimated response & thrust'));
+      hint.className='shaftHint';fields.prepend(hint);
+    }
     if(jet)actions.prepend(el('small',tr('推力・偏向角　指示 → 実応答（推定）','Thrust & nozzle · Order → actual (est.)')));
     else if(electric)actions.prepend(el('small',tr('左右独立 ±180°　指示 → 実応答（推定）','Independent ±180° · Order → actual (est.)')));
     else if(!twin)actions.append(el('small',gear.pitch==='CPP'?tr('翼角比・出力は推定','Estimated pitch & output'):tr('回転数・出力は推定','Estimated')));
     panel.replaceChildren(head,fields,actions);
+    water=el('div');water.id='driveWater';
+    if(gear.bow||gear.stern)actions.before(water);
     if(gear.brakes){
       const row=el('div');row.className='driveRudders';fields.before(row);
       for(const key of ['port','starboard']){
@@ -181,7 +214,9 @@ export function dockingPanel(getSim,tr,changed,modeChanged=()=>{}){
       open.hidden=!config;
       if(quick){
         quick.hidden=!config;
-        set(quick,config?.bow||config?.stern?tr('スラスター','Thrusters'):tr('離着岸','Dock'));
+        const shafts=config?.kind==='twin',jets=config?.bow||config?.stern;
+        set(quick,shafts?(jets?tr('左右軸・スラ','Shafts / Jets'):tr('左右軸','Shafts')):
+          jets?tr('スラスター','Thrusters'):tr('離着岸','Dock'));
       }
     }
     if(panel.hidden===active){
@@ -247,6 +282,25 @@ export function dockingPanel(getSim,tr,changed,modeChanged=()=>{}){
       (depthRatio==null?tr('水深不明。対水速力のみ反映','Depth unknown. Speed through water only.'):
         tr('水深 / 喫水 ','Depth / draft ')+depthRatio.toFixed(2));
     indicator.classList.toggle('noThruster',gain<=.5||yawGain<=.5);
+    const depth=depthRatio==null?null:depthRatio*(sim.draft??b.spec.draft);
+    const face=sim.berthFace,contact=sim.berthing?.contactUntil>sim.time;
+    const reason=[];
+    if(knots>.02)reason.push(tr('船速','speed'));
+    if(depthRatio!=null&&depthRatio<6)reason.push(tr('浅水','shoal'));
+    const info=[
+      tr('スラ指令→実効（推定）','Jet order → force (est.)'),
+      tr('対水 ','STW ')+knots.toFixed(2)+' kt',
+      depth==null?tr('水深未確認','Depth unknown'):tr('水深推定 ','Depth est. ')+depth.toFixed(1)+' m',
+      tr('岸壁 ','Quay ')+(face?face.gap.toFixed(2)+' m':'—')
+    ];
+    if(reason.length)info.push(tr('低下 ','Loss ')+reason.join('+'));
+    if(sim.mooring)info.push(tr('係留中','Moored'));
+    else if(contact&&ferryCpp(b.spec)){
+      info.push(tr('防舷材に接触','Pad contact'));
+      if(sim.berthing.pushStart!=null)info.push(tr('自動係留まで ','Auto lines in ')+
+        Math.max(0,Math.ceil(11.5-sim.time+sim.berthing.pushStart))+tr('秒',' s'));
+    }
+    set(water,info.join(' · '));
   }
   return {refresh,stop:()=>send(Object.fromEntries([...channels.keys()].map(k=>[k,0])))};
 }

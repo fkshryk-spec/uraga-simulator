@@ -1,6 +1,6 @@
 import {KNOT} from './units.js';
 import {nearbyQuays} from './quay-edges.js';
-import {hullGap} from './hull-gap.js';
+import {hullGap,renderedFenders} from './hull-gap.js';
 import {alongsideMotion} from './alongside.js';
 import {dockingGear,DOCK_ENTRY_KT} from './docking-drive.js';
 
@@ -31,8 +31,13 @@ export function berthingRange(sim){
   const b=sim.own,f=sim.mooring??sim.berthFace;
   if(!f||sim.ended||Math.abs(b.speed)>DOCK_ENTRY_KT*KNOT)return null;
   if(!sim.mooring&&(f.gap>150||f.across>.7))return null;
-  const edges=nearbyQuays(sim,Math.max(300,b.spec.length+200));
-  const reading=hullGap(b,f.side,f.edge.raftId!=null?[f.edge]:edges.includes(f.edge)?edges:[f.edge,...edges]);
+  // Once alongside, a station beyond the end of this face must not
+  // silently substitute a different quay across the harbour.
+  const finite=!!sim.mooring||f.parallel&&f.gap<30||f.edge.raftId!=null;
+  const edges=finite?[f.edge]:nearbyQuays(sim,Math.max(300,b.spec.length+200));
+  const reading=hullGap(b,f.side,edges.includes(f.edge)?edges:[f.edge,...edges]);
+  reading.finite=finite;
+  if(renderedFenders.has(f)&&reading.source==='mesh')reading.auxiliary=renderedFenders.get(f);
   return [reading.bow,reading.mid,reading.stern,reading.fender].every(v=>v==null)?null:reading;
 }
 
@@ -91,10 +96,12 @@ export function quayReadout(){
     const port=r.side<0;
     box.classList.toggle('port',port);
     box.dataset.section=r.source;
-    box.classList.toggle('nearFender',r.fender!=null&&r.fender<=.10);
+    const aux=r.auxiliary!=null&&(r.fender==null||r.auxiliary<r.fender),nearest=aux?r.auxiliary:r.fender;
+    box.classList.toggle('nearFender',nearest!=null&&nearest<=.10);
+    const station=value=>r.finite&&value==null?tr('範囲外','N/A'):metres(value);
     const values=[tr('推定 m','Est. m'),port?tr('左舷','PORT'):tr('右舷','STBD'),
-      tr('船首','Bow'),metres(r.bow),tr('中央','Mid'),metres(r.mid),tr('船尾','Stern'),metres(r.stern),
-      tr('防舷材 最短','Fender'),metres(r.fender),
+      tr('船首','Bow'),station(r.bow),tr('中央','Mid'),station(r.mid),tr('船尾','Stern'),station(r.stern),
+      aux?tr('補助防舷材','Aux. pad'):tr('防舷材 最短','Fender'),metres(nearest),
       tr('対地 kt','SOG kt'),Number.isFinite(sim.groundSpeed)?(sim.groundSpeed/KNOT).toFixed(2):'—',
       ...berthInstruments(sim,tr)];
     const motion=alongsideMotion(sim);

@@ -77,6 +77,12 @@ const equipment=modelLoader('equipment','equipment-model','equipmentModel',{EQUI
 const shibaura=modelLoader('shibaura','shibaura','shibauraModel',{SHIBAURA_GLB:modelPack('loop','shibaura')});
 const tatsumi=modelLoader('tatsumi','tatsumi-scene','tatsumiModel',{TATSUMI_GLB:modelPack('quay','tatsumi')});
 const isePorts=modelLoader('ise','ise-ports','isePorts',{ISE_GLB:{Toba:modelPack('ise-toba','harbor'),Irago:modelPack('ise-irago','harbor')}});
+const ogata=modelLoader('ogata','ogata','ogata',{OGATA_GLB:modelPack('ogata','ogata')});
+const atata=modelLoader('atata','atata','atata',{ATATA_GLB:modelPack('atata','atata')});
+const shodoPorts=modelLoader('shodo','shodo-ports','shodoPorts',{
+  SHODO_GLB:Object.fromEntries(['tonosho','ikeda','sakate','fukuda'].map(k=>[k,modelPack(k,'shodo')]))
+});
+const shodoSights=modelLoader('shodoSights','shodo-sights','shodoSights',{SHODO_SIGHTS_GLB:modelPack('sights','shodosights')});
 const nagoya=modelLoader('nagoya','irago-waterfront','nagoyaModel',{
   NAGOYA_GLB:modelPack('harbor','nagoya'),
   NAGOYA_YARDS:Object.fromEntries(Object.keys(JSON.parse(read('assets/nagoya/sites.json'))).map(key=>[key,modelPack(key,'nagoya')]))
@@ -104,6 +110,9 @@ const north=modelLoader('north','north','openNorth',{
   SUPPLY_GLB:modelPack('supply','harbor'),
   BRITAIN_GLB:modelPack('britain','harbor'),
   COASTAL_GLB:modelPack('coastal','harbor'),
+  MURORAN_GLB:modelPack('muroran','muroran'),
+  TOMAWEST_GLB:modelPack('west','tomakomai'),
+  TOMAEAST_GLB:modelPack('east','tomakomai'),
   ATLANTIC_GLB:modelPack('atlantic','harbor'),
   WIND_LNG_MODEL:modelPack('wind-lng'),
   BREAKER_MODEL:modelPack('icebreaker'),
@@ -124,7 +133,7 @@ for(const kind of ['depth','details']){
 }
 const run=bundleWithAreas((areaModule,roofModule,masks)=>{
   const result=spawnSync(binary,['src/main.js','--bundle','--format=iife','--minify','--charset=utf8','--target=es2022',
-    '--define:OBSERVER_PACK='+JSON.stringify(observer),'--define:NORTH_PACK='+JSON.stringify(north),'--define:NAGOYA_PACK='+JSON.stringify(nagoya),'--alias:#area-data='+areaModule,
+    '--define:OBSERVER_PACK='+JSON.stringify(observer),'--define:NORTH_PACK='+JSON.stringify(north),'--define:OGATA_PACK='+JSON.stringify(ogata),'--define:ATATA_PACK='+JSON.stringify(atata),'--define:SHODO_PORTS='+JSON.stringify(shodoPorts),'--define:SHODO_SIGHTS='+JSON.stringify(shodoSights),'--define:NAGOYA_PACK='+JSON.stringify(nagoya),'--alias:#area-data='+areaModule,
     '--define:POLAR_PACK='+JSON.stringify(polar),'--define:YARD_MASKS='+JSON.stringify(masks),
     '--define:SITE_FORM_GLB='+JSON.stringify(Object.fromEntries(['kanmon','kure','tokyo','yokohama','chiba','uraga','haneda','gantry'].map(k=>[k,modelPack(k+'-scenes','surfaces')]))),
     '--define:ARIAKE_GLB='+JSON.stringify(modelPack('ariake','harbor')),
@@ -186,7 +195,7 @@ for(const file of readdirSync('docs/areas'))
   if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|rescue|mooring|fittings|bunker)|vehicles-[a-zA-Z0-9-]+|ise-scene|harbor-(ise-toba|ise-irago|scene|sakura-ports|ais-white|funako|oppama|yoshikura|tender|verny|service-yard|ariake|ondo|pier|kit|materials|atlantic|coastal|osaka|supply|britain|uraga)|models-scene|surfaces-((tokyo|kanmon|kure|yokohama|chiba|uraga|haneda|gantry)-scenes|marine|navigation(-west|-world)?|landform|iceform)|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene)|tatsumi-(quay|scene)|ryukyu-(scene|sakura-dem|sakura-nature|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 writeFileSync('docs/'+havana.file,harborCode);
 for(const file of readdirSync('docs/areas'))
-  if(/^(northland-(ne|nw|is|fk|cu|ak|uk|no|me|jp|af|sa|cn)|north-scene|nagoya-(harbor|scene|sorami|kinjo|ncb|tcb|garden))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
+  if(/^(northland-(ne|nw|is|fk|cu|ak|uk|no|me|jp|af|sa|cn)|north-scene|atata-(scene|atata)|ogata-(scene|ogata)|shodoSights-scene|shodosights-sights|shodo-(scene|tonosho|ikeda|sakate|fukuda)|nagoya-(harbor|scene|sorami|kinjo|ncb|tcb|garden))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 for(const [file,body] of chartBodies)writeFileSync('docs/'+file,body);
 for(const file of readdirSync('docs/areas'))
   if(/^chart-(depth|details)-[a-f0-9]{16}\.js$/.test(file)&&!chartBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);

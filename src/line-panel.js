@@ -52,8 +52,11 @@ export function linePanel(panel){
       m.blocked?tr('防舷材への接触を確認できず中断','Paused · no pad contact'):
       w.guardTugs&&count===1?tr('最後の索は仕上げ後に離岸操作で解除','Last line requires assisted departure'):
       r.age>=5?tr('緩み ','Slack ')+r.slack.toFixed(2)+' m':tr('索を選んで取る','Select and take a line');
-    const displayedGap=berthingRange(s)?.fender;
-    set(status,count+'/'+m.rows.length+' · '+tr('防舷材まで ','Pad gap ')+(displayedGap==null?'—':Math.max(0,displayedGap).toFixed(2))+' m\n'+progress);
+    const gauges=berthingRange(s),fixed=gauges?.fender;
+    const both=gauges?.auxiliary!=null;
+    const gap=(both?tr('補助 ','Aux ')+gauges.auxiliary.toFixed(2)+' m · '+tr('固定 ','Fixed '):tr('防舷材まで ','Pad gap '))+
+      (fixed==null?'—':fixed.toFixed(2))+' m';
+    set(status,count+'/'+m.rows.length+' · '+gap+'\n'+progress);
     order.forEach(([k,ja,en],j)=>{
       const el=buttons[j];
       el.hidden=k==='exit'&&!lineAvailable(w,k,i)||k==='clear'&&(count>0||m.active>=0||m.auto);

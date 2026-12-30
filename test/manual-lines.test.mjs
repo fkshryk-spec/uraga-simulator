@@ -96,3 +96,48 @@ test('Manual takeover unavailable during pilot control, service, rafting and unb
   }
   assert.ok(beginManualLines(s));assert.ok(f.work.manual.rows.every(r=>r.age===5));
 });
+
+test('Manual air fenders use the loaded hull, leave fixed gaps intact and clear on departure',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const {registerHooks}=await import('node:module');
+  const T=await import('../vendor/three.module.min.js');
+  const {mountFleet}=await import('../src/fleet-model.js');
+  const {bindHullSection,portableFenders,hullGap}=await import('../src/hull-gap.js');
+  const {berthingRange}=await import('../src/quay-readout.js');
+  const {bollardLayout}=await import('../src/line-stations.js');
+  const hook=registerHooks({resolve(id,ctx,next){
+    return id==='three'?{url:new URL('../vendor/three.module.min.js',import.meta.url).href,shortCircuit:true}:next(id,ctx);
+  }});
+  const [{GLTFLoader},{makeBoat},{berthHardware}]=await Promise.all([
+    import('../vendor/loaders/GLTFLoader.js'),import('../src/boats.js'),import('../src/berth-hardware.js')
+  ]).finally(()=>hook.deregister());
+  const load=async key=>{
+    const bytes=readFileSync(new URL('../assets/'+key+'.glb',import.meta.url));
+    return (await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')).scene;
+  };
+  const root=new T.Group();
+  new T.Scene().add(root);
+  const kit=berthHardware(root,await load('crew/fittings'),bollardLayout);
+  for(const id of ['ferry144','escort','ferry199']){
+    const s=start(id),b=s.own,f=s.mooring,p=b.spec;
+    assert.deepEqual(portableFenders(s),[]);
+    const body=makeBoat(p.appearance??p.model,p.length,p.beam);
+    body.children[0].geometry=mountFleet(T,await load('fleet/'+body.userData.fleetKey));
+    bindHullSection(b,body);
+    kit.update(s,0,1);
+    const first=berthingRange(s);
+    assert.ok(first.auxiliary>0&&first.auxiliary<first.fender);
+    assert.ok(lineOrder(s,'auto'));
+    advanceFrame(s,95);
+    kit.update(s,0,1);
+    const end=berthingRange(s),pads=portableFenders(s);
+    assert.equal(pads.length,2);
+    assert.ok(pads.some(pad=>pad.depth<pad.diameter));
+    assert.equal(end.auxiliary,0);
+    assert.ok(end.fender>.3&&hullGap(b,f.side,[f.edge],true).fender>=0);
+    s.departure={phase:'single'};
+    kit.update(s,0,1);
+    assert.equal(berthingRange(s).auxiliary,undefined);
+  }
+  kit.dispose();
+});

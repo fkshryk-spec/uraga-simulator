@@ -1,3 +1,5 @@
+import {muroran} from './muroran.js';
+import {tomakomai} from './tomakomai.js';
 import {osakaLandmarks} from './osaka-landmarks.js';
 import {ghostView} from './ghost-view.js';
 import {britishLandmarks} from './british-landmarks.js';
@@ -39,6 +41,7 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   const locations=start.region==='jp'?osakaLandmarks(T,scene,{runtime,readPack}):start.region==='uk'?britishLandmarks(T,scene,{runtime,readPack}):
     ['ak','nw','me','af'].includes(start.region)?supplyLandmarks(T,scene,{runtime,readPack}):null;
+  const hokkaido=start.region==='jp'?[muroran(T,ctx),tomakomai(T,ctx)]:[];
   const surface=runtime.loadSurface();
   const snow={value:0},icing={value:0},side={value:0};
   function coat(material){
@@ -199,6 +202,7 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
     snow.value=s.snow;icing.value=s.icing;side.value=Math.sin(w.windDir*rad-h);
     land.update(s.lon,s.lat,s.snow);
     nearPort(s);pier?.draw(s,time);
+    for(const district of hokkaido)district.draw({lat:s.lat,lon:s.lon,region:s.region,day},time);
     for(const {boat} of vessels.values())boat.visible=false;
     const self=show('own',s.ship,0,0,s.heading,time,true);
     rig?.(self,s);
@@ -263,7 +267,7 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
   return {draw,traffic,resetFocus:reset,focus:()=>{bridge=false;if(focus)reset();else{focus=true;zoom=1.1;yaw=start.dock.buoy?-1.36:start.dock.linesOnly?-1.05:-.42;pitch=.5;}return focus;},view:()=>{reset();look=0;tilt=start.season==='aurora'?-.11:0;return bridge=!bridge;},wiper:glassFX.wiper,
     setQuality:quality.set,
     dispose(){
-      closed=true;players.dispose();rig?.dispose();locations?.dispose();controls.abort();land.dispose();pier?.dispose();
+      closed=true;for(const district of hokkaido)district.dispose();players.dispose();rig?.dispose();locations?.dispose();controls.abort();land.dispose();pier?.dispose();
       for(const {boat} of vessels.values())boat.removeFromParent();
       breakerModel?.traverse(o=>o.geometry?.dispose());
       fleet.dispose();runtime.dispose();mat.dispose();sun.shadow.dispose();

@@ -61,6 +61,7 @@ export function apronLimits(port){
 export function apronIssue(port,ship){
   const b=apronLimits(port);
   if(!b)return '';
+  if(port.berth&&ship.draft>=port.berth.depth)return '資料水深以下の余裕なし · '+port.berth.depth+' m';
   if(b.gas&&!['lng','windlng'].includes(ship.id))return 'LNG岸壁はLNG船のみ（模擬）';
   if(b.oil&&ship.model!=='tanker')return (b.buoy?'沖合原油ブイ':'石油岸壁')+'はタンカーのみ（模擬）';
   if(b.oil&&!b.buoy&&ship.id==='vlcc')return '超大型原油船は沖合原油ブイのみ（模擬）';
@@ -77,6 +78,7 @@ export function postXs(width){
 // Shared Blender components are laid out per approach. Footprints are for
 // visualisation only. The berth length used below is the *model* frontage.
 export function coastalPlan(p){
+  if(p.berth)return {width:p.berth.width,depth:90,arm:0,setback:0,turn:0,halls:[],cranes:[],tanks:[]};
   const salt=Math.abs(Math.round(p.lon*3790+p.lat*7513)),flip=salt%2?1:-1;
   const ferry=p.kind==='ferry'||p.kind==='cruise',tanker=['crude','lng'].includes(p.kind);
   const light=['small','fishing'].includes(p.kind);
@@ -104,6 +106,6 @@ export function coastalPlan(p){
       if(!light&&(p.kind==='container'||i%2===0))plan.cranes.push(x+flip*(salt%9));
     }
   }
-  if(!light)plan.lorries=[-width*.37,width*.29];
+  if(!light&&!plan.lorries)plan.lorries=[-width*.37,width*.29];
   return plan;
 }

@@ -1,3 +1,4 @@
+import {shodoStart,shodoNote,portPart} from './shodo.js';
 import {nagoyaStart,nagoyaGuide} from './nagoya-berths.js';
 import {callSites,callStarts,callInfo,isCall} from './amami-calls.js';
 import {isIseFerry,iseStarts} from './ise-ferry.js';
@@ -28,6 +29,9 @@ const url='https://github.com/uraga-sim-dev/uraga-simulator/blob/main/docs/globe
 const options=(el,set,top)=>el.replaceChildren(...(top?[new Option(tr(top),'')]:[]),...Object.entries(set).map(([k,v])=>new Option(tr(v),k)));
 const starts=p=>{
   if(p.kind==='view')return {'view':'鑑賞'};
+  const sd=shodoStart(p.id,p.part);
+  if(sd?.atata)return sd.stop?{auto:englishMode()?sd.en:sd.ja}:{auto:englishMode()?'Departure':'出港から',mid:englishMode()?'On approach':'入港手前から'};
+  if(sd)return sd.tide?{auto:englishMode()?sd.en:sd.ja}:{auto:englishMode()?'From departure port':'出発港沖から',mid:englishMode()?'Harbour approach':'入港手前から',quay:englishMode()?'Along the quay':'岸壁前から'};
   const alt=callSites.find(s=>s.port===p.portId||s.key===p.portId);
   if(alt){
     const other=alt.key===p.portId,ix=englishMode()?1:0;
@@ -54,6 +58,7 @@ const starts=p=>{
   return modes;
 };
 function preferred(p){
+  if(shodoStart(p.id,p.part))return shodoStart(p.id,p.part).ship;
   if(nagoyaStart(p.id,p.part))return nagoyaStart(p.id,p.part).ship;
   if(isIseFerry(p.id,p.part))return 'ferry73';
   if(isTane(p.id,p.part))return taneShip(p.part);
@@ -65,6 +70,7 @@ function preferred(p){
     aomori:'ferry144',hakodate:'ferry144'})[p.id]??(['tatsumi','chiba','kimitsu'].includes(p.portId)?'coastal499':p.portId==='shibaura'?'ferry199':'container');
 }
 function title(p){
+  if(shodoStart(p.id,p.part))return englishMode()?p.en:p.name;
   if(nagoyaStart(p.id,p.part))return englishMode()?p.en:p.name;
   if(isCall(p.id,p.part))return callStarts[p.part][englishMode()?1:0];
   if(isIseFerry(p.id,p.part))return iseStarts[p.part][englishMode()?1:0];
@@ -99,6 +105,7 @@ function uragaPlan(mode,v,p){
   return (en?'Simulated route':'標準航路（模擬）')+leg+'\n'+routes[mode][+en]+'\n'+note;
 }
 function routeLabel(p,v){
+  if(shodoStart(p.id,p.part))return title(p)+'\n'+shodoNote(shodoStart(p.id,p.part),englishMode());
   if(nagoyaStart(p.id,p.part))return nagoyaGuide(nagoyaStart(p.id,p.part),englishMode());
   if(isIseFerry(p.id,p.part))return (englishMode()?p.en:p.name)+'\n'+title(p)+'\n'+(englishMode()?'Service 23.2 km · 55 min · simulated track':'公称23.2 km・55分／ゲームの経路は推定');
   const speed=p.route?v?.speed:v?.maxKnots;
@@ -191,7 +198,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     options($('Course'),{yes:'標準航路あり',no:'標準航路なし'},'標準航路');
   }
   basicOptions();
-  const suggested=['local.cargo','local.shibaura','local.nagoya','local.tatsumi','local.naha','sea.ne','local.havana','sea.no-bothnia','local.syowa','local.suez','local.panama','local.singapore'];
+  const suggested=['local.cargo','local.shodo-250','local.atata-283','local.shibaura','local.nagoya','local.tatsumi','local.naha','sea.ne','local.havana','sea.no-bothnia','local.syowa','local.suez','local.panama','local.singapore'];
   let list=[],selected,cluster=null;
   const map=createChart($('Canvas'),$('Tip'),(p,group)=>{
     cluster=group?.map(q=>q.uid);select(p,false);if(group)renderRows();
@@ -371,6 +378,9 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
       normal({id:p.id,part:other?alt.part:140+alt.part-227,key:v.id});return;
     }
     if(p.portId==='naha'&&mode==='tokuchi'){normal({id:p.id,part:nahaPart,key:v.id});return;}
+    if(shodoStart(p.id,p.part)){
+      normal({id:p.id,part:mode==='quay'?portPart(shodoStart(p.id,p.part).port):p.part+(mode==='mid'?10:0),key:v.id});return;
+    }
     if(isTane(p.id,p.part)){
       normal({id:p.id,part:mode==='mid'?taneApproach(p.part):p.part,key:v.id});
       return;

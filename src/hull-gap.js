@@ -2,6 +2,9 @@
 // Coordinate convention: local -Z is forward and +X is starboard.
 // The stations are deliberately inboard of the ends of a tapered hull.
 const shapes=new WeakMap();
+// Supplementary pneumatic fenders are measured only while their GLB is
+// present. Keep their visual contact separate from the beam safety limit.
+export const renderedFenders=new WeakMap();
 const stations=400;
 const contactHeight=1;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -18,6 +21,50 @@ export const fixedPads={
   V:[[0,.84,.77+.24/2]],
   cell:[[-.68,.57,.80+.11/2],[0,.57,.80+.11/2],[.68,.57,.80+.11/2]]
 };
+
+// Hang two portable fenders in clear bays between the fixed rubber pads.
+// Nominal sizes are game estimates for four verified meshes. Measure the
+// unsupported span along the quay normal at the same 1 m section as the HUD.
+export function portableFenders(sim){
+  const f=sim.mooring??sim.berthFace,w=f?.work,b=sim.own;
+  const ferry=b.spec.appearance==='ferry145'||b.spec.appearance==='ferry144';
+  const alongside=ferry&&(sim.mooring||b.docking&&f?.parallel&&f.gap<20);
+  if((!alongside&&!(w?.stations&&(w.manual||w.finished)))||w?.release!=null||sim.departure||
+      sim.automatic||f.edge.raftId!=null||sim.ended)return [];
+  const {length:L,appearance,model}=b.spec;
+  const diameter=appearance==='ferry144'?2.5:appearance==='ferry145'?1.8:appearance==='ferry199'?2:
+    model==='escort'&&L===151?1.5:0;
+  const section=shapes.get(b)?.slice;
+  if(!diameter||!section)return [];
+  const {edge:e,side}=f,{count,spacing}=fenderLayout(e,L);
+  const tx=(e.u-e.x)/(count*spacing),tz=(e.v-e.z)/(count*spacing);
+  const c=Math.cos(b.heading),s=Math.sin(b.heading),along=s*tx-c*tz;
+  const across=side*(c*tx+s*tz),normal=side*(c*e.nx+s*e.nz);
+  if(!(normal<-.97&&spacing>11))return [];
+  const dx=b.x-e.x,dz=b.z-e.z,at=dx*tx+dz*tz,off=dx*e.nx+dz*e.nz;
+  const rows=[];
+  for(const dir of [-1,1]){
+    const j=Math.round((at+dir*L*.14)/spacing);
+    if(j<1||j>=count)continue;
+    // A ladder hangs in the after part of every fourth bay.
+    const pos=j*spacing+(j%4===3?1.8:0);
+    let room=Infinity;
+    for(const shift of [-1.4,0,1.4]){
+      let fore=(pos+shift-at)/along,width;
+      for(let k=0;k<3;k++){
+        width=halfWidth(b,'mesh',section,side,fore);
+        if(width==null)break;
+        fore=(pos+shift-at-width*across)/along;
+      }
+      if(width==null||Math.abs(fore)>L*.28){room=Infinity;break;}
+      room=Math.min(room,off+fore*(s*e.nx-c*e.nz)+width*normal);
+    }
+    if(!Number.isFinite(room)||room<diameter*.6)continue;
+    const depth=Math.min(diameter,room);
+    rows.push({x:e.x+pos*tx,z:e.z+pos*tz,diameter,depth,gap:room-depth});
+  }
+  return rows;
+}
 
 // Unloaded fallback. This table samples the generic 75 m coaster's GLB
 // one metre above its nominal waterline. Other types use an estimate.

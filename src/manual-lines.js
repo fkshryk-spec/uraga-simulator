@@ -97,6 +97,16 @@ export function manualLineStep(s,dt){
   }
   const allFast=m.auto&&m.active<0;
   let vx=0,vz=0,yaw=0;
+  // Add tug loads to the same constrained velocity field as the winches.
+  // Never release a line automatically, or apply free-running motion twice.
+  if(s.tugs?.boats.length){
+    const mass=b.spec.displacementTons??L*b.spec.beam*(s.draft??b.spec.draft??8)*.72*1.025;
+    const {sideForce,axial,moment}=s.tugs,sh=Math.sin(b.heading),ch=Math.cos(b.heading);
+    const lateral=clamp(9.80665*sideForce/(1.75*mass),.12);
+    const ahead=clamp(9.80665*axial/(1.08*mass),.12);
+    vx+=ch*lateral+sh*ahead;vz+=sh*lateral-ch*ahead;
+    yaw+=clamp(9.80665*moment/(1.45*mass*(.255*L)**2),.18/L);
+  }
   pairs(s).forEach((p,i)=>{
     const r=m.rows[i],d=span(p);
     if(m.active===i){
