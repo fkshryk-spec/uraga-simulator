@@ -56,7 +56,7 @@
 </dialog>
 <!-- READING_BOOT -->
 <template id="appStyles">
-<link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/ais-panel.css">
+<link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/cadet.css"><link rel="stylesheet" href="/src/ais-panel.css">
 <link rel="stylesheet" href="/src/launch.css">
 <link rel="stylesheet" href="/src/atlas.css">
 <link rel="stylesheet" href="/src/bridge-sound.css">
@@ -183,6 +183,10 @@
  <div id="westOptions" hidden>
  <select id="westShip" aria-label="自船" aria-describedby="westShipNote">
  <option value="container" data-en="200 m container">コンテナ船200m級</option>
+ <option value="cadetGinga" data-en="Ginga Maru class · 116.40 m">銀河丸型 116.40m</option>
+ <option value="cadetSeiun" data-en="Seiun Maru class · 116.00 m">青雲丸型 116.00m</option>
+ <option value="cadetNippon" data-en="Nippon Maru class · 110.09 m">日本丸型 110.09m</option>
+ <option value="cadetKaiwo" data-en="Kaiwo Maru class · 110.09 m">海王丸型 110.09m</option>
  <option value="container364" data-en="364 m container ship">コンテナ船364m級</option>
  <option value="container400" data-en="24,000 TEU container ship">24,000TEU級コンテナ船</option>
  <option value="lng" data-en="LNG carrier">LNG船</option>
@@ -209,6 +213,22 @@
  <option value="vlcc" data-en="330 m VLCC">大型原油タンカー330m級</option>
  <option value="pleasure" data-en="Pleasure boat">プレジャーボート</option>
  <option value="patrol428" data-en="Patrol vessel (42.8 m class)">巡視船42.8m級</option>
+ <option value="jplh150" data-en="PLH · Large, helicopter deck patrol vessel · 150.0 m">巡視船（ヘリ搭載大型・PLH）150.0m</option>
+ <option value="jplh140" data-en="PLH · Large, helicopter deck patrol vessel · 140.0 m">巡視船（ヘリ搭載大型・PLH）140.0m</option>
+ <option value="jpl120" data-en="PL · Large patrol vessel · 120.0 m">巡視船（大型・PL）120.0m</option>
+ <option value="jpl95" data-en="PL · Large patrol vessel · 95.0 m">巡視船（大型・PL）95.0m</option>
+ <option value="jpl89" data-en="PL · Large patrol vessel · 89.0 m">巡視船（大型・PL）89.0m</option>
+ <option value="jpm72" data-en="PM · Medium patrol vessel · 72.0 m">巡視船（中型・PM）72.0m</option>
+ <option value="jpm56" data-en="PM · Medium patrol vessel · 56.0 m">巡視船（中型・PM）56.0m</option>
+ <option value="jps46" data-en="PS · Small patrol vessel · 46.0 m">巡視船（小型・PS）46.0m</option>
+ <option value="jps50" data-en="PS · Fast small patrol vessel · 50.0 m">巡視船（小型高速・PS）50.0m</option>
+ <option value="jpc35" data-en="PC · 35 m type patrol boat · 37.0 m">巡視艇（35m型・PC）37.0m</option>
+ <option value="jpc30" data-en="PC · 30 m type patrol boat · 32.0 m">巡視艇（30m型・PC）32.0m</option>
+ <option value="jpc23" data-en="PC · 23 m type patrol boat · 27.0 m">巡視艇（23m型・PC）27.0m</option>
+ <option value="jcl20" data-en="CL · 20 m type patrol boat · 20.0 m">巡視艇（20m型・CL）20.0m</option>
+ <option value="usnsc" data-en="NSC · Large patrol vessel · 127.4064 m">巡視船（大型・NSC）127.4064m</option>
+ <option value="usopc" data-en="OPC · Large patrol vessel · 109.728 m">巡視船（大型・OPC）109.728m</option>
+ <option value="usfrc" data-en="FRC · Small patrol vessel · 46.9392 m">巡視船（小型・FRC）46.9392m</option>
  <option value="liner1912" data-extra data-en="1912 Ocean Liner">1912年 大型客船</option>
  <option value="escort" data-en="151 m escort">護衛艦 151m級</option>
  <option value="escort248" data-extra data-en="248 m escort">護衛艦 248m級</option>
@@ -312,7 +332,10 @@
  </form>
 </dialog>
 <dialog id="hornPanel" class="panel">
- <h2 data-en="Whistle audibility">汽笛の聞こえる範囲</h2>
+ <h2 data-en="Whistle signals and range">汽笛の意味と聞こえる範囲</h2>
+ <p data-en="In sight of one another, a power-driven ship under way sounds 1 short blast when altering course to starboard, 2 to port, 3 when using astern propulsion. At least 5 rapid short blasts indicate doubt about another vessel’s action.">海上衝突予防法 第32・34条<br>短音は約1秒。互いに見えるとき、航行中の動力船は右転中に1回、左転中に2回、後進の推進器を使用中に3回。接近時に相手の動作や避航に疑いがあるときは急速に5回以上。</p>
+ <p data-en="Prolonged blast (4–6 s). Sound one near a blind bend in a narrow channel and one in reply from the other side. In restricted visibility, an ordinary power-driven ship under way sounds one if making way, two about 2 s apart if stopped, at intervals of at most 2 min.">長音は4〜6秒。狭い水道の見通せない曲がり角に近づくときは1回。反対側で聞いた接近船も1回で応答。第35条の視界制限時、通常の航行中の動力船は対水速力があれば1回、なければ約2秒隔てて2回。間隔は2分以内です。</p>
+ <p data-en="In the simulator, an audible blast prompts a nearby CPU vessel ahead to look for room to clear the passage. No priority is granted. Moored and anchored ships stay put.">ゲーム内では、前方のCPU船が汽笛を聞いて退避できる水域を探します。係留中・錨泊中は動きません。汽笛で優先権は得られません。</p>
  <p id="hornSummary"></p>
  <p data-en="Annex III gives forward estimates in still air and average background noise, about a 90% chance of hearing a signal. Actual range depends on noise, wind and direction.">国際海上衝突予防規則の附属書第三にある、無風・平均的な船橋騒音で正船首方向に約90%の確率で聞こえる距離が目安です。風や周囲の騒音で変わります。</p>
  <p data-en="The chart shows the sound front and estimated reach. Use AIS details to preview another ship’s whistle from your position. Modelled sound only. B sounds a short blast, Shift+B a prolonged blast. Simulated fishing boats in Akashi and Bisan check for risk earlier on hearing the whistle. This does not give you priority.">自船が鳴らすと、海域図に発音地点からの推定範囲と音の広がりを表示します。AIS詳細で相手船を選ぶと、自船から聞こえる汽笛を試せます。距離と向きに応じた推算です。Bで短音1秒、Shift+Bで長音4.2秒。音は倍率によらず実時間で鳴ります。大型の自船の汽笛を聞いた航行中の小型プレジャーボートは、接近リスクを早めに確認します。明石海峡・備讃瀬戸の模擬漁船も、汽笛が届くと移動中の接近に早めに注意します。汽笛で必ず相手が避けるわけではなく、航法上の優先関係は変わりません。</p>

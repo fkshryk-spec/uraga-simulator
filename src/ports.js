@@ -68,10 +68,12 @@ const homeHarbours=[
   ['oarai','大洗港','Oarai',140.620,36.277,9]
 ];
 // Append to preserve the projection origins used by saved voyages.
+import {nzPorts} from './new-zealand.js';
 const southPacific=[
   ['portmoresby','ポートモレスビー港・パプアニューギニア','Port Moresby · Papua New Guinea',147.13,-9.48,10,'Pacific/Port_Moresby'],
   ['honiara','ホニアラ港・ガダルカナル島（ソロモン諸島）','Honiara · Guadalcanal, Solomon Islands',159.96,-9.39,11,'Pacific/Guadalcanal'],
-  ['suva','スバ港・フィジー','Suva · Fiji',178.405,-18.15,12,'Pacific/Fiji']
+  ['suva','スバ港・フィジー','Suva · Fiji',178.405,-18.15,12,'Pacific/Fiji'],
+  ...nzPorts
 ];
 export const portNames=[...commercialPorts,...list.slice(0,-commercialPorts.length),...northernAustralia,...homeHarbours,...southPacific].map(r=>r[0]);
 list.push(...northernAustralia,...homeHarbours,...southPacific);
@@ -88,12 +90,19 @@ export const portAreas=Object.fromEntries(portNames.map(id=>{
   if(id==='newyork')Object.assign(plane,{span:.255,latSpan:.21});
   if(id==='rotterdam')Object.assign(plane,{x:6500000,span:.94,latSpan:.14});
   if(id==='djibouti')Object.assign(plane,{x:6700000,span:.21,latSpan:.115});
+  const nz=nzPorts.findIndex(row=>row[0]===id);
+  // The usual next offsets overlap Rotterdam. Use the gap before Sunda.
+  if(nz>=0)Object.assign(plane,{x:6760000+38000*nz,nz:true,civilOnly:true});
   const tz=zone??{3:'Europe/Istanbul',5.5:'Asia/Kolkata',7:'Asia/Bangkok',8:'Asia/Singapore',9:'Asia/Tokyo',
     9.5:'Australia/Darwin',10:'Australia/Brisbane',11:'Australia/Sydney'}[utc];
   return [id,{...plane,domestic:local,homePort,port:true,commercial:commercialPorts.some(r=>r[0]===id),label,route:direction,direction,utc,tz}];
 }));
 
 const approaches={
+  auckland:[['ランギトト水道北方から','North of Rangitoto Channel'],['ランギトト水道から','Rangitoto Channel'],['ファーガソン埠頭沖から出港','Depart off Fergusson Wharf']],
+  wellington:[['クック海峡側から','From Cook Strait'],['ウェリントン港口から','Wellington entrance'],['港内からクック海峡側へ','Harbour to Cook Strait']],
+  lyttelton:[['ゴドリー岬沖から','Off Godley Head'],['キャンプ湾沖から','Off Camp Bay'],['カシン埠頭沖から出港','Depart off Cashin Quay']],
+  tauranga:[['プレンティ湾から','From Bay of Plenty'],['港口水路から','Entrance channel'],['ステラ水道から出港','Depart via Stella Passage']],
   mumbai:[['ムンバイ港沖へ・推定','Off Mumbai · estimated'],['港への北上区間','Northbound approach'],['ムンバイ港沖から南へ','Southbound from Mumbai']],
   chennai:[['ベンガル湾からチェンナイ港へ・推定','Bay of Bengal to Chennai · estimated'],['防波堤北方から','North of breakwaters'],['チェンナイ港から北東へ','Northeast from Chennai']],
   kolkata:[['フーグリー川を遡る・推定','Up the Hooghly · estimated'],['河川港手前から','River approach'],['港沖からフーグリー川を下る','Down the Hooghly']],

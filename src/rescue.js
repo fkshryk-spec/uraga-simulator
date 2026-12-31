@@ -2,6 +2,7 @@
 // Distances and scoring thresholds below belong to this exercise alone.
 import {createBoat,setCruise,KNOT} from './dynamics.js';
 import {project,unproject} from './coordinates.js';
+import {patrolIds} from './patrol-register.js';
 import plan from '../data/rescue-turns.json' with {type:'json'};
 export const deg=Math.PI/180;
 export const norm=a=>(a%360+360)%360;
@@ -47,7 +48,7 @@ export function entrySpeed(p){
   return Math.min(p.maxKnots,p.serviceKnots||Infinity,p.coastal499||p.length<80?10:ferry?15:12);
 }
 export function eligible(key){
-  if(key==='patrol428')return false;
+  if(patrolIds.includes(key))return false;
   return !/^(mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|usCruiser|usCarrier|liner1912|icebreaker|jetfoil|jetfoil30)$/.test(key);
 }
 export function station(p){

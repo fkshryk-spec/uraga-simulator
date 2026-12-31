@@ -4,7 +4,9 @@ import {writeFileSync} from 'node:fs';
 import {createBoat,setCruise,stepBoat,KNOT,rudderRange} from '../src/dynamics.js';
 import {entrySpeed,eligible,deg} from '../src/rescue.js';
 import ships from '../data/ships.json' with {type:'json'};
-const table={};
+import prior from '../data/rescue-turns.json' with {type:'json'};
+const only=new Set(process.argv.slice(2));
+const table=only.size?{...prior}:{};
 function run(p,side,change,mid,slow=0){
   const boat=setCruise(createBoat(p),entrySpeed(p)),hard=rudderRange(p)*side;
   const dt=p.length<25?.05:.24;
@@ -31,7 +33,7 @@ function run(p,side,change,mid,slow=0){
   return {score:1e8,miss:null};
 }
 for(const [key,p] of Object.entries(ships)){
- if(!eligible(key))continue;
+ if(!eligible(key)||only.size&&!only.has(key))continue;
  table[key]=[1,-1].map(side=>{
    let w={score:Infinity},a={score:Infinity};
    function W(x,y){const res=run(p,side,x,y);if(res.score<w.score)w={...res,x,y};}

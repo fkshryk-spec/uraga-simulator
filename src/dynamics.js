@@ -12,7 +12,7 @@ export function rudderRange(p){
   const hard=merchantGear(p)||p.mainRudder?35:MAX_RUDDER;
   return p.maxRudder>0?Math.min(hard,p.maxRudder):hard;
 }
-export const trialHelm=p=>p.mainRudder?rudderRange(p):Math.min(MAX_RUDDER,rudderRange(p));
+export const trialHelm=p=>p.mainRudder||p.cadet||p.guardType?rudderRange(p):Math.min(MAX_RUDDER,rudderRange(p));
 export const isMerchant = spec => ['container','tanker','passenger','servicePatrol'].includes(spec.model);
 const limit = x => Math.max(-1, Math.min(1, x));
 const signedSquare = x => x * Math.abs(x);
@@ -186,6 +186,16 @@ function steamControl(b,dt){
 }
 
 // One fixed simulation step. Apply time scaling by stepping more often.
+function cadetFlow(b,v,top){
+  const rotational=b.spec.pitch==='CPP';
+  const load=Math.sign(b.thrust)*Math.sqrt(Math.abs(b.thrust));
+  b.pitchRatio=rotational?load:Math.sign(load);
+  b.rpmRatio=rotational?1:Math.abs(load);
+  const wash=Math.max(0,load)*top;
+  const sailing=b.windDrive?.disengaged;
+  const inflow=sailing?1:rotational?.12:.44;
+  return inflow+(1-inflow)*Math.min(1,wash/Math.max(.55,Math.abs(v)));
+}
 export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
   const p = boat.spec;
   const top = p.maxKnots * KNOT;
@@ -247,6 +257,11 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
       drive=driveGain(p,load[0]+load[1]+load[2]+load[3],ahead);
     }else drive = driveGain(p, boat.thrust, ahead);
   }
+  if(boat.windDrive){
+    const w=boat.windDrive;
+    drive=(w.disengaged?0:drive)+w.load;
+    waveDrag+=w.resistance;
+  }
   const drag = v >= 0 ? p.aheadGain * ahead ** 2 : -p.asternGain * reverse ** 2;
   // Boost the response to small lever changes at low speeds. Scaling
   // both terms preserves the equilibrium speed at each lever setting.
@@ -256,7 +271,11 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
   // hard helm while nearly stopped. Preserve both sway and yaw on STOP.
   const low=gear&&!boat.pivot?close:0;
   const angle=(previous+boat.actualRudder)*Math.PI/360;
-  const authority=ferryCpp(p)?ferrySteerage(boat,dt,angle*180/Math.PI):1;
+  // Patrol jet steering follows the pump load, including coast-down.
+  // Multiple waterjets are reduced to port and starboard groups.
+  const authority=p.guardType&&p.pitch==='jet'
+    ? Math.min(1,Math.sqrt(Math.abs(boat.thrust))*top/Math.max(.5,Math.abs(v)))
+    :p.cadet?cadetFlow(boat,v,top):ferryCpp(p)?ferrySteerage(boat,dt,angle*180/Math.PI):1;
   const sin=Math.sin(angle);
   const wash=cpp?0:authority*low*washFactor(gear)*(gear?.pitch==='outboard'||gear?.pitch==='pod'?drive:Math.max(0,drive));
   const factor=accel*hullFactor*(1+2*starting*(1-Math.abs(common)));
@@ -290,14 +309,32 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
     lateral-=normal*scale*.32;
     boat.speed+=brake.surge*dt;
     helmLoad=.39*helm**2*Math.min(1,Math.abs(normal)/(reference||1));
+  }else if(p.cadet){
+    const loss=p.turnDrag*(helm<0?(p.portDrag??1):1);
+    // The sails lose drive in irons. At reduced speed under canvas
+    // the rudder remains in the free stream without the propeller jet.
+    helmLoad=loss*Math.abs(helm)**1.6*(boat.windDrive?.disengaged ? .36 : 1);
   }else if(merchantGear(p)&&!p.trialCircleM){
     const loss=p.model==='passenger'?.12:Math.max(.36,p.stopRatio/p.aheadGain*.172-.53);
     helmLoad+=loss*Math.min(1,Math.max(0,Math.abs(helm)-1)*6)**2;
   }
-  boat.speed += factor * (drive - wash*sin*sin - drag * (1 + helmLoad*authority + waveDrag)) * dt;
+  let surge=factor*(drive-wash*sin*sin-drag*(1+helmLoad*authority+waveDrag));
+  if(p.appearance==='cadetSeiun'){
+    // Report 101, figs. 3 and 7. Estimate deceleration, not a prescribed
+    // position or stopping clock. Intermediate pitch settings are inferred.
+    if(demand<0 && v>0){
+      const astern=boat.cppAstern??={entry:Math.max(v,3*KNOT),elapsed:0};
+      const high=Math.max(0,Math.min(1,(astern.entry/KNOT-8)/12.5));
+      const rise=Math.min(1,(astern.elapsed+=dt)/(16.2+28.9*high));
+      const decel=(.04113+.02033*high)*rise*(1+(-.224+.821*high)*v/astern.entry);
+      surge+=(surge+decel+factor*drag*(helmLoad*authority+waveDrag))*common;
+    }else delete boat.cppAstern;
+  }
+  boat.speed+=surge*dt;
 
   const midSpeed = (v + boat.speed) / 2;
   let radius = turningRadius(p,midSpeed);
+  if(p.cadet&&helm<0)radius*=p.portRadius??1;
   if(p.trialCircleM){
     // The 1902 report gives a circle, but no rudder/time series. Blend
     // towards it only after sustained hard helm, never at helm application.
@@ -329,13 +366,17 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
     const angle=limit(yaw*midSpeed/.36)*p.mainRudder.heelDegrees*Math.PI/180;
     boat.turnHeel=follow(boat.turnHeel||0,angle,dt,4);
   }
+  if(p.cadet){
+    const outward=Math.atan(yaw*midSpeed/9.81)*1.45;
+    boat.turnHeel=follow(boat.turnHeel||0,outward,dt,3.5);
+  }
   const drift = -0.07 * limit(yaw * radius / top);
   const course = boat.heading + yaw * dt / 2 + drift;
   boat.heading += yaw * dt;
   const prev=boat.harbourSway||0;
   const swayTime=Math.max(1.5,Math.min(18,10*Math.sqrt(p.length/145)));
   boat.harbourSway=prev||lateral?follow(prev,lateral*swayTime,dt,swayTime):0;
-  const side=.5*(prev+boat.harbourSway);
+  const side=.5*(prev+boat.harbourSway)+(boat.windDrive?.sway||0);
   boat.x += (Math.sin(course)*midSpeed+Math.cos(course)*side)*dt;
   boat.z += (-Math.cos(course)*midSpeed+Math.sin(course)*side)*dt;
 }

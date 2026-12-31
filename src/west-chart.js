@@ -1,3 +1,4 @@
+import {drawNetBuoys} from './net-buoys.js';
 import {drawFlights} from './air-chart.js';
 import {drawBanks} from './cuba-coast.js';
 import {ondoSpans} from './ondo.js';
@@ -415,6 +416,7 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
     }
     ctx.restore();
   }
+  drawNetBuoys(ctx,sim,{x,y,w,h,full});
   for(const t of sim.traffic)if(t.active){ctx.fillStyle=t.spec.jcg?'#86bcff':'#95dace';ctx.fillRect(x(t)-2,y(t)-2,4,4);}
   if(sim.airChart)drawFlights(ctx,sim,x,y);
   const marks=v.geography.mode==='bay'?bayChartAids:chart?foreignFeatures(chart).marks:westernMarks;

@@ -10,7 +10,7 @@
 
 3D画面で港名を押すと港の基本情報が開きます。「＋数字」は周囲の港をまとめたものです。ミニマップの「港名」で表示を切り替え、「港一覧」から視界外の港を探せます。
 
-**実航海には使用できません。** 港区・桟橋を含む192地点を収録。個別の岸壁や港の資料を照合した26地点を含みます。仕様の出典を紐付けられなかった39地点は「未確認」です。港名を検索して、各項目の原資料を確認できます。
+**実航海には使用できません。** 港区・桟橋を含む196地点を収録。個別の岸壁や港の資料を照合した26地点を含みます。仕様の出典を紐付けられなかった39地点は「未確認」です。港名を検索して、各項目の原資料を確認できます。
 
 - [東京湾西岸](harbour-west.md) ／ [東京湾東岸・横須賀・ハバナ](harbour-east.md) ／ [辰巳・名古屋・北海道・東北・新潟・舞鶴・大洗](harbour-japan.md) ／ [フロリダ・マリエル・豪州](harbour-overseas.md)
 - [海域別の景観と利用条件](scenery-sources.md) ／ [地形の照合](harbour-terrain-check.md) ／ [建物の位置の照合](harbour-footprints.md)
@@ -1036,6 +1036,43 @@
 18.1360°S  178.4250°E　一部確認 ／ [収録地点](../data/suva.json) ／ [WPI 55540 · Suva Harbor](https://msi.nga.mil/Publications/WPI)
 
 - [スバ港・フィジー｜乗船位置](https://fijiports.com.fj/wp-content/uploads/2024/04/FIJI-PORTS-MARINE-FACT-SHEET_24-01-13.pdf#page=1)　乗船位置・対象船型
+
+<a id="auckland"></a>
+
+### オークランド港・ニュージーランド
+
+36.8440°S  174.7810°E　一部確認 ／ [収録地点](../data/auckland.json)
+
+- [オークランド港・ニュージーランド｜乗船位置](https://www.poal.co.nz/sites/default/files/2026-10/Port%20Info%20Handbook%20Oct%2026.pdf#page=10)　乗船位置・水先
+- [オークランド港・ニュージーランド｜VTS・通報](https://www.poal.co.nz/sites/default/files/2026-10/Port%20Info%20Handbook%20Oct%2026.pdf#page=6)　VTS・通報
+- [オークランド港・ニュージーランド｜対象船型](https://www.poal.co.nz/sites/default/files/2026-10/Port%20Info%20Handbook%20Oct%2026.pdf#page=7)　対象船型
+
+<a id="wellington"></a>
+
+### ウェリントン港・ニュージーランド
+
+41.2800°S  174.7860°E　一部確認 ／ [収録地点](../data/wellington.json)
+
+- [ウェリントン港・ニュージーランド｜乗船位置](https://www.centreport.co.nz/what-we-do/marine-services/pilotage-information)　乗船位置
+- [ウェリントン港・ニュージーランド｜対象船型](https://www.gw.govt.nz/assets/Documents/2022/10/Wellington-Harbour-Risk-Assessment-March-2018.pdf#page=51)　対象船型
+
+<a id="lyttelton"></a>
+
+### リトルトン港・ニュージーランド
+
+43.6070°S  172.7190°E　一部確認 ／ [収録地点](../data/lyttelton.json)
+
+- [リトルトン港・ニュージーランド｜乗船位置](https://www.lpc.co.nz/our-services/marine/)　乗船位置・水先・対象船型
+
+<a id="tauranga"></a>
+
+### タウランガ港・ニュージーランド
+
+37.6500°S  176.1833°E　一部確認 ／ [収録地点](../data/tauranga.json)
+
+- [タウランガ港・ニュージーランド｜乗船位置](https://www.port-tauranga.co.nz/wp-content/uploads/Port-information-for-Ships-Masters-1.pdf#page=18)　乗船位置
+- [タウランガ港・ニュージーランド｜水先](https://www.port-tauranga.co.nz/wp-content/uploads/Port-information-for-Ships-Masters-1.pdf#page=17)　水先
+- [タウランガ港・ニュージーランド｜対象船型](https://www.port-tauranga.co.nz/wp-content/uploads/Port-information-for-Ships-Masters-1.pdf#page=20)　対象船型
 
 ## 各地の港と海峡
 

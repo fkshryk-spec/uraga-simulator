@@ -51,6 +51,12 @@ export function beginManualLines(s){
   });
   const t=s.time-w.start;
   const rows=pairs(s).map((pair,i)=>{
+    // Keep the manual controls on the receiving post and fairlead already
+    // in use, even when switching from automatic handling mid-manoeuvre.
+    if(layout===merchant){
+      const at=((pair.fairlead.x-b.x)*Math.sin(b.heading)-(pair.fairlead.z-b.z)*Math.cos(b.heading))/L;
+      Object.assign(w.stations[i],{post:pair.post,at});
+    }
     const age=i<6?Math.min(5,Math.max(-1,t-5*i)):w.finished?5:-1;
     return {age,length:span(pair),slack:0,release:false};
   });

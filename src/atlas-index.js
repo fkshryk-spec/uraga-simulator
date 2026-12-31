@@ -240,7 +240,7 @@ export function detailsFor(p){
   const routeNote=p.route?.note;
   const source=({ne:'NORTH-ICE',nw:'ARCTIC-SUPPLY',ak:'ARCTIC-SUPPLY',me:'MIDEAST',no:'NORDIC',uk:'BRITAIN',af:'AFRICA',
     cn:'ASIA-SOUTH',sa:'ASIA-SOUTH',jp:'COASTAL-PASSAGES',gulf:'GULF-BERTHS',cu:'ATLANTIC-PORTS',fk:'NORTH-ROUTES',is:'NORTH-ROUTES'})[p.region]||'HARBOURS';
-  return {size,depth,law,routeNote,portNote,source:isSakura(p.id,p.part)?'SAKURA-PORTS':p.portId==='uragaPort'?'URAGA-PORT':source};
+  return {size,depth,law,routeNote,portNote,source:regions[p.id]?.nz?'NEW-ZEALAND':isSakura(p.id,p.part)?'SAKURA-PORTS':p.portId==='uragaPort'?'URAGA-PORT':source};
 }
 const pierPhotos={"ドーバー":"pier-uk-calais-0","ティルベリー":"pier-uk-thames-2","コディアック":"pier-ak-chain-1","ベルゲン":"pier-no-0","コペンハーゲン":"pier-no-sound-1","ドラレ石油ターミナル":"pier-me-doraleh-3","ソハール":"pier-me-oman-1","コロン":"pier-sa-panama-0","サンタレン":"pier-sa-amazon-2","ジェームズタウン":"pier-af-helena-1","立神沖":"pier-jp-2","佐世保・鯨瀬":"pier-jp-hario-0","倉島":"pier-jp-yard-3","別府":"pier-jp-bay-1","志布志フェリー":"pier-jp-bulk-0","鳥取港":"pier-jp-tottori-0","境港":"pier-jp-oki-0","横浜・大さん橋":"pier-jp-yokohama-back-0","小樽・第３号ふ頭":"pier-jp-hokkaido-2","浦河":"pier-jp-hidaka-1","釧路・東港":"pier-jp-hidaka-5","油壺":"pier-jp-miura-1","三崎・本港":"pier-jp-misaki-0","網走":"pier-jp-ice-1","比田勝":"pier-jp-tsushima-2","小樽・フェリー":"pier-jp-hokkaido-1","上海":"pier-cn-4","西郷":"pier-jp-oki-1"};
 // Only provide dimensions for a specified reference. Free-text Japanese

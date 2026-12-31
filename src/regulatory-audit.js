@@ -93,7 +93,9 @@ const aliases={
   kurushimaEast:'kurushima',akashiKure:'akashi',bisan:'bisanEast',etajimaOut:'etajimaIn',
   kirikushiUjina:'etajimaIn',ujinaKirikushi:'etajimaIn',koyoKure:'etajimaIn',kureKoyo:'etajimaIn'
 };
-const tokyoScenarios=new Set('cargo container364 container400 lng cape290 roro cable bunker95 coastal499 box499 oil499 cement499 north south inbound outbound encounter harumiRun kurofune yamato263 yukikaze hibiki patrol428 escort248 escort150 escort161 escort133 usCruiser usCarrier shimakaze asev jetfoil30 ferry73 ropax cargoFerry121 ferry144 ferry145 ferry199 cruise230 ferry224 tanker vlcc liner1912 free pivot outside ferry vhfFerry fast'.split(' '));
+import {patrolIds} from './patrol-register.js';
+const tokyoScenarios=new Set('cadetGinga cadetSeiun cadetNippon cadetKaiwo cargo container364 container400 lng cape290 roro cable bunker95 coastal499 box499 oil499 cement499 north south inbound outbound encounter harumiRun kurofune yamato263 yukikaze hibiki patrol428 escort248 escort150 escort161 escort133 usCruiser usCarrier shimakaze asev jetfoil30 ferry73 ropax cargoFerry121 ferry144 ferry145 ferry199 cruise230 ferry224 tanker vlcc liner1912 free pivot outside ferry vhfFerry fast'.split(' '));
+for(const key of patrolIds)for(const suffix of ['','-south','-free'])tokyoScenarios.add(key+suffix);
 export function rulesFor(mode){
   const id=mode?.split('-').at(-1);
   return registry[aliases[id]??id]??(tokyoScenarios.has(id)?registry.uraga:normalizeAudit(id??'—'));

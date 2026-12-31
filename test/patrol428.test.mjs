@@ -24,10 +24,12 @@ test('42.8 m patrol vessel uses published particulars, merchant helm and a bow j
   assert.equal(records.vessels.patrol428.refs[0].url,b.draftSource);
 });
 test('three patrol starts preserve Uraga direction, hull and intended speed',()=>{
-  assert.deepEqual(patrolRoutes.map(e=>e.route),['north','south','free']);
-  for(const {scenario,route} of patrolRoutes){
+  for(const key of Object.keys(ships).filter(k=>ships[k].patrol)){
+    assert.deepEqual(patrolRoutes.filter(r=>r.key===key).map(e=>e.route),['north','south','free'],key);
+  }
+  for(const {scenario,route,key} of patrolRoutes){
     const sim=launch(scenario);
-    assert.equal(sim.own.spec,ships.patrol428);
+    assert.equal(sim.own.spec,ships[key]);
     assert.equal(sim.mode,route);
     assert.equal(sim.own.speed/KNOT,route==='free'?0:12);
     for(let i=0;i<60;i++)tick(sim,STEP);

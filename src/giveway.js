@@ -1,6 +1,7 @@
 import {METRES_PER_YARD} from './units.js';
 import {routes,zone} from './zones.js';
 import {oysterStatus} from './oysters.js';
+import {queueResponse,checkWhistle} from './whistle-response.js';
 import {whistleAt} from './whistle.js';
 import {arrivalFactor,adjustKurushima} from './voyage.js';
 import {helmStep,limitedOrder} from './contact-helm.js';
@@ -12,12 +13,14 @@ export const WATCH_RANGE=1000*METRES_PER_YARD; // advisory distance in metres, n
 // grant priority or command a manoeuvre. Propagation uses the same wall
 // clock as the audible blast and chart wavefront, even at high time scales.
 export function signalTraffic(sim,nowMs=performance.now()){
+  const heard=[];
   let reach=0,small=0,fishing=0;
   for(const t of sim.traffic){
     if(!t.active)continue;
     const sound=whistleAt(sim.own,t);
     if(!sound.audible)continue;
     reach++;
+    heard.push([t,sound.delay]);
     if(!t.fishingRun&&(sim.own.spec.length<50 || t.spec.model!=='pleasure' ||
        (t.aisType!=null && t.aisType!==37) || t.spec.length>=20 ||
        t.line || t.wait>0 || t.speed*(t.giveWayFactor??1)<.1))continue;
@@ -25,6 +28,7 @@ export function signalTraffic(sim,nowMs=performance.now()){
     if(t.fishingRun)fishing++;
     else small++;
   }
+  queueResponse(sim,nowMs,heard);
   return {reach,small,fishing};
 }
 
@@ -275,7 +279,8 @@ export function planTraffic(sim,dt,nowMs){
       t.watchOwnUntil=sim.time+180;
       delete t.hornArrivalMs;
     }
-    if(a.speed<.1){t.giveWayRule=null;continue;}
+    const diversion=t.whistleLeg||t.whistleDue!=null?checkWhistle(sim,a,nowMs??performance.now()):null;
+    if(t.speed<.1){t.giveWayRule=null;continue;}
     t.crossingPlan=plan;
     t.giveWayHeading=plan?.heading??null;
     let target=arrivalFactor(t),rule=target<1?'arrival':null,chosen=null;
@@ -304,6 +309,10 @@ export function planTraffic(sim,dt,nowMs){
       const b=chosen.b;
       t.giveWayTo=b.player?'自船':b.boat.name||String(b.boat.id);
       t.closestApproach=chosen.actual;
+    }
+    if(diversion!=null&&!plan&&(!rule||chosen?.b.player&&rule!=='emergency')){
+      t.giveWayHeading=diversion;t.giveWayTo='自船';rule='whistle';
+      target=Math.min(land,arrivalFactor(t));
     }
     const current=t.giveWayFactor??1;
     const braking=rule==='emergency'||rule==='coast'?.18:plan?.inside?.035:

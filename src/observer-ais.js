@@ -1,3 +1,4 @@
+import {netBuoyReport} from './ais-net.js';
 import {restricted} from './globe-geo.js';
 import {withinDeadline} from './deadline.js';
 import {shipLabel} from './ship-label.js';
@@ -44,7 +45,7 @@ const age=30*60*1000;
 import {reportedStatus} from './ais-mooring.js';
 export function shipReport(feature,boxes,now,validFor=age){
   const p=feature?.properties,g=feature?.geometry;
-  if(feature?.type!=='Feature'||p?.kind!=='vessel'||!observerSource(p.source)||
+  if(feature?.type!=='Feature'||p?.kind!=='vessel'||netBuoyReport(p)||!observerSource(p.source)||
     g?.type!=='Point'||!Array.isArray(g.coordinates))return;
   const [lon,lat]=g.coordinates;
   if(restricted(lon,lat))return;

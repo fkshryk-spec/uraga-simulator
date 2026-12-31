@@ -106,19 +106,37 @@
       ],
       "refs": [
         {
-          "title": ["上海市の港湾報道", "Shanghai port report"],
+          "title": [
+            "上海市の港湾報道",
+            "Shanghai port report"
+          ],
           "url": "https://touch.shio.gov.cn/jsp/jrsh_detail.jsp?id=20230406232033126",
-          "scope": ["全長399.99 m、幅61.3 m、24,346 TEU", "399.99 m LOA, 61.3 m beam, 24,346 TEU"]
+          "scope": [
+            "全長399.99 m、幅61.3 m、24,346 TEU",
+            "399.99 m LOA, 61.3 m beam, 24,346 TEU"
+          ]
         },
         {
-          "title": ["大型コンテナ船の比較表", "Large containership comparison"],
+          "title": [
+            "大型コンテナ船の比較表",
+            "Large containership comparison"
+          ],
           "url": "https://dynamar.com/wp-content/uploads/2024/09/SampleDLTR.pdf#page=42",
-          "scope": ["横24列と同規模船の諸元。表の喫水17 mと模擬値は異なります。", "24 rows and comparable dimensions. The tabulated 17 m draught differs from the model."]
+          "scope": [
+            "横24列と同規模船の諸元。表の喫水17 mと模擬値は異なります。",
+            "24 rows and comparable dimensions. The tabulated 17 m draught differs from the model."
+          ]
         },
         {
-          "title": ["IMO MSC.137(76) 操縦性基準", "IMO MSC.137(76) manoeuvrability standards"],
+          "title": [
+            "IMO MSC.137(76) 操縦性基準",
+            "IMO MSC.137(76) manoeuvrability standards"
+          ],
           "url": "https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.137%2876%29.pdf",
-          "scope": ["試験用語と参考基準。実船性能の保証はありません。", "Definitions and criteria only. No certification of a real ship."]
+          "scope": [
+            "試験用語と参考基準。実船性能の保証はありません。",
+            "Definitions and criteria only. No certification of a real ship."
+          ]
         }
       ]
     },
@@ -270,18 +288,36 @@
       ]
     },
     "pctc": {
-      "name": ["自動車専用船 7,000台積み級","Car carrier · 7,000 CEU"],
-      "note": ["名古屋港の完成車輸送を想定した外航船です。喫水、速力、機関・旋回・停止、船橋やランプの形は模擬用の推定です。","A generic vehicle export vessel at Nagoya. Draft, speed, propulsion, handling, bridge and ramp layout are estimates."],
+      "name": [
+        "自動車専用船 7,000台積み級",
+        "Car carrier · 7,000 CEU"
+      ],
+      "note": [
+        "名古屋港の完成車輸送を想定した外航船です。喫水、速力、機関・旋回・停止、船橋やランプの形は模擬用の推定です。",
+        "A generic vehicle export vessel at Nagoya. Draft, speed, propulsion, handling, bridge and ramp layout are estimates."
+      ],
       "refs": [
         {
-          "title": ["2023年7月25日 名古屋初入港時の本船概要","Nagoya first call · 25 July 2023"],
+          "title": [
+            "2023年7月25日 名古屋初入港時の本船概要",
+            "Nagoya first call · 25 July 2023"
+          ],
           "url": "https://www.nyk.com/news/2023/20230725_01.html",
-          "scope": ["全長199.90 m、全幅38 m、71,846総トン、基準車7,000台。","Length, beam, gross tonnage and maximum capacity of 7,000 standard cars."]
+          "scope": [
+            "全長199.90 m、全幅38 m、71,846総トン、基準車7,000台。",
+            "Length, beam, gross tonnage and maximum capacity of 7,000 standard cars."
+          ]
         },
         {
-          "title": ["名古屋港管理組合 わたしたちの名古屋港 利用の手引き","Nagoya Port Authority · port guide"],
+          "title": [
+            "名古屋港管理組合 わたしたちの名古屋港 利用の手引き",
+            "Nagoya Port Authority · port guide"
+          ],
           "url": "https://www.port-of-nagoya.jp/_res/projects/default_project/_page_/001/003/490/202603131.pdf#page=14",
-          "scope": ["名古屋港の自動車輸出と積出基地。","Vehicle exports and loading facilities."]
+          "scope": [
+            "名古屋港の自動車輸出と積出基地。",
+            "Vehicle exports and loading facilities."
+          ]
         }
       ]
     },
@@ -306,9 +342,15 @@
           ]
         },
         {
-          "title": ["運輸安全委員会・船舶事故調査報告書 2018sd0042", "Japan Transport Safety Board · 2018sd0042"],
+          "title": [
+            "運輸安全委員会・船舶事故調査報告書 2018sd0042",
+            "Japan Transport Safety Board · 2018sd0042"
+          ],
           "url": "https://jtsb.mlit.go.jp/ship/rep-acci/2019/MA2019-4-5_2018sd0042.pdf#page=9",
-          "scope": ["第2.5節。別の167 m級RORO船の港内速力と停止距離から推定。", "Section 2.5. Estimated from a different 167 m ro-ro ship’s harbour speeds and stopping distances."]
+          "scope": [
+            "第2.5節。別の167 m級RORO船の港内速力と停止距離から推定。",
+            "Section 2.5. Estimated from a different 167 m ro-ro ship’s harbour speeds and stopping distances."
+          ]
         }
       ]
     },
@@ -379,33 +421,60 @@
           ]
         },
         {
-          "title": ["運輸安全委員会・船舶事故調査報告書 2018sd0042", "Japan Transport Safety Board · 2018sd0042"],
+          "title": [
+            "運輸安全委員会・船舶事故調査報告書 2018sd0042",
+            "Japan Transport Safety Board · 2018sd0042"
+          ],
           "url": "https://jtsb.mlit.go.jp/ship/rep-acci/2019/MA2019-4-5_2018sd0042.pdf#page=9",
-          "scope": ["同型船の停止資料は未確認。12 kt時は別船種の可変ピッチ船を参考にした推定。", "Stopping data for this type are unverified. The 12 kt estimate uses a different type of controllable-pitch vessel as a comparison."]
+          "scope": [
+            "同型船の停止資料は未確認。12 kt時は別船種の可変ピッチ船を参考にした推定。",
+            "Stopping data for this type are unverified. The 12 kt estimate uses a different type of controllable-pitch vessel as a comparison."
+          ]
         }
       ]
     },
     "cargoFerry121": {
-      "name": ["貨物フェリー121m級", "121 m cargo ferry"],
+      "name": [
+        "貨物フェリー121m級",
+        "121 m cargo ferry"
+      ],
       "note": [
         "国内航路の模擬船。右舷船尾に荷役用ランプを備えます。操船性能・外観・船橋位置は推定。公表資料で速力の区分が異なるため、航海19 ktと上限21.5 ktは模擬用の推定です。",
         "Domestic model with an aft starboard vehicle ramp. Appearance, bridge and handling are estimates. Published speed categories vary, so 19 kt cruise and 21.5 kt maximum are simulation assumptions."
       ],
       "refs": [
         {
-          "title": ["運航事業者｜就航船一覧", "Operator · fleet particulars"],
+          "title": [
+            "運航事業者｜就航船一覧",
+            "Operator · fleet particulars"
+          ],
           "url": "https://iki-tsushima.com/service/",
-          "scope": ["全長121 m、幅16.5 m、2,558総トン、旅客定員12名、喫水欄5.3 m、1軸可変ピッチ、速度21.5 kt。", "121 m length, 16.5 m beam, 2,558 GT, 12 passengers, 5.3 m draft entry, single CPP and listed speed of 21.5 kt."]
+          "scope": [
+            "全長121 m、幅16.5 m、2,558総トン、旅客定員12名、喫水欄5.3 m、1軸可変ピッチ、速度21.5 kt。",
+            "121 m length, 16.5 m beam, 2,558 GT, 12 passengers, 5.3 m draft entry, single CPP and listed speed of 21.5 kt."
+          ]
         },
         {
-          "title": ["運航事業者｜速力基準表", "Operator · speed table"],
+          "title": [
+            "運航事業者｜速力基準表",
+            "Operator · speed table"
+          ],
           "url": "https://iki-tsushima.com/wp-content/themes/ikitsushima/assets/pdf/f03.pdf#page=9",
-          "scope": ["前進の低速域と全速の参考。", "Reference for ahead bells and full speed."]
+          "scope": [
+            "前進の低速域と全速の参考。",
+            "Reference for ahead bells and full speed."
+          ]
         },
         {
-          "title": ["貨物フェリーの模型と操船設定", "Model and handling assumptions"],
+          "title": [
+            "貨物フェリーの模型と操船設定",
+            "Model and handling assumptions"
+          ],
           "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/CARGO121.md",
-          "scope": ["資料ごとの速力区分と模型の推定箇所。", "Speed categories and estimates used by the model."]
+          "scope": [
+            "資料ごとの速力区分と模型の推定箇所。",
+            "Speed categories and estimates used by the model."
+          ]
         }
       ]
     },
@@ -707,14 +776,20 @@
       ]
     },
     "lng": {
-      "name": ["LNG船", "LNG carrier"],
+      "name": [
+        "LNG船",
+        "LNG carrier"
+      ],
       "note": [
         "満載を想定。航海速力約19.5 ktを演習の上限に採用。操船性能はタンカー180m級とVLCC 330m級の設定を全長比で補間した推定です。タンク外装、船橋位置、水面上高56 mも推定です。",
         "Loaded condition. The exercise caps speed at the published service speed of about 19.5 kt. Handling is estimated by length interpolation between the 180 m and 330 m tanker models. Tank covers, bridge position and 56 m air draft are estimates."
       ],
       "refs": [
         {
-          "title": ["造船所の引渡資料（2004年4月）", "Shipyard delivery report · April 2004"],
+          "title": [
+            "造船所の引渡資料（2004年4月）",
+            "Shipyard delivery report · April 2004"
+          ],
           "url": "https://www.khi.co.jp/pressrelease/detail/c3040413-1.html",
           "scope": [
             "第2・3節。全長289.50 m、型幅49.00 m、型深さ27.00 m、満載型喫水11.90 m。総トン数118,219、載貨重量77,351 t。モス型独立球形タンク4基の合計容積145,494 m³（−163 ℃、充填率98.5%）。蒸気タービン1基、連続最大出力26,900 kW、80 rpm、航海速力約19.5 kt。",
@@ -1321,7 +1396,10 @@
       ]
     },
     "jetfoil30": {
-      "name": ["ジェットフォイル30m級", "Jetfoil (30 m class)"],
+      "name": [
+        "ジェットフォイル30m級",
+        "Jetfoil (30 m class)"
+      ],
       "note": [
         "全長30.3 m、幅8.5 m、航海速力43 ktを基準にした汎用船。15 ktから浮上し、25 ktで離水、35 ktで翼走状態。翼展開、喫水の変化、操船応答、旋回・停止性能は推定。",
         "Generic 30.3 × 8.5 m waterjet ferry capped at 43 kt. Lift starts at 15 kt, the hull clears at 25 kt and steady foilborne running starts at 35 kt. Foil deployment, draft changes, handling, turning and stopping are estimates."
@@ -1329,28 +1407,58 @@
       "refs": [
         {
           "url": "https://www.vehicle.city.hiroshima.jp/hyperbook_web/model/detail?id=31381",
-          "title": ["交通科学館・船舶資料", "Transportation museum vessel record"],
-          "scope": ["全長、幅、推進方式", "Overall length, beam and propulsion"]
+          "title": [
+            "交通科学館・船舶資料",
+            "Transportation museum vessel record"
+          ],
+          "scope": [
+            "全長、幅、推進方式",
+            "Overall length, beam and propulsion"
+          ]
         },
         {
           "url": "https://www.khi.co.jp/pressrelease/detail/20170630_1.html",
-          "title": ["高速旅客船の公表諸元", "Published hydrofoil particulars"],
-          "scope": ["航海速力、幅、推進方式。翼を下げた状態での全長は27.4 m", "Service speed, beam and propulsion. Length with foils down is 27.4 m"]
+          "title": [
+            "高速旅客船の公表諸元",
+            "Published hydrofoil particulars"
+          ],
+          "scope": [
+            "航海速力、幅、推進方式。翼を下げた状態での全長は27.4 m",
+            "Service speed, beam and propulsion. Length with foils down is 27.4 m"
+          ]
         },
         {
           "url": "https://answers.khi.co.jp/en/mobility/20200731e-02/",
-          "title": ["全没翼型高速旅客船の構造", "Fully submerged foil system"],
-          "scope": ["15 ktで浮上開始、25 ktで離水、35 ktで翼走", "Lift at 15 kt, hull clear at 25 kt and foilborne at 35 kt"]
+          "title": [
+            "全没翼型高速旅客船の構造",
+            "Fully submerged foil system"
+          ],
+          "scope": [
+            "15 ktで浮上開始、25 ktで離水、35 ktで翼走",
+            "Lift at 15 kt, hull clear at 25 kt and foilborne at 35 kt"
+          ]
         },
         {
           "url": "https://www.khi.co.jp/corp/kjps/mini/mini9.html",
-          "title": ["水中翼と最大喫水", "Foil position and draft"],
-          "scope": ["翼を上げて2.2 m、降ろして4.9 m", "2.2 m raised, 4.9 m lowered"]
+          "title": [
+            "水中翼と最大喫水",
+            "Foil position and draft"
+          ],
+          "scope": [
+            "翼を上げて2.2 m、降ろして4.9 m",
+            "2.2 m raised, 4.9 m lowered"
+          ]
         },
         {
           "url": "https://www.khi.co.jp/corp/kjps/english/emini/emini5.html",
-          "title": ["艇走・翼走の旋回方式", "Turning on hull and foils"],
-          "scope": ["偏向器、逆噴射、船首スラスター、翼走旋回", "Deflectors, reversing, bow thruster and banked turns"]
+          "title": [
+            "艇走・翼走の旋回方式",
+            "Turning on hull and foils"
+          ],
+          "scope": [
+            "偏向器、逆噴射、船首スラスター、翼走旋回",
+            "Deflectors, reversing, bow thruster and banked turns"
+          ]
         }
       ]
     },
@@ -1534,6 +1642,730 @@
             "Length overall 133 m. Principal particulars except draft"
           ],
           "url": "https://www.mod.go.jp/msdf/equipment/ships/ffm/mogami/"
+        }
+      ]
+    },
+    "cadetGinga": {
+      "name": [
+        "銀河丸型",
+        "Ginga Maru class"
+      ],
+      "note": [
+        "操船用の近似。船型の細部、後進速力、舵の応答、傾斜、旋回・停止の係数、灯火位置は推定。旋回目標値の試験条件は未確認。",
+        "Approximate handling. Details, astern speed, helm, heel, turns, stopping and light positions are estimates. No sea trial replication."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海技教育機構・銀河丸",
+            "JMETS · Ginga Maru class"
+          ],
+          "url": "https://www.jmets.ac.jp/ship/gingamaru/index.html",
+          "scope": [
+            "116.4 m、18 m、6.1 m、6185 GT、8980 PS × 1、4翼CPP × 1、18.65 / 20.5 kt、スラスタ 815 PS × 1",
+            "116.4 m LOA, 18 m beam, 6.1 m loaded, 6600 kW, 1 × CPP, 18.65 / 20.5 kt"
+          ]
+        }
+      ]
+    },
+    "cadetSeiun": {
+      "name": [
+        "青雲丸型",
+        "Seiun Maru class"
+      ],
+      "note": [
+        "操船用の近似。船型の細部、後進速力、舵の応答、傾斜、旋回・停止の係数、灯火位置は推定。10 kt試験参照。風潮流と試験条件は一致しません。",
+        "Approximate handling. Details, astern speed, helm, heel, turns, stopping and light positions are estimates. No sea trial replication."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海技教育機構・青雲丸",
+            "JMETS · Seiun Maru class"
+          ],
+          "url": "https://www.jmets.ac.jp/ship/seiunmaru/index.html",
+          "scope": [
+            "116 m、17.9 m、6.3 m、5890 GT、10500 PS × 1、4翼CPP × 1、19.5 / 20.4 kt、スラスタ 761 PS × 1",
+            "116 m LOA, 17.9 m beam, 6.3 m loaded, 7722 kW, 1 × CPP, 19.5 / 20.4 kt"
+          ]
+        },
+        {
+          "title": [
+            "海上技術安全研究所・実船操縦試験",
+            "NMRI · manoeuvring trials"
+          ],
+          "url": "https://www.nmri.go.jp/service/repository_data/PNM21010302-00.pdf#page=9",
+          "scope": [
+            "図2.8〜13、6.2。10 kt、左右旋回、Z操舵、逆転停止。",
+            "10 kt turns, zigzags, astern stopping trials."
+          ]
+        },
+        {
+          "title": [
+            "日本航海学会論文集101巻・実船停止試験",
+            "Japan Institute of Navigation · stopping"
+          ],
+          "url": "https://www.jstage.jst.go.jp/article/jin/101/0/101_KJ00004696350/_pdf",
+          "scope": [
+            "CPP径と停止試験。公表最高速力とは初速が異なる。",
+            "CPP diameter and stopping. Initial speeds vary."
+          ]
+        }
+      ]
+    },
+    "cadetNippon": {
+      "name": [
+        "日本丸型",
+        "Nippon Maru class"
+      ],
+      "note": [
+        "操船用の近似。船型の細部、後進速力、舵の応答、傾斜、旋回・停止の係数、灯火位置は推定。帆の展開と帆走も推定。港内は機走。",
+        "Approximate handling. Details, astern speed, helm, heel, turns, stopping and light positions are estimates. Sail response is estimated. Engines only in port."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海技教育機構・日本丸",
+            "JMETS · Nippon Maru class"
+          ],
+          "url": "https://www.jmets.ac.jp/ship/nipponmaru/index.html",
+          "scope": [
+            "110.09 m、13.8 m、6.57 m、2570 GT、1500 PS × 2、4翼FPP × 2、13.2 / 14.33 kt",
+            "110.09 m LOA, 13.8 m beam, 6.57 m loaded, 2206 kW, 2 × FPP, 13.2 / 14.33 kt"
+          ]
+        },
+        {
+          "title": [
+            "名古屋港管理組合・帆船の諸元",
+            "Port of Nagoya · sail particulars"
+          ],
+          "url": "https://www.port-of-nagoya.jp/_res/projects/default_project/_page_/001/001/343/20171006.pdf#page=2",
+          "scope": [
+            "帆装とマスト高の参考。橋梁判定の50 mは概数。",
+            "Rig reference. 50 m is approximate."
+          ]
+        },
+        {
+          "title": [
+            "日本丸の帆走性能とヤード",
+            "Sail performance and yard trim"
+          ],
+          "url": "https://www.jstage.jst.go.jp/article/jime1966/22/1/22_1_2/_pdf#page=4",
+          "scope": [
+            "風向と帆走の関係。風速係数・間切り判断は推定。",
+            "Wind and trim. The polar and tacking logic are estimates."
+          ]
+        },
+        {
+          "title": [
+            "海技教育機構・荒天時の帆走",
+            "JMETS · sailing in heavy weather"
+          ],
+          "url": "https://www.jstage.jst.go.jp/article/jmetsjournal/4/0/4_20/_article/-char/ja",
+          "scope": [
+            "風浪と速力率の関係。縮帆の境界は独自設定。",
+            "Weather and speed ratio. Reef thresholds are simulated."
+          ]
+        }
+      ]
+    },
+    "cadetKaiwo": {
+      "name": [
+        "海王丸型",
+        "Kaiwo Maru class"
+      ],
+      "note": [
+        "操船用の近似。船型の細部、後進速力、舵の応答、傾斜、旋回・停止の係数、灯火位置は推定。帆の展開と帆走も推定。港内は機走。",
+        "Approximate handling. Details, astern speed, helm, heel, turns, stopping and light positions are estimates. Sail response is estimated. Engines only in port."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海技教育機構・海王丸",
+            "JMETS · Kaiwo Maru class"
+          ],
+          "url": "https://www.jmets.ac.jp/ship/kaiwomaru/index.html",
+          "scope": [
+            "110.09 m、13.8 m、6.58 m、2556 GT、1500 PS × 2、4翼CPP × 2、12.95 / 14.09 kt",
+            "110.09 m LOA, 13.8 m beam, 6.58 m loaded, 2206 kW, 2 × CPP, 12.95 / 14.09 kt"
+          ]
+        },
+        {
+          "title": [
+            "名古屋港管理組合・帆船の諸元",
+            "Port of Nagoya · sail particulars"
+          ],
+          "url": "https://www.port-of-nagoya.jp/_res/projects/default_project/_page_/001/001/343/20171006.pdf#page=2",
+          "scope": [
+            "帆装とマスト高の参考。橋梁判定の50 mは概数。",
+            "Rig reference. 50 m is approximate."
+          ]
+        },
+        {
+          "title": [
+            "日本丸の帆走性能とヤード",
+            "Sail performance and yard trim"
+          ],
+          "url": "https://www.jstage.jst.go.jp/article/jime1966/22/1/22_1_2/_pdf#page=4",
+          "scope": [
+            "風向と帆走の関係。風速係数・間切り判断は推定。",
+            "Wind and trim. The polar and tacking logic are estimates."
+          ]
+        },
+        {
+          "title": [
+            "海技教育機構・荒天時の帆走",
+            "JMETS · sailing in heavy weather"
+          ],
+          "url": "https://www.jstage.jst.go.jp/article/jmetsjournal/4/0/4_20/_article/-char/ja",
+          "scope": [
+            "風浪と速力率の関係。縮帆の境界は独自設定。",
+            "Weather and speed ratio. Reef thresholds are simulated."
+          ]
+        }
+      ]
+    },
+    "jplh150": {
+      "name": [
+        "巡視船（ヘリ搭載大型・PLH）150.0m",
+        "PLH · Large, helicopter deck patrol vessel · 150.0 m"
+      ],
+      "note": [
+        "CODAD 4基2軸・CPPは推定。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "CODAD, twin shaft · CPP assumed. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "デジタル造船資料館・053037",
+            "Digital shipbuilding archive · 053037"
+          ],
+          "url": "https://zousen-shiryoukan.jasnaoe.or.jp/item/genre01/category01-03/item-053037/",
+          "scope": [
+            "公表航海速力 25 kt。ゲーム上限 25 kt。 全長・型幅・満載喫水・CODAD 4基2軸。",
+            "Service speed 25 kt · model cap 25 kt. LOA, moulded beam, loaded draft and diesel configuration."
+          ]
+        }
+      ]
+    },
+    "jplh140": {
+      "name": [
+        "巡視船（ヘリ搭載大型・PLH）140.0m",
+        "PLH · Large, helicopter deck patrol vessel · 140.0 m"
+      ],
+      "note": [
+        "CODAD・CPP 2軸（推定）。喫水は推定。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "CODAD · twin CPP (estimated). Draft estimated. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上保安庁・船艇要目",
+            "Japan Coast Guard · vessel types"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/soubi-yosan/sentei/ship.html",
+          "scope": [
+            "型と全長。幅と総トン数。",
+            "Type, length, beam and GT."
+          ]
+        },
+        {
+          "title": [
+            "三菱重工・船型要目",
+            "MHI · vessel particulars"
+          ],
+          "url": "https://www.mhi.com/jp/business/products-services/space-defense/governmental-ships/patrol-vessel-shunko",
+          "scope": [
+            "公表下限 25 kt以上。ゲーム上限 25 kt。",
+            "Published minimum 25+ kt · model cap 25 kt."
+          ]
+        }
+      ]
+    },
+    "jpl120": {
+      "name": [
+        "巡視船（大型・PL）120.0m",
+        "PL · Large patrol vessel · 120.0 m"
+      ],
+      "note": [
+        "ディーゼル・CPP 2軸（推定）。喫水は推定。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "Diesel · twin CPP (est.). Draft estimated. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上保安庁・船艇要目",
+            "Japan Coast Guard · vessel types"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/soubi-yosan/sentei/ship.html",
+          "scope": [
+            "型と全長。幅と総トン数。",
+            "Type, length, beam and GT."
+          ]
+        },
+        {
+          "title": [
+            "海上保安庁・船型別の参考例",
+            "Japan Coast Guard · reference class"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/11kanku/%E8%88%B9%E8%89%87%E3%83%BB%E8%88%AA%E7%A9%BA%E6%A9%9F%E4%B8%80%E8%A6%A7/PL201miyako.html",
+          "scope": [
+            "公表下限 25 kt以上。ゲーム上限 25 kt。",
+            "Published minimum 25+ kt · model cap 25 kt."
+          ]
+        }
+      ]
+    },
+    "jpl95": {
+      "name": [
+        "巡視船（大型・PL）95.0m",
+        "PL · Large patrol vessel · 95.0 m"
+      ],
+      "note": [
+        "ウォータージェット（等価2群・推定）。喫水は推定。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "Waterjets · two groups (est.). Draft estimated. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上保安庁・船艇要目",
+            "Japan Coast Guard · vessel types"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/soubi-yosan/sentei/ship.html",
+          "scope": [
+            "型と全長。幅と総トン数。",
+            "Type, length, beam and GT."
+          ]
+        },
+        {
+          "title": [
+            "海上保安庁・船型別の参考例",
+            "Japan Coast Guard · reference class"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/info/books/report2008/honpen/p061.html",
+          "scope": [
+            "公表下限 30 kt以上。ゲーム上限 30 kt。",
+            "Published minimum 30+ kt · model cap 30 kt."
+          ]
+        }
+      ]
+    },
+    "jpl89": {
+      "name": [
+        "巡視船（大型・PL）89.0m",
+        "PL · Large patrol vessel · 89.0 m"
+      ],
+      "note": [
+        "ウォータージェット（等価2群・推定）。喫水は推定。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "Waterjets · two groups (est.). Draft estimated. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上保安庁・船艇要目",
+            "Japan Coast Guard · vessel types"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/soubi-yosan/sentei/ship.html",
+          "scope": [
+            "型と全長。幅と総トン数。",
+            "Type, length, beam and GT."
+          ]
+        },
+        {
+          "title": [
+            "海上保安庁・船型別の参考例",
+            "Japan Coast Guard · reference class"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/info/books/report2008/honpen/p061.html",
+          "scope": [
+            "公表下限 30 kt以上。ゲーム上限 30 kt。",
+            "Published minimum 30+ kt · model cap 30 kt."
+          ]
+        }
+      ]
+    },
+    "jpm72": {
+      "name": [
+        "巡視船（中型・PM）72.0m",
+        "PM · Medium patrol vessel · 72.0 m"
+      ],
+      "note": [
+        "ウォータージェット（等価2群・推定）。喫水は推定。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "Waterjets · two groups (est.). Draft estimated. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上保安庁・船艇要目",
+            "Japan Coast Guard · vessel types"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/soubi-yosan/sentei/ship.html",
+          "scope": [
+            "型と全長。幅と総トン数。",
+            "Type, length, beam and GT."
+          ]
+        },
+        {
+          "title": [
+            "海上保安庁・船型別の参考例",
+            "Japan Coast Guard · reference class"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/01kanku/monbetsu/syoukai/intro_sorachi.html",
+          "scope": [
+            "公表下限 25 kt以上。ゲーム上限 25 kt。",
+            "Published minimum 25+ kt · model cap 25 kt."
+          ]
+        }
+      ]
+    },
+    "jpm56": {
+      "name": [
+        "巡視船（中型・PM）56.0m",
+        "PM · Medium patrol vessel · 56.0 m"
+      ],
+      "note": [
+        "ウォータージェット（等価2群・推定）。喫水は推定。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "Waterjets · two groups (est.). Draft estimated. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上保安庁・船艇要目",
+            "Japan Coast Guard · vessel types"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/soubi-yosan/sentei/ship.html",
+          "scope": [
+            "型と全長。幅と総トン数。",
+            "Type, length, beam and GT."
+          ]
+        },
+        {
+          "title": [
+            "海上保安庁・船型別の参考例",
+            "Japan Coast Guard · reference class"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/07kanku/karatsu/topics/z_otayori/otayori%EF%BD%9EVol.3%EF%BD%9E.pdf#page=2",
+          "scope": [
+            "公表下限 35 kt以上。ゲーム上限 35 kt。",
+            "Published minimum 35+ kt · model cap 35 kt."
+          ]
+        }
+      ]
+    },
+    "jps46": {
+      "name": [
+        "巡視船（小型・PS）46.0m",
+        "PS · Small patrol vessel · 46.0 m"
+      ],
+      "note": [
+        "ウォータージェット使用・複合推進を等価2群に簡略化。喫水は推定。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "Waterjet fit · mixed propulsion approximated by two groups. Draft estimated. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上保安庁・船艇要目",
+            "Japan Coast Guard · vessel types"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/soubi-yosan/sentei/ship.html",
+          "scope": [
+            "型と全長。幅と総トン数。",
+            "Type, length, beam and GT."
+          ]
+        },
+        {
+          "title": [
+            "海上保安庁・船型別の参考例",
+            "Japan Coast Guard · reference class"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/11kanku/naha/vesselaircraft.html",
+          "scope": [
+            "公表下限 35 kt以上。ゲーム上限 35 kt。",
+            "Published minimum 35+ kt · model cap 35 kt."
+          ]
+        },
+        {
+          "title": [
+            "稚内海上保安部",
+            "Wakkanai Coast Guard"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/01kanku/wakkanai/rink-head/05-kouhou/2024/20241023%20haizokugae.pdf",
+          "scope": [
+            "ウォータージェット使用",
+            "Use of waterjet propulsion"
+          ]
+        }
+      ]
+    },
+    "jps50": {
+      "name": [
+        "巡視船（小型高速・PS）50.0m",
+        "PS · Fast small patrol vessel · 50.0 m"
+      ],
+      "note": [
+        "ウォータージェット（等価2群・推定）。喫水は推定。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "Waterjets · two groups (est.). Draft estimated. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上保安庁・船艇要目",
+            "Japan Coast Guard · vessel types"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/07kanku/aboutus/sentei/nagasaki_houou.html",
+          "scope": [
+            "型と全長。幅は推定。",
+            "Type and length. Estimated beam."
+          ]
+        },
+        {
+          "title": [
+            "海上保安庁・船型別の参考例",
+            "Japan Coast Guard · reference class"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/info/books/report2008/honpen/p061.html",
+          "scope": [
+            "公表下限 40 kt以上。ゲーム上限 40 kt。",
+            "Published minimum 40+ kt · model cap 40 kt."
+          ]
+        }
+      ]
+    },
+    "jpc35": {
+      "name": [
+        "巡視艇（35m型・PC）37.0m",
+        "PC · 35 m type patrol boat · 37.0 m"
+      ],
+      "note": [
+        "ウォータージェット（等価2群・推定）。喫水は推定。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "Waterjets · two groups (est.). Draft estimated. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上保安庁・船艇要目",
+            "Japan Coast Guard · vessel types"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/soubi-yosan/sentei/ship.html",
+          "scope": [
+            "型と全長。幅と総トン数。",
+            "Type, length, beam and GT."
+          ]
+        },
+        {
+          "title": [
+            "船型参考資料（二次）",
+            "Class reference (secondary)"
+          ],
+          "url": "https://kaiganndoori.blog.fc2.com/blog-entry-3590.html",
+          "scope": [
+            "模擬上限（推定） 25 kt。ゲーム上限 25 kt。",
+            "Assumed cap 25 kt · model cap 25 kt."
+          ]
+        }
+      ]
+    },
+    "jpc30": {
+      "name": [
+        "巡視艇（30m型・PC）32.0m",
+        "PC · 30 m type patrol boat · 32.0 m"
+      ],
+      "note": [
+        "ウォータージェット（等価2群・推定）。喫水は推定。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "Waterjets · two groups (est.). Draft estimated. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上保安庁・船艇要目",
+            "Japan Coast Guard · vessel types"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/soubi-yosan/sentei/ship.html",
+          "scope": [
+            "型と全長。幅と総トン数。",
+            "Type, length, beam and GT."
+          ]
+        },
+        {
+          "title": [
+            "海上保安庁・船型別の参考例",
+            "Japan Coast Guard · reference class"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/07kanku/karatsu/topics/z_otayori/otayori%EF%BD%9EVol.3%EF%BD%9E.pdf#page=2",
+          "scope": [
+            "公表下限 36 kt以上。ゲーム上限 36 kt。",
+            "Published minimum 36+ kt · model cap 36 kt."
+          ]
+        }
+      ]
+    },
+    "jpc23": {
+      "name": [
+        "巡視艇（23m型・PC）27.0m",
+        "PC · 23 m type patrol boat · 27.0 m"
+      ],
+      "note": [
+        "ディーゼル・FPP 2軸（推定）。喫水は推定。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "Diesel · twin FPP (est.). Draft estimated. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上保安庁・船艇要目",
+            "Japan Coast Guard · vessel types"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/soubi-yosan/sentei/ship.html",
+          "scope": [
+            "型と全長。幅と総トン数。",
+            "Type, length, beam and GT."
+          ]
+        },
+        {
+          "title": [
+            "船型参考資料（二次）",
+            "Class reference (secondary)"
+          ],
+          "url": "https://funeco.jp/ship_class/kotonami-class-patrol-craft/",
+          "scope": [
+            "模擬上限（推定） 25 kt。ゲーム上限 25 kt。",
+            "Assumed cap 25 kt · model cap 25 kt."
+          ]
+        }
+      ]
+    },
+    "jcl20": {
+      "name": [
+        "巡視艇（20m型・CL）20.0m",
+        "CL · 20 m type patrol boat · 20.0 m"
+      ],
+      "note": [
+        "ディーゼル・FPP 2軸（推定）。喫水は推定。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "Diesel · twin FPP (est.). Draft estimated. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "海上保安庁・船艇要目",
+            "Japan Coast Guard · vessel types"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/soubi-yosan/sentei/ship.html",
+          "scope": [
+            "型と全長。幅と総トン数。",
+            "Type, length, beam and GT."
+          ]
+        },
+        {
+          "title": [
+            "海上保安庁・船型別の参考例",
+            "Japan Coast Guard · reference class"
+          ],
+          "url": "https://www.kaiho.mlit.go.jp/07kanku/karatsu/topics/z_otayori/otayori%EF%BD%9EVol.3%EF%BD%9E.pdf#page=2",
+          "scope": [
+            "公表下限 30 kt以上。ゲーム上限 30 kt。",
+            "Published minimum 30+ kt · model cap 30 kt."
+          ]
+        }
+      ]
+    },
+    "usnsc": {
+      "name": [
+        "巡視船（大型・NSC）127.4064m",
+        "NSC · Large patrol vessel · 127.4064 m"
+      ],
+      "note": [
+        "CODAG・CPP 2軸。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "CODAG · twin CPP. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "米国沿岸警備隊・NSC",
+            "US Coast Guard · NSC"
+          ],
+          "url": "https://www.dcms.uscg.mil/Portals/10/CG-9/Acquisition%20PDFs/Factsheets/NSC_0625.pdf",
+          "scope": [
+            "公表最大速力 28 kt。ゲーム上限 28 kt。 全長・幅・喫水をft/inから換算。",
+            "Published maximum 28 kt · model cap 28 kt. LOA, beam and draft converted from ft/in."
+          ]
+        },
+        {
+          "title": [
+            "米海軍協会 Proceedings・公開抜粋",
+            "USNI Proceedings · public extract"
+          ],
+          "url": "https://www.usni.org/magazines/proceedings/2026/november/handling-legend-class-national-security-cutter",
+          "scope": [
+            "25 kt・舵20度で戦術旋回径705 yd。ガスタービン使用時の全速前進からの停止は3.5船長。",
+            "Tactical diameter at 25 kt / 20°, stopping from full ahead on gas turbine."
+          ]
+        }
+      ]
+    },
+    "usopc": {
+      "name": [
+        "巡視船（大型・OPC）109.728m",
+        "OPC · Large patrol vessel · 109.728 m"
+      ],
+      "note": [
+        "ディーゼル・CPP 2軸。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "Diesel · twin CPP. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "米国沿岸警備隊・OPC",
+            "US Coast Guard · OPC"
+          ],
+          "url": "https://www.dcms.uscg.mil/Portals/10/CG-9/Acquisition%20PDFs/Factsheets/OPC_0523.pdf",
+          "scope": [
+            "公表持続速力 22.5 kt。ゲーム上限 22.5 kt。 全長・幅・喫水をft/inから換算。",
+            "Sustained speed 22.5 kt · model cap 22.5 kt. LOA, beam and draft converted from ft/in."
+          ]
+        },
+        {
+          "title": [
+            "推進装置供給元",
+            "Equipment supplier"
+          ],
+          "url": "https://www.kongsbergmaritime.com/news-and-events/news-archive/2024/promas-propulsion-united-states-coast-guard-offshore-patrol-cutter/",
+          "scope": [
+            "可変ピッチ推進器",
+            "Controllable pitch propulsion"
+          ]
+        }
+      ]
+    },
+    "usfrc": {
+      "name": [
+        "巡視船（小型・FRC）46.9392m",
+        "FRC · Small patrol vessel · 46.9392 m"
+      ],
+      "note": [
+        "ディーゼル・FPP 2軸。外観、灯火位置、低速推進配分、スラスター装備・能力、機関指令、操縦応答は推定を含みます。",
+        "Diesel · twin FPP. Model geometry, lights, drive mix, thruster fit, orders and handling include estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "米国沿岸警備隊・FRC",
+            "US Coast Guard · FRC"
+          ],
+          "url": "https://www.dcms.uscg.mil/Portals/10/CG-9/Acquisition%20PDFs/Factsheets/FRC.pdf",
+          "scope": [
+            "公表下限 28 kt以上。ゲーム上限 28 kt。 全長・幅・喫水をft/inから換算。",
+            "Published minimum 28+ kt · model cap 28 kt. LOA, beam and draft converted from ft/in."
+          ]
+        },
+        {
+          "title": [
+            "沿岸警備隊補助隊・支部資料",
+            "Coast Guard Auxiliary · local publication"
+          ],
+          "url": "https://www.uscgaux-ocnj.org/Webwatcher/Webwatcher_March_2012.pdf#page=7",
+          "scope": [
+            "固定ピッチ・船首スラスター",
+            "Fixed pitch and bow thruster"
+          ]
         }
       ]
     }

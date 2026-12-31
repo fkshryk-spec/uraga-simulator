@@ -1,4 +1,4 @@
-#dash #correction #dockDriveOpen{flex:0 0 auto;padding-inline:7px;background:#13474e;color:#91f3de;border-color:#59a9a5}
+#dash #correction #dockDriveOpen{flex:0 0 auto;padding-inline:3px;background:#13474e;color:#91f3de;border-color:#59a9a5}
 #dash #correction #dockDriveOpen:disabled{background:transparent;color:#b9d4dc;opacity:1}
 #drivePanel[hidden],body main #dash.driving:not(.showOrders) #orders,body.clean:not(.bridgeView) main #dash.driving:not(.showOrders) #orders,
 #dash.driving.showOrders #drivePanel,#dash #deckTools #quickThruster[hidden]{display:none!important}

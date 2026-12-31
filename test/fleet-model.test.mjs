@@ -51,13 +51,20 @@ test('Player vessels in both regional styles retain wing visibility and their or
     for(const style of new Set([base,coastalAppearance(base,s.length,null,true)])){
       const body=makeBoat(style,s.length,s.beam,s.variant);
       const key=body.userData.fleetKey??style;
-      assert.ok(catalog[key],id+' '+key);
-      if(!cache.has(key))cache.set(key,mountFleet(T,await decode(catalog[key])));
       const airDraft=new T.Box3().setFromObject(body,true).max.y;
-      body.children[0].geometry=cache.get(key);
+      if(s.cadet){
+        // The rig needs every named transform. Flattening it with mountFleet
+        // invalidates the helm and yard pivots. Exclude the standby silhouette.
+        assert.equal(key,id);
+        body.clear().add(await decode('../cadets/'+key+'.glb'));
+      }else{
+        assert.ok(catalog[key],id+' '+key);
+        if(!cache.has(key))cache.set(key,mountFleet(T,await decode(catalog[key])));
+        body.children[0].geometry=cache.get(key);
+      }
       body.updateMatrixWorld(true);
       assert.ok(Math.abs(new T.Box3().setFromObject(body,true).max.y-airDraft)<.001,id);
-      for(const side of [-1,1]){
+      for(const side of s.cadet?[-1,0,1]:[-1,1]){
         const eye=bridgePose(s,bridgeLook(side));
         ray.ray.origin.set(eye.x,eye.y,eye.z);
         ray.ray.direction.set(0,0,-1).applyEuler(new T.Euler(eye.pitch,-eye.yaw,0,'YXZ'));

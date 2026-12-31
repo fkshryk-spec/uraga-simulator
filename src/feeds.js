@@ -1,3 +1,5 @@
+import {splitNetReports} from './ais-net.js';
+import {placeNetBuoys} from './net-buoys.js';
 import {savedWeather} from './preset.js';
 import {soloSyowa} from './syowa.js';
 import {createTrackLoader} from './traffic-traces.js';
@@ -60,7 +62,8 @@ function initialReports(source,traffic,requestedIds){
 export function useSample(sim,sample,failed=false,epoch=fixedEpoch){
   if(soloSyowa(sim))return;
   fitMoorings(sim);
-  sim.feed={real:false,...initialReports(sample,sim.traffic),failed};
+  const {snapshot,netPositions}=splitNetReports(sample);
+  sim.feed={real:false,...initialReports(snapshot,sim.traffic),netBuoys:placeNetBuoys(sim,netPositions),failed};
   sim.feed.weather=epoch===fixedEpoch?morningWeather(sim.own):savedWeather(sim.own,epoch);
   setWater(sim,epoch,getCurrent);
 }
@@ -221,10 +224,10 @@ export function applyTraining(sim,record,reserve){
 export function applyCapture(sim,record){
   if(soloSyowa(sim))return;
   const {fetched,weather,water}=record;
-  let snapshot=record.snapshot;
+  let {snapshot,netPositions,requestedIds}=splitNetReports(record.snapshot,record.requestedIds);
+  const netBuoys=placeNetBuoys(sim,record.netPositions?.length?record.netPositions:netPositions);
   const origin=trafficOrigin(sim),florida=cubaChart(origin.chartKey);
   const allow=trafficFilter(origin.chartKey);
-  let requestedIds=record.requestedIds;
   if(allow){
     // Historical and cached feeds must follow the same rule as departures.
     const omitted=new Set();
@@ -234,7 +237,7 @@ export function applyCapture(sim,record){
       omitted.add(String(f.id));
       return false;
     });
-    if(!features.length)throw Error('No merchant reports in this area');
+    if(!features.length&&!netBuoys.length)throw Error('No merchant reports in this area');
     requestedIds=requestedIds?.filter(id=>!omitted.has(String(id)));
     snapshot={...snapshot,features};
   }
@@ -247,7 +250,7 @@ export function applyCapture(sim,record){
   const epoch=record.epoch??record.target??fetched;
   const maxDelta=record.morning&&sim.traffic.length?
     Math.max(Math.abs(reports.first-epoch),Math.abs(reports.latest-epoch))/1000:null;
-  sim.feed={real:!record.morning,morning:!!record.morning,presetTime:!!record.presetTime,
+  sim.feed={netBuoys,real:!record.morning,morning:!!record.morning,presetTime:!!record.presetTime,
     // This exercise only uses a single departure fix. Do not request
     // individual histories when a contact is picked or comes into view.
     automatic:!!record.automatic,requestTrace:florida?undefined:record.requestTrace,references,
@@ -267,7 +270,8 @@ export function renderFeeds(sim,t,tr,now,busy,defaultWind=8){
   const foreign=sim.west?.route?.chart;
   t('clockJST',foreign?shipClock(epoch,sim.mode):(f.presetTime||f.morning?dateFmt.format(epoch).slice(0,4)+'/':'')+stamp(epoch));
   t('clockZone',foreign?tr('現地','Local'):'JST');
-  const count=tr('取得 '+f.received+'隻 · 配置 '+f.placed+'隻',f.received+' received · '+f.placed+' placed');
+  const count=tr('取得 '+f.received+'隻 · 配置 '+f.placed+'隻',f.received+' received · '+f.placed+' placed')+
+    (f.netBuoys?.length?tr(' · 魚網ブイ '+f.netBuoys.length+'基（推定）',' · Net buoys '+f.netBuoys.length+' (est.)'):'');
   t('aisStatus',busy?(f.historyRequested||f.morning?tr('履歴AIS取得中 · 操船可（1倍速）','Loading AIS history · underway at 1×'):
       tr('AIS取得中 · 操船可（1倍速）','Loading AIS · underway at 1×')):
     f.real||f.morning?(f.morning?tr('履歴 ','Tracks '):'AIS ')+count:

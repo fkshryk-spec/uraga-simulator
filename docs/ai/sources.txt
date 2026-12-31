@@ -1,6 +1,6 @@
 # 浦賀水道シミュレーター　根拠資料と確認状況
 
-対応版 α 12.31.2137　最終更新 2026-12-31 21:37 JST　実航海には使えません。
+対応版 α 12.31.2229　最終更新 2026-12-31 22:29 JST　実航海には使えません。
 
 目次 https://uraga-sim-dev.github.io/uraga-simulator/llms.txt
 
@@ -14,6 +14,7 @@
 | 海上衝突予防法 第14条 | 動力船が行き会う場面の判断条件と例外。 | 資料記載 | 2026-12-31 | https://laws.e-gov.go.jp/law/352AC0000000062 |
 | 港則法 第16条 | 港内や港の境界付近での速力に関する規定。 | 資料記載 | 2026-12-31 | https://laws.e-gov.go.jp/law/323AC0000000174 |
 | 航路追従中の衝突回避 | 最接近距離と最接近時間の計算方法。画面の変針角や距離はゲーム内の目安です。 | 推定 | 2026-12-31 | https://github.com/uraga-sim-dev/uraga-simulator/blob/main/AUTO-AVOID.md |
+| 国土交通省・海上衝突予防法第32条（抄） | 短音、長音の継続時間。CPU船の退避はゲーム独自の応答。 | 資料記載 | 2026-12-31 | https://www.mlit.go.jp/jmat/monoshiri/houki/yobouhou/yobouho32.htm |
 
 ## 海上保安庁
 
@@ -23,6 +24,8 @@
 | 那覇信号所 | 那覇水路の管制と二つの信号所の役割。 | 資料記載 | 2026-12-31 | https://www.kaiho.mlit.go.jp/11kanku/naha/nahashingousho.html |
 | 名古屋港の航行管制 | 四つの信号所と、水路ごとに異なる管制対象の区分。 | 資料記載 | 2026-12-31 | https://www6.kaiho.mlit.go.jp/nagoyako/info/tab/ks/ks11/ks10.htm |
 | 地域航行警報 | 第一から第十一管区までの航行警報を地域別に確認できます。 | 資料記載 | 2026-12-31 | https://www1.kaiho.mlit.go.jp/TUHO/keiho/local_nw.html |
+| 巡視船・巡視艇の船型別要目 | 型の区分と全長・幅。型名の長さと全長を区別。 | 資料記載 | 2026-12-31 | https://www.kaiho.mlit.go.jp/soubi-yosan/sentei/ship.html |
+| 巡視船の推進方式と公表速力 | 高速型のウォータージェットと公表下限。 | 資料記載 | 2026-12-31 | https://www.kaiho.mlit.go.jp/info/books/report2008/honpen/p061.html |
 
 ## 水路誌・灯台表・水路通報
 
@@ -42,6 +45,12 @@
 | 千葉みなと旅客船桟橋 | 千葉港の旅客船専用桟橋と海辺の施設の用途。 | 資料記載 | 2026-12-31 | https://www.city.chiba.jp/keizainosei/keizai/promotion/chiba-baysyde.html |
 | 室蘭港 フェリーふ頭 | 北海道沿岸水路誌の追補に載る3号・4号岸壁の長さと水深。 | 資料記載 | 2026-12-31 | https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/104/104-2024-04.pdf#page=6 |
 | 那覇港 倭口・唐口 | 九州沿岸水路誌の追補で二つの港口の概位と進路表示を確認。 | 資料記載 | 2026-12-31 | https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/105/105-2021-09.pdf#page=23 |
+| オークランド港・水先地点からの参考航路 | BravoからFergusson FXへの入港経路。出港線と曲線は推定。 | 資料記載 | 2026-12-31 | https://www.poal.co.nz/customer-centre/forms-and-resources/bravo-ps-to-fergusson-fx |
+| CentrePort・ウェリントン港の水先資料 | 港口の参考経路。現在の全水深は未確認。 | 資料記載 | 2026-12-31 | https://www.centreport.co.nz/what-we-do/marine-services/pilotage-information |
+| Lyttelton Port Company・Marine | リトルトン港の水先地点とCashin Quayへの参考線。 | 資料記載 | 2026-12-31 | https://www.lpc.co.nz/our-services/marine/ |
+| Port of Tauranga・Port information for Ships’ Masters | タウランガ港の水先地点とStella Passage。 | 資料記載 | 2026-12-31 | https://www.port-tauranga.co.nz/wp-content/uploads/Port-information-for-Ships-Masters-1.pdf#page=18 |
+| Bremen Ports・Port Information Guide | ブレストとスプリングの方向。実際の係船位置は船と岸壁によって異なる。 | 資料記載 | 2026-12-31 | https://www.hbh.bremen.de/sixcms/media.php/13/port-information-guide-bremen.pdf#page=41 |
+| Trelleborg・Bollard Selection | ヘッドライン・スターンラインの角度の目安。各係船柱の位置は推定。 | 資料記載 | 2026-12-31 | https://www.trelleborg.com/marine-systems/~/media/marine-systems/resources/guides-and-design-manual/downloads/bollardmanual.pdf#page=16 |
 
 ## PLATEAU・OpenStreetMap
 
@@ -81,5 +90,16 @@
 | 係留設備の設計と点検 | 係留索や金具の選定と、点検・保守の資料を探す入口。 | 資料記載 | 2026-12-31 | https://www.imo.org/en/ourwork/safety/pages/safemooring.aspx |
 | 搭載艇の操縦と揚収 | 高速救助艇の一点吊り、作業艇のクレーンとゲーム独自の操作上限。 | 推定 | 2026-12-31 | https://github.com/uraga-sim-dev/uraga-simulator/blob/main/HARBOR-CONTROLS.md |
 | 船橋内装と係留索の表現 | 船橋の機器配置や索の太さを決めた参考例と限界。 | 推定 | 2026-12-31 | https://github.com/uraga-sim-dev/uraga-simulator/blob/main/BRIDGE-AND-MOORING.md |
+| 銀河丸型の主要目 | 全長・幅・満載喫水、推進方式と速力。 | 資料記載 | 2026-12-31 | https://www.jmets.ac.jp/ship/gingamaru/index.html |
+| 青雲丸型の主要目 | 全長・幅・満載喫水、推進方式と速力。 | 資料記載 | 2026-12-31 | https://www.jmets.ac.jp/ship/seiunmaru/index.html |
+| 日本丸型の主要目 | 全長・幅・満載喫水、推進方式と速力。 | 資料記載 | 2026-12-31 | https://www.jmets.ac.jp/ship/nipponmaru/index.html |
+| 海王丸型の主要目 | 全長・幅・満載喫水、推進方式と速力。 | 資料記載 | 2026-12-31 | https://www.jmets.ac.jp/ship/kaiwomaru/index.html |
+| 海上技術安全研究所・実海域実験 | 青雲丸型の旋回・操縦試験。図の読取りと補間を含む。 | 推定 | 2026-12-31 | https://www.nmri.go.jp/service/repository_data/PNM21010302-00.pdf#page=9 |
+| 日本航海学会・可変ピッチ船の停止 | 実船の逆転停止例。中間速力の応答は推定。 | 資料記載 | 2026-12-31 | https://www.jstage.jst.go.jp/article/jin/101/0/101_KJ00004696350/_pdf#page=4 |
+| 米国沿岸警備隊・大型巡視船 | NSC型の寸法と最大速力。 | 資料記載 | 2026-12-31 | https://www.dcms.uscg.mil/Portals/10/CG-9/Acquisition%20PDFs/Factsheets/NSC_0625.pdf |
+| 米国沿岸警備隊・巡視船 | OPC型の公表寸法と速力。 | 資料記載 | 2026-12-31 | https://www.dcms.uscg.mil/Portals/10/CG-9/Acquisition%20PDFs/Factsheets/OPC_0523.pdf |
+| 米国沿岸警備隊・小型巡視船 | FRC型の公表寸法と速力下限。 | 資料記載 | 2026-12-31 | https://www.dcms.uscg.mil/Portals/10/CG-9/Acquisition%20PDFs/Factsheets/FRC.pdf |
+| 米海軍協会・操船記事（公開抜粋） | NSC型の条件別の旋回径と停止距離の参考。操舵応答は推定。 | 推定 | 2026-12-31 | https://www.usni.org/magazines/proceedings/2026/november/handling-legend-class-national-security-cutter |
+| 日本海難防止協会・海と安全 602号 | 漁具の位置表示。名称による魚網ブイの抽出条件はゲーム独自の推定。 | 推定 | 2026-12-31 | https://www.nikkaibo.or.jp/pdf/602_2024.pdf#page=22 |
 
 船種と全長の根拠 https://uraga-sim-dev.github.io/uraga-simulator/ship-lengths.html

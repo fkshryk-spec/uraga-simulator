@@ -5,7 +5,9 @@ import ships from '../data/ships.json' with {type:'json'};
 
 import {shipHeight} from './ship-height.js';
 import {jpClearances} from './jp-clearances.js';
-const civilian=new Set(['container','container364','container400','lng','cape290','roro','cable','tanker','vlcc','jetfoil30','ferry73','ropax','ferry144','cruise230','ferry199','ferry224','pleasure','liner1912','bulk190']);
+const civilian=new Set(['container','cadetGinga','cadetSeiun','cadetNippon','cadetKaiwo',
+  'container364','container400','lng','cape290','roro','cable','tanker','vlcc','jetfoil30',
+  'ferry73','ropax','ferry144','cruise230','ferry199','ferry224','pleasure','liner1912','bulk190']);
 export const estimatedAir=id=>shipHeight(id).height;
 // Published regular-transit dimensions only. Estimated air drafts must
 // not disqualify a vessel. The Panamax voyage uses the original locks.
@@ -43,7 +45,7 @@ export function excluded(mode,id,en=false){
   if(mode==='panama'&&id==='container400')return en?'Too long even for the new locks (370.33 m).':'新閘門でも全長上限370.33 mを超えるため通航不可';
   if(mode==='syowa')return id==='icebreaker'?'':syowaBlocked(en)+(ships[id]?.domesticOnly?
     (en?' · ':'。')+domesticNote(en):(en?'':'（砕氷船専用コース）'));
-  if(id==='patrol428')return ['north','south','free','patrol428','patrol428-south','patrol428-free'].includes(mode)?
+  if(ships[id]?.patrol)return ['north','south','free',id,id+'-south',id+'-free'].includes(mode)?
     '':en?'Uraga Channel only':'浦賀水道のみ';
   if(id==='icebreaker')return en?'Syowa course only':'昭和基地コース専用';
   if(id==='pctc')return mode==='irago'?'':en?'Nagoya passage only':'伊良湖水道・名古屋港コース専用';
@@ -90,7 +92,7 @@ export function limitNote(mode,en=false){
     (en?' · Suez regular transit':' · スエズ運河の通常枠'));
 }
 export function hiddenShip(mode,id){
-  if(id==='patrol428')return mode!=null&&!!excluded(mode,id);
+  if(ships[id]?.patrol)return mode!=null&&!!excluded(mode,id);
   if(id==='pctc')return mode!=='irago';
   if(mode==='syowa'||id==='icebreaker')return mode!=='syowa'||id!=='icebreaker';
   if(mode==='ondoKure')return !!excluded(mode,id);

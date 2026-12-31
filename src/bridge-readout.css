@@ -84,7 +84,7 @@ body.clean #bridgeReadout,#bridgeReadout[hidden]{display:none}
     body:not(.clean) #dash #orders{grid-template-columns:minmax(0,1fr) clamp(448px,56%,540px);align-items:center}
     #dash #orders>.strip{grid-column:1/-1}
     #dash #orders #rudderGauge{margin:0 9px 0 0;gap:6px}
-    #dash #orders #correction{gap:4px;font-size:11px}
+    #dash #orders #correction{gap:2px;font-size:11px}
     #dash #orders #correction :is(button,select){font-size:12px;letter-spacing:0;padding-inline:2px}
     #dash #orders #correction label{display:none}
     #dash #orders #correction #shiftAngle{min-width:46px}

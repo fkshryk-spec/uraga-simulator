@@ -34,6 +34,31 @@ function frame({angle=0,range=350,spec=ships.container,ship={},target=false,day=
     count:code=>scene.getObjectByName('Day shape '+code)?.count??0};
 }
 
+test('school ships use their GLB wing housings and switch signal plans when the engine assists',()=>{
+  for(const [id,x,y,z] of [
+    ['cadetGinga',8.71,13.27,-19.25],['cadetSeiun',8.71,13.27,-18.38],
+    ['cadetNippon',5.35,7.44,22.13],['cadetKaiwo',5.7,7.44,22.13]
+  ]){
+    const spec=ships[id],hull=makeBoat(id,spec.length,spec.beam);
+    const show=(rig,day=0)=>frame({spec,hull,ship:{rig},day});
+    const steam=show({mode:'steam',canvas:0});
+    assert.equal(steam.colors,'WWRG',id);
+    for(const [index,sign] of [[2,-1],[3,1]]){
+      assert.ok(steam.lights[index].pos.distanceTo(new Vector3(sign*x,y,z))<.001,id);
+    }
+    if(!spec.squareRig)continue;
+    const sail={mode:'sail',canvas:1};
+    assert.equal(show(sail).colors,'RG');
+    assert.equal(frame({angle:180,spec,hull,ship:{rig:sail}}).colors,'W');
+    for(const rig of [{...sail,assist:true},{mode:'mix',canvas:.5}]){
+      assert.equal(show(rig).colors,'WWRG');
+      assert.equal(show(rig,1).count('V'),1);
+    }
+    assert.equal(show({mode:'steam',canvas:0},1).count('V'),0);
+    assert.equal(show(sail,1).count('V'),0);
+  }
+});
+
 test('sidelight overlap is symmetric across the bow, with a hard aft limit',()=>{
   for(const turn of [-360,0,360])for(const sign of [-1,1]){
     for(const degrees of [0,1,1.5,2,2.5,3,5,90,112.5,112.51,180]){

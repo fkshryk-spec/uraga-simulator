@@ -6,6 +6,7 @@ const rightCpp={pitch:'CPP',rotation:'right'};
 const inward={pitch:'CPP',rotation:'inward'};
 const outward={pitch:'FPP',rotation:'outward'};
 const profiles={
+  cadetGinga:rightCpp,cadetSeiun:rightCpp,cadetNippon:outward,cadetKaiwo:inward,
   container:right,container364:right,pctc:right,bulk190:right,cape290:right,lng:right,tanker:right,
   // Combined transverse effect of a pair of bow tunnels on a full ULCS.
   container400:{...right,jetScale:.72,jetLag:2.5,motorLag:9,driveScale:.9},
@@ -31,7 +32,8 @@ const ferry199={
     jetLag:.95,driveScale:1.1,jetScale:1.2},
   single:{kind:'single',...right,rpm:115,motorLag:5.2,jetLag:1.6,driveScale:.9,jetScale:.85}
 };
-export const screwProfile=p=>p.appearance==='cruise230'?{...ferry199.electric,jetScale:1.55,podRate:10,dpsCapable:true}:p.appearance==='ferry199'?
+export const screwProfile=p=>p.guardType?p.pitch==='jet'?{pitch:'jet',jetLag:1.1,motorLag:1.4}:p.pitch==='CPP'?inward:outward:
+  p.appearance==='cruise230'?{...ferry199.electric,jetScale:1.55,podRate:10,dpsCapable:true}:p.appearance==='ferry199'?
   (Object.hasOwn(ferry199,p.propulsion199)?ferry199[p.propulsion199]:ferry199.twin):
   profiles[p.appearance??p.model];
 

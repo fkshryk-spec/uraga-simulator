@@ -36,8 +36,8 @@ export function lineEnds(b,{edge:e,side},offset,transform){
   });
 }
 
-// Bitts lead to the same posts as the quay geometry, even on a reversed edge.
-export function leadPlan(b,face,ends,offset){
+// Original stations for special-purpose ships and unsupported edges.
+function fixedPlan(b,face,ends,offset){
   const e=face.edge,n=pitch(e),span=length(e),used=new Map();
   if(face.work?.stations){
     const st=Math.sin(b.heading),ct=Math.cos(b.heading),{beam:B,length:L}=b.spec;
@@ -61,5 +61,114 @@ export function leadPlan(b,face,ends,offset){
     used.set(post,layer+1);
     const shore={...quayside(e,(post+.5)/n,-1),y:(e.height??3)+.42-offset+.064*layer};
     return {ship,shore,end,post,bight:!direction,layer};
+  });
+}
+
+// Civilian moorings. Use the same six line indices and work clocks at the
+// quay and alongside. From the centre outwards each half has a spring,
+// a breast and an end line. Order both sets of attachments in that frame;
+// reversing the berth order or changing sides cannot swap two lines.
+const plans=new WeakMap();
+const limit=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+function merchantStations(b,face){
+  const {edge:e,work,side}=face,{length:L,beam:B}=b.spec;
+  // Fix the leads when taking lines. The body moves, the posts never do.
+  const p=work?.pose,s=Math.sin(p?.h??b.heading),c=Math.cos(p?.h??b.heading);
+  const x=p?p.x+4*(p.speed||0)*s-e.nx*(p.travel||0):b.x;
+  const z=p?p.z-4*(p.speed||0)*c-e.nz*(p.travel||0):b.z;
+  const n=pitch(e),posts=[],out=[];
+  const postAt=j=>{
+    const a=quayside(e,(j+.5)/n,-1),dx=a.x-x,dz=a.z-z;
+    return {post:j,fore:dx*s-dz*c,across:side*(dx*c+dz*s)};
+  };
+  for(let j=0;j<n;j++){
+    const a=postAt(j);
+    if(Math.abs(a.fore)<=.55*L+B+20)posts.push(a);
+  }
+  const first=postAt(-.5),last=postAt(n-.5),range=last.fore-first.fore;
+  if(Math.abs(range)<1)return null;
+  for(const sign of [1,-1]){
+    const coaster=coasterLayouts[b.spec.appearance];
+    const front=sign>0,arm=B*(front?.34:.405);
+    const candidates=posts.filter(a=>a.fore*sign>=-1e-6);
+    // Where the regular post pitch is too coarse, supplement the model
+    // with a receiving bitt ON the same finite edge. It has to be drawn
+    // too. Do not move existing hardware or extend a short host vessel.
+    function add(at){
+      const t=limit((sign*at-first.fore)/range,.7/Math.abs(range),1-.7/Math.abs(range));
+      const next=postAt(t*n-.5);
+      if(next.fore*sign>0&&!candidates.some(a=>Math.abs(a.fore-next.fore)<.78)){
+        candidates.push({...next,extra:true});
+      }
+    }
+    // The 499 GT models have a raised forecastle and a wheelhouse aft.
+    // Keep the stern line abaft it and the after breast forward of its wing.
+    const target=(coaster&&!front?.444:.414)*L,across=first.across+(last.across-first.across)*(sign*target-first.fore)/range;
+    add(target+Math.max(.2,across-arm));
+    const lastLead=Math.min((coaster&&!front?.238:.325)*L,Math.max(first.fore*sign,last.fore*sign)-.123*L);
+    add(lastLead);
+    add(.052*L);
+    // The shore hardware has a finite pitch. Fit a 45-degree plan lead
+    // by moving its shipboard fairlead within the bow/stern shoulder.
+    let best=Infinity,choice;
+    for(const end of candidates){
+      const head=end.fore*sign,d=Math.max(.15,end.across-arm);
+      const start=limit(head-d,.25*L,.45*L);
+      if(head<=start)continue;
+      const obscured=coaster&&!front&&start<coaster.bridge+10.45;
+      const cost=4*Math.abs(Math.atan2(d,head-start)-Math.PI/4)+Math.abs(start/L-.416)+(end.extra?.68:0)+(obscured?1:0);
+      if(cost>=best)continue;
+      for(const breast of candidates){
+        const shore=breast.fore*sign;
+        if(shore>=head||shore<.11*L)continue;
+        const square=limit(shore,.16*L,Math.min(.38*L,start-.03*L));
+        const error=Math.atan2(Math.abs(square-shore),Math.max(.15,breast.across-.455*B));
+        const score=cost+4*error+Math.abs(square/L-.335)+(breast.extra?.43:0)+(coaster&&!front&&square>coaster.bridge-1?1:0);
+        if(score>=best)continue;
+        const spring=Math.min(.259*L,square-.05*L);
+        const inner=candidates.filter(a=>a.fore*sign<Math.min(spring-.05*L,shore));
+        // Prefer distinct centre posts, with a shared centre post only
+        // when the pitch leaves no other inward lead on that half.
+        const rank=a=>{
+          const rise=Math.max(.15,a.across-.476*B);
+          const steep=Math.max(0,Math.atan2(rise,spring-a.fore*sign)-Math.PI/6);
+          return Math.abs(a.fore*sign/L-.055)+(Math.abs(a.fore)<1e-6?.15:0)+(a.extra?.25:0)+1.4*steep;
+        };
+        const inward=inner.sort((a,b)=>rank(a)-rank(b))[0];
+        if(!inward)continue;
+        choice=[[start,arm,end],[square,.455*B,breast],[spring,.476*B,inward]];
+        best=score;
+      }
+    }
+    if(!choice)return null;
+    const ids=front?[1,4,0]:[2,5,3];
+    for(const [i,[along,arm,{post,extra}]] of choice.entries()){
+      out[ids[i]]={along:sign*along,arm:side*arm,post,extra};
+    }
+  }
+  return out;
+}
+
+export function leadPlan(b,face,ends,offset=0){
+  const spec=b.spec;
+  if(spec.naval||spec.military||spec.patrol||!['cargo','container','passenger','tanker','jetfoil','jetfoil30'].includes(spec.model)||
+      ['mikasa','kurofune','icebreaker'].includes(spec.appearance))return fixedPlan(b,face,ends,offset);
+  const {work,edge:e}=face;
+  let stored=work&&plans.get(work);
+  if(!stored||stored.edge!==e||stored.side!==face.side||stored.spec!==spec){
+    stored={edge:e,side:face.side,spec,layout:merchantStations(b,face)};
+    if(work)plans.set(work,stored);
+  }
+  if(!stored.layout)return fixedPlan(b,face,ends,offset);
+  const s=Math.sin(b.heading),c=Math.cos(b.heading),used=new Map(),n=pitch(e);
+  return stored.layout.map(({along,arm,post,extra},i)=>{
+    const end=along>0?0:1,layer=used.get(post)??0;
+    used.set(post,layer+1);
+    const raised=coasterLayouts[spec.appearance]&&along>.357*spec.length;
+    const y=ends[end].ship.y+(raised?1.58:0);
+    const at=r=>({x:b.x+s*along+c*r,y,z:b.z-c*along+s*r});
+    const ship=at(arm-face.side*Math.min(1.72,.09*spec.beam)),fairlead=at(arm);
+    const shore={...quayside(e,(post+.5)/n,-1),y:(e.height??3)+.42-offset+.064*layer};
+    return {ship,fairlead,shore,end,post,bight:i>=4,layer,extra};
   });
 }

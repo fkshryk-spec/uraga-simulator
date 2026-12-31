@@ -66,6 +66,8 @@ export function performanceTrials(spec){
 }
 
 function propulsor(p,tr){
+  if(p.guardType)return tr(...p.driveLabel)+(p.bowJet?tr('・船首スラスター',' · bow thruster'):'');
+  if(p.cadet)return (p.squareRig?tr('4檣バーク・2軸','Four-masted barque · twin '):tr('ディーゼル1軸・船首スラスター','Single shaft · bow thruster'))+' '+p.pitch;
   if(p.patrol)return tr('ディーゼル2基・可変ピッチ2軸・船首スラスター','Twin diesel CPP · bow thruster');
   if(p.mainRudder)return tr('蒸気タービン4軸・15万馬力・主舵操舵（副舵中央）','Four turbine shafts · 150,000 PS · main rudder, auxiliary amidships');
   if(p.model==='jetfoil30')return tr('ウォータージェット2基・偏向器・船首スラスター','Twin waterjets, deflectors and bow thruster');
@@ -109,7 +111,7 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
   const helm=rudderRange(p)+'°'+(p.model==='escort'?tr('（20 kt以上は20°）',' (20° at 20 kt or above)'):'');
   const direction=p.model==='jetfoil30'?tr('対象外（逆噴射）','Not applicable · reverse jets'):
     tr('未反映（舵中央・静水では回頭なし）','Not modelled · no swing in still water at midships');
-  const note=p.patrol?tr('操船専用。巡航14 kt、最高25 ktは公表値。船型は独自設計、旋回・停止・後進と操舵応答は推定。','Ship handling only. Published cruise 14 kt, maximum 25 kt. Original hull. Turning, stopping, astern speed and steering response are estimates.'):p.appearance==='ferry73'?tr('鳥羽・伊良湖間のカーフェリー。満載喫水3.811 m。速力は公表航海速力が上限。操船応答と船体形状は推定。','Toba–Irago car ferry. Loaded draft 3.811 m. Speed capped at service speed. Handling and hull form estimated.'):p.appearance==='bunker95'?tr('旅客船に横付けする補給船です。推進・速力・操船と補給は推定です。','Bunker vessel for alongside exercises. Estimated drive, speed, handling and transfer.'):p.appearance==='container400'?tr(
+  const note=p.guardType?tr(...p.speedNote)+tr(' 実船の旋回・停止を保証しません。',' Handling is estimated.'):p.cadet?tr('機走での試算。帆走中は風や帆の状態で異なります。','Estimated under power. Wind and sail trim change the results.'):p.patrol?tr('操船専用。巡航14 kt、最高25 ktは公表値。船型は独自設計、旋回・停止・後進と操舵応答は推定。','Ship handling only. Published cruise 14 kt, maximum 25 kt. Original hull. Turning, stopping, astern speed and steering response are estimates.'):p.appearance==='ferry73'?tr('鳥羽・伊良湖間のカーフェリー。満載喫水3.811 m。速力は公表航海速力が上限。操船応答と船体形状は推定。','Toba–Irago car ferry. Loaded draft 3.811 m. Speed capped at service speed. Handling and hull form estimated.'):p.appearance==='bunker95'?tr('旅客船に横付けする補給船です。推進・速力・操船と補給は推定です。','Bunker vessel for alongside exercises. Estimated drive, speed, handling and transfer.'):p.appearance==='container400'?tr(
     '横24列・24,346 TEU級。喫水16.5 m（試験軽載15.4 m）、主機65,000 kW、船首スラスター3,000 kW×2、操船性能は模擬用の推定です。',
     '24 rows, 24,346 TEU class. Assumed draft 16.5 m (15.4 m light trial), 65 MW engine, two 3 MW bow thrusters and simulated manoeuvring.'):p.appearance==='pctc'?tr(
     '名古屋港から完成車を運ぶ大型船です。7,000台は基準車換算。喫水・速力・操船性能と船首スラスターは推定です。',
@@ -131,7 +133,7 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
   return '<section class="performance-card"><h3>'+name+'</h3><p>'+
     tr('静水でのシミュレーション推定値。実航海には使用不可。','Estimates from still-water simulations. Not for navigation.')+
     '</p><table><tbody>'+
-    row(tr('全長 × 幅 / 基準喫水','Length × beam / nominal draft'),p.length+' × '+p.beam+' m / '+p.draft+' m')+
+    row(tr('全長 × 幅 / 基準喫水','Length × beam / nominal draft'),p.length+' × '+p.beam+' m / '+p.draft+' m'+(p.draftEstimate?tr('（推定）',' (est.)'):'')) +
     row(tr('模型の水面上高','Model air draft'),(shipHeight(p).height??'—')+tr(' m（実船は未確認）',' m (real vessel unknown)'))+
     (id==='container400'?row(tr('総トン数 / 載貨重量','Gross tonnage / deadweight'),p.gt.toLocaleString('en-US')+' GT / '+p.deadweightTons.toLocaleString('en-US')+' DWT'):'')+
     (p.coastal499?row(tr('総トン数','Gross tonnage'),'499 GT'+(p.teu?' · '+p.teu+' TEU':'')):'')+

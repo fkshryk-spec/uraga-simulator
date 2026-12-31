@@ -96,7 +96,7 @@ export async function woodedBanks(T,root,scene){
    const stride=name==='WoodElm'?6:name==='WoodGrove'?4:3;
    const lowCount=Math.ceil(rows.length/stride);
    mesh.onBeforeRender=function(renderer){
-     const low=renderer.domElement?.dataset?.quality==='low';
+     const low=renderer.domElement?.dataset?.quality==='light';
      this.count=low?lowCount:rows.length;
    };
    let i=0;

@@ -1,3 +1,4 @@
+import {drawNetBuoys} from './net-buoys.js';
 import {drawFlights} from './air-chart.js';
 import {whistleRange,rangeAtAngle,soundSpeed} from './whistle.js';
 import {drawHarbor,harborLights} from './port-marks.js';
@@ -182,6 +183,7 @@ export function makeChart(canvas,geo){
       ctx.moveTo(0,-size);ctx.lineTo(size*.62,size*.77);ctx.lineTo(0,size*.48);ctx.lineTo(-size*.62,size*.77);
       ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
     }
+    drawNetBuoys(ctx,sim,{x:p=>X(p.x),y:p=>Z(p.z),w,h});
     for(const ship of sim.traffic) {
       if(!ship.active) continue;
       if(ship.speed*(ship.giveWayFactor??1)>.12) arrow(ship,ship.line?6:4.8,ship.line?(ship.spec.model==='ferry'?'#ffcc80':'#aacaFF'):'#70e5db','#113e48');

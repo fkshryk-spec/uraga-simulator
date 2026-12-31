@@ -90,7 +90,10 @@ function rudder(b){
 }
 function pose(b){return {x:b.x,z:b.z,h:b.heading};}
 const gap=(s,d)=>hullGap(s.own,d.side,[d.edge]);
-const distance=p=>Math.hypot(p.ship.x-p.shore.x,p.ship.y-p.shore.y,p.ship.z-p.shore.z);
+function distance(p){
+  const start=p.fairlead??p.ship;
+  return Math.hypot(start.x-p.shore.x,start.y-p.shore.y,start.z-p.shore.z);
+}
 function leads(s,b=s.own){
   const m=s.mooring,off=s.level?.offset??0;
   return leadPlan(b,m,lineEnds(b,m,off),off);

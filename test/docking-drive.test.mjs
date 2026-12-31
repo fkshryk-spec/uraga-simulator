@@ -11,9 +11,9 @@ import {tick,advanceFrame} from '../src/simulation.js';
 import {snapshot,restore} from '../src/voyage-log.js';
 
 const twin=['ropax','ferry144','ferry199','roro','cable'];
-const withoutJets=['escort','escort248','escort161','escort150','escort133','asev','usCruiser','icebreaker',
+const withoutJets=['cadetNippon','cadetKaiwo','escort','escort248','escort161','escort150','escort133','asev','usCruiser','icebreaker',
   'mikasa','shimakaze','yukikaze','hibiki'];
-const single=['cargoFerry121','container','container364','container400','tanker','vlcc','lng','bulk190','cape290','pctc'];
+const single=['cadetGinga','cadetSeiun','cargoFerry121','container','container364','container400','tanker','vlcc','lng','bulk190','cape290','pctc'];
 function trial(key,order={},kt=0){
   const b=setCruise(createBoat(ships[key]),kt),s={own:b};
   assert.ok(setDocking(s,true));
@@ -33,12 +33,12 @@ function quay(key){
 }
 test('Dock · gear follows the vessel. The 499 GT joystick and unpaired historic ships are isolated',()=>{
   for(const [id,p] of Object.entries(ships)){
-    const kind=id==='patrol428'||id==='bunker95'||id==='ferry73'||twin.includes(id)||withoutJets.includes(id)?'twin':single.includes(id)?'single':id==='ferry224'?'pod':id==='ferry145'?'singleDual':id==='cruise230'?'electric':id==='jetfoil30'?'jet':undefined;
+    const kind=p.guardType?(p.pitch==='jet'?'jet':'twin'):id==='patrol428'||id==='bunker95'||id==='ferry73'||twin.includes(id)||withoutJets.includes(id)?'twin':single.includes(id)?'single':id==='ferry224'?'pod':id==='ferry145'?'singleDual':id==='cruise230'?'electric':id==='jetfoil30'?'jet':undefined;
     const gear=dockingGear(p);
     assert.equal(gear?.kind,kind,id);
     assert.equal(!!gear?.stern,twin.includes(id)||id==='ferry145',id);
     if(gear){
-      assert.equal(gear.bow,!withoutJets.includes(id),id);
+      assert.equal(gear.bow,p.guardType?p.bowJet:!withoutJets.includes(id),id);
       assert.ok(gear.rpm>0,id);
     }
     else assert.equal(setDocking({own:createBoat(p)},true),false);

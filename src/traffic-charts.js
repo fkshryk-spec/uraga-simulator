@@ -14,6 +14,7 @@ const aliases={
   klang:'MYPKG',singapore:'SGSIN',jakarta:'IDJKT',surabaya:'IDSUB',makassar:'IDMAK',
   mumbai:'INBOM',chennai:'INMAA',kolkata:'INCCU',mundra:'INMUN',sydney:'AUSYD',melbourne:'AUMEL',
   portmoresby:'PGPOM MOTUKEA',honiara:'SBHIR',suva:'FJSUV',
+  auckland:'NZAKL FERGUSSON',wellington:'NZWLG THORNDON',lyttelton:'NZLYT CASHIN',tauranga:'NZTRG SULPHURPOINT',
   darwin:'AUDRW',cairns:'AUCNS',
   brisbane:'AUBNE',fremantle:'AUFRE',porthedland:'AUPHE',miyako:'HIRARA',
   newyork:'USNYC',losangeles:'USLAX',longbeach:'USLGB',houston:'USHOU',djibouti:'DJJIB SGTD DCT DORALEH',

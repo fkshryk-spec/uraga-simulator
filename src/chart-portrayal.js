@@ -1,5 +1,6 @@
 // Original symbols and colour choices for a simulation. Chart estimates never
 // enter the vessel, route-control or shoal-detection calculations.
+import {drawNetBuoys} from './net-buoys.js';
 import {project,unproject} from './coordinates.js';
 import {bayMarks} from './bay-aids.js';
 import {harborLights,coastalWorks} from './port-marks.js';
@@ -294,6 +295,7 @@ export function drawNavigation(ctx,sim,f){
     leg(guide.index);
     for(let i=1;i<guide.path.length;i++)if(i!==guide.index)leg(i);
   }
+  if(L.traffic)drawNetBuoys(ctx,sim,f,L.names?label:null);
   const markHits=[];
   for(const p of visibleMarks.sort((a,b)=>Number(b.type==='lighthouse')-Number(a.type==='lighthouse'))){
     const u=x(p),v=y(p);

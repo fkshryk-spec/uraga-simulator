@@ -15,13 +15,18 @@ export function vesselLighting(b,secured=false){
   const running=underway&&(![2,3,7].includes(status)||moving);
   // A yacht hull alone does not say how the boat is being propelled.
   // The two explicit flags describe simulated craft with known propulsion.
-  const sailing=status===8||b.underSail&&!b.motorSailing;
+  // The status from a traffic feed takes precedence. For a local bark the
+  // assisted tack engages the engine; canvas can remain up while furling.
+  const rig=status==null&&b.spec.squareRig?b.rig:null;
+  const sailDrive=rig?.mode==='sail'&&!rig.assist;
+  const motorSailing=rig?!sailDrive&&rig.canvas>0:b.motorSailing;
+  const sailing=status===8||(rig?sailDrive:b.underSail&&!motorSailing);
   const power=running&&status!==2&&status!==7&&!sailing&&!b.towed;
   const tow=power&&(status===11||status===12);
   // Length from the towing vessel's stern to the far end of the tow.
   const longTow=(tow&&status===11||underway&&b.towed)&&(b.towLengthM??b.spec.towLengthM)>200;
   const shapes=anchor?'B':grounded&&l>=12?'BBB':status===2?'BB':
-    status===3?'BDB':status===4?'C':status===7?'H':longTow?'D':power&&b.motorSailing?'V':'';
+    status===3?'BDB':status===4?'C':status===7?'H':longTow?'D':power&&motorSailing?'V':'';
   return {
     visible:!moored&&status!==14,shapes:moored?'':shapes,
     anchor:anchor||grounded,

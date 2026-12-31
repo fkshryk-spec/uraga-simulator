@@ -1,6 +1,8 @@
 // Only verified reports are offered as cues. A missing rule is not treated
 // as proof that a port has no requirement. No AIS or VHF message is sent.
+import {nzSources} from './new-zealand.js';
 export const reportSources={
+  ...nzSources,
   "sing": "https://www.mpa.gov.sg/port-marine-ops/operations/vessel-traffic-information-system",
   "Schem": "https://www.mpa.gov.sg/port-marine-ops/operations/vessel-traffic-information-system/operational-areas",
   "Gib": "https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.300%2887%29.pdf#page=5",
@@ -68,6 +70,10 @@ add('sunda','Merak VTS · 22 / 68','sunda sundaLaw sundaTss','SUNDAREP・イン�
 add('portmoresby','Motukea Port Control · 12 / 16','motukea','モツケア港務通信。通報線は未確認','Port radio. Reporting lines unverified.');
 add('honiara','Solomon Ports Pilots · 09 / 16','honiara honiaraInfo','水先人との連絡。VTSの指定は未確認','Pilot radio. VTS unverified.');
 add('suva','—','suva','港内の通報要件は未確認','Port reporting requirements unverified.');
+add('auckland','Auckland Harbour Control · 12','nzAKL nzFX','入港前の港務連絡。個別の通報要件は一部未確認','Pre-arrival radio. Individual reporting requirements partially verified.');
+add('wellington','—','nzWLG','港内の通報要件は未確認','Port reporting requirements unverified.');
+add('lyttelton','Lyttelton · 12 / 16','nzLYT','港務通信。VTSの指定は未確認','Port radio. VTS unverified.');
+add('tauranga','Tauranga Port Radio · 12 / 16','nzTRG','港務通信。VTSの指定は未確認','Port radio. VTS unverified.');
 add('dover','CALDOVREP','Dover DoverL','300 GT超。北東航は西境界の2 NM手前でGris Nez、南西航は東境界の手前でDoverへ','Over 300 GT. NE to Gris Nez 2 NM before W boundary. SW to Dover before E boundary.',true);
 add('panama','Canal signal station','panama','航路進入前に信号所の許可を確認。VHF 12','Check signal station clearance before entering channel. VHF 12.');
 add('bosporus dardanelles','TSVTS','Tur','トルコ海峡のSP1・SP2通報。セクター交信は簡略化','Turkish Straits SP1 / SP2 reports. Sector traffic simplified.',true);

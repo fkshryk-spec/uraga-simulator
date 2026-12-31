@@ -60,8 +60,12 @@ export function raftFittings(root,decode){
     const at=(fore,y,out)=>new T.Vector3(ux*fore+e.nx*out,y,uz*fore+e.nz*out);
     kit.position.set(e.x,0,e.z);
     const p=fenderLayout(e,L),size=fixedPads[p.form][0][2];
+    // The high-deck ferry narrows forward of the last usable station.
+    // A floating pad on the prolongation of the flat side hangs in air.
+    const onFlatSide=d=>!e.highReceivingDeck||d<=.89*span;
     for(let i=0;i<p.count;i++){
       const d=(i+.5)*p.spacing;
+      if(!onFlatSide(d))continue;
       pose.quaternion.identity();
       emit('AirFender',parts.get('AirFender'),at(d,1.295,size/2),size,1.95,size);
       const from=at(d,2.25,size/2),to=at(d,e.height+.07,-.25),length=from.distanceTo(to);
@@ -72,6 +76,7 @@ export function raftFittings(root,decode){
     pose.rotation.set(0,Math.atan2(e.nx,e.nz),0);
     for(let i=0;i<count;i++){
       const d=(i+.5)*span/count;
+      if(!onFlatSide(d))continue;
       emit('ShorePost',parts.get('ShorePost'),at(d,e.height,-1),1,.88,1);
     }
     if(gangway&&sim.mooring&&sim.mooring.work?.release==null&&workTime(sim)>=32){

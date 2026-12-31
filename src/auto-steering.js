@@ -9,6 +9,7 @@ import {safeWater} from './traffic-water.js';
 import {centre,zone,entrance,entranceInfo} from './zones.js';
 import {nearestLeg} from './passage.js';
 import {courseOf} from './guide-path.js';
+import {windLeg,adjustCanvas} from './wind-rig.js';
 import {assessTraffic} from './auto-avoid.js';
 import {autoBerth,canAutoBerth,berthResume} from './auto-berth.js';
 
@@ -91,7 +92,7 @@ export function setAutomatic(sim,mode){
   if(!pilotOptions(sim).includes(mode))return false;
   if(mode==='manual'){manualControl(sim);return true;}
   if(sim.automatic?.mode===mode&&!sim.automatic.hold)return true;
-  const b=sim.own,heading=wrap(b.heading/rad),knots=indicated(b);
+  const b=sim.own,heading=wrap(b.heading/rad),knots=b.spec.squareRig&&b.rig?.mode==='sail'?Math.max(0,b.speed/KNOT):indicated(b);
   delete sim.pilotNotice;
   const resume=mode==='berth'?berthResume(sim):null;
   if(resume&&!resume.ok){
@@ -222,6 +223,18 @@ export function stepAutomatic(sim,dt){
       s.targetKnots=clip(d?.knots??s.speed,0,s.speed);
       if(d)s.reason=d.reason;
 
+      if(b.spec.squareRig&&b.rig){
+        if(s.mode==='hold')s.windCourse??=s.targetHeading;
+        const aimed=s.mode==='hold'?s.windCourse:s.targetHeading;
+        s.targetHeading=wrap(windLeg(sim,aimed*rad,null,b.speed)/rad);
+        if(b.rig.mode!=='steam'){
+          b.routeSpeed=false;
+          const drive=adjustCanvas(sim,s.targetKnots);
+          s.engineKnots=drive;
+          s.reason=b.rig.assist?['機走補助','Engine assist']:b.rig.tack?['間切り','Tacking']:['帆走・風向追従','Sailing'];
+          if(s.mode==='hold')commandSpeed(b,drive);
+        }else delete s.engineKnots;
+      }
       b.steady={target:s.targetHeading,holding:false};
     }
     if(d){
@@ -243,6 +256,6 @@ export function stepAutomatic(sim,dt){
     // ahead order. Brake below the cap before resuming ahead power.
     const d=s.danger,brake=s.targetKnots===0?b.speed>KNOT:
       !!d&&d.reduction>0&&!d.through&&b.speed/KNOT>s.targetKnots+1.2;
-    commandSpeed(b,brake?-Math.min(3,b.spec.reverseKnots):s.targetKnots);
+    commandSpeed(b,brake?-Math.min(3,b.spec.reverseKnots):(s.engineKnots??s.targetKnots));
   }
 }

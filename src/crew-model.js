@@ -319,6 +319,11 @@ export function rigCrew(T,source){
         const post=bitts[i]??=doubleBitt();
         post.visible=true;post.position.copy(ship);post.rotation.y=-b.heading;
       }
+      if(pair.extra){
+        const receiver=bitts[8+i]??=doubleBitt();
+        receiver.visible=true;receiver.position.copy(post);
+        receiver.rotation.y=Math.atan2(face.edge.u-face.edge.x,face.edge.v-face.edge.z);
+      }
       const dir=post.clone().sub(ship);dir.y=0;dir.normalize();
       const wing=v(dir.z,0,-dir.x);
       // Stand behind the quay edge, offset across the lead. Step back

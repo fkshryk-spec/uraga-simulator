@@ -68,11 +68,11 @@ export function rulesButton(btn,mode,en,getEstimate){
       if(dim.url)source(d,dim.url,dim.note+' ↗');
       element(d,'p',t('収録した海岸線から参考線の横断幅と終点周辺の回頭余地を概算。潮位の個別補正はケアンズのみ。試算で問題がなくても安全な通航を保証しません。','Chart geometry is approximate. Only Cairns uses tide corrections here. Fit does not guarantee safe passage.'));
     }
-    if(['sunda','malacca','suva','portmoresby','honiara'].includes(mode)){
+    if(regions[mode]?.nz||['sunda','malacca','suva','portmoresby','honiara'].includes(mode)){
       const c=world[mode]?.credits;
       if(c){
         element(d,'h3',t('海岸・景観・航路の出典','Coast, scenery and routes'));
-        for(const key of ['coast','elevation','ortho','route','geometry','equipment','aids','shoals'])
+        for(const key of ['coast','database','elevation','ortho','route','geometry','equipment','aids','shoals'])
           if(c[key])element(d,'p',c[key]);
         const links={license:'OSM',source:'Mapzen',channelSource:'航路',tssSource:'TSS',aidsSource:'灯標',ngaLightsSource:'NGA',portSource:'港湾',equipmentSource:'岸壁設備',volcano:'火山'};
         for(const [key,label] of Object.entries(links))if(/^https:\/\//.test(c[key]))source(d,c[key],label+' ↗ ');

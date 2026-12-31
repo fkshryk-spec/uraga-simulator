@@ -190,13 +190,28 @@
     "shafts": 1,
     "bowThrusters": 2,
     "bowThrusterKw": 3000,
-    "bridgeView": [68.2,49.5,8.1],
+    "bridgeView": [
+      68.2,
+      49.5,
+      8.1
+    ],
     "serviceKnots": 22,
     "maxKnots": 22.5,
     "reverseKnots": 9,
     "telegraph": {
-      "ahead": [4.5,7.5,11.5,16,22.5],
-      "astern": [2,4,6,9],
+      "ahead": [
+        4.5,
+        7.5,
+        11.5,
+        16,
+        22.5
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        9
+      ],
       "steerageKt": 7
     },
     "turnRatio": 3.54,
@@ -449,15 +464,31 @@
     "draft": 9.2,
     "draftEstimate": false,
     "draftSource": "https://www.mod.go.jp/msdf/equipment/ships/agb/shirase/",
-    "bridgeView": [19.6, 22.8, 10],
+    "bridgeView": [
+      19.6,
+      22.8,
+      10
+    ],
     "propulsion": "diesel-electric",
     "shafts": 2,
     "maxKnots": 19.5,
     "reverseKnots": 7,
     "maxRudder": 35,
     "telegraph": {
-      "ahead": [3, 5, 8, 11, 14, 19.5],
-      "astern": [2, 3, 5, 7],
+      "ahead": [
+        3,
+        5,
+        8,
+        11,
+        14,
+        19.5
+      ],
+      "astern": [
+        2,
+        3,
+        5,
+        7
+      ],
       "steerageKt": 2.5
     },
     "iceLimit": 1.5,
@@ -493,13 +524,28 @@
     "displacementTons": 45100,
     "propulsion": "direct-diesel",
     "shafts": 1,
-    "bridgeView": [64.7,34.7,7.6],
+    "bridgeView": [
+      64.7,
+      34.7,
+      7.6
+    ],
     "maxKnots": 18,
     "reverseKnots": 8,
     "maxRudder": 35,
     "telegraph": {
-      "ahead": [4,6,9,12,18],
-      "astern": [2,4,6,8],
+      "ahead": [
+        4,
+        6,
+        9,
+        12,
+        18
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
       "steerageKt": 3
     },
     "handlingEstimate": true,
@@ -716,15 +762,31 @@
     "passengerCapacity": 12,
     "propulsion": "diesel-cpp",
     "shafts": 1,
-    "bridgeView": [35, 16.6, 10],
+    "bridgeView": [
+      35,
+      16.6,
+      10
+    ],
     "bridgeStarboardM": 2.2,
     "serviceKnots": 19,
     "maxKnots": 21.5,
     "reverseKnots": 8,
     "maxRudder": 35,
     "telegraph": {
-      "ahead": [4, 6, 8, 10, 19, 21.5],
-      "astern": [2, 4, 6, 8],
+      "ahead": [
+        4,
+        6,
+        8,
+        10,
+        19,
+        21.5
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
       "steerageKt": 2.5
     },
     "handlingEstimate": true,
@@ -1396,13 +1458,28 @@
     "powerKW": 26900,
     "ratedRpm": 80,
     "serviceKnots": 19.5,
-    "bridgeView": [-81, 42.2, 6],
+    "bridgeView": [
+      -81,
+      42.2,
+      6
+    ],
     "maxKnots": 19.5,
     "reverseKnots": 6.5,
     "maxRudder": 35,
     "telegraph": {
-      "ahead": [5.5, 7.5, 10, 12.5, 19.5],
-      "astern": [1.5, 3, 4.5, 6.5],
+      "ahead": [
+        5.5,
+        7.5,
+        10,
+        12.5,
+        19.5
+      ],
+      "astern": [
+        1.5,
+        3,
+        4.5,
+        6.5
+      ],
       "steerageKt": 5
     },
     "handlingEstimate": true,
@@ -2011,14 +2088,32 @@
     "draftEstimate": false,
     "draftSource": "https://www.khi.co.jp/corp/kjps/mini/mini9.html",
     "propulsion": "twin-waterjet",
-    "bridgeView": [8.9, 5.65, 8.5],
+    "bridgeView": [
+      8.9,
+      5.65,
+      8.5
+    ],
     "serviceKnots": 43,
     "maxKnots": 43,
     "reverseKnots": 6,
     "maxRudder": 30,
     "telegraph": {
-      "ahead": [1, 3, 6, 10, 15, 20, 30, 43],
-      "astern": [1, 2, 4, 6],
+      "ahead": [
+        1,
+        3,
+        6,
+        10,
+        15,
+        20,
+        30,
+        43
+      ],
+      "astern": [
+        1,
+        2,
+        4,
+        6
+      ],
       "speedDisplay": "numeric"
     },
     "turnRatio": 5.2,
@@ -2485,5 +2580,1675 @@
     "approximateSpeed": true,
     "displacementBasis": "standard",
     "handlingEstimate": true
+  },
+  "cadetGinga": {
+    "name": "銀河丸型",
+    "model": "passenger",
+    "appearance": "cadetGinga",
+    "cadet": true,
+    "squareRig": false,
+    "color": "#faf9ec",
+    "length": 116.4,
+    "beam": 18,
+    "draft": 6.1,
+    "draftSource": "https://www.jmets.ac.jp/ship/gingamaru/index.html",
+    "draftEstimate": false,
+    "gt": 6185,
+    "propulsion": "diesel-cpp",
+    "engineKw": 6600,
+    "engines": 1,
+    "psPerEngine": 8980,
+    "shafts": 1,
+    "blades": 4,
+    "pitch": "CPP",
+    "bowPs": 815,
+    "bridgeView": [
+      25.2,
+      15.1,
+      10
+    ],
+    "bridgeStarboardM": 1.35,
+    "serviceKnots": 18.65,
+    "maxKnots": 20.5,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        5,
+        7,
+        10,
+        18.65,
+        20.5
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnDrag": 3,
+    "portDrag": 1,
+    "portRadius": 0.92,
+    "turnRatio": 2.866,
+    "rudderExponent": 0.92,
+    "stopRatio": 5.7,
+    "thrustLag": 3.25,
+    "shiftDelay": 0,
+    "yawLag": 5.26,
+    "rudderRate": 2.85,
+    "followLag": 0.32,
+    "flowLag": 0.11,
+    "aheadGain": 1.46,
+    "asternGain": 1.25,
+    "washout": 0.37,
+    "lowSpeedGain": 0.1,
+    "rudderOrders": "merchant"
+  },
+  "cadetSeiun": {
+    "name": "青雲丸型",
+    "model": "passenger",
+    "appearance": "cadetSeiun",
+    "cadet": true,
+    "squareRig": false,
+    "color": "#faf9ec",
+    "length": 116,
+    "beam": 17.9,
+    "draft": 6.3,
+    "draftSource": "https://www.jmets.ac.jp/ship/seiunmaru/index.html",
+    "draftEstimate": false,
+    "gt": 5890,
+    "propulsion": "diesel-cpp",
+    "engineKw": 7722,
+    "engines": 1,
+    "psPerEngine": 10500,
+    "shafts": 1,
+    "blades": 4,
+    "pitch": "CPP",
+    "propellerDiameter": 4.7,
+    "bowPs": 761,
+    "bridgeView": [
+      25.2,
+      15.5,
+      10
+    ],
+    "bridgeStarboardM": 1.35,
+    "serviceKnots": 19.5,
+    "maxKnots": 20.4,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        5,
+        7,
+        10,
+        19.5,
+        20.4
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnDrag": 5.25,
+    "portDrag": 1.28,
+    "portRadius": 0.8,
+    "turnRatio": 2.54,
+    "rudderExponent": 0.92,
+    "stopRatio": 5.7,
+    "thrustLag": 3.25,
+    "shiftDelay": 0,
+    "yawLag": 12.7,
+    "rudderRate": 2.85,
+    "followLag": 0.32,
+    "flowLag": 0.11,
+    "aheadGain": 1.46,
+    "asternGain": 1.25,
+    "washout": 0.37,
+    "lowSpeedGain": 0.1,
+    "rudderOrders": "merchant"
+  },
+  "cadetNippon": {
+    "name": "日本丸型",
+    "model": "passenger",
+    "appearance": "cadetNippon",
+    "cadet": true,
+    "squareRig": true,
+    "color": "#faf9ec",
+    "length": 110.09,
+    "beam": 13.8,
+    "draft": 6.57,
+    "draftSource": "https://www.jmets.ac.jp/ship/nipponmaru/index.html",
+    "draftEstimate": false,
+    "gt": 2570,
+    "propulsion": "diesel-fpp",
+    "engineKw": 2206,
+    "engines": 2,
+    "psPerEngine": 1500,
+    "shafts": 2,
+    "blades": 4,
+    "pitch": "FPP",
+    "sailCount": 36,
+    "sailArea": 2760,
+    "squareArea": 1791,
+    "foreAftArea": 969,
+    "twinShaft": {
+      "maxEntryKt": 4,
+      "spacingM": 5.3,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "bridgeView": [
+      -21.58,
+      7.25,
+      0.7
+    ],
+    "bridgeStarboardM": 2.1,
+    "serviceKnots": 13.2,
+    "maxKnots": 14.33,
+    "reverseKnots": 6,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        5,
+        7,
+        10,
+        13.2,
+        14.33
+      ],
+      "astern": [
+        1,
+        2,
+        4,
+        6
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnDrag": 1.5,
+    "portDrag": 1,
+    "portRadius": 1,
+    "turnRatio": 3.65,
+    "rudderExponent": 0.92,
+    "stopRatio": 5,
+    "thrustLag": 6.5,
+    "shiftDelay": 4.8,
+    "yawLag": 12,
+    "rudderRate": 2.85,
+    "followLag": 0.32,
+    "flowLag": 0.11,
+    "aheadGain": 1.46,
+    "asternGain": 1.25,
+    "washout": 0.37,
+    "lowSpeedGain": 0.1,
+    "rudderOrders": "merchant"
+  },
+  "cadetKaiwo": {
+    "name": "海王丸型",
+    "model": "passenger",
+    "appearance": "cadetKaiwo",
+    "cadet": true,
+    "squareRig": true,
+    "color": "#faf9ec",
+    "length": 110.09,
+    "beam": 13.8,
+    "draft": 6.58,
+    "draftSource": "https://www.jmets.ac.jp/ship/kaiwomaru/index.html",
+    "draftEstimate": false,
+    "gt": 2556,
+    "propulsion": "diesel-cpp",
+    "engineKw": 2206,
+    "engines": 2,
+    "psPerEngine": 1500,
+    "shafts": 2,
+    "blades": 4,
+    "pitch": "CPP",
+    "sailCount": 36,
+    "sailArea": 2760,
+    "squareArea": 1791,
+    "foreAftArea": 969,
+    "twinShaft": {
+      "maxEntryKt": 4,
+      "spacingM": 5.3,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "bridgeView": [
+      -21.58,
+      7.25,
+      0.7
+    ],
+    "bridgeStarboardM": 2.1,
+    "serviceKnots": 12.95,
+    "maxKnots": 14.09,
+    "reverseKnots": 6,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        5,
+        7,
+        10,
+        12.95,
+        14.09
+      ],
+      "astern": [
+        1,
+        2,
+        4,
+        6
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnDrag": 1.5,
+    "portDrag": 1,
+    "portRadius": 1,
+    "turnRatio": 3.65,
+    "rudderExponent": 0.92,
+    "stopRatio": 5,
+    "thrustLag": 3.25,
+    "shiftDelay": 0,
+    "yawLag": 12,
+    "rudderRate": 2.85,
+    "followLag": 0.32,
+    "flowLag": 0.11,
+    "aheadGain": 1.46,
+    "asternGain": 1.25,
+    "washout": 0.37,
+    "lowSpeedGain": 0.1,
+    "rudderOrders": "merchant"
+  },
+  "jplh150": {
+    "name": "巡視船（ヘリ搭載大型・PLH）150.0m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "jplh150",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 150,
+    "beam": 16.5,
+    "draft": 7,
+    "draftEstimate": false,
+    "gt": 6500,
+    "passenger": false,
+    "propulsion": "codad-cpp",
+    "shafts": 2,
+    "bridgeView": [
+      28.4,
+      15,
+      5
+    ],
+    "serviceKnots": 14,
+    "maxKnots": 25,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        14,
+        25
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.78,
+    "rudderExponent": 0.68,
+    "stopRatio": 6.25,
+    "thrustLag": 7.2,
+    "shiftDelay": 0,
+    "yawLag": 8.15,
+    "rudderRate": 4,
+    "followLag": 0.4,
+    "flowLag": 0.11,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 7.26,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "guardType": "PLH",
+    "pitch": "CPP",
+    "mastHeight": 40,
+    "lightFit": [
+      [
+        -0.16666666666666666,
+        19.3
+      ],
+      [
+        -0.096,
+        37.3
+      ],
+      [
+        -0.16266666666666665,
+        14.2,
+        7.9
+      ],
+      7.8
+    ],
+    "speedBasis": "service",
+    "speedNote": [
+      "公表航海速力 25 kt。ゲーム上限 25 kt。",
+      "Service speed 25 kt · model cap 25 kt."
+    ],
+    "driveLabel": [
+      "CODAD 4基2軸・CPPは推定",
+      "CODAD, twin shaft · CPP assumed"
+    ],
+    "bowJet": true,
+    "draftSource": "https://zousen-shiryoukan.jasnaoe.or.jp/item/genre01/category01-03/item-053037/"
+  },
+  "jplh140": {
+    "name": "巡視船（ヘリ搭載大型・PLH）140.0m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "jplh140",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 140,
+    "beam": 16.5,
+    "draft": 5.2,
+    "draftEstimate": true,
+    "gt": 6000,
+    "passenger": false,
+    "propulsion": "codad-cpp",
+    "shafts": 2,
+    "bridgeView": [
+      29.5,
+      15.3,
+      5
+    ],
+    "serviceKnots": 14,
+    "maxKnots": 25,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        14,
+        25
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.78,
+    "rudderExponent": 0.68,
+    "stopRatio": 6.25,
+    "thrustLag": 6.92,
+    "shiftDelay": 0,
+    "yawLag": 7.74,
+    "rudderRate": 4,
+    "followLag": 0.4,
+    "flowLag": 0.11,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 7.26,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "guardType": "PLH",
+    "pitch": "CPP",
+    "mastHeight": 38,
+    "lightFit": [
+      [
+        -0.19285714285714287,
+        19.6
+      ],
+      [
+        -0.06857142857142857,
+        35.2
+      ],
+      [
+        -0.18214285714285713,
+        14.5,
+        7.9
+      ],
+      7.2
+    ],
+    "speedBasis": "min",
+    "speedNote": [
+      "公表下限 25 kt以上。ゲーム上限 25 kt。",
+      "Published minimum 25+ kt · model cap 25 kt."
+    ],
+    "driveLabel": [
+      "CODAD・CPP 2軸（推定）",
+      "CODAD · twin CPP (estimated)"
+    ],
+    "bowJet": true
+  },
+  "jpl120": {
+    "name": "巡視船（大型・PL）120.0m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "jpl120",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 120,
+    "beam": 14,
+    "draft": 4.6,
+    "draftEstimate": true,
+    "gt": 3500,
+    "passenger": false,
+    "propulsion": "diesel-cpp",
+    "shafts": 2,
+    "bridgeView": [
+      30,
+      13.3,
+      5
+    ],
+    "serviceKnots": 14,
+    "maxKnots": 25,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        14,
+        25
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.78,
+    "rudderExponent": 0.68,
+    "stopRatio": 6.25,
+    "thrustLag": 6.359999999999999,
+    "shiftDelay": 0,
+    "yawLag": 6.92,
+    "rudderRate": 4,
+    "followLag": 0.4,
+    "flowLag": 0.11,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 6.16,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "guardType": "PL",
+    "pitch": "CPP",
+    "mastHeight": 31,
+    "lightFit": [
+      [
+        -0.21666666666666667,
+        16.9
+      ],
+      [
+        -0.03666666666666667,
+        28.2
+      ],
+      [
+        -0.21666666666666667,
+        12.5,
+        6.65
+      ],
+      6.8
+    ],
+    "speedBasis": "min",
+    "speedNote": [
+      "公表下限 25 kt以上。ゲーム上限 25 kt。",
+      "Published minimum 25+ kt · model cap 25 kt."
+    ],
+    "driveLabel": [
+      "ディーゼル・CPP 2軸（推定）",
+      "Diesel · twin CPP (est.)"
+    ],
+    "bowJet": false
+  },
+  "jpl95": {
+    "name": "巡視船（大型・PL）95.0m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "jpl95",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 95,
+    "beam": 12.6,
+    "draft": 3.4,
+    "draftEstimate": true,
+    "gt": 1800,
+    "passenger": false,
+    "propulsion": "waterjet",
+    "bridgeView": [
+      16,
+      14.3,
+      5
+    ],
+    "serviceKnots": 16,
+    "maxKnots": 30,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        16,
+        30
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 1
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.28,
+    "rudderExponent": 0.68,
+    "stopRatio": 5.1,
+    "thrustLag": 2.1,
+    "shiftDelay": 0,
+    "yawLag": 5.895,
+    "rudderRate": 7,
+    "followLag": 0.25,
+    "flowLag": 0.07,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "guardType": "PL",
+    "pitch": "jet",
+    "mastHeight": 32,
+    "lightFit": [
+      [
+        -0.1368421052631579,
+        17.2
+      ],
+      [
+        0.029473684210526315,
+        29.2
+      ],
+      [
+        -0.12631578947368421,
+        13.5,
+        5.95
+      ],
+      5
+    ],
+    "speedBasis": "min",
+    "speedNote": [
+      "公表下限 30 kt以上。ゲーム上限 30 kt。",
+      "Published minimum 30+ kt · model cap 30 kt."
+    ],
+    "driveLabel": [
+      "ウォータージェット（等価2群・推定）",
+      "Waterjets · two groups (est.)"
+    ],
+    "bowJet": false
+  },
+  "jpl89": {
+    "name": "巡視船（大型・PL）89.0m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "jpl89",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 89,
+    "beam": 11,
+    "draft": 3.1,
+    "draftEstimate": true,
+    "gt": 1300,
+    "passenger": false,
+    "propulsion": "waterjet",
+    "bridgeView": [
+      15.5,
+      12.3,
+      5
+    ],
+    "serviceKnots": 16,
+    "maxKnots": 30,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        16,
+        30
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 1
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.28,
+    "rudderExponent": 0.68,
+    "stopRatio": 5.1,
+    "thrustLag": 2.1,
+    "shiftDelay": 0,
+    "yawLag": 5.649,
+    "rudderRate": 7,
+    "followLag": 0.25,
+    "flowLag": 0.07,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "guardType": "PL",
+    "pitch": "jet",
+    "mastHeight": 29,
+    "lightFit": [
+      [
+        -0.1348314606741573,
+        15
+      ],
+      [
+        0.014269662921348314,
+        26.5
+      ],
+      [
+        -0.12921348314606743,
+        11.5,
+        5.15
+      ],
+      4.5
+    ],
+    "speedBasis": "min",
+    "speedNote": [
+      "公表下限 30 kt以上。ゲーム上限 30 kt。",
+      "Published minimum 30+ kt · model cap 30 kt."
+    ],
+    "driveLabel": [
+      "ウォータージェット（等価2群・推定）",
+      "Waterjets · two groups (est.)"
+    ],
+    "bowJet": false
+  },
+  "jpm72": {
+    "name": "巡視船（中型・PM）72.0m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "jpm72",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 72,
+    "beam": 10,
+    "draft": 2.6,
+    "draftEstimate": true,
+    "gt": 650,
+    "passenger": false,
+    "propulsion": "waterjet",
+    "bridgeView": [
+      9.6,
+      9.5,
+      2
+    ],
+    "serviceKnots": 14,
+    "maxKnots": 25,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        14,
+        25
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 1
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.28,
+    "rudderExponent": 0.68,
+    "stopRatio": 5.1,
+    "thrustLag": 2.1,
+    "shiftDelay": 0,
+    "yawLag": 4.952,
+    "rudderRate": 7,
+    "followLag": 0.25,
+    "flowLag": 0.07,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "guardType": "PM",
+    "pitch": "jet",
+    "mastHeight": 26,
+    "lightFit": [
+      [
+        -0.09722222222222222,
+        12.5
+      ],
+      [
+        0.06666666666666667,
+        23.2
+      ],
+      [
+        -0.07777777777777778,
+        8.7,
+        4.65
+      ],
+      4
+    ],
+    "speedBasis": "min",
+    "speedNote": [
+      "公表下限 25 kt以上。ゲーム上限 25 kt。",
+      "Published minimum 25+ kt · model cap 25 kt."
+    ],
+    "driveLabel": [
+      "ウォータージェット（等価2群・推定）",
+      "Waterjets · two groups (est.)"
+    ],
+    "bowJet": false
+  },
+  "jpm56": {
+    "name": "巡視船（中型・PM）56.0m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "jpm56",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 56,
+    "beam": 8.5,
+    "draft": 2.1,
+    "draftEstimate": true,
+    "gt": 335,
+    "passenger": false,
+    "propulsion": "waterjet",
+    "bridgeView": [
+      9.4,
+      7.72,
+      7
+    ],
+    "serviceKnots": 18,
+    "maxKnots": 35,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        18,
+        35
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 1
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.28,
+    "rudderExponent": 0.68,
+    "stopRatio": 5.1,
+    "thrustLag": 2.1,
+    "shiftDelay": 0,
+    "yawLag": 4.296,
+    "rudderRate": 7,
+    "followLag": 0.25,
+    "flowLag": 0.07,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "guardType": "PM",
+    "pitch": "jet",
+    "mastHeight": 20.2,
+    "lightFit": [
+      [
+        -0.125,
+        9.719999999999999
+      ],
+      [
+        0.05357142857142857,
+        18.786
+      ],
+      [
+        -0.125,
+        7.1,
+        3.9
+      ],
+      3.4000000000000004
+    ],
+    "speedBasis": "min",
+    "speedNote": [
+      "公表下限 35 kt以上。ゲーム上限 35 kt。",
+      "Published minimum 35+ kt · model cap 35 kt."
+    ],
+    "driveLabel": [
+      "ウォータージェット（等価2群・推定）",
+      "Waterjets · two groups (est.)"
+    ],
+    "bowJet": false
+  },
+  "jps46": {
+    "name": "巡視船（小型・PS）46.0m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "jps46",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 46,
+    "beam": 7.5,
+    "draft": 1.65,
+    "draftEstimate": true,
+    "gt": 195,
+    "passenger": false,
+    "propulsion": "waterjet",
+    "bridgeView": [
+      7.85,
+      6.58,
+      7
+    ],
+    "serviceKnots": 18,
+    "maxKnots": 35,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        18,
+        35
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 1
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.28,
+    "rudderExponent": 0.68,
+    "stopRatio": 5.1,
+    "thrustLag": 2.1,
+    "shiftDelay": 0,
+    "yawLag": 3.886,
+    "rudderRate": 7,
+    "followLag": 0.25,
+    "flowLag": 0.07,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "guardType": "PS",
+    "pitch": "jet",
+    "mastHeight": 17.4,
+    "lightFit": [
+      [
+        0.021739130434782608,
+        16.182
+      ],
+      null,
+      [
+        -0.13043478260869565,
+        5.9,
+        3.4
+      ],
+      3
+    ],
+    "speedBasis": "min",
+    "speedNote": [
+      "公表下限 35 kt以上。ゲーム上限 35 kt。",
+      "Published minimum 35+ kt · model cap 35 kt."
+    ],
+    "driveLabel": [
+      "ウォータージェット使用・複合推進を等価2群に簡略化",
+      "Waterjet fit · mixed propulsion approximated by two groups"
+    ],
+    "bowJet": false
+  },
+  "jps50": {
+    "name": "巡視船（小型高速・PS）50.0m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "jps50",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 50,
+    "beam": 8,
+    "draft": 1.8,
+    "draftEstimate": true,
+    "gt": 220,
+    "passenger": false,
+    "propulsion": "waterjet",
+    "bridgeView": [
+      8.8,
+      7.18,
+      7
+    ],
+    "serviceKnots": 18,
+    "maxKnots": 40,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        18,
+        40
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 1
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.28,
+    "rudderExponent": 0.68,
+    "stopRatio": 5.1,
+    "thrustLag": 2.1,
+    "shiftDelay": 0,
+    "yawLag": 4.050000000000001,
+    "rudderRate": 7,
+    "followLag": 0.25,
+    "flowLag": 0.07,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "guardType": "PS",
+    "pitch": "jet",
+    "mastHeight": 21.8,
+    "lightFit": [
+      [
+        -0.14,
+        9.18
+      ],
+      [
+        0.06,
+        20.274
+      ],
+      [
+        -0.14,
+        6.5,
+        3.7
+      ],
+      3.2
+    ],
+    "speedBasis": "min",
+    "speedNote": [
+      "公表下限 40 kt以上。ゲーム上限 40 kt。",
+      "Published minimum 40+ kt · model cap 40 kt."
+    ],
+    "driveLabel": [
+      "ウォータージェット（等価2群・推定）",
+      "Waterjets · two groups (est.)"
+    ],
+    "bowJet": false
+  },
+  "jpc35": {
+    "name": "巡視艇（35m型・PC）37.0m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "jpc35",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 37,
+    "beam": 6.7,
+    "draft": 1.55,
+    "draftEstimate": true,
+    "gt": 125,
+    "passenger": false,
+    "propulsion": "waterjet",
+    "bridgeView": [
+      4.75,
+      5.94,
+      7
+    ],
+    "serviceKnots": 14,
+    "maxKnots": 25,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        14,
+        25
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 1
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.28,
+    "rudderExponent": 0.68,
+    "stopRatio": 5.1,
+    "thrustLag": 2.1,
+    "shiftDelay": 0,
+    "yawLag": 3.5170000000000003,
+    "rudderRate": 7,
+    "followLag": 0.25,
+    "flowLag": 0.07,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "guardType": "PC",
+    "pitch": "jet",
+    "mastHeight": 14.6,
+    "lightFit": [
+      [
+        0.02702702702702703,
+        13.578000000000001
+      ],
+      null,
+      [
+        -0.0972972972972973,
+        5.35,
+        3
+      ],
+      2.68
+    ],
+    "speedBasis": "assumed",
+    "speedNote": [
+      "模擬上限（推定） 25 kt。ゲーム上限 25 kt。",
+      "Assumed cap 25 kt · model cap 25 kt."
+    ],
+    "driveLabel": [
+      "ウォータージェット（等価2群・推定）",
+      "Waterjets · two groups (est.)"
+    ],
+    "bowJet": false
+  },
+  "jpc30": {
+    "name": "巡視艇（30m型・PC）32.0m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "jpc30",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 32,
+    "beam": 6.5,
+    "draft": 1.32,
+    "draftEstimate": true,
+    "gt": 100,
+    "passenger": false,
+    "propulsion": "waterjet",
+    "bridgeView": [
+      6.05,
+      5.46,
+      7
+    ],
+    "serviceKnots": 18,
+    "maxKnots": 36,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        18,
+        36
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 1
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.28,
+    "rudderExponent": 0.68,
+    "stopRatio": 5.1,
+    "thrustLag": 2.1,
+    "shiftDelay": 0,
+    "yawLag": 3.3120000000000003,
+    "rudderRate": 7,
+    "followLag": 0.25,
+    "flowLag": 0.07,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "guardType": "PC",
+    "pitch": "jet",
+    "mastHeight": 13.8,
+    "lightFit": [
+      [
+        0.03125,
+        12.834000000000001
+      ],
+      null,
+      [
+        -0.15625,
+        4.85,
+        2.9
+      ],
+      2.6
+    ],
+    "speedBasis": "min",
+    "speedNote": [
+      "公表下限 36 kt以上。ゲーム上限 36 kt。",
+      "Published minimum 36+ kt · model cap 36 kt."
+    ],
+    "driveLabel": [
+      "ウォータージェット（等価2群・推定）",
+      "Waterjets · two groups (est.)"
+    ],
+    "bowJet": false
+  },
+  "jpc23": {
+    "name": "巡視艇（23m型・PC）27.0m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "jpc23",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 27,
+    "beam": 5.6,
+    "draft": 1.2,
+    "draftEstimate": true,
+    "gt": 64,
+    "passenger": false,
+    "propulsion": "diesel-fpp",
+    "shafts": 2,
+    "bridgeView": [
+      5.25,
+      4.97,
+      7
+    ],
+    "serviceKnots": 14,
+    "maxKnots": 25,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        14,
+        25
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.78,
+    "rudderExponent": 0.68,
+    "stopRatio": 6.25,
+    "thrustLag": 3.7560000000000002,
+    "shiftDelay": 2,
+    "yawLag": 3.107,
+    "rudderRate": 4,
+    "followLag": 0.4,
+    "flowLag": 0.11,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 2.464,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "guardType": "PC",
+    "pitch": "FPP",
+    "mastHeight": 11.8,
+    "lightFit": [
+      [
+        0.037037037037037035,
+        10.974000000000002
+      ],
+      null,
+      [
+        -0.14814814814814814,
+        4.4,
+        2.5
+      ],
+      2.2399999999999998
+    ],
+    "speedBasis": "assumed",
+    "speedNote": [
+      "模擬上限（推定） 25 kt。ゲーム上限 25 kt。",
+      "Assumed cap 25 kt · model cap 25 kt."
+    ],
+    "driveLabel": [
+      "ディーゼル・FPP 2軸（推定）",
+      "Diesel · twin FPP (est.)"
+    ],
+    "bowJet": false
+  },
+  "jcl20": {
+    "name": "巡視艇（20m型・CL）20.0m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "jcl20",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 20,
+    "beam": 4.5,
+    "draft": 1.05,
+    "draftEstimate": true,
+    "gt": 26,
+    "passenger": false,
+    "propulsion": "diesel-fpp",
+    "shafts": 2,
+    "bridgeView": [
+      3.92,
+      4.02,
+      7
+    ],
+    "serviceKnots": 16,
+    "maxKnots": 30,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        16,
+        30
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.78,
+    "rudderExponent": 0.68,
+    "stopRatio": 6.25,
+    "thrustLag": 3.56,
+    "shiftDelay": 2,
+    "yawLag": 2.8200000000000003,
+    "rudderRate": 4,
+    "followLag": 0.4,
+    "flowLag": 0.11,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 1.98,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "guardType": "CL",
+    "pitch": "FPP",
+    "mastHeight": 9.95,
+    "lightFit": [
+      [
+        0.05,
+        9.253499999999999
+      ],
+      null,
+      [
+        -0.15,
+        3.5,
+        2
+      ],
+      1.8
+    ],
+    "speedBasis": "min",
+    "speedNote": [
+      "公表下限 30 kt以上。ゲーム上限 30 kt。",
+      "Published minimum 30+ kt · model cap 30 kt."
+    ],
+    "driveLabel": [
+      "ディーゼル・FPP 2軸（推定）",
+      "Diesel · twin FPP (est.)"
+    ],
+    "bowJet": false
+  },
+  "usnsc": {
+    "name": "巡視船（大型・NSC）127.4064m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "usnsc",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 127.4064,
+    "beam": 16.4592,
+    "draft": 6.858,
+    "draftEstimate": false,
+    "passenger": false,
+    "propulsion": "codag-cpp",
+    "shafts": 2,
+    "bridgeView": [
+      23.4,
+      15.55,
+      7
+    ],
+    "serviceKnots": 16,
+    "maxKnots": 28,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        16,
+        28
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.4186,
+    "rudderExponent": 0.68,
+    "stopRatio": 5.489,
+    "thrustLag": 6.5673792,
+    "shiftDelay": 0,
+    "yawLag": 7.2236624,
+    "rudderRate": 4,
+    "followLag": 0.4,
+    "flowLag": 0.11,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 7.242,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "guardType": "NSC",
+    "pitch": "CPP",
+    "mastHeight": 41,
+    "lightFit": [
+      [
+        -0.14912908613696016,
+        21.4
+      ],
+      [
+        -0.062006304235893955,
+        37.1
+      ],
+      [
+        -0.14912908613696016,
+        13.3,
+        7.65
+      ],
+      5.2
+    ],
+    "speedBasis": "max",
+    "speedNote": [
+      "公表最大速力 28 kt。ゲーム上限 28 kt。",
+      "Published maximum 28 kt · model cap 28 kt."
+    ],
+    "driveLabel": [
+      "CODAG・CPP 2軸",
+      "CODAG · twin CPP"
+    ],
+    "bowJet": true,
+    "draftSource": "https://www.dcms.uscg.mil/Portals/10/CG-9/Acquisition%20PDFs/Factsheets/NSC_0625.pdf"
+  },
+  "usopc": {
+    "name": "巡視船（大型・OPC）109.728m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "usopc",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 109.728,
+    "beam": 16.4592,
+    "draft": 5.1816,
+    "draftEstimate": false,
+    "passenger": false,
+    "propulsion": "diesel-cpp",
+    "shafts": 2,
+    "bridgeView": [
+      31.2,
+      14.4,
+      7
+    ],
+    "serviceKnots": 14,
+    "maxKnots": 22.5,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        14,
+        22.5
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.78,
+    "rudderExponent": 0.68,
+    "stopRatio": 6.25,
+    "thrustLag": 6.072384,
+    "shiftDelay": 0,
+    "yawLag": 6.498848,
+    "rudderRate": 4,
+    "followLag": 0.4,
+    "flowLag": 0.11,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 7.242,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "guardType": "OPC",
+    "pitch": "CPP",
+    "mastHeight": 36.5,
+    "lightFit": [
+      [
+        -0.23694954797317003,
+        19.1
+      ],
+      [
+        -0.15492855059784194,
+        32.8
+      ],
+      [
+        -0.23694954797317003,
+        12.2,
+        7.55
+      ],
+      4.95
+    ],
+    "speedBasis": "sustained",
+    "speedNote": [
+      "公表持続速力 22.5 kt。ゲーム上限 22.5 kt。",
+      "Sustained speed 22.5 kt · model cap 22.5 kt."
+    ],
+    "driveLabel": [
+      "ディーゼル・CPP 2軸",
+      "Diesel · twin CPP"
+    ],
+    "bowJet": true,
+    "draftSource": "https://www.dcms.uscg.mil/Portals/10/CG-9/Acquisition%20PDFs/Factsheets/OPC_0523.pdf"
+  },
+  "usfrc": {
+    "name": "巡視船（小型・FRC）46.9392m",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "usfrc",
+    "rudderOrders": "merchant",
+    "color": "#e0ecea",
+    "length": 46.9392,
+    "beam": 7.62,
+    "draft": 2.8956,
+    "draftEstimate": false,
+    "passenger": false,
+    "propulsion": "diesel-fpp",
+    "shafts": 2,
+    "bridgeView": [
+      5.45,
+      6.97,
+      5.5
+    ],
+    "serviceKnots": 16,
+    "maxKnots": 28,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        16,
+        28
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.78,
+    "rudderExponent": 0.68,
+    "stopRatio": 6.25,
+    "thrustLag": 4.3142976,
+    "shiftDelay": 2,
+    "yawLag": 3.9245072,
+    "rudderRate": 4,
+    "followLag": 0.4,
+    "flowLag": 0.11,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 3.353,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "guardType": "FRC",
+    "pitch": "FPP",
+    "mastHeight": 16.4,
+    "lightFit": [
+      [
+        0.06178204997102635,
+        15.9
+      ],
+      null,
+      [
+        0.06817329651975322,
+        5.87,
+        3.53
+      ],
+      2.87
+    ],
+    "speedBasis": "min",
+    "speedNote": [
+      "公表下限 28 kt以上。ゲーム上限 28 kt。",
+      "Published minimum 28+ kt · model cap 28 kt."
+    ],
+    "driveLabel": [
+      "ディーゼル・FPP 2軸",
+      "Diesel · twin FPP"
+    ],
+    "bowJet": true,
+    "draftSource": "https://www.dcms.uscg.mil/Portals/10/CG-9/Acquisition%20PDFs/Factsheets/FRC.pdf"
   }
 }

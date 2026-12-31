@@ -6,6 +6,10 @@ import {homeClearance} from './home-clearance.js';
 const ft=.3048;
 export const waterDimensions={
   ...homeClearance,...extraClearance,
+  auckland:{depth:12.5,note:'ランギトト水道の最低浚渫水深。余裕水深や潮位を除く。',url:refs.nzAKL+'#page=7'},
+  wellington:{depth:11,note:'2018年の港内リスク評価に記載された入口航路の参考値。現況未確認。',url:refs.nzWLG2018},
+  lyttelton:{depth:13.3,basin:615,note:'主航路の維持水深と外側回頭水域の幅。岸壁別の条件は未確認。',url:refs.nzLYT},
+  tauranga:{depth:14.5,note:'内港航路の浚渫水深。外側の15.8 mや岸壁水深とは別。',url:refs.nzTRG.split('#')[0]+'#page=20'},
   honiara:{depth:11,basin:300,note:'ポイントクルーズ沖の回頭水域。岸壁の最大喫水とは別',url:refs.honiaraInfo},
   suva:{depth:20,basin:300,note:'スバ港の回頭水域。岸壁の最大喫水とは別',url:refs.suva},
   kaohsiung:{depth:17,width:183,basin:600,note:'第二港口・航路17.6 m、回頭水域17 m',url:'https://www.twport.com.tw/zh-tw/business/PortInfo?a=512'},

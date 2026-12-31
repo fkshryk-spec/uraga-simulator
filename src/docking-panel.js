@@ -128,7 +128,7 @@ export function dockingPanel(getSim,tr,changed,modeChanged=()=>{}){
     const twin=gear.kind==='twin',pod=gear.kind==='pod',electric=gear.kind==='electric';
     const rotation=gear.rotation==='inward'?tr('内回り','Inward'):tr('外回り','Outward');
     const jet=gear.kind==='jet';
-    const title=el('strong',jet?tr('双ウォータージェット','Twin waterjets'):electric?tr('電気推進・双ポッド','Twin electric pods'):
+    const title=el('strong',gear.jetGroups?tr('水噴射・左右2群（推定）','Port / stbd jet groups (est.)'):jet?tr('双ウォータージェット','Twin waterjets'):electric?tr('電気推進・双ポッド','Twin electric pods'):
       gear.linked?tr('2軸・連動舵 ','Twin · common helm ')+gear.pitch:
       pod?tr('CRP ポッド','CRP pod'):twin?tr('2軸2舵 ','Twin ')+gear.pitch+' · '+rotation:tr('単軸・単舵 ','Single ')+gear.pitch);
     panel.classList.toggle('driveTwin',twin||electric||jet);

@@ -52,8 +52,9 @@ export function issueHorn(sim,duration){
   return {...counts,played:soundHorn(sim.own,duration)};
 }
 export function setupHorn(getSim,tr){
-  let timer=null;
+  let timer=null,poll=null;
   function clear(){
+    clearInterval(poll);
     clearTimeout(timer);
     $('hornFeedback').hidden=true;
     for(const id of ['hornShort','hornLong'])$(id).classList.remove('playing');
@@ -65,13 +66,29 @@ export function setupHorn(getSim,tr){
     const duration=long?LONG_BLAST:1;
     const {played,reach,small,fishing}=issueHorn(sim,duration);
     const feedback=$('hornFeedback');
-    feedback.textContent=(long?tr('長音','Long'):tr('短音','Short'))+tr(' · 推定範囲内 ',' · Within range ')+reach+tr('隻',' vessels')+
+    feedback.textContent=tr('推定範囲内 ','Within range ')+reach+tr('隻',' vessels')+
         (small?tr('（航行中の小型艇',' (moving pleasure craft ')+small+tr('隻）',')'):'')+
         (fishing?tr('（操業漁船',' (fishing boats ')+fishing+tr('隻）',')'):'');
     $(long?'hornLong':'hornShort').classList.add('playing');
     if(!played)feedback.textContent+=' · '+(bridgeGain('whistle')?tr('音声を再生できません','Audio unavailable'):tr('消音中','Muted'));
+    const lead=long?tr('長音1回 · 例 狭水道の死角','1 long · e.g. blind bend'):
+      tr('短音1回 · 互いに見えるときの動力船の右転','1 short · turning to starboard in sight');
+    const detail=feedback.textContent,signal=sim.signal;
+    let previous;
+    function update(){
+      if(getSim()!==sim||sim.signal!==signal)return clear();
+      const phase=signal.response||'none';
+      if(phase===previous)return;
+      previous=phase;
+      const note=phase==='waiting'?tr('前方船へ伝搬中','Travelling to CPU vessel'):
+        phase==='moving'?tr('CPU船が退避中','CPU moving clear'):
+        phase==='hold'?tr('CPU船の退避余地なし','CPU unable to move clear'):
+        phase==='clear'?tr('CPU船が退避動作を終了','CPU manoeuvre ended'):'';
+      feedback.textContent=lead+' · '+detail+(note?' · '+note:'');
+    }
+    update();poll=setInterval(update,200);
     feedback.hidden=false;
-    timer=setTimeout(clear,Math.max(1700,duration*1000));
+    timer=setTimeout(clear,signal.response?8500:4600);
   }
   for(const id of ['hornShort','hornLong'])$(id).onclick=()=>{$(id).blur();play(id==='hornLong');};
   $('hornInfo').onclick=()=>{

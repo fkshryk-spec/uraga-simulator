@@ -1,0 +1,64 @@
+/* Shared sail controls. The closed trigger fits alongside the autopilot. */
+#rigSolo{position:fixed;z-index:14;top:calc(clamp(16px,3.2vh,43px) + 64px);left:50%;transform:translateX(-50%)}
+#rigSolo[hidden],#rigSheet[hidden],#rigToggle[hidden],
+body:is(.launching,.clean,.navChartOpen,.watching,.usingOptics) :is(#rigSolo,#rigSheet){display:none!important}
+#spanStack #apBar #rigToggle,#rigSolo #rigToggle{
+  font:650 12px/1.25 var(--type,system-ui);font-variant-numeric:tabular-nums;
+  color:#affcee;border:1px solid #83dbd9aa;background:#0a3245f5;
+  padding:6px 10px;white-space:nowrap;cursor:pointer;pointer-events:auto;border-radius:8px;
+}
+#spanStack #apBar #rigToggle[aria-expanded=true],#rigSolo #rigToggle[aria-expanded=true],
+#rigSheet button[aria-pressed=true]{background:#85edd6;color:#0c303d;border-color:#85edd6}
+#rigSheet{
+  position:fixed;z-index:16;display:flex;flex-direction:column;box-sizing:border-box;
+  max-width:calc(100vw - 16px);border:1px solid #83cbd894;border-radius:13px;
+  color:#effbff;background:#071f30f7;box-shadow:0 8px 24px #03152563;pointer-events:auto;
+  font:550 12px/1.35 var(--type,system-ui);font-variant-numeric:tabular-nums;text-align:left;
+}
+#rigSheet *{box-sizing:border-box;min-width:0}
+#rigSheet .rigTop{display:flex;align-items:center;gap:7px;padding:5px 9px;border-bottom:1px solid #779aab54;flex:none}
+#rigHeading{font-size:14px}
+#rigSummary{color:#8debdc;font-weight:600;margin-right:auto;white-space:nowrap}
+#rigSheet .rigContent{display:grid;gap:9px;padding:9px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y}
+#rigStatus{font-size:12px;color:#a9e7ff}
+#rigStatus:empty{display:none}
+#rigStatus[data-warning=yes]{color:#ffd292}
+#rigSheet .rigTriple,#rigSheet .rigPair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#rigSheet .rigPair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#rigSheet #rigViews{border-top:1px solid #759fb955;padding-top:9px}
+#rigSheet label{display:grid;gap:3px;font-size:12px;color:#bdd6e0}
+#rigSheet .rigAngle{display:grid;grid-template-columns:5.9em minmax(45px,1fr) 5em;align-items:center;gap:7px}
+#rigSheet .rigAngle label{display:block}
+#rigAngle{color:#91f2dc}
+#rigSheet :is(button,select,input){font:600 13px var(--type,system-ui);font-variant-numeric:tabular-nums;cursor:pointer;color:#f4fbff;pointer-events:auto;touch-action:manipulation}
+#rigSheet :is(button,select,input[type=number]){background:#12374b;border:1px solid #547488;border-radius:7px;min-height:35px;padding:3px 5px}
+body #rigSheet button[aria-pressed=true]{background:#85edd6;color:#0c303d;border-color:#85edd6}
+#rigSheet #rigClose{min-height:30px;padding-inline:9px;font-size:12px}
+#rigSheet :is(select,input){width:100%}
+#rigSheet input[type=range]{touch-action:none;accent-color:#85edd6;height:34px;margin:0}
+#rigSheet input[type=number]{cursor:text}
+#rigSheet :is(input,select,button):disabled{opacity:.55;cursor:default}
+#rigSheet :focus-visible,#rigToggle:focus-visible{outline:2px solid #ffe0a0;outline-offset:1px}
+@media(max-width:680px){
+  #rigSolo{top:99px}
+  #rigSheet input[type=number],#rigSheet select{font-size:16px}
+  #rigSheet :is(button,select,input[type=number]){min-height:39px}
+  #rigSheet button{font-size:12px}
+  #spanStack #apBar #rigToggle{padding-inline:7px}
+  #apControl.hasOrders:has(#rigToggle:not([hidden])) #apBar{min-width:0}
+}
+@media(max-height:650px){
+  #rigSolo{top:57px}
+  #rigSheet .rigContent{gap:5px;padding:6px}
+  #rigSheet :is(button,select,input[type=number]){min-height:31px}
+  #rigSheet .rigTop{padding:3px 7px}
+  #rigSheet #rigViews{padding-top:5px}
+  #spanStack #apBar #rigToggle{padding:4px 7px}
+}
+@media(max-width:359px){
+  #rigSheet .rigContent{padding-inline:6px}
+  #rigSheet :is(.rigPair,.rigTriple){gap:4px}
+  #rigSheet select{padding-inline:1px}
+  #rigSummary{font-size:11px}
+  #rigHeading{font-size:12px}
+}

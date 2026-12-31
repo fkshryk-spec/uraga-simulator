@@ -671,7 +671,10 @@ body.clean #eyeSlash{display:block}
 #hornBox #hornShort{flex:1.7}
 #hornBox button svg{width:15px;height:15px}
 #hornBox #hornInfo{flex:0 0 26px;background:none;border-color:transparent}
-#hornFeedback{font-size:11px;padding:1px 9px 6px;color:#ffdb93}
+#hornFeedback{font-size:12px;line-height:1.45;padding:1px 9px 6px;color:#ffdb93;max-width:min(26em,78vw)}
+@media(max-width:680px),(max-height:530px){
+  main #training:not(.folded){z-index:17}
+}
 #hornSummary{white-space:pre-line;color:#92f1df;font-weight:600}
 .aisHorn{display:flex;align-items:center;gap:9px;font-size:11px;line-height:1.45;color:#b9d7e3;margin:5px 0;flex-wrap:wrap}
 .aisHorn button{color:#98f5e3}
@@ -1217,6 +1220,15 @@ body:is(.launching,.clean,.navChartOpen,.watching,.usingOptics) #apControl{displ
 @media(max-height:650px){#apControl{top:57px}#apData{padding-block:4px;line-height:1.22}#apMenu{max-height:48vh}}
 
 
+/* Keep warnings below the manual pilot bar as well as the open orders. */
+#notice{max-width:calc(100vw - 20px);white-space:normal;overflow-wrap:anywhere}
+@media(min-width:681px){
+  body:has(#apControl:not(.hasOrders,[hidden])) #notice{top:calc(clamp(16px,3.2vh,43px) + 103px)}
+}
+@media(min-width:681px) and (max-height:650px){
+  body:has(#apControl:not(.hasOrders,[hidden])) #notice{top:96px}
+}
+body:has(#quayReadout:not([hidden])):has(#apControl:not(.hasOrders,[hidden])) #notice{top:calc(var(--quay-y) + 131px)}
 /* Give the quay gauges their own row, also on a portrait phone. */
 body:has(#quayReadout:not([hidden])) #apControl{top:calc(var(--quay-y) + 92px)}
 body:has(#apData.contact:not([hidden]),#apHandover:not([hidden])) #notice{--ap-extra:36px}

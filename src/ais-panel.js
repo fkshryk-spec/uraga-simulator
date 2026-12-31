@@ -78,7 +78,7 @@ function trafficStatus(t,en,tr){
   const route=clean(en&&v?.routeNameEn)||clean(v?.routeName);
   const source=v?.source==='ais'?tr('AIS仕向地を参照','From AIS destination'):
     v?.source==='inferred'?tr('推定','Inferred'):tr('模擬','Simulated');
-  const reason=t.routeHeld?tr('経路の推定を保留・船位保持','No route assigned · holding position'):
+  const reason=t.whistleLeg?tr('汽笛を受けて進路を調整中（模擬）','Responding to whistle (simulated)'):t.routeHeld?tr('経路の推定を保留・船位保持','No route assigned · holding position'):
     Object.hasOwn(adjustmentNames,rule)?tr(...adjustmentNames[rule]):
     rule?tr('航行調整','Manoeuvring'):factor<.999&&!v?.arrived?tr('速力調整','Speed adjustment'):'';
   const target=rule?(t.giveWayTo==='自船'?tr('自船','Own ship'):clean(t.giveWayTo)):'';

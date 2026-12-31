@@ -179,5 +179,9 @@
 ["fukuyama","福山港",133.433333,34.433333,"WPI","Fukuyama",[61605,"Fukuyama",17.1,null,null,null,true,false,[]]],
 ["niihama","新居浜港",133.283333,33.983333,"WPI","Niihama",[62080,"Niihama",14.0,null,null,null,false,false,[]]],
 ["onomichi","尾道糸崎港",133.166667,34.383333,"WPI","Onomichi-Itozaki",[61630,"Onomichi-Itozaki",9.4,null,null,null,false,false,[]]],
-["amagasaki","尼崎西宮芦屋港・尼崎",135.383333,34.7,"WPI","Amagasaki",[61555,"Amagasaki",9.4,null,null,null,true,false,[]]]
+["amagasaki","尼崎西宮芦屋港・尼崎",135.383333,34.7,"WPI","Amagasaki",[61555,"Amagasaki",9.4,null,null,null,true,false,[]]],
+["auckland","オークランド港・ニュージーランド",174.781,-36.844,"data/auckland.json","Auckland · New Zealand",null],
+["wellington","ウェリントン港・ニュージーランド",174.786,-41.28,"data/wellington.json","Wellington · New Zealand",null],
+["lyttelton","リトルトン港・ニュージーランド",172.719,-43.607,"data/lyttelton.json","Lyttelton · New Zealand",null],
+["tauranga","タウランガ港・ニュージーランド",176.1833,-37.65,"data/tauranga.json","Tauranga · New Zealand",null]
 ]

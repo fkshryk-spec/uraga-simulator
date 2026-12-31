@@ -6,6 +6,7 @@ import {simpleCurtain} from './works-view.js';
 import {escort161} from './escort161.js';
 import {escort133} from './escort133.js';
 import { escort } from './escort.js';
+import {guardHulls} from './patrol-register.js';
 import {patrolLarge,patrolSmall} from './coastguard.js';
 import { asev } from './asev.js';
 import { containerShip,ultraContainer } from './container.js';
@@ -764,8 +765,22 @@ const models = new Map([
   ['asev', [190, 25, asev]],
 ]);
 const civilModels=new Map([
+  // Waterline silhouettes only during asynchronous GLB delivery.
+  ...[['cadetGinga',116.4,18,28.98],['cadetSeiun',116,17.9,29.38],['cadetNippon',110.09,13.8,50],['cadetKaiwo',110.09,13.8,50]]
+    .map(([id,l,b,h])=>[id,[l,b,({hull,tube})=>{
+      const r=b/2,k=l/2;
+      hull([[-k,.05,5,2],[-k*.83,r*.52,4],[-k*.4,r,4],[k*.54,r,4],[k*.9,r*.7,4],[k,r*.24,4]],
+        [[-.2,.79],[.1,1,0x254477],[1,1,white]],0xc4ad90);
+      for(const z of h===50?[-.48,-.14,.2,.57]:[-.3])tube(white,[0,3,k*z],[0,h,k*z],.17,6);
+    }]]),
   // Lean waterline silhouette used during streaming and by distant traffic.
   // Minimal hull during download. The detailed Blender mesh replaces this via fleetKey.
+  ...guardHulls.map(({appearance:id,length:l,beam:b,mastHeight:h})=>[id,[l,b,({hull,tube})=>{
+    const r=b/2,k=l/2;
+    hull([[-k,.05,r*.78],[-k*.8,r*.65,r*.68],[-k*.38,r,r*.58],[k*.55,r,r*.44],[k,r*.88,r*.37]],
+      [[-.25,.8],[.1,.98,0x174c71],[1,1,white]],0x778894);
+    tube(white,[0,r*.5,-k*.12],[0,h,-k*.12],.006*b,6);
+  }]]),
   ['patrol428',[42.8,7,({hull,tube})=>{
     hull([[-21.4,.06,4.6,2.5],[-19,1.65,4.1,1],[-14,3,3.8],[-8,3.5,3.6],
       [3,3.5,3.3],[4,3.5,1.7],[15,3.45,1.7],[21.4,3.1,1.7]],

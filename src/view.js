@@ -1,3 +1,4 @@
+import {netBuoyDisplay,nearestNetBuoy} from './net-buoys.js';
 import {makeWinterView} from './winter-view.js';
 import {rotorDisplay} from './rotor-display.js';
 import {shodoTide} from './shodo.js';
@@ -25,6 +26,7 @@ import {Group,CanvasTexture,Vector4,ShaderMaterial,MeshLambertMaterial,Object3D,
   Color,BoxGeometry,CylinderGeometry,InstancedMesh} from 'three';
 import {makeShore,makeCity,cityBlock} from './city.js';
 import {uragaSun} from './uraga-sun.js';
+import {cadetModels} from './cadet-model.js';
 import {woodedBanks} from './wooded-banks.js';
 import {shoreBuildings} from './shore-buildings.js';
 import {makeYokosukaWalls} from './yokosuka-wall.js';
@@ -296,6 +298,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   }
   const yokosukaWalls=makeYokosukaWalls(scene);
   const banksRoot=new T.Group();
+  const cadets=cadetModels(T,scene,canvas);
   scene.add(banksRoot);
   let bankLoad,bankPending=false;
   const site={...project(mikasaSite.lon,mikasaSite.lat),heading:mikasaSite.heading*RAD};
@@ -404,7 +407,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const body=groups.get(id);
     // The first placement can start a model request after the frame's pending check.
     // Keep the stationary departure preview drawing until the hull can be swapped.
-    if(b.spec.coastKey&&distance!==null){
+    if(b.spec.cadet){
+      if(cadets.apply(body,b,distance,!shipDetail))streaming=true;
+    }else if(b.spec.coastKey&&distance!==null){
       if(!renderer.compat&&patrol.apply(body,b.spec,Math.hypot(camera.position.x-b.x,camera.position.y,camera.position.z-b.z),detail===3))streaming=true;
     }else if(fleet&&shipDetail&&!b.reference){
       // The works can be seen from the quay. Request whole working groups
@@ -425,7 +430,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const bank=lift?clamp(-Math.atan(rate*b.speed/9.80665),-12*RAD,12*RAD)*lift:0;
     body.position.set(b.x,.015+damping*(motion?.y??Math.sin(t*1.61)*.034*scale),b.z);
     body.rotation.set(damping*(motion?.pitch??Math.cos(t*1.61)*.008*scale),-b.heading,
-      damping*(motion?.roll??Math.sin(t*.91)*.011*scale)+(b.turnHeel??(1-lift)*clamp(rate*-.11,-.11,.11))+bank,'YXZ');
+      damping*(motion?.roll??Math.sin(t*.91)*.011*scale)+(b.turnHeel??(1-lift)*clamp(rate*-.11,-.11,.11))+(b.sailHeel||0)+bank,'YXZ');
   }
 
   const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere();
@@ -610,6 +615,17 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         if(valid)el.title+=' · CPA '+cpa+' · '+jst;
       }
     }
+    const net=mode!=='off'&&nearestNetBuoy(sim,450);
+    if(net){
+      vector.set(net.point.x,.55,net.point.z).applyMatrix4(vp);
+      const x=(1+vector.x)*w/2,y=(1-vector.y)*h/2-10;
+      if(vector.z>0&&vector.z<1&&x>60&&x<w-60&&y>24&&y<h-20&&!blocked(x,y)&&reserveLabel(rects,x,y,false)){
+        const text=en?'Fishing net buoy':'魚網ブイ';
+        pen.save();pen.font='bold 12px sans-serif';pen.textAlign='center';
+        pen.strokeStyle='#09181f';pen.lineWidth=3;pen.strokeText(text,x,y);
+        pen.fillStyle='#fff0ca';pen.fillText(text,x,y);pen.restore();
+      }
+    }
     for(let n=shown;n<labels.length;n++)labels[n].el.hidden=true;
     const counter=document.getElementById('trafficVisibility');
     if(counter){
@@ -633,17 +649,18 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     portsInView(sim,vector,vp,w,h,drawn,rects,blocked,mobile?bottom:controls.getBoundingClientRect().top,en,bow);
   }
 
+  const drawNetBuoys=netBuoyDisplay(T,scene);
   const poseAt=renderPoses();
   let lastFleet=null;
   function draw(sim,bow,time,en,clean=false,showInterior=false) {
     lastSpec=sim.own.spec;
-    const {own,traffic}=sim,wx=sim.feed.weather;
+    const {own,traffic}=sim,wx=own.rig?.userWind?{...sim.feed.weather,wind:own.rig.ms,from:own.rig.from}:sim.feed.weather;
     const film=sim.atPark?departure(sim.filmClock??0,own,site):null;
     const parked=!!film?.park;
     // A preview only. Keep the actual launch coordinates and dynamics intact.
     const b=film?.ship??poseAt(own,sim);
     const {visibility,rain,wave}=seaConditions(wx);
-    const forced=sim.anchor?.override?sim.anchor.wind:env.windOverride;
+    const forced=sim.anchor?.override?sim.anchor.wind:own.rig?.userWind?null:env.windOverride;
     const from=sim.anchor?.override?sim.anchor.from:wx?.from;
     const wind=env.setWind(forced??wx?.wind??defaultWind,forced==null&&wx?wave:null,from,forced==null?wx:null);
     const plan=overview&&!bow;
@@ -716,6 +733,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       const pending=city.userData.stream(b,overview&&!bow,offset,reduced||detail>=2);
       streaming=streaming||pending;
     }
+    drawNetBuoys(sim);
     const contacts=sim.feed.references?.length?traffic.concat(sim.feed.references):traffic;
     if(lastFleet!==traffic){
       lastFleet=traffic;
@@ -752,6 +770,11 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }else if(bow) {
       const hull=groups.get(ownId);
       const pose=bridgePose(b.spec,look,hull.userData.setLift?hull.children[0].position.y:0);
+      if(b.spec.squareRig&&b.sailView){
+        const windSide=Math.sign(Math.sin((b.rig?.from??0)*RAD-b.heading))||1;
+        pose.x=b.sailView==='wheel'?0:3.5*windSide;
+        pose.y=6.32;pose.z=b.sailView==='wheel'?48.2:46.8;
+      }
       normalTilt=look.rise-pose.pitch;
       if(optics===20&&!look.wing)pose.x=wing*(b.spec.beam*.51+.35);
       camera.position.set(pose.x,pose.y,pose.z).applyQuaternion(hull.quaternion).add(hull.position);
@@ -1165,6 +1188,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         osaka?.dispose?.();
         ryukyuHarbors?.dispose?.();
         if(decoder){hullSurface(null);decoder.dispose();}
+        cadets.dispose();
         west.dispose();hose.dispose();fittings.dispose();islandPorts?.dispose();
         portLayer?.dispose();
         coastSun.dispose();

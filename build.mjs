@@ -70,6 +70,9 @@ const runtime=modelLoader('models','model-runtime','modelRuntime',{NAV_FORM_GLB:
 const ships=Object.fromEntries(readdirSync('assets/fleet').filter(n=>/^[a-z0-9-]+\.glb$/i.test(n)).sort().map(n=>{
   const key=n.slice(0,-4);return [key,modelPack(key,'fleet')];
 }));
+// Articulated school ships must keep the Blender hierarchy through decoding.
+// Share the hashed file format, but never hand a bark to the single-mesh loader.
+const cadets=Object.fromEntries(['cadetGinga','cadetSeiun','cadetNippon','cadetKaiwo'].map(key=>[key,modelPack(key,'cadets')]));
 ships.icebreaker=modelPack('icebreaker');
 for(const key of ['harborTug36','airProp','airBusiness','airTurbo','airNarrow','airWide','airQuad','airHeli','traffic','deckair']){
   ships[key]=modelPack(key,'vehicles');
@@ -165,6 +168,7 @@ const run=bundleWithAreas((areaModule,roofModule,masks)=>{
     '--define:CREW_PACK='+JSON.stringify(crew),'--define:HARBOR_PACK='+JSON.stringify(harborKit),
     '--define:RAFT_GLB='+JSON.stringify(raftGLB),
     '--define:MODEL_RUNTIME='+JSON.stringify(runtime),'--define:FLEET_PACK='+JSON.stringify(fleet),
+    '--define:CADET_GLB='+JSON.stringify(cadets),
     '--define:EQUIPMENT_PACK='+JSON.stringify(equipment),
     '--define:SHIBAURA_PACK='+JSON.stringify(shibaura),
     '--define:TOKYO_WORKS_PACK='+JSON.stringify(tokyoWorks),
@@ -223,7 +227,7 @@ writeFileSync('docs/'+observer.file,watch.stdout);
 writeFileSync('docs/'+scenery.file,js);
 for(const [name,body] of polarBodies)writeFileSync('docs/'+name,body);
 for(const file of readdirSync('docs/areas'))
-  if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|rescue|mooring|fittings|bunker)|vehicles-[a-zA-Z0-9-]+|ise-scene|harbor-(visit-(fleet|launch|quay|stern)|winter-tools|ise-toba|ise-irago|scene|sakura-ports|ais-white|funako|oppama|yoshikura|tender|verny|service-yard|ariake|ondo|pier|kit|materials|atlantic|coastal|osaka|supply|britain|uraga)|models-scene|surfaces-((tokyo|kanmon|kure|yokohama|chiba|uraga|haneda|gantry)-scenes|marine|navigation(-west|-world)?|landform|iceform)|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene|tokyo-port)|tokyo-port-scene|tatsumi-(quay|scene)|ryukyu-(scene|sakura-dem|sakura-nature|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
+  if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|rescue|mooring|fittings|bunker)|vehicles-[a-zA-Z0-9-]+|ise-scene|harbor-(visit-(fleet|launch|quay|stern)|winter-tools|ise-toba|ise-irago|scene|sakura-ports|ais-white|funako|oppama|yoshikura|tender|verny|service-yard|ariake|ondo|pier|kit|materials|atlantic|coastal|osaka|supply|britain|uraga)|models-scene|surfaces-((tokyo|kanmon|kure|yokohama|chiba|uraga|haneda|gantry)-scenes|marine|navigation(-west|-world)?|landform|iceform)|fleet-[a-zA-Z0-9-]+|cadets-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene|tokyo-port)|tokyo-port-scene|tatsumi-(quay|scene)|ryukyu-(scene|sakura-dem|sakura-nature|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 writeFileSync('docs/'+havana.file,harborCode);
 for(const file of readdirSync('docs/areas'))
   if(/^(northland-(ne|nw|is|fk|cu|ak|uk|no|me|jp|af|sa|cn)|north-scene|atata-(scene|atata)|ogata-(scene|ogata)|shodoSights-scene|shodosights-sights|shodo-(scene|tonosho|ikeda|sakate|fukuda)|nagoya-(harbor|scene|sorami|kinjo|ncb|tcb|garden))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);

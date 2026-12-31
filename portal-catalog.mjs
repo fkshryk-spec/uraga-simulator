@@ -27,6 +27,8 @@ function localFleet(){
 }
 
 const uses={
+  cadetGinga:'汽船練習船・可変ピッチの1軸船',cadetSeiun:'汽船練習船・可変ピッチの1軸船',
+  cadetNippon:'帆船練習船・帆走と2軸機走',cadetKaiwo:'帆船練習船・帆走と2軸機走',
   container:'コンテナ輸送',container364:'大型コンテナ輸送',container400:'大容量コンテナ輸送',
   lng:'液化天然ガスの輸送',windlng:'硬翼帆で推進を補助するLNG輸送',cape290:'鉱石・石炭の輸送',
   roro:'車両・トレーラーの輸送',pctc:'完成車の輸送',bunker95:'船舶への燃料補給',

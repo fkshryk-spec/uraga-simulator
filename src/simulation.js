@@ -1,3 +1,4 @@
+import {netBuoyReport} from './ais-net.js';
 import {reportedStatus,applySupportModel,supportIdentity} from './ais-mooring.js';
 import {workSpec} from './work-models.js';
 import {moveHopper} from './harbour-works.js';
@@ -7,11 +8,15 @@ import {monitorPassage,releasePassage} from './passage-control.js';
 import {oceanStep,riverGate} from './passage-ocean.js';
 import {polarStep} from './syowa.js';
 import {iceContact} from './manual-ice.js';
+import {patrolIds} from './patrol-register.js';
+import {stepRig} from './wind-rig.js';
 import {windStep} from './wind-drift.js';
 import {departureCurrent} from './weather.js';
 import {coastSpec} from './ais-coast.js';
 import {trafficFilter,civilianContact,cubaChart,merchantAppearance,reportType} from './merchant-port.js';
 import {vesselKind,vesselDimensions} from './vessel-kind.js';
+import {touch} from './contact-hull.js';
+export {touch};
 import {safeAdvance} from './traffic-water.js';
 import {stepLock} from './locks.js';
 import tokyoCoast from '../data/coast.json' with {type:'json'};
@@ -125,11 +130,11 @@ export const situations={
 export const alongsideStarts=[];
 const commonHosts=['escort','escort150','coastal499'];
 // A dedicated Uraga helm. Do not advertise these as merchant routes.
-export const patrolRoutes=['north','south','free'].map(route=>{
-  const key='patrol428',scenario=route==='north'?key:key+'-'+route;
+export const patrolRoutes=patrolIds.flatMap(key=>['north','south','free'].map(route=>{
+  const scenario=route==='north'?key:key+'-'+route;
   situations[scenario]=[key,...situations[route].slice(1)];
   return {scenario,key,route};
-});
+}));
 const alongsideChoices={yoshikura:[...commonHosts,'escort161','escort133','cruise230'],taura:commonHosts};
 for(const [area,choices] of Object.entries(alongsideChoices))for(const key of choices){
   const scenario=area+'-'+key;
@@ -207,20 +212,6 @@ export function makeCoast({polygons,bounds,closed=[],terrainCount=polygons.lengt
   return {inland,ground,outside,bounds,closed,nearbyEdges};
 }
 
-// Separating-axis test on oriented rectangles in the local east/south plane.
-export function touch(a,b) {
-  const x=a.x-b.x, z=a.z-b.z;
-  const reach=(a.spec.length+a.spec.beam+b.spec.length+b.spec.beam)/2;
-  if(x*x+z*z>reach*reach) return false;
-  const c=Math.abs(Math.cos(a.heading-b.heading)), s=Math.abs(Math.sin(a.heading-b.heading));
-  function separated(h,p,q) {
-    const ch=Math.cos(h), sh=Math.sin(h);
-    return 2*Math.abs(x*ch+z*sh)>p.beam+c*q.beam+s*q.length ||
-           2*Math.abs(x*sh-z*ch)>p.length+c*q.length+s*q.beam;
-  }
-  return !separated(a.heading,a.spec,b.spec) && !separated(b.heading,b.spec,a.spec);
-}
-
 export function trafficModel(p,id,overseas=false){
   const patrol=coastSpec(p,id,overseas);
   if(patrol)return patrol;
@@ -262,7 +253,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
     }
   }
   for(const {id,geometry,properties:p} of snapshot.features) {
-    if(p?.kind!=='vessel'||geometry?.type!=='Point'||!Array.isArray(geometry.coordinates)||!geometry.coordinates.slice(0,2).every(Number.isFinite))continue;
+    if(p?.kind!=='vessel'||netBuoyReport(p)||geometry?.type!=='Point'||!Array.isArray(geometry.coordinates)||!geometry.coordinates.slice(0,2).every(Number.isFinite))continue;
     const pos=project(...geometry.coordinates);
     const reference=!clearAtStart(own,pos);
     if(reference&&(!observed||!references))continue;
@@ -287,6 +278,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
     if(!spec.naval)t.mmsi=p.mmsi;
     t.destinationRaw=!spec.naval&&typeof p.destination==='string'?p.destination:'';
     t.navStatus=nav;
+    t.noBearing=course==null;
     if(nav===5){
       t.moored=true;
       if(!Number.isFinite(p.heading)||p.heading<0||p.heading>=360){t.headingMissing=true;t.reportedAxis=t.heading;}
@@ -322,7 +314,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
 
 // Keep each civilian ship independent of the geographic exercise.
 export const merchantRoutes=[];
-for(const [id,key] of [['cargo','container'],['container364','container364'],['container400','container400'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],['bunker95','bunker95'],...coastalKeys.map(id=>[id,id]),['jetfoil30','jetfoil30'],['ferry73','ferry73'],['ropax','ropax'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry199','ferry199'],['cruise230','cruise230'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
+for(const [id,key] of [['cargo','container'],['cadetGinga','cadetGinga'],['cadetSeiun','cadetSeiun'],['cadetNippon','cadetNippon'],['cadetKaiwo','cadetKaiwo'],['container364','container364'],['container400','container400'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],['bunker95','bunker95'],...coastalKeys.map(id=>[id,id]),['jetfoil30','jetfoil30'],['ferry73','ferry73'],['ropax','ropax'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry199','ferry199'],['cruise230','cruise230'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
   for(const route of ['north','south','inbound','outbound','harumiRun']){
     if(route==='harumiRun'&&!['cargo','ropax',...coastalKeys].includes(id))continue;
     const scenario=route==='north'?id:id+'-'+route;
@@ -333,7 +325,7 @@ for(const [id,key] of [['cargo','container'],['container364','container364'],['c
 export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const scenario=mode;
   const [model,lon,lat,hdg,knots]=situations[scenario];
-  if(model==='patrol428')mode=patrolRoutes.find(r=>r.scenario===scenario).route;
+  if(ships[model]?.patrol)mode=patrolRoutes.find(r=>r.scenario===scenario).route;
   if(['escort248','escort150','escort161','escort133','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
   const local=alongsideStarts.find(e=>e.scenario===scenario);
   if(local)mode=local.area;
@@ -462,11 +454,13 @@ export function tick(sim,dt=STEP,coastingBoat=null) {
   const assisted=serviceStep(sim,dt);
   if(own.docking&&(sim.anchor||guided||sim.ocean?.pilot))setDocking(sim,false);
   if(sim.ocean)oceanStep(sim);
+  if(own.spec.squareRig)stepRig(sim,dt);
   if(!sim.anchor&&!guided&&!sim.mooring&&!assisted){
   if(own.steady)stepHeading(own,dt);
   if(sim.automatic)blendOrders(sim,dt);
   beginTurn(own);
-  const waveDrag=windStep(own,sim.feed?.weather,dt);
+  const met=sim.feed?.weather;
+  const waveDrag=windStep(own,own.rig?.userWind?{...met,wind:own.rig.ms,from:own.rig.from}:met,dt);
   if(own.docking)dockingStep(own,dt,waveDrag,sim.driftOff?0:sim.current?.gradient,sim);
   else{stepBoat(own,dt,waveDrag,sim.driftOff?0:sim.current?.gradient);settleHelm(own);}
   recordTurn(own,own.x-oldX,own.z-oldZ);
@@ -579,7 +573,7 @@ export function tick(sim,dt=STEP,coastingBoat=null) {
         t.zone=zone(t,before);
         t.zoneBudget=Math.min(25,Math.max(0,t.zone.distance-3));
         if(t.throughCandidate && (before.id!==t.zone.id || t.track?.route==='approach'))updateTrack(t,before);
-        if(t.normal>LIMIT){
+        if(t.normal>LIMIT&&!t.whistleLeg){
           t.speed=(t.zone.limit?LIMIT:t.normal)*KNOT;
           t.dx=Math.sin(t.heading)*t.speed;t.dz=-Math.cos(t.heading)*t.speed;
         }

@@ -36,7 +36,10 @@ export function snapshot(sim,controls={},now=performance.now()){
   const state=copyState(sim);
   if(state.signal)state.signal.start-=now;
   // Propagation timers use real time. Do not include time spent reviewing.
-  for(const ship of state.traffic)if(ship.hornArrivalMs!=null)ship.hornArrivalMs-=now;
+  for(const ship of state.traffic){
+    if(ship.hornArrivalMs!=null)ship.hornArrivalMs-=now;
+    if(ship.whistleDue!=null)ship.whistleDue-=now;
+  }
   return {state,controls:{...controls},radio:copyRadio(sim),time:sim.time};
 }
 // A log belongs to one voyage. Reject a stale or incompatible page before
@@ -74,7 +77,10 @@ export function restore(sim,entry,now=performance.now()){
   }
   if(!soloSyowa(value))screenRestoredTraffic(value);
   if(value.signal)value.signal.start+=now;
-  for(const ship of value.traffic)if(ship.hornArrivalMs!=null)ship.hornArrivalMs+=now;
+  for(const ship of value.traffic){
+    if(ship.hornArrivalMs!=null)ship.hornArrivalMs+=now;
+    if(ship.whistleDue!=null)ship.whistleDue+=now;
+  }
   for(const key of Object.keys(sim))if(!Object.hasOwn(value,key))delete sim[key];
   Object.assign(sim,value);
   restoreRadio(sim,entry.radio);

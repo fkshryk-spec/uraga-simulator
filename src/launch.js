@@ -19,6 +19,7 @@ import {isTane,taneShip,fitsTane} from './tane-route.js';
 import {isNahaEntry,isYamato,fitsYamato,yamatoNote} from './naha-approach.js';
 import {regions,nagoyaDeparture} from './world.js';
 import {portStart} from './ports.js';
+import {nzHint} from './new-zealand.js';
 import {viaAshibe} from './offshore.js';
 import {allDockingStarts as dockingStarts} from './docking-starts.js';
 import {dockingGear} from './docking-drive.js';
@@ -371,7 +372,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const jets=rig?.bow?(rig.stern?tr('船首船尾スラスター','bow and stern thrusters'):tr('船首スラスター','bow thruster')):
       rig?.stern?tr('船尾スラスター','stern thruster'):tr('スラスターなし','no thrusters');
     const patrol=vesselSpecs[$('Ship').value]?.patrol;
-    const drive=type&&({twin:tr(patrol?'2軸 ':'2軸2舵 ','Twin screw ')+rig.pitch+' · '+jets,
+    const fit=vesselSpecs[$('Ship').value];
+    const drive=fit?.guardType?tr(...fit.driveLabel)+(fit.bowJet?tr('・船首スラスター（推定含む）',' · bow thruster (est.)'):''):type&&({twin:tr(patrol?'2軸 ':'2軸2舵 ','Twin screw ')+rig.pitch+' · '+jets,
       jet:tr('双ウォータージェット・船首スラスター','Twin waterjets · bow thruster'),
       electric:tr('電気推進・双ポッド・船首スラスター','Twin electric pods · bow thruster'),
       singleDual:tr('単軸・船首船尾スラスター','Single screw · bow and stern thrusters'),
@@ -384,7 +386,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       +$('Part').value===150?shibauraCue(vesselSpecs[$('Ship').value],tr):
       tr('青い上屋が目印。岸壁の公表水深は5 m。接岸位置・水深の適用範囲は推定。','Look for the blue shed. Published quay depth 5 m. Berth position and depth coverage estimated.')):
       exercise?tr('開始位置は模擬。水深・受入可否は未確認。','Simulated start. Depth and berth suitability unverified.'):'';
-    box.textContent=[patrol&&tr('操船のみ・接触前に一時停止。ゴースト共有は対象外です。','Helm only · pauses before contact. Ghost sharing is unavailable.'),
+    box.textContent=[fit?.speedNote&&tr(...fit.speedNote),patrol&&tr('操船のみ・接触前に一時停止。ゴースト共有は対象外です。','Helm only · pauses before contact. Ghost sharing is unavailable.'),
       box.dataset.note,result?.message,berthNote,guidance,docking,
       $('Ship').value==='escort150'&&tr('操船性能・外観は推定。装備は外観のみ。','Handling and appearance estimated. Equipment is visual only.'),
       drive&&tr('離着岸（6 kt以下・推定）','Dock (≤6 kt, estimated) ')+drive].filter(Boolean).join('　');
@@ -429,10 +431,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
         if(['okayama','uno','takamatsu'].includes(id))$('Ship').value='ropax';
       }
       // The standard 13 m laden container ship is too deep for this approach.
-      if(['cairns','honiara'].includes(id)&&$('Ship').value==='container')$('Ship').value='ropax';
+      if(['cairns','honiara','auckland','wellington'].includes(id)&&$('Ship').value==='container')$('Ship').value='ropax';
     }
     const notice=cubaNotice(id,english());
-    const note=[limitNote(id,english()),notice?.ships].filter(Boolean).join('　');
+    const note=[limitNote(id,english()),notice?.ships,regions[id]?.nz&&tr(...nzHint)].filter(Boolean).join('　');
     $('Convoy').hidden=id!=='aden';
     const warning=['iwoto','minamitori'].includes(id)?tr('一般の立ち入りは制限されています。沖合までのコースです。','Restricted access · offshore only.'):['hormuz','blacksea','blackFree','redSea','aden'].includes(id)?tr('シミュレーターであり、実航海には使用不可。現実の情勢を反映していません。','Simulation only. Not for navigation. Current events are not modelled.'):'';
     const cuba=notice?notice.cargo+tr('（31 CFR §515.207、例外 §515.550）',' (31 CFR §515.207, exceptions §515.550)')+

@@ -186,6 +186,29 @@ export const foreignAudit = Object.fromEntries([
     size:fact(refs.honiaraInfo,'回頭水域は最小水深11 m、直径300 m。第1・第2岸壁の最大喫水はそれぞれ9.5 m・10.5 m。'),
     boarding:{...fact(refs.honiaraInfo,'Solomon Ports・ポイントクルーズ沖の水先人乗船位置。'),lat:-(9+25/60),lon:159+58/60}
   }),
+  port('auckland',{
+    pilot:fact(page(refs.nzAKL,10),'2026年10月版。500 GRT超が対象。船長の免除証明等の条件あり。'),
+    vts:fact(page(refs.nzAKL,6),'Auckland Harbour Controlへの入港前の連絡はVHF 12。全通報の再現は未対応。'),
+    size:fact(page(refs.nzAKL,7),'ランギトト水道の最低浚渫水深12.5 m。喫水の10%の余裕が必要。実際の潮位・余裕判定は未対応。'),
+    boarding:{...fact(page(refs.nzAKL,10),'Bravo。喫水11 m超または全長240 m超。両方以下はAlpha。'),
+      lat:-36-43.2/60,lon:174+51.5/60,minExclusive:240,
+      alternatives:[{lat:-36-43.2/60,lon:174+51.5/60,minDraft:11.000001},
+        {lat:-36-44.2/60,lon:174+50.5/60,note:'Alpha。喫水11 m以下かつ全長240 m以下。'}]}
+  }),
+  port('wellington',{
+    size:fact(refs.nzWLG2018,'入口の参考水深11 m。2018年の資料。砂の移動があり現況は未確認。'),
+    boarding:{...fact(refs.nzWLG,'CentrePort · Pilot Stations の Alpha 概位。標準入港経由点とは経度0.02分差。'),lat:-41.4,lon:174+49.43/60}
+  }),
+  port('lyttelton',{
+    pilot:fact(refs.nzLYT,'500 GT超または全長40 m超。免除条件あり。'),
+    size:fact(refs.nzLYT,'主航路の維持水深13.3 m。外側回頭水域の幅615 m。'),
+    boarding:{...fact(refs.nzLYT,'ゴドリー岬東北東のBravo地点。'),lat:-43-34.91/60,lon:172+51.22/60}
+  }),
+  port('tauranga',{
+    pilot:fact(page(refs.nzTRG,17),'500 GT超の商船を対象とする水先区域の説明。'),
+    size:fact(page(refs.nzTRG,20),'外側の進入部15.8 m、内港航路14.5 m。'),
+    boarding:{...fact(refs.nzTRG,'Foxtrot地点を選択。別地点Zuluへの切替条件は未確認。'),lat:-37-33.52/60,lon:176+12.62/60}
+  }),
   port('suva',{
     size:fact(refs.suva,'Fiji Ports・Suva Harbour。回頭水域の最小水深20 m、直径300 m。岸壁別の制限は別途。'),
     boarding:{...fact(refs.suva,'Fiji Ports・スバ港の水先人乗船位置。'),lat:-(18+11.34/60),lon:178+23.31/60}

@@ -1,3 +1,4 @@
+import {guardHulls} from './patrol-register.js';
 import {METRES_PER_NM} from './units.js';
 import * as T from 'three';
 import {seaConditions} from './weather.js';
@@ -41,7 +42,15 @@ const profile={
   ferry73:[73.32,13.8,[-24/73.32,16.85],[17.5/73.32,21.15],[-24/73.32,13.5],6.3],
   ferry:[79,18,[-.37,16.5],[-.262,25.2],[-.32,14.2],7.3],
   icebreaker:[138,28,[-.44,25],[-6/138,39],[-13.9/138,18.5],9.5],
+  ...Object.fromEntries(guardHulls.map(p=>[p.appearance,[p.length,p.beam,...p.lightFit]])),
   patrol428:[42.8,7,[-4.49/42.8,15.87],null,[-7.46/42.8,6.28],2.1],
+  // Estimated school-ship mounts. Sidelight triples include the lateral
+  // distance to the painted housing, in metres. The motor models use the
+  // forward pole and aft signal staff. Barks use the forestay and jigger.
+  cadetGinga:[116.4,18,[-53.8/116.4,17.86],[25.97/116.4,27.17],[-19.25/116.4,13.27,8.71],7.76],
+  cadetSeiun:[116,17.9,[-53.8/116,17.96],[26.89/116,26.55],[-18.38/116,13.27,8.71],7.86],
+  cadetNippon:[110.09,13.8,[-.25,21],[38.5/110.09,30],[22.13/110.09,7.44,5.35],5.55],
+  cadetKaiwo:[110.09,13.8,[-.25,21],[38.5/110.09,30],[22.13/110.09,7.44,5.7],5.55],
   bunker95:[95.6,15.8,[-33.4/95.6,15.22],[28.4/95.6,25.8],[27/95.6,11.4],4.8],
   cargoFerry121:[121,16.5,[-51/121,15.4],[29/121,26],[-32/121,16.4],9.4],
   ferry145:[145,24,[-61/145,17],[31/145,29],[-31/145,12.5],9.7],
@@ -209,10 +218,17 @@ export function navigationLights(scene){
       const hull=groups.get(id);
       const body=hull?.visible?hull:null;
       const mesh=body?.children[0],paint=mesh?.material;
-      if(plan.deck&&deckLevel.value>0&&paint?.isMeshPhongMaterial){
+      if(plan.deck&&deckLevel.value>0&&paint?.isMeshPhongMaterial&&(!b.spec.cadet||body.userData.fleetReady)){
         if(!deckVariants.has(paint))deckVariants.set(paint,deckMaterial(paint,deckLevel));
-        illuminated.set(mesh,paint);
-        mesh.material=deckVariants.get(paint);
+        // Keep the paint on the standby hull unchanged. It is the source
+        // material when the rig loads, even if already at anchor.
+        const illuminate=o=>{
+          if(!o.isMesh||o.material!==paint)return;
+          illuminated.set(o,paint);
+          o.material=deckVariants.get(paint);
+        };
+        if(b.spec.cadet)body.traverseVisible(illuminate);
+        else illuminate(mesh);
       }
       const aspect=navigationAspect(Math.atan2(dx,-dz)-b.heading);
       const across=Math.cos(b.heading),along=Math.sin(b.heading);
@@ -290,7 +306,7 @@ export function navigationLights(scene){
       }
       if(!plan.running)return;
       const sideY=Math.min(side[1]*sy,.75*foreY);
-      const edge=.505*beam;
+      const edge=side[2]===undefined ? .505*beam : side[2]*beam/B;
       if(aspect.red)lamp(mid-edge,sideY,sideZ,red,plan.sideRange,aspect.redLevel);
       if(aspect.green)lamp(mid+edge,sideY,sideZ,green,plan.sideRange,aspect.greenLevel);
       if(aspect.stern){

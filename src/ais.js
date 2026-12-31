@@ -3,6 +3,7 @@
 import {unproject} from './coordinates.js';
 import {westCoast as west,world} from '#area-data';
 import {withinDeadline} from './deadline.js';
+import {splitNetReports} from './ais-net.js';
 import {trafficFilter} from './merchant-port.js';
 export {withinDeadline};
 const tokyo=[35,139.6,35.7,140];
@@ -73,10 +74,11 @@ export async function fetchAIS(origin) {
       if(!previous||Date.parse(f.properties.seen)>Date.parse(previous.properties.seen))unique.set(f.id,f);
     }
     const allow=trafficFilter(origin?.chartKey);
-    const features=[...unique.values()].filter(f=>!allow||allow(f.properties));
-    if (!features.length) throw new Error('No recent vessel reports in this area');
+    const {snapshot:ships,netPositions}=splitNetReports({features:[...unique.values()]});
+    const features=ships.features.filter(f=>!allow||allow(f.properties));
+    if (!features.length&&!netPositions.length) throw new Error('No recent vessel reports in this area');
     const snapshot = {...data, features};
-    return {snapshot, fetched:now, time:latestAIS(snapshot),
+    return {snapshot,netPositions,fetched:now, time:latestAIS(snapshot),
       truncated:data.truncated===true||data.meta?.truncated===true||data.has_more===true};
   });
 }

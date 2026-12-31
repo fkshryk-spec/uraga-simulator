@@ -286,5 +286,165 @@
     "use": "船橋の機器配置や索の太さを決めた参考例と限界。",
     "date": "2026-12-31",
     "status": "推定"
+  },
+  {
+    "group": "その他",
+    "title": "銀河丸型の主要目",
+    "url": "https://www.jmets.ac.jp/ship/gingamaru/index.html",
+    "use": "全長・幅・満載喫水、推進方式と速力。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "その他",
+    "title": "青雲丸型の主要目",
+    "url": "https://www.jmets.ac.jp/ship/seiunmaru/index.html",
+    "use": "全長・幅・満載喫水、推進方式と速力。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "その他",
+    "title": "日本丸型の主要目",
+    "url": "https://www.jmets.ac.jp/ship/nipponmaru/index.html",
+    "use": "全長・幅・満載喫水、推進方式と速力。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "その他",
+    "title": "海王丸型の主要目",
+    "url": "https://www.jmets.ac.jp/ship/kaiwomaru/index.html",
+    "use": "全長・幅・満載喫水、推進方式と速力。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "その他",
+    "title": "海上技術安全研究所・実海域実験",
+    "url": "https://www.nmri.go.jp/service/repository_data/PNM21010302-00.pdf#page=9",
+    "use": "青雲丸型の旋回・操縦試験。図の読取りと補間を含む。",
+    "date": "2026-12-31",
+    "status": "推定"
+  },
+  {
+    "group": "その他",
+    "title": "日本航海学会・可変ピッチ船の停止",
+    "url": "https://www.jstage.jst.go.jp/article/jin/101/0/101_KJ00004696350/_pdf#page=4",
+    "use": "実船の逆転停止例。中間速力の応答は推定。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "海上保安庁",
+    "title": "巡視船・巡視艇の船型別要目",
+    "url": "https://www.kaiho.mlit.go.jp/soubi-yosan/sentei/ship.html",
+    "use": "型の区分と全長・幅。型名の長さと全長を区別。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "海上保安庁",
+    "title": "巡視船の推進方式と公表速力",
+    "url": "https://www.kaiho.mlit.go.jp/info/books/report2008/honpen/p061.html",
+    "use": "高速型のウォータージェットと公表下限。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "その他",
+    "title": "米国沿岸警備隊・大型巡視船",
+    "url": "https://www.dcms.uscg.mil/Portals/10/CG-9/Acquisition%20PDFs/Factsheets/NSC_0625.pdf",
+    "use": "NSC型の寸法と最大速力。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "その他",
+    "title": "米国沿岸警備隊・巡視船",
+    "url": "https://www.dcms.uscg.mil/Portals/10/CG-9/Acquisition%20PDFs/Factsheets/OPC_0523.pdf",
+    "use": "OPC型の公表寸法と速力。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "その他",
+    "title": "米国沿岸警備隊・小型巡視船",
+    "url": "https://www.dcms.uscg.mil/Portals/10/CG-9/Acquisition%20PDFs/Factsheets/FRC.pdf",
+    "use": "FRC型の公表寸法と速力下限。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "その他",
+    "title": "米海軍協会・操船記事（公開抜粋）",
+    "url": "https://www.usni.org/magazines/proceedings/2026/november/handling-legend-class-national-security-cutter",
+    "use": "NSC型の条件別の旋回径と停止距離の参考。操舵応答は推定。",
+    "date": "2026-12-31",
+    "status": "推定"
+  },
+  {
+    "group": "その他",
+    "title": "日本海難防止協会・海と安全 602号",
+    "url": "https://www.nikkaibo.or.jp/pdf/602_2024.pdf#page=22",
+    "use": "漁具の位置表示。名称による魚網ブイの抽出条件はゲーム独自の推定。",
+    "date": "2026-12-31",
+    "status": "推定"
+  },
+  {
+    "group": "港湾資料",
+    "title": "オークランド港・水先地点からの参考航路",
+    "url": "https://www.poal.co.nz/customer-centre/forms-and-resources/bravo-ps-to-fergusson-fx",
+    "use": "BravoからFergusson FXへの入港経路。出港線と曲線は推定。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "港湾資料",
+    "title": "CentrePort・ウェリントン港の水先資料",
+    "url": "https://www.centreport.co.nz/what-we-do/marine-services/pilotage-information",
+    "use": "港口の参考経路。現在の全水深は未確認。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "港湾資料",
+    "title": "Lyttelton Port Company・Marine",
+    "url": "https://www.lpc.co.nz/our-services/marine/",
+    "use": "リトルトン港の水先地点とCashin Quayへの参考線。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "港湾資料",
+    "title": "Port of Tauranga・Port information for Ships’ Masters",
+    "url": "https://www.port-tauranga.co.nz/wp-content/uploads/Port-information-for-Ships-Masters-1.pdf#page=18",
+    "use": "タウランガ港の水先地点とStella Passage。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "港湾資料",
+    "title": "Bremen Ports・Port Information Guide",
+    "url": "https://www.hbh.bremen.de/sixcms/media.php/13/port-information-guide-bremen.pdf#page=41",
+    "use": "ブレストとスプリングの方向。実際の係船位置は船と岸壁によって異なる。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "港湾資料",
+    "title": "Trelleborg・Bollard Selection",
+    "url": "https://www.trelleborg.com/marine-systems/~/media/marine-systems/resources/guides-and-design-manual/downloads/bollardmanual.pdf#page=16",
+    "use": "ヘッドライン・スターンラインの角度の目安。各係船柱の位置は推定。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "法律・航法",
+    "title": "国土交通省・海上衝突予防法第32条（抄）",
+    "url": "https://www.mlit.go.jp/jmat/monoshiri/houki/yobouhou/yobouho32.htm",
+    "use": "短音、長音の継続時間。CPU船の退避はゲーム独自の応答。",
+    "date": "2026-12-31",
+    "status": "資料記載"
   }
 ]

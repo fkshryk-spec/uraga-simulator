@@ -12,6 +12,7 @@ const follow=(x,target,dt,tau)=>x+(target-x)*(-Math.expm1(-dt/tau));
 const slew=(x,target,dt,rate)=>x+clip(target-x,dt*rate);
 const square=x=>x*Math.abs(x);
 const groups={
+  cadetGinga:['single',150],cadetSeiun:['single',150],
   jetfoil30:['jet',2060],
   ferry73:['twin',195],ferry:['twin',210],ferry144:['twin',150],bunker95:['twin',190],patrol428:['twin',275],roro:['twin',135],cable:['twin',165],
   ferry145:['singleDual',145],ferry224:['pod',120,130],
@@ -21,18 +22,24 @@ const groups={
 // Trial fits only. Neither two shafts nor a military hull implies two
 // independent rudders. Leave single-rudder and pod vessels on their own gear.
 const unassistedTwins={
+  cadetNippon:170,cadetKaiwo:170,
   escort:180,escort248:135,escort150:180,escort161:165,escort133:185,asev:150,usCruiser:155,icebreaker:110
 };
 export const DOCK_ENTRY_KT=6;
 export function dockingGear(spec){
   if(!spec||spec.coastal499)return null;
   const id=spec.appearance??spec.model;
+  if(spec.guardType){
+    const jet=spec.pitch==='jet';
+    return {...screwProfile(spec),jetGroups:jet,kind:jet?'jet':'twin',linked:!jet,brakes:false,bow:spec.bowJet,stern:false,
+      rpm:jet?1850:spec.length>90?155:320,podRpm:0,maxRudder:rudderRange(spec)};
+  }
   if(id==='ferry199'||id==='cruise230'){
     const fit=screwProfile(spec);
     return {...fit,bow:true,stern:fit.kind==='twin',maxRudder:fit.pitch==='pod'?0:rudderRange(spec)};
   }
   if(Object.hasOwn(unassistedTwins,id)){
-    return {kind:'twin',linked:coupled(spec),brakes:shaftFit(spec),bow:false,stern:false,maxRudder:rudderRange(spec),
+    return {kind:'twin',linked:spec.squareRig||coupled(spec),brakes:shaftFit(spec),bow:false,stern:false,maxRudder:rudderRange(spec),
       ...screwProfile(spec),rpm:unassistedTwins[id],podRpm:0};
   }
   if(!Object.hasOwn(groups,id)){
