@@ -16,6 +16,7 @@ import {floes,weatherGlass} from './north-effects.js';
 import {waterfront} from './north-quays.js';
 import {ports} from './north-routes.js';
 import {oceanQuality} from './north-quality.js';
+import {setTowSignals} from './north-signals.js';
 
 export async function newScene(T,tools,canvas,glass,start,preset='auto'){
   const {makeBoat,readPack,environment,wake}=tools;
@@ -139,6 +140,9 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
   canvas.addEventListener('lostpointercapture',()=>drag=null,{signal});
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(.001*e.deltaY),.67,13);},{signal,passive:false});
   const vessels=new Map(),wakeBoat=wake(scene,u);
+  // Share the main renderer and its angular sectors, keeping voyage physics untouched.
+  const drawSignals=tools.navigationLights(scene),hulls=new Map();
+  const signals={own:null,traffic:[],feed:{}};
   const cable=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xe1bd86}));
   cable.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(33),3));
   cable.frustumCulled=false;scene.add(cable);
@@ -159,13 +163,20 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
       const boat=makeBoat(style,spec.length,spec.beam);
       const body=boat.children[0];body.material=mat;body.castShadow=isOwn;body.receiveShadow=true;
       boat.userData.length=spec.length;
-      rec={boat,body,style};vessels.set(key,rec);scene.add(boat);
+      const light={id:key,active:true,spec:{...spec,appearance:style},underSail:spec.underSail===true};
+      rec={boat,body,style,light};vessels.set(key,rec);scene.add(boat);hulls.set(key,boat);
     }
     const {boat,body}=rec;
     if(style==='icebreaker'&&breakerModel&&!rec.loaded){
       const copy=breakerModel.clone();copy.scale.copy(body.scale);boat.add(copy);body.visible=false;rec.loaded=true;
     }else if(style!=='icebreaker')fleet.apply(boat,isOwn?null:Math.hypot(x,z));
     const h=angle*rad,mt=env.motion(x,z,time,spec.length,h);
+    const light=rec.light;
+    light.x=x;light.z=z;light.heading=h;
+    light.speed=(isOwn?start.speed:spec.speed??0)*kt;
+    light.towed=false;light.navStatus=spec.navStatus;light.towLengthM=0;
+    if(isOwn)signals.own=light;
+    else signals.traffic.push(light);
     boat.visible=true;boat.position.set(x,mt.y,z);
     const roll=isOwn?start.heel*rad:0;
     if(isOwn&&start.dock){boat.position.y=0;boat.rotation.set(0,-h,0,'YXZ');return boat;}
@@ -204,7 +215,11 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
     nearPort(s);pier?.draw(s,time);
     for(const district of hokkaido)district.draw({lat:s.lat,lon:s.lon,region:s.region,day},time);
     for(const {boat} of vessels.values())boat.visible=false;
+    signals.traffic.length=0;signals.feed.weather=w;
     const self=show('own',s.ship,0,0,s.heading,time,true);
+    signals.own.moored=s.dock?.lines>0;
+    signals.own.motorSailing=s.ship.id==='windlng'&&s.wing?.extent>.001&&s.order>0;
+    if(s.tender&&s.done)signals.own.navStatus=1;
     rig?.(self,s);
     cable.visible=false;
     own.heading=h;own.speed=s.speed*kt;
@@ -212,7 +227,7 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
     if(ice){
       const pair=[];
       for(const [k,v] of ice.ships.entries()){
-        if(v.own){pair.push({boat:self,length:v.length});continue;}
+        if(v.own){pair.push({boat:self,length:v.length,light:signals.own});continue;}
         const pos=track.position(s.at+v.offset),d=offset(s,pos);
         const onTrack=s.pilot&&!s.rejoining;
         let x=onTrack?d.x:v.offset*Math.sin(h),z=onTrack?d.z:-v.offset*Math.cos(h);
@@ -220,9 +235,11 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
         const p=move(s,x,z);
         if(isLand(p.lon,p.lat)||Math.hypot(x,z)<Math.min(s.ship.beam+v.beam,60))continue;
         const boat=show(k+':'+v.id,v,x,z,onTrack?pos.heading:s.heading,time);
-        pair.push({boat,length:v.length});
+        pair.push({boat,length:v.length,light:vessels.get(k+':'+v.id).light});
       }
-      if(ice.formation==='tow'&&pair.length===2)towLine(pair);
+      if(ice.formation==='tow'&&ice.ships.length===2&&pair.length===2){
+        towLine(pair);setTowSignals(pair[0].light,pair[1].light);
+      }
     }
     locations?.draw(s,time);
     voyageTraffic(s,track,ice,show,time);
@@ -257,6 +274,7 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
         camera.lookAt(x,y,z);
       }else camera.lookAt(0,len*.089,0);
     }
+    drawSignals(signals,camera,hulls,'own',day,false,renderer.getPixelRatio());
     env.update(camera,own,time);wakeBoat(own,time);
     players.draw(s,camera,canvas,fleet,time,s.region==='jp',w.visibility,document.documentElement.lang==='en');
     renderer.render(scene,camera);glassFX.draw(s,w,bridge,time,detail);

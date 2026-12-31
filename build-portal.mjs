@@ -7,6 +7,27 @@ const base='https://uraga-sim-dev.github.io/uraga-simulator/';
 const read=file=>readFileSync(file,'utf8').replaceAll('\r\n','\n').trim();
 const stamp=at=>version(at)+'　最終更新 '+at.replace('T',' ')+' JST';
 const cover='浦賀水道シミュレーター';
+const license='https://github.com/uraga-sim-dev/uraga-simulator/blob/main/LICENSE';
+const rights=[
+  '自作のプログラム、文章、模型はMITライセンスで公開しています。著作権表示とライセンス表示を残せば、複製、改変、再配布、商用利用ができます。無保証です。',
+  '外部データや素材にはそれぞれの利用条件が適用されます。PLATEAU、OpenStreetMap、AIS、気象データ、海上保安庁資料などの利用時は、各出典の条件に従ってください。',
+  '著作権のある海図そのものは同梱していません。位置や寸法などの事実を抽出し、自作データに再構成しています。',
+  '実在の港、船、会社、機関の名称は事実の説明に使っています。関係先の公認や提携を示すものではありません。実航海には使えません。'
+];
+const html=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function recent(records){
+  return records.slice(0,10).map(({at,legacy,notes},i)=>{
+    const first=notes[0].replace(/^【(?:大きな変更|小さな修正)】/,'');
+    const lead=first.match(/^[^。]*。?/)?.[0]||first;
+    const more=[first.slice(lead.length),...notes.slice(1)].filter(Boolean);
+    const label=legacy?'版番号導入前':version(at);
+    const stamp='<time datetime="'+at+'+09:00">'+at.replace('T',' ')+'</time>';
+    const heading='<span class="meta">'+stamp+'<b>'+label+'</b></span><span class="lead">'+html(lead)+'</span>';
+    if(!more.length)return '<article class="release">'+heading+'</article>';
+    return '<details class="release"'+(i===0?' open':'')+'><summary>'+heading+'</summary><ul>'+
+      more.map(s=>'<li>'+html(s)+'</li>').join('')+'</ul></details>';
+  }).join('\n');
+}
 const header=(at,title)=>'# '+cover+'　'+title+'\n\n対応版 '+stamp(at)+'　実航海には使えません。\n\n';
 export function validateCatalog({areas,ships}){
   if(!areas.length||!ships.length)throw Error('Empty catalogue');
@@ -55,8 +76,10 @@ export function renderPortal(records,catalog,sources){
     records[0].notes.map(note=>'- '+note).join('\n')+'\n\n'+intro+'\n\n'+
     '## 海域と船の照合方法\n\n'+count+'出航地図の初期の選択条件から生成。港の別バース・逆方向・同名の別仕様を含む。実在港や異なる3Dモデルの総数ではない。開始方法の変更でさらに制限される場合がある。\n\n'+
     '1. 国内または海外の表から海域名と出航地点を探し、選船群 G を読む。\n2. 組み合わせ表の同じ G の行から船ID S を拾う。\n3. 船一覧で S の名前と寸法・制限を確認する。船から探すときは逆順。\n\n'+
+    '## 権利関係\n\n'+rights.join('\n\n')+'\n\nMIT '+license+'\n出典 '+base+'ai/sources.txt\nホーム '+base+'portal.html\n\n'+
     read('src/portal-rules.md')+'\n';
-  const values={AT:at,VERSION:version(at),DATE:at.replace('T',' '),BASE:base,ALERT:warn?'<p role="alert">'+warn+'</p>':''};
+  const values={AT:at,VERSION:version(at),DATE:at.replace('T',' '),BASE:base,ALERT:warn?'<p role="alert">'+warn+'</p>':'',
+    RECENT:recent(records),LICENSE:license,RIGHTS:rights.map(p=>'<p>'+html(p)+'</p>').join('\n')};
   files['portal.html']=read('src/portal.html').replace('/* STYLES */',()=>read('src/portal.css'))
     .replace(/@@([A-Z]+)@@/g,(_,name)=>values[name])+'\n';
   for(const [name,text] of Object.entries(files))

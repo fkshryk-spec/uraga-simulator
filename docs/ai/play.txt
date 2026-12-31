@@ -1,6 +1,6 @@
 # 浦賀水道シミュレーター　遊び方・画面操作・船と海域の選び方
 
-対応版 α 12.31.1256　最終更新 2026-12-31 12:56 JST　実航海には使えません。
+対応版 α 12.31.1513　最終更新 2026-12-31 15:13 JST　実航海には使えません。
 
 目次 https://uraga-sim-dev.github.io/uraga-simulator/llms.txt
 
@@ -13,6 +13,12 @@
 5. 試しに少し舵を取り、MIDで中央に戻す。舵を戻しても回頭が続く。機関の停止を指示しても行き足が残る。迷ったら一時停止し、航海図で位置を確認する。
 
 これはゲーム内の操作例。実航海、実際の入港可否や通航判断には使えない。
+
+## ロード中の航法カード
+
+起動中と、出航準備で海域の読み込みが長引いたときに表示する。準備が済むと自動で消える。読み直すには出航準備の「航法カード」を押す。「次のカード」で進み、「出典を開く」で公式資料を参照できる。「ロード中に表示」を外すと次回の自動表示を止められる。低画質ではカード用の写真を取得しない。日本の法令の要旨と基礎知識を扱い、現地規則の適用可否は判定しない。
+
+Open **Navigation cards** in departure settings to read at your own pace. Use **Show while loading** to restore automatic display. The summaries cover Japanese rules and maritime topics. They are not for navigation or legal decisions.
 
 ## 海域と船の選び方
 

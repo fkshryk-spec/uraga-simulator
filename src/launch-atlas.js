@@ -272,8 +272,15 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     const starred=state.favourites.includes(p.uid);
     $('Star').setAttribute('aria-pressed',String(starred));$('Star').textContent=starred?'★':'☆';
     $('Type').textContent=subtitle(p);$('Name').textContent=english()&&p.en?p.en:p.name;$('Coord').textContent=p.kind==='view'?'':coords(p);
-    const src=photo(p);
-    $('Photo').src='atlas/'+src.id+'.webp';$('Photo').alt=tr(src.caption);$('Credit').textContent=tr(src.caption);
+    const preview=$('Photo'), quality=document.getElementById('graphicsQuality');
+    let low=quality?.value==='light';
+    if(!quality?.value)try{low=localStorage.getItem('uraga.graphics.quality')==='light';}catch{}
+    preview.parentElement.hidden=low;
+    if(low)preview.removeAttribute('src');
+    else{
+      const src=photo(p);
+      preview.src='atlas/'+src.id+'.webp';preview.alt=tr(src.caption);$('Credit').textContent=tr(src.caption);
+    }
     $('Info').hidden=p.kind==='view';
     options($('Start'),starts(p));
     if(p.portId==='naha'){

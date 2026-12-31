@@ -359,11 +359,11 @@ dialog p{color:#dae8ed;margin-top:15px;line-height:1.75}
 dl{display:grid;grid-template-columns:auto 1fr;gap:11px 21px;font-size:13px;padding:17px 0;border-block:1px solid #afdbed33;margin:15px 0}
 dt{font-weight:600;color:var(--sea)}
 .sub{color:#a4bfcd;font-size:12px}
-#ending,#loading{position:absolute;inset:0;background:#071d2d;display:grid;place-items:center;text-align:center;z-index:4}
+#ending{position:absolute;inset:0;background:#071d2d;display:grid;place-items:center;text-align:center;z-index:4}
 #ending{animation:fade 1.25s ease-out both}
 @keyframes fade{from{opacity:0}to{opacity:1}}
-#ending h2,#loading h2{font-size:clamp(23px,4vw,47px);margin:16px auto;letter-spacing:.05em}
-#ending .overline,#loading p{color:var(--sea)}
+#ending h2{font-size:clamp(23px,4vw,47px);margin:16px auto;letter-spacing:.05em}
+#ending .overline{color:var(--sea)}
 #ending p{color:#b9d2dc}
 #logActions{display:grid;gap:10px;max-width:min(350px,86vw);margin:28px auto 0}
 #logActions button,#voyageLog button{border:1px solid #9cd3ec4a;border-radius:7px;color:#e5f4f9;background:#173c50;white-space:nowrap;padding:8px 14px;font-size:14px;line-height:1.35}

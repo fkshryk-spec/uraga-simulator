@@ -9,6 +9,7 @@ export function dayShapeGeometries(){
     D:lathe([[0,-1],[.5,0],[0,1]]),
     C:new T.CylinderGeometry(.5,.5,2,12),
     H:lathe([[0,-1],[.5,-1],[.01,0],[.5,1],[0,1]]),
+    V:new T.ConeGeometry(.5,1,12).rotateZ(Math.PI),
     staff:new T.CylinderGeometry(.5,.5,1,5)
   };
 }
@@ -56,6 +57,9 @@ export function makeDayShapes(scene){
       for(const b of Object.values(batches)){b.count=0;b.visible=false;}
     },
     stack,
+    staff(body,z,base,height){
+      put('staff',body,z,base+height*.5-1,.095,height+2);
+    },
     end(){
       for(const b of Object.values(batches))if(b.count){
         b.instanceMatrix.needsUpdate=true;b.computeBoundingSphere();b.visible=true;

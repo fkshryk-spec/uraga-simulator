@@ -114,6 +114,7 @@ const fields={
   'uraga.ghost.alias':v=>v!==''&&validAlias(v)===v,
   'uraga.bridge.interior':toggle,
   'uraga.graphics.quality':enums(['auto','high','medium','light']),
+  'uraga.reading.auto':toggle,
   'uraga.distance.v1':enums(['auto','nm','yd','m']),
   'uraga.harbour.labels':toggle,
   'uraga.vhf.receive':toggle,

@@ -8,6 +8,15 @@ const port=Number(process.env.PORT||4173);
 const polarIce=createIceCache();
 createServer((req,res)=>{
   const route=req.url.split('?')[0];
+  const reading=route.match(/^\/(?:uraga-simulator\/)?(reading-extra\.json|atlas\/[a-zA-Z0-9-]+\.webp)$/);
+  if(reading){
+    const file=reading[1];
+    let payload;
+    try{payload=readFileSync(new URL('./docs/'+file,import.meta.url));}
+    catch{return res.writeHead(404).end();}
+    res.writeHead(200,{'Content-Type':file.endsWith('.json')?'application/json':'image/webp'});
+    return res.end(payload);
+  }
   if(route==='/api/polar-ice'){
     if(req.method!=='GET'||req.url!==route||req.headers['sec-fetch-site']!=='same-origin'||
        !['127.0.0.1:'+port,'localhost:'+port].includes(req.headers.host))return res.writeHead(403).end();

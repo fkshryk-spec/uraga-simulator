@@ -6,6 +6,7 @@ const root=fileURLToPath(new URL('.',import.meta.url));
 const directories=['assets','data','docs','src','scripts','test','.github'];
 const ignore=new Set(['node_modules','.git','vendor']);
 const keyDocs={
+  'docs/reading.md':['航法・水深・標識・橋','実装済み','日英カードの要旨と参照資料。法令の適用判定を含まない'],
   'README.md':['案内・更新手順','実装済み','公開ページと主要資料への入口'],
   'CONTRIBUTING.md':['案内・更新手順','調査中','提案や変更時の参照資料。製品機能の保証なし'],
   'README.en.md':['導入・画面・操作','古い資料','旧英語版。現在の操作は遊び方を優先'],

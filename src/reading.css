@@ -1,0 +1,92 @@
+/* This block also styles the first paint, before the simulator styles arrive. */
+#loading,#readingDialog{
+  --mint:#86f1da;--paper:#f3fbff;--pale:#bbd3de;--line:#356075;
+  font:16px/1.55 system-ui,sans-serif;letter-spacing:normal;color:var(--paper);
+  background:radial-gradient(ellipse at 16% 20%,#123952,transparent 69%),#051925;
+  color-scheme:dark;text-align:left;overflow:auto;overscroll-behavior:contain;
+  box-sizing:border-box;touch-action:pan-y
+}
+#loading:not([hidden]){
+  position:fixed;inset:0;z-index:12000;display:flex;flex-direction:column;
+  align-items:center;justify-content:safe center;padding:24px 5vw
+}
+:is(#loading,#readingDialog) [hidden]{display:none!important}
+#readingDialog{
+  max-width:min(880px,94vw);width:100%;max-height:94dvh;padding:18px 22px;
+  border:1px solid var(--line);border-radius:18px;margin:auto
+}
+#readingDialog::backdrop{background:#00131ec9}
+#readingDialog>div:not(#readingSlot),#loadBanner,#readingFoot{
+  display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap
+}
+#loadBanner,#readingFoot,#loadingBody{width:min(100%,842px)}
+#loadBrand{font:700 23px/1.3 Georgia,"Yu Mincho",serif;letter-spacing:.045em}
+#loadText,#readingLabel{font-size:14px;color:var(--mint)}
+#loadText:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:9px;background:var(--mint)}
+#readingCard{
+  display:grid;grid-template-columns:36% 1fr;overflow:hidden;margin:18px 0 12px;
+  background:#0b2638;border:1px solid var(--line);border-radius:16px
+}
+#readingArt{position:relative;isolation:isolate;overflow:hidden;background-color:#104257;
+  background-image:linear-gradient(#8ae2df13 1px,transparent 1px),linear-gradient(90deg,#8ae2df13 1px,transparent 1px);
+  background-size:32px 32px}
+#readingCompass{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:147px;height:147px;border:1px solid #94eee677;border-radius:50%;
+  box-shadow:0 0 0 25px #78d8cc0a,0 0 0 50px #78d8cc0b;
+  text-align:center;color:#a8ebe8;font:13px/2.4 Georgia,serif
+}
+#readingCompass i{position:absolute;inset:19% 42%;transform:rotate(27deg);
+  background:linear-gradient(#b2f6e9 50%,#579499 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#readingPhoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:55% 50%}
+#readingNumber{position:absolute;top:15px;left:16px;background:#031c2de6;border:1px solid #7ac5d45e;
+  color:#eefbff;padding:6px 10px;border-radius:6px;font:600 12px/1.3 system-ui,sans-serif;letter-spacing:.07em}
+#readingBody{min-width:0;padding:clamp(18px,3.5vw,34px);align-self:center}
+#readingMeta,#readingActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#readingMeta{font-size:13px;color:var(--mint);font-weight:600}
+#readingKind{border:1px solid #6fc6bb7a;border-radius:5px;padding:2px 7px;white-space:nowrap}
+#readingTitle{font:bold clamp(21px,3vw,31px)/1.35 Georgia,"Yu Mincho",serif;margin:16px 0 10px;overflow-wrap:anywhere;text-wrap:balance;letter-spacing:0;-webkit-text-stroke:0}
+#readingSummary{color:#e6f2f6;font:400 clamp(16px,1.5vw,18px)/1.83 system-ui,sans-serif;margin:0;overflow-wrap:anywhere}
+#readingActions{margin-top:20px;justify-content:space-between}
+#readingSource{color:var(--mint);font-size:14px;text-underline-offset:4px;line-height:42px}
+#readingNext,#readingHide,#readingClose{
+  min-height:42px;border:0;border-radius:8px;background:none;font:600 14px/1.3 system-ui,sans-serif;
+  color:var(--mint);padding:6px 2px;cursor:pointer;touch-action:manipulation
+}
+#readingClose{padding:6px 12px;border:1px solid var(--line)}
+#readingNext{padding:8px 18px;background:var(--mint);color:#062c3b}
+#readingNext:hover{background:#b1fff0}
+#readingCard:lang(en) #readingTitle{font-family:Georgia,serif;font-weight:600}
+#readingCard:lang(en) #readingMeta{line-height:1.4}
+#readingFoot,#readingControls{font-size:13px;color:var(--pale)}
+#readingControls label{display:flex;align-items:center;gap:8px;min-height:40px;color:var(--paper)}
+#readingAuto{accent-color:var(--mint);height:18px;width:18px;margin:0}
+@media(prefers-reduced-motion:no-preference){#readingPhoto{animation:reading-in .35s ease-out}@keyframes reading-in{from{opacity:0}}}
+@media(max-width:699px) and (min-height:481px){
+  #readingCard{grid-template-columns:1fr;margin:12px 0 8px}
+  #readingArt{height:clamp(95px,20dvh,195px)}
+  #readingCompass{transform:translate(-50%,-50%) scale(.7)}
+  #loadBrand{font-size:19px}#loadText{font-size:12px}
+  #readingSummary{line-height:1.68}
+  #readingDialog{padding:12px}
+  #readingTitle{margin:12px 0 8px}
+  #readingActions{margin-top:10px}
+  #readingFoot,#readingControls{gap:3px;font-size:12px}
+}
+@media(max-height:480px){
+  #loading:not([hidden]){padding:6px max(12px,env(safe-area-inset-left)) 6px max(12px,env(safe-area-inset-right))}
+  #readingDialog{padding:6px 12px;max-height:98dvh}
+  #readingCard{grid-template-columns:25% 1fr;margin:5px 0}
+  #readingBody{padding:10px 16px}#readingMeta{font-size:12px}
+  #readingTitle{font-size:20px;margin:4px 0}
+  #readingSummary{font-size:15px;line-height:1.5}
+  #readingActions{margin-top:4px}
+  #loadBrand{font-size:17px}
+  #readingNext,#readingHide,#readingClose{min-height:35px}
+  #readingNumber{top:6px;left:6px;font-size:10px;padding:4px}
+  #readingSource{line-height:35px}
+  #readingControls label{min-height:32px}
+}
+@media(max-width:540px) and (max-height:480px){
+  #readingCard{grid-template-columns:1fr}#readingArt{display:none}
+}

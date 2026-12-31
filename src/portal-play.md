@@ -8,6 +8,12 @@
 
 これはゲーム内の操作例。実航海、実際の入港可否や通航判断には使えない。
 
+## ロード中の航法カード
+
+起動中と、出航準備で海域の読み込みが長引いたときに表示する。準備が済むと自動で消える。読み直すには出航準備の「航法カード」を押す。「次のカード」で進み、「出典を開く」で公式資料を参照できる。「ロード中に表示」を外すと次回の自動表示を止められる。低画質ではカード用の写真を取得しない。日本の法令の要旨と基礎知識を扱い、現地規則の適用可否は判定しない。
+
+Open **Navigation cards** in departure settings to read at your own pace. Use **Show while loading** to restore automatic display. The summaries cover Japanese rules and maritime topics. They are not for navigation or legal decisions.
+
 ## 海域と船の選び方
 
 | やりたいこと | 操作と注意点 |

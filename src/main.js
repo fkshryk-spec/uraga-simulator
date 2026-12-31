@@ -31,6 +31,7 @@ import {makeBoat as watchBoat} from './boats.js';
 import {watchKit} from './watch-kit.js';
 import * as northThree from 'three';
 import {environment as northSea,wake as northWake} from './environment.js';
+import {navigationLights} from './navigation-lights.js';
 import tokyoShore from '../data/coast.json' with {type:'json'};
 import watchMarks from '../data/marks.json' with {type:'json'};
 import {daylight as observerSun} from './marks.js';
@@ -432,7 +433,7 @@ function run(){
             returnHome();launch.locate({id:'panama',part:0});
             $('launchShip').value=id;$('launchShip').dispatchEvent(new Event('change'));
           },
-          environment:northSea,wake:northWake,runtime:MODEL_RUNTIME,harbor:HARBOR_PACK,fleet:FLEET_PACK,crew:CREW_PACK});
+          environment:northSea,wake:northWake,navigationLights,runtime:MODEL_RUNTIME,harbor:HARBOR_PACK,fleet:FLEET_PACK,crew:CREW_PACK});
         loading.remove();
         return;
       }
@@ -1829,4 +1830,4 @@ function run(){
   try{if(localStorage.getItem('uraga.language')==='en'&&!en)$('language').click();}catch{}
   frame(performance.now());$('loading').hidden=true;
 }
-try {run();}catch(e){console.error(e);$('loadText').textContent='起動できませんでした。 '+e.message;}
+try {run();}catch(e){console.error(e);$('loadText').textContent=(document.getElementById('readingCard')?.lang==='en'?'Could not start. ':'起動できませんでした。 ')+e.message;}

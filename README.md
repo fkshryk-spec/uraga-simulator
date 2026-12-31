@@ -4,7 +4,7 @@ A browser-based ship simulator that lets you take a 200 m container ship north t
 
 [![浦賀水道を北航するコンテナ船200m級の実画面](docs/portal/uraga.webp)](https://uraga-sim-dev.github.io/uraga-simulator/)
 
-**[Play · 遊ぶ](https://uraga-sim-dev.github.io/uraga-simulator/)**　[AI向けポータル](https://uraga-sim-dev.github.io/uraga-simulator/portal.html)　[llms.txt](https://uraga-sim-dev.github.io/uraga-simulator/llms.txt)　[MIT License](LICENSE)
+**[Play · 遊ぶ](https://uraga-sim-dev.github.io/uraga-simulator/)**　[ポータル・最近の更新](https://uraga-sim-dev.github.io/uraga-simulator/portal.html)　[AI向け説明書](https://uraga-sim-dev.github.io/uraga-simulator/llms.txt)　[MIT License](LICENSE)
 
 If this is useful, please star the repository.
 
@@ -13,5 +13,5 @@ If this is useful, please star the repository.
 - [遊び方](docs/ai/play.txt) ・ [更新履歴](docs/ai/updates.txt) ・ [分類別の資料索引](docs/ai/library.txt) ・ [以前のREADMEと資料リンク](GUIDE-ARCHIVE.md)
 - [貢献ガイド](CONTRIBUTING.md) ・ [English](README.en.md) ・ [根拠資料](docs/ai/sources.txt) ・ [クレジット](CREDITS.md)
 
-MIT applies to the original code. External data and assets have their own terms. **Not for navigation.**
+MIT applies to the project's original code, writing and models. External data and assets have their own terms. **Not for navigation.**
 自作コードはMITです。外部データと素材は各出典の利用条件に従います。

@@ -108,6 +108,8 @@ html[lang=en] #launchTitle{font-size:clamp(35px,4.8vw,93px);letter-spacing:0}
 #launchDialog #launchToggles label{display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer;letter-spacing:.02em}
 #launchToggles input{accent-color:#8af4df;margin:0;inline-size:16px;block-size:16px}
 #launchToggles input:disabled+b{opacity:.5}
+#launchDialog #launchReading{position:relative;font-size:13px;color:var(--launchSea);text-decoration:underline;text-underline-offset:4px;margin-left:auto}
+#launchReading::after{content:"";position:absolute;inset:-7px -3px}
 #launchDialog #launchSky{display:flex;align-items:center;gap:12px;margin-top:10px}
 #launchDialog #launchSkyLabel{margin:0;flex:none}
 #launchDialog #launchSceneBox:not([hidden]){display:flex;align-items:center;gap:12px;margin-top:6px}

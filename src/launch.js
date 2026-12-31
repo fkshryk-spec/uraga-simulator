@@ -12,7 +12,7 @@ import {polarTimes,iceYear,syowaPart} from './syowa.js';
 // Keep selection local until the user starts. A route change on the active
 // bridge normally restarts the simulation, so no synthetic change events.
 import {publicEdition} from './edition.js';
-import {limitNote,restrictSelect,civilianOnly,cubaNotice,excluded,hiddenShip,syowaBlocked} from './passage-rules.js';
+import {limitNote,restrictSelect,civilianOnly,cubaNotice,excluded,hiddenShip,syowaBlocked,foreign} from './passage-rules.js';
 import {isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura,fitsSakura} from './sakura-route.js';
 import {isTane,taneShip,fitsTane} from './tane-route.js';
@@ -123,6 +123,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
             <label><input id="launchCurrent" type="checkbox" checked><b id="launchCurrentLabel"></b></label>
             <label><input id="launchSound" type="checkbox" checked><b id="launchSoundLabel"></b></label>
             <label id="launchTrafficOption" hidden><input id="launchSimulated" type="checkbox"><b id="launchSimulatedLabel"></b></label>
+            <button id="launchReading" type="button" aria-haspopup="dialog" aria-controls="readingDialog"></button>
           </div>
           <div id="launchHint" aria-live="polite"></div>
           <div id="launchTrafficGuide" hidden>
@@ -433,9 +434,17 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     $('Restrictions').dataset.note=[note,polar,warning,cuba,island].filter(Boolean).join('　');
     check();
   }
+  function readingSelection(){
+    const route=$('Route').value,ship=$('Ship').value,part=+$('Part').value,hour=+$('Hour').value;
+    return {route,region,ship,length:vesselSpecs[ship]?.length??0,en:english(),
+      ise:isIseFerry(route,part),naha:isNahaEntry(route,part),
+      night:hour<6||hour>=18,weather:$('Weather').value,foreign:foreign(route)};
+  }
+  $('Reading').onclick=()=>window.uragaReading?.open(readingSelection());
   function loadSelection(){
     const revision=++selection;
     const task=prepareArea($('Route').value);
+    window.uragaReading?.chart(task,readingSelection);
     const button=$('Start'),label=button.firstElementChild;
     function status(state){
       if(revision!==selection)return;
@@ -506,6 +515,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     (goal?$('Continue'):$('Areas').querySelector('[aria-pressed=true]')).focus({preventScroll:true});
   }
   function close(){
+    window.uragaReading?.finish();
     dialog.close();
     document.body.classList.remove('launching','launchSetup');
   }
@@ -546,6 +556,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     set('CurrentLabel','潮流を適用','Current drift');
     set('SimulatedLabel','日時別の模擬交通','Simulated traffic');
     set('QualityLabel','画質','Graphics');
+    set('Reading','航法カード','Navigation cards');
     $('Quality').replaceChildren(...[['auto','自動','Auto'],['high','高','High'],['medium','中','Medium'],['light','低','Low']].map(([key,ja,en])=>new Option(tr(ja,en),key)));
     $('Quality').value=byId('graphicsQuality').value;
     set('SceneLabel','交通の場面','Traffic scene');

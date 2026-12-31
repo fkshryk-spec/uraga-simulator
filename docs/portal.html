@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b2e40">
 <title>浦賀水道シミュレーター</title>
-<meta name="description" content="浦賀水道シミュレーターで遊ぶ。遊び方や更新内容をAIに聞くための説明書も開けます。">
+<meta name="description" content="浦賀水道をコンテナ船で航行するブラウザーゲーム。プレイ、最新の更新内容、遊び方、ライセンスを掲載しています。">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="浦賀水道シミュレーター">
@@ -22,51 +22,157 @@
 <link rel="alternate" type="text/plain" href="llms.txt" title="AI向け説明書">
 <link rel="icon" href="data:,">
 <style>*{box-sizing:border-box}
-html{color-scheme:dark;background:#061e2a}
-body{margin:0;min-height:100vh;min-height:100svh;background:radial-gradient(ellipse at top,#17465b,transparent 78%);color:#f4fcff;font:16px/1.75 system-ui,"Yu Gothic",sans-serif;display:grid;place-items:center;padding:clamp(14px,4vw,58px) 5vw}
-main{width:min(100%,930px);min-width:0;background:#0d3042;box-shadow:0 20px 64px #03182180;border-radius:20px;overflow:hidden;border:1px solid #ffffff24}
-.view{background:#6891a4}
-img{width:100%;height:auto;display:block;object-fit:cover;object-position:55% center;max-height:44vh}
-.panel{padding:clamp(20px,3.2vw,44px)}
-header,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-h1{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.02em;font-size:clamp(27px,3.45vw,46px);line-height:1.32;margin:0}
-a:focus-visible{outline:3px solid white;outline-offset:5px}
-.play{background:#80f0cf;color:#002d34;text-decoration:none;padding:11px 32px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:18px;font-weight:750;font-size:20px}
-.play:hover{background:#afffe1}
-.guide{margin:26px 0}
-p{margin:0}
-#manual{display:inline-block;max-width:100%;margin-top:7px;overflow-wrap:anywhere;color:#8eeedb;font:500 15px/1.65 ui-monospace,monospace;text-underline-offset:4px;user-select:all;-webkit-user-select:all}
-footer{border-top:1px solid #ffffff36;padding-top:17px;font-size:14px;color:#c2d6df;gap:7px 18px}
-strong{font-weight:600;color:#ffe4b7}
-@media(max-width:740px){
- main{border-radius:14px}
- img{height:clamp(150px,54vw,275px);max-height:none}
- h1{font-size:clamp(20px,6.4vw,34px);letter-spacing:0}
- .play{width:100%}
- .guide{margin:21px 0;font-size:15px}
- #manual{font-size:14px}
- footer{font-size:13px}
+:root{--ink:#102e43;--deep:#062436;--mint:#78ebd1;--line:#ccdce2;--sea:#076469}
+body{margin:0;background:#f7fafb;color:var(--ink);font:16px/1.75 system-ui,"Yu Gothic",sans-serif;overflow-wrap:anywhere}
+h1,h2,p{margin:0}
+a{color:var(--sea);font-weight:650;text-underline-offset:.26em}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid #f69a32;outline-offset:4px}
+.wrap{width:min(1140px,90%);margin:auto}
+.site,footer{background:var(--deep);color:#fff}
+.bar,nav,.brand,.play,.title,.status .wrap,.meta{display:flex;align-items:center}
+.bar,.title{justify-content:space-between}
+.bar{min-height:76px}
+.brand{gap:12px;font-size:19px;letter-spacing:.035em;font-weight:730;line-height:1.4}
+.brand small{display:block;color:#a0c5d2;font:600 10px/1.65 system-ui,sans-serif;letter-spacing:.21em}
+nav{gap:2.1em;font-size:14px}
+.bar a{color:inherit;text-decoration:none}
+.bar a:hover{color:var(--mint)}
+.hero{position:relative;isolation:isolate;background:var(--deep);color:white}
+.hero img,.hero:after{position:absolute;inset:0;height:100%;width:100%;z-index:-1}
+.hero img{left:auto;width:80%;object-fit:cover;object-position:50% 49%}
+.hero:after{content:"";background:linear-gradient(90deg,var(--deep) 20%,#062436df 29%,#06243640 49%,transparent 64%),linear-gradient(0deg,#06243656,transparent 25%)}
+.intro{padding:clamp(45px,5vw,80px) 0}
+h1{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:clamp(48px,5.2vw,78px);line-height:1.23;letter-spacing:.055em}
+.intro p{margin:1.25em 0 1.6em;color:#f2fcff;font-size:clamp(15px,1.2vw,18px);text-shadow:0 1px 6px #062436}
+.play{display:inline-flex;justify-content:center;gap:.8em;background:var(--mint);color:var(--deep);border-radius:8px;text-decoration:none;min-width:210px;min-height:58px;font-weight:800;font-size:20px}
+.play:hover{background:#a5fce6}
+.status{border-bottom:1px solid var(--line);background:white}
+.status .wrap{padding-block:19px;gap:34px;color:#415d6a;font-size:14px;font-weight:600;flex-wrap:wrap}
+.status b,.status time{color:var(--ink);font-variant-numeric:tabular-nums;margin-left:6px;font-size:16px}
+.status b{background:#dcf7f2;color:#075f5c;padding:.32em .72em;border-radius:5px}
+.status strong{font-size:14px;margin-left:auto;color:#8b431a}
+.grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(290px,1fr);gap:clamp(32px,5vw,84px);padding-block:50px 70px}
+section{scroll-margin-top:20px}
+h2{font-size:22px;letter-spacing:.045em;line-height:1.45}
+.title{padding-bottom:20px;border-bottom:2px solid var(--ink)}
+.title h2{font-size:26px}
+.title a,.more,aside a,footer{font-size:14px}
+.release{border-bottom:1px solid var(--line)}
+article.release{padding:19px 0}
+summary{position:relative;list-style:none;cursor:pointer;padding:19px 38px 20px 0}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";position:absolute;right:8px;top:calc(50% - 8px);width:9px;height:9px;border:solid var(--sea);border-width:0 2px 2px 0;transform:rotate(45deg)}
+[open] summary:after{transform:rotate(225deg);top:50%}
+summary:hover .lead{color:var(--sea)}
+.meta{gap:14px;font-variant-numeric:tabular-nums;font-size:13px;color:#4a6571;letter-spacing:.04em}
+.meta b{color:var(--sea)}
+.lead{display:block;font-weight:700;margin-top:5px;font-size:17px;line-height:1.65}
+ul{list-style:none;font-size:15px;line-height:1.84;margin:0 0 24px;padding:0 0 0 18px;border-left:3px solid #60baa9;color:#294758}
+li+li{margin-top:.6em}
+.more{margin-top:22px;color:#4a6571}
+aside{min-width:0;font-size:15px}
+.help{border-radius:10px;background:#e1f3f2;padding:25px}
+#manual{display:block;margin:12px 0 8px}
+code{font-size:13px;line-height:1.6;display:block;user-select:all;-webkit-user-select:all}
+aside p{margin:.95em 0}
+#rights{padding:30px 2px 0}
+#rights a{display:inline-block;margin:2px 12px 0 0}
+footer .bar{gap:10px}
+@media(max-width:870px){
+ .grid{grid-template-columns:1fr}
+ .hero img{width:100%;object-position:35% center}
+ .hero:after{background:linear-gradient(90deg,#062436f5 0,#062436af 33%,#06243612 75%)}
+ .status .wrap{gap:10px 20px}
 }
-.stamp{white-space:nowrap;display:inline-block}</style>
+@media(max-width:700px){
+ .wrap{width:89%}
+ .bar{min-height:64px}
+ .brand{font-size:15px;gap:8px;letter-spacing:0}
+ .brand small{font-size:8px}
+ .brand svg{width:32px}
+ nav{font-size:13px;gap:0}
+ nav a:not(:first-child){display:none}
+ .hero{display:flex;flex-direction:column}
+ .hero img{position:static;height:auto;max-height:40vh;object-position:center}
+ .hero:after{background:linear-gradient(0deg,var(--deep),transparent);top:min(33vw,28vh);height:min(13vw,13vh);bottom:auto}
+ .intro{padding:16px 0 25px}
+ h1{font-size:clamp(22px,6.75vw,39px);letter-spacing:.01em}
+ h1 br{display:none}
+ .intro p{font-size:14px;margin:12px 0 18px}
+ .play{width:100%;min-height:51px}
+ .status .wrap{font-size:12px;gap:6px 10px;padding:15px 0}
+ .status time,.status b{font-size:13px;margin-left:2px}
+ .status b{padding:.2em .35em}
+ .status strong{width:100%;margin:2px 0 0;font-size:13px}
+ .grid{padding:28px 0 36px}
+ .title{padding-bottom:14px}
+ .title h2{font-size:21px}
+ .lead{font-size:16px}
+ .meta{letter-spacing:0}
+ summary{padding:15px 24px 16px 0}
+ .help{padding:21px}
+ ul{padding-left:12px}
+ footer{font-size:12px}
+}</style>
 </head>
-<body>
+<body id="top">
+<header class="site"><div class="wrap bar">
+  <a class="brand" href="portal.html">
+    <svg viewBox="0 0 42 42" width="40" height="40" aria-hidden="true" fill="none"><circle cx="21" cy="21" r="19.8" stroke="#76e6d1" stroke-width="1.5"/><path d="M21 5 11 30l10-5z" fill="white"/><path d="M21 5v20l10 5z" fill="#76e6d1"/><path d="M9 33q6-4 12-1.6T33 30" stroke="#76e6d1" stroke-width="1.7"/></svg>
+    <span>浦賀水道シミュレーター<small>URAGA CHANNEL SIMULATOR</small></span>
+  </a>
+  <nav aria-label="ページ内リンク"><a href="#news">最近の更新</a><a href="#rights">権利関係</a><a class="github" href="https://github.com/uraga-sim-dev/uraga-simulator">GitHub ↗</a></nav>
+</div></header>
 <main>
-  <div class="view"><img src="portal/uraga.webp" width="1680" height="756" alt="浦賀水道を北航するコンテナ船200m級の実画面"></div>
-  <div class="panel">
-    <header>
-      <h1>浦賀水道<wbr>シミュレーター</h1>
-      <a class="play" id="start" href="index.html">遊ぶ <svg aria-hidden="true" viewBox="0 0 20 20" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
-    </header>
-    <div class="guide">
-      <p>遊び方が分からない場合は、このURLをAIに投げて確認してください。</p>
-      <a id="manual" href="llms.txt" type="text/plain">https://uraga-sim-dev.github.io/uraga-simulator/llms.txt</a>
+  <section class="hero" aria-labelledby="title">
+    <img src="portal/uraga.webp" width="1680" height="756" alt="浦賀水道を北航するコンテナ船200m級の実画面" fetchpriority="high">
+    <div class="wrap intro">
+      <h1 id="title">浦賀水道を、<br>自分の舵で。</h1>
+      <p>全長200mのコンテナ船で、東京湾へ。<br>ブラウザーで遊べる操船シミュレーターです。</p>
+      <a class="play" id="start" href="index.html"><svg width="19" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 2v16l14-8z"/></svg>遊ぶ</a>
     </div>
+  </section>
+  <div class="status"><div class="wrap">
+    <div>現在の版 <b>α 12.31.1513</b></div>
+    <div>最終更新 <time datetime="2026-12-31T15:13+09:00">2026-12-31 15:13</time> <small>JST</small></div>
+    <strong>実航海には使えません</strong>
+  </div></div>
+  <div class="wrap grid">
+    <section id="news">
+      <div class="title"><h2>最近の更新</h2><a href="changelog.html">全更新履歴を見る →</a></div>
 
-    <footer>
-      <span>個人制作　α 12.31.1256　<span class='stamp'>最終更新 <time datetime="2026-12-31T12:56+09:00">2026-12-31 12:56</time> JST</span></span>
-      <strong>実航海には使えません</strong>
-    </footer>
+      <details class="release" open><summary><span class="meta"><time datetime="2026-12-31T15:13+09:00">2026-12-31 15:13</time><b>α 12.31.1513</b></span><span class="lead">日英の航法カード37枚を追加し、夜間の灯火を見直しました。</span></summary><ul><li>ロード中と出航準備の「航法カード」で、法令の要旨と基礎知識を出典付きで読めます。</li><li>【大きな変更】正船首から左右1度までは両舷灯が見え、3度で反対側の灯が消えます。遠洋でも航海灯を表示します。</li><li>【大きな変更】ポータルで現在の版、最終更新日時、最近の更新10件を確認できます。ポータルとAI向け説明書に権利関係を明記しました。</li><li>【小さな修正】最初の30枚は本体に収録。残り7枚と既存の画像は後から読み込みます。低画質ではカードと出航地図の写真を取得しません。自動表示は設定で止められます。</li><li>【未確認】実機ごとの表示や回線による待ち時間は未確認です。要旨は実航海や法令判断には使えません。</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2026-12-31T12:56+09:00">2026-12-31 12:56</time><b>α 12.31.1256</b></span><span class="lead">出航準備の背景をコンテナ船200m級に固定しました。</span></summary><ul><li>海域や船を変えても、実際に操船する船は選択どおりです。ポータルからAI向けの静的な説明書と資料索引を開けます。</li><li>【小さな修正】船の絞り込みで民間船を先に表示します。</li><li>【未確認】全航路の通し航行、実機ごとの画面、AIサービスごとのURLの読み取りは未確認です。</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2026-12-31T12:35+09:00">2026-12-31 12:35</time><b>α 12.31.1235</b></span><span class="lead">出航地図から開けるポータルを追加しました。</span></summary><ul><li>更新情報や根拠資料を読み、海域と船の組み合わせを調べられます。</li><li>【未確認】一覧は出航時に選べる組み合わせを示します。全航路の通し航行や全端末での動作は未確認です。</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2026-12-31T12:15+09:00">2026-12-31 12:15</time><b>α 12.31.1215</b></span><span class="lead">フェリーなどの搭載艇で、低速時の操作と母船への帰還・揚収を調整しました。</span></summary><ul><li>国内の航海図で警報一覧の取得状況を区別し、終了した収録通報を別に検索できるようにしました。全件収録ではありません。</li><li>横須賀の猿島さん橋と走水の防波堤の外観を更新。国内の対象船で条件付きのヘリ自動周回を追加しました。形状・性能・条件は推定を含み、実航海には使えません。</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2026-12-31T11:53+09:00">2026-12-31 11:53</time><b>α 12.31.1153</b></span><span class="lead">地域航行警報の更新先を接続許可に追加しました。</span></summary><ul><li>更新できない場合は取得時刻と収録分を区別して表示します。</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2026-12-31T11:46+09:00">2026-12-31 11:46</time><b>α 12.31.1146</b></span><span class="lead">国内の航海図で「警報・通報」を開くと、自船から30海里以内と表示範囲の収録分を確認できます。</span></summary><ul><li>項目から区域へ移動できます。</li><li>管区水路通報の収録範囲を広げ、地域航行警報を有効一覧から抽出。ゲーム内日時で絞り込みます。欠測や反映の遅れがあり、実航海には使えません。</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2026-12-31T11:31+09:00">2026-12-31 11:31</time><b>α 12.31.1131</b></span><span class="lead">海図に東京湾周辺などの水路通報と地域航行警報を収録。</span></summary><ul><li>日時に応じて範囲を描き、接近時に出典と期間を確認できます。</li><li>東京マーチスの呼び出し・入域通報・情報提供を模擬。横浜の庁舎と観音崎のレーダー施設を別々に表現しました。</li><li>収録した公表資料をゲーム向けに加工しています。実況や通航許可の確認には使えません。実航海不可。</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2026-12-31T11:08+09:00">2026-12-31 11:08</time><b>α 12.31.1108</b></span><span class="lead">横須賀周辺の航路標識と西之表港の防波堤・灯台を更新。</span></summary><ul><li>倭口の浅礁表示を水路誌追補に合わせて訂正しました。</li><li>小豆島の池田航路と推定潮流、係留時の船体断面と防舷材、名古屋の自動綱取り速度を見直しました。</li><li>倍速中に実効倍率を表示。横須賀の地表画像を画質別に読み込みます。推定・未確認の情報を含み、実航海には使えません。</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2026-12-31T10:07+09:00">2026-12-31 10:07</time><b>α 12.31.1007</b></span><span class="lead">那覇港の倭口沖と唐口沖で、沖の出発地点を港と誤認して時間倍率が下がる問題を修正しました。</span></summary><ul><li>陸岸や他船、港、到達点に近づくと引き続き減速します。</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2026-12-31T10:00+09:00">2026-12-31 10:00</time><b>α 12.31.1000</b></span><span class="lead">小豆島7航路で島から出る復路を追加しました。</span></summary><ul><li>復路は対岸の港沖までです。</li><li>那覇港に倭口から新港ふ頭沖へ入る練習を追加しました。水深は未確認で、実際の管制とは連動しません。</li><li>固定岸壁の手動の索取りで、防舷材の接触位置を横移動と回頭に反映します。</li><li>横須賀沿岸の地表写真を出航後に必要な場所で読み込むようにし、起動時の通信量を削減しました。</li></ul></details>
+      <p class="more">更新情報の掲載が遅れることがあります。<a href="changelog.html">全更新履歴 →</a></p>
+    </section>
+    <aside>
+      <section class="help">
+        <h2>遊び方を調べる</h2>
+        <p>遊び方が分からないときは、下の説明書のURLをAIに渡して質問できます。</p>
+        <a id="manual" href="llms.txt" type="text/plain">AI向け説明書を開く ↗</a>
+        <code>https://uraga-sim-dev.github.io/uraga-simulator/llms.txt</code>
+      </section>
+      <section id="rights">
+        <h2>権利関係</h2>
+        <p>自作のプログラム、文章、模型はMITライセンスで公開しています。著作権表示とライセンス表示を残せば、複製、改変、再配布、商用利用ができます。無保証です。</p>
+<p>外部データや素材にはそれぞれの利用条件が適用されます。PLATEAU、OpenStreetMap、AIS、気象データ、海上保安庁資料などの利用時は、各出典の条件に従ってください。</p>
+<p>著作権のある海図そのものは同梱していません。位置や寸法などの事実を抽出し、自作データに再構成しています。</p>
+<p>実在の港、船、会社、機関の名称は事実の説明に使っています。関係先の公認や提携を示すものではありません。実航海には使えません。</p>
+        <a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/LICENSE">MITライセンス全文 ↗</a>
+        <a href="ai/sources.txt">出典一覧 →</a>
+      </section>
+    </aside>
   </div>
 </main>
+<footer><div class="wrap bar"><span>浦賀水道シミュレーター　個人制作・α版</span><a href="#top">上へ ↑</a></div></footer>
 </body>
 </html>

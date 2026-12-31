@@ -20,6 +20,42 @@
 <meta name="twitter:image" content="https://uraga-sim-dev.github.io/uraga-simulator/portal/uraga.webp">
 <meta name="twitter:image:alt" content="浦賀水道を北航するコンテナ船200m級のゲーム画面">
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="/src/reading.css">
+</head>
+<body>
+<div id="loading">
+ <div id="loadBanner"><b id="loadBrand">浦賀水道</b><span id="loadText" role="status">海域を読み込んでいます…</span></div>
+ <div id="loadingBody">
+  <article id="readingCard" hidden aria-labelledby="readingTitle">
+   <div id="readingArt" aria-hidden="true">
+    <div id="readingCompass"><span>N</span><i></i></div>
+    <img id="readingPhoto" alt="" width="480" height="270" decoding="async" fetchpriority="low" hidden>
+    <span id="readingNumber"></span>
+   </div>
+   <div id="readingBody">
+    <div id="readingMeta"><span id="readingKind"></span><span id="readingLaw"></span></div>
+    <div aria-live="polite" aria-atomic="true">
+     <h2 id="readingTitle"></h2>
+     <p id="readingSummary"></p>
+    </div>
+    <div id="readingActions">
+     <a target="_blank" rel="noopener noreferrer" id="readingSource"></a>
+     <button type="button" id="readingNext"></button>
+    </div>
+   </div>
+  </article>
+ </div>
+ <div id="readingFoot"><span id="readingNotice">実航海には使用不可。法令判断には使えません。</span>
+  <button type="button" id="readingHide" hidden></button>
+ </div>
+</div>
+<dialog id="readingDialog" aria-labelledby="readingLabel">
+ <div><b id="readingLabel"></b><button type="button" id="readingClose"></button></div>
+ <div id="readingSlot"></div>
+ <div id="readingControls"><label><input type="checkbox" id="readingAuto"><span id="readingAutoText"></span></label><span id="readingLimit"></span></div>
+</dialog>
+<!-- READING_BOOT -->
+<template id="appStyles">
 <link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/ais-panel.css">
 <link rel="stylesheet" href="/src/launch.css">
 <link rel="stylesheet" href="/src/atlas.css">
@@ -30,8 +66,8 @@
 <link rel="stylesheet" href="/src/bridge-readout.css">
 <link rel="stylesheet" href="/src/navigation-chart.css">
 <link rel="stylesheet" href="/src/harbour-guide.css">
-</head>
-<body>
+</template>
+<script>document.head.append(document.getElementById('appStyles').content)</script>
 <svg width="0" height="0" style="position:fixed" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <defs>
   <symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4h5v16H5zm9 0h5v16h-5z"/></symbol>
@@ -656,6 +692,5 @@
   <div class="logRow"><select id="resumePoint" aria-labelledby="logTitle"></select><button id="logResume" data-en="Resume here">ここから操船</button></div>
  <small data-en="Saved every minute for 30 min. Resuming pauses at 1× and discards later saves.">毎分記録・直近30分　再開すると以後の記録を消し、1倍速で一時停止</small>
 </dialog>
-<div id="loading"><div><h2>浦賀水道</h2><p>シミュレーション専用。実航海には使用不可</p><p id="loadText">海域を読み込んでいます…</p></div></div>
 <script type="module" src="/src/main.js"></script>
 </body></html>

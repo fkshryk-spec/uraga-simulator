@@ -164,7 +164,19 @@ const run=bundleWithAreas((areaModule,roofModule,masks)=>{
   if(result.status!==0)throw result.error||Error(result.stderr);
   return result;
 });
-const template=read('src/shell.html').replace('__VERSION__',label);
+// The first card is inline and can paint before the main CSS and simulation.
+const allReadings=JSON.parse(read('data/reading.json'));
+const firstReadings=JSON.stringify(allReadings.filter(row=>!row.extra));
+const moreReadings=JSON.stringify(allReadings.filter(row=>row.extra));
+const extraHash=createHash('sha256').update(moreReadings).digest('hex').slice(0,16);
+if(gzipSync(firstReadings).length>10240)throw Error('Move supplementary cards out of the initial set');
+const boot=spawnSync(binary,['--bundle','--format=iife','--minify','--charset=utf8','--target=es2022',
+  '--sourcefile=reading-boot.js','--define:OPTIONAL_READINGS='+JSON.stringify('reading-extra.json?v='+extraHash)],
+  {input:read('src/reading-boot.js').replace("from './reading-deck.js'","from './src/reading-deck.js'")
+    .replace('FIRST_READINGS',()=>firstReadings),encoding:'utf8'});
+if(boot.status!==0)throw boot.error||Error(boot.stderr);
+const template=read('src/shell.html').replace('__VERSION__',label)
+  .replace('<!-- READING_BOOT -->',()=>'<script>'+boot.stdout.replace(/<\/script/gi,'<\\/script')+'</script>');
 const css=name=>{
   const out=spawnSync(binary,['--loader=css','--minify','--target=es2022','--legal-comments=inline'],
     {input:read('src/'+name+'.css'),encoding:'utf8'});
@@ -190,6 +202,7 @@ for(const name of JSON.parse(read('data/atlas-photos.json'))){
   writeFileSync('docs/atlas/'+name+'.webp',readFileSync('assets/atlas/'+name+'.webp'));
 }
 writeFileSync('docs/changelog.html',history);
+writeFileSync('docs/reading-extra.json',moreReadings);
 writeFileSync('docs/index.html',html);
 writeFileSync('docs/.nojekyll','');
 writeFileSync('docs/'+observer.file,watch.stdout);

@@ -5,6 +5,16 @@ import {renderPortal,validateCatalog} from '../build-portal.mjs';
 import {portalCatalog} from '../portal-catalog.mjs';
 
 const entry={at:'2026-12-30T09:00',notes:['【大きな変更】港','【小さな修正】船','【未確認】<画面>']};
+test('Home shows ten recent editions and shares rights and updates with static guides',()=>{
+  const records=Array.from({length:11},(_,i)=>({...entry,at:'2026-12-30T09:'+String(59-i),notes:['第'+i+'版です。詳細。','【未確認】<画面>']}));
+  const files=renderPortal(records,null,[]),home=files['portal.html'];
+  assert.equal(home.match(/class="release"/g).length,10);
+  assert.match(home,/href="changelog.html"/);
+  assert.match(home,/&lt;画面&gt;/);
+  assert.ok(!home.includes('第10版')&&files['ai/updates.txt'].includes('第10版'));
+  for(const text of ['権利関係','プログラム、文章、模型','無保証','OpenStreetMap','公認や提携','実航海には使えません'])
+    for(const page of [home,files['llms.txt']])assert.ok(page.includes(text));
+});
 test('A single release fills all three notice types and a failed catalogue remains unavailable',()=>{
   const docs=renderPortal([entry],null,[]);
   for(const label of ['大きな変更','小さな修正','未確認','&lt;画面&gt;','α 12.30.0900'])assert.ok(docs['ai/updates.txt'].includes(label));
