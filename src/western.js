@@ -12,7 +12,7 @@ import {voyageProjection,ikiEpoch} from './offshore.js';
 import {initSyowa,syowaEpoch,syowaPart} from './syowa.js';
 import {isIseFerry,iseCrossing} from './ise-ferry.js';
 import {isSakura,sakuraCrossing} from './sakura-route.js';
-import {isNahaEntry,nahaEntry} from './naha-approach.js';
+import {isNahaEntry,nahaEntry,isYamato,fitsYamato,yamatoNote,yamatoReefs} from './naha-approach.js';
 import {isTane,taneShip,taneCrossing,fitsTane} from './tane-route.js';
 import {viaAshibe} from './offshore.js';
 import {ikiAids} from './iki-ports.js';
@@ -292,6 +292,10 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   const sd=shodoStart(mode,part);
   if(sd)ship??=sd.ship;
   if(!shodoFits(sd,ship))throw new RangeError('Shodoshima vessel mismatch');
+  if(isYamato(mode,part)){
+    ship??='coastal499';
+    if(!fitsYamato(ships[ship]))throw new RangeError('倭口は内航499総トン型または73m級カーフェリーの練習用です');
+  }
   if(isTane(mode,part))ship??=taneShip(part);
   ship??=mode==='bayTokyo'&&inletPart(part)?'pleasure':mode==='bayTokyo'&&ulcvStart(part)?'container400':mode==='bayTokyo'&&tatsumiPart(part)?'coastal499':mode==='syowa'?'icebreaker':mode==='ikiTsushima'?(viaAshibe(part)?'ropax':'cargoFerry121'):
     isIseFerry(mode,part)?'ferry73':isSakura(mode,part)?'ropax':mode==='ryukyu'?'ferry145':mode==='ondoKure'?'pleasure':regions[mode]&&!regions[mode].domestic?'container':'escort';
@@ -301,7 +305,7 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   let route=itineraries[mode];
   if(sd)route=shodoTrip(route,sd,ships[ship]);
   if(isSakura(mode,part))route=sakuraCrossing(route,part);
-  if(isNahaEntry(mode,part))route=nahaEntry(route);
+  if(isNahaEntry(mode,part))route=nahaEntry(route,part);
   if(isTane(mode,part)){
     if(!fitsTane(ships[ship],part))throw new RangeError('船型が種子島・屋久島の選択航路と一致しません');
     route=taneCrossing(route,part);
@@ -350,7 +354,7 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   // Keep the same coast and unchanged launch positions for original starts.
   let callBase,callMask=0;
   if(mode==='ryukyu'&&([0,1,2,140,141,142,143].includes(part)||isCall(mode,part))){
-    callBase={...route.chart,toLocal:voyageProjection(mode).local};
+    callBase={...route.chart,shoals:[...route.chart.shoals,...yamatoReefs],toLocal:voyageProjection(mode).local};
     if(isCall(mode,part))callMask=part-226;
     const [name,en]=callStarts[part]??[route.name,route.en];
     route={...route,name,en,chart:amamiChart(callBase,callMask)};
@@ -431,7 +435,7 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   const limit=mode==='suez'||mode==='redSea'&&part===1?(ships[ship].model==='tanker'&&ships[ship].draft>44*.3048?14:16)/1.852:
     mode==='bosporus'||mode==='dardanelles'||mode==='redSea'&&part===2||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
   if(mode==='aden'&&part<2)epoch=Math.floor(epoch/86400000)*86400000+60000*groupDeparture(part,groupKnots);
-  const knots=sd?(sd.tide||sd.quay||sd.stop?0:sd.near?4:sd.atata?3:8):route.nagoya?(route.nagoya.face?0:5):route.iseFerry?(part>=185?13:4):route.sakura?3:route.tane?(ship==='jetfoil30'?3:4):mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
+  const knots=sd?(sd.tide||sd.quay||sd.stop?0:sd.near||sd.returning?4:sd.atata?3:8):route.nagoya?(route.nagoya.face?0:5):route.iseFerry?(part>=185?13:4):route.sakura?3:route.tane?(ship==='jetfoil30'?3:4):mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
   const startHeading=route.initialHeading??heading;
   const own=setCruise(createBoat(ships[ship],pos.x,pos.z,startHeading),mode==='syowa'?[6,5,6.65,0,3][part]:kimitsu?2:exercise?.approach?2:chibaQuay||exercise?0:knots);
   if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;
@@ -555,7 +559,9 @@ export function westInfo(sim,tr){
       const diversion=to.key==='inobe'?0:to.key==='chabana'?1:null;
       cue=diversion!=null?tr(...callInfo[diversion]):sim.automatic?.mode==='berth'?tr('自動接岸の試作・仮想岸壁','Trial auto berth · simulated quay'):v.route.sakura?tr('推定経路。港内は手動操船。目標は可動橋の約160 m沖。','Estimated track. Steer manually in port. Aim about 160 m off the ramp.'):tr('推定経路。各港の目標点で次の区間を表示。港内は手動操船。','Estimated track. Next leg at each stop. Steer manually in port.');
       if(v.route.tane)cue=tr('推定経路・港内は手動操船。岸壁位置は概略、水深未確認。','Estimated track. Steer manually in port. Quays approximate, depths unverified.');
-      if(v.route.nahaEntry)cue=tr('唐口から那覇水路。管制信号は模擬、経路は推定。水深未確認。','Tokuchi to Naha Channel. Simulated signals, estimated track. Depth unverified.');
+      if(to.key==='naha'&&!v.route.nahaEntry)cue=tr('北側の推定経路は浅礁に接近。水深未確認。実航海不可。','Northern guide near reefs. Depth unverified. Not for navigation.');
+      if(v.route.yamato)cue=tr(...yamatoNote);
+      else if(v.route.nahaEntry)cue=tr('唐口から那覇水路。管制信号は模擬、経路は推定。水深未確認。','Tokuchi to Naha Channel. Simulated signals, estimated track. Depth unverified.');
     }else if(sim.mode==='ikiTsushima'){
       status=v.route.chart.viaAshibe?(v.toIzuhara?tr('芦辺 → 厳原','Ashibe → Izuhara'):tr('博多 → 芦辺','Hakata → Ashibe')):
         v.toIzuhara?tr('郷ノ浦新港 → 厳原','Gonoura → Izuhara'):tr('博多 → 郷ノ浦新港','Hakata → Gonoura');

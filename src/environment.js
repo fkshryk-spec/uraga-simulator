@@ -1,6 +1,5 @@
 import {setupSky,skyBodies} from './night-sky.js';
 import * as T from 'three';
-import yoko from '../data/yokosuka-photo.json' with {type:'json'};
 import {baySurface} from './bay-surface.js';
 import {uragaSurface} from './uraga-surface.js';
 import {ariakeSurface} from './ariake-surface.js';
@@ -637,13 +636,11 @@ export function environment(scene,terrain,coast) {
   }
   geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   geo.setIndex(indices); geo.computeVertexNormals();
-  const yokoReady={value:0},yokoImage={value:typeof document==='undefined'?new T.Texture():new T.TextureLoader().load(yoko.photo,()=>{yokoReady.value=1;})};
-  yokoImage.value.flipY=false;yokoImage.value.colorSpace=T.NoColorSpace;yokoImage.value.anisotropy=4;
   surface=uragaSurface(scene);
   const pierMap=ariakeSurface(scene),bay=baySurface();
   const quayShade=scene.userData.quayShade={value:null};
   land=new T.Mesh(geo,new T.ShaderMaterial({vertexShader:landVertex,fragmentShader:landFragment,
-    uniforms:{...uniforms,quayShade,yokoReady,yokoImage,groundRelief,groundReady,...surface.uniforms,...bay.uniforms,...pierMap.uniforms,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide}));
+    uniforms:{...uniforms,quayShade,groundRelief,groundReady,...surface.uniforms,...bay.uniforms,...pierMap.uniforms,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide}));
   scene.userData.useLandForms=kit=>{
     scene.userData.landForms=kit;
     groundRelief.value=kit.atlas;groundReady.value=1;
@@ -656,7 +653,7 @@ export function environment(scene,terrain,coast) {
     }
     index.needsUpdate=true;
   };
-  land.material.addEventListener('dispose',()=>{surface.dispose();pierMap.dispose();bay.dispose();yokoImage.value.dispose();});
+  land.material.addEventListener('dispose',()=>{surface.dispose();pierMap.dispose();bay.dispose();});
   surface.updateAriake=pierMap.update;
   surface.updateBay=bay.update;
   scene.add(land);

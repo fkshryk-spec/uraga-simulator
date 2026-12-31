@@ -2,7 +2,12 @@
 // The older northern start and the original seven-stop voyage stay intact.
 export const nahaPart=226;
 export const nahaTitle=['那覇港　防波堤外側 → 唐口 → 那覇水路','Naha · outside breakwater → Tokuchi → Naha Channel'];
-export const isNahaEntry=(id,part)=>id==='ryukyu'&&part===nahaPart;
+export const yamatoPart=229;
+export const yamatoTitle=['那覇港　防波堤外側 → 倭口 → 新港ふ頭沖','Naha · offshore → Yamatokuchi → off Shinko Wharf'];
+export const yamatoNote=['新港第1防波堤の北側。浅礁あり・日中推奨。新港ふ頭沖までの推定経路。水深未確認・実航海不可。','North of Shinko No. 1. Reefs, daylight recommended. Simulated approach only. Depth unknown · not for navigation.'];
+export const isYamato=(id,part)=>id==='ryukyu'&&part===yamatoPart;
+export const fitsYamato=ship=>!!ship?.coastal499||ship?.appearance==='ferry73';
+export const isNahaEntry=(id,part)=>id==='ryukyu'&&(part===nahaPart||part===yamatoPart);
 export const nahaFlags=[
   ['2N','那覇ふ頭','Naha Wharf'],['2T','泊ふ頭','Tomari Wharf'],['2S','新港ふ頭','Shinko Wharf'],
   ['2U','浦添ふ頭','Urasoe Wharf'],['1Y','倭口出港','Yamatokuchi out'],['1T','唐口出港','Tokuchi out']
@@ -41,7 +46,27 @@ function leading(lon,front){
     type:'light',color:'white',lon,lat,fixture:true,focusHeight:front?15:27,
     light:{period:1,intervals:[[0,1]],tint:'white',rangeNm:3,estimated:true}};
 }
-export function nahaEntry(route){
+// A separate in-game approach, not a charted track. Keep the south
+// harbour's station signals and virtual ranges off this branch.
+export const yamatoTrack=[
+  [127.636,26.2578],[127.647,26.2567],[127.65667,26.25555],
+  [127.65925,26.25497],[127.66106,26.254],[127.66262,26.25225],
+  [127.66347,26.25035],[127.66382,26.2481],[127.66385,26.24505],
+  [127.66386,26.2428],[127.66445,26.24117],[127.66567,26.24055]];
+export const yamatoReefs=[
+  {name:'北方浅礁（概略）',en:'North reef (approx.)',lon:127.66,lat:26+14.5/60},
+  {name:'ダナカンフガー（概略）',en:'Danakanfuga (approx.)',lon:127.66,lat:26+14.2/60},
+  {name:'オネベ瀬（概略）',en:'Onebe-se (approx.)',lon:127+40.3/60,lat:26+13.9/60}
+];
+function yamatoEntry(route){
+  const [name,en]=yamatoTitle,base=route.chart,last=yamatoTrack.length-1;
+  const ports=[{name:'倭口沖',en:'Off Yamatokuchi',lon:yamatoTrack[0][0],lat:yamatoTrack[0][1],landmark:'label'},
+    {name:'新港ふ頭沖',en:'Off Shinko Wharf',lon:yamatoTrack[last][0],lat:yamatoTrack[last][1],landmark:'label'},...base.ports];
+  const chart={...base,ports,route:yamatoTrack,shoals:[...base.shoals,...yamatoReefs],starts:{[yamatoPart]:0},stops:[0,last]};
+  return {...route,chart,nahaEntry:true,yamato:true,name,en};
+}
+export function nahaEntry(route,part=nahaPart){
+  if(part===yamatoPart)return yamatoEntry(route);
   const [name,en]=nahaTitle,[lon,lat]=nahaTrack[0],base=route.chart;
   const port=base.ports.find(p=>p.key==='naha');
   const ports=[{name:'唐口沖',en:'Off Tokuchi',lon,lat,landmark:'label'},port,...base.ports.filter(p=>p!==port)];
@@ -61,6 +86,7 @@ export function nahaStage(sim){
   if(!v?.route?.nahaEntry)return -1;
   const b=sim.own,p=v.path[2];
   if(b.x<p.x-340)return 0;
+  if(v.route.yamato)return b.z<v.path[4].z?1:b.z<v.path[8].z?2:3;
   if(b.x<v.path[4].x)return 1;
   if(b.x<v.path[8].x)return 2;
   return 3;

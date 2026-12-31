@@ -100,7 +100,7 @@ import {rulesFor} from './regulatory-audit.js';
 import {applyPilotBoarding} from './pilot-boarding.js';
 import {pilotPanel} from './pilot-display.js';
 import {berthPanel} from './berth-panel.js';
-import {nahaPart} from './naha-approach.js';
+import {nahaPart,yamatoPart,isYamato,fitsYamato} from './naha-approach.js';
 import {nahaPanel} from './naha-panel.js';
 import {dockingPanel} from './docking-panel.js';
 import {dockingActive,setDocking} from './docking-drive.js';
@@ -182,7 +182,7 @@ function run(){
     option.hidden=option.disabled=true;
     $('westPart').append(option);
   }
-  for(const id of [140,141,142,143,nahaPart,...Object.keys(callStarts),181,182,...Object.keys(taneStarts)]){
+  for(const id of [140,141,142,143,nahaPart,yamatoPart,...Object.keys(callStarts),181,182,...Object.keys(taneStarts)]){
     const [ja,en]=regions.ryukyu.starts[id],option=new Option(ja,id);
     Object.assign(option.dataset,{route:'ryukyu',ja,en});
     option.hidden=option.disabled=true;
@@ -521,6 +521,8 @@ function run(){
   async function loadRecord(a){
     const {id,key}=a;
     if(!Object.hasOwn(ships,key)||![...select.options].some(o=>o.value===id)||
+       (isYamato(id,a.part)&&!fitsYamato(ships[key]))||
+       !shodoFits(shodoStart(id,a.part),key)||
        (isTane(id,a.part)&&!fitsTane(ships[key],a.part))||
        (itineraries[id]?excluded(id,key):situations[id]?.[0]!==key)||
        ![...$('westPart').options].some(o=>+o.value===a.part&&(!o.dataset.route||o.dataset.route===id)))
@@ -726,7 +728,9 @@ function run(){
     if(inletPart($('westPart').value)&&(id!=='bayTokyo'||!inletFits(ships[$('westShip').value])))$('westPart').value='0';
     if(['126','127'].includes($('westPart').value)&&(id!==$('westPart').selectedOptions[0]?.dataset.route||!ships[$('westShip').value]?.coastal499))$('westPart').value='0';
     const part=+$('westPart').value;
-    const pilot=!shodoFits(shodoStart(id,part),$('westShip').value)?{blocked:true,message:tr('小豆島の対象船を選んでください。','Choose a vessel for Shodoshima.')} :isTane(id,part)&&!fitsTane(ships[$('westShip').value],part)?
+    const pilot=isYamato(id,part)&&!fitsYamato(ships[$('westShip').value])?
+      {blocked:true,message:tr('倭口練習は内航499総トン型・73m級カーフェリーを選択。','Select a 499 GT coaster or the 73 m car ferry.')}:
+      !shodoFits(shodoStart(id,part),$('westShip').value)?{blocked:true,message:tr('小豆島の対象船を選んでください。','Choose a vessel for Shodoshima.')} :isTane(id,part)&&!fitsTane(ships[$('westShip').value],part)?
       {blocked:true,message:tr('このコースの指定船型を選んでください。','Select the vessel for this crossing.')}:
       isIseFerry(id,part)&&$('westShip').value!=='ferry73'?
       {blocked:true,message:tr('この横断便は73m級カーフェリー専用です。','Select the 73 m car ferry for this crossing.')}:
@@ -867,6 +871,7 @@ function run(){
     const ng=nagoyaStart(sim.mode,$('westPart').value);
     if(ng&&(id==='westPart'||!nagoyaFit(ng,ships[$('westShip').value])))$('westShip').value=ng.ship;
     if(id==='westPart'&&isIseFerry(sim.mode,+$('westPart').value))$('westShip').value='ferry73';
+    if(id==='westPart'&&isYamato(sim.mode,+$('westPart').value)&&!fitsYamato(ships[$('westShip').value]))$('westShip').value='coastal499';
     if(id==='westPart'&&isTane(sim.mode,+$('westPart').value))$('westShip').value=taneShip(+$('westPart').value);
     if(id==='westPart'&&sim.mode==='ikiTsushima'){
       const k=+$('westPart').value;

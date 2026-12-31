@@ -7,7 +7,10 @@ import {chart,initial,embark,advance} from '../src/north-voyage.js';
 import {assistBerth,stepBerth} from '../src/gulf-berth.js';
 import {startWest} from '../src/western.js';
 import {advanceFrame} from '../src/simulation.js';
-import {shodoStarts,shodoTide,shodoStart} from '../src/shodo.js';
+import {shodoStarts,shodoTide,shodoStart,shodoNote,shodoFits} from '../src/shodo.js';
+import {westernLanes} from '../src/traffic-west.js';
+import {KNOT} from '../src/units.js';
+import {gameEntry,restoreGame,validEntry} from '../src/atlas-store.js';
 import {otakeClock} from '../src/atata-route.js';
 import {ogataActivity} from '../src/ogata.js';
 import {atGoal} from '../src/passage.js';
@@ -27,6 +30,53 @@ for(const s of shodoStarts){
   assert.equal(atGoal(g),false);
  });
 }
+test('Shodoshima · seven port pairs, 14 directed full voyages, approaches separate',()=>{
+ const pairs=atlas.filter(p=>p.uid.startsWith('local.shodo-')&&p.kind==='route');
+ assert.equal(pairs.length,14);
+ assert.equal(new Set(pairs.map(p=>p.uid)).size,14);
+ for(let i=0;i<7;i++){
+  const out=shodoStart('bisan',250+i),back=shodoStart('bisan',300+i);
+  assert.equal(out.opposite,back.part);
+  assert.equal(back.opposite,out.part);
+  assert.equal(back.returning,true);
+  assert.equal(back.port,out.port);
+  assert.deepEqual(back.points[0],out.points.at(-1));
+  assert.deepEqual(back.points.at(-1),out.points[0]);
+  assert.match(shodoNote(back,false),/模擬復路/);
+  assert.match(shodoNote(back,true),/Simulated return/);
+  assert.doesNotMatch(back.en+shodoNote(back,true),/[ぁ-龯]/);
+  assert.equal(shodoFits(back,'jetfoil30'),back.port==='tonosho');
+  for(const route of [out,back]){
+   const p=pairs.find(q=>q.part===route.part);
+   assert.deepEqual(p.line,route.points);
+   assert.deepEqual([p.lon,p.lat],route.points.at(-1));
+   assert.deepEqual(shodoStart('bisan',route.part+10).points,route.points.slice(-3));
+  }
+ }
+});
+test('Shodoshima · westbound Bisan and eastbound Akashi are directional',()=>{
+ const kobe=shodoStart('bisan',305).points;
+ const east=westernLanes().find(l=>l.id==='harimae-akashie').points;
+ assert.deepEqual(kobe.filter(([x])=>x>=134.93&&x<=135.071),east);
+ for(const i of [0,1,2,5]){
+  assert.notDeepEqual(shodoStart('bisan',300+i).points,shodoStart('bisan',250+i).points.toReversed());
+ }
+ assert.match(shodoNote(shodoStart('bisan',251),false),/直角/);
+ assert.match(shodoStart('bisan',304).ja,/唐櫃・家浦/);
+});
+test('Shodoshima · returning starts at four knots and resumes in the same direction',()=>{
+ const init=()=>startWest(ships,'bisan','ferry73','archive',305);
+ const s=init();
+ assert.equal(s.own.speed/KNOT,4);
+ advanceFrame(s,1);
+ const entry=gameEntry(s,{id:'bisan',part:305,key:'ferry73',weather:'fair',drift:true});
+ assert.equal(validEntry(entry),true);
+ const resumed=init();
+ restoreGame(resumed,entry);
+ assert.equal(resumed.west.part,305);
+ assert.equal(resumed.own.x,s.own.x);
+ assert.deepEqual(resumed.west.path,s.west.path);
+});
 test('Angel Road · presets and a half tidal cycle',()=>{
  const h=(p,t)=>shodoTide(shodoStart('bisan',p),0,t);
  assert.equal(h(270,0),h(272,22350));assert.equal(h(271,58),h(272,0));assert.ok(h(270,0)<0&&h(271,0)>0);

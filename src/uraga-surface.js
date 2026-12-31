@@ -9,17 +9,37 @@ export function uragaSurface(scene){
   const uniforms=scene.userData.uragaPhoto={
     uragaImage:{value:null},uragaExtent:{value:new T.Vector4(0,0,1,1)},uragaReady:{value:0}
   };
+  const {uragaImage,uragaReady,uragaExtent}=uniforms;
+  const wide=photoLoader(uragaImage,uragaReady,uragaExtent);
+  const yokoImage={value:null},yokoReady={value:0};
+  const port=photoLoader(yokoImage,yokoReady);
+  // Match the local inset in landFragment, with a buffer for the skyline.
+  // Keep it resident through small movements on either side of the boundary.
+  let resident=false;
+  return {
+    uniforms:{...uniforms,yokoImage,yokoReady},
+    update:(active,small,north)=>wide.update(active,small,north?'bayphoto':'uragaphoto'),
+    updateYokosuka(active,boat){
+      const dx=Math.max(0,-15852-boat.x,boat.x+4854);
+      const dz=Math.max(0,-10463-boat.z,boat.z+2003);
+      resident=active&&Math.hypot(dx,dz)<(resident?15000:12000);
+      return port.update(resident,false,'yokophoto');
+    },
+    dispose(){wide.dispose();port.dispose();resident=false;}
+  };
+}
+
+function photoLoader(texture,ready,extent){
   let state='idle',generation=0,atlas;
   function dispose(){
     if(state==='idle')return;
     ++generation;
-    uniforms.uragaImage.value?.dispose();
-    uniforms.uragaImage.value=null;
-    uniforms.uragaReady.value=0;
+    texture.value?.dispose();
+    texture.value=null;
+    ready.value=0;
     state='idle';
   }
-  function update(active,small,north=false){
-    const next=north?'bayphoto':'uragaphoto';
+  function update(active,small,next){
     if(atlas!==next){dispose();atlas=next;}
     if(!active){dispose();return false;}
     if(!areaPacks[atlas]||typeof document==='undefined')return false;
@@ -46,13 +66,13 @@ export function uragaSurface(scene){
         // pass explicitly. Keep the atlas in its original display values.
         map.colorSpace=T.NoColorSpace;
         map.anisotropy=4;map.needsUpdate=true;
-        uniforms.uragaExtent.value.fromArray(data.extent);
-        uniforms.uragaImage.value=map;
-        uniforms.uragaReady.value=1;
+        extent?.value.fromArray(data.extent);
+        texture.value=map;
+        ready.value=1;
         state='ready';
       }).catch(()=>{if(stamp===generation)state='failed';});
     }
     return state==='loading';
   }
-  return {uniforms,update,dispose};
+  return {update,dispose};
 }

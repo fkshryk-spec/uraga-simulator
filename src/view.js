@@ -696,6 +696,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     scene.userData.tideOffset=offset;
     streaming=shore(b,overview&&!bow,offset,reduced||detail===3,inBay&&!sim.cover);
     streaming=west.update(inBay&&!sim.cover?b:null,offset,sim.epoch+sim.time*1000,day,reduced||detail>=2)||streaming;
+    streaming=env.surface.updateYokosuka(inBay&&!sim.cover,b)||streaming;
     streaming=env.surface.updateBay(inBay&&!sim.cover&&!renderer.compat,b,reduced||detail>=2||canvas.clientWidth<820)||streaming;
     streaming=env.surface.update(inBay&&!sim.cover&&!renderer.compat,reduced||detail>=2||canvas.clientWidth<820,b.z< -11600)||streaming;
     if(!city && inBay && b.z<-29500)city=makeCity(scene);

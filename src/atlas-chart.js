@@ -16,7 +16,7 @@ const jpNames=[['日本海',134,39],['太平洋',145,30],['東シナ海',124,29]
 const globalNames=[['太平洋',-154,6],['大西洋',-34,24],['インド洋',74,-19],['北極海',4,83],['南極海',-50,-66]];
 export function createChart(canvas,tip,choose,describe){
   const c=canvas.getContext('2d'),land=outlines(coast.world),jp=outlines(coast.jp);
-  let w=0,h=0,scale=1,basis=1,lon,lat,scope='jp',items=[],selection,marks=[],tracks=[],hover;
+  let w=0,h=0,scale=1,basis=1,lon,lat,scope='jp',items=[],selection,selectedLine,marks=[],tracks=[],hover;
   let pointers=new Map(),span=0,drag=false,frame=null;
   const sy=()=>scope==='jp'?1.18:1;
   const xy=(x,y)=>[w/2+scale*wrap(x-lon),h/2+(lat-y)*scale*sy()];
@@ -95,7 +95,7 @@ export function createChart(canvas,tip,choose,describe){
       if(!hot)tracks.push({path,p});
     }
     for(const p of items)course(p);
-    if(selection)course(selection,true);
+    if(selection)course(selectedLine?{...selection,line:selectedLine}:selection,true);
     if(hover&&hover!==selection)course(hover,true);
     const bins=new Map(),pitch=w<550?30:32;
     for(const p of items){
@@ -177,5 +177,5 @@ export function createChart(canvas,tip,choose,describe){
     }else choose(matches[0]);
   };
   canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-180,180)*.0035),e.offsetX,e.offsetY);};
-  return {home,focus,zoom,update(list,p){items=list;selection=p;tip.hidden=true;hover=null;schedule();}};
+  return {home,focus,zoom,update(list,p,line){items=list;selection=p;selectedLine=line;tip.hidden=true;hover=null;schedule();}};
 }

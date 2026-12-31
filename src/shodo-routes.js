@@ -59,3 +59,35 @@ export const shodoRoutes=[
     [134.373,34.56],[134.37,34.5495]
   ])
 ];
+
+// The same ferry stops are served in both directions. Only the port pairs
+// and order of calls are from timetables. Reuse the port approaches in
+// reverse, but give the directed channels their own exercise tracks.
+// 300–306 correspond to 250–256. Keep both sets stable for saved voyages.
+function islandDeparture(i,ja,en,to,edit){
+  const {port,points}=shodoRoutes[i];
+  const track=points.slice().reverse();
+  edit?.(track);
+  return {port,points:track,to,returning:true,ja:ja+'（復路・模擬）',en:en+' (simulated return)'};
+}
+export const shodoReturns=[
+  // Cross the simulated Bisan East route nearly perpendicular to its axis.
+  islandDeparture(0,'土庄 → 高松','Tonosho to Takamatsu',['高松','Takamatsu'],p=>{
+    p.splice(10,1,[134.0962,34.428]);
+  }),
+  islandDeparture(1,'池田 → 高松','Ikeda to Takamatsu',['高松','Takamatsu'],p=>{
+    p.splice(6,1,[134.18,34.403],[134.167,34.405]);
+  }),
+  // Westbound on the north side, then leave towards Takamatsu East.
+  islandDeparture(2,'坂手 → 高松東港','Sakate to Takamatsu East',['高松東港','Takamatsu East'],p=>{
+    p.splice(6,3,[134.239,34.401],[134.224,34.405],[134.19,34.4178],[134.182,34.4027],[134.17,34.404]);
+  }),
+  islandDeparture(3,'土庄 → 新岡山','Tonosho to Shin-Okayama',['新岡山','Shin-Okayama']),
+  islandDeparture(4,'土庄 → 豊島（唐櫃・家浦）→ 宇野','Tonosho via Teshima (Karato, Ieura) to Uno',['宇野','Uno']),
+  // Match the eastbound Akashi track in traffic-west.js, never the
+  // westbound leg of the trip from Kobe.
+  islandDeparture(5,'坂手 → 神戸（三宮）','Sakate to Kobe (Sannomiya)',['神戸（三宮）','Kobe (Sannomiya)'],p=>{
+    p.splice(11,6,[134.93,34.605],[134.983,34.618],[135.008,34.6196],[135.046,34.599],[135.071,34.584],[135.106,34.578]);
+  }),
+  islandDeparture(6,'福田 → 姫路','Fukuda to Himeji',['姫路','Himeji'])
+];

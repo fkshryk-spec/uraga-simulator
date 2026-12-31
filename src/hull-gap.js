@@ -94,7 +94,7 @@ function halfWidth(b,source,shape,side,fore){
   return B*.5*(1-.80*clamp((f-.26)/.24,0,1)**2-.35*clamp((-f-.33)/.17,0,1)**2);
 }
 
-export function hullGap(boat,side,edges,box=false){
+export function hullGap(boat,side,edges,box=false,support=null){
   const {x,z,heading,spec:{length:L,beam:B}}=boat;
   const shape=!box&&shapes.get(boat)?.slice;
   const source=box?'box':shape?'mesh':boat.spec.appearance==='coastal499'?'profile':'estimate';
@@ -132,6 +132,12 @@ export function hullGap(boat,side,edges,box=false){
           if(extent==null)continue;
           const gap=d0+cross*(ft+(f-centre)/along)+side*projection*(c*nx+s*nz)-extent;
           update('fender',gap);
+          // Optional extrema for the single-edge, full-beam line solver.
+          // Keep the individual finite strips and the same clipped stations.
+          if(support){
+            if(f<support.aft){support.aft=f;support.aftGap=gap;}
+            if(f>support.fore){support.fore=f;support.foreGap=gap;}
+          }
         }
       }
     }

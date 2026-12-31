@@ -100,7 +100,7 @@ export function drawRouteFlags(T,sim,groups,day,bow,near=sim.traffic){
   const b=sim.own;
   const own=groups.get('own-'+b.spec.model);
   if(own?.visible){
-    const intent=sim.west?.route?.nahaEntry?{flags:'2N'}:selfIntent(sim).row;
+    const intent=sim.west?.route?.nahaEntry?{flags:sim.west.route.yamato?'2S':'2N'}:selfIntent(sim).row;
     hoist(T,own,day>=.5&&!bow&&!sim.cover?intent:null,sim.time,day,rigs,sim.pilotStation ? .9 : 0);
     // H is a separate hoist. Appending H to a route signal changes its meaning.
     hoist(T,own,sim.pilotStation&&!bow&&!sim.cover?{flags:'H'}:null,sim.time,day,pilots);

@@ -4,7 +4,7 @@ import ships from '../data/ships.json' with {type:'json'};
 import {startWest} from '../src/western.js';
 import {advanceFrame} from '../src/simulation.js';
 import {commandHelm,commandSpeed} from '../src/orders.js';
-import {nahaStage,nahaSignals,nahaFlags,nahaPart} from '../src/naha-approach.js';
+import {nahaStage,nahaSignals,nahaFlags,nahaPart,yamatoPart,yamatoReefs} from '../src/naha-approach.js';
 import {signalAt} from '../src/mark-signals.js';
 import {regions} from '../src/world.js';
 import {gameEntry,restoreGame} from '../src/atlas-store.js';
@@ -64,4 +64,32 @@ test('Naha · actual steering and propulsion through Tokuchi and into the wharf 
   assert.ok(restored);
   assert.deepEqual([...legs],[0,1,2,3]);
   assert.ok(s.west.arrived&&!s.ended);
+});
+
+
+test('倭口 · separate exercise from seaward, north opening, no southern control display',()=>{
+  assert.throws(()=>start(yamatoPart),/倭口/);
+  for(const ship of ['coastal499','ferry73']){
+    const s=startWest(ships,'ryukyu',ship,'archive',yamatoPart);
+    const b=s.own,{route,path}=s.west,rad=Math.PI/180;
+    assert.equal(route.chart.ports[1].name,'新港ふ頭沖');
+    assert.equal(route.chart.marks.filter(m=>m.name.includes('信号所')||m.name.includes('仮想導灯')).length,0);
+    assert.ok(dist(b,path[2])>1900&&b.x<path[2].x);
+    let i=1,minGate=Infinity,minReef=Infinity;
+    const stages=new Set(),reefs=yamatoReefs.map(r=>route.chart.toLocal(r.lon,r.lat));
+    for(let t=0;t<2400&&!s.ended&&!s.west.arrived;t++){
+      stages.add(nahaStage(s));
+      minGate=Math.min(minGate,dist(b,path[2]));
+      minReef=Math.min(minReef,...reefs.map(p=>dist(b,p)));
+      if(i<path.length-1&&dist(b,path[i])<95)i++;
+      const p=path[i],e=((Math.atan2(p.x-b.x,b.z-p.z)-b.heading)/rad+540)%360-180-b.yawRate/rad*4;
+      const a=Math.abs(e);
+      commandHelm(b,Math.sign(e)*(a>8?35:a>4?20:a>2?10:a>.35?5:0));
+      commandSpeed(b,i<5?6:i<9?5:3);
+      advanceFrame(s,1);
+    }
+    assert.ok(!s.ended&&s.west.arrived);
+    assert.deepEqual([...stages],[0,1,2,3]);
+    assert.ok(minGate<50&&minReef>250);
+  }
 });

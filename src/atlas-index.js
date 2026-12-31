@@ -91,7 +91,7 @@ export function atlasCatalogue(){
     if(!Number.isFinite(p.lon+p.lat)||restricted(p.lon,p.lat))return;
     const z=zone(p),both=p.id==='syowa'||p.route?.crossBorder===true||
       (p.route&&p.route.points.some(v=>/東京港|横浜港|神戸港|横須賀|博多港|長崎港/.test(v[2]))&&z!=='jp');
-    const s=[p.name,p.en,p.full,p.id,p.portId,p.portId==='naha'?'唐口 トウクチ Tokuchi 那覇水路 防波堤外側':null,p.route?.name,p.note,groupNames[p.region],zones[z],kinds[p.kind]].filter(Boolean).join(' ');
+    const s=[p.name,p.en,p.full,p.id,p.portId,p.portId==='naha'?'唐口 トウクチ とうくち Tokuchi 那覇水路 防波堤外側 倭口 ヤマトクチ やまとくち Yamatokuchi 那覇新港 新港ふ頭':null,p.route?.name,p.note,groupNames[p.region],zones[z],kinds[p.kind]].filter(Boolean).join(' ');
     const line=p.line??lines[p.id]??[];
     const place=String(p.name),pref=z==='jp'||both?prefectures.filter(([,pattern])=>pattern.test(place)).map(([k])=>k).join(' '):'';
     const hasStandard=line.length>1&&!p.route?.localOnly&&!(p.port&&p.near>0.5);
@@ -215,7 +215,9 @@ export function fits(item,key,mode='auto'){
 }
 const isShukutsu=p=>p.terminal?.berth?.code==='shukutsu'||p.dockPort?.berth?.code==='shukutsu';
 export function detailsFor(p){
-  if(isShukutsu(p))return {size:shukutsu.practice,depth:shukutsu.reference,portNote:shukutsu.plan,
+  if(p.portId==='naha')return {size:'倭口練習は内航499総トン型・73m級カーフェリー',depth:'水深未確認・浅礁あり',
+    law:'進路表示は目的地別の模擬表示。実管制との接続なし。',routeNote:'唐口は那覇ふ頭へ、倭口は新港ふ頭沖へ。北側の従来コースは港内から。',source:'NAHA-ENTRY'};
+  if(isShukutsu(p))return {size:shukutsu.practice,depth:shukutsu.reference,portNote:shukutsu.plan,routeNote:p.route?.note,
     law:'入出港条件・進入路水深は未確認。実航海不可。',source:'MURORAN'};
   const s=shodoStart(p.id,p.part);
   if(s?.atata)return {size:s.stop?'観察用小型艇':'73 m級代用フェリー・小型艇',depth:'水深未確認',law:'年末の誘導は模擬。実航海不可。',routeNote:shodoNote(s,false),source:'ATATA-ROUTE'};
@@ -243,6 +245,7 @@ const pierPhotos={"ドーバー":"pier-uk-calais-0","ティルベリー":"pier-u
 // Only provide dimensions for a specified reference. Free-text Japanese
 // quay descriptions may contain multiple berths with different limits.
 export function englishRows(p){
+  if(p.portId==='naha')return [['Tokuchi','Naha Wharf · simulated traffic signal'],['Yamatokuchi','Off Shinko Wharf · 499 GT coaster or 73 m car ferry'],['North start','Already inside the port'],['Depth','Reefs · depth unverified. Simulated tracks. Not for navigation.']];
   if(isShukutsu(p))return [['Berth',hokkaidoLabels[shukutsu.practice]],['Reference',hokkaidoLabels[shukutsu.reference]],
     ['Development',hokkaidoLabels[shukutsu.plan]],['Tide','Current local level unverified'],
     ['Accuracy','Entry requirements and approach depths unverified. Not for navigation.']];
@@ -280,7 +283,7 @@ export function photo(p){
   }
   const shodo=shodoStart(p.id,p.part);
   if(shodo?.atata)return {id:'atata-'+shodo.port,caption:'接近時の操船画面'};
-  if(shodo)return {id:'shodo-'+shodo.port,caption:shodo.tide?'砂州の推定表示':'入港練習画面'};
+  if(shodo)return {id:'shodo-'+shodo.port,caption:shodo.tide?'砂州の推定表示':shodo.returning?'操船画面':'入港練習画面'};
   const ng=nagoyaStart(p.id,p.part);
   if(ng?.face)return {id:'nagoya-'+ng.key,caption:'接近時の操船画面'};
   if(isCall(p.id,p.part))return {id:Number(p.part)===227?'inobe':'chabana',caption:'接近時の操船画面'};

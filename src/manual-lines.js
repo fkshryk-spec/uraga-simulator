@@ -1,5 +1,5 @@
 import {lineEnds,leadPlan,bollardLayout,quayside} from './line-stations.js';
-import {fenderLift} from './fender-contact.js';
+import {resolveLineContact} from './line-contact.js';
 import {hullGap} from './hull-gap.js';
 import {releaseLines} from './coastal-berth.js';
 
@@ -88,9 +88,9 @@ export function lineOrder(s,k,i=0){
   return true;
 }
 // Quasi-static winch solver. Taut lines pull towards fixed posts. A slack
-// line cannot push. Finite pad contact clips the normal motion, not yaw.
+// line cannot push. Finite pad reactions oppose both motion and yaw.
 export function manualLineStep(s,dt){
-  const f=s.mooring,{work:w,edge:e}=f,m=w.manual,b=s.own,L=b.spec.length;
+  const f=s.mooring,{work:w}=f,m=w.manual,b=s.own,L=b.spec.length;
   if(m.auto&&m.active<0){
     m.active=m.rows.findIndex(x=>x.age<0);
     if(m.active>=0)m.rows[m.active].age=0;
@@ -128,13 +128,15 @@ export function manualLineStep(s,dt){
     yaw+=((p.fairlead.x-b.x)*z-(p.fairlead.z-b.z)*x)*4/(L*L);
   });
   const next={...b,x:b.x+dt*clamp(vx,.18),z:b.z+dt*clamp(vz,.18),heading:b.heading+dt*clamp(yaw,.26/L)};
-  const lift=fenderLift(next,f);
-  if(lift){next.x+=lift*e.nx;next.z+=lift*e.nz;}
+  const reaction=resolveLineContact(next,f,dt);
   if(!s.coast?.ground?.(next)&&!s.coast?.outside?.(next)){
     b.x=next.x;b.z=next.z;b.heading=next.heading;
-  }
+    m.reaction=reaction;
+  }else m.reaction=null;
   m.gap=range(s);
-  if(allFast&&m.gap!=null&&m.gap<.04){
+  // A displayed 0.00 m may still be clear of the pads. Require an accepted
+  // pose at contact, to within numerical tolerance, before applying brakes.
+  if(allFast&&m.reaction&&m.gap!=null&&m.gap<=1e-5){
     w.start=s.time-33;w.brake=w.finished=true;delete w.manual;
   }else if(allFast&&(m.haulTime+=dt)>75){
     m.auto=false;m.blocked=true;

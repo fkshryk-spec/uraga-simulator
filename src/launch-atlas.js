@@ -4,7 +4,7 @@ import {callSites,callStarts,callInfo,isCall} from './amami-calls.js';
 import {isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura} from './sakura-route.js';
 import {isTane,taneShip,taneApproach,taneStarts} from './tane-route.js';
-import {nahaPart,nahaTitle,nahaTrack} from './naha-approach.js';
+import {nahaPart,nahaTitle,nahaTrack,yamatoPart,yamatoTitle,yamatoTrack,fitsYamato} from './naha-approach.js';
 import {atlasCatalogue,kinds,zones,fold,detailsFor,englishRows,photo,fits,sizeBand} from './atlas-index.js';
 import {createChart} from './atlas-chart.js';
 import {atlasEnglish as englishMode,atlasText as tr,bindAtlasLabels,atlasShip,shipEnglish} from './atlas-en.js';
@@ -31,6 +31,7 @@ const starts=p=>{
   if(p.kind==='view')return {'view':'鑑賞'};
   const sd=shodoStart(p.id,p.part);
   if(sd?.atata)return sd.stop?{auto:englishMode()?sd.en:sd.ja}:{auto:englishMode()?'Departure':'出港から',mid:englishMode()?'On approach':'入港手前から'};
+  if(sd?.returning)return {auto:englishMode()?'Depart Shodoshima':'小豆島の港から',mid:englishMode()?'Near destination':'到着港の手前から'};
   if(sd)return sd.tide?{auto:englishMode()?sd.en:sd.ja}:{auto:englishMode()?'From departure port':'出発港沖から',mid:englishMode()?'Harbour approach':'入港手前から',quay:englishMode()?'Along the quay':'岸壁前から'};
   const alt=callSites.find(s=>s.port===p.portId||s.key===p.portId);
   if(alt){
@@ -38,7 +39,7 @@ const starts=p=>{
     const labels=[regions.ryukyu.starts[140+alt.part-227][ix],callStarts[alt.part][ix]];
     return {auto:labels[+other],change:labels[+!other]};
   }
-  if(p.portId==='naha')return {auto:englishMode()?'Port approach (north)':'那覇港入港（北側）',tokuchi:nahaTitle[englishMode()?1:0]};
+  if(p.portId==='naha')return {auto:englishMode()?'Port approach (north)':'那覇港入港（北側）',tokuchi:englishMode()?'Tokuchi → Naha Wharf':'唐口 → 那覇ふ頭（港外から）',yamato:englishMode()?'Yamatokuchi → off Shinko':'倭口 → 新港ふ頭沖（港外から）'};
   if(isTane(p.id,p.part))return {auto:englishMode()?'Depart from port':'出港から',mid:englishMode()?'On approach':'入港手前から'};
   if(p.alongside)return {auto:'港内から・目差し係留'};
   if(isIseFerry(p.id,p.part))return {auto:'この港の開始地点',mid:englishMode()?'Before crossing · large ships':'横断手前から・大型船あり'};
@@ -181,6 +182,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   const matching=(p,v)=>{
     const mode=$('Start').value,band=$('Size').value;
     if(band&&sizeBand(v.length)!==band)return false;
+    if(p.portId==='naha'&&mode==='yamato'&&!fitsYamato(v))return false;
     if(p.route&&mode==='dock'&&fits(p,v.id,mode))return false;
     if(mode==='dock'&&['chiba','kimitsu'].includes(p.portId)&&!v.coastal499)return false;
     if(p.main)return uragaChoices.some(r=>r.key===v.id&&r.route===(mode==='auto'?'north':mode));
@@ -222,7 +224,9 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
       const other=(alt.key===p.portId)!==($('Start').value==='change'),i=alt.part-227,ix=englishMode()?1:0;
       $('Trip').textContent=other?callStarts[alt.part][ix]+'\n'+callInfo[i][ix]:
         regions.ryukyu.starts[140+i][ix]+'\n'+(ix?'Simulated approach · depth unverified':'推定経路・水深未確認');
-    }else if(p.portId==='naha'&&$('Start').value==='tokuchi')$('Trip').textContent=nahaTitle[englishMode()?1:0]+'\n'+
+    }else if(p.portId==='naha'&&$('Start').value==='yamato')$('Trip').textContent=yamatoTitle[englishMode()?1:0]+'\n'+
+      (englishMode()?'499 GT coasters or 73 m car ferry · reefs · daylight recommended · depth unknown':'内航499総トン型・73m級カーフェリー用。浅礁あり・日中推奨・水深未確認');
+    else if(p.portId==='naha'&&$('Start').value==='tokuchi')$('Trip').textContent=nahaTitle[englishMode()?1:0]+'\n'+
       (englishMode()?'Simulated inbound signal · depth unverified':'入航信号は模擬・水深未確認');
     else if(p.main&&v)$('Trip').textContent=uragaPlan($('Start').value,v,p);
     else if(englishMode())$('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'Simulated route\n':p.alongside?'No set route · Simulated mooring\n':'No set route · Estimated track\n')+routeLabel(p,v).split('\n').slice(1).join('\n')+(p.near>.5?'\nPort is about '+nm(p.near)+' NM from the starting waypoint':'');
@@ -234,12 +238,21 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     const p=selected;
     if(!p)return;
     const vs=p.vessels.filter(v=>matching(p,v));
-    const first=vs.find(v=>v.id===preferred(p))??vs[0];
+    const first=vs.find(v=>v.id===(p.portId==='naha'&&$('Start').value==='yamato'?'coastal499':preferred(p)))??vs[0];
     if(first)vs.splice(0,0,...vs.splice(vs.indexOf(first),1));
     $('Hull').replaceChildren(...vs.map(v=>new Option(atlasShip(v,p.route)+(p.route?' '+v.length+' m':'')+(v===first?englishMode()?' (recommended)':'（推奨）':''),v.id)));
     const active=vs.find(v=>filterKey(p,v)===$('Vessel').value);
     if(active)$('Hull').value=active.id;
     hullNote();
+  }
+  function oppositeTrip(p){
+    const part=shodoStart(p.id,p.part)?.opposite;
+    return part==null?null:list.find(item=>item.id===p.id&&item.part===part);
+  }
+  function showNahaTrack(){
+    const mode=$('Start').value;
+    const line=mode==='tokuchi'?nahaTrack:mode==='yamato'?yamatoTrack:null;
+    map.update(list,selected,line);
   }
   function select(p,focus){
     selected=p;map.update(list,p);
@@ -254,6 +267,15 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     $('Photo').src='atlas/'+src.id+'.webp';$('Photo').alt=tr(src.caption);$('Credit').textContent=tr(src.caption);
     $('Info').hidden=p.kind==='view';
     options($('Start'),starts(p));
+    if(p.portId==='naha'){
+      const q=fold($('Search').value);
+      if(/倭口|ヤマトクチ|やまとくち|yamatokuchi|新港ふ頭|那覇新港/.test(q))$('Start').value='yamato';
+      else if(/唐口|トウクチ|とうくち|tokuchi/.test(q))$('Start').value='tokuchi';
+      showNahaTrack();
+    }
+    // Where both lines coincide, a map tap may select either direction.
+    const paired=oppositeTrip(p);
+    if(paired)$('Start').append(new Option((englishMode()?'Reverse · ':'逆方向へ · ')+title(paired),'reverse'));
     const d=detailsFor(p),rows=englishMode()?englishRows(p):[['対象船・岸壁',d.size],['水深',d.depth],['潮汐','現地の最新値は未確認'],['法規・通報',d.law||limitNote(p.id,false)]];
     if(!englishMode()&&d.portNote)rows.push(['港の資料メモ',d.portNote]);
     if(!englishMode()&&d.routeNote&&d.routeNote!==d.law&&d.routeNote!==d.portNote)rows.push(['航行メモ',d.routeNote]);
@@ -355,13 +377,22 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   $('Search').oninput=()=>filter();
   for(const id of ['Region','Kind','Vessel','Size','Course'])$(id).onchange=()=>filter();
   $('Start').onchange=()=>{
+    if($('Start').value==='reverse'){
+      const other=oppositeTrip(selected),key=$('Hull').value;
+      if(other){
+        select(other,true);
+        if([...$('Hull').options].some(o=>o.value===key))$('Hull').value=key;
+        hullNote();
+      }
+      return;
+    }
     const alt=callSites.find(s=>s.port===selected?.portId||s.key===selected?.portId);
     if(alt){
       const other=(alt.key===selected.portId)!==($('Start').value==='change');
       const pin=all.find(q=>q.portId===(other?alt.key:alt.port));
       if(pin){map.update(list,pin);map.focus(pin);}
     }
-    if(selected?.portId==='naha')map.update(list,$('Start').value==='tokuchi'?{...selected,line:nahaTrack}:selected);
+    if(selected?.portId==='naha')showNahaTrack();
     hullOptions();
   };$('Hull').onchange=hullNote;
   $('Plus').onclick=()=>map.zoom(1.65);$('Minus').onclick=()=>map.zoom(1/1.65);$('Reset').onclick=()=>map.home();
@@ -377,7 +408,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
       const other=(alt.key===p.portId)!==(mode==='change');
       normal({id:p.id,part:other?alt.part:140+alt.part-227,key:v.id});return;
     }
-    if(p.portId==='naha'&&mode==='tokuchi'){normal({id:p.id,part:nahaPart,key:v.id});return;}
+    if(p.portId==='naha'&&(mode==='tokuchi'||mode==='yamato')){normal({id:p.id,part:mode==='yamato'?yamatoPart:nahaPart,key:v.id});return;}
     if(shodoStart(p.id,p.part)){
       normal({id:p.id,part:mode==='quay'?portPart(shodoStart(p.id,p.part).port):p.part+(mode==='mid'?10:0),key:v.id});return;
     }
