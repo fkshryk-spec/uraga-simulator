@@ -84,7 +84,8 @@ export function rateGuard(s,request,readDepth=gridDepth){
   if(shore<480&&imminent(s))lower(1,'陸岸と接触のおそれ','Coast contact risk');
   else lower(approachCap(shore),'陸岸接近','Coast',true);
   if(chart?.ports)for(const q of chart.ports){
-    if(!Number.isFinite(q.lon+q.lat))continue;
+    // Sea origins in a ferry itinerary are labels, not a second harbour.
+    if(q.offshoreStart||!Number.isFinite(q.lon+q.lat))continue;
     lower(approachCap(dist(b,west.geography.toLocal(q.lon,q.lat))-radius),'港に接近','Port',true);
   }
   if(west&&!s.freeSailing&&(!west.loop||west.started))

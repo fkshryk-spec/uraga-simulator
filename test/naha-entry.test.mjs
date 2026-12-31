@@ -5,6 +5,7 @@ import {startWest} from '../src/western.js';
 import {advanceFrame} from '../src/simulation.js';
 import {commandHelm,commandSpeed} from '../src/orders.js';
 import {nahaStage,nahaSignals,nahaFlags,nahaPart,yamatoPart,yamatoReefs} from '../src/naha-approach.js';
+import {rateGuard} from '../src/passage-rate.js';
 import {signalAt} from '../src/mark-signals.js';
 import {regions} from '../src/world.js';
 import {gameEntry,restoreGame} from '../src/atlas-store.js';
@@ -66,6 +67,22 @@ test('Naha · actual steering and propulsion through Tokuchi and into the wharf 
   assert.ok(s.west.arrived&&!s.ended);
 });
 
+
+test('Naha · offshore origins do not cap playback, real port and traffic checks remain',()=>{
+  for(const part of [nahaPart,yamatoPart]){
+    const s=startWest(ships,'ryukyu','coastal499','archive',part);
+    assert.equal(rateGuard(s,60).rate,60);
+    const q=s.west.route.chart.ports[0];
+    s.west.route.chart.ports.push({...q,offshoreStart:false});
+    assert.equal(rateGuard(s,60).rate,2);
+    s.west.route.chart.ports.pop();
+    s.traffic.push({...s.own,active:true});
+    assert.equal(rateGuard(s,60).rate,1);
+    s.traffic.pop();
+    Object.assign(s.own,s.west.path.at(-1));
+    assert.ok(rateGuard(s,60).rate<=2);
+  }
+});
 
 test('倭口 · separate exercise from seaward, north opening, no southern control display',()=>{
   assert.throws(()=>start(yamatoPart),/倭口/);

@@ -60,7 +60,7 @@ export const yamatoReefs=[
 ];
 function yamatoEntry(route){
   const [name,en]=yamatoTitle,base=route.chart,last=yamatoTrack.length-1;
-  const ports=[{name:'倭口沖',en:'Off Yamatokuchi',lon:yamatoTrack[0][0],lat:yamatoTrack[0][1],landmark:'label'},
+  const ports=[{name:'倭口沖',en:'Off Yamatokuchi',offshoreStart:true,lon:yamatoTrack[0][0],lat:yamatoTrack[0][1],landmark:'label'},
     {name:'新港ふ頭沖',en:'Off Shinko Wharf',lon:yamatoTrack[last][0],lat:yamatoTrack[last][1],landmark:'label'},...base.ports];
   const chart={...base,ports,route:yamatoTrack,shoals:[...base.shoals,...yamatoReefs],starts:{[yamatoPart]:0},stops:[0,last]};
   return {...route,chart,nahaEntry:true,yamato:true,name,en};
@@ -69,7 +69,7 @@ export function nahaEntry(route,part=nahaPart){
   if(part===yamatoPart)return yamatoEntry(route);
   const [name,en]=nahaTitle,[lon,lat]=nahaTrack[0],base=route.chart;
   const port=base.ports.find(p=>p.key==='naha');
-  const ports=[{name:'唐口沖',en:'Off Tokuchi',lon,lat,landmark:'label'},port,...base.ports.filter(p=>p!==port)];
+  const ports=[{name:'唐口沖',en:'Off Tokuchi',offshoreStart:true,lon,lat,landmark:'label'},port,...base.ports.filter(p=>p!==port)];
   const marks=[...base.marks,{name:'那覇港那覇防波堤北灯台',en:'Naha Breakwater N',type:'lighthouse',
     lon:127.64275,lat:26.22471,color:'green',unverifiedLight:true,
     source:'https://lighthouse-japan.com/okinawa/nahakonahabouhateikita/nahakonahabouhateikita.html'},

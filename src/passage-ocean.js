@@ -111,7 +111,7 @@ function check(sim){
   if(sim.traffic.some(t=>t.active&&dist(t,b)<3*nm))return ['他船に接近','Traffic nearby'];
   if(o.shore<=o.range)return sim.feed?.weather?.visibility<o.shore?['陸岸に接近・視程注意','Land near · low visibility']:['陸が見えた','Land ahead'];
   const chart=west.route.chart,local=west.geography.toLocal??project;
-  if(chart.ports?.some(q=>dist(local(q.lon,q.lat),b)<5*nm))return ['港に接近','Port ahead'];
+  if(chart.ports?.some(q=>!q.offshoreStart&&dist(local(q.lon,q.lat),b)<5*nm))return ['港に接近','Port ahead'];
   if(sim.mode==='cubaLoop'){
     if(hazardNear(chart,b,2*nm))return ['浅瀬・サンゴ礁に接近','Shoal or reef ahead'];
     if(availableSpace(b,west.geography.bounds)<2*nm)return ['航行エリア端に接近','Chart edge near'];
