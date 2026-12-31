@@ -19,6 +19,7 @@ import coast from '../data/coast.json' with {type:'json'};
 // uv = metres along a wall, metres from the first storey. Horizontal surfaces
 // use planar UV. profile.x is a stable seed, abs(profile.y) the roof level.
 // A negative height identifies a blind end wall. No extra per-vertex fields.
+import {patinaGLSL} from './coast-finish.js';
 export function facade(daylight={value:1}) {
   return new T.ShaderMaterial({
     fog:true,
@@ -34,6 +35,7 @@ export function facade(daylight={value:1}) {
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader:`
+      ${patinaGLSL}
       uniform float fogDensity,daylight;
       uniform vec3 fogColor;
       varying vec2 st,meta;
@@ -252,6 +254,20 @@ export function facade(daylight={value:1}) {
           float lip=1.-smoothstep(.07,.67,abs(h-st.y-.24));
           float visible=1.-smoothstep(.32,1.65,fwidth(st.y));
           c*=1.-visible*(.24*contact+.21*lip);
+        }
+        if(id>=0. && dist<2400.){
+          float footprintM=max(metre.x,metre.y);
+          float fineM=1.-smoothstep(.14,1.4,footprintM);
+          if(abs(N.y)>.6){
+            float pitch=.63+.34*warm;
+            float jointM=abs(fract(st.x/pitch)-.5)*pitch;
+            float ridge=1.-smoothstep(.008,.018+.56*footprintM,jointM);
+            c*=1.+.13*bankField(st*.16)-.21*ridge*fineM;
+          }else{
+            float run=bankField(st*vec2(.64,.068)+id*51.);
+            float dirt=smoothstep(.12,.46,run)*smoothstep(0.,3.,h-st.y);
+            c*=1.+.14*run-.21*dirt*fineM-.09*(1.-smoothstep(.1,1.8,st.y));
+          }
         }
         float d=dist*fogDensity;
         float fog=1.-exp(-d*(.47+.27*d));
@@ -746,7 +762,7 @@ function* terrainSampler({positions:p,indices:faces}){
 // Break up the straight, triangulated hill silhouettes at water level.
 // These are visual canopy samples, not a survey of individual trees.
 // Use the height of the actual terrain triangle and omit developed cells.
-function* hillsideCanopy(terrain,roofs,daylight={value:1}){
+function* hillsideCanopy(terrain,roofs,daylight={value:1},visitWood={value:false}){
   const {positions:p,indices:f}=terrain;
   const cell=(x,z)=>Math.floor(x/32)*8192+Math.floor(z/32);
   const occupied=new Set();
@@ -784,13 +800,15 @@ function* hillsideCanopy(terrain,roofs,daylight={value:1}){
     }
   }
   const mat=new T.ShaderMaterial({
-    fog:true,uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),daylight},
+    fog:true,uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),daylight,visitWood},
     vertexShader:`
       uniform float fogDensity;
       attribute vec4 stand;
+      uniform bool visitWood;
       varying vec3 uvh;
       varying float haze;
       void main(){
+        if(visitWood&&stand.x> -9650.&&stand.x< -8000.&&stand.z> -6760.&&stand.z< -5070.){gl_Position=vec4(2.,2.,2.,1.);return;}
         vec3 diff=cameraPosition-stand.xyz;
         float d=length(diff);
         float side=length(diff.xz);
@@ -819,10 +837,12 @@ function* hillsideCanopy(terrain,roofs,daylight={value:1}){
         if(v>top)discard;
         float sunlit=smoothstep(.28,.95,id)*.33+.45*smoothstep(.38,max(.4,top+.06),v);
         float clusters=sin(14.*u+9.*v+id*37.)*cos(11.*v-7.*u);
-        sunlit+=.135*clusters*(1.-smoothstep(.04,.17,fwidth(u)));
+        float leafDetail=1.-smoothstep(.021,.106,max(fwidth(u),fwidth(v)));
+        float fleck=sin(45.*u-26.*v+22.7*id)*sin(54.*v+21.*u);
+        sunlit+=.16*clusters*(1.-smoothstep(.04,.17,fwidth(u)))+.21*leafDetail*fleck;
         vec3 col=mix(vec3(.049,.115,.102),vec3(.281,.37,.155),sunlit);
         col*=mix(vec3(.51,.57,.62),vec3(1.),smoothstep(.04,.57,v));
-        col*=mix(vec3(.82,.98,1.06),vec3(1.16,1.,.84),habit);
+        col*=mix(vec3(.76,.95,1.06),vec3(1.29,.97,.78),habit);
         col*=mix(vec3(.108,.156,.244),vec3(1.),daylight);
         col=mix(col,sRGBTransferOETF(vec4(fogColor,1.)).rgb,haze);
         if(cameraPosition.y<0.)col*=col;
@@ -860,8 +880,11 @@ export function makeShore(scene,terrain){
   group.name='浦賀・東京湾岸の建物';
   scene.add(group);
   let ground,canopy;
+  let shoreOverrides;
   const stream=roofStream('shore',group,(rows,detailed,tanks)=>{
-    const mapped=rows.filter(([,x,z])=>!bayTransitOccupied(x,z)&&!shedOccupied(x,z)&&!shibauraShed(x,z)&&!inTatsumiYard(x,z));
+    const mapped=rows.filter(([,x,z])=>
+      !(shoreOverrides&&x>=-9450&&x<=-8450&&z>=-5860&&z<=-4980&&shoreOverrides.has(x+','+z))&&
+      !bayTransitOccupied(x,z)&&!shedOccupied(x,z)&&!shibauraShed(x,z)&&!inTatsumiYard(x,z));
     const m=cityBlock(mapped,material,{ground,tanks},detailed);
     // Only replace a far landmark when its matching city mesh is attached.
     // Partial downloads and evicted tiles must restore the distant silhouette.
@@ -872,7 +895,7 @@ export function makeShore(scene,terrain){
   });
   function* index(){ground=yield* terrainSampler(terrain);}
   function* trees(){
-    canopy=yield* hillsideCanopy(terrain,stream.rows(),scene.userData.daylight);
+    canopy=yield* hillsideCanopy(terrain,stream.rows(),scene.userData.daylight,{get value(){return !!scene.userData.woodRoot?.visible;}});
   }
   let indexJob=index(),treeJob;
   let lastX=Infinity,lastZ=Infinity,lastOverview,lastLow,active=false;
@@ -886,6 +909,11 @@ export function makeShore(scene,terrain){
     if(enabled&&indexJob){
       if(advance(indexJob,until,low?4:10))indexJob=null;
       return true;
+    }
+    // Some tiles can be on screen before the alternate coastal model decodes.
+    if(shoreOverrides!==scene.userData.uragaCity.shoreOverrides){
+      shoreOverrides=scene.userData.uragaCity.shoreOverrides;
+      stream.update(boat,overview,low,false,until);
     }
     const pending=stream.update(boat,overview,low,enabled,until);
     if(enabled!==active||overview!==lastOverview||low!==lastLow||Math.hypot(boat.x-lastX,boat.z-lastZ)>60){

@@ -403,6 +403,7 @@ export function landMeshHeight(lon,lat){
   return null;
 }
 
+import {patinaGLSL} from './coast-finish.js';
 export function northLand(T,scene,forms){
   const snow={value:0};
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
@@ -412,7 +413,7 @@ export function northLand(T,scene,forms){
     shader.uniforms.shoreModel={value:forms?1:0};
     shader.vertexShader='varying vec3 shoreP;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nshoreP=vec3(uv.x,position.y,uv.y);');
-    shader.fragmentShader=`
+    shader.fragmentShader=patinaGLSL+`
     varying vec3 shoreP;
     uniform float shoreSnow,shoreModel;
     uniform sampler2D shoreRelief;
@@ -438,6 +439,7 @@ export function northLand(T,scene,forms){
       float grass=smoothstep(.0,.06,diffuseColor.g-diffuseColor.r);
       float relief=mix(mix(models.b,models.r,grass),models.a,cover)-.5;
       diffuseColor.rgb*=1.+.22*folds+.21*band+.22*relief*detail*shoreModel;
+      diffuseColor.rgb=bankFinish(diffuseColor.rgb,shoreP,length(fwidth(shoreP)));
     `);
   };
   let cache=new Map(),last=null,previous=active;

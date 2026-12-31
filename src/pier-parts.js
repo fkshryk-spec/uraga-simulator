@@ -58,6 +58,7 @@ export function portForm(T,name,x=1,y=1,z=1,top){
   return g;
 }
 export const portRound=(T,name,top,bottom,h)=>portForm(T,name,1,h,bottom,top);
+import {agedQuay} from './coast-finish.js';
 export function installSites(root,rows,T){
   if(!rows.size)return;
   if(!library.parts.size){
@@ -66,7 +67,7 @@ export function installSites(root,rows,T){
   }
   // Keep GPU memory local to one cell and preserve the original footprint,
   // material tint and collision-independent transforms even after restart.
-  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  const material=agedQuay(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
   root.userData.pierMaterial=material;
   for(const [name,entries] of rows){
     const geom=library.parts.get(name);

@@ -39,6 +39,7 @@ function batch(root,name,key){
       if(!part.length)continue;
       const shape=i===0?portForm(T,'Plate'):i===1?portRound(T,'Post',.5,.5,1):canopyShape();
       const mesh=new T.InstancedMesh(shape,new T.MeshLambertMaterial({vertexColors:i===2}),part.length);
+      if(i===2)mesh.material.userData.crown=true;
       part.forEach(([matrix,tint],j)=>{
         mesh.setMatrixAt(j,matrix);
         mesh.setColorAt(j,portPaint(new T.Color(tint)));

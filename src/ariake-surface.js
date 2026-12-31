@@ -1,3 +1,4 @@
+import {shadeCrown} from './tree-crowns.js';
 import {portForm} from './pier-parts.js';
 import * as T from '../vendor/three.module.min.js';
 // Projected OSM features. Distances for line weights and tree crowns are
@@ -123,6 +124,7 @@ function plant(scene,features,height){
     list.forEach(([m,v],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c.setHex(v));});
     mesh.layers.enable(12);
     scene.userData.shadeAriake?.(mesh.material);
+    if(list===canopy)shadeCrown(mesh.material);
     mesh.name='有明・高架沿いの緑地';
     scene.userData.ariake.add(mesh);
   }

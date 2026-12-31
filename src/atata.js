@@ -1,14 +1,15 @@
 // Fictional landing activity. No real-time vessel or fish-stock data.
+import {shadeCrown} from './tree-crowns.js';
 export async function atata(T,{scene,readPack,decode}){
   const island=await decode(ATATA_GLB,readPack);
   const paint=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
-  const lights=paint.clone();
+  const lights=paint.clone(),canopy=shadeCrown(paint.clone());
   const parts=new Map();
   island.traverse(o=>{
     if(!o.isMesh)return;
     o.material.dispose();
     parts.set(o.name,o);
-    o.material=o.name==='Lamps'?lights:paint;
+    o.material=o.name==='Lamps'?lights:o.name==='Trees'?canopy:paint;
     o.castShadow=!['Ridges','Trestles','Oysters','FishPens'].includes(o.name);
     o.receiveShadow=true;
     if(!o.geometry.hasAttribute('normal'))o.geometry.computeVertexNormals();
@@ -63,7 +64,7 @@ export async function atata(T,{scene,readPack,decode}){
     dispose(){
       releaseTerrain();island.removeFromParent();
       for(const o of parts.values())o.geometry.dispose();
-      paint.dispose();lights.dispose();
+      paint.dispose();lights.dispose();canopy.dispose();
     }
   };
 }

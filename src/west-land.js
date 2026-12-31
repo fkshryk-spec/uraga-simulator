@@ -241,6 +241,7 @@ function waterfront(scene,root,ground,kind='west'){
   };
 }
 
+import {patinaGLSL} from './coast-finish.js';
 export function westLand(scene,geo,material){
   const root=new T.Group();
   root.name='Seto Inland Sea · MLIT N03 / GSI DEM';
@@ -254,13 +255,14 @@ export function westLand(scene,geo,material){
       Object.assign(shader.uniforms,scene.userData.groundGrain);
       shader.vertexShader='varying vec3 terrainLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\nterrainLocal=position;');
-      shader.fragmentShader='varying vec3 terrainLocal;uniform sampler2D groundRelief;uniform float groundReady;\n'+
+      shader.fragmentShader=patinaGLSL+'varying vec3 terrainLocal;uniform sampler2D groundRelief;uniform float groundReady;\n'+
         shader.fragmentShader.replace('#include <color_fragment>',`
           #include <color_fragment>
           vec4 sampleField=texture2D(groundRelief,terrainLocal.xz/12.);
           float hillside=smoothstep(.016,.105,diffuseColor.g-diffuseColor.r);
           float grains=mix(sampleField.b,sampleField.r,hillside);
           diffuseColor.rgb*=1.+groundReady*(grains-.5)*.25;
+          diffuseColor.rgb=bankFinish(diffuseColor.rgb,terrainLocal,length(fwidth(terrainLocal)));
         `);
     };
   }

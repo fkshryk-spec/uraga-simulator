@@ -453,7 +453,9 @@ void main(){
   gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(position+modelMatrix[3].xyz-cameraPosition),1.);
 }`;
 import {pierMask} from './visit-pier.js';
+import {patinaGLSL} from './coast-finish.js';
 const landFragment=`
+${patinaGLSL}
 ${pierMask}
 varying vec3 wp,norm;
 uniform float daylight;
@@ -560,6 +562,25 @@ void main(){
     col*=1.-vec3(.46,.39,.31)*shadow*(1.-.7*overcast)*(1.-pier);
   }
   if(chibaLight>0.)col=chibaApron(col,wp,n,d,sun);
+  // Winter hillside layer. Preserve the flat waterline, built apron and vertical quay.
+  if(!historicCoast&&wp.x> -9650.&&wp.x< -8000.&&wp.z> -6760.&&wp.z< -5070.&&wp.y>2.11&&n.y>.2){
+    vec2 slopeUV=wp.xz+vec2(.47,-.71)*wp.y;
+    vec4 leaf=texture2D(tex,slopeUV*.022);
+    vec4 bush=texture2D(tex,twist*slopeUV*.0065);
+    float twig=.57*leaf.a+.32*bush.a+.11*nearRock.g;
+    float green=smoothstep(.25,.71,bush.b+.32*(leaf.b-.5));
+    vec3 hedge=mix(vec3(.337,.292,.192),vec3(.107,.183,.118),green);
+    hedge*=.88+1.58*(twig-.5);
+    float layer=wp.y*4.+dot(wp.xz,vec2(.32,-.12))+leaf.b*.61;
+    float seam=1.-smoothstep(.04,.14+fwidth(layer)*.06,abs(fract(layer)-.5));
+    vec3 shale=mix(vec3(.257,.221,.173),vec3(.522,.483,.401),twig);
+    shale*=1.-.39*seam*(1.-smoothstep(.5,2.,fwidth(layer)));
+    float shrub=smoothstep(3.,7.,wp.y+2.2*(bush.b-.5))*smoothstep(.27,.71,n.y);
+    vec3 slope=mix(shale,hedge,shrub)*(.75+.45*mix(max(0.,sun),.28,overcast));
+    vec2 edge=min(wp.xz+vec2(9650.,6760.),-vec2(8000.,5070.)-wp.xz);
+    float shade=smoothstep(2.15,4.8,wp.y)*smoothstep(0.,44.,min(edge.x,edge.y));
+    col=mix(col,slope,.94*shade);
+  }
   if(groundReady>.5 && d<1650.){
     vec2 metres=mix(q,wp.xz,smoothstep(.08,.65,abs(n.y)));
     vec4 relief=texture2D(groundRelief,metres/12.);
@@ -567,6 +588,11 @@ void main(){
     float road=1.-smoothstep(.18,.41,dot(col,vec3(.29,.58,.13)));
     float surface=mix(mix(relief.b,relief.g,road),relief.r,cover);
     col*=1.+(.26+.09*cover)*(surface-.5)*(1.-smoothstep(170.,1650.,d));
+  }
+  float bankFootprint=length(fwidth(wp));
+  if(!historicCoast && d<3600.){
+    col=bankFinish(col,wp,bankFootprint);
+    if(abs(n.y)<.08 && wp.y<=2.11)col=concreteFace(col,vec2(wp.x+wp.z,wp.y),wp.y,bankFootprint);
   }
   col*=mix(vec3(.108,.156,.244),vec3(1.),daylight);
   vec3 fogTint=mix(mix(vec3(.089,.136,.192),vec3(.69,.818,.91),daylight),weatherFog,veil);
@@ -593,6 +619,7 @@ export function environment(scene,terrain,coast) {
   uniforms.extent={value:new T.Vector4(...coast.bounds)};
   uniforms.solarDir={value:new T.Vector3(0,.5,.866)};
   uniforms.daylight=scene.userData.daylight={value:1};
+  scene.userData.bankTerrain=terrain?{terrain,tex:uniforms.tex,sun:uniforms.solarDir}:null;
   const skyBox=new T.Mesh(new T.SphereGeometry(28100,32,20),
     new T.ShaderMaterial({vertexShader:vertex,fragmentShader:sky,uniforms,side:T.BackSide,depthWrite:false}));
   skyBox.renderOrder=-10;

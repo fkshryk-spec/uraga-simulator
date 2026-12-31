@@ -214,12 +214,13 @@ function ferryApron({box},fine,seed){
 }
 
 export const yardPlans={gantry,tanks,containers,ferryApron};
+import {agedQuay} from './coast-finish.js';
 export function portFittings({T,edges,ground,land,industrial,occupied,contains,detail=true,material,tidal=false,ferry}){
   const root=new T.Group(),stats={quays:0,cranes:0,stacks:0,tanks:0,warehouses:0,instances:0};
   if(ferry)stats.aprons=0;
   root.name='Commercial quay · estimated';
   root.userData.stats=stats;
-  const mat=material||new T.MeshLambertMaterial();
+  const mat=material||agedQuay(new T.MeshLambertMaterial());
   root.userData.dispose=()=>{
     for(const m of root.children){m.geometry.dispose();m.dispose();}
     root.userData.closed=true;root.userData.pierMaterial?.dispose();

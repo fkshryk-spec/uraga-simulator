@@ -1,5 +1,6 @@
 // Shodoshima visual references in metres. SHODO-SIGHTS.md documents extent and accuracy.
 // This layer is intentionally independent of soundings, land collision and sailing rules.
+import {shadeCrown} from './tree-crowns.js';
 export const sights={
   angel:[134.188385,34.477031],maze:[134.186840,34.483752],
   olive:[134.272542,34.471494],gorge:[134.298978,34.513523],
@@ -48,6 +49,7 @@ function layers(){
 export async function shodoSights(T,{scene,decode,readPack}){
   const decoded=await decode(SHODO_SIGHTS_GLB,readPack);
   const models=new Map(),material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  const oliveShade=shadeCrown(material.clone());
   decoded.traverse(o=>{
     if(!o.isMesh)return;
     models.set(o.name,o.geometry);
@@ -59,6 +61,7 @@ export async function shodoSights(T,{scene,decode,readPack}){
     const geo=models.get(g.part);
     if(!geo?.attributes.color)throw Error('Shodoshima GLB: '+g.part);
     const o=g.rows.length===1?new T.Mesh(geo,material):new T.InstancedMesh(geo,material,g.rows.length);
+    if(g.part.startsWith('Olive'))o.material=oliveShade;
     o.name=g.part;o.receiveShadow=true;o.visible=false;root.add(o);g.obj=o;
   }
   scene.add(root);
@@ -102,6 +105,6 @@ export async function shodoSights(T,{scene,decode,readPack}){
     scene.remove(root);
     for(const child of root.children)if(child.isInstancedMesh)child.dispose();
     for(const g of models.values())g.dispose();
-    material.dispose();
+    material.dispose();oliveShade.dispose();
   }};
 }

@@ -108,6 +108,7 @@ export function footprint(p,b){
   return {row,area:area*sx*sz*.5};
 }
 
+import {agedQuay} from './coast-finish.js';
 export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,detail}){
   const local=source===env.land;
   const geo=sim.west?.geography??coast;
@@ -147,7 +148,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
   const cuba=port?{occupied:(x,z)=>port.occupied(x,z)||regional?.occupied(x,z),
     update(pos,low,plan,time){regional?.update(pos,low,plan,time);port.update(pos,low,plan,time);},
     dispose(){regional?.dispose();port.dispose();}}:regional;
-  const fittings=new T.MeshLambertMaterial();
+  const fittings=agedQuay(new T.MeshLambertMaterial());
   const test=frame(1);
   let closed=false,loading=0,pattern,prevKey='',prevX=Infinity,prevZ=Infinity;
   let maxRunning=4,dirty=false,waiting=0,cached;

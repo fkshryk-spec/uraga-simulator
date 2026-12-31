@@ -25,6 +25,8 @@ import {Group,CanvasTexture,Vector4,ShaderMaterial,MeshLambertMaterial,Object3D,
   Color,BoxGeometry,CylinderGeometry,InstancedMesh} from 'three';
 import {makeShore,makeCity,cityBlock} from './city.js';
 import {uragaSun} from './uraga-sun.js';
+import {woodedBanks} from './wooded-banks.js';
+import {shoreBuildings} from './shore-buildings.js';
 import {makeYokosukaWalls} from './yokosuka-wall.js';
 import {makeBoundaries} from './route-lines.js';
 import {makeShoals} from './shoal-view.js';
@@ -293,6 +295,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     return portLayer.update(camera.position,reduced,overview);
   }
   const yokosukaWalls=makeYokosukaWalls(scene);
+  const banksRoot=new T.Group();
+  scene.add(banksRoot);
+  let bankLoad,bankPending=false;
   const site={...project(mikasaSite.lon,mikasaSite.lat),heading:mikasaSite.heading*RAD};
   let park,exhibit;
   function showMemorial(offset,visible,showShip){
@@ -833,6 +838,19 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     env.update(camera,b,time,sim.tender);
     rainField.update(camera,time,rain*(detail===3?.24:detail===2?.6:1),wind,from,day,plan,reduced||detail>=2);
     yokosukaWalls(camera,sim.time,day,offset,!inBay,renderer.getPixelRatio());
+    banksRoot.visible=inBay&&!sim.cover&&!plan&&Math.hypot(camera.position.x+8830,camera.position.z+5700)<5400;
+    banksRoot.position.y=-offset;
+    if(banksRoot.visible){
+      if(!bankLoad){
+        bankPending=true;
+        bankLoad=Promise.allSettled([woodedBanks(T,banksRoot,scene),shoreBuildings(T,banksRoot,scene)]).then(results=>{
+          bankPending=false;
+          for(const res of results)if(res.status==='rejected')console.warn('Using base shore',res.reason);
+          canvas.dataset.shoreState=banksRoot.children.length&&scene.userData.uragaCity?.shoreOverrides?.size===27?'ready':'base';
+        });
+      }
+      if(bankPending)streaming=true;
+    }
     horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!inBay);
     const guide=clean||sim.hideRoutes?null:courseGuide(sim);
     streaming=western(sim,camera,clean,overview,reduced,guide)||streaming;

@@ -22,6 +22,7 @@ const runways={
 function hash(i){const n=Math.sin(i*17.31+12.4)*183437;return n-Math.floor(n);}
 const usPorts=new Set(['キーウェスト','マイアミ','ポート・エバーグレーズ','タンパ','ニューオーリンズ','サンフアン']);
 const cuPorts=new Set(['ハバナ','マリエル','マタンサス','ヌエビタス','アンティージャ','シエンフエゴス','サンティアゴ・デ・クーバ','バタバノ']);
+import {agedQuay} from './coast-finish.js';
 export function waterfront(T,scene,tools,kit,snowCoat){
   const cube=portForm(T,'PierCap'),barrel=portRound(T,'Post',.5,.5,1),materials=new Map();
   const active=new Map(),art=new Set();
@@ -49,7 +50,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
   }
   function solid(group,color,x,y,z,w,h,d,geo=cube,lit=false){
     if(!materials.has(color)){
-      const mat=lit?new T.MeshBasicMaterial({color}):new T.MeshLambertMaterial({color});
+      const mat=lit?new T.MeshBasicMaterial({color}):agedQuay(new T.MeshLambertMaterial({color}));
       if(!lit)snowCoat(mat);
       materials.set(color,mat);
     }

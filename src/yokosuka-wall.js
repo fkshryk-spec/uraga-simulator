@@ -3,6 +3,7 @@ import {METRES_PER_NM} from './units.js';
 import * as T from 'three';
 import {fittingAt} from './equipment-points.js';
 import data from '../data/yokosuka-wall.json' with {type:'json'};
+import shoreline from '../data/coast.json' with {type:'json'};
 import {project} from './coordinates.js';
 
 // Geographic centre lines and signal positions are shared with the chart.
@@ -192,21 +193,96 @@ function beacons(root){
   };
 }
 
+// The cut and the two headlands keep the existing OSM footprint. Individual
+// sections, fences and landing are inferred from water-level photographs.
+// GLB axes: +X along the edge, -Z seaward. No changes to navigable geometry.
+export function attachShoreEdges(root,pack){
+  const geometries=new Map(),batch=new Map(),pose=new T.Object3D();
+  pack.traverse(o=>{if(o.isMesh)geometries.set(o.name,o.geometry);});
+  const put=(name,x,z,h,yaw=0,sx=1,sz=1)=>{
+    if(!geometries.has(name))throw Error('Missing shoreline section '+name);
+    pose.position.set(x,h,z);pose.rotation.set(0,yaw,0);pose.scale.set(sx,1,sz);
+    pose.updateMatrix();
+    if(!batch.has(name))batch.set(name,[]);
+    batch.get(name).push(pose.matrix.clone());
+  };
+  // Keep the section map local to this survey. A re-sampled coastline may
+  // have a different vertex count, in which case retain the base shore.
+  const head=([x,z])=>x===-8847.5&&z===-5192.9;
+  const cut=shoreline.polygons.find(p=>p.some(head));
+  const first=cut?.findIndex(head);
+  const pointAt=i=>cut[(first-61+i+cut.length)%cut.length];
+  if(cut&&pointAt(2)[0]===-8482.5&&pointAt(118)[0]===-9566.5){
+    for(let i=2;i<=117;i++){
+      if(i>9&&i<22)continue; // narrow connecting deck
+      const [x,z]=pointAt(i),[u,v]=pointAt(i+1);
+      const dx=u-x,dz=v-z,len=Math.hypot(dx,dz),yaw=-Math.atan2(dz,dx);
+      if(len<3.1)continue;
+      const n=Math.max(1,Math.round(len/6));
+      for(let k=0;k<n;k++){
+        const at=(name,f,scale)=>put(name,x+dx*f,z+dz*f,0,yaw,scale);
+        const t=(k+.5)/n;
+        const rock=(i>=32&&i<=35)||(i>=72&&i<=75)||(i>=80&&i<85);
+        const piles=(i<=9||i>=26&&i<=27||i>=59&&i<=60&&t<.7||i>=68&&i<=71||i>=107);
+        const kind=rock?'Ledge'+(k%2):piles?'Pile':
+          i===66&&k===2?'Spout':(13*i+k)%27===11?'Drain':'Salt';
+        at(kind,k/n,len/n/6);
+        if(i===66&&k===3)at('Slip',t,1);
+      }
+    }
+  }
+  for(const wall of data.walls){
+    const axis=wall.points.map(p=>project(...p));
+    for(let i=1;i<axis.length;i++){
+      const a=axis[i-1],b=axis[i],dx=b.x-a.x,dz=b.z-a.z;
+      const length=Math.hypot(dx,dz),n=Math.ceil(length/10),yaw=-Math.atan2(dz,dx);
+      for(let k=0;k<n;k++){
+        const t=(k+.5)/n;
+        const dip=wall.dips?.some(([leg,lo,hi])=>i===leg&&t>=lo&&t<=hi);
+        const h=wall.submerged&&!dip?-.19+.22*Math.sin(.39*k)+.07*Math.sin(77*k+32*i):0;
+        put(!wall.submerged?'Crown':dip?'Drowned':'Stone',
+          a.x+dx*k/n,a.z+dz*k/n,h,yaw,length/n/10);
+      }
+    }
+  }
+  for(const lamp of stations)put('Aid'+lamp.number,lamp.x,lamp.z,0);
+  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  for(const [name,instances] of batch){
+    const mesh=new T.InstancedMesh(geometries.get(name),mat,instances.length);
+    mesh.name='Edge_'+name;
+    instances.forEach((matrix,j)=>mesh.setMatrixAt(j,matrix));
+    root.add(mesh);
+  }
+}
+
 export function makeYokosukaWalls(scene){
   const root=new T.Group();
   root.name='横須賀港の防波堤';
   root.visible=false;
   scene.add(root);
-  let update;
+  let update,legacy,loading=false;
   return function stream(camera,seconds,day,offset,west,ratio=1){
     const eye=camera.position;
     root.visible=!west&&stations.some(p=>Math.hypot(p.x-eye.x,p.z-eye.z)<14600);
     if(!root.visible)return;
     if(!update){
       const material=new T.MeshLambertMaterial();
-      seawalls(root,material);
-      for(const station of stations)root.add(buildTower(station,material));
+      legacy=new T.Group();root.add(legacy);
+      seawalls(legacy,material);
+      for(const station of stations){
+        const tower=buildTower(station,material);
+        (root.userData.aidTargets??=[]).push(...tower.userData.aidTargets);
+        delete tower.userData.aidTargets;
+        legacy.add(tower);
+      }
       update=beacons(root);
+    }
+    if(!loading&&Math.hypot(eye.x+8100,eye.z+5300)<5800&&scene.userData.decodeLandmark&&typeof SHORE_EDGES_GLB!=='undefined'){
+      loading=true;
+      scene.userData.decodeLandmark(SHORE_EDGES_GLB).then(pack=>{
+        attachShoreEdges(root,pack);
+        legacy.visible=false;
+      }).catch(()=>{legacy.visible=true;});
     }
     root.position.y=-offset;
     update(camera,seconds,day,ratio);

@@ -1,3 +1,4 @@
+import {shadeCrown} from './tree-crowns.js';
 import {portForm} from './pier-parts.js';
 import * as T from '../vendor/three.module.min.js';
 // Tokyo Bay scenery. Shared world frame (metres, +z south), independent of
@@ -99,6 +100,7 @@ function forecourt(halls){
   }
   const grove=new InstancedMesh(canopyShape(),new MeshLambertMaterial({vertexColors:true}),foliage.length);
   foliage.forEach(([m,col],i)=>{grove.setMatrixAt(i,m);grove.setColorAt(i,new Color(col));});
+  grove.material.userData.crown=true;
   grove.name='東展示棟・構内道路と護岸の植栽';grove.layers.enable(12);halls.add(grove);
   const mesh=new InstancedMesh(portForm(T,'Plate'),new MeshLambertMaterial(),slabs.length),c=new Color();
   slabs.forEach(([m,col],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c.setHex(col));});
@@ -125,7 +127,10 @@ export function ariakeWaterfront(scene){
       trains=createAriakeRail(group,daylight);
       const mats=new Set();
       group.traverse(mesh=>{if(mesh.material)mats.add(mesh.material);});
-      for(const m of mats)scene.userData.shadeAriake?.(m);
+      for(const m of mats){
+        scene.userData.shadeAriake?.(m);
+        if(m.userData.crown)shadeCrown(m);
+      }
       scene.userData.ariake=group;
       scene.add(group);
     }

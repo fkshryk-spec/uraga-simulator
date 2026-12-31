@@ -147,6 +147,9 @@ const run=bundleWithAreas((areaModule,roofModule,masks)=>{
       const [key,file]=pair.split(':');return '--define:'+key+'='+JSON.stringify(modelPack(file,'harbor'));
     }),
     '--define:VERNY_GLB='+JSON.stringify(modelPack('verny','harbor')),'--define:YARD_GLB='+JSON.stringify(modelPack('service-yard','harbor')),
+    '--define:WINTER_WOOD_GLB='+JSON.stringify(modelPack('visit-wood','harbor')),
+    '--define:WINTER_BUILDINGS_GLB='+JSON.stringify(modelPack('visit-buildings','harbor')),
+    '--define:SHORE_EDGES_GLB='+JSON.stringify(modelPack('visit-edges','harbor')),
     '--define:WINTER_FLEET_GLB='+JSON.stringify(modelPack('visit-fleet','harbor')),
     '--define:WINTER_LAUNCH_GLB='+JSON.stringify(modelPack('visit-launch','harbor')),
     '--define:WINTER_QUAY_GLB='+JSON.stringify(modelPack('visit-quay','harbor')),

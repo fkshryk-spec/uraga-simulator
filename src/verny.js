@@ -1,3 +1,4 @@
+import {shadeCrown} from './tree-crowns.js';
 import {martisSites} from './martis.js';
 // Render coordinates of the waterfront. No alteration of the navigable
 // shoreline, the depth grid or the berth/collision geometry.
@@ -86,6 +87,17 @@ export function westWaterfront(T,scene){
         if(!o.isMesh)return;
         o.material.dispose();
         o.material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+        if(o.name==='IslandCanopy'){
+          o.material.customProgramCacheKey=()=> 'islandVisit';
+          o.material.onBeforeCompile=shader=>{
+            shader.uniforms.visitWood={get value(){return !!scene.userData.woodRoot?.visible;}};
+            shader.vertexShader='varying vec3 woodPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+              '#include <begin_vertex>\n woodPoint=(modelMatrix*vec4(position,1.)).xyz;');
+            shader.fragmentShader='uniform bool visitWood;varying vec3 woodPoint;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',
+              '#include <clipping_planes_fragment>\n if(visitWood&&woodPoint.x> -9650.&&woodPoint.x< -8000.&&woodPoint.z> -6760.&&woodPoint.z< -5070.)discard;');
+          };
+        }
+        if(o.name==='IslandCanopy'||o.name==='Trees')shadeCrown(o.material);
         o.receiveShadow=true;
         if(layer.pontoon||layer.facade){
           o.castShadow=true;

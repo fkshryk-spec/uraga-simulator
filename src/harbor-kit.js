@@ -69,7 +69,9 @@ export async function harborKit(T,{scene,readPack,decode}){
       vec3 salt=portTex(coord/11.,vec2(1.));
       vec3 roof=portTex(lotCoord.xz/12.,vec2(0.));
       diffuseColor.rgb*=clamp(mix(salt,roof,abs(normalize(cross(dFdx(lotCoord),dFdy(lotCoord))).y))*.95+.49,vec3(.68),vec3(1.21));
-      diffuseColor.rgb*=.69+.31*smoothstep(.02,2.1,lotCoord.y);`);
+      diffuseColor.rgb*=.69+.31*smoothstep(.02,2.1,lotCoord.y);
+      vec3 wash=portTex(coord*vec2(.24,.023),vec2(1.));
+      diffuseColor.rgb*=.92+.16*wash;`);
   };
   const chiba=chibaBuildings(scene,material);
   model.traverse(o=>{

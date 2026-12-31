@@ -1,3 +1,4 @@
+import {shadeCrown} from './tree-crowns.js';
 import {portForm} from './pier-parts.js';
 import * as T from 'three';
 import {kureCity} from '#area-data';
@@ -15,6 +16,7 @@ function banks(group,ground){
   const box=(x,y,z,w,h,d,c,yaw=0,pitch=0)=>parts.push([x,y,z,w,h,d,c,yaw,pitch]);
   function put(list,geo){
     const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial(),list.length);
+    if(list===crowns)shadeCrown(mesh.material);
     for(let i=0;i<list.length;i++){
       const [x,y,z,w,h,d,tint,yaw=0,pitch=0]=list[i];
       matrix.position.set(x,y,z);

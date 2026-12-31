@@ -1,3 +1,4 @@
+import {shadeCrown} from './tree-crowns.js';
 import {portForm,portRound} from './pier-parts.js';
 import * as T from 'three';
 import {project} from './coordinates.js';
@@ -238,7 +239,7 @@ export function memorialPark(scene){
   ground.name='広場・園路・展示台';root.add(ground);
   const mat=new T.MeshLambertMaterial();
   for(const [shape,items] of batches){
-    const mesh=new T.InstancedMesh(shape,mat,items.length);
+    const mesh=new T.InstancedMesh(shape,shape===leaf?shadeCrown(mat.clone()):mat,items.length);
     items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,col.setHex(c));});
     mesh.computeBoundingSphere();mesh.name='護岸・階段・緑地・桟橋';root.add(mesh);
   }

@@ -1,3 +1,4 @@
+import {shadeCrown} from './tree-crowns.js';
 import {portForm} from './pier-parts.js';
 import {sakuraSites,sakuraDistrict} from './sakura-grid.js';
 export {sakuraSites};
@@ -102,6 +103,7 @@ function paving(T,chart,land){
   }
   if(rows.length)for(const crown of [false,true]){
     const batch=new T.InstancedMesh(portForm(T,crown?'Canopy':'Post'),new T.MeshLambertMaterial({vertexColors:true}),rows.length);
+    if(crown)shadeCrown(batch.material);
     batch.name=crown?'Sakura roadside crowns':'Sakura roadside trunks';
     rows.forEach(({x,y,z,h,tint},i)=>{
       if(crown){
