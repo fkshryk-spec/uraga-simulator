@@ -43,6 +43,8 @@ export function excluded(mode,id,en=false){
   if(mode==='panama'&&id==='container400')return en?'Too long even for the new locks (370.33 m).':'新閘門でも全長上限370.33 mを超えるため通航不可';
   if(mode==='syowa')return id==='icebreaker'?'':syowaBlocked(en)+(ships[id]?.domesticOnly?
     (en?' · ':'。')+domesticNote(en):(en?'':'（砕氷船専用コース）'));
+  if(id==='patrol428')return ['north','south','free','patrol428','patrol428-south','patrol428-free'].includes(mode)?
+    '':en?'Uraga Channel only':'浦賀水道のみ';
   if(id==='icebreaker')return en?'Syowa course only':'昭和基地コース専用';
   if(id==='pctc')return mode==='irago'?'':en?'Nagoya passage only':'伊良湖水道・名古屋港コース専用';
   // Only these small civilian game models are offered. This is not a real
@@ -88,6 +90,7 @@ export function limitNote(mode,en=false){
     (en?' · Suez regular transit':' · スエズ運河の通常枠'));
 }
 export function hiddenShip(mode,id){
+  if(id==='patrol428')return mode!=null&&!!excluded(mode,id);
   if(id==='pctc')return mode!=='irago';
   if(mode==='syowa'||id==='icebreaker')return mode!=='syowa'||id!=='icebreaker';
   if(mode==='ondoKure')return !!excluded(mode,id);

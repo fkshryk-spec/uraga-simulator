@@ -6,7 +6,7 @@ import {worldClearances} from './world-clearances.js';
 
 const stopGap=24; // gameplay buffer from the projected hull, not a sailing rule
 const warningRange=450;
-export const ondoCivilian=spec=>!!spec&&!['escort','patrol','patrolSmall','military','naval'].includes(spec.model)
+export const ondoCivilian=spec=>!!spec&&!['escort','servicePatrol','patrol','patrolSmall','military','naval'].includes(spec.model)
   &&!spec.jcg&&!spec.navy&&!['kurofune','mikasa'].includes(spec.appearance??spec.id??spec.model);
 
 // Include the bow, stern and beam, even while turning or backing down.

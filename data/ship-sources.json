@@ -937,6 +937,29 @@
         }
       ]
     },
+    "patrol428": {
+      "name": [
+        "巡視船42.8m級",
+        "Patrol vessel (42.8 m class)"
+      ],
+      "note": [
+        "公開諸元を使った架空の操船専用船。外観は独自設計です。後進速力、舵角、旋回・停止、推力応答、軸間隔、スラスター出力、灯火位置は推定です。",
+        "Fictional vessel for ship handling. Original exterior. Astern speed, rudder angles, turning, stopping, thrust response, shaft spacing, thruster power and light positions are estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "カナダ政府・沿岸警備船の公開諸元",
+            "Government of Canada · published vessel particulars"
+          ],
+          "url": "https://inter-j02.dfo-mpo.gc.ca/fdat/vessels/vessel-details/149?wbdisable=true",
+          "scope": [
+            "全長42.8 m、幅7 m、喫水2.8 m、総トン数253、巡航14 kt、最高25 kt。減速機付きディーゼル2基、計4,992 kW、可変ピッチプロペラ2軸。スラスターは船首のみ。",
+            "Length 42.8 m, beam 7 m, draft 2.8 m, 253 GT, cruise 14 kt, maximum 25 kt. Two geared diesels, 4,992 kW total, two controllable-pitch propellers. Bow thruster only."
+          ]
+        }
+      ]
+    },
     "usCruiser": {
       "name": [
         "巡洋艦 172.8216m級",

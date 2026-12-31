@@ -765,6 +765,13 @@ const models = new Map([
 ]);
 const civilModels=new Map([
   // Lean waterline silhouette used during streaming and by distant traffic.
+  // Minimal hull during download. The detailed Blender mesh replaces this via fleetKey.
+  ['patrol428',[42.8,7,({hull,tube})=>{
+    hull([[-21.4,.06,4.6,2.5],[-19,1.65,4.1,1],[-14,3,3.8],[-8,3.5,3.6],
+      [3,3.5,3.3],[4,3.5,1.7],[15,3.45,1.7],[21.4,3.1,1.7]],
+      [[-.4,.8],[.04,.98,0x263744],[1,1,0x175363]],0x526774);
+    tube(white,[0,3,-3.8],[0,16.2,-3.8],.07,6);
+  }]],
   ['bunker95',[95.6,15.8,({hull,box,tube})=>{
     hull([[-47.8,.07,6.45,4.8],[-43,4.26,5.78,2],[-35,6.94,5.5],[-32,7.38,5.5],
       [-31.7,7.4,3.4],[-23,7.9,3.4],[30,7.9,3.4],[43,7.39,3.4],[47.8,5.97,3.4]],

@@ -13,7 +13,7 @@ const slew=(x,target,dt,rate)=>x+clip(target-x,dt*rate);
 const square=x=>x*Math.abs(x);
 const groups={
   jetfoil30:['jet',2060],
-  ferry73:['twin',195],ferry:['twin',210],ferry144:['twin',150],bunker95:['twin',190],roro:['twin',135],cable:['twin',165],
+  ferry73:['twin',195],ferry:['twin',210],ferry144:['twin',150],bunker95:['twin',190],patrol428:['twin',275],roro:['twin',135],cable:['twin',165],
   ferry145:['singleDual',145],ferry224:['pod',120,130],
   cargoFerry121:['single',170],container:['single',100],container364:['single',80],container400:['single',76],
   tanker:['single',100],lng:['single',85],bulk190:['single',100],cape290:['single',80],pctc:['single',95]
@@ -44,7 +44,7 @@ export function dockingGear(spec){
       maxRudder:rudderRange(spec),rpm:spec.maxKnots>25?250:125,podRpm:0};
   }
   const [kind,rpm,podRpm=0]=groups[id];
-  return {kind,bow:true,stern:id!=='bunker95'&&id!=='ferry73'&&(kind==='twin'||kind==='singleDual'),maxRudder:kind==='pod'?0:rudderRange(spec),
+  return {kind,bow:true,stern:id!=='patrol428'&&id!=='bunker95'&&id!=='ferry73'&&(kind==='twin'||kind==='singleDual'),maxRudder:kind==='pod'?0:rudderRange(spec),
     ...screwProfile(spec),
     rpm:id==='tanker'&&spec.length>300?75:rpm,podRpm};
 }
@@ -62,7 +62,7 @@ const isAngle=key=>key==='rudder'||key.endsWith('Rudder')||podAngle(key);
 function blank(gear){
   return Object.fromEntries(controls[gear.kind].filter(key=>gear[key]!==false).map(key=>[key,0]));
 }
-function stopActuators(b){
+export function stopActuators(b){
   b.throttle=b.thrust=b.portThrust=b.starboardThrust=b.shaft=b.starboardShaft=0;
   b.pivot=b.neutralTime=b.starboardNeutralTime=b.helm=b.rudder=b.rudderVelocity=0;
   b.counter=b.steady=null;b.routeSpeed=false;

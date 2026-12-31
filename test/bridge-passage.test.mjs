@@ -118,7 +118,7 @@ test('Suez open leaves allow the channel between them, both in local and long vo
 });
 
 test('Ondo is civilian-only at either entrance and both bridges, including short naval vessels',()=>{
-  const banned=new Set(['escort','asev','escort248','escort161','escort150','escort133','hibiki','yukikaze',
+  const banned=new Set(['patrol428','escort','asev','escort248','escort161','escort150','escort133','hibiki','yukikaze',
     'shimakaze','mikasa','yamato263','kurofune','usCruiser','usCarrier']);
   for(const [id,spec] of Object.entries(ships)){
     assert.equal(ondoCivilian(spec),!banned.has(id),id);

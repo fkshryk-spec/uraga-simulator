@@ -77,7 +77,7 @@ import {tideAt as ghostTide} from './tide.js';
 import {ghostSession} from './ghost-session.js';
 import {positionText,project,unproject,fixedEpoch} from './coordinates.js';
 import {projectedMarks,fromYokosukaLine,centre,offersWestExit} from './zones.js';
-import {PLACES,situations,merchantRoutes,alongsideStarts,RAD,clamp,makeCoast,startSim,formatCOG} from './simulation.js';
+import {PLACES,situations,merchantRoutes,patrolRoutes,alongsideStarts,RAD,clamp,makeCoast,startSim,formatCOG} from './simulation.js';
 import {portStart} from './ports.js';
 import {orders,wheelOrder,engineResponse,commandSpeed,commandPivot,commandHelm,indicated,TRIMS,trimmedSpeed} from './orders.js';
 import {KNOT,fastHelm,merchantGear,rudderRange} from './dynamics.js';
@@ -141,15 +141,16 @@ function run(){
   const shipName=key=>fleet.find(o=>o.value===key);
   const routeNames={
     north:['浦賀水道　北航','Uraga northbound'],south:['浦賀水道　南航 → E線','Uraga south to Line E'],
+    free:['浦賀水道　自由操船（停止から）','Uraga free sailing · stationary start'],
     inbound:['E線 → 浦賀水道','Line E to Uraga'],outbound:['南口付近 → E線','South gate to Line E'],
     harumiRun:['浦賀 → 中ノ瀬 → 晴海ふ頭沖','Uraga to Harumi via Nakanose']
   };
-  const civ=merchantRoutes.map(({scenario,key,route})=>{
+  const scenarioOption=({scenario,key,route})=>{
     const name=shipName(key),[label,eng]=routeNames[route];
     const option=new Option(name.textContent+'　'+label,scenario);
     Object.assign(option.dataset,{en:name.dataset.en+' · '+eng,ship:key,label,labelEn:eng});
     return option;
-  });
+  };
   const original=[...group.children].filter(o=>!['cargo','container364'].includes(o.value));
   for(const {area,key,scenario} of alongsideStarts){
     const base=original.find(o=>o.value===area),name=shipName(key);
@@ -159,7 +160,8 @@ function run(){
     original.push(opt);
   }
   for(const opt of original)opt.dataset.ship=situations[opt.value][0];
-  group.replaceChildren(...civ,...original.filter(o=>o.dataset.ship==='pleasure'),...original.filter(o=>o.dataset.ship!=='pleasure'));
+  group.replaceChildren(...merchantRoutes.map(scenarioOption),...original.filter(o=>o.dataset.ship==='pleasure'),
+    ...patrolRoutes.map(scenarioOption),...original.filter(o=>o.dataset.ship!=='pleasure'));
   group.label='浦賀水道';
   const extraGroup=document.createElement('optgroup');extraGroup.label='おまけ・東京湾／追加船';extraGroup.dataset.bay='true';
   for(const o of [...group.children]){
@@ -775,12 +777,14 @@ function run(){
     if(request.scene==='dezu'&&(acceptedPart!=='127'||$('westShip').value!=='oil499'))request.scene='';
     if(request.scene==='works'&&(acceptedPart!=='127'||$('westShip').value!=='coastal499'))request.scene='';
     sim=itineraries[id]?startWest(ships,id,$('westShip').value,flow,Number($('westPart').value),departure,Number($('launchGroupSpeed').value)||12,request.scene):startSim(ships,ais,coastIndex,id);
-    applyPilotBoarding(sim,sim.west?Number(acceptedPart):0,rulesFor(id).fields.boarding);
+    if(!sim.own.spec.patrol)applyPilotBoarding(sim,sim.west?Number(acceptedPart):0,rulesFor(id).fields.boarding);
+    $('ghostSettings').hidden=!!sim.own.spec.patrol;
+    if(sim.own.spec.patrol)ghosts.terminate();
     keepCharts(id);
     if(!sim.west)$('westShip').value=situations[id][0];
     silenceBugle();
     sim.atPark=id==='mikasa';
-    sim.freeSailing=!!sim.west?.route?.shodo?.stop||!!sim.west?.route?.shodo?.quay||!!sim.west?.route?.shodo?.tide||!!sim.west?.route?.nagoya?.face||!!regions[id]?.free||!!regions[id]?.port||['bunkerPractice','anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(sim.mode);
+    sim.freeSailing=!!sim.freeSailing||!!sim.west?.route?.shodo?.stop||!!sim.west?.route?.shodo?.quay||!!sim.west?.route?.shodo?.tide||!!sim.west?.route?.nagoya?.face||!!regions[id]?.free||!!regions[id]?.port||['bunkerPractice','anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(sim.mode);
     sim.filmClock=0;sim.filmStart=null;
     $('parkIntro').hidden=!sim.atPark;
     if(sim.atPark){
@@ -1190,7 +1194,7 @@ function run(){
       const btn=$(parent).lastChild;
       btn.title=choice.speedOnly?tr('シミュレーター設定 ','Simulated setting ')+desc+' '+abs+' kt':choice.v?desc+' '+civil+' · '+abs+' kt':tr('機関停止','Stop engine');
       if(shipOrder)btn.title=shipOrder+(reverse?' ASTERN':' AHEAD')+' · '+tr(choice.ja+desc+' · ','')+abs+' kt';
-      if(shipOrder&&choice.v!==sim.own.spec.maxKnots)btn.title+=tr(' · 推定',' · Estimated');
+      if(shipOrder&&choice.v!==sim.own.spec.maxKnots&&!(sim.own.spec.patrol&&choice.v===sim.own.spec.serviceKnots))btn.title+=tr(' · 推定',' · Estimated');
       btn.setAttribute('aria-label',btn.title);
       if(shipOrder){
         btn.classList.add('merchantOrder');
@@ -1373,7 +1377,7 @@ function run(){
     silenceBugle();
     if(!ghosts.sharing||rate!==1){if(!sim.ended)toggleHold(true);return;}
     shipTimer=setInterval(()=>{
-      if(sim.tender||!document.hidden||!ghosts.sharing||sim.ended||rate!==1||observing||launch.isOpen()){
+      if(sim.own.spec.patrol||sim.tender||!document.hidden||!ghosts.sharing||sim.ended||rate!==1||observing||launch.isOpen()){
         clearInterval(shipTimer);if(document.hidden&&!sim.ended)toggleHold(true);return;
       }
       const now=performance.now(),elapsed=Math.min(1,Math.max(0,(now-last)/1000));last=now;
@@ -1608,6 +1612,11 @@ function run(){
       $('notice').querySelector('b').textContent=tr('かき筏（推定）','Oyster rafts (est.)');
       $('notice').querySelector('span').textContent=Math.abs(speed)>6?tr('引き波注意・減速してください','Reduce speed · Minimise wake'):tr('引き波注意・低速で航行','Keep slow · Minimise wake');
     }
+    if(sim.own.spec.patrol&&sim.patrolHold>sim.time&&!sim.ended){
+      $('notice').hidden=false;
+      $('notice').querySelector('b').textContent=tr('接触前に一時停止','Stopped before contact');
+      $('notice').querySelector('span').textContent=tr('周囲を確認し、離れる方向へ操船してください','Check your surroundings and manoeuvre clear');
+    }
     const barrier=$('spanWarning'),span=sim.crossing;
     // At the warehouse the railway is behind the quay, not across the basin.
     // Keep the detailed indication and all stop/clearance checks active.
@@ -1683,7 +1692,7 @@ function run(){
   const ghosts=ghostSession($('ghostSettings'),undefined,ghostTide);
   let ghostsDrawn=false;
   function frame(now){
-    if(sim.tender||sim.rescue||observing||sim.atPark||launch.isOpen()||sim.ended)ghosts.frame(null);
+    if(sim.own.spec.patrol||sim.tender||sim.rescue||observing||sim.atPark||launch.isOpen()||sim.ended)ghosts.frame(null);
     if(navMap.active&&(sim.ended||launch.isOpen()||sim.atPark||observing))navMap.close();
     if(observing){marineHUD(sim,en,false);berthHUD(sim,tr,false);nahaHUD(sim,tr,false);pilotHUD.cancel();last=now;requestAnimationFrame(frame);return;}
     const activeSeconds=sim.atPark?0:Math.max(0,(now-last)/1000);last=now;
@@ -1744,7 +1753,7 @@ function run(){
       else if(rateWall||!$('effectiveRate').hidden)observeRate(0,0);
       visualTime+=dt*Math.min(2.5,Math.sqrt(activeRate));
     }else if(rateWall||!$('effectiveRate').hidden)observeRate(0,0);
-    if(!sim.tender&&!sim.rescue&&!sim.ended&&!launch.isOpen()&&ghosts.frame(sim,sim.own.spec,()=>unproject(sim.own),sim.own.heading,waiting?1:rate,running))sim.ended='ghost';
+    if(!sim.own.spec.patrol&&!sim.tender&&!sim.rescue&&!sim.ended&&!launch.isOpen()&&ghosts.frame(sim,sim.own.spec,()=>unproject(sim.own),sim.own.heading,waiting?1:rate,running))sim.ended='ghost';
     const wall=Date.now();
     const second=Math.floor((sim.epoch+sim.time*1000)/1000)+Math.floor(wall/60000);
     if(feedClock!==second||mapDirty){

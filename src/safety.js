@@ -89,7 +89,9 @@ export function safetyScan(sim,vx,vz,touch,raft){
       // Always retain the actual hull test at t=0 and during each step.
       if(i&&t.moored&&sim.berthFace?.edge?.raftId===t.id&&sim.berthFace.parallel&&
         Math.hypot(vx,vz)<.7)continue;
-      const m=sec*(t.giveWayFactor??1);
+      // Patrol mode holds moving targets at the clearance boundary. Forecast
+      // our own motion only, so an approaching target cannot block withdrawal.
+      const m=b.spec.patrol?0:sec*(t.giveWayFactor??1);
       if(touch(h,{x:t.x+(t.dx??0)*m,z:t.z+(t.dz??0)*m,heading:t.heading,spec:t.spec}))return 'ship';
     }
   }

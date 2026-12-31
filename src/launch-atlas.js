@@ -11,10 +11,10 @@ import {atlasEnglish as englishMode,atlasText as tr,bindAtlasLabels,atlasShip,sh
 import {openRecords} from './atlas-store.js';
 import {regions} from './world.js';
 import {fleet} from './north-voyage.js';
-import {merchantRoutes} from './simulation.js';
+import {merchantRoutes,patrolRoutes} from './simulation.js';
 import {isMerchant} from './dynamics.js';
 // These hulls have a dedicated northbound scenario, not a set of merchant voyages.
-const uragaChoices=merchantRoutes.concat(['escort150','escort133','escort161','escort248'].map(key=>({key,scenario:key,route:'north'})));
+const uragaChoices=merchantRoutes.concat(patrolRoutes,['escort150','escort133','escort161','escort248'].map(key=>({key,scenario:key,route:'north'})));
 import {limitNote,historicWarship} from './passage-rules.js';
 import ships from '../data/ships.json' with {type:'json'};
 import {shibauraPreset} from './tatsumi.js';
@@ -24,7 +24,7 @@ const storage='uraga.departure.v1';
 // This is a display preference, independent of route eligibility.
 export function pickerRank(key){
   const ship=ships[key];
-  return Number(ship?.model==='escort'||historicWarship(ship)||key==='liner1912');
+  return Number(ship?.patrol||ship?.model==='escort'||historicWarship(ship)||key==='liner1912');
 }
 const unset='未確認';
 const names={jp:'国内',foreign:'国外',all:'すべて'};
@@ -57,7 +57,8 @@ const starts=p=>{
     if(p.track.stages.length>2)s.mid='航路途中から';
     return {...s,free:'自由航行（手動）'};
   }
-  if(p.main)return {auto:'浦賀水道・北航',south:'南航',inbound:'E線から北航',outbound:'南口から南航',harumiRun:'晴海ふ頭沖へ'};
+  if(p.main)return {auto:'浦賀水道・北航',south:'南航',inbound:'E線から北航',outbound:'南口から南航',harumiRun:'晴海ふ頭沖へ',
+    free:englishMode()?'Free sailing · patrol vessel':'自由操船（巡視船）'};
   if(p.portId==='uragaPort')return {auto:'浦賀港口沖から入港',dock:'渡船場沖からレンガドックへ'};
   const modes={auto:p.port?'この港の開始地点':'標準の開始地点'};
   if(['shibaura','tatsumi','chiba','kimitsu'].includes(p.portId)||p.id==='sendai')modes.dock='接岸から（横付け練習）';
@@ -97,7 +98,8 @@ function title(p){
   return p.full||p.name;
 }
 function uragaPlan(mode,v,p){
-  const en=englishMode(),boarded=v&&isMerchant(ships[v.id]);
+  const en=englishMode(),boarded=v&&!v.patrol&&isMerchant(ships[v.id]);
+  if(mode==='free')return en?'Uraga Channel · stationary start, no set route':'浦賀水道内で停止から開始・指定航路なし';
   const routes={
     auto:boarded?['水先人乗船地点 → 南口 → 北口','Pilot station → South gate → North gate']:
       ['浦賀水道南口 → 北口','Uraga south gate → North gate'],
@@ -229,6 +231,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     const why=p.why||(!v?englishMode()?'No suitable ship. Change the start or length filter.':'この条件で選べる船はありません。開始地点か全長を変更してください。':'');
     $('Reason').textContent=why||(englishMode()?'LOA '+v.length+' m · Beam '+v.beam+' m · Draft '+(v.draft??'—')+' m':'全長 '+v.length+' m　幅 '+v.beam+' m　喫水 '+(v.draft??'未確認')+' m');
     if(v?.id==='escort150'&&!why)$('Reason').textContent+=englishMode()?' · Estimated handling':'　操船性能は推定';
+    if(v?.patrol&&!why)$('Reason').textContent+=englishMode()?' · Helm only · pauses before contact. Ghost sharing is unavailable.':'　操船のみ・接触前に一時停止。ゴースト共有は対象外です。';
     $('Hull').disabled=!v||!!p.why;
     $('Nearby').hidden=!p.terminal||p.vessels.length>0;
     const alt=callSites.find(s=>s.port===p.portId||s.key===p.portId);
@@ -250,11 +253,13 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     const p=selected;
     if(!p)return;
     const vs=p.vessels.filter(v=>matching(p,v));
+    const keepPatrol=p.main&&$('Hull').value==='patrol428'&&vs.some(v=>v.patrol);
     const first=vs.find(v=>v.id===(p.portId==='naha'&&$('Start').value==='yamato'?'coastal499':preferred(p)))??vs[0];
     if(first)vs.splice(0,0,...vs.splice(vs.indexOf(first),1));
     $('Hull').replaceChildren(...vs.map(v=>new Option(atlasShip(v,p.route)+(p.route?' '+v.length+' m':'')+(v===first?englishMode()?' (recommended)':'（推奨）':''),v.id)));
     const active=vs.find(v=>filterKey(p,v)===$('Vessel').value);
     if(active)$('Hull').value=active.id;
+    else if(keepPatrol)$('Hull').value='patrol428';
     hullNote();
   }
   function oppositeTrip(p){

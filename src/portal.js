@@ -1,7 +1,7 @@
 // Build-time Markdown tables only. The guide does not ship any JavaScript.
 import {version} from '../build-releases.mjs';
 
-export const labels={domestic:'国内',foreign:'海外',both:'国内・海外',civil:'民間船',naval:'艦艇',history:'歴史船'};
+export const labels={domestic:'国内',foreign:'海外',both:'国内・海外',civil:'民間船',patrol:'巡視船',naval:'艦艇',history:'歴史船'};
 const cell=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
  .replaceAll('|','\\|').replace(/[\r\n]+/g,' ').trim();
 export const table=(titles,rows)=>[titles,titles.map(()=>'---'),...rows]

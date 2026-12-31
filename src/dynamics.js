@@ -13,7 +13,7 @@ export function rudderRange(p){
   return p.maxRudder>0?Math.min(hard,p.maxRudder):hard;
 }
 export const trialHelm=p=>p.mainRudder?rudderRange(p):Math.min(MAX_RUDDER,rudderRange(p));
-export const isMerchant = spec => ['container','tanker','passenger'].includes(spec.model);
+export const isMerchant = spec => ['container','tanker','passenger','servicePatrol'].includes(spec.model);
 const limit = x => Math.max(-1, Math.min(1, x));
 const signedSquare = x => x * Math.abs(x);
 // §3.2 uses a nominal 150 m for the escort sea trials. Preserve that

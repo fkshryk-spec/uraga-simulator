@@ -31,7 +31,7 @@ import {serviceStep,receiverId} from './bunker-service.js';
 import {practiceHosts} from './alongside.js';
 import {nearbyQuays} from './quay-edges.js';
 import {tendLines} from './mooring-work.js';
-import {dockingStep,resetDocking,setDocking} from './docking-drive.js';
+import {dockingStep,resetDocking,setDocking,stopActuators} from './docking-drive.js';
 import {foilDraft} from './jetfoil.js';
 export const RAD = Math.PI/180;
 export const STEP = 1/60;
@@ -70,7 +70,7 @@ const clearAtStart = (own,ship) => dist(own,ship) > START_CLEARANCE_YD * METRES_
 import places from '../data/places.json' with {type:'json'};
 import {zone,project,entranceInfo,trainingResult,projectedMarks} from './zones.js';
 import {settleHelm} from './orders.js';
-import {stepAutomatic,blendOrders} from './auto-steering.js';
+import {stepAutomatic,blendOrders,manualControl} from './auto-steering.js';
 import {stepHeading} from './steady.js';
 import {touchesRaft} from './rafts.js';
 import {passengerTraffic,updateSchedule} from './scheduled.js';
@@ -123,6 +123,12 @@ export const situations={
 };
 export const alongsideStarts=[];
 const commonHosts=['escort','escort150','coastal499'];
+// A dedicated Uraga helm. Do not advertise these as merchant routes.
+export const patrolRoutes=['north','south','free'].map(route=>{
+  const key='patrol428',scenario=route==='north'?key:key+'-'+route;
+  situations[scenario]=[key,...situations[route].slice(1)];
+  return {scenario,key,route};
+});
 const alongsideChoices={yoshikura:[...commonHosts,'escort161','escort133','cruise230'],taura:commonHosts};
 for(const [area,choices] of Object.entries(alongsideChoices))for(const key of choices){
   const scenario=area+'-'+key;
@@ -326,6 +332,7 @@ for(const [id,key] of [['cargo','container'],['container364','container364'],['c
 export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const scenario=mode;
   const [model,lon,lat,hdg,knots]=situations[scenario];
+  if(model==='patrol428')mode=patrolRoutes.find(r=>r.scenario===scenario).route;
   if(['escort248','escort150','escort161','escort133','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
   const local=alongsideStarts.find(e=>e.scenario===scenario);
   if(local)mode=local.area;
@@ -350,6 +357,7 @@ export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const trip={position:entranceInfo(own),entered:false,exited:false,crossedE:false,offSide:false,advisory:false,
     yokoLeaving:false,yokoExit:false};
   const sim={ships,coast,own,traffic,scenario,mode,trip,trail:[{x,z}],zone:zone(own),time:0,frameRemainder:0,over:false,ended:null};
+  if(own.spec.patrol&&mode==='free')sim.freeSailing=true;
   if(mode==='bunkerPractice'){
     const spec=ships.ferry145;
     const berth={x:x-(own.spec.beam+spec.beam)/2-8,z};
@@ -407,6 +415,20 @@ export function advanceFrame(sim,wallSeconds,rate=1,log=null,guardedFree=false){
   return done;
 }
 
+// Keep patrol manoeuvring separate from contact and accident scenarios.
+// Reserve 0.75 m on each side, including when traffic advances into our path.
+function patrolEnvelope(b) {
+  return {x:b.x,z:b.z,heading:b.heading,spec:{length:b.spec.length+1.5,beam:b.spec.beam+1.5}};
+}
+function holdPatrol(sim,x,z,heading) {
+  const b=sim.own;
+  manualControl(sim,false);
+  resetDocking(b);
+  stopActuators(b);
+  Object.assign(b,{x,z,heading,speed:0,yawRate:0,harbourSway:0,actualRudder:0});
+  sim.patrolHold=sim.time+3;
+  groundMotion(sim,0,0);
+}
 export function tick(sim,dt=STEP,coastingBoat=null) {
   if((sim.tender&&(sim.tender!==coastingBoat||!coastingBoat?.underway))||sim.rescue?.done)return;
   if(sim.ended) return;
@@ -434,7 +456,7 @@ export function tick(sim,dt=STEP,coastingBoat=null) {
   if(sim.automatic)stepAutomatic(sim,dt);
   if(!sim.departure&&sim.mooring?.work?.pilotSecured&&sim.mooring.work.release==null&&own.throttle)own.throttle=0;
   if(!departureStep(sim,dt)&&sim.mooring&&(own.throttle||sim.anchor||tendLines(sim,dt)))releaseLines(sim);
-  sim.berthFace=landingAt(sim);
+  sim.berthFace=own.spec.patrol?null:landingAt(sim);
   if(own.spec.model==='jetfoil30')sim.draft=foilDraft(own.speed/KNOT);
   const guided=sim.west?.locks&&stepLock(sim,dt);
   const assisted=serviceStep(sim,dt);
@@ -492,6 +514,11 @@ export function tick(sim,dt=STEP,coastingBoat=null) {
   if(coast.outside(own)) {sim.ended=coast.closed?.length&&availableSpace(own,coast.bounds)>=0?'blocked':'edge';return;}
   if(sim.visit)observePivot(sim,oldX,oldZ,oldHeading);
   if(sim.visit&&visitConflict(sim)){sim.ended='ship';return;}
+  const clearance=own.spec.patrol?patrolEnvelope(own):null;
+  if(clearance&&(coast.ground(clearance)||traffic.some(t=>t.active&&validContact(t)&&touch(clearance,t)))){
+    holdPatrol(sim,oldX,oldZ,oldHeading);
+    return;
+  }
   if(coast.ground(own)) {sim.ended='land';return;}
   if(sim.west&&touchesRaft(sim,touch)){sim.ended='raft';return;}
   if(sim.west?.convoyEntry!=null&&own.z>=sim.west.convoyEntry){
@@ -503,6 +530,10 @@ export function tick(sim,dt=STEP,coastingBoat=null) {
     cleanTraffic(sim,touch,touchesRaft);
     {
       const stop=safetyScan(sim,vx,vz,touch,touchesRaft);
+      if(clearance&&(stop==='land'||stop==='ship')){
+        holdPatrol(sim,oldX,oldZ,oldHeading);
+        return;
+      }
       if(stop){sim.ended=stop;return;}
     }
   }
@@ -562,6 +593,11 @@ export function tick(sim,dt=STEP,coastingBoat=null) {
     }
     if(!t.active||!validContact(t)){t.active=false;continue;}
     if(beforeX!==t.x||beforeZ!==t.z)bridgeTraffic(sim,t,beforeX,beforeZ,oldCourse);
+    if(clearance&&touch(clearance,t)){
+      // Wait only for the obstructed step. Leave the helm free for withdrawal.
+      Object.assign(t,{x:beforeX,z:beforeZ,heading:oldCourse});
+      continue;
+    }
     if(touch(own,t)) {sim.ended='ship';return;}
   }
 }

@@ -2068,6 +2068,70 @@
       ]
     ]
   },
+  "patrol428": {
+    "name": "巡視船42.8m級",
+    "model": "servicePatrol",
+    "patrol": true,
+    "appearance": "patrol428",
+    "rudderOrders": "merchant",
+    "color": "#175363",
+    "length": 42.8,
+    "beam": 7,
+    "draft": 2.8,
+    "draftEstimate": false,
+    "draftSource": "https://inter-j02.dfo-mpo.gc.ca/fdat/vessels/vessel-details/149?wbdisable=true",
+    "gt": 253,
+    "passenger": false,
+    "propulsion": "diesel-cpp",
+    "engineKw": 4992,
+    "shafts": 2,
+    "bridgeView": [
+      8.98,
+      7.7,
+      8.5
+    ],
+    "serviceKnots": 14,
+    "maxKnots": 25,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        10,
+        12,
+        14,
+        25
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.8,
+    "rudderExponent": 0.68,
+    "stopRatio": 6.5,
+    "thrustLag": 4.6,
+    "shiftDelay": 1.6,
+    "yawLag": 3.2,
+    "rudderRate": 4,
+    "followLag": 0.38,
+    "flowLag": 0.1,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 3.1,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    }
+  },
   "usCruiser": {
     "name": "巡洋艦 172.8216m級",
     "model": "escort",

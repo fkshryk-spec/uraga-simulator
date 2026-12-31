@@ -197,6 +197,7 @@ export function fits(item,key,mode='auto'){
   const ship=ships[key];
   if(!ship)return 'この航路の対象船外';
   if(item.main)return '';
+  if(ship.patrol)return '浦賀水道のみ';
   const shodo=shodoStart(item.id,item.part);
   if(!shodoFits(shodo,key))return shodo.atata?'この便の対象船外':shodo.tide?'小型艇から鑑賞':'小豆島の練習船型を選択';
   if(!nagoyaFit(nagoyaStart(item.id,item.part),ship))return '模擬岸壁に対し全長・喫水超過';
