@@ -563,7 +563,7 @@ void main(){
   }
   if(chibaLight>0.)col=chibaApron(col,wp,n,d,sun);
   // Winter hillside layer. Preserve the flat waterline, built apron and vertical quay.
-  if(!historicCoast&&wp.x> -9650.&&wp.x< -8000.&&wp.z> -6760.&&wp.z< -5070.&&wp.y>2.11&&n.y>.2){
+  if(wp.x> -9650.&&wp.x< -8000.&&wp.z> -6760.&&wp.z< -5070.&&wp.y>2.11&&n.y>.2){
     vec2 slopeUV=wp.xz+vec2(.47,-.71)*wp.y;
     vec4 leaf=texture2D(tex,slopeUV*.022);
     vec4 bush=texture2D(tex,twist*slopeUV*.0065);
@@ -590,7 +590,7 @@ void main(){
     col*=1.+(.26+.09*cover)*(surface-.5)*(1.-smoothstep(170.,1650.,d));
   }
   float bankFootprint=length(fwidth(wp));
-  if(!historicCoast && d<3600.){
+  if(d<3600.){
     col=bankFinish(col,wp,bankFootprint);
     if(abs(n.y)<.08 && wp.y<=2.11)col=concreteFace(col,vec2(wp.x+wp.z,wp.y),wp.y,bankFootprint);
   }
