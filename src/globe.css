@@ -89,11 +89,35 @@
 }
 @media(max-width:720px){
  #observer #obsMarine{left:auto;right:var(--home-x);top:calc(var(--home-y) + 143px)}
- #observer #obsMarine:has(#seaPanel:not([hidden])){top:calc(var(--home-y) + 192px)}
  #observer #seaOpen{padding:5px;font-size:12px;gap:3px}
- #observer #seaPanel{max-height:calc(100dvh - var(--home-y) - 210px)}
+}
+
+#observer #seaPanel{grid-template-columns:minmax(0,1fr);font-size:13px}
+#observer #seaPanel .row{min-width:0}
+#observer #seaArea{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#observer #seaCount{color:var(--ice);white-space:nowrap;font-variant-numeric:tabular-nums}
+#observer #seaPanel #seaScope{width:33%;flex:none}
+#observer #seaSearch{width:100%;min-width:0;background:#092338;font-size:14px}
+#observer #seaSearch::placeholder{color:#afc8d8}
+#observer #seaPanel label{display:flex;align-items:center;gap:5px;cursor:pointer}
+#observer #seaOnly{width:16px;height:16px;min-height:0;margin:0;accent-color:var(--ice)}
+#observer #seaPlay,#observer #seaMap{flex:none}
+#observer #seaProvider{overflow-wrap:anywhere}
+#observer #seaAttribution,#observer #seaAttribution a{font-size:11px;color:#afc8d8}
+@media(max-width:720px){
+ #observer #seaPanel{padding:8px;gap:5px}
+ #observer #seaPanel #seaSearch{font-size:16px}
+ #observer #obsMarine:has(#seaPanel:not([hidden])){top:calc(var(--home-y) + 124px)}
+ #observer #seaPanel{max-height:calc(100dvh - var(--home-y) - 142px)}
 }
 @media(max-height:560px){
- #observer #obsMarine:has(#seaPanel:not([hidden])){top:var(--home-y);bottom:auto}
- #observer #seaPanel{max-height:calc(100dvh - var(--home-y) - 14px)}
+ #observer #obsMarine:has(#seaPanel:not([hidden])){top:calc(var(--home-y) + 52px);bottom:auto}
+ #observer #seaPanel{max-height:calc(100dvh - var(--home-y) - 64px)}
 }
+@media(max-height:560px) and (max-width:720px){
+ #observer #obsMarine:has(#seaPanel:not([hidden])){top:calc(var(--home-y) + 80px)}
+ #observer #seaPanel{max-height:calc(100dvh - var(--home-y) - 90px)}
+}
+#observer #seaMap{white-space:nowrap}
+#observer #seaSearch{box-sizing:border-box}
+#observer #seaPanel #seaAttribution{margin:0}

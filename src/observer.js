@@ -1,4 +1,4 @@
-import {cameraPanel} from './marine-cameras.js';
+import {cameraPanel,cameraBadge} from './marine-cameras.js';
 import css from './observer.css';
 import {watchLanguage,watchPlace,needsLatin} from './watch-language.js';
 import {orbitLayer,traces} from './globe-layer.js';
@@ -159,7 +159,8 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   const el=id=>root.querySelector('#obs'+id);
   const reportState=tr.message(el('State')),reportTrace=tr.message(el('Trace'));
   el('Language').onclick=()=>document.getElementById('language')?.click();
-  const marine=sailing?null:cameraPanel(root,tr,signal);
+  let marineSite;
+  const marine=sailing?null:cameraPanel(root,tr,signal,(lon,lat)=>moveTo(lon,lat,11.6,-1,true),c=>{marineSite=c;});
   const atlas=sailing?null:airAtlas(root,tr,signal);
   const text=(id,value)=>{const t=el(id);if(t.textContent!==value)t.textContent=value;};
   const canvas=el('Canvas'),ctx=canvas.getContext('2d');
@@ -411,6 +412,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
         lastLayout=layout;lastLayoutAt=now;
       }
       const avoid=hits.filter(p=>p.length>10).map(p=>[p.x-14,p.y-14,p.x+14,p.y+14]);
+      cameraBadge(ctx,proj,marineSite,avoid);
       labelAt=placeLabels(ctx,cam,proj,labelPoints,[...aids,...map.marks()],en,blockers.concat(avoid),selectedPlace?.name===gulfOverview?null:selectedPlace);
       text('JST',new Date(clock+32400000).toISOString().slice(5,10).replace('-','/')+'  '+stamp(clock+32400000)+' JST');
       if(!transition)offer(gulfView?gulfDeparture:chosen?sailingAt(departures,longitude(wrap(chosen.x)),latitude(chosen.y)):pose.zoom>=9?sailingAt(departures,longitude(cam.x),latitude(cam.y)):null);
@@ -546,20 +548,20 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     if(!result?.ships?.length||result?.fallback)worldFleet();
     controls();
   }
-  function moveTo(lon,lat,zoom,stop=-1){
+  function moveTo(lon,lat,zoom,stop=-1,fromCamera=false){
     endReplay();
     if(globe){
       if(restricted(lon,lat)){state(()=>tr('この場所は対象外です','Outside coverage'));return;}
       clearTimeout(debounce);query?.abort();loading=false;
       if(stop===-1){stopTour();selectedPlace=null;}
       choose(null);offer(null);
-      marine?.(lon,lat,stops[stop]?.slice(0,2)??['選択地点','Selected point']);
+      if(!fromCamera)marine?.(lon,lat,stops[stop]?.slice(0,2)??['選択地点','Selected point']);
       el('Place').value=String(stop);
       const strait=stop>=0&&/海峡|水道|運河/.test(stops[stop][0]);
       const z=zoom===null?cubaFit(canvas.clientWidth,canvas.clientHeight):strait?Math.min(12.1,zoom):zoom>=12?Math.max(zoom,14.35):zoom;
       target(mercator(lon,lat),z,0,tour>=0?6200:2600);return;
     }
-    marine?.(lon,lat,stops[stop]?.slice(0,2));
+    if(!fromCamera)marine?.(lon,lat,stops[stop]?.slice(0,2));
     pilot?.reset();transition=null;zoomGoal=null;autoTilt=true;flat=false;
     choose(null);ships=[];hits=[];result=null;seconds=0;paused=false;at=Date.now();controls();
     panorama=zoom===null;
