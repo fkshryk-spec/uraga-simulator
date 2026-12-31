@@ -17,7 +17,7 @@ export function setupAmbience(tr){
     enabled.checked=!muted;
     open.classList.toggle('silent',muted);
     const title=tr('環境音','Ambient sound');
-    open.title=title+tr('・水先人の助言',' & pilot advice')+' · '+(muted?tr('消音中','Muted'):value+'%');
+    open.title=tr('船橋の音・環境音・水先人の助言','Bridge sounds, ambience & pilot advice');
     open.setAttribute('aria-label',open.title);
     $('ambienceLabel').textContent=title;
     $('ambienceValue').textContent=value+'%';

@@ -1,3 +1,4 @@
+import {bridgeGain} from './bridge-mix.js';
 import {radioState,setRadioEnabled,stillRelevant,martisMenu,martisRequest} from './radio.js';
 import {timeFmt} from './coordinates.js';
 import {shipClock} from './feeds.js';
@@ -108,11 +109,11 @@ export function setupRadio({getSim,english}){
     voiceActive=false;
   }
   function speak(msg){
-    if(!voiceOn||voiceActive||speech?.speaking||speech?.pending)return;
+    if(!voiceOn||!bridgeGain('voice')||voiceActive||speech?.speaking||speech?.pending)return;
     const v=voice();
     if(!v)return;
     const u=new SpeechSynthesisUtterance(text(msg));
-    u.voice=v;u.lang=v.lang;u.rate=1;
+    u.voice=v;u.lang=v.lang;u.rate=1;u.volume=bridgeGain('voice');
     u.onend=u.onerror=()=>{voiceActive=false;};
     voiceActive=true;speech.speak(u);
   }
@@ -245,5 +246,5 @@ export function setupRadio({getSim,english}){
   $('Close').onclick=close;
   subtitle.onclick=open;
   panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();}});
-  return {reset,update,isOpen:()=>!panel.hidden,close};
+  return {reset,update,silence,isOpen:()=>!panel.hidden,close};
 }

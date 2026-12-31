@@ -1,6 +1,6 @@
 #ambienceOpen[aria-expanded=true]{background:#20445b;color:var(--sea)}
-#ambienceOpen .soundOff,#ambienceOpen.silent .soundOn{display:none}
-#ambienceOpen.silent .soundOff{display:inline}
+#ambienceOpen .soundOff,#ambienceOpen.mixMuted .soundOn{display:none}
+#ambienceOpen.mixMuted .soundOff{display:inline}
 #ambiencePanel{
   position:fixed;z-index:18;width:min(266px,calc(100vw - 16px));
   padding:12px 16px 14px;background:#082334f7;border-radius:12px;

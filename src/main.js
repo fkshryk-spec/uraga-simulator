@@ -42,6 +42,7 @@ import {navigationChart} from './navigation-chart.js';
 import {chartLight,openLight,showAid} from './light-chart.js';
 import {setupHistory,setupHorn} from './bridge.js';
 import {setupAmbience} from './ambient-controls.js';
+import {setupBridgeSounds} from './bridge-sound.js';
 import {harborLights} from './port-marks.js';
 import {setupResume} from './resume.js';
 import {setupAIS} from './ais-panel.js';
@@ -510,6 +511,12 @@ function run(){
     previewEpoch=null;continueAfterGoal(sim);keys.clear();toggleHold(false);last=performance.now();mapDirty=true;
   }});
   const ambience=setupAmbience(tr);
+  const bridgeSounds=setupBridgeSounds({getSim:()=>sim,english:()=>en});
+  $('bridgeSoundsPanel').addEventListener('input',({target})=>{
+    if(target.id==='bridgeSoundsEnable'||target.id==='bridgeSoundsVolume'){
+      pilotHUD.cancel();radio.silence();
+    }else if(target.id==='bridgeAmbient')pilotHUD.cancel();
+  });
   const boats=tenderPanel(()=>sim,tr,()=>{keys.clear();setBow(false);setClean(false);if(navMap.active)navMap.close();mapDirty=true;});
   const recovery=rescueUI({ships,getSim:()=>sim,english:()=>en,home:returnHome,start:cfg=>{
     previewEpoch=null;select.value='free';sky='fair';chosenEpoch=cfg.epoch;drift=true;captured=null;request={at:chosenEpoch,ids:[],rescue:cfg};
@@ -555,6 +562,7 @@ function run(){
     $('airPick').hidden=true;
     observing?.abort();observing=null;
     document.body.classList.remove('watching');
+    bridgeSounds.leave();
     ambience.home();
     bridgeChoice++;
     $('areaStatus').hidden=true;
@@ -1126,6 +1134,7 @@ function run(){
     }
     if(!adjust){orderBase=v;refreshTrim();}
     commandSpeed(sim.own,v);mapDirty=true;
+    bridgeSounds.order(sim,!paused&&!hasModal(),true);
   }
   function button(parent,label,action,key,value,style=''){
     const btn=document.createElement('button');
@@ -1704,6 +1713,7 @@ function run(){
     const running=(!sim.visit||sim.visit.solid)&&!boatFrame&&!paused&&!hasModal()&&!sim.ended;
     if(!running)pilotHUD.cancel();
     ambience.update(sim,running,view);
+    bridgeSounds.update(sim,activeSeconds,running);
     if(running) {
       if(!navMap.active)view.frameTime(activeSeconds);
       if(!document.hidden&&activeSeconds>0&&activeSeconds<1){

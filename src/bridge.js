@@ -1,4 +1,5 @@
 import {whistleRange,soundHorn,stopHorns,LONG_BLAST} from './whistle.js';
+import {bridgeGain} from './bridge-mix.js';
 import {signalTraffic} from './giveway.js';
 import {formatDistance} from './distance.js';
 import {dateFmt,timeFmt} from './coordinates.js';
@@ -43,6 +44,13 @@ export function setupHistory(start,tr){
   };
   return modal;
 }
+// The simulation and chart still receive a signal on a muted or blocked device.
+export function issueHorn(sim,duration){
+  const {spec,x,z,heading}=sim.own;
+  sim.signal={spec,x,z,heading,start:performance.now(),duration};
+  const counts=sim.traffic?signalTraffic(sim,sim.signal.start):{reach:0,small:0,fishing:0};
+  return {...counts,played:soundHorn(sim.own,duration)};
+}
 export function setupHorn(getSim,tr){
   let timer=null;
   function clear(){
@@ -55,17 +63,13 @@ export function setupHorn(getSim,tr){
     const sim=getSim();if(sim.ended)return;
     cancel();
     const duration=long?LONG_BLAST:1;
-    const played=soundHorn(sim.own,duration);
+    const {played,reach,small,fishing}=issueHorn(sim,duration);
     const feedback=$('hornFeedback');
-    if(played){
-      const {spec,x,z,heading}=sim.own;
-      sim.signal={spec,x,z,heading,start:performance.now(),duration};
-      const {reach,small,fishing}=signalTraffic(sim,sim.signal.start);
-      feedback.textContent=(long?tr('長音','Long'):tr('短音','Short'))+tr(' · 推定範囲内 ',' · Within range ')+reach+tr('隻',' vessels')+
+    feedback.textContent=(long?tr('長音','Long'):tr('短音','Short'))+tr(' · 推定範囲内 ',' · Within range ')+reach+tr('隻',' vessels')+
         (small?tr('（航行中の小型艇',' (moving pleasure craft ')+small+tr('隻）',')'):'')+
         (fishing?tr('（操業漁船',' (fishing boats ')+fishing+tr('隻）',')'):'');
-      $(long?'hornLong':'hornShort').classList.add('playing');
-    }else feedback.textContent=tr('音声を再生できません','Audio unavailable');
+    $(long?'hornLong':'hornShort').classList.add('playing');
+    if(!played)feedback.textContent+=' · '+(bridgeGain('whistle')?tr('音声を再生できません','Audio unavailable'):tr('消音中','Muted'));
     feedback.hidden=false;
     timer=setTimeout(clear,Math.max(1700,duration*1000));
   }

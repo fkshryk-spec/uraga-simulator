@@ -1,4 +1,5 @@
 import {seaConditions} from './weather.js';
+import {bridgeOutput} from './bridge-mix.js';
 import {KNOT} from './dynamics.js';
 
 const clamp=(x,max=1)=>Math.min(max,Math.max(0,x));
@@ -136,7 +137,7 @@ export function createAmbience(ctx){
   modulate(vibration.gain,.66,.09);modulate(vibration.gain,1.18,.06);
   motor.connect(filter('highpass',31)).connect(filter('lowpass',380)).connect(vibration).connect(engine);
   loop(air,.58,5.25).connect(rumble).connect(gain(2.6)).connect(engine);
-  master.connect(ctx.destination);
+  master.connect(bridgeOutput(ctx,'ambient'));
   const targets=new Map();
   let closed=false;
   function update(s,level){

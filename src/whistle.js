@@ -1,4 +1,5 @@
 import {METRES_PER_NM as NM} from './units.js';
+import {bridgeGain,bridgeOutput} from './bridge-mix.js';
 // COLREG Annex III §1, forward reference ranges in still air. All world
 // coordinates are metres, with +x east, +z south and heading clockwise.
 const SOUND_SPEED=343, SAMPLE_RATE=24000;
@@ -91,7 +92,7 @@ export function soundHorn(ship,duration,listener=null,volume=1){
   if(duration!==1&&!(duration>=4&&duration<=6))return false;
   const a=listener?whistleAt(ship,listener):
     {audible:true,frequency:pitch(ship.spec),gain:1,pan:0,delay:0,distance:0};
-  if(!a.audible||!enableHorn())return false;
+  if(!a.audible||!bridgeGain('whistle')||!enableHorn())return false;
   try{
     // Reserve headroom for overlapping blasts and a slot for the player.
     if(voices.size>=(listener?7:8))return false;
@@ -112,7 +113,7 @@ export function soundHorn(ship,duration,listener=null,volume=1){
       }
     }
     tail.connect(gain);
-    gain.connect(context.destination);
+    gain.connect(bridgeOutput(context,'whistle'));
     voice.onended=()=>{voices.delete(voice);gain.disconnect();voice.disconnect();};
     voice.start(context.currentTime+a.delay);
     voices.add(voice);

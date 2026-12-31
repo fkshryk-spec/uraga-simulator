@@ -1,6 +1,7 @@
 // Original short signalling effect for the historical exercise. No samples
 // or historical melody. The same Web Audio path is used as the whistle.
 import {signalContext} from './whistle.js';
+import {bridgeGain,bridgeOutput} from './bridge-mix.js';
 export function bugleSignal(rate){
   const data=new Float32Array(Math.ceil(4.85*rate));
   let seed=36,breath=0;
@@ -43,12 +44,13 @@ export function silenceBugle(){
 export function readyBugle(){return !!signalContext();}
 export function soundBugle(){
   silenceBugle();
+  if(!bridgeGain('call'))return false;
   const ctx=signalContext();
   if(!ctx)return false;
   const data=bugleSignal(ctx.sampleRate),buf=ctx.createBuffer(1,data.length,ctx.sampleRate);
   buf.copyToChannel(data,0);
   const node=ctx.createBufferSource(),gain=ctx.createGain();
-  node.buffer=buf;gain.gain.value=.62;node.connect(gain);gain.connect(ctx.destination);
+  node.buffer=buf;gain.gain.value=.62;node.connect(gain);gain.connect(bridgeOutput(ctx,'call'));
   live={node,gain,ctx};
   node.onended=()=>{if(live?.node===node)live=null;node.disconnect();gain.disconnect();};
   node.start();return true;

@@ -1,4 +1,5 @@
 import {world} from '#area-data';
+import {bridgeGain} from './bridge-mix.js';
 import {auditLabels,fieldKeys,routeReviews,rulesFor,statusText} from './regulatory-audit.js';
 import {boardingFlagSource} from './passage-audit.js';
 import {courseText} from './passage.js';
@@ -205,11 +206,11 @@ export function pilotPanel(){
     panel.hidden=false;
     panel.dataset.topic=histories.get(sim)?.active?.[0]?.split(':')[0]??'';
     text.textContent=advice;
-    if(!voice.checked||document.hidden||speech?.speaking||speech?.pending||$('ambienceToggle').getAttribute('aria-pressed')==='true')return;
+    if(!voice.checked||!bridgeGain('ambient')||document.hidden||speech?.speaking||speech?.pending||$('ambienceToggle').getAttribute('aria-pressed')==='true')return;
     const v=localVoice();
     if(!v)return;
     const u=new SpeechSynthesisUtterance(advice);
-    u.voice=v;u.lang=v.lang;u.volume=Number($('ambienceVolume').value)/100;
+    u.voice=v;u.lang=v.lang;u.volume=bridgeGain('ambient')*Number($('ambienceVolume').value)/100;
     u.onend=u.onerror=()=>{if(utterance===u)utterance=null;};
     utterance=u;
     speech.speak(u);
