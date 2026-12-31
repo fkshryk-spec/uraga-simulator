@@ -21,7 +21,7 @@ nav{gap:2.1em;font-size:14px}
 .hero:after{content:"";background:linear-gradient(90deg,var(--deep) 20%,#062436df 29%,#06243640 49%,transparent 64%),linear-gradient(0deg,#06243656,transparent 25%)}
 .intro{padding:clamp(45px,5vw,80px) 0}
 h1{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:clamp(48px,5.2vw,78px);line-height:1.23;letter-spacing:.055em}
-.intro p{margin:1.25em 0 1.6em;color:#f2fcff;font-size:clamp(15px,1.2vw,18px);text-shadow:0 1px 6px #062436}
+.intro p{text-wrap:balance;margin:1.25em 0 1.6em;color:#f2fcff;font-size:clamp(15px,1.2vw,18px);text-shadow:0 1px 6px #062436}
 .play{display:inline-flex;justify-content:center;gap:.8em;background:var(--mint);color:var(--deep);border-radius:8px;text-decoration:none;min-width:210px;min-height:58px;font-weight:800;font-size:20px}
 .play:hover{background:#a5fce6}
 .status{border-bottom:1px solid var(--line);background:white}

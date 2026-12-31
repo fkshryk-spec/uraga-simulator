@@ -23,7 +23,7 @@
 | HARBOR-CONTROLS.md | 港内の小艇・軸・画質 | 実装済み | 搭載艇操作と画質設定 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/HARBOR-CONTROLS.md |
 | OPTICS.md | 双眼鏡の使い方と分画の出典 | 実装済み | 双眼鏡の切替 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/OPTICS.md |
 | README.en.md | Uraga Channel Simulator | 古い資料 | 旧英語版。現在の操作は遊び方を優先 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/README.en.md |
-| src/portal-play.md | 初めての航海　コンテナ船で浦賀水道を北へ | 実装済み | 現行操作の説明書。自動操舵の試作条件も含む | 2026-12-31 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/src/portal-play.md |
+| src/portal-play.md | 初めての航海　船と出航地点を選ぶ | 実装済み | 現行操作の説明書。自動操舵の試作条件も含む | 2026-12-31 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/src/portal-play.md |
 
 ## 民間船・性能・船体（16件）
 

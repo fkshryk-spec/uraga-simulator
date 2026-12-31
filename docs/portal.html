@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b2e40">
 <title>浦賀水道シミュレーター</title>
-<meta name="description" content="浦賀水道をコンテナ船で航行するブラウザーゲーム。プレイ、最新の更新内容、遊び方、ライセンスを掲載しています。">
+<meta name="description" content="浦賀水道を中心に、国内外の港と海域から出航できます。船を選んで、ブラウザで操船できます。">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="浦賀水道シミュレーター">
 <meta property="og:url" content="https://uraga-sim-dev.github.io/uraga-simulator/portal.html">
-<meta property="og:description" content="民間船で浦賀水道と東京湾を航行するブラウザーゲーム。個人制作のα版です。実航海には使えません。">
+<meta property="og:description" content="浦賀水道を中心に、国内外の港と海域から出航できます。船を選んで、ブラウザで操船できます。 実航海には使えません。">
 <meta property="og:image" content="https://uraga-sim-dev.github.io/uraga-simulator/portal/uraga.webp">
 <meta property="og:image:type" content="image/webp">
 <meta property="og:image:width" content="1680">
@@ -44,7 +44,7 @@ nav{gap:2.1em;font-size:14px}
 .hero:after{content:"";background:linear-gradient(90deg,var(--deep) 20%,#062436df 29%,#06243640 49%,transparent 64%),linear-gradient(0deg,#06243656,transparent 25%)}
 .intro{padding:clamp(45px,5vw,80px) 0}
 h1{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:clamp(48px,5.2vw,78px);line-height:1.23;letter-spacing:.055em}
-.intro p{margin:1.25em 0 1.6em;color:#f2fcff;font-size:clamp(15px,1.2vw,18px);text-shadow:0 1px 6px #062436}
+.intro p{text-wrap:balance;margin:1.25em 0 1.6em;color:#f2fcff;font-size:clamp(15px,1.2vw,18px);text-shadow:0 1px 6px #062436}
 .play{display:inline-flex;justify-content:center;gap:.8em;background:var(--mint);color:var(--deep);border-radius:8px;text-decoration:none;min-width:210px;min-height:58px;font-weight:800;font-size:20px}
 .play:hover{background:#a5fce6}
 .status{border-bottom:1px solid var(--line);background:white}
@@ -129,7 +129,7 @@ footer .bar{gap:10px}
     <img src="portal/uraga.webp" width="1680" height="756" alt="浦賀水道を北航するコンテナ船200m級の実画面" fetchpriority="high">
     <div class="wrap intro">
       <h1 id="title">浦賀水道を、<br>自分の舵で。</h1>
-      <p>全長200mのコンテナ船で、東京湾へ。<br>ブラウザーで遊べる操船シミュレーターです。</p>
+      <p>浦賀水道を中心に、国内外の港と海域から出航できます。<br>船を選んで、ブラウザで操船できます。</p>
       <a class="play" id="start" href="index.html"><svg width="19" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 2v16l14-8z"/></svg>遊ぶ</a>
     </div>
   </section>

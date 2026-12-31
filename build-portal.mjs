@@ -48,6 +48,7 @@ export function renderPortal(records,catalog,sources){
   const {at}=records[0];
   if(catalog)validateCatalog(catalog);
   const sections=lists(catalog);
+  const tagline=['浦賀水道を中心に、国内外の港と海域から出航できます。','船を選んで、ブラウザで操船できます。'];
   const parts=[
     ['play','遊び方・画面操作・船と海域の選び方',read('src/portal-play.md')],
     ['japan','国内の海域・航路・出航地点',sections.jp],
@@ -70,7 +71,8 @@ export function renderPortal(records,catalog,sources){
   const intro=read('src/portal-play.md').split('\n## ')[0].replace('下の「海域と船の選び方」','play.txtの「海域と船の選び方」');
   const count=catalog?catalog.areas.length+' 項目、'+catalog.ships.length+' 選択肢。':'';
   files['llms.txt']=header(at,'AI向け説明書')+
-    '> 浦賀水道・東京湾を民間船で航行する個人制作のα版。本編は浦賀水道。ほかの海域と歴史船はおまけ。初期設定は浦賀水道・北航、コンテナ船200m級。自作コードはMIT、外部データと素材は各出典の利用条件に従います。\n\n'+
+    '> '+tagline.join('')+'\n\n'+
+    '民間船を中心とした個人制作のα版。本編は浦賀水道。ほかの海域と歴史船はおまけ。初期設定は浦賀水道・北航、コンテナ船200m級。選べる船は出航地点ごとに異なります。自作コードはMIT、外部データと素材は各出典の利用条件に従います。\n\n'+
     '遊ぶ '+base+'\n公開版の照合 '+base+'portal-version.json\n開発元 https://github.com/uraga-sim-dev/uraga-simulator\n\n'+
     (warn?warn+'\n\n':'')+'## 資料の目次\n\n'+table(['見出し','静的テキストのURL'],index)+'\n\n'+
     '更新履歴 '+records.length+' 件。最新の変更は次のとおり。更新が追いついていない場合があります。\n\n'+
@@ -79,7 +81,7 @@ export function renderPortal(records,catalog,sources){
     '1. 国内または海外の表から海域名と出航地点を探し、選船群 G を読む。\n2. 組み合わせ表の同じ G の行から船ID S を拾う。\n3. 船一覧で S の名前と寸法・制限を確認する。船から探すときは逆順。\n\n'+
     '## 権利関係\n\n'+rights.join('\n\n')+'\n\nMIT '+license+'\n出典 '+base+'ai/sources.txt\nホーム '+base+'portal.html\n\n'+
     read('src/portal-rules.md')+'\n';
-  const values={AT:at,VERSION:version(at),DATE:at.replace('T',' '),BASE:base,ALERT:warn?'<p role="alert">'+warn+'</p>':'',
+  const values={TAGLINE:tagline.map(html).join('<br>'),DESCRIPTION:html(tagline.join('')),AT:at,VERSION:version(at),DATE:at.replace('T',' '),BASE:base,ALERT:warn?'<p role="alert">'+warn+'</p>':'',
     RECENT:recent(records),LICENSE:license,RIGHTS:rights.map(p=>'<p>'+html(p)+'</p>').join('\n')};
   files['portal.html']=read('src/portal.html').replace('/* STYLES */',()=>read('src/portal.css'))
     .replace(/@@([A-Z]+)@@/g,(_,name)=>values[name])+'\n';

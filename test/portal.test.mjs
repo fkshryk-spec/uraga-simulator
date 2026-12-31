@@ -10,6 +10,10 @@ test('Home shows ten recent editions and shares rights and updates with static g
   const files=renderPortal(records,null,[]),home=files['portal.html'];
   assert.equal(home.match(/class="release"/g).length,10);
   assert.match(home,/href="changelog.html"/);
+  const intro=home.match(/<div class="wrap intro">[\s\S]*?<p>(.*?)<\/p>/)[1].replaceAll('<br>','');
+  assert.ok(files['llms.txt'].includes(intro));
+  assert.match(intro,/国内外の港と海域/);
+  assert.doesNotMatch(intro,/200m/);
   assert.match(home,/&lt;画面&gt;/);
   assert.ok(!home.includes('第10版')&&files['ai/updates.txt'].includes('第10版'));
   for(const text of ['権利関係','プログラム、文章、模型','無保証','OpenStreetMap','公認や提携','実航海には使えません'])
