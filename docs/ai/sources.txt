@@ -1,0 +1,80 @@
+# 浦賀水道シミュレーター　根拠資料と確認状況
+
+対応版 α 12.31.1256　最終更新 2026-12-31 12:56 JST　実航海には使えません。
+
+目次 https://uraga-sim-dev.github.io/uraga-simulator/llms.txt
+
+確認日は参照先を確認した日。資料記載は根拠となる事実、推定は模型や計算上の仮定、未確認は裏付けが取れていない項目を表す。著作権のある海図そのものは同梱せず、事実や規則を抽出して自作データに再構成している。
+
+## 法律・航法
+
+| 資料名 | 用途 | 区分 | 確認日 | URL |
+| --- | --- | --- | --- | --- |
+| 海上交通安全法 第11条 | 浦賀水道航路の通航位置と中ノ瀬航路の進行方向。 | 資料記載 | 2026-12-31 | https://laws.e-gov.go.jp/law/347AC0000000115 |
+| 海上衝突予防法 第14条 | 動力船が行き会う場面の判断条件と例外。 | 資料記載 | 2026-12-31 | https://laws.e-gov.go.jp/law/352AC0000000062 |
+| 港則法 第16条 | 港内や港の境界付近での速力に関する規定。 | 資料記載 | 2026-12-31 | https://laws.e-gov.go.jp/law/323AC0000000174 |
+| 航路追従中の衝突回避 | 最接近距離と最接近時間の計算方法。画面の変針角や距離はゲーム内の目安です。 | 推定 | 2026-12-31 | https://github.com/uraga-sim-dev/uraga-simulator/blob/main/AUTO-AVOID.md |
+
+## 海上保安庁
+
+| 資料名 | 用途 | 区分 | 確認日 | URL |
+| --- | --- | --- | --- | --- |
+| 東京湾海上交通センター 利用の手引き | 浦賀水道・中ノ瀬での航路航行義務と避航の考え方。 | 資料記載 | 2026-12-31 | https://www6.kaiho.mlit.go.jp/tokyowan/info/pdf/riyounotebiki.pdf#page=7 |
+| 那覇信号所 | 那覇水路の管制と二つの信号所の役割。 | 資料記載 | 2026-12-31 | https://www.kaiho.mlit.go.jp/11kanku/naha/nahashingousho.html |
+| 名古屋港の航行管制 | 四つの信号所と、水路ごとに異なる管制対象の区分。 | 資料記載 | 2026-12-31 | https://www6.kaiho.mlit.go.jp/nagoyako/info/tab/ks/ks11/ks10.htm |
+| 地域航行警報 | 第一から第十一管区までの航行警報を地域別に確認できます。 | 資料記載 | 2026-12-31 | https://www1.kaiho.mlit.go.jp/TUHO/keiho/local_nw.html |
+
+## 水路誌・灯台表・水路通報
+
+| 資料名 | 用途 | 区分 | 確認日 | URL |
+| --- | --- | --- | --- | --- |
+| 本州南・東岸水路誌 2020年版 追補第4 | 横須賀港の新港ふ頭にある桟橋の概位・長さ・水深の参考資料。 | 資料記載 | 2026-12-31 | https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/101/101-2020-04.pdf#page=12 |
+| 第三管区水路通報 2025年39号 第640項 | 横須賀港平成2号防波堤北灯台の廃止と、代替灯の設置予定。 | 資料記載 | 2026-12-31 | https://www1.kaiho.mlit.go.jp/KAN3/tuho/2025/pdffile/202539.pdf#page=9 |
+| 灯台表 第1巻 2026年追加表第1号 | 索引30で、横須賀の灯台が廃止扱いになったことを照合。 | 資料記載 | 2026-12-31 | https://www1.kaiho.mlit.go.jp/shoshi/toudai/%282026%291-01txt.pdf#page=2 |
+| 横須賀の標識灯の確認状況 | 代替の簡易標識灯が実際に設置されたか、確認が残る箇所を示します。 | 未確認 | 2026-12-31 | https://github.com/uraga-sim-dev/uraga-simulator/blob/main/YOKOSUKA-LIGHTS.md |
+| 航海図に出る警報と通報 | 収録範囲、日時の判定と、更新できないときの表示を説明します。 | 資料記載 | 2026-12-31 | https://github.com/uraga-sim-dev/uraga-simulator/blob/main/MARINE-NOTICES.md |
+
+## 港湾資料
+
+| 資料名 | 用途 | 区分 | 確認日 | URL |
+| --- | --- | --- | --- | --- |
+| 横浜港の客船ターミナル | 大さん橋・新港ふ頭・大黒ふ頭の位置関係を知る手がかり。 | 資料記載 | 2026-12-31 | https://www.city.yokohama.lg.jp/kanko-bunka/minato/kyakusen/terminal.html |
+| 千葉みなと旅客船桟橋 | 千葉港の旅客船専用桟橋と海辺の施設の用途。 | 資料記載 | 2026-12-31 | https://www.city.chiba.jp/keizainosei/keizai/promotion/chiba-baysyde.html |
+| 室蘭港 フェリーふ頭 | 北海道沿岸水路誌の追補に載る3号・4号岸壁の長さと水深。 | 資料記載 | 2026-12-31 | https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/104/104-2024-04.pdf#page=6 |
+| 那覇港 倭口・唐口 | 九州沿岸水路誌の追補で二つの港口の概位と進路表示を確認。 | 資料記載 | 2026-12-31 | https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/105/105-2021-09.pdf#page=23 |
+
+## PLATEAU・OpenStreetMap
+
+| 資料名 | 用途 | 区分 | 確認日 | URL |
+| --- | --- | --- | --- | --- |
+| 国土交通省の3D都市モデル | 沿岸の建物形状に利用した都市モデルの公開元。 | 資料記載 | 2026-12-31 | https://www.mlit.go.jp/plateau/ |
+| PLATEAU 利用規約 | 都市モデルに付く出典や個別の利用条件を確認する入口。 | 資料記載 | 2026-12-31 | https://www.mlit.go.jp/plateau/site-policy/ |
+| OpenStreetMapの著作権と利用条件 | 海岸線などの地図データの帰属表示とライセンス。 | 資料記載 | 2026-12-31 | https://www.openstreetmap.org/copyright |
+| 横浜・横須賀の沿岸景観 | 採用した建物データの範囲と、窓・屋根などを補った箇所。 | 推定 | 2026-12-31 | https://github.com/uraga-sim-dev/uraga-simulator/blob/main/PLATEAU-COAST.md |
+
+## AIS
+
+| 資料名 | 用途 | 区分 | 確認日 | URL |
+| --- | --- | --- | --- | --- |
+| 船位データのAPI仕様 | 船舶の検索、航跡や受信局の照会に使う公開機能。 | 資料記載 | 2026-12-31 | https://openwaters.io/api/ais/ |
+| AISデータの利用条件 | 提供元別の表示・保存・再配布の条件と出典表記。 | 資料記載 | 2026-12-31 | https://openwaters.io/ais/faq/license/ |
+| ノルウェー沿岸のAIS情報 | 公開される現在と過去の船位データの区別。 | 資料記載 | 2026-12-31 | https://www.kystverket.no/sjotransport-og-havn/ais/tilgang-pa-ais-data/ |
+| 過去の船を探す | 鑑賞画面で追える受信履歴の範囲と、表示されない場合の説明。 | 資料記載 | 2026-12-31 | https://github.com/uraga-sim-dev/uraga-simulator/blob/main/AIS-HISTORY.md |
+
+## 気象
+
+| 資料名 | 用途 | 区分 | 確認日 | URL |
+| --- | --- | --- | --- | --- |
+| 気象庁 海上警報・予報 | 強風や濃霧などの海上警報と予報の見方。 | 資料記載 | 2026-12-31 | https://www.jma.go.jp/jma/kishou/know/kurashi/umiyoho.html |
+| 気象庁 潮位表 | 港ごとの天文潮位と、実測した潮位の違い。 | 資料記載 | 2026-12-31 | https://www.data.jma.go.jp/kaiyou/db/tide/suisan/ |
+| オーロラの短時間予報 | 高緯度の海域で使う発光域と強さの予報モデル。 | 資料記載 | 2026-12-31 | https://www.swpc.noaa.gov/products/aurora-30-minute-forecast |
+| 北海道の海霧と視程 | 陸上の観測値を海上に当てはめる場合と、欠測時の補い方。 | 推定 | 2026-12-31 | https://github.com/uraga-sim-dev/uraga-simulator/blob/main/HOKKAIDO-WEATHER.md |
+
+## その他
+
+| 資料名 | 用途 | 区分 | 確認日 | URL |
+| --- | --- | --- | --- | --- |
+| 国際海事機関 標準海事通信用語 | 船同士や船と陸の交信に使う標準英語の背景。 | 資料記載 | 2026-12-31 | https://www.imo.org/en/ourwork/safety/pages/standardmarinecommunicationphrases.aspx |
+| 係留設備の設計と点検 | 係留索や金具の選定と、点検・保守の資料を探す入口。 | 資料記載 | 2026-12-31 | https://www.imo.org/en/ourwork/safety/pages/safemooring.aspx |
+| 搭載艇の操縦と揚収 | 高速救助艇の一点吊り、作業艇のクレーンとゲーム独自の操作上限。 | 推定 | 2026-12-31 | https://github.com/uraga-sim-dev/uraga-simulator/blob/main/HARBOR-CONTROLS.md |
+| 船橋内装と係留索の表現 | 船橋の機器配置や索の太さを決めた参考例と限界。 | 推定 | 2026-12-31 | https://github.com/uraga-sim-dev/uraga-simulator/blob/main/BRIDGE-AND-MOORING.md |

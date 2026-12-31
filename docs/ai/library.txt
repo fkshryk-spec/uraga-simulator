@@ -1,0 +1,250 @@
+# 浦賀水道シミュレーター　分野別の詳細資料
+
+索引の対応版　α 12.31.1256　／　Markdown 170件
+入口　https://uraga-sim-dev.github.io/uraga-simulator/llms.txt
+操作は遊び方、出航候補は海域・船一覧、変更時期は更新履歴を先に確認。ここでは質問に関係する資料だけ開く。実航海には使用不可。
+各URLは公開リポジトリの main の本文を直接指す。以後の変更で本文が索引より新しくなる場合がある。索引の版を各資料の動作確認版に読み替えない。
+
+## 判定方法
+
+- 実装済み　根拠欄の対象に限る。条件や推定値を実際の運用・実機動作の保証に使わない。
+- 試作　比較用や条件付きで試した機能。掲載だけでは選択可能とは判定できない。
+- 調査中　資料、調査メモ、実装との対応を全項目で確認していないもの。未実装とは限らない。
+- 古い資料　旧画面・旧集計・旧検証条件を含む。当時の記録として参照し、現行の仕様には使わない。
+- 最終更新は整理した日を含む。整理前は従来本文を最後に変更したコミットの日付。各資料に書かれた原典の調査日とは別。
+- 出典等はURL・参照先・出典語、推定と未確認は該当表現を整理用ヘッダーを除く本文から機械抽出。「—」は検出なし。出典の正確性・現行性や推定の有無を保証しない。
+
+## 導入・画面・操作（6件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| DEPARTURE-ATLAS.md | 出航地図と航海の保存 | 実装済み | 出航地図と保存・再開 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/DEPARTURE-ATLAS.md |
+| GUIDE-ARCHIVE.md | 旧READMEの資料と索引（過去の仕様を含む） | 古い資料 | 旧表紙の操作と保存の説明を含む。現行版は出航地図と保存機能を参照 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/GUIDE-ARCHIVE.md |
+| HARBOR-CONTROLS.md | 港内の小艇・軸・画質 | 実装済み | 搭載艇操作と画質設定 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/HARBOR-CONTROLS.md |
+| OPTICS.md | 双眼鏡の使い方と分画の出典 | 実装済み | 双眼鏡の切替 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/OPTICS.md |
+| README.en.md | Uraga Channel Simulator | 古い資料 | 旧英語版。現在の操作は遊び方を優先 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/README.en.md |
+| src/portal-play.md | 初めての航海　コンテナ船で浦賀水道を北へ | 実装済み | 現行操作の説明書。自動操舵の試作条件も含む | 2026-12-31 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/src/portal-play.md |
+
+## 民間船・性能・船体（16件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| BLENDER-FLEET.md | 外形の更新と確認内容 | 調査中 | 船の寸法・性能または造形の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/BLENDER-FLEET.md |
+| BUNKER.md | 燃料補給船95m級と港の3Dモデル | 試作 | 燃料補給の試作記録 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/BUNKER.md |
+| CARGO121.md | 貨物フェリー121m級 | 調査中 | 船の寸法・性能または造形の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/CARGO121.md |
+| CONTAINER400.md | コンテナ船400m級の船型と静水試験 | 実装済み | 400m級の選択 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/CONTAINER400.md |
+| FERRY199.md | 199m級フェリーの推進方式と船橋の表示設定 | 実装済み | 199m級の選択と推進方式 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/FERRY199.md |
+| FLEET.md | 船舶別の出典と操縦性能 | 古い資料 | 冒頭の22船型は当時の対象数。現在の船一覧を優先 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/FLEET.md |
+| HAKODATE-DRIVE.md | 函館・岸壁前のスラスターとCPPフェリーの舵効き | 調査中 | 船の寸法・性能または造形の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/HAKODATE-DRIVE.md |
+| ISE-FERRY-SHIP.md | 鳥羽・伊良湖のカーフェリー73m級 | 実装済み | 73m級の選択 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ISE-FERRY-SHIP.md |
+| JETFOIL30-MODEL.md | ジェットフォイル30m級の外形 | 調査中 | 船の寸法・性能または造形の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/JETFOIL30-MODEL.md |
+| JETFOIL30.md | ジェットフォイル30m級 | 実装済み | 30m級の選択 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/JETFOIL30.md |
+| SHIP-HEIGHTS.md | 橋をくぐるときの船の高さ | 調査中 | 船の寸法・性能または造形の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | — | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SHIP-HEIGHTS.md |
+| WIND-LNG.md | 硬翼帆2基搭載LNG運搬船 | 調査中 | 船の寸法・性能または造形の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/WIND-LNG.md |
+| assets/fleet/README.md | 船の近景モデル | 試作 | 近景モデルの試作 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/assets/fleet/README.md |
+| docs/coastal499.md | 499総トン型の内航船と操船性能の根拠 | 調査中 | 船の寸法・性能または造形の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/coastal499.md |
+| docs/roro-cable.md | RORO船とケーブル敷設船の資料と再現範囲 | 調査中 | 船の寸法・性能または造形の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/roro-cable.md |
+| docs/twin-rudder.md | 2軸2舵の離着岸 | 試作 | 独立操作の試作を含む | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/twin-rudder.md |
+
+## 操船・離着岸・共有（15件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ALONGSIDE.md | 目差し係留と鑑賞用の船影 | 実装済み | 目差し係留の表示 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ALONGSIDE.md |
+| AUTO-AVOID.md | 航路追従中の衝突回避（試作） | 試作 | 航路追従・避航は対象航路に制限あり | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/AUTO-AVOID.md |
+| BRIDGE-AND-MOORING.md | 船橋と係留作業の参考資料 | 調査中 | 操作条件・船体応答の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/BRIDGE-AND-MOORING.md |
+| GHOSTS.md | 航行倍率とゴーストの試用 | 実装済み | 任意接続と実体化 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/GHOSTS.md |
+| HARUMI.md | 晴海の左舷付けと全船型の低速操船 | 調査中 | 操作条件・船体応答の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/HARUMI.md |
+| MOORING-BLENDER.md | 係留設備と作業員の描画経路 | 古い資料 | 作業前の描画経路を含む。後の変更は対象外 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/MOORING-BLENDER.md |
+| RESCUE.md | 溺者救助 / Man Overboard Recovery | 試作 | 模擬人形による操船場面 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/RESCUE.md |
+| SHARED-BERTHING.md | 船団航行と目差し横付け | 実装済み | ゴーストの実体化と目差し | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SHARED-BERTHING.md |
+| ULCV-PORTS.md | 24,000TEU級コンテナ船の接岸体験 | 調査中 | 操作条件・船体応答の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ULCV-PORTS.md |
+| UNBERTHING.md | 民間船の出港・離岸 | 実装済み | 民間船の離岸手順の選択 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/UNBERTHING.md |
+| assets/crew/README.md | 係留作業員ともやい | 試作 | 係留作業員の試作 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/assets/crew/README.md |
+| docs/berth-approach.md | 芝浦の左舷接岸を試す | 試作 | 左舷接岸の試作条件 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/berth-approach.md |
+| docs/docking-drive.md | 離着岸時のスラスターと推進方式 | 実装済み | 対象船の離着岸モード | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/docking-drive.md |
+| docs/mooring-work.md | 綱取り・綱放しの表示と根拠 | 調査中 | 操作条件・船体応答の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/mooring-work.md |
+| docs/tug-work.md | 港内のタグ支援 | 実装済み | 対象船の曳船要請 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/tug-work.md |
+
+## 交通・通信・気象・通報（15件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| AIR-TRAFFIC.md | 航空機の取得と推定経路 | 調査中 | 時刻・対象範囲・挙動の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-28 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/AIR-TRAFFIC.md |
+| AIS-COAST.md | 出航時AISの巡視船・巡視艇 | 調査中 | 時刻・対象範囲・挙動の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/AIS-COAST.md |
+| AIS-HISTORY.md | 鑑賞画面で過去の船を探す | 実装済み | AIS履歴の検索と1隻再生 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/AIS-HISTORY.md |
+| AIS-MOORING.md | 国内の係留船表示 | 調査中 | 時刻・対象範囲・挙動の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/AIS-MOORING.md |
+| AURORA.md | 北の空と海氷 | 実装済み | 北方のオーロラ表示 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/AURORA.md |
+| BISAN-FISHING.md | 備讃瀬戸の漁船配置と根拠資料 | 調査中 | 時刻・対象範囲・挙動の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/BISAN-FISHING.md |
+| CPU-ROUTES.md | CPU船の標準航路と確認範囲 | 古い資料 | 旧検査条件の集計。現在選べる全コースの記録ではない | 2026-12-31 | 2026-12-28 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/CPU-ROUTES.md |
+| HOKKAIDO-WEATHER.md | 北海道の流氷と視程 | 調査中 | 時刻・対象範囲・挙動の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/HOKKAIDO-WEATHER.md |
+| MARINE-NOTICES.md | 航海図の水路通報と地域航行警報 | 実装済み | 収録した警報と通報の表示 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/MARINE-NOTICES.md |
+| OBSERVER.md | AIS観賞モード | 実装済み | 地球儀の観賞画面 | 2026-12-31 | 2026-12-28 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/OBSERVER.md |
+| PORT-WORKS.md | 港湾工事の模擬配置とAISの船影 | 調査中 | 時刻・対象範囲・挙動の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/PORT-WORKS.md |
+| SHIP-SIGNALS.md | AIS の航行状態と表示 | 調査中 | 時刻・対象範囲・挙動の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SHIP-SIGNALS.md |
+| TRAFFIC-SCENES.md | 浦賀水道の出航時交通 | 実装済み | 出航時の交通場面の選択 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/TRAFFIC-SCENES.md |
+| VHF.md | 国際VHF字幕の発生条件 | 調査中 | 時刻・対象範囲・挙動の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/VHF.md |
+| docs/polar-weather.md | 昭和基地の気象と南半球の海氷 | 調査中 | 時刻・対象範囲・挙動の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | — | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/polar-weather.md |
+
+## 航法・水深・標識・橋（12件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| BRIDGES-JP.md | 橋の通過判定 ― 東京湾・名古屋港・瀬戸内海・関門海峡 | 実装済み | 橋の高さ判定 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/BRIDGES-JP.md |
+| BRIDGES-WORLD.md | 海外コースの橋と高さの出典 | 調査中 | 規則・対象区間・数値の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | — | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/BRIDGES-WORLD.md |
+| DEPTH-REVIEW.md | 水深未確認と座礁の判定 | 実装済み | 未確認水深の扱い | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/DEPTH-REVIEW.md |
+| MARKS.md | 東京湾の航路標識 | 調査中 | 規則・対象区間・数値の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-27 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/MARKS.md |
+| NAGOYA-BRIDGES.md | 名港三大橋の通過判定 | 調査中 | 規則・対象区間・数値の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NAGOYA-BRIDGES.md |
+| NAGOYA-NAVIGATION.md | 名古屋港　航路・管制と進路旗 | 試作 | 管制表示は模擬 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NAGOYA-NAVIGATION.md |
+| SYOWA-CHART.md | 昭和基地周辺の海図 | 調査中 | 規則・対象区間・数値の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SYOWA-CHART.md |
+| data/chart-depth/README.md | 海図表示専用の水深格子 | 調査中 | 規則・対象区間・数値の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/data/chart-depth/README.md |
+| docs/aid-sources.md | 灯台・灯標・灯浮標の資料と読み方 | 調査中 | 規則・対象区間・数値の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/aid-sources.md |
+| docs/antarctic-rules.md | 南極航路のルールと昭和基地周辺の自然現象 | 調査中 | 規則・対象区間・数値の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/antarctic-rules.md |
+| docs/ryukyu-signals.md | 奄美・沖縄航路の港則・航路標識・サンゴ分布・フェリー | 調査中 | 規則・対象区間・数値の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/ryukyu-signals.md |
+| docs/tokyo-bay-rules.md | 東京湾の航路と錨地 | 調査中 | 規則・対象区間・数値の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-28 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/tokyo-bay-rules.md |
+
+## 浦賀水道・横須賀・東京湾（23件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| BAY-DETAIL.md | 東京湾沿岸・橋・双眼鏡の資料一覧 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/BAY-DETAIL.md |
+| BAY-TRANSIT.md | 東京湾の駅・鉄道と旅客施設の位置 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/BAY-TRANSIT.md |
+| FUNAKOSHI.md | 横須賀西側の海辺 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/FUNAKOSHI.md |
+| KISARAZU.md | 木更津港・君津地区の全天候岸壁付近 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/KISARAZU.md |
+| MARTIS-SCENERY.md | 東京湾海上交通センターと観音崎の景観 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/MARTIS-SCENERY.md |
+| PLATEAU-COAST.md | 横浜・横須賀の沿岸建築物 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/PLATEAU-COAST.md |
+| TATSUMI.md | 芝浦ふ頭から辰巳ふ頭へ | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/TATSUMI.md |
+| TOKYO-BAY-LANDMARKS.md | 東京湾の目印と港内灯火 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/TOKYO-BAY-LANDMARKS.md |
+| URAGA-PORT.md | 浦賀港を小型船で訪ねる | 実装済み | 浦賀港の出航設定 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/URAGA-PORT.md |
+| URAGA-SCENERY.md | 浦賀水道の沿岸景観 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-28 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/URAGA-SCENERY.md |
+| VERNY.md | 横須賀の海辺の庭園 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/VERNY.md |
+| YOKOSUKA-CIVIL.md | 猿島・走水の港湾施設 | 実装済み | 猿島・走水の追加形状と地図表示 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/YOKOSUKA-CIVIL.md |
+| YOKOSUKA-LIGHTS.md | 横須賀港周辺の標識と防波堤 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/YOKOSUKA-LIGHTS.md |
+| assets/shibaura/README.md | 芝浦のループ橋と浮桟橋 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/assets/shibaura/README.md |
+| data/kanagawa-lod2.md | 横浜・横須賀の沿岸建物の屋根 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/data/kanagawa-lod2.md |
+| docs/ariake-halls.md | 東京港・有明の東京ビッグサイト | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/ariake-halls.md |
+| docs/ariake-quays.md | 東京港・青海と有明の水際 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/ariake-quays.md |
+| docs/ariake-rail.md | ゆりかもめ全線、有明・青海の鉄道とあけみ橋 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/ariake-rail.md |
+| docs/ariake.md | 東京港・有明と青海の景観資料 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/ariake.md |
+| docs/harbour-east.md | 東京湾東岸・横須賀港・ハバナ港の港名表示と出典 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | — | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/harbour-east.md |
+| docs/harbour-west.md | 東京湾西岸の港名表示と出典 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | — | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/harbour-west.md |
+| docs/scenery-tokyo.md | 東京湾・浦賀水道・中ノ瀬航路の景観資料 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/scenery-tokyo.md |
+| docs/shibaura.md | 東京港・芝浦のループ橋と桟橋 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/shibaura.md |
+
+## 北海道・伊勢湾・名古屋（11件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HOKKAIDO-FERRIES.md | 北海道発着フェリーの模擬航路 | 実装済み | 北海道の出航選択 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/HOKKAIDO-FERRIES.md |
+| HOKKAIDO-PORTS.md | 室蘭・苫小牧での接岸練習 | 実装済み | 室蘭・苫小牧の出航選択 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/HOKKAIDO-PORTS.md |
+| IRAGO-LAND.md | 伊良湖水道・伊勢湾・名古屋港の沿岸景観 | 調査中 | 港・航路・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/IRAGO-LAND.md |
+| IRAGO-TSUGARU.md | 伊良湖水道・津軽海峡 | 調査中 | 港・航路・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/IRAGO-TSUGARU.md |
+| ISE-FERRY.md | 鳥羽・伊良湖間のカーフェリー | 試作 | 横断と避航の試作条件を含む | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ISE-FERRY.md |
+| ISE-PORTS.md | 鳥羽・伊良湖のフェリー乗り場 | 調査中 | 港・航路・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ISE-PORTS.md |
+| MURORAN.md | 室蘭港の景観モデル | 調査中 | 港・航路・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/MURORAN.md |
+| NAGOYA-BERTHS.md | 名古屋港の着岸練習 | 実装済み | 名古屋の開始位置の選択 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NAGOYA-BERTHS.md |
+| NAGOYA-YARDS.md | 名古屋港の岸壁景観 | 調査中 | 港・航路・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NAGOYA-YARDS.md |
+| TOMAKOMAI.md | 苫小牧港の岸壁と臨海地区 | 調査中 | 港・航路・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/TOMAKOMAI.md |
+| docs/irago-nagoya.md | 伊良湖水道・伊勢湾と名古屋港の入出港 | 古い資料 | 開始位置の説明が旧構成。現在の地図と名古屋港の着岸資料を優先 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/irago-nagoya.md |
+
+## 瀬戸内海・西日本・離島（23件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| AMAMI-CALLS.md | 和泊・供利からの寄港変更 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/AMAMI-CALLS.md |
+| ATATA-ROUTE.md | 小方港と阿多田島 | 実装済み | 小方・阿多田間の出航設定 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ATATA-ROUTE.md |
+| ATATA.md | 阿多田島の景観 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ATATA.md |
+| COASTAL-PASSAGES.md | 沿岸航路と港の資料 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/COASTAL-PASSAGES.md |
+| ETAJIMA.md | 江田島湾とフェリー港 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-27 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ETAJIMA.md |
+| IKI-PORTS.md | 壱岐・対馬の深夜便と芦辺経由の模擬便　港・標識・係留の資料 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/IKI-PORTS.md |
+| IKI-ROUTE.md | 壱岐・対馬 貨物フェリー | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/IKI-ROUTE.md |
+| JAPAN-PORTS.md | 国内6港の自由航行 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-28 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/JAPAN-PORTS.md |
+| NAHA-ENTRY.md | 那覇港の入港練習　倭口と唐口 | 実装済み | 倭口・唐口の選択 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NAHA-ENTRY.md |
+| OGATA.md | 小方港と晴海臨海公園 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/OGATA.md |
+| ONDO.md | 音戸瀬戸を北へ、呉方面へ | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | — | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ONDO.md |
+| OSAKA-BAY.md | 大阪湾の港景観と安治川 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/OSAKA-BAY.md |
+| SAKURA-LAND.md | 鹿児島湾から見る桜島の地形 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SAKURA-LAND.md |
+| SAKURA-PORTS.md | 鹿児島本港と桜島港のフェリー乗り場 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SAKURA-PORTS.md |
+| SHODO-PORTS.md | 小豆島のフェリー乗り場 4港 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SHODO-PORTS.md |
+| SHODO-ROUTES.md | 小豆島の7航路・往復14方向と4つの港 | 実装済み | 小豆島への往復コースの選択 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SHODO-ROUTES.md |
+| SHODO-SIGHTS.md | 小豆島の海から見える地物 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SHODO-SIGHTS.md |
+| TANE-PORTS.md | 鹿児島・種子島・屋久島の模擬航路 | 実装済み | 種子島・屋久島の出航設定 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/TANE-PORTS.md |
+| assets/ryukyu/README.md | 奄美・沖縄航路の7港 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/assets/ryukyu/README.md |
+| docs/alternate-inlets.md | 伊延港・与論港茶花地区の景観 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/alternate-inlets.md |
+| docs/harbour-japan.md | 国内港の代表岸壁と出典 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/harbour-japan.md |
+| docs/ryukyu-ports.md | 鹿児島から那覇へ　7港の乗り場と岸壁 | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/ryukyu-ports.md |
+| docs/ryukyu-route.md | 鹿児島新港から奄美群島を経て那覇へ | 調査中 | 寄港地・航程・景観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/ryukyu-route.md |
+
+## 海外の民間航路・港（23件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| AFRICA.md | アフリカの寄港地と島嶼の参照資料 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/AFRICA.md |
+| ASIA-SOUTH.md | 中国沿岸・南アメリカの港と航行制度 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ASIA-SOUTH.md |
+| ATLANTIC-PORTS.md | キューバ8港・米国側6港の景観と岸壁資料 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ATLANTIC-PORTS.md |
+| ATLANTIC-QUAYS.md | 遠洋航海の米国・キューバ港湾景観 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ATLANTIC-QUAYS.md |
+| AUSTRALIA.md | ダーウィン港・ケアンズ港 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-28 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/AUSTRALIA.md |
+| BLACKSEA-HORMUZ.md | 黒海西部・ホルムズ海峡 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-27 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/BLACKSEA-HORMUZ.md |
+| BRITAIN.md | 英国沿岸の目標物と潮汐 | 試作 | 潮汐・景観の試作 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/BRITAIN.md |
+| CHAOPHRAYA.md | チャオプラヤー川の遡航コース | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-28 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/CHAOPHRAYA.md |
+| GULF-BERTHS.md | 米国湾岸9地点の接岸資料 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/GULF-BERTHS.md |
+| GULF.md | 米国湾岸のエネルギー航路 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/GULF.md |
+| HARBOURS.md | 海外の港・自由航行 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-28 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/HARBOURS.md |
+| INTERNATIONAL.md | 海外の追加海域と出典 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-28 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/INTERNATIONAL.md |
+| MALACCA-DOVER.md | マラッカ・シンガポール海峡とドーバー海峡 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-27 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/MALACCA-DOVER.md |
+| MIDEAST.md | オマーン、ペルシャ湾、紅海とアデン湾の資料 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/MIDEAST.md |
+| NORDIC.md | 北欧の航海と海氷 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NORDIC.md |
+| PANAMA.md | パナマ運河の南航コース | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-27 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/PANAMA.md |
+| PORTS.md | 港周辺の自由航行 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-28 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/PORTS.md |
+| SUPPLY-LANDMARKS.md | 中東・北米補給地・南大西洋の港湾風景 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SUPPLY-LANDMARKS.md |
+| TURKEY-MAGELLAN.md | トルコの二海峡とマゼラン海峡 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-28 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/TURKEY-MAGELLAN.md |
+| docs/harbour-overseas.md | 米国・キューバ・豪州の5港の資料 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | — | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/harbour-overseas.md |
+| docs/havana.md | ハバナ港の建物位置と出典 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/havana.md |
+| docs/india-ports.md | インドの4港 | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/india-ports.md |
+| docs/scenery-havana.md | ハバナ湾から見える街並み | 調査中 | 民間港・航路・制限の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/scenery-havana.md |
+
+## 遠洋・極域（7件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ARCTIC-SUPPLY.md | 北西航路とアラスカ沿岸の補給・旅客航路 | 調査中 | 航程・環境再現の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ARCTIC-SUPPLY.md |
+| NORTH-ICE.md | 北極海を進むときの氷況と船団 | 調査中 | 航程・環境再現の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NORTH-ICE.md |
+| NORTH-LAND.md | 遠洋航海の海岸線と陸上地形 | 調査中 | 航程・環境再現の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NORTH-LAND.md |
+| NORTH-ROUTES.md | 高緯度とカリブ海の航程・港・海上交通 | 調査中 | 航程・環境再現の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NORTH-ROUTES.md |
+| OCEAN.md | 遠洋航海と名古屋港 | 調査中 | 航程・環境再現の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/OCEAN.md |
+| POLAR.md | 昭和基地と砕氷船の試作モデル | 試作 | 極域用の船体と航海モデル | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/POLAR.md |
+| docs/SYOWA.md | 南極・昭和基地コース | 調査中 | 航程・環境再現の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/SYOWA.md |
+
+## 地形・建物・設備・資料（14件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| BLENDER-AREAS.md | 海域別監査　港の建物・岸壁・標識・地形 | 古い資料 | 作業ブランチ当時の地物数。現行版の総数には使わない | 2026-12-31 | 2026-12-30 | — | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/BLENDER-AREAS.md |
+| CREDITS.md | 浦賀水道シミュレーターのデータ出典と利用条件 | 調査中 | 収録範囲・制作条件の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/CREDITS.md |
+| PLATEAU.md | 沿岸の建物と出典 | 調査中 | 収録範囲・制作条件の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-27 | 有 | — | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/PLATEAU.md |
+| PORT-TRIALS.md | 米国・欧州の16港 | 古い資料 | 当時のローカル試験。公開版の全港確認には使えない | 2026-12-31 | 2026-12-28 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/PORT-TRIALS.md |
+| SURFACES-BLENDER.md | 地面・地形・舗装・草地・雪・海氷と航路標識の描画経路 | 古い資料 | 変更前の調査を含む。現行版の描画方式を保証しない | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SURFACES-BLENDER.md |
+| assets/equipment/README.md | 港湾設備の近景モデル | 調査中 | 収録範囲・制作条件の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/assets/equipment/README.md |
+| assets/harbor/README.md | 港の建物の近景モデル | 調査中 | 収録範囲・制作条件の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/assets/harbor/README.md |
+| docs/globe-data.md | 世界地図の配色と地形データ | 調査中 | 収録範囲・制作条件の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/globe-data.md |
+| docs/harbour-footprints.md | 港の建物位置の照合例 | 調査中 | 収録範囲・制作条件の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/harbour-footprints.md |
+| docs/harbour-guide.md | 港名と港の基本情報・出典一覧 | 調査中 | 収録範囲・制作条件の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/harbour-guide.md |
+| docs/harbour-terrain-check.md | ハバナ湾と浦賀水道の海岸線・陸地標高の照合 | 調査中 | 収録範囲・制作条件の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | — | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/harbour-terrain-check.md |
+| docs/scenery-general.md | 海岸と港の描画方法 | 調査中 | 収録範囲・制作条件の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/scenery-general.md |
+| docs/scenery-sources.md | 景観の出典と収録範囲 | 調査中 | 収録範囲・制作条件の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/scenery-sources.md |
+| docs/world-kit.md | 港、船、係留作業の試作資料 | 試作 | 公開前の比較記録 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/docs/world-kit.md |
+
+## 国内限定の外観資料（2件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ASEV.md | ASEV 外観試作 | 試作 | 外観の試作。選船対象外 | 2026-12-31 | 2026-12-27 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ASEV.md |
+| YOKOSUKA-DECK.md | 横須賀の補給岸壁と甲板上の機体 | 試作 | ローカルでの外観比較 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/YOKOSUKA-DECK.md |
+
+## 案内・更新手順（3件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CONTRIBUTING.md | 変更を提案する方へ | 調査中 | 提案や変更時の参照資料。製品機能の保証なし | 2026-12-31 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/CONTRIBUTING.md |
+| README.md | 浦賀水道シミュレーター · Uraga Channel Simulator | 実装済み | 公開ページと主要資料への入口 | 2026-12-31 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/README.md |
+| src/portal-rules.md | AIへの回答指示 | 実装済み | 回答指示・試作と制限の区分 | 2026-12-31 | — | — | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/src/portal-rules.md |

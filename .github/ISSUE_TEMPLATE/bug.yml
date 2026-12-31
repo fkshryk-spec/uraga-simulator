@@ -1,0 +1,28 @@
+name: 不具合の報告
+description: 再現条件を添えてゲーム内の問題を報告します
+body:
+  - type: markdown
+    attributes:
+      value: "ここは公開されます。個人情報、実際の位置、認証情報、セーブの原本は書き込まないでください。"
+  - type: input
+    id: version
+    attributes:
+      label: 画面の版番号とブラウザーの種類
+    validations:
+      required: true
+  - type: input
+    id: scene
+    attributes:
+      label: ゲーム内の開始地点・船型・画面の向き
+  - type: textarea
+    id: steps
+    attributes:
+      label: 現象が起きるまでの操作
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 期待した結果と実際の結果
+    validations:
+      required: true

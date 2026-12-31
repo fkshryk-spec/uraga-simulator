@@ -1,0 +1,16 @@
+name: 景観や遊び方の提案
+description: 民間船や出航地点など、ゲームの改善を提案します
+body:
+  - type: markdown
+    attributes:
+      value: ここは公開されます。公開できない資料や個人の情報は含めないでください。
+  - type: textarea
+    id: idea
+    attributes:
+      label: どの場面でどんなことができると便利ですか
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: 公開された参考資料のURLと該当箇所（任意）

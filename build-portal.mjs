@@ -1,37 +1,13 @@
-import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {renderLibrary} from './build-library.mjs';
 import {version} from './build-releases.mjs';
+import {lists,historyText,sourceText,table,unavailable} from './src/portal.js';
 
-const read=file=>readFileSync(file,'utf8');
-const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const tag=(label,style='')=>'<span class="tag '+style+'">'+esc(label)+'</span>';
-const date=at=>esc(at.replace('T',' '));
-const kindLabels=['大きな変更','小さな修正','未確認'];
-function item(note){
-  // Older entries have no explicit class. Keep every original sentence visible.
-  const prefix=note.match(/^【(大きな変更|小さな修正|未確認)】/);
-  const kind=prefix?kindLabels.indexOf(prefix[1]):
-    /^(?:未確認|未実施)|(?:は未確認|は未実施)です。$/.test(note)?2:
-    /修正|直し|調整|改善|軽減|抑え|表示されない|ずれ|見直し|防ぎ|訂正/.test(note)?1:0;
-  return '<li>'+tag(kindLabels[kind],['','minor','unknown'][kind])+
-    '<span>'+esc(note.slice(prefix?.[0].length??0))+'</span></li>';
-}
-function article(record){
-  const label=record.legacy?'版番号導入前':version(record.at);
-  return '<article><h3><time datetime="'+esc(record.at)+'+09:00">'+date(record.at)+'</time>'+esc(label)+
-    '</h3><ul>'+record.notes.map(item).join('')+'</ul></article>';
-}
-function sourceList(sources){
-  const groups=new Map();
-  for(const row of sources){
-    if(!row.title||!row.use||!row.group||!/^\d{4}-\d\d-\d\d$/.test(row.date)||
-      !['資料記載','推定','未確認'].includes(row.status)||new URL(row.url).protocol!=='https:')throw Error('Invalid reference');
-    if(!groups.has(row.group))groups.set(row.group,[]);
-    groups.get(row.group).push('<div class="source"><a href="'+esc(row.url)+'" target="_blank" rel="noopener noreferrer">'+
-      esc(row.title)+' ↗</a><p>'+esc(row.use)+'</p>'+tag(row.status,row.status==='資料記載'?'':'unknown')+
-      '<small>確認日 '+date(row.date)+'</small></div>');
-  }
-  return [...groups].map(([name,links])=>'<details><summary>'+esc(name)+'　'+links.length+'件</summary>'+links.join('')+'</details>').join('\n');
-}
+const base='https://uraga-sim-dev.github.io/uraga-simulator/';
+const read=file=>readFileSync(file,'utf8').replaceAll('\r\n','\n').trim();
+const stamp=at=>version(at)+'　最終更新 '+at.replace('T',' ')+' JST';
+const cover='浦賀水道シミュレーター';
+const header=(at,title)=>'# '+cover+'　'+title+'\n\n対応版 '+stamp(at)+'　実航海には使えません。\n\n';
 export function validateCatalog({areas,ships}){
   if(!areas.length||!ships.length)throw Error('Empty catalogue');
   const keys=new Map(ships.map(s=>[s.id,s]));
@@ -46,23 +22,48 @@ export function validateCatalog({areas,ships}){
   }
   if(ships.some(s=>!offered.has(s.id)||!s.name||!(s.length>0)||!(s.beam>0)||!s.use))throw Error('Invalid vessel');
 }
-export function renderPortal(records,catalog,sources,images){
-  const at=records[0].at,stamp=version(at),stampDate=date(at);
-  let summary='一覧の作成に失敗しました。出航地図で現在の選択肢を確認してください。';
-  if(catalog){
-    validateCatalog(catalog);
-    summary='海域・航路など '+catalog.areas.length+' 項目　/　船 '+catalog.ships.length+' 選択肢　/　'+stamp+'・'+stampDate+' JST の出航地図から生成';
-  }
-  const data=JSON.stringify(catalog).replaceAll('<','\\u003c');
-  const values={AT:at,VERSION:stamp,DATE:stampDate,COUNT:records.length,REFCOUNT:sources.length,
-    NEWS:records.slice(0,4).map(article).join('\n'),ARCHIVE:records.slice(4).map(article).join('\n'),
-    SUMMARY:summary,DATA:data,SOURCES:sourceList(sources)||'<p>資料の一覧は現在準備中です。</p>',
-    HERO:images[0],BRIDGE:images[1]};
-  const html=read('src/portal.html').replace('/* STYLES */',()=>read('src/portal.css'))
-    .replace('/* BEHAVIOR */',()=>read('src/portal.js')).replace(/@@([A-Z]+)@@/g,(_,name)=>values[name]);
-  if(/@@[A-Z]+@@|\u8a13\u7df4/.test(html))throw Error('Portal copy check');
-  return html;
+
+export function renderPortal(records,catalog,sources){
+  const {at}=records[0];
+  if(catalog)validateCatalog(catalog);
+  const sections=lists(catalog);
+  const parts=[
+    ['play','遊び方・画面操作・船と海域の選び方',read('src/portal-play.md')],
+    ['japan','国内の海域・航路・出航地点',sections.jp],
+    ['world','海外の海域・航路・出航地点',sections.world],
+    ['ships','選択可能な船と利用制限',sections.ships],
+    ['groups','海域と船の組み合わせ',sections.groups],
+    ['updates','更新履歴',historyText(records)],
+    ['sources','根拠資料と確認状況',sourceText(sources)]
+  ];
+  const files={};
+  const warn=[!catalog&&unavailable,!sources.length&&'出典一覧は未確認です。'].filter(Boolean).join(' ');
+  const index=parts.map(([filename,title,body])=>{
+    const path='ai/'+filename+'.txt';
+    files[path]=header(at,title)+'目次 '+base+'llms.txt\n\n'+body+'\n';
+    return [title,base+path];
+  });
+  files['ai/library.txt']=renderLibrary(version(at));
+  index.push(['分野別の詳細資料（旧資料を区別）',base+'ai/library.txt']);
+  const intro=read('src/portal-play.md').split('\n## ')[0].replace('下の「海域と船の選び方」','play.txtの「海域と船の選び方」');
+  const count=catalog?catalog.areas.length+' 項目、'+catalog.ships.length+' 選択肢。':'';
+  files['llms.txt']=header(at,'AI向け説明書')+
+    '> 浦賀水道・東京湾を民間船で航行する個人制作のα版。本編は浦賀水道。ほかの海域と歴史船はおまけ。初期設定は浦賀水道・北航、コンテナ船200m級。自作コードはMIT、外部データと素材は各出典の利用条件に従います。\n\n'+
+    '遊ぶ '+base+'\n公開版の照合 '+base+'portal-version.json\n開発元 https://github.com/uraga-sim-dev/uraga-simulator\n\n'+
+    (warn?warn+'\n\n':'')+'## 資料の目次\n\n'+table(['見出し','静的テキストのURL'],index)+'\n\n'+
+    '更新履歴 '+records.length+' 件。最新の変更は次のとおり。更新が追いついていない場合があります。\n\n'+
+    records[0].notes.map(note=>'- '+note).join('\n')+'\n\n'+intro+'\n\n'+
+    '## 海域と船の照合方法\n\n'+count+'出航地図の初期の選択条件から生成。港の別バース・逆方向・同名の別仕様を含む。実在港や異なる3Dモデルの総数ではない。開始方法の変更でさらに制限される場合がある。\n\n'+
+    '1. 国内または海外の表から海域名と出航地点を探し、選船群 G を読む。\n2. 組み合わせ表の同じ G の行から船ID S を拾う。\n3. 船一覧で S の名前と寸法・制限を確認する。船から探すときは逆順。\n\n'+
+    read('src/portal-rules.md')+'\n';
+  const values={AT:at,VERSION:version(at),DATE:at.replace('T',' '),BASE:base,ALERT:warn?'<p role="alert">'+warn+'</p>':''};
+  files['portal.html']=read('src/portal.html').replace('/* STYLES */',()=>read('src/portal.css'))
+    .replace(/@@([A-Z]+)@@/g,(_,name)=>values[name])+'\n';
+  for(const [name,text] of Object.entries(files))
+    if(/@@[A-Z]+@@|\u8a13\u7df4|<script\b|[A-Z]:[\\/]+Users|file:\/\/|github_pat_/i.test(text))throw Error('Portal copy check '+name);
+  return files;
 }
+
 export async function buildPortal(records){
   let catalog=null,sources=[];
   try{
@@ -71,16 +72,13 @@ export async function buildPortal(records){
   }catch(e){console.warn('Catalogue unavailable:',e.message)}
   try{
     const data=JSON.parse(read('portal-sources.json'));
-    sourceList(data);sources=data;
+    sourceText(data);sources=data;
   }catch(e){console.warn('References unavailable:',e.message)}
-  const photos=['uraga','bridge'].map((name,i)=>{
-    const path='portal/'+name+'.webp';
-    if(!existsSync('assets/'+path))return '';
-    mkdirSync('docs/portal',{recursive:true});
+  const files=renderPortal(records,catalog,sources);
+  mkdirSync('docs/portal',{recursive:true});
+  mkdirSync('docs/ai',{recursive:true});
+  for(const path of ['portal/uraga.webp','portal/bridge.webp'])
     writeFileSync('docs/'+path,readFileSync('assets/'+path));
-    return '<img src="'+path+'" width="1680" height="'+(i?1050:756)+'" alt="'+
-      (i?'外部視点の船体と画面下部の操船パネル':'浦賀水道を北航するコンテナ船のゲーム画面')+'" '+(i?'loading="lazy"':'fetchpriority="high"')+'>';
-  });
-  writeFileSync('docs/portal.html',renderPortal(records,catalog,sources,photos));
+  for(const [path,content] of Object.entries(files))writeFileSync('docs/'+path,content);
   return {updates:records.length,areas:catalog?.areas.length,ships:catalog?.ships.length,sources:sources.length};
 }

@@ -116,9 +116,11 @@ function run(){
   const coastIndex=makeCoast(coast);
   let sim=startSim(ships,ais,coastIndex,'cargo');
   const closePortGuide=installHarbourGuide(()=>sim);
+  // The title is a separate 200 m container voyage. Never bind its hull
+  // to a menu selection, a restored voyage or the last ship on screen.
   const cover=startSim(ships,ais,coastIndex,'cargo');
   cover.cover=true;
-  useSample(cover,ais);cover.traffic=publicEdition?[]:cover.traffic.filter(t=>t.spec.model!=='escort');
+  useSample(cover,ais);cover.traffic=[];cover.feed.references=[];
   const select=$('situation'),group=select.options[0].parentElement;
   if(ships.asev.selectable===true){
     const option=new Option('ASEV（想定モデル）','asev');
@@ -480,9 +482,7 @@ function run(){
       const advisory=bisanLaunch(id,ships[key],{night,visibility:w&&seaConditions(w).visibility},en);
       return {...result,message:[result?.message,advisory].filter(Boolean).join('　')};
     },
-    preview:(at,weather,shipKey)=>{
-      cover.own.spec=ships[shipKey]??ships.container;
-      cover.previewShip=!!shipKey&&shipKey!=='container';
+    preview:(at,weather)=>{
       previewEpoch=at??Date.now();
       cover.feed.weather=presetWeather(weather,cover.own,previewEpoch)??savedWeather(cover.own,previewEpoch)??presetWeather('fair',cover.own,previewEpoch);
       view.center();view.orbit(-95,9);view.zoom(.94);mapDirty=true;

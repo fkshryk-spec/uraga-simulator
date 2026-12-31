@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ships from '../data/ships.json' with {type:'json'};
 import {launchShips,launchParts} from '../src/launch.js';
+import {pickerRank} from '../src/launch-atlas.js';
 import {itineraries,startWest} from '../src/western.js';
 import {excluded,operatingDraft,restrictSelect} from '../src/passage-rules.js';
 import {performanceCard,performanceTrials} from '../src/performance-card.js';
@@ -27,6 +28,19 @@ function options(id){
   }));
 }
 const fleet=options('westShip'),parts=options('westPart');
+test('setup keeps the 200 m cover scenario and moves late-arriving civilian options ahead of historic and naval entries',()=>{
+  const cover=ships[situations.cargo[0]];
+  assert.equal(cover,ships.container);
+  assert.equal(cover.length,200);
+  const ids=['container','escort','mikasa','liner1912','sea.ferry@145','icebreaker','kurofune','usCarrier','jetfoil30'];
+  const inputs=ids.map(value=>({value,dataset:{}}));
+  const expected=['container','sea.ferry@145','icebreaker','jetfoil30','escort','mikasa','liner1912','kurofune','usCarrier'];
+  assert.deepEqual([...ids].sort((a,b)=>pickerRank(a)-pickerRank(b)),expected);
+  // The ship filter spans every map, while departure still obeys the local route.
+  assert.deepEqual(launchShips(inputs,true).map(o=>o.value),expected.filter(id=>id!=='icebreaker'));
+  assert.deepEqual(launchShips(inputs,true,'syowa').map(o=>o.value),['icebreaker']);
+  assert.deepEqual(inputs.map(o=>o.value),ids);
+});
 test('all playable ships appear in extras while the primary Uraga menu leads with civilian options',()=>{
   const primary=launchShips(fleet,false).map(o=>o.value);
   assert.deepEqual(primary,['container','container364','container400','lng','cape290','roro','bunker95','cable','coastal499','box499','oil499','cement499','cargoFerry121','jetfoil30','ferry73','ropax','ferry144','ferry145','cruise230','ferry199','ferry224','tanker','vlcc','pleasure','escort']);

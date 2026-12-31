@@ -1,81 +1,70 @@
-'use strict';
-const get=id=>document.getElementById(id);
-const data=JSON.parse(get('catalogue').textContent);
-const labels={domestic:'国内',foreign:'海外',both:'国内・海外',civil:'民間船',naval:'艦艇',history:'歴史船'};
-const normalized=s=>s.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/\s/g,'');
-function element(kind,value,css=''){
-  const el=document.createElement(kind);el.textContent=value;el.className=css;return el;
-}
-if(location.protocol!=='file:'){
-  fetch('portal-version.json',{cache:'no-store',credentials:'omit'}).then(r=>{
-    if(!r.ok)throw Error();return r.json();
-  }).then(v=>{
-    if(!v.at||!v.version)throw Error();
-    if(v.at===document.body.dataset.edition)return;
-    get('edition').textContent='本体の版　'+v.version;
-    get('outdated').textContent='このページの記録は '+document.body.dataset.edition.replace('T',' ')+
-      ' 時点です。本体との版の違いがあるため、海域と船は出航地図でご確認ください。';
-    get('outdated').hidden=false;get('finder').hidden=true;
-  }).catch(()=>{
-    get('outdated').textContent='本体の版を照合できません。日付と版番号はポータル作成時の記録です。';
-    get('outdated').hidden=false;
-  });
-}
-if(data){
-  const {areas,ships}=data;
-  const vessels=new Map(ships.map(s=>[s.id,s]));
-  const destinations=new Map(ships.map(s=>[s.id,[]]));
-  const results=get('list'),q=get('query'),scope=get('scope'),kind=get('kind');
-  for(const a of areas)for(const id of a.ships)destinations.get(id).push(a);
-  const index=new Map([...areas,...ships].map(p=>[p,normalized([p.name,p.use,p.detail,p.limit,labels[p.group]].join(' '))]));
-  let shipView=false,link=null,limit=12;
-  function inScope(a){
-    return (!scope.value||a.scope==='both'||a.scope===scope.value)&&
-      (!kind.value||a.main===(kind.value==='main'));
-  }
-  function related(p){return shipView?destinations.get(p.id).filter(inScope):p.ships.map(id=>vessels.get(id));}
-  function render(reset=true){
-    if(reset)limit=12;
-    const needle=normalized(q.value);
-    const rows=(shipView?ships:areas).filter(p=>{
-      if(!shipView&&!inScope(p))return false;
-      const choices=related(p);
-      return choices.length&&(!link||choices.includes(link))&&(!needle||index.get(p).includes(needle)||
-        choices.some(c=>index.get(c).includes(needle)));
-    });
-    get('areas').setAttribute('aria-pressed',String(!shipView));
-    get('ships').setAttribute('aria-pressed',String(shipView));
-    get('matches').textContent=(link?link.name+'　/　':'')+(rows.length?rows.length+'件中 '+Math.min(limit,rows.length)+'件表示':'該当なし。検索語や地域を変えてください。');
-    results.replaceChildren();
-    for(const p of rows.slice(0,limit)){
-      const card=element('div','','item'),choices=related(p);
-      const label=shipView?labels[p.group]:labels[p.scope]+'　/　'+(p.main?'本編':'おまけ');
-      card.append(element('span',label,'tag'),element('h3',p.name));
-      if(shipView){
-        const foreign=destinations.get(p.id).some(a=>a.scope!=='domestic');
-        const restriction=p.limit||(!foreign?'国内のみ':'');
-        card.append(element('p',p.use+'　/　全長 '+p.length+' m ・ 幅 '+p.beam+' m'),
-          element('p',choices.slice(0,3).map(a=>a.name).join('、')+(choices.length>3?' ほか':'')));
-        if(restriction)card.append(element('p',restriction+(!foreign&&!/国内|海外/.test(restriction)?' ・ 国内のみ':'')));
-      }else{
-        if(p.detail)card.append(element('p',p.detail));
-        card.append(element('p',choices.slice(0,3).map(s=>s.name).join('、')+(choices.length>3?' ほか':'')));
-      }
-      const b=element('button',shipView?'使える海域・航路 '+choices.length+' 件 →':'選べる船 '+choices.length+' 件 →');
-      b.type='button';b.setAttribute('aria-label',p.name+'　'+b.textContent);
-      b.onclick=()=>{setView(!shipView,p);get('catalog').scrollIntoView();get(shipView?'ships':'areas').focus({preventScroll:true});};
-      card.append(b);results.append(card);
+// Build-time Markdown tables only. The guide does not ship any JavaScript.
+import {version} from '../build-releases.mjs';
+
+export const labels={domestic:'国内',foreign:'海外',both:'国内・海外',civil:'民間船',naval:'艦艇',history:'歴史船'};
+const cell=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+ .replaceAll('|','\\|').replace(/[\r\n]+/g,' ').trim();
+export const table=(titles,rows)=>[titles,titles.map(()=>'---'),...rows]
+ .map(row=>'| '+row.map(cell).join(' | ')+' |').join('\n');
+
+export function historyText(records){
+  const rows=[];
+  for(const {at,notes,legacy} of records){
+    for(const note of notes){
+      const prefix=note.match(/^【(大きな変更|小さな修正|未確認)】/);
+      const category=prefix?.[1]||(/^(?:未確認|未実施)|(?:は未確認|は未実施)です。$/.test(note)?'未確認':
+        /修正|直し|調整|改善|軽減|抑え|表示されない|ずれ|見直し|防ぎ|訂正/.test(note)?'小さな修正':'大きな変更');
+      rows.push([at.replace('T',' '),legacy?'版番号導入前':version(at),category,note.slice(prefix?.[0].length??0)]);
     }
-    get('more').hidden=limit>=rows.length;
   }
-  function setView(ship,p=null){
-    shipView=ship;link=p;q.value='';
-    if(!p)scope.value=kind.value='';
-    render();
+  return '更新 '+records.length+' 件。1版に複数行ある。新しい順。旧記録の分類は文言からの推定。過去の仕様より同じ機能の新しい変更と現行の制限を優先する。更新が追いついていない場合があります。\n\n'+
+    table(['日時 JST','版','区分','内容'],rows);
+}
+
+export function sourceText(sources){
+  if(!sources.length)return '出典一覧を生成できませんでした。根拠は未確認です。';
+  const groups=new Map();
+  for(const row of sources){
+    if(!row.title||!row.use||!row.group||!/^\d{4}-\d\d-\d\d$/.test(row.date)||
+      !['資料記載','推定','未確認'].includes(row.status)||new URL(row.url).protocol!=='https:')throw Error('Invalid reference');
+    if(!groups.has(row.group))groups.set(row.group,[]);
+    groups.get(row.group).push([row.title,row.use,row.status,row.date,row.url]);
   }
-  get('clear').onclick=()=>setView(shipView);
-  get('areas').onclick=()=>setView(false);get('ships').onclick=()=>setView(true);
-  get('more').onclick=()=>{limit+=24;render(false);};
-  for(const el of [scope,kind,q])el.oninput=()=>render();
-  get('finder').hidden=false;render();
+  return '確認日は参照先を確認した日。資料記載は根拠となる事実、推定は模型や計算上の仮定、未確認は裏付けが取れていない項目を表す。著作権のある海図そのものは同梱せず、事実や規則を抽出して自作データに再構成している。\n\n'+
+   [...groups].map(([name,rows])=>'## '+name+'\n\n'+table(['資料名','用途','区分','確認日','URL'],rows)).join('\n\n');
+}
+
+export const unavailable='一覧の作成に失敗しました。出航地図で現在の選択肢を確認してください。過去の一覧から推測しないでください。';
+export function lists(catalog){
+  if(!catalog)return {jp:unavailable,world:unavailable,ships:unavailable,groups:unavailable};
+  const {areas,ships}=catalog;
+  const key=(n,p)=>p+String(n+1).padStart(2,'0');
+  const ids=new Map(ships.map((s,i)=>[s.id,key(i,'S')]));
+  const groups=new Map();
+  const areasByShip=new Map(ships.map(s=>[s.id,new Set()]));
+  const rows=areas.map((a,i)=>{
+    const members=a.ships.map(id=>ids.get(id)).sort().join(' ');
+    if(!groups.has(members))groups.set(members,key(groups.size,'G'));
+    const g=groups.get(members);
+    for(const id of a.ships)areasByShip.get(id).add(g);
+    return [i+1,a.name,a.detail,labels[a.scope],a.id==='local.cargo'?'本編':'おまけ',g];
+  });
+  const matching=[...groups].map(([codes,g])=>[g,codes]);
+  const shipsTable=ships.map(s=>{
+    const locations=areas.filter(a=>a.ships.includes(s.id));
+    const jp=locations.some(a=>a.scope!=='foreign'),world=locations.some(a=>a.scope!=='domestic');
+    const region=jp?(world?'国内・海外':'国内のみ'):'海外のみ';
+    const restrictions=[region,s.limit].filter((x,i,l)=>x&&l.indexOf(x)===i).join('。');
+    return [ids.get(s.id),s.name,labels[s.group],s.length,s.beam,s.use,restrictions,[...areasByShip.get(s.id)].sort().join(' ')];
+  });
+  function areaList(list){
+    return list.length+' 項目。本編は浦賀水道。ほかの海域や別モードはおまけ。国内・海外にまたがる出航は両表に同一番号で載る。海外は民間船のみ。船の対応は groups.txt の G 番号と ships.txt の S 番号を照合する。\n\n'+table(['項目','出航地図の名前','地域・用途','地域区分','本編区分','選船群'],list);
+  }
+  return {
+    jp:areaList(rows.filter((_,i)=>areas[i].scope!=='foreign')),
+    world:areaList(rows.filter((_,i)=>areas[i].scope!=='domestic')),
+    ships:ships.length+' 選択肢。通常・遠洋や寸法が異なる同名船を含む。選船群はこの船を選べる出航項目の G 番号。海域の表から同じ番号を探す。地域だけで可否を決めない。出航後の通航・接岸可否は別。\n\n'+
+       table(['船ID','表示名','分類','全長 m','幅 m','用途','使える海域と制限','選船群'],shipsTable),
+    groups:'同じ選船候補を持つ出航項目を G 番号でまとめた。船IDは ships.txt を参照。番号はこの版の中だけで使用する。\n\n'+table(['選船群','選択可能な船ID'],matching)
+  };
 }

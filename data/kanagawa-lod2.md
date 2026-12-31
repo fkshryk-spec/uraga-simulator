@@ -1,5 +1,13 @@
 # 横浜・横須賀の沿岸建物の屋根
 
+> **対象**　浦賀水道・横須賀・東京湾 ／ 横浜・横須賀の沿岸建物の屋根
+>
+> **状態**　調査中　沿岸の位置・形状・外観の資料。現行版との全面照合は未実施
+>
+> **対応バージョン**　個別の版は未確認　／　**最終更新日**　2026-12-31（整理前の本文 2026-12-30）
+>
+> **推定・未確認の範囲**　沿岸の位置・形状・外観。本文で推定・未確認とした箇所や記載のない条件は確定扱いしない
+
 [PLATEAU VIEW 配信目録](https://api.plateauview.mlit.go.jp/datacatalog/plateau-datasets) 掲載の横浜市2024年度・横須賀市2020年度建築物モデル LOD2、テクスチャなし 3D Tilesを加工した。出典と権利者は[既存LOD1](../PLATEAU-COAST.md)と同じ各市。[PLATEAU 利用条件](https://www.mlit.go.jp/plateau/site-policy/)に基づき [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) で利用。
 
 [変換処理](../scripts/plateau_lod2.py)は、先に整備した沿岸LOD1データの外周と中心を照合し、元データの GML ID を復元した。LOD2配信タイルのうち既存の沿岸地点に該当する上位階層、背の高い棟、横須賀市を優先して抽出。両LODで同一の GML ID を持ち、上向き面の高低差が0.5m以上あり、元の外形・高さから大きく外れない166棟の立体を[加工データ](kanagawa-lod2.json)に収録した。

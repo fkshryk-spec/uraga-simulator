@@ -57,7 +57,7 @@ export function startRecovery(sim,cfg){
   const speed=entrySpeed(spec),sign=cfg.side===-1?-1:1;
   const b=sim.own=setCruise(createBoat(spec,origin.x,origin.z,0),speed);
   const here=unproject(origin);
-  const current={source:'訓練用模擬 / Exercise',station:here,time:cfg.epoch,vx:.23,vz:-.08,gradient:0,speed:Math.hypot(.23,.08),direction:Math.atan2(.23,.08)/deg};
+  const current={source:'模擬 / Simulation',station:here,time:cfg.epoch,vx:.23,vz:-.08,gradient:0,speed:Math.hypot(.23,.08),direction:Math.atan2(.23,.08)/deg};
   const air={wind:cfg.wind??4,from:sign>0?270:90};
   sim.traffic=[];sim.trail=[{...origin}];sim.driftOff=false;sim.freeSailing=true;
   sim.current=current;sim.currentAt=()=>current;sim.refreshAt=0;sim.epoch=cfg.epoch;

@@ -2,19 +2,49 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {renderPortal,validateCatalog} from '../build-portal.mjs';
+import {portalCatalog} from '../portal-catalog.mjs';
 
 const entry={at:'2026-12-30T09:00',notes:['【大きな変更】港','【小さな修正】船','【未確認】<画面>']};
 test('A single release fills all three notice types and a failed catalogue remains unavailable',()=>{
-  const html=renderPortal([entry],null,[],['','']);
-  for(const label of ['大きな変更','小さな修正','未確認','&lt;画面&gt;','α 12.30.0900','一覧の作成に失敗'])assert.ok(html.includes(label));
-  assert.ok(html.includes('type="application/json">null</script>'));
+  const docs=renderPortal([entry],null,[]);
+  for(const label of ['大きな変更','小さな修正','未確認','&lt;画面&gt;','α 12.30.0900'])assert.ok(docs['ai/updates.txt'].includes(label));
+  for(const key of ['llms.txt','portal.html','ai/japan.txt','ai/world.txt','ai/groups.txt','ai/ships.txt'])
+    assert.match(docs[key],/一覧の作成に失敗/);
   assert.throws(()=>validateCatalog({areas:[{name:'A',scope:'foreign',ships:['a']}],ships:[{id:'a',group:'naval'}]}));
 });
 test('Reference status, date and URL are required and arbitrary schemes cannot be linked',()=>{
   const sources=JSON.parse(readFileSync('portal-sources.json','utf8'));
   assert.equal(new Set(sources.map(r=>r.url)).size,sources.length);
   assert.equal(new Set(sources.map(r=>r.group)).size,8);
-  const html=renderPortal([entry],null,sources,['','']);
-  assert.equal(html.match(/class="source"/g).length,sources.length);
-  assert.throws(()=>renderPortal([entry],null,[{...sources[0],url:'javascript:void(0)'}],['','']));
+  const guide=renderPortal([entry],null,sources)['ai/sources.txt'];
+  for(const source of sources)assert.ok(guide.includes(source.url));
+  for(const invalid of [{url:'javascript:void(0)'},{status:''},{date:'invalid'}])
+    assert.throws(()=>renderPortal([entry],null,[{...sources[0],...invalid}]));
+});
+test('No-script manual has complete, matching ship and area joins and stable absolute links',()=>{
+  const catalogue=portalCatalog(),{ships,areas}=catalogue;
+  const files=renderPortal([entry],catalogue,[]);
+  for(const [file,body] of Object.entries(files)){
+    assert.doesNotMatch(body,/<script|\u8a13\u7df4/i);
+    assert.match(body,/α 12\.30\.0900/);
+    if(file.startsWith('ai/'))assert.ok(files['llms.txt'].includes('https://uraga-sim-dev.github.io/uraga-simulator/'+file));
+  }
+  const rows=key=>files['ai/'+key+'.txt'].split('\n').filter(x=>x.startsWith('| ')).slice(2).map(x=>x.split(' | ').map(s=>s.replace(/^\| | \|$/g,'')));
+  const groups=new Map(rows('groups').map(([id,list])=>[id,list.split(' ')]));
+  const lookup=new Map(rows('ships').map(([id,name,,,,,,codes],i)=>{
+    assert.equal(name,ships[i].name);
+    for(const g of codes.split(' '))assert.ok(groups.get(g).includes(id));
+    return [id,ships[i].id];
+  }));
+  assert.equal(lookup.size,ships.length);
+  for(const [key,exclude] of [['japan','foreign'],['world','domestic']]){
+    const entries=rows(key);
+    assert.equal(entries.length,areas.filter(a=>a.scope!==exclude).length);
+    for(const [n,name,,,,code] of entries){
+      const a=areas[n-1];
+      assert.equal(name,a.name);
+      assert.notEqual(a.scope,exclude);
+      assert.deepEqual(groups.get(code).map(id=>lookup.get(id)).sort(),a.ships.slice().sort());
+    }
+  }
 });

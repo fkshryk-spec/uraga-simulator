@@ -2,92 +2,45 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#072e40">
-<meta name="description" content="浦賀水道と東京湾を舞台にしたブラウザー操船シミュレーターの更新情報、選べる海域と船、資料と制限をまとめました。実航海には使用できません。">
-<title>浦賀水道シミュレーター｜更新情報・海域と船</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b2e40">
+<title>浦賀水道シミュレーター</title>
+<meta name="description" content="浦賀水道シミュレーターで遊ぶ。遊び方や更新内容をAIに聞くための説明書も開けます。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="浦賀水道シミュレーター">
+<meta property="og:url" content="https://uraga-sim-dev.github.io/uraga-simulator/portal.html">
+<meta property="og:description" content="民間船で浦賀水道と東京湾を航行するブラウザーゲーム。個人制作のα版です。実航海には使えません。">
+<meta property="og:image" content="https://uraga-sim-dev.github.io/uraga-simulator/portal/uraga.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:width" content="1680">
+<meta property="og:image:height" content="756">
+<meta property="og:image:alt" content="浦賀水道を北航するコンテナ船200m級のゲーム画面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://uraga-sim-dev.github.io/uraga-simulator/portal/uraga.webp">
+<meta name="twitter:image:alt" content="浦賀水道を北航するコンテナ船200m級のゲーム画面">
+<link rel="alternate" type="text/plain" href="llms.txt" title="AI向け説明書">
 <link rel="icon" href="data:,">
 <style>/* STYLES */</style>
 </head>
-<body id="top" data-edition="@@AT@@">
-<header>
- <div class="wrap top">
-  <a href="#top" class="brand"><svg width="37" height="37" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path d="M8 26q3-2 6 0t6 0t6 0t6 0M11 30q2-1 4 0t5 0t5 0t4 0M16 23l2-9h4l2 9M16 14h8m-6-2V9l2-2 2 2v3M15 10l-6-2m6 4-6 2m16-4 6-2m-6 4 6 2"/></svg>浦賀水道<span>URAGA CHANNEL</span></a>
-  <nav aria-label="ページ内"><a href="#updates">更新情報</a><a href="#guide">遊び方</a><a href="#catalog">海域と船</a><a href="#sources">根拠資料</a><a href="#limits">注意点</a></nav>
-  <a class="play" href="index.html">遊ぶ <span>↗</span></a>
- </div>
-</header>
+<body>
 <main>
- <div class="hero"><div class="wrap intro">
-  <div class="copy">
-   <p class="eyebrow">個人制作　 /　 α版</p>
-   <h1>浦賀水道<br>シミュレーター</h1>
-   <p>大型船の舵を取り、浦賀水道から東京湾へ。<br>ブラウザーで船を操り、離着岸まで楽しめます。</p>
-   <a class="play" id="start" href="index.html">シミュレーターを開く <span>→</span></a>
-   <small>実航海には使用できません。</small>
-  </div>
-  <figure>@@HERO@@<figcaption>浦賀水道 北航　/　コンテナ船200m級</figcaption></figure>
- </div></div>
- <div class="band"><div class="wrap">
-  <span id="edition" aria-live="polite">本体の版　<b>@@VERSION@@</b></span>
-  <span>ポータル最終更新　<time>@@DATE@@</time> JST</span>
- </div></div>
- <div class="wrap">
-  <p id="outdated" class="alert" hidden></p>
-  <section id="updates">
-   <div class="sectionTitle"><h2>更新情報</h2><small>@@COUNT@@ 件　/　新しい順</small></div>
-   <p class="note">更新が追いついていない場合があります。最新版は<a href="index.html">本体</a>と<a href="https://github.com/uraga-sim-dev/uraga-simulator">GitHub</a>でご確認ください。</p>
-   <div id="news">@@NEWS@@</div>
-   <details id="older"><summary>以前の更新を表示</summary>@@ARCHIVE@@</details>
-  </section>
-  <section id="guide">
-   <h2>できること</h2>
-   <div class="guide">
-    <figure>@@BRIDGE@@<figcaption>浦賀水道の操船画面　/　模擬交通で撮影</figcaption></figure>
-    <dl>
-     <dt>自分で操船する</dt><dd>船橋と俯瞰を切り替え、舵と機関を操作します。対応する船ではスラスターや曳船を使い、係留と離岸も試せます。</dd>
-     <dt>自動操舵に任せる</dt><dd>保針や、対象航路での航路追従・衝突回避を選べます。自動接岸は限られた条件での試作です。</dd>
-     <dt>一緒に航行する</dt><dd>共有は初期オフ。複数タブや対応する端末で船団を組み、ゴーストを選んで実体化できます。接触判定が有効になり、条件を満たすと目差し係留ができます。</dd>
-     <dt>交通や通報を確認する</dt><dd>操船時のAISは出航時に取得した初期配置で、リアルタイム追跡ではありません。航海図では指定日時に有効な航行警報・水路通報の収録分を確認できます。</dd>
-    </dl>
-   </div>
-  </section>
-  <section id="catalog">
-   <h2>行ける海域と選べる船</h2>
-   <p><b>本編は浦賀水道と東京湾です。</b> 国内各地や海外への航海も、おまけとして楽しめます。海外は民間船のみで、軍艦は使えません。</p>
-   <p class="note" id="counts">@@SUMMARY@@</p>
-   <div id="finder" hidden>
-    <div class="toggle"><button id="areas" type="button" aria-pressed="true">海域・航路</button><button id="ships" type="button" aria-pressed="false">船</button></div>
-    <div class="filters">
-     <input id="query" type="search" aria-label="海域・航路・船を検索" placeholder="海域・港・船名を検索" maxlength="80">
-     <select id="scope" aria-label="地域"><option value="">国内・海外</option><option value="domestic">国内</option><option value="foreign">海外</option></select>
-     <select id="kind" aria-label="区分"><option value="">本編・おまけ</option><option value="main">本編</option><option value="extra">おまけ</option></select>
+  <div class="view"><img src="portal/uraga.webp" width="1680" height="756" alt="浦賀水道を北航するコンテナ船200m級の実画面"></div>
+  <div class="panel">
+    <header>
+      <h1>浦賀水道<wbr>シミュレーター</h1>
+      <a class="play" id="start" href="index.html">遊ぶ <svg aria-hidden="true" viewBox="0 0 20 20" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
+    </header>
+    <div class="guide">
+      <p>遊び方が分からない場合は、このURLをAIに投げて確認してください。</p>
+      <a id="manual" href="llms.txt" type="text/plain">@@BASE@@llms.txt</a>
     </div>
-    <div class="resultHead"><span id="matches" role="status"></span><button id="clear" type="button">絞り込みを解除</button></div>
-    <div id="list"></div>
-    <button type="button" id="more">さらに表示</button>
-   </div>
-   <noscript>一覧の検索・表示にはJavaScriptが必要です。</noscript>
-   <p class="note">初期の開始地点で選べる組み合わせです。同じ港の別コースや同名の別船型も含みます。実在港や実船の総数ではありません。船ごとの条件は出航時に本体で確認できます。</p>
-  </section>
-  <section id="sources">
-   <div class="sectionTitle"><h2>根拠資料と出典</h2><small>@@REFCOUNT@@ 件</small></div>
-   <p>資料の数値や規則を確認し、ゲーム用のデータに再構成しています。著作権のある海図データそのものは複製・同梱していません。</p>
-   <p class="note">日付はリンク先の確認日です。「資料記載」は参照した事実を指し、再現精度の保証ではありません。</p>
-   @@SOURCES@@
-  </section>
-  <section id="limits">
-   <h2>限界と注意</h2>
-   <dl>
-    <dt>推定を含むもの</dt><dd>地形、建物、水深、船の性能、操船時の応答は実物と異なります。水深未確認の場所では、推定水深だけで座礁による航海終了にはしません。</dd>
-    <dt>できないこと</dt><dd>実航海の判断や安全確認には使えません。破損、転覆、沈没は再現しません。</dd>
-    <dt>未実装</dt><dd>全港での自動接岸、全世界の通報の網羅、実際の管制との連動には対応していません。</dd>
-    <dt>未確認</dt><dd>法規や港湾ルールの再現範囲は限られます。画面で「未確認」と示した規則は資料との照合が済んでいません。表示がない場合も許可を意味しません。全機種・全通信環境での動作は未確認です。</dd>
-   </dl>
-  </section>
- </div>
+@@ALERT@@
+    <footer>
+      <span>個人制作　@@VERSION@@　<span class='stamp'>最終更新 <time datetime="@@AT@@+09:00">@@DATE@@</time> JST</span></span>
+      <strong>実航海には使えません</strong>
+    </footer>
+  </div>
 </main>
-<footer><div class="wrap"><a href="#top">ページ先頭 ↑</a><a href="index.html">浦賀水道シミュレーターを開く →</a></div></footer>
-<script id="catalogue" type="application/json">@@DATA@@</script>
-<script>/* BEHAVIOR */</script>
-</body></html>
+</body>
+</html>

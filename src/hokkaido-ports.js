@@ -25,7 +25,7 @@ export const shukutsu={
 };
 export const hokkaidoLabels={
   '港内練習・係留面は推定。水路の水深未確認。':'Harbour practice · estimated quay. Channel depths unverified.',
-  '係留訓練海面':'Berth approaches','岸壁前':'Off the quay','岸壁資料':'Berth reference',
+  '係留練習海面':'Berth approaches','岸壁前':'Off the quay','岸壁資料':'Berth reference',
   [shukutsu.practice]:'Practice values · 370 m long, 10 m deep',
   [shukutsu.reference]:'Japan Coast Guard · Shukutsu 1 & 2 · 370 m long, 10–12.5 m deep',
   [shukutsu.plan]:'Plan · 410 m long, 11 m deep (not used in practice). Extent currently in service unverified.',
@@ -58,6 +58,6 @@ export function registerBerths(routes,ports){
     const id='jp-quay-'+code,[x,y]=at(-22,55),[xx,yy]=at(22,55);
     ports.push({name,en,lon:x,lat:y,kind,region:'jp',key:id,coastal:true,berth:ref,note});
     routes.push({id,name:name+' · 岸壁前',en:en+' · Alongside',note:'港内練習・係留面は推定。水路の水深未確認。',
-      points:[[x,y,name],[xx,yy,'係留訓練海面']],region:'jp',defaultShip:ship,coastal:true,localOnly:true,quay:true});
+      points:[[x,y,name],[xx,yy,'係留練習海面']],region:'jp',defaultShip:ship,coastal:true,localOnly:true,quay:true});
   }
 }

@@ -1,10 +1,18 @@
-# 訓練：溺者救助 / Training: Man Overboard Recovery
+# 溺者救助 / Man Overboard Recovery
 
-2026年12月30日確認。人形と模擬の気象・潮流によるゲーム内コースです。実航海、実船の訓練、救助判断には使えません。船ごとに適用される手順や使用可能な設備はこの画面では判断できません。
+> **対象**　操船・離着岸・共有 ／ 溺者救助 / Man Overboard Recovery
+>
+> **状態**　試作　模擬人形による操船場面
+>
+> **対応バージョン**　個別の版は未確認　／　**最終更新日**　2026-12-31（整理前の本文 2026-12-30）
+>
+> **推定・未確認の範囲**　操作条件・船体応答。本文で推定・未確認とした箇所や記載のない条件は確定扱いしない
+
+2026年12月30日確認。人形と模擬の気象・潮流によるゲーム内コースです。実航海、実船での操作、救助判断には使えません。船ごとに適用される手順や使用可能な設備はこの画面では判断できません。
 
 ## 試す方法
 
-出航画面の「訓練：溺者救助」から船型、投下舷、昼夜と旋回案内を選びます。他船のない模擬海域を用います。民間船は相模湾・城ヶ島西方沖（Sagami Bay, west of Jogashima）、護衛艦は野島埼南方沖（South of Nojima-saki）です。実際の訓練場所を示すものではありません。
+出航画面の「溺者救助」から船型、投下舷、昼夜と旋回案内を選びます。他船のない模擬海域を用います。民間船は相模湾・城ヶ島西方沖（Sagami Bay, west of Jogashima）、護衛艦は野島埼南方沖（South of Nojima-saki）です。実際の活動場所を示すものではありません。
 
 投下後に表示される舷を読み上げ、オレンジ色の人形を目で追います。投下位置は固定され、ブイと人形は移動します。昼はオスカー旗と煙、夜は赤い点滅灯と発光式の位置標識が表示されます。夜の探照灯は水面を往復します。汽笛は自動開始しません。「汽笛（短音6回）」を押すと連打を防ぐため終了までボタンが無効になります。環境音の設定がミュートの場合は進捗だけを表示します。夜間の信号灯、汽笛の回数、画面の操作順はゲーム内の設定で、法定の遭難信号や全船共通の合図とは扱いません。
 
@@ -16,7 +24,7 @@
 
 - [IMO MSC.137(76) §4.2、§5.3](https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.137%2876%29.pdf) の縦距は操舵開始から船首方位90°変化までの船体中央の原針路方向の変位、戦術旋回径は180°時の原針路直角方向の変位です。横距は90°時の横変位としました。終了画面の数値は潮流と任意の機関操作を含みます。4.5船長と5船長は所定の旋回試験での判定基準であり、このコースの目標値ではありません。
 - [Marine Insightの旋回法解説](https://www.marineinsight.com/3-important-man-overboard-recovery-methods-used-at-seas/) の三方式、250°、60°と反方位20°手前、240°と反方位20°手前を模式図と角度探索の出発点にしました。15°の案内は操船例としての参考で、船別の公試値は未確認です。
-- [英国海事沿岸警備庁 MGN 544 Annex 1](https://www.gov.uk/government/publications/mgn-544-amendment-1-mf-means-of-recovery-of-persons-from-the-water-by-ships-and-boats-plans-procedures-and-acceptance-of-recovery-equipment/mgn-544-amendment-1-annex-1) で船ごとの回収計画・訓練の必要性を確認しました。[英国の訓練解説](https://www.gov.uk/guidance/fishing-vessel-drills) と[旗の識別表](https://www.cpbr.gov.au/flags/signal-meaning.html)も参照しました。文章・写真・映像は転載していません。人形、浮環、標識、旗、見張り、はしごは独自の [Blenderスクリプト](scripts/rescue.py) から作った [モデル](assets/crew/rescue.glb) です。
+- [英国海事沿岸警備庁 MGN 544 Annex 1](https://www.gov.uk/government/publications/mgn-544-amendment-1-mf-means-of-recovery-of-persons-from-the-water-by-ships-and-boats-plans-procedures-and-acceptance-of-recovery-equipment/mgn-544-amendment-1-annex-1) で船ごとの回収計画・反復練習の必要性を確認しました。[英国の実施手順](https://www.gov.uk/guidance/fishing-vessel-drills) と[旗の識別表](https://www.cpbr.gov.au/flags/signal-meaning.html)も参照しました。文章・写真・映像は転載していません。人形、浮環、標識、旗、見張り、はしごは独自の [Blenderスクリプト](scripts/rescue.py) から作った [モデル](assets/crew/rescue.glb) です。
 - 公開されている同規模の双軸・双舵艦艇の操船資料を参考に推定しています。実艦の性能値ではありません。
 - 海面の表現、装備位置、風上から寄せる目安、横流れ、舵効き、停止位置、各種判定は推定です。潮流は東0.23 m/s、北0.08 m/sで船と浮体に共通です。風速4 m/s、漂流物の対水移動は風速に係数0.006、0.017、0.012を掛けた値です。船体近傍の局所流、プロペラの吸引、波浪中の三次元運動、実際の引き上げ荷重は再現していません。
 

@@ -55,5 +55,5 @@ test('offshore choices match the departure rules, including zero matches and dif
   }
   assert.deepEqual(ships.filter(v=>v.length===190&&v.name.includes('ばら積み')).map(s=>s.beam).sort(),[30,32]);
   assert.ok(ships.findLastIndex(s=>s.group==='civil')<ships.findIndex(s=>s.group!=='civil'));
-  assert.doesNotMatch(JSON.stringify({areas,ships}),/訓練|未公開|試作中|計画中/);
+  assert.doesNotMatch(JSON.stringify({areas,ships}),/\u8a13\u7df4|未公開|試作中|計画中/);
 });

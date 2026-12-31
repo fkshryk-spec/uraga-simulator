@@ -73,7 +73,7 @@ export function rescueUI({ships,getSim,english,home,start,horn,prepare}){
   const status=document.createElement('section');status.id='rescueStatus';status.hidden=true;
   const mini=document.createElement('canvas');mini.id='rescueTrack';mini.hidden=true;mini.width=mini.height=408;
   document.body.append(dialog,status,mini);
-  const title=()=>tr('訓練：溺者救助','Training: Man Overboard Recovery');
+  const title=()=>tr('溺者救助','Man Overboard Recovery');
   const label=()=>open.textContent=title();
   label();window.addEventListener('uraga-language',label);
   const place=p=>p.model==='escort'?tr('野島埼南方沖','South of Nojima-saki'):tr('相模湾・城ヶ島西方沖','Sagami Bay, west of Jogashima');
@@ -85,7 +85,7 @@ export function rescueUI({ships,getSim,english,home,start,horn,prepare}){
   };
   open.onclick=()=>{
     const choices=Object.fromEntries(Object.keys(ships).filter(eligible).map(k=>[k,name(k)]));
-    dialog.innerHTML='<h2>'+title()+'</h2><b id="exercisePlace"></b><br><small>'+tr('訓練用人形を使う安全な模擬海域。他船交通なし・実航海不可。','Isolated exercise area · no traffic · training dummy only · not for navigation.')+'</small>'+
+    dialog.innerHTML='<h2>'+title()+'</h2><b id="exercisePlace"></b><br><small>'+tr('救助人形を使う安全な模擬海域。他船交通なし・実航海不可。','Isolated exercise area · no traffic · training dummy only · not for navigation.')+'</small>'+
      '<div class="recoveryLayout">'+select('exerciseHull',tr('船型','Vessel'),choices)+select('exerciseSide',tr('人形の投下側','Release side'),{1:tr('右舷','Starboard'),'-1':tr('左舷','Port')})+
      select('exerciseLight',tr('時刻','Time'),{day:tr('昼間','Day'),night:tr('夜間','Night')})+select('exerciseTurn',tr('旋回の案内','Turn cues'),{A:tr('アンダーソン','Anderson'),W:tr('ウィリアムソン','Williamson'),S:tr('シャルノー（発見遅れ）','Scharnow (delayed report)')})+'</div>'+
      '<p>'+tr('落水側を声に出し、見張りを付けます。発光ブイ付き救命浮環と海上位置標識は自動投下。すぐに発見した場合は落水側へ舵を切り船尾を離し、機関を中立に。船が離れたら旋回に必要な推力を戻します。','Call out the side and post a lookout. A lighted ring and a position marker release automatically. For immediate discovery, turn towards the release to swing the stern clear. Order stop, then restore steerage once clear.')+'</p>'+
@@ -93,7 +93,7 @@ export function rescueUI({ships,getSim,english,home,start,horn,prepare}){
      diagram(tr('ウィリアムソン','Williamson'),tr('夜間など。約60°で反対舵、反方位20°手前で中央。','Poor visibility. Reverse at 60°, amidships 20° before reciprocal.'),'M38 79V67Q39 50 63 46C116 36 38 -31 38 42V61')+
      diagram(tr('シャルノー','Scharnow'),tr('発見が遅れた例。約240°で反対舵、反方位20°手前で中央。','Delayed report. Reverse near 240°, amidships 20° before reciprocal.'),'M38 79V33C38 2 99 2 89 34Q82 51 55 43Q38 39 38 61')+'</div>'+
      '<small>'+tr('図は模式図。船別の目安を航行中に表示。旋回中は速力が落ち、船首と進行方向がずれます。帆船の8の字とは異なります。船を風上に置き、風下へ寄せます。中央のはしごから2〜5 m、前後相対速力0.5 kt未満・機関中立を5秒。','Sketches only. Ship-specific cues follow. Speed falls in a turn and heading differs from track. A sailing figure eight is separate. Drift in from upwind. Hold 2–5 m off the midships ladder, under 0.5 kt fore-and-aft with no thrust for 5 s.')+'</small>'+
-     '<div class="actions"><button id="recoverStart">'+tr('訓練を始める','Begin drill')+'</button><button id="recoverBack">'+tr('戻る','Back')+'</button></div>';
+     '<div class="actions"><button id="recoverStart">'+tr('救助を始める','Begin recovery')+'</button><button id="recoverBack">'+tr('戻る','Back')+'</button></div>';
     const hull=$('exerciseHull');hull.value='coastal499';
     hull.onchange=()=>{$('exercisePlace').textContent=place(ships[hull.value])+' · '+entrySpeed(ships[hull.value])+' kt'+(ships[hull.value].model==='escort'?tr('　旋回の約2/3で内側軸を弱める方法もあります。',' · Consider easing the inboard shaft two-thirds through the turn.'):'');};
     hull.onchange();
@@ -109,7 +109,7 @@ export function rescueUI({ships,getSim,english,home,start,horn,prepare}){
   };
   function result(sim){
     const r=sim.rescue;
-    const verdict={contact:tr('接触・3 kt超　0点','Contact over 3 kt · 0'),screw:tr('プロペラ付近で終了','Propeller zone reached'),limit:tr('訓練範囲を超えました','Exercise limit reached'),recovered:tr('救助完了・人形回収','Dummy recovered'),exit:tr('訓練終了','Drill ended')};
+    const verdict={contact:tr('接触・3 kt超　0点','Contact over 3 kt · 0'),screw:tr('プロペラ付近で終了','Propeller zone reached'),limit:tr('模擬海域の範囲を超えました','Exercise limit reached'),recovered:tr('救助完了・人形回収','Dummy recovered'),exit:tr('模擬救助終了','Recovery ended')};
     const closest=r.match==='S'?tr('シャルノー','Scharnow'):r.match==='W'?tr('ウィリアムソン','Williamson'):r.match==='A'?tr('アンダーソン','Anderson'):tr('旋回未完了','Incomplete');
     dialog.innerHTML='<h2>'+verdict[r.done]+'</h2><b>'+place(sim.own.spec)+' · '+name(r.cfg.ship)+'</b><p>'+tr('航跡の傾向','Track resembles')+' · '+closest+'　'+fix(sim.time-r.started,' s')+'</p><canvas id="recoveryPlot" width="1400" height="470"></canvas>'+
       '<p>'+tr('縦距','Advance')+' '+fix(r.advance,' m')+'　'+tr('横距','Transfer')+' '+fix(r.transfer,' m')+'　'+tr('旋回径','Tactical diameter')+' '+fix(r.diameter,' m')+'</p>'+
@@ -170,7 +170,7 @@ export function rescueUI({ships,getSim,english,home,start,horn,prepare}){
     }
     if(status.hidden)return;
     const b=sim.own,m=r.metrics,t=nextOrder(r),w=sim.feed.weather,c=sim.current;
-    const feed=tr('訓練・他船なし','Exercise · no traffic');
+    const feed=tr('模擬救助・他船なし','Exercise · no traffic');
     if($('aisStatus').textContent!==feed){
       $('aisStatus').textContent=feed;$('aisAge').textContent=tr('実AIS不使用','No AIS');
       $('aisDelay').textContent='';$('currentStatus').textContent=tr('模擬潮流 ','Model current ')+Math.round(c.direction)+'° '+fix(c.speed/KNOT,' kt');
@@ -201,7 +201,7 @@ export function rescueUI({ships,getSim,english,home,start,horn,prepare}){
     $('rescueHead').textContent=place(b.spec)+' · '+cmd+' · '+heading+'° '+tr('交通なし・推定','No traffic · estimated');
     $('rescueCue').textContent=cue;
     $('rescueCue').dataset.caution=!!(m&&(m.nearScrew||m.hit||m.distance<500&&m.speed>3&&r.returning));
-    $('rescueRead').textContent=m?tr('人形 ','Dummy ')+fix(m.distance,' m')+' · '+tr('横 ','Off ')+fix(m.gap,' m')+' · '+(m.along>0?tr('前 ','Fwd '):tr('後 ','Aft '))+fix(Math.abs(m.along),' m')+' · '+tr('前後差 ','Rel ')+fix(m.rel,' kt'):tr('訓練用人形のみ　他船なし','Dummy drill · traffic suspended');
+    $('rescueRead').textContent=m?tr('人形 ','Dummy ')+fix(m.distance,' m')+' · '+tr('横 ','Off ')+fix(m.gap,' m')+' · '+(m.along>0?tr('前 ','Fwd '):tr('後 ','Aft '))+fix(Math.abs(m.along),' m')+' · '+tr('前後差 ','Rel ')+fix(m.rel,' kt'):tr('救助人形のみ　他船なし','Dummy drill · traffic suspended');
     $('rescueSea').textContent='STW '+fix(b.speed/KNOT)+' · SOG '+fix(sim.groundSpeed/KNOT)+' kt · '+tr('潮流 ','Set ')+Math.round(norm(Math.atan2(c.vx,-c.vz)/deg))+'° '+fix(Math.hypot(c.vx,c.vz)/KNOT,' kt')+' · '+tr('風 ','Wind ')+w.from+'° '+w.wind+' m/s';
     $('drillWhistle').textContent=tr('汽笛（短音6回）','Whistle (six short blasts)')+(progress?' '+progress+'/6':'');$('drillWhistle').disabled=!!job;
     $('drillScan').hidden=!r.cfg.night;$('drillScan').textContent=tr('探照灯','Searchlight')+(r.search?' ON':' OFF');

@@ -2,7 +2,7 @@ import {shodoStart,shodoStarts,shodoFits,shodoNote} from './shodo.js';
 import {nagoyaAdvice} from './nagoya-bridge.js';
 import {nagoyaStarts,nagoyaStart,nagoyaGuide,nagoyaFit} from './nagoya-berths.js';
 import {callInfo,isCall} from './amami-calls.js';
-import {mountAtlas} from './launch-atlas.js';
+import {mountAtlas,pickerRank} from './launch-atlas.js';
 import {rulesButton} from './pilot-display.js';
 import {thrusterControls} from './berth-panel.js';
 import vesselSpecs from '../data/ships.json' with {type:'json'};
@@ -38,7 +38,7 @@ export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o
 const extraShip=o=>o.dataset.extra!==undefined;
 export const launchShips=(items,bonus,route)=>[...items].filter(o=>
   (bonus||!extraShip(o))&&(!o.dataset.route||bonus&&o.dataset.route===route)&&
-  !hiddenShip(route,o.value));
+  !hiddenShip(route,o.value)).sort((a,b)=>pickerRank(a.value)-pickerRank(b.value));
 export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea,observe,resume,checkPassage}){
   const byId=id=>document.getElementById(id);
   // A local manoeuvring exercise, separate from the existing offshore route.
@@ -285,7 +285,11 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       set('Hint','有効な現地の日付・時刻を指定してください。','Choose a valid date and local time.');
       return;
     }
-    preview?.(at,$('Weather').value,$('Ship').value);
+    const selectedShip=$('Ship').value;
+    set('Sub',...(!selectedShip||selectedShip==='container'
+      ?['操船シミュレーター','Ship Simulator']
+      :['背景はコンテナ船200m級','Cover · 200 m container']));
+    preview?.(at,$('Weather').value);
     selected($('Capture'),mode==='capture');
     if(regions[$('Route').value]?.long){
       $('Hint').textContent=tr('架空交通・参考線は推定です。','Synthetic traffic · estimated routes.');

@@ -718,10 +718,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     for(const body of groups.values())body.visible=false;
     const ownId='own-'+b.spec.model;
-    const polarPreview=sim.cover&&b.spec.appearance==='icebreaker';
-    // Opening the game stays free of streamed models. Selecting a ship
-    // in the departure dialog can show the same detail as the voyage.
-    shipDetail=(!sim.cover||sim.previewShip)&&!polarPreview&&!parked&&!plan&&!renderer.compat;
+    // Selecting a vessel in setup must not stream its voyage model.
+    shipDetail=!sim.cover&&!parked&&!plan&&!renderer.compat;
     if(shipDetail){
       nearFleet();
       if(reduced)loadParts(async()=>(await modelTools()).decode(PIER_GLB,readPack));
@@ -832,7 +830,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!inBay);
     const guide=clean||sim.hideRoutes?null:courseGuide(sim);
     streaming=western(sim,camera,clean,overview,reduced,guide)||streaming;
-    if((sim.mode==='syowa'||polarPreview)&&!renderer.compat&&!polarLoading&&polarView===undefined&&typeof POLAR_PACK!=='undefined'){
+    if(sim.mode==='syowa'&&!renderer.compat&&!polarLoading&&polarView===undefined&&typeof POLAR_PACK!=='undefined'){
       polarLoading=true;
       loadModelLayer(POLAR_PACK).then(view=>{polarView=view;})
         .catch(err=>{polarView=false;console.warn('Polar scene',err);})

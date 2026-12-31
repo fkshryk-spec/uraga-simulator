@@ -60,7 +60,7 @@ test('国内19コースの乗船地点から既存経路の合流まで、商船
     assert.deepEqual(itineraries[id].points,original);
   }
 });
-test('未確認、出港、途中開始、専用訓練、非商船は乗船地点の移動・H旗を行わない',()=>{
+test('未確認、出港、途中開始、専用モード、非商船は乗船地点の移動・H旗を行わない',()=>{
   for(const sim of [startWest(ships,'aomori','container'),startWest(ships,'oarai','container'),
     startWest(ships,'kurushima','container'),startWest(ships,'hakodate','escort'),
     uraga('inbound'),uraga('cargo-inbound'),uraga('cargo-south'),uraga('north'),uraga('kurofune'),uraga('tugPractice')]){

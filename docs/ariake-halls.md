@@ -1,5 +1,13 @@
 # 東京港・有明の東京ビッグサイト
 
+> **対象**　浦賀水道・横須賀・東京湾 ／ 東京港・有明の東京ビッグサイト
+>
+> **状態**　調査中　沿岸の位置・形状・外観の資料。現行版との全面照合は未実施
+>
+> **対応バージョン**　個別の版は未確認　／　**最終更新日**　2026-12-31（整理前の本文 2026-12-29）
+>
+> **推定・未確認の範囲**　沿岸の位置・形状・外観。本文で推定・未確認とした箇所や記載のない条件は確定扱いしない
+
 ## 位置と外形の根拠
 
 東京都・国土交通省 [Project PLATEAU](https://www.mlit.go.jp/plateau/) の東京都23区 3D都市モデル（CityGML 2020年度）を [indigo-lab/plateau-lod2-mvt](https://github.com/indigo-lab/plateau-lod2-mvt) が変換した建物データを使用しました。[PLATEAU利用規約](https://www.mlit.go.jp/plateau/site-policy/)および [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) に基づく加工です。著作権は原データの各地方公共団体に帰属します。

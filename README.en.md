@@ -1,5 +1,13 @@
 # Uraga Channel Simulator
 
+> Scope　English guide
+>
+> Status　Older reference. Earlier English guide. Check the current controls in the play guide.
+>
+> Applicable version　Unconfirmed. Previous text updated 2026-12-29.
+>
+> Estimates and unknowns　Ship response, coastline, depth and rule coverage.
+
 [Ondo Seto to Kure](ONDO.md) is a northbound exercise for civilian vessels under both Ondo bridges. Choose Extras → Seto Inland Sea. The notes distinguish the historical channel dimensions from unverified present conditions. Not for navigation.
 
 [Play the alpha in your browser](https://uraga-sim-dev.github.io/uraga-simulator/) · [日本語](README.md)
@@ -64,6 +72,6 @@ The start screen changes simulated time. Select **Past time** after departure to
 
 ## Source and credits
 
-For local play, keep the entire [docs](docs) folder together and open `index.html`. [Build instructions](README.md#ソースから再構築する場合) use Node.js 24 and npm.
+For local play, keep the entire [docs](docs) folder together and open `index.html`. [Build instructions](GUIDE-ARCHIVE.md#ソースから再構築する場合) use Node.js 24 and npm.
 
 Copyright © 2026 Uraga Simulator. Original program code is available under the [MIT License](LICENSE). The project name, logo, images and datasets are excluded. See [data credits and terms](CREDITS.md) and the [Three.js license](THREE-LICENSE.txt).

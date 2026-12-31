@@ -15,10 +15,16 @@ import {merchantRoutes} from './simulation.js';
 import {isMerchant} from './dynamics.js';
 // These hulls have a dedicated northbound scenario, not a set of merchant voyages.
 const uragaChoices=merchantRoutes.concat(['escort150','escort133','escort161','escort248'].map(key=>({key,scenario:key,route:'north'})));
-import {limitNote} from './passage-rules.js';
+import {limitNote,historicWarship} from './passage-rules.js';
 import ships from '../data/ships.json' with {type:'json'};
 
 const storage='uraga.departure.v1';
+// Stable sort, including the dynamically inserted civil and ocean entries.
+// This is a display preference, independent of route eligibility.
+export function pickerRank(key){
+  const ship=ships[key];
+  return Number(ship?.model==='escort'||historicWarship(ship)||key==='liner1912');
+}
 const unset='未確認';
 const names={jp:'国内',foreign:'国外',all:'すべて'};
 const groups={all:'すべて',recommended:'おすすめ',recent:'最近使った場所',favourites:'お気に入り'};
@@ -169,7 +175,8 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   const links=document.createElement('div'),guide=root.querySelector('#atlasPortal').cloneNode(true);
   links.className='departureLinks';guide.id='setupPortal';links.append(back,guide);
   document.getElementById('launchForm').prepend(links);dialog.prepend(root);
-  const vessels=[...document.getElementById('westShip').options].map(o=>({...ships[o.value],id:o.value,name:o.dataset.ja||o.textContent,en:o.dataset.en}));
+  const vessels=[...document.getElementById('westShip').options].map(o=>({...ships[o.value],id:o.value,name:o.dataset.ja||o.textContent,en:o.dataset.en}))
+    .sort((a,b)=>pickerRank(a.id)-pickerRank(b.id));
   const ocean=new Map();
   for(const p of all)if(p.route&&!ocean.has(p.region))ocean.set(p.region,fleet(p.region));
   const shipKeys={};
@@ -347,8 +354,9 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   function routeOptions(next){
 
     options($('Region'),Object.fromEntries(Object.entries(zones).filter(([z])=>next==='all'||(z==='jp')===(next==='jp'))),'地域');
-    options($('Vessel'),Object.fromEntries(Object.entries(shipKeys).filter(([key])=>all.some(p=>
-      (next==='all'||p.both||(p.z==='jp')===(next==='jp'))&&p.vessels.some(v=>key===filterKey(p,v))))),'船で絞り込む');
+    const choices=Object.entries(shipKeys).filter(([key])=>all.some(p=>
+      (next==='all'||p.both||(p.z==='jp')===(next==='jp'))&&p.vessels.some(v=>key===filterKey(p,v))));
+    options($('Vessel'),Object.fromEntries(choices.sort(([a],[b])=>pickerRank(a)-pickerRank(b))),'船で絞り込む');
   }
   function scope(next){
     state.scope=next;state.group='all';const f=state.filters[next]??{};

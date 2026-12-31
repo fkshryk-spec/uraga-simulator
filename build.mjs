@@ -216,4 +216,14 @@ try{
   writeFileSync('docs/portal-version.json',JSON.stringify({at:records[0].at,version:label})+'\n');
   const {buildPortal}=await import('./build-portal.mjs');
   console.log('portal',await buildPortal(records));
-}catch(error){console.warn('Portal not refreshed:',error.message)}
+}catch(error){
+  console.warn('Portal not refreshed:',error.message);
+  const warning=label+' / '+records[0].at+' JST — 説明書を更新できませんでした。選べる海域と船は本体で確認してください。実航海には使えません。';
+  try{
+    mkdirSync('docs/ai',{recursive:true});
+    for(const key of ['play','japan','world','ships','groups','updates','sources','library'])
+      writeFileSync('docs/ai/'+key+'.txt',warning+'\n');
+    writeFileSync('docs/llms.txt',warning+'\nhttps://uraga-sim-dev.github.io/uraga-simulator/\n');
+    writeFileSync('docs/portal.html','<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>浦賀水道シミュレーター</title><h1>浦賀水道シミュレーター</h1><p>'+warning+'</p><a href="index.html">遊ぶ</a></html>\n');
+  }catch(writeError){console.warn('Guide not writable:',writeError.message)}
+}
