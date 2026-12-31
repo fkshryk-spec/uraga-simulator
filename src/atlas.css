@@ -1,5 +1,10 @@
 #launchDialog.atlasOpen .launchHomeView,#departureAtlas[hidden],#departureAtlas [hidden]{display:none!important}
 #launchDialog.atlasOpen{background:#081e2a}
+.departureLinks{display:flex;align-items:center;gap:14px}
+#launchDialog .gamePortal{color:#a7f3e0;font:600 13px/1.4 system-ui,sans-serif;display:inline-flex;align-items:center;white-space:nowrap;text-decoration:underline;text-underline-offset:4px;padding:6px 1px;min-height:34px}
+#launchDialog #setupPortal{background:#082536ed;border:1px solid #70babc66;border-radius:7px;padding:6px 10px}
+#launchDialog .gamePortal:hover{color:white}
+@media(max-width:520px){#departureAtlas header .atlasBrand{gap:7px}#launchDialog .gamePortal{font-size:12px}}
 #atlasBack{background:transparent;color:#9deede;padding:6px 9px;border:1px solid #70babc66;border-radius:7px;justify-self:start;font:inherit;font-size:13px}
 #departureAtlas{--ink:#edf8fa;--muted:#a9c7d2;--mint:#85ebd0;--line:#284858;--paper:#102b3a;color:var(--ink);height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);font:550 14px/1.5 var(--type);background:#0b2231}
 #departureAtlas *{box-sizing:border-box}

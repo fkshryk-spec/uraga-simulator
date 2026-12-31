@@ -211,3 +211,9 @@ for(const name of readdirSync('docs/areas'))
   if(/^observer-[a-f0-9]{16}\.js$/.test(name)&&'areas/'+name!==observer.file)unlinkSync('docs/areas/'+name);
 if(process.argv[2]==='--release')writeFileSync('releases.json',JSON.stringify(records,null,2)+'\n');
 console.log(label,'docs/index.html',Buffer.byteLength(html),'bytes');
+// An unavailable optional guide must not prevent a simulator release.
+try{
+  writeFileSync('docs/portal-version.json',JSON.stringify({at:records[0].at,version:label})+'\n');
+  const {buildPortal}=await import('./build-portal.mjs');
+  console.log('portal',await buildPortal(records));
+}catch(error){console.warn('Portal not refreshed:',error.message)}

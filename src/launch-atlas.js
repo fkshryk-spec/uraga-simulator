@@ -117,7 +117,7 @@ function routeLabel(p,v){
 export function mountAtlas({dialog,normal,go,observe,english,resume}){
   const root=document.createElement('section');root.id='departureAtlas';root.hidden=true;
   root.innerHTML=`
-   <header><div class="atlasBrand"><b>浦賀水道</b><span>URAGA CHANNEL</span></div>
+   <header><div class="atlasBrand"><b>浦賀水道</b><span>URAGA CHANNEL</span><a id="atlasPortal" class="gamePortal" href="portal.html" target="_blank" rel="noopener">ポータル ↗</a></div>
      <nav id="atlasScope" aria-label="航行範囲"></nav>
      <div id="atlasTools"><button id="atlasSaves">保存・再開</button><button id="atlasList">一覧・詳細設定</button></div>
    </header>
@@ -166,13 +166,15 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   const persist=()=>{try{localStorage.setItem(storage,JSON.stringify({favourites:state.favourites,recent:state.recent,filters:state.filters}));}catch{}};
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;};
   const back=button('地図に戻る',()=>open(false));back.id='atlasBack';
-  document.getElementById('launchForm').prepend(back);dialog.prepend(root);
+  const links=document.createElement('div'),guide=root.querySelector('#atlasPortal').cloneNode(true);
+  links.className='departureLinks';guide.id='setupPortal';links.append(back,guide);
+  document.getElementById('launchForm').prepend(links);dialog.prepend(root);
   const vessels=[...document.getElementById('westShip').options].map(o=>({...ships[o.value],id:o.value,name:o.dataset.ja||o.textContent,en:o.dataset.en}));
   const ocean=new Map();
   for(const p of all)if(p.route&&!ocean.has(p.region))ocean.set(p.region,fleet(p.region));
   const shipKeys={};
   function translateFilters(){
-    localize();back.textContent=tr('地図に戻る');
+    localize();back.textContent=tr('地図に戻る');root.querySelector('#atlasPortal').textContent=guide.textContent=englishMode()?'Portal (JA) ↗':'ポータル ↗';
     root.querySelector('.atlasBrand span').textContent=englishMode()?'SHIP SIMULATOR':'URAGA CHANNEL';
     for(const v of vessels)shipKeys[v.id]=atlasShip(v,false);
     for(const list of ocean.values())for(const v of list)shipKeys['sea.'+v.id+'@'+v.length]=atlasShip(v,true)+' '+v.length+(englishMode()?' m · Ocean':' m · 遠洋');

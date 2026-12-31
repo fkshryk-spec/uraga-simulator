@@ -1,0 +1,266 @@
+[
+  {
+    "group": "法律・航法",
+    "title": "海上交通安全法 第11条",
+    "url": "https://laws.e-gov.go.jp/law/347AC0000000115",
+    "use": "浦賀水道航路の通航位置と中ノ瀬航路の進行方向。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "法律・航法",
+    "title": "海上衝突予防法 第14条",
+    "url": "https://laws.e-gov.go.jp/law/352AC0000000062",
+    "use": "動力船が行き会う場面の判断条件と例外。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "法律・航法",
+    "title": "港則法 第16条",
+    "url": "https://laws.e-gov.go.jp/law/323AC0000000174",
+    "use": "港内や港の境界付近での速力に関する規定。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "法律・航法",
+    "title": "航路追従中の衝突回避",
+    "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/AUTO-AVOID.md",
+    "use": "最接近距離と最接近時間の計算方法。画面の変針角や距離はゲーム内の目安です。",
+    "date": "2026-12-31",
+    "status": "推定"
+  },
+  {
+    "group": "海上保安庁",
+    "title": "東京湾海上交通センター 利用の手引き",
+    "url": "https://www6.kaiho.mlit.go.jp/tokyowan/info/pdf/riyounotebiki.pdf#page=7",
+    "use": "浦賀水道・中ノ瀬での航路航行義務と避航の考え方。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "海上保安庁",
+    "title": "那覇信号所",
+    "url": "https://www.kaiho.mlit.go.jp/11kanku/naha/nahashingousho.html",
+    "use": "那覇水路の管制と二つの信号所の役割。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "海上保安庁",
+    "title": "名古屋港の航行管制",
+    "url": "https://www6.kaiho.mlit.go.jp/nagoyako/info/tab/ks/ks11/ks10.htm",
+    "use": "四つの信号所と、水路ごとに異なる管制対象の区分。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "海上保安庁",
+    "title": "地域航行警報",
+    "url": "https://www1.kaiho.mlit.go.jp/TUHO/keiho/local_nw.html",
+    "use": "第一から第十一管区までの航行警報を地域別に確認できます。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "水路誌・灯台表・水路通報",
+    "title": "本州南・東岸水路誌 2020年版 追補第4",
+    "url": "https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/101/101-2020-04.pdf#page=12",
+    "use": "横須賀港の新港ふ頭にある桟橋の概位・長さ・水深の参考資料。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "水路誌・灯台表・水路通報",
+    "title": "第三管区水路通報 2025年39号 第640項",
+    "url": "https://www1.kaiho.mlit.go.jp/KAN3/tuho/2025/pdffile/202539.pdf#page=9",
+    "use": "横須賀港平成2号防波堤北灯台の廃止と、代替灯の設置予定。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "水路誌・灯台表・水路通報",
+    "title": "灯台表 第1巻 2026年追加表第1号",
+    "url": "https://www1.kaiho.mlit.go.jp/shoshi/toudai/%282026%291-01txt.pdf#page=2",
+    "use": "索引30で、横須賀の灯台が廃止扱いになったことを照合。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "水路誌・灯台表・水路通報",
+    "title": "横須賀の標識灯の確認状況",
+    "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/YOKOSUKA-LIGHTS.md",
+    "use": "代替の簡易標識灯が実際に設置されたか、確認が残る箇所を示します。",
+    "date": "2026-12-31",
+    "status": "未確認"
+  },
+  {
+    "group": "水路誌・灯台表・水路通報",
+    "title": "航海図に出る警報と通報",
+    "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/MARINE-NOTICES.md",
+    "use": "収録範囲、日時の判定と、更新できないときの表示を説明します。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "港湾資料",
+    "title": "横浜港の客船ターミナル",
+    "url": "https://www.city.yokohama.lg.jp/kanko-bunka/minato/kyakusen/terminal.html",
+    "use": "大さん橋・新港ふ頭・大黒ふ頭の位置関係を知る手がかり。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "港湾資料",
+    "title": "千葉みなと旅客船桟橋",
+    "url": "https://www.city.chiba.jp/keizainosei/keizai/promotion/chiba-baysyde.html",
+    "use": "千葉港の旅客船専用桟橋と海辺の施設の用途。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "港湾資料",
+    "title": "室蘭港 フェリーふ頭",
+    "url": "https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/104/104-2024-04.pdf#page=6",
+    "use": "北海道沿岸水路誌の追補に載る3号・4号岸壁の長さと水深。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "港湾資料",
+    "title": "那覇港 倭口・唐口",
+    "url": "https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/105/105-2021-09.pdf#page=23",
+    "use": "九州沿岸水路誌の追補で二つの港口の概位と進路表示を確認。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "PLATEAU・OpenStreetMap",
+    "title": "国土交通省の3D都市モデル",
+    "url": "https://www.mlit.go.jp/plateau/",
+    "use": "沿岸の建物形状に利用した都市モデルの公開元。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "PLATEAU・OpenStreetMap",
+    "title": "PLATEAU 利用規約",
+    "url": "https://www.mlit.go.jp/plateau/site-policy/",
+    "use": "都市モデルに付く出典や個別の利用条件を確認する入口。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "PLATEAU・OpenStreetMap",
+    "title": "OpenStreetMapの著作権と利用条件",
+    "url": "https://www.openstreetmap.org/copyright",
+    "use": "海岸線などの地図データの帰属表示とライセンス。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "PLATEAU・OpenStreetMap",
+    "title": "横浜・横須賀の沿岸景観",
+    "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/PLATEAU-COAST.md",
+    "use": "採用した建物データの範囲と、窓・屋根などを補った箇所。",
+    "date": "2026-12-31",
+    "status": "推定"
+  },
+  {
+    "group": "AIS",
+    "title": "船位データのAPI仕様",
+    "url": "https://openwaters.io/api/ais/",
+    "use": "船舶の検索、航跡や受信局の照会に使う公開機能。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "AIS",
+    "title": "AISデータの利用条件",
+    "url": "https://openwaters.io/ais/faq/license/",
+    "use": "提供元別の表示・保存・再配布の条件と出典表記。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "AIS",
+    "title": "ノルウェー沿岸のAIS情報",
+    "url": "https://www.kystverket.no/sjotransport-og-havn/ais/tilgang-pa-ais-data/",
+    "use": "公開される現在と過去の船位データの区別。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "AIS",
+    "title": "過去の船を探す",
+    "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/AIS-HISTORY.md",
+    "use": "鑑賞画面で追える受信履歴の範囲と、表示されない場合の説明。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "気象",
+    "title": "気象庁 海上警報・予報",
+    "url": "https://www.jma.go.jp/jma/kishou/know/kurashi/umiyoho.html",
+    "use": "強風や濃霧などの海上警報と予報の見方。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "気象",
+    "title": "気象庁 潮位表",
+    "url": "https://www.data.jma.go.jp/kaiyou/db/tide/suisan/",
+    "use": "港ごとの天文潮位と、実測した潮位の違い。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "気象",
+    "title": "オーロラの短時間予報",
+    "url": "https://www.swpc.noaa.gov/products/aurora-30-minute-forecast",
+    "use": "高緯度の海域で使う発光域と強さの予報モデル。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "気象",
+    "title": "北海道の海霧と視程",
+    "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/HOKKAIDO-WEATHER.md",
+    "use": "陸上の観測値を海上に当てはめる場合と、欠測時の補い方。",
+    "date": "2026-12-31",
+    "status": "推定"
+  },
+  {
+    "group": "その他",
+    "title": "国際海事機関 標準海事通信用語",
+    "url": "https://www.imo.org/en/ourwork/safety/pages/standardmarinecommunicationphrases.aspx",
+    "use": "船同士や船と陸の交信に使う標準英語の背景。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "その他",
+    "title": "係留設備の設計と点検",
+    "url": "https://www.imo.org/en/ourwork/safety/pages/safemooring.aspx",
+    "use": "係留索や金具の選定と、点検・保守の資料を探す入口。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "その他",
+    "title": "搭載艇の操縦と揚収",
+    "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/HARBOR-CONTROLS.md",
+    "use": "高速救助艇の一点吊り、作業艇のクレーンとゲーム独自の操作上限。",
+    "date": "2026-12-31",
+    "status": "推定"
+  },
+  {
+    "group": "その他",
+    "title": "船橋内装と係留索の表現",
+    "url": "https://github.com/uraga-sim-dev/uraga-simulator/blob/main/BRIDGE-AND-MOORING.md",
+    "use": "船橋の機器配置や索の太さを決めた参考例と限界。",
+    "date": "2026-12-31",
+    "status": "推定"
+  }
+]
