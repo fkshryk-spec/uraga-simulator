@@ -1,6 +1,6 @@
 # 浦賀水道シミュレーター　分野別の詳細資料
 
-索引の対応版　α 12.31.2229　／　Markdown 173件
+索引の対応版　α 01.01.0007　／　Markdown 173件
 入口　https://uraga-sim-dev.github.io/uraga-simulator/llms.txt
 操作は遊び方、出航候補は海域・船一覧、変更時期は更新履歴を先に確認。ここでは質問に関係する資料だけ開く。実航海には使用不可。
 各URLは公開リポジトリの main の本文を直接指す。以後の変更で本文が索引より新しくなる場合がある。索引の版を各資料の動作確認版に読み替えない。
@@ -53,7 +53,7 @@
 | ALONGSIDE.md | 目差し係留と鑑賞用の船影 | 実装済み | 目差し係留の表示 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ALONGSIDE.md |
 | AUTO-AVOID.md | 航路追従中の衝突回避（試作） | 試作 | 航路追従・避航は対象航路に制限あり | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/AUTO-AVOID.md |
 | BRIDGE-AND-MOORING.md | 船橋と係留作業の参考資料 | 調査中 | 操作条件・船体応答の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/BRIDGE-AND-MOORING.md |
-| GHOSTS.md | 航行倍率とゴーストの試用 | 実装済み | 任意接続と実体化 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/GHOSTS.md |
+| GHOSTS.md | 航行倍率とゴーストの試用 | 実装済み | 任意接続と実体化 | 2027-01-01 | — | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/GHOSTS.md |
 | HARUMI.md | 晴海の左舷付けと全船型の低速操船 | 調査中 | 操作条件・船体応答の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/HARUMI.md |
 | MOORING-BLENDER.md | 係留設備と作業員の描画経路 | 古い資料 | 作業前の描画経路を含む。後の変更は対象外 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/MOORING-BLENDER.md |
 | RESCUE.md | 溺者救助 / Man Overboard Recovery | 試作 | 模擬人形による操船場面 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/RESCUE.md |

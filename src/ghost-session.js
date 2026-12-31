@@ -87,7 +87,7 @@ export function ghostSession(el,signal,tideAt){
    <label style="display:flex;align-items:center;gap:6px"><input style="width:1.1em;min-width:1.1em" type="checkbox" data-ghost-local>同じブラウザー内だけで接続</label>
    <label style="display:flex;align-items:center;gap:6px"><input style="width:1.1em;min-width:1.1em" type="checkbox" data-ghost-share disabled>自船も表示する</label>
    <small data-ghost-status role="status"></small>
-   <small style="display:block;line-height:1.55">通常は公開テスト回線に10分間接続します。ブラウザー内だけの接続は外部に送りません。自船の表示をオンにするとゲーム内の位置・向き・速度、船型・寸法、倍率、時刻、一時ID、表示名、横付け先の一時IDと係留状況を共有します。実体化した船への通常の接触で航海が終了します。共有中は等倍なら別タブに移っても航行します。</small>`;
+   <small style="display:block;line-height:1.55">公開回線では他の参加者と出会います。「自船も表示する」は初期オフです。ブラウザー内だけの接続では船の情報を外部に送りません。どちらも手動で切断するか航海終了まで接続を続けます。自船の表示をオンにするとゲーム内の位置・向き・速度、船型・寸法、倍率、時刻、一時ID、表示名、横付け先の一時IDと係留状況を共有します。実体化した船への通常の接触で航海が終了します。共有中は等倍なら別タブに移っても航行します。</small>`;
   el.style.cssText='margin:8px 0;padding:10px;border:1px solid #65d3cb4d;border-radius:12px;text-align:left;line-height:1.6';
   const q=s=>el.querySelector('[data-ghost-'+s+']'),button=q('on'),local=q('local'),share=q('share'),range=q('range'),status=q('status');
   const toast=document.createElement('div');toast.className='ghostNotice';
@@ -125,7 +125,7 @@ export function ghostSession(el,signal,tideAt){
   const meeting=meetControls(el,q,()=>locate?.(),signal);
   labelControls(el,signal);
   window.addEventListener('uraga-language',()=>{button.textContent=enabled?gl('切断する','Disconnect'):gl('接続する','Connect');},{signal});
-  let enabled=false,link=null,online=false,id='',owner,shipRef,lastSent=0,lastNotice='',started=0,expires=0,offline=!navigator.onLine;
+  let enabled=false,link=null,online=false,id='',owner,shipRef,lastSent=0,lastNotice='',expires=0,offline=!navigator.onLine;
   function notice(t){toast.textContent=t;toast.hidden=!t;expires=performance.now()+4200;}
   function describe(t){if(t!==lastNotice)status.textContent=lastNotice=t;}
   function detach(){
@@ -154,7 +154,6 @@ export function ghostSession(el,signal,tideAt){
   function connect(){
     if(!enabled||blocked()||link||!owner)return;
     id=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
-    started=performance.now();
     link=(local.checked?connectLocal:connectGhosts)(id,receive,v=>{
       online=v;if(!v){clearPair(owner?.ghostRaft?.id||hosted);lastFrame=null;peers.clear();if(owner)owner.ghosts=[];notice(gl('共有回線が切れました。単独で操船を続けます。',"Connection lost. Continuing solo."));}
     });
@@ -210,8 +209,7 @@ export function ghostSession(el,signal,tideAt){
       if(link)retire();meeting.draw(null,false,now);describe(gl('この海域では共有を休止します',"Sharing is paused in this area"));return false;
     }
     connect();
-    if(now-started>600000){terminate();notice(gl('10分の体験接続が終わりました。設定から再接続できます。',"10-minute session ended. Reconnect in Settings."));return false;}
-    if(!online){describe(gl('テスト回線に接続中 · 操船は継続できます',"Connecting to the test server · You can continue sailing"));s.ghosts=[];return false;}
+    if(!online){describe(local.checked?gl('ブラウザー内で接続中','Connecting local tabs'):gl('公開回線に接続中 · 操船は継続できます',"Connecting to the public server · You can continue sailing"));s.ghosts=[];return false;}
     const msg=positionMessage(id,ship,anchor,heading/rad,rate,meeting.alias);
     meeting.draw(anchor,share.checked&&!!msg,now);
     const list=crewAt(peers,anchor,now,range.value==='all',local.checked?15000:ttl);
@@ -276,7 +274,8 @@ export function ghostSession(el,signal,tideAt){
       if(output)link.send(addDetail(output,anchor,v,action??(now<reset?.until?reset:null)));
       lastSent=now;
     }
-    describe((share.checked?(msg?gl('自船も表示中',"Sharing ship"):gl('この船は共有対象外',"Sharing unavailable for this vessel")):gl('見るだけ',"Watching only"))+gl(' · 18 km以内 '," · Ships within 18 km  ")+list.length+gl('隻 · 10分で切断'," · 10 min limit"));
+    const channel=local.checked?gl('ブラウザー内','Local tabs'):gl('公開回線','Public');
+    describe(channel+' · '+(share.checked?(msg?gl('自船も表示中',"Sharing ship"):gl('この船は共有対象外',"Sharing unavailable for this vessel")):gl('見るだけ',"Watching only"))+gl(' · 18 km以内 '," · Ships within 18 km  ")+list.length+gl('隻',""));
     if(hit){
       // Ship states are independent. Send one final pose when sharing, never
       // a command to stop a peer. Allow that last frame to reach its viewer.
