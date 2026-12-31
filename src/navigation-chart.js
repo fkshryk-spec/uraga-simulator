@@ -91,6 +91,14 @@ export function navigationChart(api){
   const pixel=e=>{const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
   const panel=b=>{$('.ncLayers').hidden=!b;pressed('layers',b);};
   const instruments=b=>{root.classList.toggle('ncExpanded',b);pressed('instruments',b);};
+  function focusNotices(items){
+    const vertices=items.flatMap(n=>n.vertices.map(p=>({...p,r:n.radiusM})));
+    const extent=(axis,sign)=>Math.max(...vertices.map(p=>sign*p[axis]+p.r));
+    const l=-extent('x',-1),r=extent('x',1),t=-extent('z',-1),b=extent('z',1);
+    center={x:(l+r)/2,z:(t+b)/2};
+    span=Math.min(100,Math.max(.8,1.7*Math.max(b-t,(r-l)*frame.h/frame.w)/NM));
+    dirty=true;
+  }
   function zoom(factor,anchor){
     const next=Math.max(.18,Math.min(100,span*factor));
     if(anchor&&frame){
@@ -371,7 +379,7 @@ export function navigationChart(api){
       full:true,mini:false,selected:target?.selected?target.ship:null};
     const result=drawNavigation(ctx,session,frame);
     hits=result.hits;markHits=result.markHits;
-    drawNotices(ctx,session,frame,root.querySelector('.ncBulletins'),isEnglish(),layers.alerts);
+    drawNotices(ctx,session,frame,root.querySelector('.ncBulletins'),isEnglish(),layers.alerts,focusNotices);
     overlays();readouts(result.guide,draft);
   }
   return {get active(){return active;},toggle:()=>active?close():open(),notices:()=>{open();layers.alerts=true;setLayers();draw(performance.now());root.querySelector('.ncBulletins').open=true;},close,escape,draw};

@@ -110,7 +110,7 @@
 @media(max-width:550px){#chart #navMapOpen{font-size:10px;padding:3px 5px;top:3px}}
 
 /* Reported boundaries use chart metres. Only the labels use screen pixels. */
-#marineAlert{position:fixed;z-index:8;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + clamp(146px,21vh,182px));max-width:min(46vw,430px);padding:7px 12px;border-radius:6px;background:#4a240ef2;color:#ffdf99;border:1px solid #edb760;font:600 13px/1.4 system-ui;cursor:pointer;pointer-events:auto}
+#marineAlert{position:fixed;z-index:8;left:50%;transform:translateX(-50%);top:max(var(--alert-floor,0px),calc(env(safe-area-inset-top) + clamp(146px,21vh,182px)));max-width:min(46vw,430px);padding:7px 12px;border-radius:6px;background:#4a240ef2;color:#ffdf99;border:1px solid #edb760;font:600 13px/1.4 system-ui;cursor:pointer;pointer-events:auto}
 body:is(.clean,.launching,.watching,.navChartOpen) #marineAlert,#marineAlert[hidden]{display:none}
 .ncBulletins{position:absolute;left:67px;top:27px;max-width:calc(100% - 80px);max-height:calc(100% - 65px);overflow:auto;overscroll-behavior:contain;border:1px solid #e9b365;border-radius:7px;background:var(--bg);color:var(--text);font-size:13px}
 .ncBulletins summary{cursor:pointer;padding:9px 11px;font-weight:bold;color:#ffd48e}
@@ -122,9 +122,15 @@ body:is(.clean,.launching,.watching,.navChartOpen) #marineAlert,#marineAlert[hid
 .ncBulletins a{color:var(--accent);padding:5px 11px}
 .ncMap:has(.ncLayers:not([hidden])) .ncBulletins{visibility:hidden}
 @media(max-width:700px){
- #marineAlert{max-width:87vw;width:max-content;top:calc(env(safe-area-inset-top) + 116px);font-size:12px}
+ #marineAlert{max-width:87vw;width:max-content;top:max(var(--alert-floor,0px),calc(env(safe-area-inset-top) + 116px));font-size:12px}
  .ncBulletins{font-size:12px;left:55px;max-width:calc(100% - 60px)}
 }
 .ncBulletins summary{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 body:has(#notice:not([hidden]),#edgeWarning:not([hidden])) #marineAlert{display:none}
-@media(max-height:540px) and (orientation:landscape){#marineAlert{top:97px;font-size:11px;max-width:44vw;line-height:1.2;padding:5px 7px}}
+@media(max-height:540px) and (orientation:landscape){#marineAlert{top:max(var(--alert-floor,0px),97px);font-size:11px;max-width:44vw;line-height:1.2;padding:5px 7px}}
+
+.ncBulletins article>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 10px 6px}
+.ncBulletins article>div>a{padding:5px 0;font-size:12px}
+.ncBulletins article button{font-size:12px;min-height:34px;border:1px solid var(--line);color:var(--accent);padding:4px 9px}
+.ncBulletins[open] summary{z-index:1}
+.ncBulletins:not([open]){max-width:min(60vw,330px)}

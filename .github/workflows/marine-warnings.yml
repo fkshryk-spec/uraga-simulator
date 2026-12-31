@@ -1,0 +1,44 @@
+name: Japan regional warnings
+on:
+  schedule:
+    - cron: '27 0,6,12,18 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/notice-feed.mjs', '.github/workflows/marine-warnings.yml']
+
+permissions:
+  contents: write
+concurrency:
+  group: regional-warning-feed
+  cancel-in-progress: false
+
+jobs:
+  warnings:
+    if: github.repository == 'uraga-sim-dev/uraga-simulator' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/notice-feed.mjs
+      - name: Read the six publication years and validate the result
+        run: node scripts/notice-feed.mjs "$RUNNER_TEMP/latest.json"
+      - name: Store only the processed snapshot on the data branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=refs/heads/marine-warning-feed
+          parent=()
+          if [[ -n "$(git ls-remote --heads origin "$ref")" ]]; then
+            git fetch --no-tags --depth=1 origin "$ref"
+            [[ "$(git log -1 --format=%s FETCH_HEAD)" == 'Regional warnings snapshot' ]]
+            [[ "$(git ls-tree -r --name-only FETCH_HEAD)" == 'latest.json' ]]
+            parent=(-p FETCH_HEAD)
+          fi
+          blob=$(git hash-object -w "$RUNNER_TEMP/latest.json")
+          tree=$(printf '100644 blob %s\tlatest.json\n' "$blob" | git mktree)
+          commit=$(git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" "${parent[@]}" -m 'Regional warnings snapshot')
+          git push origin "$commit:$ref"
