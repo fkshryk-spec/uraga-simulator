@@ -74,6 +74,7 @@ export function aidSources(m,en=false){
     add('USCG · Light Lists',uscg);
     range=focus=true;
   }else if(/^東京都港湾局/.test(source)){
+    if(m.tokyoProfile)add(t('東京港の港湾施設一覧','Port facilities'),'https://www.kouwan.metro.tokyo.lg.jp/documents/d/kouwan/7kousei_9#page='+(name.includes('大井ふとう沖')?2:1));
     add(t('海保・灯台表追加表','JCG updates'),jcg+'j_toudai.html');
   }else if(/^海保・灯台表 2193/.test(source)){
     add(list,insert(16));range=focus=true;

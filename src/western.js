@@ -7,7 +7,7 @@ import {callInfo,callStarts,amamiChart,isCall} from './amami-calls.js';
 import tokyoCoast from '../data/coast.json' with {type:'json'};
 import {allDockingStarts as dockingStarts,alongsideRoute} from './docking-starts.js';
 import {ulcvStart,ulcvGuide} from './ulcv.js';
-import {tatsumiPart} from './tatsumi.js';
+import {tatsumiPart,shibauraCue} from './tatsumi.js';
 import {inletPart} from './uraga-inlet.js';
 import {voyageProjection,ikiEpoch} from './offshore.js';
 import {initSyowa,syowaEpoch,syowaPart} from './syowa.js';
@@ -603,7 +603,7 @@ export function westInfo(sim,tr){
     else cue=tr(...regions[sim.mode].route);
     if(v.route.exercise){
       status=tr(v.route.exercise.ja,v.route.exercise.en);
-      cue=v.route.exercise.ulcv?ulcvGuide(v.route.exercise,tr(false,true)):v.route.exercise.fromShibaura?tr('青海の南を回り、辰巳の青い上屋前へ。参考線・水深欠測あり','Round Aomi to the south. Look for the blue shed. Simulated track with depth gaps.'):
+      cue=v.route.exercise.ulcv?ulcvGuide(v.route.exercise,tr(false,true)):v.route.exercise.fromShibaura?shibauraCue(sim.own.spec,tr):
         v.route.exercise.uraga?tr('渡船場の先がレンガドック。参考線・水深未確認','Brick dock beyond the ferry. Simulated track · depth unverified'):
         v.route.exercise.tatsumi?tr('青い上屋前へ・接岸位置は模擬、岸壁公表水深5 m','Blue shed · simulated berth, published depth 5 m'):
         tr('接岸位置は模擬・水深未確認','Simulated berth · unverified depth');

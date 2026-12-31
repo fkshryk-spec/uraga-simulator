@@ -1,4 +1,4 @@
-import {reportedStatus,applySupportModel} from './ais-mooring.js';
+import {reportedStatus,applySupportModel,supportIdentity} from './ais-mooring.js';
 import {workSpec} from './work-models.js';
 import {moveHopper} from './harbour-works.js';
 import {bridgeStep,bridgeTraffic} from './bridge-passage.js';
@@ -19,6 +19,7 @@ import {stepBisan} from './bisan-rules.js';
 import {unproject} from './coordinates.js';
 import {depthAt} from './depth.js';
 import {isUlcv,ulcvStep} from './ulcv.js';
+import {visitStep,visitConflict,observePivot} from './winter-call.js';
 import {tugStep} from './tug.js';
 import {safetyScan,cleanTraffic,validContact} from './safety.js';
 import {beginTurn,recordTurn} from './turn.js';
@@ -98,6 +99,7 @@ export const situations={
   escort133:['escort133',139.781,35.218,0,12],
   usCruiser:['usCruiser',139.781,35.218,0,12],
   usCarrier:['usCarrier',139.781,35.218,0,12],
+  yamato263:['yamato263',139.781,35.218,0,12],
   shimakaze:['shimakaze',139.781,35.218,0,12],
   mikasa:['mikasa',139.68665,35.28822,78,3],
   yoshikura:['ropax',139.65565,35.29592,215,0],
@@ -261,6 +263,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
     const type=allow?reportType(p):p.type,nav=reportedStatus(p);
     const spec=trafficModel(allow?{...p,type:Number(type)}:p,id,!!allow);
     if(!allow&&nav===5&&!spec.workKey)applySupportModel(p,spec);
+    else if(!allow)Object.assign(spec,supportIdentity(p));
     if(!allow&&!spec.jcg&&!spec.naval&&!spec.workKey&&['cargo','tanker'].includes(spec.model)){
       const appearance=coastalAppearanceFor(p,id);
       if(appearance){spec.appearance=appearance;spec.appearanceEstimate=true;}
@@ -323,7 +326,7 @@ for(const [id,key] of [['cargo','container'],['container364','container364'],['c
 export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const scenario=mode;
   const [model,lon,lat,hdg,knots]=situations[scenario];
-  if(['escort248','escort150','escort161','escort133','usCruiser','usCarrier','kurofune','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
+  if(['escort248','escort150','escort161','escort133','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
   const local=alongsideStarts.find(e=>e.scenario===scenario);
   if(local)mode=local.area;
   const merchant=merchantRoutes.find(e=>e.scenario===scenario);
@@ -427,6 +430,7 @@ export function tick(sim,dt=STEP,coastingBoat=null) {
     else if(coast.ground(own))sim.ended='land';
     return;
   }
+  if(sim.visit)visitStep(sim,dt);
   if(sim.automatic)stepAutomatic(sim,dt);
   if(!sim.departure&&sim.mooring?.work?.pilotSecured&&sim.mooring.work.release==null&&own.throttle)own.throttle=0;
   if(!departureStep(sim,dt)&&sim.mooring&&(own.throttle||sim.anchor||tendLines(sim,dt)))releaseLines(sim);
@@ -486,6 +490,8 @@ export function tick(sim,dt=STEP,coastingBoat=null) {
   if(!sim.west&&!sim.freeSailing)sim.ended=trainingResult(sim.mode,previous,sim.zone,own,sim.trip);
   if(sim.ended)return;
   if(coast.outside(own)) {sim.ended=coast.closed?.length&&availableSpace(own,coast.bounds)>=0?'blocked':'edge';return;}
+  if(sim.visit)observePivot(sim,oldX,oldZ,oldHeading);
+  if(sim.visit&&visitConflict(sim)){sim.ended='ship';return;}
   if(coast.ground(own)) {sim.ended='land';return;}
   if(sim.west&&touchesRaft(sim,touch)){sim.ended='raft';return;}
   if(sim.west?.convoyEntry!=null&&own.z>=sim.west.convoyEntry){

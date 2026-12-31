@@ -83,6 +83,8 @@ import {KNOT,fastHelm,merchantGear,rudderRange} from './dynamics.js';
 import {createDisplay} from './display.js';
 import {compass, makeChart} from './instruments.js';
 import {autoPanel} from './auto-panel.js';
+import {startCall} from './winter-call.js';
+import {winterControls} from './winter-controls.js';
 import {manualControl} from './auto-steering.js';
 import {changeHeading,plannedHeading} from './steady.js';
 import {oysterStatus} from './oysters.js';
@@ -124,14 +126,14 @@ function run(){
   useSample(cover,ais);cover.traffic=[];cover.feed.references=[];
   const select=$('situation'),group=select.options[0].parentElement;
   if(ships.asev.selectable===true){
-    const option=new Option('ASEV（想定モデル）','asev');
-    Object.assign(option.dataset,{en:'ASEV · estimated',extra:''});
+    const option=new Option('護衛艦 190m級（計画）','asev');
+    Object.assign(option.dataset,{en:'190 m escort (planned)',extra:''});
     $('westShip').append(option);
-    const trip=new Option('ASEV　浦賀水道 北航','asev');
-    trip.dataset.en='ASEV · Uraga northbound';
+    const trip=new Option('護衛艦 190m級（計画）　浦賀水道 北航','asev');
+    trip.dataset.en='190 m escort (planned) · Uraga northbound';
     group.append(trip);
   }
-  const breaker=new Option('砕氷船138m級','icebreaker');
+  const breaker=new Option('砕氷船 138m級','icebreaker');
   Object.assign(breaker.dataset,{route:'syowa',en:'138 m icebreaker'});
   $('westShip').append(breaker);
   const fleet=[...$('westShip').options];
@@ -160,7 +162,7 @@ function run(){
   group.label='浦賀水道';
   const extraGroup=document.createElement('optgroup');extraGroup.label='おまけ・東京湾／追加船';extraGroup.dataset.bay='true';
   for(const o of [...group.children]){
-    if(/^(liner1912|escort248|escort150|escort161|escort133|asev|usCruiser|usCarrier|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
+    if(/^(liner1912|escort248|escort150|escort161|escort133|asev|usCruiser|usCarrier|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
   }
   select.append(extraGroup);
   let flow='archive',chosenEpoch=presetTime(12),drift=true,previewEpoch=null,sky='fair';
@@ -588,6 +590,7 @@ function run(){
     pressed('hold',on); mapDirty=true;
   }
   function setBow(v,internal=false,side=0){
+    if(sim?.visit&&v)sim.visit.angle=0;
     if(!internal)optics.close();
     drag=null;
     view.resetLook(side);
@@ -721,6 +724,7 @@ function run(){
     bridgeChoice++;
     const id=$('situation').value;
     const changed=(sim.west||itineraries[id])&&(sim.mode!==id||!sim.west);
+    if(request.y4&&mode==='restart'&&id==='yoshikura-escort150')mode='y4';
     if(publicEdition&&(mode==='fixed'||(mode==='restart'&&(changed||!captured)))){
       mode=request.calendar||request.history&&sim.feed?.presetTime?'morning':'capture';
     }
@@ -798,6 +802,9 @@ function run(){
       if(request.scene&&id!=='bunkerPractice')installScene(sim,request.scene);
       chooseWeather(sim,captured?captured.weather:presetWeather(sky,sim.own,sim.epoch)??sim.feed.weather);
     }
+    if(id==='yoshikura-escort150'&&(mode==='y4'||(mode==='restart'&&request.y4))){
+      startCall(sim);request.y4=true;waiting=false;
+    }else delete request.y4;
     if(request.rescue)recovery.begin(sim,request.rescue);
     preparePolar(sim,sky,()=>{mapDirty=true;});
     $('ending').hidden=true;$('notice').hidden=true;orderBase=indicated(sim.own);sim.own.routeSpeed=orderBase===routeKnots()&&merchantGear(sim.own.spec);panel();toggleHold(false);setBow(false);syncClock();setClean(false);
@@ -813,6 +820,7 @@ function run(){
     // Start on the water side, clear of the bridge cables and gantry cranes.
     const berth=sim.west?.route.exercise;
     if((berth?.ulcv&&berth.part!==154)||(berth?.part===130&&sim.own.spec.appearance==='ferry199'))view.orbit(245,58);
+    if(id==='yamato263')view.orbit(-338,21);
     if(['kurofune','shimakaze','yukikaze','hibiki'].includes(id))view.orbit(-185,8);
   }
   function leavePark(){
@@ -1370,7 +1378,7 @@ function run(){
   let chartStamp=-Infinity,frames=0,elapsed=0;
   const polarPanel=createPolarPanel(toggleRam);
   function hud(){
-    if(sim.automatic&&orderBase!==indicated(sim.own)){orderBase=indicated(sim.own);refreshTrim();}
+    if((sim.automatic||sim.visit?.auto)&&orderBase!==indicated(sim.own)){orderBase=indicated(sim.own);refreshTrim();}
     driveHUD.refresh();
     polarPanel(sim,en,clean||sim.ended||navMap.active||previewEpoch!==null);
     if(sim.ocean){
@@ -1685,7 +1693,7 @@ function run(){
         const still=departure(sim.filmClock,sim.own,{});
         $('parkIntro').style.setProperty('--veil',String(still.fade));
         $('filmBar').style.width=(100*still.clock/filmLength)+'%';
-        t('filmTitle',tr('戦艦132m級　出港用意','132 M BATTLESHIP　/　PREPARE TO SAIL'));
+        t('filmTitle',tr('戦艦 131.7m級　出港用意','131.7 M BATTLESHIP　/　PREPARE TO SAIL'));
         const caption=still.park?tr('横須賀・三笠公園','Yokosuka · Mikasa Park'):tr('三笠公園沖','Off Mikasa Park');
         t('filmCaption',caption+(waiting?tr('　·　AIS取得中',' · Loading AIS'):''));
         view.draw(sim,false,sim.filmClock,en,true);
@@ -1693,7 +1701,7 @@ function run(){
       }
       leavePark();
     }
-    const running=!boatFrame&&!paused&&!hasModal()&&!sim.ended;
+    const running=(!sim.visit||sim.visit.solid)&&!boatFrame&&!paused&&!hasModal()&&!sim.ended;
     if(!running)pilotHUD.cancel();
     ambience.update(sim,running,view);
     if(running) {
@@ -1817,7 +1825,8 @@ function run(){
       mapDirty=false;
     }
     else if(!navMap.active&&sim.signal&&!clean&&!$('chart').classList.contains('folded'))chart.draw(sim,en);
-    autoHUD(clean||sim.atPark||navMap.active||previewEpoch!==null||hasModal());
+    drawWinter(clean||navMap.active||hasModal()||sim.cover, en);
+    autoHUD(clean||!!sim.visit||sim.atPark||navMap.active||previewEpoch!==null||hasModal());
     berthHUD(sim,tr,!clean&&!sim.atPark&&!navMap.active&&previewEpoch===null&&!paused&&!hasModal());
     marineHUD(sim,en,!clean&&!sim.atPark&&!sim.ended&&!navMap.active&&previewEpoch===null&&!hasModal());
     nahaHUD(sim,tr,!clean&&!sim.atPark&&!navMap.active&&previewEpoch===null&&!hasModal()&&!launch.isOpen());
@@ -1826,7 +1835,15 @@ function run(){
     if(!checkpoints.isOpen()&&!sim.rescue)radio.update();
     requestAnimationFrame(frame);
   }
+  const drawWinter=winterControls(()=>sim,()=>{mapDirty=true;setBow(false);});
+  function openWinter(){
+    launch.close();previewEpoch=null;select.value='yoshikura-escort150';
+    sky='fair';chosenEpoch=Date.parse('2026-12-31T16:08:00+09:00');drift=false;captured=null;
+    request={at:chosenEpoch,ids:[],y4:true};restart('y4');
+  }
+  $('launchY4').addEventListener('click',openWinter);
   launch.home();
+  if(new URLSearchParams(location.search).get('visit')==='y4')openWinter();
   try{if(localStorage.getItem('uraga.language')==='en'&&!en)$('language').click();}catch{}
   frame(performance.now());$('loading').hidden=true;
 }

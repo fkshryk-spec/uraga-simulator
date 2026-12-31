@@ -1,14 +1,17 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import ships from '../data/ships.json' with {type:'json'};
-import {quayPoint,tatsumiStarts,tatsumiBed,inTatsumiYard,roadBridge} from '../src/tatsumi.js';
-import {soundings,depthAt,missingHullDepth} from '../src/depth.js';
+import {quayPoint,tatsumiStarts,tatsumiBed,inTatsumiYard,roadBridge,shibauraPoint,shibauraBed,shibauraCue} from '../src/tatsumi.js';
+import {soundings,depthAt,missingHullDepth,depthEvidence} from '../src/depth.js';
+import {setDocking,rudderPreset} from '../src/docking-drive.js';
 import {unproject} from '../src/coordinates.js';
 import {routeDepthSections} from '../src/depth-chart.js';
 import {startWest} from '../src/western.js';
 import {advanceFrame} from '../src/simulation.js';
 import {demand} from '../src/coastal-berth.js';
-import {commandSpeed} from '../src/orders.js';
+import {commandSpeed,commandHelm} from '../src/orders.js';
+import {shibauraPreset,shibauraFace} from '../src/tatsumi.js';
+import {tokyoFairways} from '../src/tokyo-fairways.js';
 import {globeAreas} from '../src/globe-areas.js';
 
 function start(part,id='coastal499'){
@@ -89,15 +92,84 @@ test('Tatsumi · turn parallel from the east, berth starboard side and secure li
   for(let i=0;i<36;i++)advanceFrame(s,1);
   assert.ok(s.mooring.work.brake&&s.berthFace.gap<1.2);
 });
-test('Shibaura start keeps the ship parallel, shows the Aomi detour, and marks missing soundings',()=>{
+test('S2/S3 is separate from the east quay, parallel to the west landing, and keeps the Aomi approach',()=>{
   for(const id of ['coastal499','ropax']){
     const a=start(130,id),b=start(150,id);
-    assert.ok(Math.hypot(a.own.x-b.own.x,a.own.z-b.own.z)<.01);
-    assert.ok(Math.abs(Math.sin(a.own.heading-b.own.heading))<1e-5);
+    assert.ok(Math.hypot(a.own.x-b.own.x,a.own.z-b.own.z)>700);
+    assert.ok(Math.abs(a.own.heading*180/Math.PI-359.591)<.01);
+    assert.ok(Math.abs(b.own.heading*180/Math.PI-202.732)<.01);
+    assert.equal(depthEvidence(unproject(b.own)),null);
+    assert.match(shibauraCue(b.own.spec,(_,en)=>en),/18 m off/);
+    advanceFrame(b,1);
+    assert.ok(b.berthFace.parallel&&b.berthFace.side===1&&Math.abs(b.berthFace.gap-18)<.01);
     assert.ok(b.west.path.some(p=>p.z> -39000));
     const {gaps,known,shoals}=routeDepthSections(b.west.path,b.own.spec);
     assert.ok(gaps.length&&known.length&&shoals.length);
     const end=b.west.path.at(-1),goal=quayPoint(345,0);
     assert.ok(Math.hypot(end.x-goal.x,end.z-goal.z)<40);
+    assert.ok(Math.hypot(end.x-5635,end.z+43349)<.01);
+    const turn=b.west.path.at(-2);
+    const heading=Math.atan2(end.x-turn.x,turn.z-end.z);
+    assert.ok(!b.coast.ground({...end,heading,spec:b.own.spec}));
+    assert.ok(Math.abs(heading*180/Math.PI-83.35)<5);
   }
+});
+test('S2/S3 shallow apron does not deepen with draft or spread to the basin',()=>{
+  const sim=start(150,'jetfoil30'),p=unproject(sim.own);
+  assert.equal(depthEvidence(p).depth,2.7);
+  assert.equal(depthAt(p),2.7+1.134);
+  assert.equal(soundings(p,sim.epoch,2.2).depth,soundings(p,sim.epoch,6).depth);
+  assert.equal(depthEvidence(unproject(quayPoint(345,10))).depth,5);
+  for(const [t,d] of [[-1,6],[162,6],[100,-1],[109,16]])
+    assert.equal(shibauraBed(unproject(shibauraPoint(t,d))),null);
+  advanceFrame(sim,1);
+  assert.ok(Math.abs(sim.berthFace.gap-6)<.01&&!sim.ended);
+  const ferry=start(150,'ropax');
+  assert.ok(setDocking(ferry,true)&&rudderPreset(ferry,'open'));
+  const o=ferry.own.docking.order;
+  assert.ok(o.portRudder<0&&o.portRudder===-o.starboardRudder);
+});
+test('S2/S3 departure moves to port and clears the south spur under the joystick',()=>{
+  const s=start(150),b=s.own,p=s.west.path[1];
+  const dist=()=>Math.hypot(p.x-b.x,p.z-b.z);
+  for(let t=0;t<225&&dist()>1;t++){
+    demand(s,-.9);
+    advanceFrame(s,1);
+    assert.ok(!s.ended&&!s.crossing?.stop&&!s.mooring);
+  }
+  assert.ok(dist()<1.1,dist());
+});
+test('Easy departure uses a shallow boat at the landing and can turn off under power',()=>{
+  const {id,part,key}=shibauraPreset,s=start(part,key),b=s.own;
+  assert.equal(id,s.mode);assert.equal(part,150);
+  assert.ok(b.spec.draft<shibauraFace.depth);
+  assert.equal(depthEvidence(unproject(b)).depth,2.7);
+  commandSpeed(b,3);commandHelm(b,-20);
+  for(let t=0;t<81;t++){
+    if(b.heading*180/Math.PI<112)commandHelm(b,0);
+    advanceFrame(s,1);
+    assert.ok(!s.ended&&!s.mooring&&!s.crossing?.stop);
+  }
+  assert.ok(b.x>400);
+  assert.deepEqual(tokyoFairways.map(r=>[r.width,r.bed]),[[[600,700],[-15,-16]],[[300],[-12]],[[300,550],[-12]]]);
+});
+test('Easy trip · the final leg lets the outboard stop and tie up without sideways thrust',()=>{
+  const {part,key}=shibauraPreset,s=start(part,key),b=s.own;
+  const [a,end]=s.west.path.slice(-2);
+  const heading=Math.atan2(end.x-a.x,a.z-end.z);
+  // Isolate the last straight leg here. The full voyage uses engine and helm inputs.
+  Object.assign(b,{x:a.x,z:a.z,heading});
+  commandSpeed(b,3);
+  let stopping=false;
+  for(let t=0;t<120&&!s.mooring;t++){
+    if(Math.hypot(end.x-b.x,end.z-b.z)<6)stopping=true;
+    if(stopping)commandSpeed(b,b.speed>.2?-3:0);
+    advanceFrame(s,1);
+    assert.ok(!s.ended&&!s.crossing?.stop);
+  }
+  assert.ok(stopping);
+  assert.equal(s.mooring?.side,-1);
+  for(let i=0;i<55;i++)advanceFrame(s,1);
+  assert.ok(s.mooring?.work.brake&&s.berthFace.gap<1.2);
+  assert.equal(b.speed,0);
 });

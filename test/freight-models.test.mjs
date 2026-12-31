@@ -139,3 +139,17 @@ test('Historical and icebreaking ship IDs keep distinct generic bilingual displa
     }
   }
 });
+
+test('Bilingual vessel labels agree with launch options and sourced lengths',()=>{
+  const shell=readFileSync(new URL('../src/shell.html',import.meta.url),'utf8');
+  for(const id of ['escort','escort150','escort133','escort161','escort248','yamato263','mikasa','shimakaze','yukikaze','hibiki','usCarrier','usCruiser','kurofune']){
+    const source=sourceLedger.vessels[id], [ja,en]=source.name;
+    const length=id==='usCruiser'?567*3048/10000:ships[id].length;
+    assert.equal(ships[id].name,ja);
+    assert.ok(ja.includes(' '+length+'m級'),ja);
+    assert.ok(en.startsWith(length+' m '),en);
+    assert.ok(source.refs.some(r=>r.url&&r.scope[0].includes(String(length))),id);
+    const options=shell.split('\n').filter(s=>s.includes('<option value="'+id+'"'));
+    assert.ok(options.length>0&&options.every(s=>s.includes(ja)&&s.includes(en)),id);
+  }
+});

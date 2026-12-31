@@ -1,3 +1,4 @@
+import {onVisitPier} from './visit-pier.js';
 import * as T from 'three';
 import {portForm,portRound} from './pier-parts.js';
 import {nearbyQuays} from './coastal-berth.js';
@@ -70,6 +71,7 @@ export function quayFittings(root,decode){
       rows.push([p.x-b.x,y,p.z-b.z,w,h,d,angle,c]);
     }
     for(const e of nearbyQuays(sim)){
+      if(sim.visit&&onVisitPier((e.x+e.u)*.5,(e.z+e.v)*.5))continue;
       const {count:n,cap}=bollardLayout(e),h=e.height,yaw=-Math.atan2(e.v-e.z,e.u-e.x);
       // The visual terrain can be below the estimated working height of
       // the berth. Seat the crew, posts and fender hangers on one coping.

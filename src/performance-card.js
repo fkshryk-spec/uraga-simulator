@@ -29,7 +29,7 @@ function stopTrial(spec,knots){
 function turnTrial(spec){
   // Compare each coastal model at its own service speed with full helm.
   // Existing models retain their original 12 kt / 30° trials.
-  const knots=spec.coastal499?spec.serviceKnots:12;
+  const knots=spec.mainRudder?.trialKnots??(spec.coastal499?spec.serviceKnots:12);
   const b=setCruise(createBoat(spec),knots);
   const angle=spec.coastal499?rudderRange(spec):trialHelm(spec);
   commandHelm(b,angle);
@@ -66,6 +66,7 @@ export function performanceTrials(spec){
 }
 
 function propulsor(p,tr){
+  if(p.mainRudder)return tr('蒸気タービン4軸・15万馬力・主舵操舵（副舵中央）','Four turbine shafts · 150,000 PS · main rudder, auxiliary amidships');
   if(p.model==='jetfoil30')return tr('ウォータージェット2基・偏向器・船首スラスター','Twin waterjets, deflectors and bow thruster');
   if(p.appearance==='container400')return tr('1軸・固定ピッチ、船首スラスター2基一括','Single FPP · paired bow thrusters, common control');
   if(p.coastal499)return p.joystick?

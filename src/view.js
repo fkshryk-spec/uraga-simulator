@@ -1,3 +1,4 @@
+import {makeWinterView} from './winter-view.js';
 import {rotorDisplay} from './rotor-display.js';
 import {shodoTide} from './shodo.js';
 import {bayTransit} from './bay-transit.js';
@@ -125,6 +126,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   let polarView,polarLoading=false;
   const loopCentre=project(139.7564,35.63735);
   let shibaura,shibauraLoading=false;
+  let tokyoWorks,tokyoWorksLoading=false;
   let tatsumi,tatsumiLoading=false;
   let isePorts,iseLoading=false;
   let nagoya,nagoyaLoading=false;
@@ -156,6 +158,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     try{return await (await modelTools()).decode(pack,readPack);}
     finally{landmarks--;}
   };
+  const winter=makeWinterView(T,scene);
   const smallCraft=tenderView(T,scene);
   const patrol=coastView(T,async()=>(await modelTools()).decode(AIS_WHITE_GLB,readPack));
   const rescue=rescueView(T,scene,async()=>(await modelTools()).decode(RESCUE_GLB,readPack));
@@ -380,7 +383,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     if(!groups.has(id)){
       const {model,length,beam}=b.spec;
-      const body=makeBoat(appearance,length,beam,b.spec.variant,b.spec.sternMark);
+      const body=makeBoat(appearance,length,beam,b.spec.variant);
       body.userData.coastKey=b.spec.coastKey;
       body.userData.reference=!!b.reference;
       if(b.reference)body.traverse(p=>{
@@ -417,7 +420,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const bank=lift?clamp(-Math.atan(rate*b.speed/9.80665),-12*RAD,12*RAD)*lift:0;
     body.position.set(b.x,.015+damping*(motion?.y??Math.sin(t*1.61)*.034*scale),b.z);
     body.rotation.set(damping*(motion?.pitch??Math.cos(t*1.61)*.008*scale),-b.heading,
-      damping*(motion?.roll??Math.sin(t*.91)*.011*scale)+(1-lift)*clamp(rate*-.11,-.11,.11)+bank,'YXZ');
+      damping*(motion?.roll??Math.sin(t*.91)*.011*scale)+(b.turnHeel??(1-lift)*clamp(rate*-.11,-.11,.11))+bank,'YXZ');
   }
 
   const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere();
@@ -690,14 +693,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     bayWater(inBay&&!renderer.compat,local);
     shelf(renderer.compat?null:sim.west?.geography);
     env.uniforms.extent.value.fromArray(sim.west?.geography.bounds??coast.bounds);
-    const h=b.heading,escort=b.spec.model==='escort',foil=b.spec.model==='jetfoil30',civil=foil||isMerchant(b.spec);
+    const h=b.heading,escort=b.spec.model==='escort'||b.spec.appearance==='yamato263',foil=b.spec.model==='jetfoil30',civil=foil||isMerchant(b.spec);
     // Keep the sea, floating marks, hulls and eye in a sea-relative frame.
     const offset=sim.level?.offset??0;
     showMemorial(offset,inBay&&dist(b,site)<9500,parked||b.spec.appearance!=='mikasa');
     env.land.position.y=-offset;
     scene.userData.tideOffset=offset;
     streaming=shore(b,overview&&!bow,offset,reduced||detail===3,inBay&&!sim.cover);
-    streaming=west.update(inBay&&!sim.cover?b:null,offset,sim.epoch+sim.time*1000,day,reduced||detail>=2)||streaming;
+    streaming=west.update(inBay&&!sim.cover?b:null,offset,sim.epoch+sim.time*1000,day,reduced||detail>=2,wave)||streaming;
     streaming=env.surface.updateYokosuka(inBay&&!sim.cover,b,reduced||detail>=2||(canvas.dataset.quality!=='high'&&Math.min(canvas.clientWidth,canvas.clientHeight)<540))||streaming;
     streaming=env.surface.updateBay(inBay&&!sim.cover&&!renderer.compat,b,reduced||detail>=2||canvas.clientWidth<820)||streaming;
     streaming=env.surface.update(inBay&&!sim.cover&&!renderer.compat,reduced||detail>=2||canvas.clientWidth<820,b.z< -11600)||streaming;
@@ -727,6 +730,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(fleetPending||fleet?.pending)streaming=true;
     const domestic=!foreign(sim.mode)&&!foreign(sim.own.chartKey);
     if(!parked)place(b,ownId,time,domestic);
+    if(winter.draw(sim,groups.get(ownId),offset,day))streaming=true;
     if(!parked&&!sim.cover&&(sim.berthFace||sim.mooring))bindHullSection(sim.own,groups.get(ownId));
     const cabin=showWheelhouse(look,bow,optics,film||sim.cover||renderer.compat,showInterior);
     const side=bow&&!film&&!clean?sightLabel(look,en):'';
@@ -824,6 +828,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(shift)camera.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,shift,canvas.clientWidth,canvas.clientHeight);
     else if(camera.view?.enabled)camera.clearViewOffset();
     camera.updateProjectionMatrix();
+    if(!bow&&!overview)winter.setCamera(camera,sim);
     env.update(camera,b,time,sim.tender);
     rainField.update(camera,time,rain*(detail===3?.24:detail===2?.6:1),wind,from,day,plan,reduced||detail>=2);
     yokosukaWalls(camera,sim.time,day,offset,!inBay,renderer.getPixelRatio());
@@ -842,6 +847,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     bayRail(sim,camera,day,offset,plan,reduced||renderer.compat);
     kimitsu(sim,camera,day,offset,plan,reduced||renderer.compat);
     quayRoot.visible=!plan&&!sim.cover;
+    quayRoot.userData.landingVisible=west.landingVisible;
     if(rescue(sim,camera,day))streaming=true;
     hose.update(sim,groups.get(ownId),groups.get(receiverId));
     if(quayRoot.visible&&fittings.update(sim,offset,day,groups.get(ownId)))streaming=true;
@@ -862,6 +868,16 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     if(shibauraLoading)streaming=true;
     if(shibaura)shibaura.update(nearLoop,loopCentre,offset,day);
+    const nearWorks=inBay&&!sim.cover&&!plan&&!renderer.compat&&
+      Math.hypot(camera.position.x-4100,camera.position.z+40300)<8400;
+    if(nearWorks&&!tokyoWorksLoading&&tokyoWorks===undefined&&typeof TOKYO_WORKS_PACK!=='undefined'){
+      tokyoWorksLoading=true;
+      loadModelLayer(TOKYO_WORKS_PACK).then(layer=>{
+        if(finished)layer.dispose();else tokyoWorks=layer;
+      }).catch(e=>{tokyoWorks=false;console.warn('Tokyo coast',e);}).finally(()=>{tokyoWorksLoading=false;});
+    }
+    if(tokyoWorksLoading)streaming=true;
+    if(tokyoWorks)tokyoWorks.update(nearWorks,offset,day);
     const tatsumiRange=inBay&&!sim.cover&&!plan&&!renderer.compat?
       Math.hypot(camera.position.x-5849,camera.position.z+43405):Infinity;
     const nearTatsumi=tatsumiRange<3200;
@@ -977,6 +993,15 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     shipLights(sim,camera,groups,ownId,day,overview&&!bow,renderer.getPixelRatio());
     near.sort((a,c)=>Number(!!c.line)-Number(!!a.line)||dist(a,b)-dist(c,b));
     let k=0;
+    if(sim.visit&&!sim.cover){
+      for(const m of [...sim.visit.tugs,sim.visit.launch]){
+        const speed=m.speed??Math.hypot(m.vx,m.vz);
+        const heading=m.speed!=null?m.heading:Math.atan2(m.vx,-m.vz);
+        m.water??={spec:m===sim.visit.launch?{length:7.8,beam:2.8}:{length:28.4,beam:8.6}};
+        Object.assign(m.water,{speed,heading,x:m.x,z:m.z});
+        trails[k++](m.water,sim.time);
+      }
+    }
     for(const other of near) {
       if(dist(b,other)<3000&&other.speed*(other.giveWayFactor??1)>1.1 && k<(detail===3?2:detail===2?5:trails.length)&&k<trails.length) trails[k++](poseAt(other,sim),sim.time);
     }
@@ -1110,6 +1135,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       try{
         finished=true;rotors.dispose();patrol.dispose();players.dispose();harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
         shibaura?.dispose?.();
+        tokyoWorks?.dispose?.();
         tatsumi?.dispose?.();
         isePorts?.dispose?.();
         mainland?.dispose?.();

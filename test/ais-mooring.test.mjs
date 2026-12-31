@@ -41,3 +41,27 @@ test('unknown heading uses only a nearby quay axis and never translates or overw
   const [u]=traffic({heading:10});
   estimateMooredHeading(u,[edge(9)]);assert.equal(u.heading,Math.PI/18);
 });
+
+test('Naval reports keep only class and unrounded reported length even if unplaced or underway',()=>{
+  const snapshot={features:[report({type:35,subtype:'試験艦',length:151.25,nav_status:0,callsign:'TEST CALL'})]};
+  const ships=readTraffic(snapshot,{},own,true);
+  assert.equal(ships[0].name,'試験艦 151.25m級');
+  for(const contacts of [ships,[]]){
+    const sim={own,traffic:contacts,feed:{snapshot}};
+    const [r]=aisRecords(sim);
+    assert.ok(r.masked);
+    assert.equal(r.name,'試験艦 151.25m級');
+    assert.equal(aisRecords(sim,true)[0].name,'151.25 m Trials vessel');
+    assert.doesNotMatch(r.key,/TEST|123456789/);
+    assert.ok(!r.p.name&&!r.p.callsign&&!r.p.mmsi);
+  }
+  const [civil]=traffic({nav_status:0,type:70,name:'TEST MARU'});
+  assert.equal(civil.name,'TEST MARU');
+  const [prefix]=traffic({nav_status:0,type:0,name:'HMS EXAMPLE'});
+  assert.ok(prefix.spec.naval);
+  assert.doesNotMatch(prefix.name,/EXAMPLE/);
+  for(const name of ['JS EXAMPLE','HMS EXAMPLE MARU','EXAMPLE']){
+    const [vessel]=traffic({type:70,name});
+    assert.equal(vessel.name,name);
+  }
+});

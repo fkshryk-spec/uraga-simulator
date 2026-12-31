@@ -12,7 +12,7 @@
 
 ## 自船と非選択モデルの計算結果
 
-全長・幅・喫水の単位は m。巡航上限を設定した船では実船の最高値と異なります。停止は各船のゲーム内上限から最大後進を指示し、初めて前進速力がゼロ以下になるまで。回頭は別に12 ktから機関指示を保って右舵30°を指示し、180°で横移動量を測りました。無風・無流、時間刻み0.05秒。最後の3列は[ゲーム内での計算値](src/dynamics.js)です。
+計算に使う長さ・幅・喫水の単位は m。表の船種名には[公表資料の全長](https://uraga-sim-dev.github.io/uraga-simulator/ship-lengths.html)を使い、運動計算値とは区別する。巡航上限を設定した船では実船の最高値と異なります。停止は各船のゲーム内上限から最大後進を指示し、初めて前進速力がゼロ以下になるまで。回頭は別に12 ktから機関指示を保って右舵30°を指示し、180°で横移動量を測りました。無風・無流、時間刻み0.05秒。最後の3列は[ゲーム内での計算値](src/dynamics.js)です。
 
 | 船 | 長 × 幅 × 喫水 | 上限 kt | 後進 kt | 旋回係数 | 制動係数 | 停止 m | 停止 秒 | 回頭横移動 m |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -27,17 +27,17 @@
 | フェリー224m級 | 224.5 × 26 × 7.4 | 32 | 8 | 3.2 | 3.6 | 560.6 | 64.5 | 715.3 |
 | プレジャーボート | 10 × 3.1 × 0.8 | 35 | 10 | 2.48 | 5 | 49.6 | 4.9 | 25.4 |
 | 1912年 大型客船 | 269.1 × 28.2 × 10.5 | 23 | 10 | 4.36 | 3.5 | 883.0 | 203.4 | 1170.1 |
-| 戦艦 三笠（航行想定） | 131.7 × 23.2 × 8.28 | 18.45 | 8 | 3.75 | 6.5 | 1472.2 | 310.6 | 342.3 |
-| 黒船 サスケハナ号（航行想定） | 78.3 × 20.4 × 6.25 | 12 | 4 | 4.4 | 4.2 | 305.2 | 85.5 | 346.4 |
-| 駆逐艦 島風（航行想定） | 129.5 × 11.2 × 4.14 | 40 | 15 | 4.25 | 6.8 | 958.3 | 77.8 | 503.7 |
-| 駆逐艦 雪風（航行想定） | 118.5 × 10.8 × 3.76 | 35.5 | 15 | 4.05 | 6.4 | 803.4 | 74.0 | 439.0 |
-| 駆逐艦 響（航行想定） | 118.5 × 10.36 × 3.811 | 34.59 | 15 | 4.15 | 6.1 | 767.7 | 72.4 | 449.2 |
-| 護衛艦150m級 | 151 × 17.4 × 5.3 | 30 | 15 | 3.88 | 3.2 | 479.5 | 56.3 | 520.7 |
-| 護衛艦248m級 | 248 × 38 × 7.1 | 30 | 15 | 3.88 | 3.2 | 793.5 | 93.2 | 860.1 |
-| 護衛艦161m級 | 161 × 21 × 6.2 | 30 | 15 | 3.88 | 3.2 | 514.7 | 60.5 | 558.8 |
-| 護衛艦133m級 | 133 × 16.3 × 4.7 | 30 | 15 | 3.88 | 3.2 | 426.9 | 50.1 | 461.9 |
-| 巡洋艦173m級 | 172.82 × 16.76 × 10.06 | 30 | 12 | 3.9 | 4.1 | 488.0 | 56.7 | 673.2 |
-| 航空母艦333m級 | 332.85 × 76.8 × 11.9 | 30 | 12 | 4.1 | 5.5 | 1593.7 | 174.5 | 1358.9 |
+| 戦艦 131.7m級（航行想定） | 131.7 × 23.2 × 8.28 | 18.45 | 8 | 3.75 | 6.5 | 1472.2 | 310.6 | 342.3 |
+| 外輪船 78.3m級（航行想定） | 78.3 × 20.4 × 6.25 | 12 | 4 | 4.4 | 4.2 | 305.2 | 85.5 | 346.4 |
+| 駆逐艦 129.5m級（航行想定） | 129.5 × 11.2 × 4.14 | 40 | 15 | 4.25 | 6.8 | 958.3 | 77.8 | 503.7 |
+| 駆逐艦 118.5m級 A（航行想定） | 118.5 × 10.8 × 3.76 | 35.5 | 15 | 4.05 | 6.4 | 803.4 | 74.0 | 439.0 |
+| 駆逐艦 118.5m級 B（航行想定） | 118.5 × 10.36 × 3.811 | 34.59 | 15 | 4.15 | 6.1 | 767.7 | 72.4 | 449.2 |
+| 護衛艦 151m級 | 151 × 17.4 × 5.3 | 30 | 15 | 3.88 | 3.2 | 479.5 | 56.3 | 520.7 |
+| 護衛艦 248m級 | 248 × 38 × 7.1 | 30 | 15 | 3.88 | 3.2 | 793.5 | 93.2 | 860.1 |
+| 護衛艦 161m級 | 161 × 21 × 6.2 | 30 | 15 | 3.88 | 3.2 | 514.7 | 60.5 | 558.8 |
+| 護衛艦 133m級 | 133 × 16.3 × 4.7 | 30 | 15 | 3.88 | 3.2 | 426.9 | 50.1 | 461.9 |
+| 巡洋艦 172.8216m級 | 172.82 × 16.76 × 10.06 | 30 | 12 | 3.9 | 4.1 | 488.0 | 56.7 | 673.2 |
+| 航空母艦 332.85m級 | 332.85 × 76.8 × 11.9 | 30 | 12 | 4.1 | 5.5 | 1593.7 | 174.5 | 1358.9 |
 | ASEV（想定モデル） | 190 × 25 × 7 | 30 | 15 | 3.88 | 3.25063 | 617.9 | 72.5 | 659.3 |
 
 基準長 L は運動計算用の referenceLength、未指定なら全長です。旋回半径の基準は L × 旋回係数 ÷ 2。制動の基準加速度は上限速力（m/s）の二乗 ÷（2 × L × 制動係数）。推力遅れや速力による変化を加えます。元の資料から実船の係数を決定できない場合、係数はゲーム上の仮定です。
@@ -68,7 +68,7 @@
 | 船 | 公表・報告値 | 推定・計算方法 |
 |---|---|---|
 | 1912年 大型客船 | [英国王立博物館グリニッジ](https://www.rmg.co.uk/collections/research-guides/research-guide-d1-rms-titanic-fact-sheet)の全長882.75 ftと幅92.5 ftを換算し269.1 × 28.2 m。航海21 kt、最大推定23～24 ktの下限を採用。[英国調査報告](https://titanicinquiry.org/BOTInq/BOTReport/botRepTitanic.php)の満載喫水34 ft 7 inを約10.5 mに丸めました。レシプロ2基とタービン1基の3軸。[研究団体の諸元表](https://titanicinternationalsociety.org/wp-content/uploads/2020/02/titanic-fact-sheet.pdf)の排水量52,310 tons、出力46,000 hpを記録。トンの単位区分は未確認。 | [試運転の解説資料](https://www.museumsworcestershire.org.uk/wp-content/uploads/2021/05/8.-Sea-Trials.pdf)を参考に20 ktから850 yd（777.24 m）。195秒は指定された校正目標で、一次資料での裏付けは未確認。[停止試験](test/liner1912.test.mjs)で推力係数2.30185・0.40353、応答10秒、切替8秒を使用。[大学講義資料](https://web.mst.edu/rogersda/american%26military_history/TITANIC%20LECTURE%20NOTES.pdf)の検索抜粋にある3,850 ftを直径と仮定し、0.3048倍して全長で割り旋回係数4.36。試験条件は未確認。後進と前進中間段は仮定。 |
-| ASEV（選択不可） | [建造報道](https://trafficnews.jp/post/738542)で約190 × 25 m、基準約12,000 t、約30 kt。公試の確認値はありません。 | [まや型の主要目](https://www.mod.go.jp/msdf/equipment/ships/ddg/maya/)に既存モデルの係数を仮定。旋回基準径659.6 m × 190/170 = 737.2 m。制動基準は544 m × (12000/8200)^(1/3) ≈ 617.6 m。喫水7 m、後進15 kt、応答、構造物の寸法は仮設定。[推定一覧](ASEV.md) |
+| ASEV（選択不可） | [建造報道](https://trafficnews.jp/post/738542)で約190 × 25 m、基準約12,000 t、約30 kt。公試の確認値はありません。 | [護衛艦 170m級の主要目](https://www.mod.go.jp/msdf/equipment/ships/ddg/maya/)に既存モデルの係数を仮定。旋回基準径659.6 m × 190/170 = 737.2 m。制動基準は544 m × (12000/8200)^(1/3) ≈ 617.6 m。喫水7 m、後進15 kt、応答、構造物の寸法は仮設定。[推定一覧](ASEV.md) |
 
 ## コンテナ船、タンカー、カーフェリー、プレジャーボート
 
@@ -102,15 +102,15 @@
 
 ## 歴史船5隻
 
-級の要目、個艦の試験についての報道、ゲームで選べる値を分けた。三笠の1902年の記事は誌面を照合した。その他は公開要目表、研究者の回顧、公開資料の該当箇所に基づく。各艦の公試成績原簿や操艦号令の原本までは確認できていない。
+級の要目、個艦の試験についての報道、ゲームで選べる値を分けた。戦艦 131.7m級の1902年の記事は誌面を照合した。その他は公開要目表、研究者の回顧、公開資料の該当箇所に基づく。各艦の公試成績原簿や操艦号令の原本までは確認できていない。
 
 | 対象 | 公表値・試験条件と出典 | ゲームへの反映と確度 |
 |---|---|---|
-| 三笠 | [三笠保存会](https://kinenkan-mikasa.or.jp/kids/mikasa/sobi.html) は長さ122 m、幅23 m、排水量15,140トン、18 kt、15,000馬力。[艦別要目の二次資料](https://www.kasado.net/Battleships/Japan/Mikasa_1902.html) は全長131.7 m、水線長126.5 m、垂線間長122 m、幅23.2 m、喫水8.28 m。[1902年の米海軍協会誌 pp.119–120](https://archive.org/details/sim_united-states-naval-institute-proceedings_1902-03_28_1/page/119/mode/1up) は保証18 ktに対し深水試験18.6 kt・16,400指示馬力、6時間石炭消費試験17.3 kt・12,235指示馬力。試験時15,200トン、喫水27 ft 2 in | 船体は全長、運動計算は水線長。喫水は27 ft 2 inを換算して8.28 m。保存会のトンを英トンと仮定し、15,140 × 1.0160469 ≈ 15,383 t。上限18.45 ktはゲームの設定値。記事の深水試験値とは異なる。米海軍協会誌は当時の記事であり、日本海軍の公式成績表とは区別する |
-| 島風 | [特設艦船データベース要目表 No.189](https://www.tokusetsukansen.jpn.org/J/Data/K121.pdf#page=5) に全長129.5 m、幅11.2 m、喫水4.14 m、75,000馬力、39 kt。[『船舶』掲載の回顧](https://zousen-shiryoukan.jasnaoe.or.jp/wp/wp-content/uploads/item/senpaku/senpaku-vol57-02.pdf#page=93) は39 ktと過負荷全力40.90 ktを区別。[模型説明書](https://cdn.simba-dickie-group.de/downloads/300031460/300031460_Shimakaze.pdf#page=1) は全力2,921トン・40.37 kt、105%過負荷2,894トン・79,240馬力・40.9 kt | 寸法は要目表、排水量は全力試験の記載値2,921を採用。喫水がその試験時の値かは未確認。上限40 ktはシミュレーター用。全力時の馬力は説明書の検索テキストと既存データに差があり、原表での確定は保留 |
-| 雪風 | [海上自衛隊第1術科学校の公開模型資料 p.2](https://www.mod.go.jp/msdf/onemss/pepakurafuto/yukikaze-zumen.pdf#page=2) に全長118.5 m、基準排水量2,000 t、速力35.5 kt。[新造時要目をまとめた二次資料](https://www7a.biglobe.ne.jp/~kure_chin/photo/nagasako/park_nagasako00a/park_nagasako058/zspec_yukikaze.html) は水線最大幅10.8 m、喫水3.76 m、公試排水量2,500 t、52,000馬力、35.0 kt | 速力上限は前者の35.5 kt、幅・喫水・公試排水量は後者。35.0と35.5の差の理由は未確認。35.5 ktを個艦の公試実測と断定しない |
-| 響 | [『船の科学』第17巻第8号の復旧・性能改善後の要目表、PDF p.112](https://zousen-shiryoukan.jasnaoe.or.jp/wp/wp-content/uploads/item/funenokagaku/funenokagaku-vol17-08.pdf#page=112) は響の欄に全長118.5 m、最大幅10.36 m、公試排水量2,426.582トン、同喫水3.811 m、50,133馬力、383 rpm、速力34.59 kt | 掲載値を採用。復旧・性能改善後の条件に限る。同表の乾舷2.607 m、GM 0.848 m、KG 4.062 mは参考情報。復原性の実船計算には使用していない |
-| 黒船・サスケハナ | [米海軍歴史遺産司令部 DANFS](https://www.history.navy.mil/research/histories/ship-histories/danfs/s/susquehanna-i.html) は長さ257 ft、幅45 ft、喫水20 ft 6 in、2,450トン。[Silverstone『The Sailing Navy, 1775–1854』p.72](https://lcps-stamps.org/wp-content/uploads/2019/05/TheSailingNavy1775-1854Silverstone-2006.pdf#page=93) は257 ftを垂線間長とし、外輪込みの全幅69 ft、喫水19 ft 6 in、排水量3,824トン、1,450指示馬力、12 ktと記載 | 1 ft = 0.3048 m。長さ78.3 mは垂線間長をモデル全長に流用。船体幅13.72 mと喫水6.25 mは米海軍の値を換算。全幅69 ftの換算は21.03 mで、旧設定20.4 mとは差がある。排水量は英トンと仮定し3,824 × 1.0160469 ≈ 3,885 t。2,450トンは別欄。上限12 ktは艦歴表の値、航海8 ktはゲーム用 |
+| 戦艦 131.7m級 | [記念艦保存団体](https://kinenkan-mikasa.or.jp/kids/mikasa/sobi.html) は長さ122 m、幅23 m、排水量15,140トン、18 kt、15,000馬力。[艦別要目の二次資料](https://www.kasado.net/Battleships/Japan/Mikasa_1902.html) は全長131.7 m、水線長126.5 m、垂線間長122 m、幅23.2 m、喫水8.28 m。[1902年の米海軍協会誌 pp.119–120](https://archive.org/details/sim_united-states-naval-institute-proceedings_1902-03_28_1/page/119/mode/1up) は保証18 ktに対し深水試験18.6 kt・16,400指示馬力、6時間石炭消費試験17.3 kt・12,235指示馬力。試験時15,200トン、喫水27 ft 2 in | 船体は全長、運動計算は水線長。喫水は27 ft 2 inを換算して8.28 m。保存会のトンを英トンと仮定し、15,140 × 1.0160469 ≈ 15,383 t。上限18.45 ktはゲームの設定値。記事の深水試験値とは異なる。米海軍協会誌は当時の記事であり、日本海軍の公式成績表とは区別する |
+| 駆逐艦 129.5m級 | [特設艦船データベース要目表 No.189](https://www.tokusetsukansen.jpn.org/J/Data/K121.pdf#page=5) に全長129.5 m、幅11.2 m、喫水4.14 m、75,000馬力、39 kt。[『船舶』掲載の回顧](https://zousen-shiryoukan.jasnaoe.or.jp/wp/wp-content/uploads/item/senpaku/senpaku-vol57-02.pdf#page=93) は39 ktと過負荷全力40.90 ktを区別。[模型説明書](https://cdn.simba-dickie-group.de/downloads/300031460/300031460_Shimakaze.pdf#page=1) は全力2,921トン・40.37 kt、105%過負荷2,894トン・79,240馬力・40.9 kt | 寸法は要目表、排水量は全力試験の記載値2,921を採用。喫水がその試験時の値かは未確認。上限40 ktはシミュレーター用。全力時の馬力は説明書の検索テキストと既存データに差があり、原表での確定は保留 |
+| 駆逐艦 118.5m級 A | [海上自衛隊第1術科学校の公開模型資料 p.2](https://www.mod.go.jp/msdf/onemss/pepakurafuto/yukikaze-zumen.pdf#page=2) に全長118.5 m、基準排水量2,000 t、速力35.5 kt。[新造時要目をまとめた二次資料](https://www7a.biglobe.ne.jp/~kure_chin/photo/nagasako/park_nagasako00a/park_nagasako058/zspec_yukikaze.html) は水線最大幅10.8 m、喫水3.76 m、公試排水量2,500 t、52,000馬力、35.0 kt | 速力上限は前者の35.5 kt、幅・喫水・公試排水量は後者。35.0と35.5の差の理由は未確認。35.5 ktを個艦の公試実測と断定しない |
+| 駆逐艦 118.5m級 B | [『船の科学』第17巻第8号の復旧・性能改善後の要目表、PDF p.112](https://zousen-shiryoukan.jasnaoe.or.jp/wp/wp-content/uploads/item/funenokagaku/funenokagaku-vol17-08.pdf#page=112) は該当欄に全長118.5 m、最大幅10.36 m、公試排水量2,426.582トン、同喫水3.811 m、50,133馬力、383 rpm、速力34.59 kt | 掲載値を採用。復旧・性能改善後の条件に限る。同表の乾舷2.607 m、GM 0.848 m、KG 4.062 mは参考情報。復原性の実船計算には使用していない |
+| 外輪船 78.3m級 | [米海軍歴史遺産司令部 DANFS](https://www.history.navy.mil/research/histories/ship-histories/danfs/s/susquehanna-i.html) は長さ257 ft、幅45 ft、喫水20 ft 6 in、2,450トン。[Silverstone『The Sailing Navy, 1775–1854』p.72](https://lcps-stamps.org/wp-content/uploads/2019/05/TheSailingNavy1775-1854Silverstone-2006.pdf#page=93) は257 ftを垂線間長とし、外輪込みの全幅69 ft、喫水19 ft 6 in、排水量3,824トン、1,450指示馬力、12 ktと記載 | 1 ft = 0.3048 m。[横須賀市掲載の資料 p.1](https://www.city.yokosuka.kanagawa.jp/2150/nagekomi/documents/release_1.pdf#page=1)の全長78.3 mを表示。ほかの資料にある垂線間長とは区別する。船体幅13.72 mと喫水6.25 mは米海軍の値を換算。全幅69 ftの換算は21.03 mで、旧設定20.4 mとは差がある。排水量は英トンと仮定し3,824 × 1.0160469 ≈ 3,885 t。2,450トンは別欄。上限12 ktは艦歴表の値、航海8 ktはゲーム用 |
 
 ### 歴史船の操縦特性
 
@@ -118,14 +118,14 @@
 
 | 対象 | 基準長 L（m） | 基準旋回直径の係数 | 制動係数 | 推力の時定数（秒） | 後進上限（kt） |
 |---|---:|---:|---:|---:|---:|
-| 三笠 | 126.5 | 3.75 | 6.5 | 120 | 8 |
-| 島風 | 129.5 | 4.25 | 6.8 | 15 | 15 |
-| 雪風 | 118.5 | 4.05 | 6.4 | 14 | 15 |
-| 響 | 118.5 | 4.15 | 6.1 | 13 | 15 |
-| 黒船 | 78.3 | 4.4 | 4.2 | 19 | 4 |
+| 戦艦 131.7m級 | 126.5 | 3.75 | 6.5 | 120 | 8 |
+| 駆逐艦 129.5m級 | 129.5 | 4.25 | 6.8 | 15 | 15 |
+| 駆逐艦 118.5m級 A | 118.5 | 4.05 | 6.4 | 14 | 15 |
+| 駆逐艦 118.5m級 B | 118.5 | 4.15 | 6.1 | 13 | 15 |
+| 外輪船 78.3m級 | 78.3 | 4.4 | 4.2 | 19 | 4 |
 
 - 基準旋回半径は L × 旋回直径係数 ÷ 2。駆逐艦3隻はさらに対水速力を6～30 ktに収め、15 ktで割った値の4分の1乗を掛ける。実際の旋回は舵角、船速、応答の遅れで変わる。
-- 三笠の旋回試験は同時代記事の「長さ400 ftの1.5倍」から直径182.88 mと換算した。大舵を維持したときにこの値へ近づける処理、時定数75秒、自然通風相当15.6 kt、機関指示の遅れ35秒と送風150秒は仮設定。記事の15 kt時の出力は7,000指示馬力弱で、補間用の6,950は仮の値。
+- 戦艦 131.7m級の旋回試験は同時代記事の「長さ400 ftの1.5倍」から直径182.88 mと換算した。大舵を維持したときにこの値へ近づける処理、時定数75秒、自然通風相当15.6 kt、機関指示の遅れ35秒と送風150秒は仮設定。記事の15 kt時の出力は7,000指示馬力弱で、補間用の6,950は仮の値。
 - 制動の基準加速度は上限速力（m/s）の2乗 ÷（2 × L × 制動係数）。推力と抵抗を別に更新するため、L × 制動係数を実測停止距離とは扱わない。後進上限、前後進の中間段、転舵速度、軸間隔とその場回頭の制限も仮設定。全船の舵角上限30°と、駆逐艦が20 kt以上のときの20°制限はゲームの操舵規則である。
 
 ## 現代の護衛艦・米海軍艦艇・巡視船艇
@@ -134,16 +134,16 @@
 
 | 対象 | 公表値・比較資料 | ゲームへの反映と確度 |
 |---|---|---|
-| 護衛艦150 m級 | [海上自衛隊「たかなみ」型](https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/) に全長151 m、幅17.4 m、喫水5.3 m、基準排水量4,650 t、ガスタービン4基2軸、速力30 kt。艦番号110は「たかなみ」 | 主要目は公表値。以前の喫水5.5 mは仮設定で、5.3 mが公表値。運動計算だけは既存モデルの基準長150 mを使用。可変ピッチの扱い、後進上限15 kt、軸間8 m、その場回頭の開始上限3 kt、機関指示の段階は仮設定 |
-| 巡洋艦173 m級 | [米海軍太平洋水上部隊のタイコンデロガ級諸元](https://www.surfpac.navy.mil/Warships/By-Class/Cruiser/) は全長567 ft、幅55 ft、満載9,754.06メートルトン、30 kt超。[NAVSEAのCG-47個艦資料 p.1](https://www.navsea.navy.mil/Portals/103/Documents/TeamShips/SEA21/InactiveShips/Historic/2011/CG47_TICONDEROGA%20DOE_FINAL%2005%2013%2015.pdf#page=1) は最大航海喫水33 ft | 長さ172.82 m、幅16.76 m、喫水10.06 mはフィートを換算し小数第2位まで丸めた。排水量9,754 tは級の公表値を丸めた。喫水は個艦値を級のモデルへ転用。公表速力の下限を目安にゲーム上限30 kt、後進12 ktは仮設定 |
-| 航空母艦333 m級 | [米海軍航空部隊ニミッツ級諸元](https://www.airpac.navy.mil/Organization/Distinguished-Visitor-Info/Important-Links-and-Info/) は全長1,092 ft、船体幅134 ft、飛行甲板幅252 ft、30 kt超。排水量は同表の約97,000 tonsと[米海軍のニミッツ紹介記事](https://www.navy.mil/Press-Office/Press-Releases/display-pressreleases/Article/2248168/nimitz-50-years-of-teamwork-and-tradition/)の100,000 tonsで差がある | 332.85 m、40.84 m、76.8 mは公表換算値。ゲームの幅には飛行甲板幅を使用。上限30 kt、後進12 kt。排水量100,000 tは紹介記事を参考にした規模の仮設定で、厳密なメートルトン換算は未確認。喫水11.9 mも仮設定。艦載機の機数・配置は演出 |
+| 護衛艦 151m級 | [海上自衛隊の主要要目](https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/) に全長151 m、幅17.4 m、喫水5.3 m、基準排水量4,650 t、ガスタービン4基2軸、速力30 kt。 | 主要目は公表値。以前の喫水5.5 mは仮設定で、5.3 mが公表値。運動計算だけは既存モデルの基準長150 mを使用。可変ピッチの扱い、後進上限15 kt、軸間8 m、その場回頭の開始上限3 kt、機関指示の段階は仮設定 |
+| 巡洋艦 172.8216m級 | [米海軍太平洋水上部隊の巡洋艦諸元](https://www.surfpac.navy.mil/Warships/By-Class/Cruiser/) は全長567 ft、幅55 ft、満載9,754.06メートルトン、30 kt超。[NAVSEAの巡洋艦資料 p.1](https://www.navsea.navy.mil/Portals/103/Documents/TeamShips/SEA21/InactiveShips/Historic/2011/CG47_TICONDEROGA%20DOE_FINAL%2005%2013%2015.pdf#page=1) は最大航海喫水33 ft | 表示全長は567 ft × 0.3048 = 172.8216 m。運動計算用の長さ172.82 m、幅16.76 m、喫水10.06 mは換算値を小数第2位まで丸めた。排水量9,754 tは級の公表値を丸めた。喫水は個艦値を級のモデルへ転用。公表速力の下限を目安にゲーム上限30 kt、後進12 ktは仮設定 |
+| 航空母艦 332.85m級 | [米海軍航空部隊航空母艦諸元](https://www.airpac.navy.mil/Organization/Distinguished-Visitor-Info/Important-Links-and-Info/) は全長1,092 ft、船体幅134 ft、飛行甲板幅252 ft、30 kt超。排水量は同表の約97,000 tonsと[米海軍の航空母艦紹介記事](https://www.navy.mil/Press-Office/Press-Releases/display-pressreleases/Article/2248168/nimitz-50-years-of-teamwork-and-tradition/)の100,000 tonsで差がある | 332.85 m、40.84 m、76.8 mは公表換算値。ゲームの幅には飛行甲板幅を使用。上限30 kt、後進12 kt。排水量100,000 tは紹介記事を参考にした規模の仮設定で、厳密なメートルトン換算は未確認。喫水11.9 mも仮設定。艦載機の機数・配置は演出 |
 | 海上保安庁の巡視船・巡視艇（他船） | [第三管区の装備紹介](https://www.kaiho.mlit.go.jp/03kanku/equip/) に複数の長さの巡視船。[函館海上保安部](https://www.kaiho.mlit.go.jp/01kanku/hakodate/concept.html) の「つがる」は105.4 × 14.6 m、「ゆきぐも」は32 × 6.5 m | 函館の2隻は寸法比較の例。巡視船艇はAIS表示専用です。すれ違い演習の2隻は民間の貨物船と作業船です。AIS船は報告寸法を優先。名称による所属判定は推定。長さ欠測は105 m、幅欠測は全長50 m未満で6.5 m、それ以上で14.6 m。喫水欠測時は全長×0.047と幅×0.48の小さい方を0.65～21 mの範囲に制限して交通判定に使用 |
 
 ### 操縦性能の根拠と計算
 
 | 項目 | 参考・仮定・計算方法 |
 |---|---|
-| 護衛艦の停止 | [米海軍協会誌 Proceedings 2002年6月号](https://www.usni.org/magazines/proceedings/2002/june/handling-arleigh-burkes-part-three) に米駆逐艦アーレイ・バーク級Flight IIAの全速から全力後進による対地停止を540 yd（約494 m）、61秒、3.2船長と記載。業界誌の記録で、日本の護衛艦の公式性能表ではない。比だけを借りて3.2 × 150 = 480 mをモデルの減速度基準に採用 |
+| 護衛艦の停止 | [米海軍協会誌 Proceedings 2002年6月号](https://www.usni.org/magazines/proceedings/2002/june/handling-arleigh-burkes-part-three) に米駆逐艦（後期型）の全速から全力後進による対地停止を540 yd（約494 m）、61秒、3.2船長と記載。業界誌の記録で、日本の護衛艦の公式性能表ではない。比だけを借りて3.2 × 150 = 480 mをモデルの減速度基準に採用 |
 | 護衛艦の旋回 | [同誌1994年10月号](https://www.usni.org/magazines/proceedings/1994/october/handling-arleigh-burkes) は別艦級の参考記事。既存モデルの旋回径比3.88、速力指数0.263、舵角指数0.65は本作の仮設定。記事から各係数を一意に算出する根拠は未確認。30°相当の基準径は 150 × 3.88 × (速力/15)^0.263 m。速力は6～30 ktに制限し、15 ktで582 m。実舵角5°未満は比例応答。回頭時定数は 0.45 × 150 ÷ 対水速力（m/s、下限6 kt）で12 ktなら約10.93秒 |
 | 米巡洋艦・空母の旋回と停止 | 実艦資料による係数の裏付けは未確認。順に旋回径比3.9・4.1、停止距離比4.1・5.5、回頭時定数14・22秒、推力時定数8・38秒、機関切替遅れ5・28秒。いずれもゲーム用の仮設定。旋回基準径は全長×旋回径比。速力の中間指示は数値プリセット |
 | 3モデル共通 | 最大舵角は30°、対水20 kt以上は20°上限。舵角制限、転舵速度、舵・推力応答、艦橋視点、外観細部は仮設定。停止距離比は最高速力の二乗を「2 × 基準長 × 停止距離比」で割って減速度の基準値を決める係数。実際の停止は推力遅れ・逆転遅れ・水抵抗を加味するため、単純な距離比とは異なる |
@@ -152,9 +152,9 @@
 
 | ゲーム内モデル | 停止までの前進距離 | 停止時間 | 180°回頭時の横変位 |
 |---|---:|---:|---:|
-| 護衛艦150 m級 | 478.7 m | 56.3秒 | 520.7 m |
-| 巡洋艦173 m級 | 487.6 m | 56.7秒 | 673.2 m |
-| 航空母艦333 m級 | 1,592.8 m | 174.4秒 | 1,358.9 m |
+| 護衛艦 151m級 | 478.7 m | 56.3秒 | 520.7 m |
+| 巡洋艦 172.8216m級 | 487.6 m | 56.7秒 | 673.2 m |
+| 航空母艦 332.85m級 | 1,592.8 m | 174.4秒 | 1,358.9 m |
 
 [船別の設定](data/ships.json)・[交通船の寸法](src/simulation.js)・[喫水欠測時の推定](src/traffic-water.js) と対応する。
 
@@ -181,14 +181,14 @@
 | 大型原油タンカー 330 m級 | [JMU · GEM NO.1](https://www.jmuc.co.jp/news/2016/06/vlccgem-no1.php)、[JMU · OLYMPUS](https://www.jmuc.co.jp/news/2023/01/olympus.php)、[JMU技報 · マラッカ型VLCC（PDF）](https://www.jmuc.co.jp/rd/technical-review/assets/VOL18_c1_methanol-dualfuel-type-malacca-max-vlcc.pdf) |
 | プレジャーボート | [ユニカス工業 · MHS-32VX](https://www.unikas.co.jp/product/product_hss/mhs32_36vx.html) |
 | 1912年 大型客船 | [英国王立博物館グリニッジ · 船体諸元](https://www.rmg.co.uk/collections/research-guides/research-guide-d1-rms-titanic-fact-sheet)、[英国調査報告 · 船体と機関](https://titanicinquiry.org/BOTInq/BOTReport/botRepTitanic.php)、[研究団体の諸元表](https://titanicinternationalsociety.org/wp-content/uploads/2020/02/titanic-fact-sheet.pdf)、[ウスターシャー博物館 · 試運転資料](https://www.museumsworcestershire.org.uk/wp-content/uploads/2021/05/8.-Sea-Trials.pdf) |
-| 護衛艦 150 m級 | [海上自衛隊 · 護衛艦「たかなみ」型](https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/)、[米海軍協会誌 · Handling the Arleigh Burkes（1994年10月）](https://www.usni.org/magazines/proceedings/1994/october/handling-arleigh-burkes)、[米海軍協会誌 · Handling the Arleigh Burkes, Part Three（2002年6月）](https://www.usni.org/magazines/proceedings/2002/june/handling-arleigh-burkes-part-three) |
-| 巡洋艦 173 m級 | [米海軍太平洋水上部隊 · Cruiser](https://www.surfpac.navy.mil/Warships/By-Class/Cruiser/)、[米海軍 NAVSEA · CG-47（PDF p.1）](https://www.navsea.navy.mil/Portals/103/Documents/TeamShips/SEA21/InactiveShips/Historic/2011/CG47_TICONDEROGA%20DOE_FINAL%2005%2013%2015.pdf#page=1) |
-| 航空母艦 333 m級 | [米海軍太平洋艦隊航空部隊 · Nimitz Class](https://www.airpac.navy.mil/Organization/Distinguished-Visitor-Info/Important-Links-and-Info/)、[米海軍 · Nimitz, 50 Years of Teamwork and Tradition](https://www.navy.mil/Press-Office/Press-Releases/display-pressreleases/Article/2248168/nimitz-50-years-of-teamwork-and-tradition/) |
-| 三笠 | [米海軍協会誌 · 1902年3月号 pp.119–120](https://archive.org/details/sim_united-states-naval-institute-proceedings_1902-03_28_1/page/119/mode/1up)、[米海軍情報局 · General Information Series XXI（PDF p.72）](https://upload.wikimedia.org/wikipedia/commons/4/4a/General_Information_Series_%28United_States._Office_of_Naval_Intelligence%29_No._XXI%2C_1902_%28IA_generalinformati3542unit%29.pdf#page=72)、[三笠保存会 · 三笠の主な要目](https://kinenkan-mikasa.or.jp/kids/mikasa/sobi.html)、[艦型資料 · 三笠（1902）](https://www.kasado.net/Battleships/Japan/Mikasa_1902.html) |
-| 黒船 · サスケハナ | [Silverstone · The Sailing Navy 1775–1854（p.72）](https://lcps-stamps.org/wp-content/uploads/2019/05/TheSailingNavy1775-1854Silverstone-2006.pdf#page=93)、[米海軍艦歴辞典 · Susquehanna I](https://www.history.navy.mil/research/histories/ship-histories/danfs/s/susquehanna-i.html)、[横須賀市掲載 · 東京湾フェリー資料（PDF）](https://www.city.yokosuka.kanagawa.jp/2150/nagekomi/documents/release_1.pdf) |
-| 島風 | [タミヤ · 島風 解説（PDF p.1）](https://cdn.simba-dickie-group.de/downloads/300031460/300031460_Shimakaze.pdf#page=1)、[Combined Fleet · Shimakaze](https://combinedfleet.com/shimak_c.htm)、[海軍省『艦内號令詞』昭和6年、89〜95頁](https://navgunschl2.sakura.ne.jp/tenji/goureishi/goureishi_s06.pdf#page=53) |
-| 雪風 | [雪風 · 新造時要目表（個人サイト）](https://www7a.biglobe.ne.jp/~kure_chin/photo/nagasako/park_nagasako00a/park_nagasako058/zspec_yukikaze.html)、[海軍省『艦内號令詞』昭和6年、89〜95頁](https://navgunschl2.sakura.ne.jp/tenji/goureishi/goureishi_s06.pdf#page=53)、[タミヤ「日本駆逐艦 雪風」](https://www.tamiya.com/japan/products/78020/index.html)、[海上自衛隊 第1術科学校「雪風」2頁](https://www.mod.go.jp/msdf/onemss/pepakurafuto/yukikaze-zumen.pdf#page=2) |
-| 響 | [『船の科学』第17巻第8号（PDF p.112）](https://zousen-shiryoukan.jasnaoe.or.jp/wp/wp-content/uploads/item/funenokagaku/funenokagaku-vol17-08.pdf#page=112)、[海軍省『艦内號令詞』昭和6年、89〜95頁](https://navgunschl2.sakura.ne.jp/tenji/goureishi/goureishi_s06.pdf#page=53) |
+| 護衛艦 151m級 | [海上自衛隊 · 護衛艦 151m級](https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/)、[米海軍協会誌 · 駆逐艦に関する記事（1994年10月）](https://www.usni.org/magazines/proceedings/1994/october/handling-arleigh-burkes)、[米海軍協会誌 · 駆逐艦に関する記事・第3部（2002年6月）](https://www.usni.org/magazines/proceedings/2002/june/handling-arleigh-burkes-part-three) |
+| 巡洋艦 172.8216m級 | [米海軍太平洋水上部隊 · Cruiser](https://www.surfpac.navy.mil/Warships/By-Class/Cruiser/)、[米海軍 NAVSEA · 巡洋艦資料（PDF p.1）](https://www.navsea.navy.mil/Portals/103/Documents/TeamShips/SEA21/InactiveShips/Historic/2011/CG47_TICONDEROGA%20DOE_FINAL%2005%2013%2015.pdf#page=1) |
+| 航空母艦 332.85m級 | [米海軍太平洋艦隊航空部隊 · 航空母艦諸元](https://www.airpac.navy.mil/Organization/Distinguished-Visitor-Info/Important-Links-and-Info/)、[米海軍 · 航空母艦の沿革](https://www.navy.mil/Press-Office/Press-Releases/display-pressreleases/Article/2248168/nimitz-50-years-of-teamwork-and-tradition/) |
+| 戦艦 131.7m級 | [米海軍協会誌 · 1902年3月号 pp.119–120](https://archive.org/details/sim_united-states-naval-institute-proceedings_1902-03_28_1/page/119/mode/1up)、[米海軍情報局 · General Information Series XXI（PDF p.72）](https://upload.wikimedia.org/wikipedia/commons/4/4a/General_Information_Series_%28United_States._Office_of_Naval_Intelligence%29_No._XXI%2C_1902_%28IA_generalinformati3542unit%29.pdf#page=72)、[記念艦保存団体 · 主要目](https://kinenkan-mikasa.or.jp/kids/mikasa/sobi.html)、[艦型資料 · 戦艦 131.7m級（1902）](https://www.kasado.net/Battleships/Japan/Mikasa_1902.html) |
+| 外輪船 78.3m級 | [Silverstone · The Sailing Navy 1775–1854（p.72）](https://lcps-stamps.org/wp-content/uploads/2019/05/TheSailingNavy1775-1854Silverstone-2006.pdf#page=93)、[米海軍艦歴辞典 · 外輪船 78.3m級](https://www.history.navy.mil/research/histories/ship-histories/danfs/s/susquehanna-i.html)、[横須賀市掲載 · 東京湾フェリー資料（PDF）](https://www.city.yokosuka.kanagawa.jp/2150/nagekomi/documents/release_1.pdf) |
+| 駆逐艦 129.5m級 | [タミヤ · 駆逐艦 129.5m級 解説（PDF p.1）](https://cdn.simba-dickie-group.de/downloads/300031460/300031460_Shimakaze.pdf#page=1)、[Combined Fleet · 駆逐艦 129.5m級](https://combinedfleet.com/shimak_c.htm)、[海軍省『艦内號令詞』昭和6年、89〜95頁](https://navgunschl2.sakura.ne.jp/tenji/goureishi/goureishi_s06.pdf#page=53) |
+| 駆逐艦 118.5m級 A | [駆逐艦 118.5m級 A · 新造時要目表（個人サイト）](https://www7a.biglobe.ne.jp/~kure_chin/photo/nagasako/park_nagasako00a/park_nagasako058/zspec_yukikaze.html)、[海軍省『艦内號令詞』昭和6年、89〜95頁](https://navgunschl2.sakura.ne.jp/tenji/goureishi/goureishi_s06.pdf#page=53)、[タミヤ · 日本駆逐艦の解説](https://www.tamiya.com/japan/products/78020/index.html)、[海上自衛隊 第1術科学校 公開模型資料2頁](https://www.mod.go.jp/msdf/onemss/pepakurafuto/yukikaze-zumen.pdf#page=2) |
+| 駆逐艦 118.5m級 B | [『船の科学』第17巻第8号（PDF p.112）](https://zousen-shiryoukan.jasnaoe.or.jp/wp/wp-content/uploads/item/funenokagaku/funenokagaku-vol17-08.pdf#page=112)、[海軍省『艦内號令詞』昭和6年、89〜95頁](https://navgunschl2.sakura.ne.jp/tenji/goureishi/goureishi_s06.pdf#page=53) |
 | 高速ジェット船 · 交通船 | [東海汽船 · ジェット船](https://www.tokaikisen.co.jp/ourship/jetship/) |
 | 巡視船・巡視艇 · 交通船 | [第三管区海上保安本部 · 装備紹介](https://www.kaiho.mlit.go.jp/03kanku/equip/)、[VesselFinder · IMO 8933370](https://www.vesselfinder.com/vessels/details/8933370)、[VesselFinder · IMO 9638068](https://www.vesselfinder.com/vessels/details/9638068) |
 | 港内支援タグ | [内海曳船 · 神田丸](https://www.naikaitug.co.jp/tugboat/kanda-maru/) |
@@ -199,8 +199,8 @@
 
 | 表示名 | 全長・幅・深さ・喫水（m） | 基準排水量（t） | 機関 | 出力（PS） | 速力（kt） |
 | --- | --- | --- | --- | --- | --- |
-| 護衛艦248m級 | 248・38・23.5・7.1 | 19,950 | ガスタービン4基2軸 | 112,000 | 30 |
-| 護衛艦161m級 | 161・21・12.0・6.2 | 7,250 | ガスタービン4基2軸 | 100,000 | 30 |
-| 護衛艦133m級 | 133・16.3・9・4.7 | 3,900 | CODAG 2軸 | 70,000 | 約30 |
+| 護衛艦 248m級 | 248・38・23.5・7.1 | 19,950 | ガスタービン4基2軸 | 112,000 | 30 |
+| 護衛艦 161m級 | 161・21・12.0・6.2 | 7,250 | ガスタービン4基2軸 | 100,000 | 30 |
+| 護衛艦 133m級 | 133・16.3・9・4.7 | 3,900 | CODAG 2軸 | 70,000 | 約30 |
 
-護衛艦150m級の計算基準長150mに対する全長比を k とした。15kt・舵角30°の定常旋回径は 3.88 × 150k m、回頭時定数は 0.45 × 150k / max(6kt, 対水速力の絶対値)（速力はm/s換算）。制動加速度の基準は上限速力の二乗を 2 × 3.2 × 150k m で割る。実際の停止距離は初速と後進指示にも依存する。反転待ちは 2k 秒、推力時定数は 3k 秒。133m級のみ、CODAGの切替を仮定して推力時定数をさらに1.10倍した。実測値ではない。軸間は幅比、舵面積・腕長・定格トルクはそれぞれ k²・k・k³ で換算した。その他の舵と機関指示は類推元と共通。
+護衛艦 151m級の計算基準長150mに対する全長比を k とした。15kt・舵角30°の定常旋回径は 3.88 × 150k m、回頭時定数は 0.45 × 150k / max(6kt, 対水速力の絶対値)（速力はm/s換算）。制動加速度の基準は上限速力の二乗を 2 × 3.2 × 150k m で割る。実際の停止距離は初速と後進指示にも依存する。反転待ちは 2k 秒、推力時定数は 3k 秒。133m級のみ、CODAGの切替を仮定して推力時定数をさらに1.10倍した。実測値ではない。軸間は幅比、舵面積・腕長・定格トルクはそれぞれ k²・k・k³ で換算した。その他の舵と機関指示は類推元と共通。

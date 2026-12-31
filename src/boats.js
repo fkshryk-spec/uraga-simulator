@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import historicProxy from '../data/yamato263-proxy.json' with {type:'json'};
 import {escort248} from './escort248.js';
 import {workFrames,workShape} from './work-models.js';
 import {simpleCurtain} from './works-view.js';
@@ -743,6 +744,13 @@ const models = new Map([
   ...Object.entries(workFrames).map(([key,[l,b]])=>[key,[l,b,g=>workShape(g,key)]]),
   ...[['msc',60,10.1],['ase',151,17.3],['mst',141,22]].map(([key,l,b])=>[key,[l,b,g=>supportHull(g,l,b)]]),
   ['kurofune', [78.3,20.4,kurofune]],
+  // Low-detail triangles exported by the same Blender script as the GLB.
+  ['yamato263',[263,38.9,g=>{
+    const points=historicProxy.v.map(p=>p.map(v=>v/100));
+    for(const [color,indices] of historicProxy.t){
+      for(let i=0;i<indices.length;i+=3)g.tri(color,points[indices[i]],points[indices[i+1]],points[indices[i+2]]);
+    }
+  }]],
   // The historic destroyers share a station grid. Overall dimensions come
   // from the individual records, with different deck plans per class.
   ...['shimakaze','yukikaze','hibiki'].map(key=>[key,[129.5,11.2,g=>periodDestroyer(g,key)]]),

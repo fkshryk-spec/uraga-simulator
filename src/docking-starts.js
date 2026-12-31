@@ -1,6 +1,6 @@
 import {ulcvStarts,ulcvRoute} from './ulcv.js';
 import {project,unproject} from './coordinates.js';
-import {quayExercise,tatsumiStarts} from './tatsumi.js';
+import {quayExercise,tatsumiStarts,shibauraHeading} from './tatsumi.js';
 import {inletPath,uragaStarts} from './uraga-inlet.js';
 
 // Short, local exercises parallel to the chart's shoreline. These are
@@ -19,10 +19,7 @@ export function alongsideRoute(route,exercise,spec){
   if(exercise.tatsumi){
     const points=quayExercise(exercise,spec).map(p=>{const {lon,lat}=unproject(p);return [lon,lat];});
     if(exercise.fromShibaura){
-      const [a,b]=alongsideRoute(route,dockingStarts[0],spec).points;
-      const p=project(...a),q=project(...b);
-      points.unshift(a);
-      return {...route,name:exercise.ja,en:exercise.en,points,exercise,initialHeading:Math.atan2(q.x-p.x,p.z-q.z)};
+      return {...route,name:exercise.ja,en:exercise.en,points,exercise,initialHeading:shibauraHeading};
     }
     return {...route,name:exercise.ja,en:exercise.en,points,exercise};
   }

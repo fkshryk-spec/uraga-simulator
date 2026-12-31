@@ -32,6 +32,8 @@ export function showVesselSources(root, spec, en){
   heading.htmlFor='sourceVessel';
   node(heading,'small',(en?'Compiled ':'記録日 ')+archive.recorded);
   node(root,'p',archive.notice[lang]);
+  const lengths=node(root,'a',en?'Ship classes and overall lengths · Yokosuka berths':'艦種と全長の出典・横須賀の停泊船');
+  lengths.href='./ship-lengths.html';lengths.target='_blank';lengths.rel='noopener noreferrer';
   const select=node(root,'select');
   select.id='sourceVessel';
   for(const [id,item] of Object.entries(archive.vessels)){

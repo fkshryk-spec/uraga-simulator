@@ -1,6 +1,6 @@
 # 浦賀水道シミュレーター　根拠資料と確認状況
 
-対応版 α 12.31.1513　最終更新 2026-12-31 15:13 JST　実航海には使えません。
+対応版 α 12.31.1851　最終更新 2026-12-31 18:51 JST　実航海には使えません。
 
 目次 https://uraga-sim-dev.github.io/uraga-simulator/llms.txt
 
@@ -78,3 +78,5 @@
 | 係留設備の設計と点検 | 係留索や金具の選定と、点検・保守の資料を探す入口。 | 資料記載 | 2026-12-31 | https://www.imo.org/en/ourwork/safety/pages/safemooring.aspx |
 | 搭載艇の操縦と揚収 | 高速救助艇の一点吊り、作業艇のクレーンとゲーム独自の操作上限。 | 推定 | 2026-12-31 | https://github.com/uraga-sim-dev/uraga-simulator/blob/main/HARBOR-CONTROLS.md |
 | 船橋内装と係留索の表現 | 船橋の機器配置や索の太さを決めた参考例と限界。 | 推定 | 2026-12-31 | https://github.com/uraga-sim-dev/uraga-simulator/blob/main/BRIDGE-AND-MOORING.md |
+
+船種と全長の根拠 https://uraga-sim-dev.github.io/uraga-simulator/ship-lengths.html

@@ -8,6 +8,7 @@ import {limitText} from './passage-rules.js';
 import {tugBlock} from './tug.js';
 import {regions} from './world.js';
 import {waterDimensions} from './harbour-space.js';
+import {tokyoFairwayGuide} from './tokyo-fairways.js';
 
 const explanation='※本来はここで水先人が乗船するため減速します。本シミュレーターでは乗船済みとして開始します';
 const fieldsEn=['Speed','Compulsory pilotage','Traffic / VTS','Dimensions, draft & UKC','Boarding position'];
@@ -24,7 +25,7 @@ function source(parent,url,text){
 }
 export function rulesButton(btn,mode,en,getEstimate){
   const r=rulesFor(mode);
-  btn.textContent=statusText(r,en)+'  ›';
+  btn.textContent=(mode==='bayTokyo'?(en?'Channels · ':'航路図・'):'')+statusText(r,en)+'  ›';
   btn.dataset.review=r.status;
   btn.onclick=()=>{
     const d=element(document.body,'dialog','','portReview'),t=(j,e)=>en?e:j;
@@ -32,6 +33,7 @@ export function rulesButton(btn,mode,en,getEstimate){
     const header=element(d,'header');
     element(header,'b',t('法規の確認状況','Regulatory review')).id='reviewName';
     element(header,'button',t('閉じる','Close')).onclick=()=>d.close();
+    if(mode==='bayTokyo')tokyoFairwayGuide(d,en);
     for(const a of routeReviews(mode)){
       element(d,'h2',a.name);
       element(d,'strong',statusText(a,en));

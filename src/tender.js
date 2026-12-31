@@ -15,7 +15,7 @@ export const types={
 export const seats={launch:8,work:10,rib:8,sport:8,fast:10,rescue:6,rapid:6,shuttle:12};
 export function tenders(p){
   const id=p.appearance??p.model;
-  if(p.coastal499||p.steam||['kurofune','liner1912','jetfoil','usCarrier','usCruiser'].includes(id))return [];
+  if(p.coastal499||p.steam||['kurofune','yamato263','liner1912','jetfoil','usCarrier','usCruiser'].includes(id))return [];
   if(id==='escort248'||id==='icebreaker')return []; // outfit unconfirmed
   if(id==='escort161'||id==='asev')return ['work','work','rib'];
   if(id==='escort133')return ['work','fast'];

@@ -452,7 +452,9 @@ void main(){
   wp=position;
   gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(position+modelMatrix[3].xyz-cameraPosition),1.);
 }`;
+import {pierMask} from './visit-pier.js';
 const landFragment=`
+${pierMask}
 varying vec3 wp,norm;
 uniform float daylight;
 uniform sampler2D tex;
@@ -471,6 +473,7 @@ uniform float veil;
 uniform vec3 weatherFog,solarDir;
 ${apronShader}
 void main(){
+  if(showVisitPier&&coveredByFinger(wp.xz))discard;
   float d=length(wp-cameraPosition);
   vec3 n=normalize(norm);
   float sun=dot(n,solarDir);
@@ -646,7 +649,7 @@ export function environment(scene,terrain,coast) {
   const pierMap=ariakeSurface(scene),bay=baySurface();
   const quayShade=scene.userData.quayShade={value:null};
   land=new T.Mesh(geo,new T.ShaderMaterial({vertexShader:landVertex,fragmentShader:landFragment,
-    uniforms:{...uniforms,quayShade,groundRelief,groundReady,...surface.uniforms,...bay.uniforms,...pierMap.uniforms,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide}));
+    uniforms:{...uniforms,showVisitPier:scene.userData.visitFinger??={value:false},quayShade,groundRelief,groundReady,...surface.uniforms,...bay.uniforms,...pierMap.uniforms,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide}));
   scene.userData.useLandForms=kit=>{
     scene.userData.landForms=kit;
     groundRelief.value=kit.atlas;groundReady.value=1;

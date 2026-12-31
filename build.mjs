@@ -6,11 +6,13 @@ import {fileURLToPath} from 'node:url';
 import {globeAreas} from './src/globe-areas.js';
 import {bundleWithAreas} from './build-areas.mjs';
 import {packGeometry} from './build-meshopt.mjs';
+import {lengthsPage} from './build-lengths.mjs';
 import {prepareHistory,version,historyPage} from './build-releases.mjs';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const read=p=>readFileSync(p,'utf8');
 const records=prepareHistory(JSON.parse(read('releases.json')),process.argv.slice(2));
 const label=version(records[0].at);
+const lengthSources=lengthsPage(label);
 const history=historyPage(read('src/changelog.html'),records);
 const binary=process.env.ESBUILD_BINARY_PATH??(process.platform==='win32'?'node_modules/@esbuild/win32-'+process.arch+'/esbuild.exe':'node_modules/.bin/esbuild');
 // One shared catalogue of optional coastline packs. Neither the viewer
@@ -64,7 +66,7 @@ function modelLoader(family,src,entry,assets){
   return polarPack('scene',notice+'document.currentScript.areaData=function(T,ctx){const module={exports:{}},require=()=>T;\n(function(){\n'+
     result.stdout+'\n})();return module.exports.'+entry+'(T,ctx)};',family);
 }
-const runtime=modelLoader('models','model-runtime','modelRuntime',{NAV_FORM_GLB:{navigation:modelPack('navigation','surfaces'),navigationWest:modelPack('navigation-west','surfaces'),navigationWorld:modelPack('navigation-world','surfaces')}, LAND_FORM_GLB:modelPack('landform','surfaces'), ICE_FORM_GLB:modelPack('iceform','surfaces'),MARINE_ATLAS:modelPack('marine','surfaces','webp')});
+const runtime=modelLoader('models','model-runtime','modelRuntime',{NAV_FORM_GLB:{navigationTokyo:modelPack('tokyo-signals','surfaces'),navigation:modelPack('navigation','surfaces'),navigationWest:modelPack('navigation-west','surfaces'),navigationWorld:modelPack('navigation-world','surfaces')}, LAND_FORM_GLB:modelPack('landform','surfaces'), ICE_FORM_GLB:modelPack('iceform','surfaces'),MARINE_ATLAS:modelPack('marine','surfaces','webp')});
 const ships=Object.fromEntries(readdirSync('assets/fleet').filter(n=>/^[a-z0-9-]+\.glb$/i.test(n)).sort().map(n=>{
   const key=n.slice(0,-4);return [key,modelPack(key,'fleet')];
 }));
@@ -75,6 +77,7 @@ for(const key of ['harborTug36','airProp','airBusiness','airTurbo','airNarrow','
 const fleet=modelLoader('fleet','fleet-model','fleetModel',{FLEET_GLB:ships});
 const equipment=modelLoader('equipment','equipment-model','equipmentModel',{EQUIPMENT_GLB:modelPack('kit','equipment')});
 const shibaura=modelLoader('shibaura','shibaura','shibauraModel',{SHIBAURA_GLB:modelPack('loop','shibaura')});
+const tokyoWorks=modelLoader('tokyo-port','tokyo-works','tokyoWorks',{TOKYO_WORKS_GLB:modelPack('tokyo-port','shibaura')});
 const tatsumi=modelLoader('tatsumi','tatsumi-scene','tatsumiModel',{TATSUMI_GLB:modelPack('quay','tatsumi')});
 const isePorts=modelLoader('ise','ise-ports','isePorts',{ISE_GLB:{Toba:modelPack('ise-toba','harbor'),Irago:modelPack('ise-irago','harbor')}});
 const ogata=modelLoader('ogata','ogata','ogata',{OGATA_GLB:modelPack('ogata','ogata')});
@@ -144,6 +147,13 @@ const run=bundleWithAreas((areaModule,roofModule,masks)=>{
       const [key,file]=pair.split(':');return '--define:'+key+'='+JSON.stringify(modelPack(file,'harbor'));
     }),
     '--define:VERNY_GLB='+JSON.stringify(modelPack('verny','harbor')),'--define:YARD_GLB='+JSON.stringify(modelPack('service-yard','harbor')),
+    '--define:WINTER_FLEET_GLB='+JSON.stringify(modelPack('visit-fleet','harbor')),
+    '--define:WINTER_LAUNCH_GLB='+JSON.stringify(modelPack('visit-launch','harbor')),
+    '--define:WINTER_QUAY_GLB='+JSON.stringify(modelPack('visit-quay','harbor')),
+    '--define:WINTER_STERN_GLB='+JSON.stringify(modelPack('visit-stern','harbor')),
+    '--define:WINTER_TOOLS_GLB='+JSON.stringify(modelPack('winter-tools','harbor')),
+    '--define:VISITOR_LANDING_GLB='+JSON.stringify(modelPack('visitor-landing','harbor')),
+    '--define:LANDING_FACADE_GLB='+JSON.stringify(modelPack('landing-facade','harbor')),
     '--define:CIVIL_SARU_GLB='+JSON.stringify(modelPack('civil-saru','harbor')),
     '--define:CIVIL_RUN_GLB='+JSON.stringify(modelPack('civil-run','harbor')),
     '--define:MARTIS_CAPE_GLB='+JSON.stringify(modelPack('martis-cape','harbor')),
@@ -154,6 +164,7 @@ const run=bundleWithAreas((areaModule,roofModule,masks)=>{
     '--define:MODEL_RUNTIME='+JSON.stringify(runtime),'--define:FLEET_PACK='+JSON.stringify(fleet),
     '--define:EQUIPMENT_PACK='+JSON.stringify(equipment),
     '--define:SHIBAURA_PACK='+JSON.stringify(shibaura),
+    '--define:TOKYO_WORKS_PACK='+JSON.stringify(tokyoWorks),
     '--define:TATSUMI_PACK='+JSON.stringify(tatsumi),
     '--define:OSAKA_PACK='+JSON.stringify(osaka),
     '--define:ISE_PORTS='+JSON.stringify(isePorts),
@@ -209,7 +220,7 @@ writeFileSync('docs/'+observer.file,watch.stdout);
 writeFileSync('docs/'+scenery.file,js);
 for(const [name,body] of polarBodies)writeFileSync('docs/'+name,body);
 for(const file of readdirSync('docs/areas'))
-  if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|rescue|mooring|fittings|bunker)|vehicles-[a-zA-Z0-9-]+|ise-scene|harbor-(ise-toba|ise-irago|scene|sakura-ports|ais-white|funako|oppama|yoshikura|tender|verny|service-yard|ariake|ondo|pier|kit|materials|atlantic|coastal|osaka|supply|britain|uraga)|models-scene|surfaces-((tokyo|kanmon|kure|yokohama|chiba|uraga|haneda|gantry)-scenes|marine|navigation(-west|-world)?|landform|iceform)|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene)|tatsumi-(quay|scene)|ryukyu-(scene|sakura-dem|sakura-nature|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
+  if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|rescue|mooring|fittings|bunker)|vehicles-[a-zA-Z0-9-]+|ise-scene|harbor-(visit-(fleet|launch|quay|stern)|winter-tools|ise-toba|ise-irago|scene|sakura-ports|ais-white|funako|oppama|yoshikura|tender|verny|service-yard|ariake|ondo|pier|kit|materials|atlantic|coastal|osaka|supply|britain|uraga)|models-scene|surfaces-((tokyo|kanmon|kure|yokohama|chiba|uraga|haneda|gantry)-scenes|marine|navigation(-west|-world)?|landform|iceform)|fleet-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene|tokyo-port)|tokyo-port-scene|tatsumi-(quay|scene)|ryukyu-(scene|sakura-dem|sakura-nature|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 writeFileSync('docs/'+havana.file,harborCode);
 for(const file of readdirSync('docs/areas'))
   if(/^(northland-(ne|nw|is|fk|cu|ak|uk|no|me|jp|af|sa|cn)|north-scene|atata-(scene|atata)|ogata-(scene|ogata)|shodoSights-scene|shodosights-sights|shodo-(scene|tonosho|ikeda|sakate|fukuda)|nagoya-(harbor|scene|sorami|kinjo|ncb|tcb|garden))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
@@ -222,6 +233,7 @@ for(const name of readdirSync('docs/areas'))
   if(/^scenery-[a-f0-9]{16}\.js$/.test(name)&&'areas/'+name!==scenery.file)unlinkSync('docs/areas/'+name);
 for(const name of readdirSync('docs/areas'))
   if(/^observer-[a-f0-9]{16}\.js$/.test(name)&&'areas/'+name!==observer.file)unlinkSync('docs/areas/'+name);
+writeFileSync('docs/ship-lengths.html',lengthSources);
 if(process.argv[2]==='--release')writeFileSync('releases.json',JSON.stringify(records,null,2)+'\n');
 console.log(label,'docs/index.html',Buffer.byteLength(html),'bytes');
 // An unavailable optional guide must not prevent a simulator release.

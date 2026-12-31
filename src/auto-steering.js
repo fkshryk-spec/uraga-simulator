@@ -71,6 +71,7 @@ export function pilotOptions(sim){
   return keys;
 }
 export function manualControl(sim,byPlayer=true){
+  if(byPlayer&&sim.visit?.auto){sim.visit.auto=false;sim.visit.orders=[0,0];}
   const s=sim.automatic;
   delete sim.pilotRefusal;
   if(!s)return;

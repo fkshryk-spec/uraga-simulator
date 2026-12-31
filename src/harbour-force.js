@@ -14,7 +14,7 @@ const profiles={
   ferry73:outward,
   ferry:inward,bunker95:inward,roro:inward,cable:inward,ferry144:inward,
   escort:inward,asev:inward,usCruiser:inward,escort248:inward,escort150:inward,escort161:inward,escort133:inward,
-  icebreaker:outward,mikasa:outward,shimakaze:outward,yukikaze:outward,hibiki:outward,
+  icebreaker:outward,yamato263:{pitch:'quad'},mikasa:outward,shimakaze:outward,yukikaze:outward,hibiki:outward,
   liner1912:{pitch:'triple'},usCarrier:{pitch:'quad'},ferry224:{pitch:'pod'},
   pleasure:{pitch:'outboard'},kurofune:{pitch:'paddle'},jetfoil:{pitch:'jet'},
   jetfoil30:{pitch:'jet',motorLag:1.25,jetLag:1.1}

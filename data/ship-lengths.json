@@ -1,0 +1,185 @@
+{
+  "date": "2026-12-31",
+  "main": {
+    "escort": {
+      "length": 151,
+      "title": "海上自衛隊の公表諸元",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/",
+      "status": "公表値"
+    },
+    "icebreaker": {
+      "length": 138,
+      "title": "海上自衛隊の公表諸元",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/agb/shirase/",
+      "status": "公表値"
+    },
+    "kurofune": {
+      "length": 78.3,
+      "title": "横須賀市掲載 · 東京湾フェリー資料（PDF）",
+      "url": "https://www.city.yokosuka.kanagawa.jp/2150/nagekomi/documents/release_1.pdf",
+      "status": "市掲載資料の全長（船体資料との対応未確認）"
+    },
+    "yamato263": {
+      "length": 263,
+      "title": "呉市海事歴史科学館・主要目",
+      "url": "https://yamato-museum.com/yamato-data/",
+      "status": "公表値"
+    },
+    "mikasa": {
+      "length": 131.7,
+      "title": "広島市交通科学館・諸元",
+      "url": "https://www.vehicle.city.hiroshima.jp/hyperbook_web/model/detail?id=31284",
+      "status": "公表値"
+    },
+    "shimakaze": {
+      "length": 129.5,
+      "title": "タミヤ・駆逐艦解説（PDF p.1）",
+      "additional": "https://kotobank.jp/word/軍艦小事典-1529611",
+      "url": "https://cdn.simba-dickie-group.de/downloads/300031460/300031460_Shimakaze.pdf#page=1",
+      "status": "参考値（公式全長未確認）"
+    },
+    "yukikaze": {
+      "length": 118.5,
+      "title": "海上自衛隊 第1術科学校・駆逐艦 2頁",
+      "url": "https://www.mod.go.jp/msdf/onemss/pepakurafuto/yukikaze-zumen.pdf#page=2",
+      "status": "公表値"
+    },
+    "hibiki": {
+      "length": 118.5,
+      "title": "『船の科学』第17巻第8号（PDF p.112）",
+      "url": "https://zousen-shiryoukan.jasnaoe.or.jp/wp/wp-content/uploads/item/funenokagaku/funenokagaku-vol17-08.pdf#page=112",
+      "status": "参考値（公式全長未確認）"
+    },
+    "usCruiser": {
+      "length": 172.8216,
+      "title": "米海軍太平洋水上部隊 · Cruiser",
+      "url": "https://www.surfpac.navy.mil/Ships/By-Class/Cruiser",
+      "status": "公表値 567 ft をメートル換算"
+    },
+    "usCarrier": {
+      "length": 332.85,
+      "title": "米海軍太平洋艦隊航空部隊・航空母艦",
+      "url": "https://www.airpac.navy.mil/Organization/Distinguished-Visitor-Info/Important-Links-and-Info/",
+      "status": "公表値"
+    },
+    "escort248": {
+      "length": 248,
+      "title": "海上自衛隊の公表諸元",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/ddh/izumo/",
+      "status": "公表値"
+    },
+    "escort150": {
+      "length": 150,
+      "title": "海上自衛隊の公表諸元",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/tv/hatakaze/",
+      "status": "公表値"
+    },
+    "escort161": {
+      "length": 161,
+      "title": "海上自衛隊の公表諸元",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/ddg/kongou/",
+      "status": "公表値"
+    },
+    "escort133": {
+      "length": 133,
+      "title": "海上自衛隊の公表諸元",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/ffm/mogami/",
+      "status": "公表値"
+    },
+    "asev": {
+      "length": 190,
+      "title": "防衛装備庁・取得計画",
+      "url": "https://www.mod.go.jp/atla/soubiseisaku/project/gaiyo_r080520.pdf#page=171",
+      "status": "計画値（約190m、実測未確認）"
+    }
+  },
+  "visit": {
+    "amagiri": {
+      "length": 137,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/asagiri/"
+    },
+    "tokiwa": {
+      "length": 167,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/aoe/towada/"
+    },
+    "mogami": {
+      "length": 133,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/ffm/mogami/"
+    },
+    "teruzuki": {
+      "length": 151,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/akizuki/"
+    },
+    "asuka": {
+      "length": 151,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/ase/asuka/"
+    },
+    "onami": {
+      "length": 151,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/"
+    },
+    "spey": {
+      "length": 90.5,
+      "title": "英国海軍・同型哨戒艦の全長（2019年6月17日）",
+      "url": "https://www.royalnavy.mod.uk/news/2019/june/17/190617-hms-medway",
+      "typeURL": "https://www.royalnavy.mod.uk/news/2025/february/28/20250228-spey-takes-part-in-ex-komodo"
+    },
+    "yugiri": {
+      "length": 137,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/asagiri/"
+    },
+    "murasame": {
+      "length": 151,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/murasame/"
+    },
+    "uraga": {
+      "length": 141,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/mst/uraga/"
+    },
+    "chichijima": {
+      "length": 60,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/msc/enoshima/"
+    },
+    "shonan": {
+      "length": 103,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/ags/syounan/"
+    },
+    "hirado": {
+      "length": 67,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/mso/awaji/"
+    },
+    "ydt03": {
+      "length": 46,
+      "title": "海上自衛隊・舞鶴地方隊（同型船の主要要目）",
+      "url": "https://www.mod.go.jp/msdf/maizuru/units/",
+      "typeURL": "https://www.mod.go.jp/j/policy/hyouka/yosan_shikko/2022/2022_itaku_seika01.pdf#page=31"
+    },
+    "awaji": {
+      "length": 67,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/mso/awaji/"
+    },
+    "nichinan": {
+      "length": 111,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/ags/nichinan/"
+    },
+    "chiyoda": {
+      "length": 128,
+      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
+      "url": "https://www.mod.go.jp/msdf/equipment/ships/asr/chiyoda/"
+    }
+  }
+}

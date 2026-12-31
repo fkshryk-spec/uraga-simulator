@@ -31,7 +31,7 @@
 | RORO船 | roro | roro | 収納中のランプ、閉囲式車両甲板、通風機、救命艇 |
 | ケーブル敷設船 | cable | cable | 作業甲板、船尾のAフレームと滑車、クレーン、ドラム |
 | 小型艇・高速船 | pleasure、jetfoil | pleasure、jetfoil | 舷側の小開口部、船体周りの陰影。水中翼の浮上量は元の計算を使用 |
-| 客船と歴史船 | liner1912、mikasa、kurofune、shimakaze、yukikaze、hibiki | 各キーと同名 | 舷側の開口部と甲板装備の陰影。外輪と旗は可動部を維持 |
+| 客船と歴史船 | liner1912、戦艦 131.7m級、外輪船 78.3m級、駆逐艦 129.5m級、駆逐艦 118.5m級 A、駆逐艦 118.5m級 B | [船種ごとの模型定義](../../data/ships.json)を参照 | 舷側の開口部と甲板装備の陰影。外輪と旗は可動部を維持 |
 | その他の国内専用船・試作 | escort、escort133、escort161、escort248、asev、usCruiser、usCarrier | 各キーと同名 | 船型に合わせた舷側の艤装と上部構造物の陰影 |
 | 砕氷船 | icebreaker | [専用モデル](../polar/icebreaker.glb) | 甲板の係船機、船橋前面の庇とワイパー、救命艇の窓 |
 

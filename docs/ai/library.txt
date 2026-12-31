@@ -1,6 +1,6 @@
 # 浦賀水道シミュレーター　分野別の詳細資料
 
-索引の対応版　α 12.31.1513　／　Markdown 171件
+索引の対応版　α 12.31.1851　／　Markdown 172件
 入口　https://uraga-sim-dev.github.io/uraga-simulator/llms.txt
 操作は遊び方、出航候補は海域・船一覧、変更時期は更新履歴を先に確認。ここでは質問に関係する資料だけ開く。実航海には使用不可。
 各URLは公開リポジトリの main の本文を直接指す。以後の変更で本文が索引より新しくなる場合がある。索引の版を各資料の動作確認版に読み替えない。
@@ -114,7 +114,7 @@
 | KISARAZU.md | 木更津港・君津地区の全天候岸壁付近 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/KISARAZU.md |
 | MARTIS-SCENERY.md | 東京湾海上交通センターと観音崎の景観 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/MARTIS-SCENERY.md |
 | PLATEAU-COAST.md | 横浜・横須賀の沿岸建築物 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/PLATEAU-COAST.md |
-| TATSUMI.md | 芝浦ふ頭から辰巳ふ頭へ | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/TATSUMI.md |
+| TATSUMI.md | 芝浦ふ頭から辰巳ふ頭へ | 調査中 | ヘッダー未確認 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/TATSUMI.md |
 | TOKYO-BAY-LANDMARKS.md | 東京湾の目印と港内灯火 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/TOKYO-BAY-LANDMARKS.md |
 | URAGA-PORT.md | 浦賀港を小型船で訪ねる | 実装済み | 浦賀港の出航設定 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/URAGA-PORT.md |
 | URAGA-SCENERY.md | 浦賀水道の沿岸景観 | 調査中 | 沿岸の位置・形状・外観の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-28 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/URAGA-SCENERY.md |
@@ -249,3 +249,9 @@
 | CONTRIBUTING.md | 変更を提案する方へ | 調査中 | 提案や変更時の参照資料。製品機能の保証なし | 2026-12-31 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/CONTRIBUTING.md |
 | README.md | 浦賀水道シミュレーター · Uraga Channel Simulator | 実装済み | 公開ページと主要資料への入口 | 2026-12-31 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/README.md |
 | src/portal-rules.md | AIへの回答指示 | 実装済み | 回答指示・試作と制限の区分 | 2026-12-31 | — | — | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/src/portal-rules.md |
+
+## 未分類（1件）
+
+| ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HISTORIC-263.md | 歴史船　大型歴史船 263m級 | 調査中 | ヘッダー未確認 | 未確認 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/HISTORIC-263.md |

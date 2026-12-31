@@ -46,10 +46,12 @@ const limits={
 };
 const rank={civil:0,naval:1,history:2};
 function shipFor(v,ocean){
-  const {id:key,name,length,beam}=v;
+  const {id:key,name,beam}=v;
+  // Use the published overall length in the reference table, keeping the simulation dimensions unchanged.
+  const length=!ocean&&key==='usCruiser'?172.8216:v.length; // 567 ft
   // The ocean and local modes can reuse the same hull key for different ships.
   // Two 190 m bulkers differ in beam, and two 56 m options in regional display names.
-  const history=!ocean&&name.includes('歴史演習');
+  const history=!ocean&&['mikasa','kurofune','shimakaze','yukikaze','hibiki','yamato263'].includes(key);
   const group=history?'history':!ocean&&v.model==='escort'?'naval':'civil';
   const id=ocean?['sea',key,length,beam,...(key==='shortsea'?[ocean]:[])].join('-'):
     group==='civil'?key:[group,length,beam].join('-');

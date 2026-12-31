@@ -1,10 +1,33 @@
 {
-  "recorded": "2026-12-29",
+  "recorded": "2026-12-31",
   "notice": [
     "船の諸元はインターネットで公開された資料を参考にしています。操縦性能には推定値と演習用の調整を含みます。",
     "Vessel specifications draw on publicly accessible online sources. Handling includes estimates and simulation adjustments."
   ],
   "vessels": {
+    "asev": {
+      "name": [
+        "護衛艦 190m級（計画）",
+        "190 m escort (planned)"
+      ],
+      "note": [
+        "計画値は全長約190 m。模型の寸法と運動性能は想定で、実測値は未確認です。",
+        "Planned length about 190 m. Dimensions and handling are estimates, actual measurements unverified."
+      ],
+      "refs": [
+        {
+          "title": [
+            "防衛装備庁・取得計画",
+            "ATLA · acquisition plan"
+          ],
+          "scope": [
+            "全長の計画値",
+            "Planned length"
+          ],
+          "url": "https://www.mod.go.jp/atla/soubiseisaku/project/gaiyo_r080520.pdf#page=171"
+        }
+      ]
+    },
     "container": {
       "name": [
         "コンテナ船 200 m級",
@@ -213,21 +236,36 @@
       ]
     },
     "icebreaker": {
-      "name": ["砕氷船138m級", "138 m icebreaker"],
+      "name": [
+        "砕氷船 138m級",
+        "138 m icebreaker"
+      ],
       "note": [
         "昭和基地コース専用。操縦性能、氷厚分布、上限19.5 kt、船橋位置は模擬用の推定です。平坦氷1.5 mで連続砕氷3 kt。厚い氷では自動で後退して砕氷します。",
         "Syowa course only. Handling, ice distribution, the 19.5 kt cap and bridge viewpoint are estimates. Continuous icebreaking at 3 kt in 1.5 m level ice. Automatic ramming in thicker ice."
       ],
       "refs": [
         {
-          "title": ["海上自衛隊｜しらせ型", "JMSDF · Shirase class"],
+          "title": [
+            "海上自衛隊の公表諸元",
+            "JMSDF · published particulars"
+          ],
           "url": "https://www.mod.go.jp/msdf/equipment/ships/agb/shirase/",
-          "scope": ["全長・幅・喫水・砕氷方法", "Length, beam, draft and icebreaking methods"]
+          "scope": [
+            "全長 138 m。全長・幅・喫水・砕氷方法",
+            "Length overall 138 m. Length, beam, draft and icebreaking methods"
+          ]
         },
         {
-          "title": ["国立極地研究所｜第68次隊の接岸", "NIPR · JARE 68 arrival"],
+          "title": [
+            "国立極地研究所｜第68次隊の接岸",
+            "NIPR · JARE 68 arrival"
+          ],
           "url": "https://nipr-blog.nipr.ac.jp/jare/20261222post-792.html",
-          "scope": ["年別のラミング回数と接岸の定義", "Recorded ramming counts and the fast-ice mooring"]
+          "scope": [
+            "年別のラミング回数と接岸の定義",
+            "Recorded ramming counts and the fast-ice mooring"
+          ]
         }
       ]
     },
@@ -856,29 +894,29 @@
     },
     "escort": {
       "name": [
-        "護衛艦 151 m級",
-        "Escort · 151 m"
+        "護衛艦 151m級",
+        "151 m escort"
       ],
       "note": [
-        "全長・幅・喫水5.3 m・速力は海上自衛隊の公表値です。旋回・停止性能は、米海軍のアーレイ・バーク級駆逐艦に関する公開記事を参考に推定しました。日本の護衛艦の実測値ではありません。操舵機の応答や当て舵は演習用の設定です。",
-        "Length, beam, draft (5.3 m) and speed follow JMSDF figures. Turning and stopping are estimated from published accounts of U.S. Navy Arleigh Burke-class destroyers. These are not Japanese ship trials. Steering response and counter-rudder are simulation settings."
+        "全長・幅・喫水5.3 m・速力は海上自衛隊の公表値です。旋回・停止性能は、米海軍の駆逐艦に関する公開記事を参考に推定しました。日本の護衛艦の実測値ではありません。操舵機の応答や当て舵は演習用の設定です。",
+        "Length, beam, draft (5.3 m) and speed follow JMSDF figures. Turning and stopping are estimated from published accounts of U.S. Navy destroyers. These are not Japanese ship trials. Steering response and counter-rudder are simulation settings."
       ],
       "refs": [
         {
           "title": [
-            "海上自衛隊 · 護衛艦「たかなみ」型",
-            "JMSDF · Takanami class"
+            "海上自衛隊の公表諸元",
+            "JMSDF · published particulars"
           ],
           "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/",
           "scope": [
-            "全長・幅、基準排水量、主機、30 kt。喫水5.3 m",
-            "Length, beam, standard displacement, engines and 30 kt. Published draft 5.3 m."
+            "全長 151 m。全長・幅、基準排水量、主機、30 kt。喫水5.3 m",
+            "Length overall 151 m. Length, beam, standard displacement, engines and 30 kt. Published draft 5.3 m."
           ]
         },
         {
           "title": [
-            "米海軍協会誌 · Handling the Arleigh Burkes（1994年10月）",
-            "USNI · Handling the Arleigh Burkes (Oct 1994)"
+            "米海軍協会誌・操縦性能（1994年10月）",
+            "USNI · ship handling (Oct 1994)"
           ],
           "url": "https://www.usni.org/magazines/proceedings/1994/october/handling-arleigh-burkes",
           "scope": [
@@ -888,8 +926,8 @@
         },
         {
           "title": [
-            "米海軍協会誌 · Handling the Arleigh Burkes, Part Three（2002年6月）",
-            "USNI · Handling the Arleigh Burkes, Part Three (Jun 2002)"
+            "米海軍協会誌・操縦性能、続編（2002年6月）",
+            "USNI · ship handling, part three (Jun 2002)"
           ],
           "url": "https://www.usni.org/magazines/proceedings/2002/june/handling-arleigh-burkes-part-three",
           "scope": [
@@ -901,12 +939,12 @@
     },
     "usCruiser": {
       "name": [
-        "巡洋艦 173 m級",
-        "Cruiser · 173 m"
+        "巡洋艦 172.8216m級",
+        "172.8216 m cruiser"
       ],
       "note": [
-        "タイコンデロガ級を参考にしたモデル。公表速力は30 kt超。演習では30 ktを上限とし、舵効きと停止性能は推定しました。",
-        "Based on the Ticonderoga class. Published speed exceeds 30 kt. The exercise caps it at 30 kt and estimates steering and stopping."
+        "公表速力は30 kt超。演習では30 ktを上限とし、舵効きと停止性能は推定しました。 全長表示は567 ft × 0.3048。判定には従来の模型長172.82 mを使用。",
+        "Published speed exceeds 30 kt. The exercise caps it at 30 kt and estimates steering and stopping. Display length converts 567 ft at 0.3048 m/ft. The simulation retains the 172.82 m model."
       ],
       "refs": [
         {
@@ -914,50 +952,50 @@
             "米海軍太平洋水上部隊 · Cruiser",
             "U.S. Navy SURFPAC · Cruiser"
           ],
-          "url": "https://www.surfpac.navy.mil/Warships/By-Class/Cruiser/",
+          "url": "https://www.surfpac.navy.mil/Ships/By-Class/Cruiser",
           "scope": [
-            "全長・幅・満載排水量・速力",
-            "Length, beam, full-load displacement and speed"
+            "全長 172.8216 m。全長・幅・満載排水量・速力",
+            "Length overall 172.8216 m. Length, beam, full-load displacement and speed"
           ]
         },
         {
           "title": [
-            "米海軍 NAVSEA · CG-47（PDF p.1）",
-            "U.S. Navy NAVSEA · CG-47, p.1"
+            "米海軍 NAVSEA・巡洋艦（PDF p.1）",
+            "U.S. Navy NAVSEA · cruiser, p.1"
           ],
           "url": "https://www.navsea.navy.mil/Portals/103/Documents/TeamShips/SEA21/InactiveShips/Historic/2011/CG47_TICONDEROGA%20DOE_FINAL%2005%2013%2015.pdf#page=1",
           "scope": [
             "同艦の最大航海喫水33 ftを参考",
-            "Maximum navigational draft of 33 ft on CG-47"
+            "Maximum navigational draft of 33 ft"
           ]
         }
       ]
     },
     "usCarrier": {
       "name": [
-        "航空母艦 333 m級",
-        "Aircraft carrier · 333 m"
+        "航空母艦 332.85m級",
+        "332.85 m aircraft carrier"
       ],
       "note": [
-        "ニミッツ級を参考にしたモデル。幅には飛行甲板幅を採用。公表速力は30 kt超。上限30 kt、喫水11.9 m、艦橋視点と操縦応答は演習設定です。",
-        "Based on the Nimitz class. Width is flight deck width. Published speed exceeds 30 kt. The 30 kt cap, 11.9 m draft, eye height and handling are simulation settings."
+        "幅には飛行甲板幅を採用。公表速力は30 kt超。上限30 kt、喫水11.9 m、艦橋視点と操縦応答は演習設定です。",
+        "Width is flight deck width. Published speed exceeds 30 kt. The 30 kt cap, 11.9 m draft, eye height and handling are simulation settings."
       ],
       "refs": [
         {
           "title": [
-            "米海軍太平洋艦隊航空部隊 · Nimitz Class",
-            "U.S. Navy AIRPAC · Nimitz class"
+            "米海軍太平洋艦隊航空部隊・航空母艦",
+            "U.S. Navy AIRPAC · aircraft carrier"
           ],
           "url": "https://www.airpac.navy.mil/Organization/Distinguished-Visitor-Info/Important-Links-and-Info/",
           "scope": [
-            "全長・船体幅・飛行甲板幅・速力",
-            "Length, hull beam, flight deck width and speed"
+            "全長 332.85 m。全長・船体幅・飛行甲板幅・速力",
+            "Length overall 332.85 m. Length, hull beam, flight deck width and speed"
           ]
         },
         {
           "title": [
-            "米海軍 · Nimitz, 50 Years of Teamwork and Tradition",
-            "U.S. Navy · Nimitz, 50 Years of Teamwork and Tradition"
+            "米海軍・航空母艦の解説",
+            "U.S. Navy · carrier history"
           ],
           "url": "https://www.navy.mil/Press-Office/Press-Releases/display-pressreleases/Article/2248168/nimitz-50-years-of-teamwork-and-tradition/",
           "scope": [
@@ -967,14 +1005,59 @@
         }
       ]
     },
-    "mikasa": {
+    "yamato263": {
       "name": [
-        "戦艦132m級",
-        "132 m battleship"
+        "大型歴史船 263m級",
+        "263 m large historic ship"
       ],
       "note": [
-        "公試記事の18.6 ktと旋回円200 ydを参照。演習上限は18.45 kt。旋回の試験条件は不明で、戦術旋回径・機関遅れ・停止は推定です。",
-        "A report records 18.6 kt and a 200 yd circle, without full turning conditions. The exercise caps speed at 18.45 kt and estimates tactical diameter, engine lag and stopping."
+        "平均喫水10.4 m・蒸気タービン4軸。模型の速力上限27 ktは指定値。26 kt・主舵35°からの縦距589 m、横方向640 m、傾斜約9°は調整目標で、公試記録は未確認。副舵は中央固定。舵応答・針路安定性・外観の細部は推定。操船のみ。",
+        "Mean draft 10.4 m, four turbine shafts. The game caps speed at 27 kt. Targets from 26 kt at 35° helm are 589 m advance, 640 m tactical diameter and about 9° heel. Trial records unverified. Auxiliary rudder amidships. Handling and details are estimated. Sailing only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "呉市海事歴史科学館・主要目",
+            "Kure Maritime Museum · particulars"
+          ],
+          "url": "https://yamato-museum.com/yamato-data/",
+          "scope": [
+            "全長 263 m。全長263 m、幅38.9 m、推進器径5 m。掲載最大速力は27.46 kt。",
+            "Length overall 263 m. Length, beam, propeller diameter. Listed maximum speed 27.46 kt."
+          ]
+        },
+        {
+          "title": [
+            "船の科学館・収蔵資料11760",
+            "Museum of Maritime Science · 11760"
+          ],
+          "url": "https://jmapps.ne.jp/maritime_science/det.html?data_id=11760",
+          "scope": [
+            "平均喫水、排水量、改装後の外観。掲載速力27.3 kt。主機出力の記載は別資料と異なる。",
+            "Mean draft, displacement and refit. Listed speed 27.3 kt. Power figure differs between references."
+          ]
+        },
+        {
+          "title": [
+            "艦船研究資料・主要目",
+            "Ship study group · particulars"
+          ],
+          "url": "https://www7a.biglobe.ne.jp/~kure_chin/data/dock/bb/yamato.html",
+          "scope": [
+            "二次資料。推進器4軸と出力15万馬力の設定に使用。",
+            "Secondary reference for four shafts and 150,000 PS."
+          ]
+        }
+      ]
+    },
+    "mikasa": {
+      "name": [
+        "戦艦 131.7m級",
+        "131.7 m battleship"
+      ],
+      "note": [
+        "公試記事の18.6 ktと旋回円200 ydを参照。演習上限は18.45 kt。旋回の試験条件は不明で、戦術旋回径・機関遅れ・停止は推定です。 保存会の長さ122 mは全長と明記されていません。全長131.7 mは広島市交通科学館掲載の諸元を参照。",
+        "A report records 18.6 kt and a 200 yd circle, without full turning conditions. The exercise caps speed at 18.45 kt and estimates tactical diameter, engine lag and stopping. The preservation society’s 122 m is not identified as overall length. Overall length follows the Hiroshima City Transportation Museum."
       ],
       "refs": [
         {
@@ -1001,8 +1084,8 @@
         },
         {
           "title": [
-            "三笠保存会 · 三笠の主な要目",
-            "Mikasa Preservation Society · particulars"
+            "記念艦保存会・主な要目",
+            "Memorial ship preservation society · particulars"
           ],
           "url": "https://kinenkan-mikasa.or.jp/kids/mikasa/sobi.html",
           "scope": [
@@ -1012,25 +1095,36 @@
         },
         {
           "title": [
-            "艦型資料 · 三笠（1902）",
-            "Kasado · Mikasa (1902)"
+            "広島市交通科学館・諸元",
+            "Hiroshima City Transportation Museum · particulars"
+          ],
+          "url": "https://www.vehicle.city.hiroshima.jp/hyperbook_web/model/detail?id=31284",
+          "scope": [
+            "全長131.7 m、幅23.2 m",
+            "Length overall 131.7 m, beam 23.2 m"
+          ]
+        },
+        {
+          "title": [
+            "艦型資料・1902年建造時",
+            "Ship specifications · as built, 1902"
           ],
           "url": "https://www.kasado.net/Battleships/Japan/Mikasa_1902.html",
           "scope": [
-            "全長・水線長・幅・常備排水量",
-            "Length overall, waterline length, beam and displacement"
+            "全長 131.7 m。全長・水線長・幅・常備排水量",
+            "Length overall 131.7 m. Length overall, waterline length, beam and displacement"
           ]
         }
       ]
     },
     "kurofune": {
       "name": [
-        "黒船・外輪船78m級",
-        "78 m paddle steamer"
+        "外輪船 78.3m級",
+        "78.3 m paddle steamer"
       ],
       "note": [
-        "通常8 ktは演習設定。前進一杯12 kt。外輪を含む判定幅は20.4 mと仮定。排水量3,824を英トンとみなして換算しました。",
-        "An 8 kt cruise and 20.4 m collision width are assumed. Full ahead is 12 kt. Reported displacement of 3,824 is treated as long tons."
+        "通常8 ktは演習設定。前進一杯12 kt。外輪を含む判定幅は20.4 mと仮定。排水量3,824を英トンとみなして換算しました。 市掲載資料の全長を使用。別資料の長さの測定基準との一致は未確認。",
+        "An 8 kt cruise and 20.4 m collision width are assumed. Full ahead is 12 kt. Reported displacement of 3,824 is treated as long tons. Length overall follows the city-hosted document. Other length conventions are unverified."
       ],
       "refs": [
         {
@@ -1046,8 +1140,8 @@
         },
         {
           "title": [
-            "米海軍艦歴辞典 · Susquehanna I",
-            "U.S. Navy DANFS · Susquehanna I"
+            "米海軍艦歴辞典・外輪船",
+            "U.S. Navy DANFS · paddle steamer"
           ],
           "url": "https://www.history.navy.mil/research/histories/ship-histories/danfs/s/susquehanna-i.html",
           "scope": [
@@ -1062,37 +1156,37 @@
           ],
           "url": "https://www.city.yokosuka.kanagawa.jp/2150/nagekomi/documents/release_1.pdf",
           "scope": [
-            "全長78.3 m",
-            "Length of 78.3 m"
+            "全長 78.3 m。全長78.3 m",
+            "Length overall 78.3 m. Length of 78.3 m"
           ]
         }
       ]
     },
     "shimakaze": {
       "name": [
-        "駆逐艦130m級",
-        "130 m destroyer"
+        "駆逐艦 129.5m級",
+        "129.5 m destroyer"
       ],
       "note": [
-        "解説資料の全力試験40.37 kt、過負荷試験40.90 ktを参照。演習では最大戦速を40 ktとし、中間段は操作用の設定値で、当時の号令と速力の対応は確認できません。舷側の文字は創作です。",
-        "A secondary source reports 40.37 kt at full power and 40.90 kt on overload. Flank is set to 40 kt for the exercise. Intermediate settings are for the simulator. Historical order speeds are unverified. Hull lettering is fictional."
+        "解説資料の全力試験40.37 kt、過負荷試験40.90 ktを参照。演習では最大戦速を40 ktとし、中間段は操作用の設定値で、当時の号令と速力の対応は確認できません。舷側の文字は創作です。 全長は参考資料の値で、公式資料では未確認です。",
+        "A secondary source reports 40.37 kt at full power and 40.90 kt on overload. Flank is set to 40 kt for the exercise. Intermediate settings are for the simulator. Historical order speeds are unverified. Hull lettering is fictional. Overall length is from secondary material, not confirmed in official sources."
       ],
       "refs": [
         {
           "title": [
-            "タミヤ · 島風 解説（PDF p.1）",
-            "Tamiya · Shimakaze notes, p.1"
+            "タミヤ・駆逐艦解説（PDF p.1）",
+            "Tamiya · destroyer notes, p.1"
           ],
           "url": "https://cdn.simba-dickie-group.de/downloads/300031460/300031460_Shimakaze.pdf#page=1",
           "scope": [
-            "全長・公試時の排水量・速力",
-            "Length, trial displacement and speeds"
+            "全長 129.5 m。全長・公試時の排水量・速力",
+            "Length overall 129.5 m. Length, trial displacement and speeds"
           ]
         },
         {
           "title": [
-            "Combined Fleet · Shimakaze",
-            "Combined Fleet · Shimakaze"
+            "Combined Fleet・駆逐艦",
+            "Combined Fleet · destroyer"
           ],
           "url": "https://combinedfleet.com/shimak_c.htm",
           "scope": [
@@ -1115,8 +1209,8 @@
     },
     "yukikaze": {
       "name": [
-        "駆逐艦119m級 A",
-        "119 m destroyer A"
+        "駆逐艦 118.5m級 A",
+        "118.5 m destroyer A"
       ],
       "note": [
         "個艦要目の35.5 ktを上限に採用。新造時35 ktとする別資料あり。中間段、回頭・停止、舷側表記は本作の設定。",
@@ -1125,8 +1219,8 @@
       "refs": [
         {
           "title": [
-            "雪風 · 新造時要目表（個人サイト）",
-            "Yukikaze as built (private website)"
+            "新造時要目表（個人サイト）",
+            "As-built particulars (private website)"
           ],
           "url": "https://www7a.biglobe.ne.jp/~kure_chin/photo/nagasako/park_nagasako00a/park_nagasako058/zspec_yukikaze.html",
           "scope": [
@@ -1147,8 +1241,8 @@
         },
         {
           "title": [
-            "タミヤ「日本駆逐艦 雪風」",
-            "Tamiya · Yukikaze"
+            "タミヤ・駆逐艦の解説",
+            "Tamiya · destroyer notes"
           ],
           "url": "https://www.tamiya.com/japan/products/78020/index.html",
           "scope": [
@@ -1158,25 +1252,25 @@
         },
         {
           "title": [
-            "海上自衛隊 第1術科学校「雪風」2頁",
-            "JMSDF 1st Service School, Yukikaze p.2"
+            "海上自衛隊 第1術科学校・駆逐艦 2頁",
+            "JMSDF 1st Service School · destroyer, p.2"
           ],
           "url": "https://www.mod.go.jp/msdf/onemss/pepakurafuto/yukikaze-zumen.pdf#page=2",
           "scope": [
-            "主要目",
-            "Principal particulars"
+            "全長 118.5 m。主要目",
+            "Length overall 118.5 m. Principal particulars"
           ]
         }
       ]
     },
     "hibiki": {
       "name": [
-        "駆逐艦119m級 B",
-        "119 m destroyer B"
+        "駆逐艦 118.5m級 B",
+        "118.5 m destroyer B"
       ],
       "note": [
-        "復旧・性能改善後の資料値34.59 ktを上限に採用。中間段、回頭・停止、舷側表記は本作の設定。",
-        "Cap 34.59 kt based on post-refit specifications. Intermediate speeds, handling and hull text are simulated."
+        "復旧・性能改善後の資料値34.59 ktを上限に採用。中間段、回頭・停止、舷側表記は本作の設定。 全長は参考資料の値で、公式資料では未確認です。",
+        "Cap 34.59 kt based on post-refit specifications. Intermediate speeds, handling and hull text are simulated. Overall length is from secondary material, not confirmed in official sources."
       ],
       "refs": [
         {
@@ -1186,8 +1280,8 @@
           ],
           "url": "https://zousen-shiryoukan.jasnaoe.or.jp/wp/wp-content/uploads/item/funenokagaku/funenokagaku-vol17-08.pdf#page=112",
           "scope": [
-            "復旧・性能改善後の主要目と公試値",
-            "Dimensions and trial figures after improvements"
+            "全長 118.5 m。復旧・性能改善後の主要目と公試値",
+            "Length overall 118.5 m. Dimensions and trial figures after improvements"
           ]
         },
         {
@@ -1330,30 +1424,31 @@
     },
     "escort248": {
       "name": [
-        "護衛艦248m級",
+        "護衛艦 248m級",
         "248 m escort"
       ],
       "note": [
-        "深さ23.5 m、基準排水量19,950 t、ガスタービン4基・2軸、112,000 PS、30 kt。護衛艦150m級からの推定。全長比 k＝248/150 で旋回径・停止距離の基準値と反転待ち時間を比例換算。推力の時定数は3秒×k。外形細部と船橋の位置は推定。",
+        "深さ23.5 m、基準排水量19,950 t、ガスタービン4基・2軸、112,000 PS、30 kt。護衛艦 150m級からの推定。全長比 k＝248/150 で旋回径・停止距離の基準値と反転待ち時間を比例換算。推力の時定数は3秒×k。外形細部と船橋の位置は推定。",
         "Depth 23.5 m, standard displacement 19,950 t, four gas turbines, two shafts, 112,000 PS, 30 kt. Estimated from the 150 m escort. Turning and braking scales and reversal delay use k = 248/150. Thrust time constant is 3 s × k. Bridge position and exterior details are estimates."
       ],
       "refs": [
         {
           "title": [
             "海上自衛隊の公表諸元",
-            "Published JMSDF specifications"
+            "JMSDF · published particulars"
           ],
           "scope": [
-            "主要目",
-            "Principal particulars"
-          ]
+            "全長 248 m。主要目",
+            "Length overall 248 m. Principal particulars"
+          ],
+          "url": "https://www.mod.go.jp/msdf/equipment/ships/ddh/izumo/"
         }
       ]
     },
     "escort150": {
       "name": [
-        "護衛艦150m級",
-        "Escort ship (150 m class)"
+        "護衛艦 150m級",
+        "150 m escort"
       ],
       "note": [
         "全長150 m、幅16.4 m、深さ9.8 m、喫水4.8 m。基準排水量4,600 t、ガスタービン4基・2軸、72,000 PS、30 kt。操船性能と船橋位置、甲板上の配置は推定。装備は外観のみ。",
@@ -1362,57 +1457,60 @@
       "refs": [
         {
           "title": [
-            "公表主要目",
-            "Published vessel particulars"
+            "海上自衛隊の公表諸元",
+            "JMSDF · published particulars"
           ],
           "scope": [
-            "寸法・排水量・推進・速力",
-            "Dimensions, displacement, propulsion and speed"
-          ]
+            "全長 150 m。寸法・排水量・推進・速力",
+            "Length overall 150 m. Dimensions, displacement, propulsion and speed"
+          ],
+          "url": "https://www.mod.go.jp/msdf/equipment/ships/tv/hatakaze/"
         }
       ]
     },
     "escort161": {
       "name": [
-        "護衛艦161m級",
+        "護衛艦 161m級",
         "161 m escort"
       ],
       "note": [
-        "深さ12 m、基準排水量7,250 t、ガスタービン4基・2軸、100,000 PS、30 kt。護衛艦150m級からの推定。全長比 k＝161/150 で旋回径・停止距離の基準値と反転待ち時間を比例換算。推力の時定数は3秒×k。外形細部と船橋の位置は推定。",
+        "深さ12 m、基準排水量7,250 t、ガスタービン4基・2軸、100,000 PS、30 kt。護衛艦 150m級からの推定。全長比 k＝161/150 で旋回径・停止距離の基準値と反転待ち時間を比例換算。推力の時定数は3秒×k。外形細部と船橋の位置は推定。",
         "Depth 12 m, standard displacement 7,250 t, four gas turbines, two shafts, 100,000 PS, 30 kt. Estimated from the 150 m escort. Turning and braking scales and reversal delay use k = 161/150. Thrust time constant is 3 s × k. Bridge position and exterior details are estimates."
       ],
       "refs": [
         {
           "title": [
             "海上自衛隊の公表諸元",
-            "Published JMSDF specifications"
+            "JMSDF · published particulars"
           ],
           "scope": [
-            "主要目",
-            "Principal particulars"
-          ]
+            "全長 161 m。主要目",
+            "Length overall 161 m. Principal particulars"
+          ],
+          "url": "https://www.mod.go.jp/msdf/equipment/ships/ddg/kongou/"
         }
       ]
     },
     "escort133": {
       "name": [
-        "護衛艦133m級",
+        "護衛艦 133m級",
         "133 m escort"
       ],
       "note": [
-        "深さ9 m、基準排水量3,900 t、CODAG・2軸、70,000 PS、約30 kt。護衛艦150m級からの推定。全長比 k＝133/150 で旋回径・停止距離の基準値と反転待ち時間を比例換算。推力の時定数は3秒×k×1.10（CODAGの応答差は仮定）。喫水は公表資料で補足。外形細部と船橋の位置は推定。",
+        "深さ9 m、基準排水量3,900 t、CODAG・2軸、70,000 PS、約30 kt。護衛艦 150m級からの推定。全長比 k＝133/150 で旋回径・停止距離の基準値と反転待ち時間を比例換算。推力の時定数は3秒×k×1.10（CODAGの応答差は仮定）。喫水は公表資料で補足。外形細部と船橋の位置は推定。",
         "Depth 9 m, standard displacement 3,900 t, CODAG, two shafts, 70,000 PS, about 30 kt. Estimated from the 150 m escort. Turning and braking scales and reversal delay use k = 133/150. Thrust time constant is 3 s × k × 1.10 (assumed CODAG response). Draft from a separate published table. Bridge position and exterior details are estimates."
       ],
       "refs": [
         {
           "title": [
             "海上自衛隊の公表諸元",
-            "Published JMSDF specifications"
+            "JMSDF · published particulars"
           ],
           "scope": [
-            "主要目（喫水を除く）",
-            "Principal particulars except draft"
-          ]
+            "全長 133 m。主要目（喫水を除く）",
+            "Length overall 133 m. Principal particulars except draft"
+          ],
+          "url": "https://www.mod.go.jp/msdf/equipment/ships/ffm/mogami/"
         }
       ]
     }

@@ -17,6 +17,7 @@ import {isMerchant} from './dynamics.js';
 const uragaChoices=merchantRoutes.concat(['escort150','escort133','escort161','escort248'].map(key=>({key,scenario:key,route:'north'})));
 import {limitNote,historicWarship} from './passage-rules.js';
 import ships from '../data/ships.json' with {type:'json'};
+import {shibauraPreset} from './tatsumi.js';
 
 const storage='uraga.departure.v1';
 // Stable sort, including the dynamically inserted civil and ocean entries.
@@ -130,6 +131,8 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
    <div class="atlasLayout">
     <aside>
      <div class="atlasFilters">
+      <button type="button" id="atlasShibaura"></button>
+      <button type="button" id="atlasY4"></button>
       <input id="atlasSearch" type="search" autocomplete="off" placeholder="港・県名・海域・船種　/　Search" aria-label="場所・船種を検索">
       <div class="atlasFields"><select id="atlasRegion" aria-label="地域"></select><select id="atlasKind" aria-label="種類"></select></div>
       <select id="atlasVessel" aria-label="船で絞り込む"></select>
@@ -321,6 +324,10 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     }
   }
   function filter(keep=false){
+    $('Shibaura').hidden=state.scope==='foreign';
+    $('Y4').hidden=state.scope==='foreign';
+    $('Y4').textContent=english()?'Yokosuka · Y-4 & harbour tour (beta)':'横須賀　Y-4入港・軍港めぐり（試作）';
+    $('Shibaura').textContent=english()?'Easy trip · 10 m boat\nShibaura S2/S3 → Tatsumi':'かんたん出航　10 mのボート\n芝浦（しばうら）S2・S3 → 辰巳（たつみ）';
     const key=$('Vessel').value,z=$('Region').value,kind=$('Kind').value,q=$('Search').value.trim().split(/\s+/).map(fold).filter(Boolean);
     const band=$('Size').value,course=$('Course').value;
     const chosen=state.group==='all'?null:state.group==='recommended'?suggested:state[state.group];
@@ -414,6 +421,8 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   };$('Hull').onchange=hullNote;
   $('Plus').onclick=()=>map.zoom(1.65);$('Minus').onclick=()=>map.zoom(1/1.65);$('Reset').onclick=()=>map.home();
   $('List').onclick=hide;
+  $('Y4').onclick=()=>{hide();document.getElementById('launchY4').click()};
+  $('Shibaura').onclick=()=>{hide();normal(shibauraPreset);};
   $('Saves').onclick=()=>openRecords(null,async entry=>{await resume(entry);});
   $('Next').onclick=()=>{
     const p=selected,v=hull(),mode=$('Start').value;

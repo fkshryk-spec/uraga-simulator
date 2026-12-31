@@ -25,14 +25,34 @@ export function supportClass(p){
   return desc.trim().match(/^(msc|ase|mst)$/i)?.[1].toLowerCase()??'unknown';
 }
 export function applySupportModel(p,spec){
-  const key=supportClass(p);
-  if(!key)return;
-  const [name,nameEn,l,b]=classes[key];
-  Object.assign(spec,{naval:true,supportKey:key,name,nameEn});
+  const label=supportIdentity(p);
+  if(!label)return;
+  Object.assign(spec,label);
+  const key=label.supportKey;
   if(key==='unknown')return;
+  const [,,l,b]=classes[key];
   spec.model='escort';spec.appearance=key;
   spec.length=Number.isFinite(p.length)&&p.length>0?p.length:l;
   spec.beam=Number.isFinite(p.beam)&&p.beam>0?p.beam:b;
+}
+// A service prefix can suppress an identity, but never determines the model
+// or class. Keep explicit commercial reports and similarly named cargo ships.
+function servicePrefix(p){
+  const name=typeof p.name==='string'?p.name.normalize('NFKC').trim().toUpperCase():'';
+  if(!name||/(?:MARU|丸)(?:\s*\d+)?@*$/.test(name))return false;
+  if([p.type,p.ship_type,p.shipType,p.aisType].some(n=>n>=60&&n<90))return false;
+  return /^(?:U\.?S\.?S\.?|USNS|HMS|HMAS|HMCS|HNLMS|JDS|JMSDF|JS|RFA)\s+[\p{L}\d]|^(?:DDG?|DDH|FFM|CVN|MST|ASE|ASR|AGS|AOR|YDT)[- ]?\d{1,4}\b/u.test(name);
+}
+// A fallback model length isn't a reported AIS measurement.
+export function supportIdentity(p){
+  if(!p||p.kind==='base'||p.kind==='aton')return;
+  const key=supportClass(p)??(servicePrefix(p)?'unknown':null);
+  if(!key)return;
+  const [ja,en]=classes[key];
+  const l=Number.isFinite(p.length)&&p.length>0?p.length:null;
+  return {naval:true,supportKey:key,
+    name:l?ja+' '+l+'m級':ja,
+    nameEn:l?l+' m '+en:en};
 }
 // Preserve the reported position and true heading. Only a missing HDG can
 // use the closest eligible quay axis. Its sense remains a visual estimate.

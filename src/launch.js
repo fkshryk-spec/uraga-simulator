@@ -24,7 +24,7 @@ import {allDockingStarts as dockingStarts} from './docking-starts.js';
 import {dockingGear} from './docking-drive.js';
 import {configure199,driveChoices199} from './ferry199-drive.js';
 import {ulcvStart,ulcvGuide} from './ulcv.js';
-import {fitsTatsumi,tatsumiPart} from './tatsumi.js';
+import {fitsTatsumi,tatsumiPart,shibauraCue} from './tatsumi.js';
 import {inletFits,inletPart} from './uraga-inlet.js';
 import {ondoStarts} from './ondo.js';
 import {kisarazuPart} from './kisarazu.js';
@@ -83,6 +83,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 1v5m0 20v5M1 16h5m20 0h5M21 6 14 14 11 26 18 18Z"/><path fill="currentColor" d="M21 6 14 14 18 18Z"/></svg>
           <h2 id="launchSettings"></h2>
           <span></span>
+          <button type="button" id="launchY4" aria-label="吉倉 Y-4 / Port call">Y-4</button>
           <button type="button" id="launchObserve"></button>
           <button type="button" id="launchWorld"></button>
           <button type="button" id="launchLanguage"></button>
@@ -187,7 +188,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(!timeEdited){$('Hour').value=h;$('Minute').value=m;}
     if(!ferry&&!polar)beforeNight=null;
   }
-  const secondary=o=>/^(liner1912|escort248|escort150|escort161|escort133|asev|usCarrier|usCruiser|mikasa|kurofune|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
+  const secondary=o=>/^(liner1912|escort248|escort150|escort161|escort133|asev|usCarrier|usCruiser|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
   function section(extra){
     bonus=extra;
     $('Areas').hidden=!extra;
@@ -257,6 +258,11 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
         option.dataset.localTitle??=option.textContent;
         option.textContent=sd?tr(sd.ja,sd.en):option.dataset.localTitle;
       }
+    }
+    if(id==='bayTokyo'){
+      const row=$('Route').selectedOptions[0];
+      row.dataset.tokyoTitle??=row.textContent;
+      row.textContent=+$('Part').value===150?tr('芝浦 S2・S3 → 辰巳（青海回り）','Shibaura S2/S3 → Tatsumi via Aomi'):row.dataset.tokyoTitle;
     }
     if(id==='irago'){
       const part=+$('Part').value;
@@ -374,7 +380,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       tr('貨物フェリー121m級専用。低速で船首スラスターを使えます。','121 m cargo ferry only. Bow thruster available at low speed.')):
       ise&&oversize?tr('73m級カーフェリーを選択してください。','Choose the 73 m car ferry.'):sakura?tr('桜島の模擬経路は全長175 m以下。防波堤の開口部に注意。水深未確認。','Simulated crossing · LOA ≤175 m. Watch the breakwater openings. Depth unverified.'):inlet?tr('浦賀港は小型船専用（模擬、全長30 m・喫水2.5 m以下）。渡船に注意。水深未確認。','Uraga Harbour · simulated approach, LOA ≤30 m, draft ≤2.5 m. Watch for the ferry. Depth unverified.'):
       heavy?(oversize?tr('400m級コンテナ船を選んでください。','Select the 24,000 TEU ship.'):ulcvGuide(heavy,english())):atTatsumi?(oversize?tr('辰巳の接岸体験は全長80 m以下・喫水5 m未満の船を選択してください。','For this exercise select a ship up to 80 m with draft under 5 m.'):
-      +$('Part').value===150?tr('右へ離岸し、南へ回頭。青海を南から回って辰巳の青い上屋へ。模擬経路・水深欠測あり。','Move off to starboard and turn south. Round Aomi to the south for the blue shed. Simulated track with depth gaps.'):
+      +$('Part').value===150?shibauraCue(vesselSpecs[$('Ship').value],tr):
       tr('青い上屋が目印。岸壁の公表水深は5 m。接岸位置・水深の適用範囲は推定。','Look for the blue shed. Published quay depth 5 m. Berth position and depth coverage estimated.')):
       exercise?tr('開始位置は模擬。水深・受入可否は未確認。','Simulated start. Depth and berth suitability unverified.'):'';
     box.textContent=[box.dataset.note,result?.message,berthNote,guidance,docking,
@@ -682,7 +688,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   $('World').onclick=()=>{close();observe(true);};
   $('North').onclick=()=>{close();observe('north');};
   dialog.oncancel=e=>e.preventDefault();
-  function locate({id,part,key}){
+  function locate({id,part,key,shibaura=false}){
     atlas.hide();
     const route=[...source.options].find(o=>o.value===id);
     if(!route)return;
@@ -698,6 +704,11 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     }
     if(key&&[...$('Ship').options].some(o=>!o.disabled&&o.value===key)&&$('Ship').value!==key){
       $('Ship').value=key;$('Ship').dispatchEvent(new Event('change'));
+    }
+    if(shibaura){
+      $('Hour').value=12;$('Minute').value=0;timeEdited=true;
+      $('Current').checked=false;$('Weather').value='fair';
+      conditions('fixed');check();
     }
     $('Start').focus();
   }
@@ -716,5 +727,5 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     language.textContent=tr('EN','JA');language.title=tr('English','Japanese');
     if(dialog.open&&dialog.classList.contains('atlasOpen'))home(false);
   });
-  return {locate,home,goal,simulatedFor,isOpen:()=>dialog.open};
+  return {locate,home,close,goal,simulatedFor,isOpen:()=>dialog.open};
 }

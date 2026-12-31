@@ -39,7 +39,7 @@ export function orders(p,knots=0){
     }
     return {v:v*sign,ja:navy?escort[i]:cargo?civil[i]:v+' kt',en:cargo?en[i]:v+' kt'};
   };
-  const angles=navy?escortAngles(knots):merchantGear(p)?
+  const angles=navy?escortAngles(knots):merchantGear(p)||p.mainRudder?
     [-35,-30,-25,-20,-15,-10,-5,0,5,10,15,20,25,30,35].filter(a=>Math.abs(a)<=rudderRange(p)):
     [-30,-20,-15,-10,-5,0,5,10,15,20,30];
   return {navy,cargo,angles,

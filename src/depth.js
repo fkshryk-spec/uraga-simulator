@@ -5,12 +5,13 @@ import {ondoBed,ondoReach} from './ondo.js';
 import {kimitsuBasin} from './kisarazu.js';
 import {dredgedDepth} from './harbor-depth.js';
 import {ulcvBed} from './ulcv.js';
-import {tatsumiBed} from './tatsumi.js';
+import {shibauraBed,shibauraFace,tatsumiBed} from './tatsumi.js';
 import {isDry,passageFloor} from './waterways.js';
 import {tideAt} from './tide.js';
 import {unproject} from './coordinates.js';
 import {depth as grid} from '#area-data';
 const masked=new WeakMap();
+const bayQuayBed=p=>tatsumiBed(p)??shibauraBed(p);
 
 // Positive metres down from nominal mean sea level. The four surrounding
 // pixel centres must all be submerged. No interpolation across a dry cell.
@@ -19,20 +20,20 @@ export function transitFloor(point){
   if(kimitsuBasin(point))return null;
   const quay=ulcvBed(point);
   if(quay!=null)return isDry(point)?null:quay;
-  const tatsumi=tatsumiBed(point);
-  if(tatsumi!=null)return isDry(point)?null:tatsumi;
+  const bayQuay=bayQuayBed(point);
+  if(bayQuay!=null)return isDry(point)?null:bayQuay;
   if(ondoReach(point))return isDry(point)?null:ondoBed(point);
   const port=dredgedDepth(point);
   return port==null?passageFloor(point):isDry(point)?null:Math.max(10.5,port);
 }
 export function depthAt(point){
-  if(point&&(ondoReach(point)||tatsumiBed(point)!=null||ulcvBed(point)!=null))return transitFloor(point);
+  if(point&&(ondoReach(point)||bayQuayBed(point)!=null||ulcvBed(point)!=null))return transitFloor(point);
   const floor=transitFloor(point),base=gridDepth(point);
   return floor==null?base:Math.max(floor,base??0);
 }
 export function portEstimate(point){
   const floor=transitFloor(point);
-  if(tatsumiBed(point)!=null||ulcvBed(point)!=null)return floor!=null;
+  if(bayQuayBed(point)!=null||ulcvBed(point)!=null)return floor!=null;
   return floor!=null&&floor>(gridDepth(point)??0);
 }
 // The 10 m chart contour is advisory. Apply the vessel-specific allowance
@@ -42,7 +43,7 @@ export function soundings(pos,epoch,draft){
     const bottom=transitFloor(pos);
     return {tide:null,bottom,depth:bottom,ukc:bottom!=null&&draft>0?bottom-draft:null,estimated:bottom!=null};
   }
-  if(tatsumiBed(pos)!=null){
+  if(bayQuayBed(pos)!=null){
     const bottom=transitFloor(pos),tide=tideAt(epoch,pos);
     const depth=bottom==null?null:bottom+(tide?.offset??0);
     return {bottom,tide,depth,ukc:depth!=null&&draft>0?depth-draft:null,estimated:depth!=null};
@@ -67,6 +68,7 @@ export function depthEvidence(pos){
   const berth=ulcvBed(pos);
   if(berth!=null&&!isDry(pos))return {depth:berth,reference:'ULCV-PORTS.md'};
   if(tatsumiBed(pos)!=null&&!isDry(pos))return {depth:5,reference:'TATSUMI.md'};
+  if(shibauraBed(pos)!=null&&!isDry(pos))return {depth:shibauraFace.depth,reference:'TATSUMI.md'};
   return null;
 }
 export function depthWarning(depth,draft){

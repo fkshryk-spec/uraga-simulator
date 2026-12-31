@@ -26,14 +26,13 @@
     "lowSpeedGain": 4
   },
   "escort": {
-    "name": "護衛艦151m級",
+    "name": "護衛艦 151m級",
     "draft": 5.3,
     "draftEstimate": false,
     "draftSource": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/",
     "model": "escort",
     "maxRudder": 30,
     "color": "#8b9aa4",
-    "sternMark": "たかなみ",
     "length": 151,
     "beam": 17.4,
     "displacementTons": 4650,
@@ -82,7 +81,7 @@
   },
   "asev": {
     "selectable": false,
-    "name": "ASEV（想定モデル）",
+    "name": "護衛艦 190m級（計画）",
     "draft": 7,
     "draftEstimate": true,
     "model": "escort",
@@ -441,7 +440,7 @@
     "rudderOrders": "merchant"
   },
   "icebreaker": {
-    "name": "砕氷船138m級",
+    "name": "砕氷船 138m級",
     "model": "passenger",
     "appearance": "icebreaker",
     "color": "#e4562d",
@@ -1521,8 +1520,74 @@
     "lowSpeedGain": 0,
     "rudderOrders": "merchant"
   },
+  "yamato263": {
+    "name": "大型歴史船 263m級",
+    "model": "naval",
+    "appearance": "yamato263",
+    "naval": true,
+    "color": "#666e76",
+    "length": 263,
+    "beam": 38.9,
+    "draft": 10.4,
+    "displacementTons": 69100,
+    "propulsion": "steam-turbine",
+    "powerPS": 150000,
+    "shaftCount": 4,
+    "handlingEstimate": true,
+    "bridgeView": [
+      25.7,
+      28.2,
+      6.8
+    ],
+    "maxKnots": 27,
+    "reverseKnots": 9,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        4,
+        7,
+        10,
+        12,
+        16,
+        20,
+        23,
+        26,
+        27
+      ],
+      "astern": [
+        3,
+        5,
+        7,
+        9
+      ],
+      "speedDisplay": "numeric",
+      "steerageKt": 4
+    },
+    "turnRatio": 2.367,
+    "rudderExponent": 0.78,
+    "smallHelmDeg": 8,
+    "stopRatio": 8.8,
+    "thrustLag": 55,
+    "shiftDelay": 18,
+    "yawTimeRatio": 0.515,
+    "rudderRate": 2.1,
+    "followLag": 0.61,
+    "flowLag": 0.15,
+    "aheadGain": 1.48,
+    "asternGain": 0.9,
+    "washout": 1.1,
+    "lowSpeedGain": 0,
+    "mainRudder": {
+      "positionM": -119,
+      "auxiliaryM": -104,
+      "responseSeconds": 3,
+      "coastRatio": 1.9,
+      "heelDegrees": 9,
+      "trialKnots": 26
+    }
+  },
   "mikasa": {
-    "name": "戦艦132m級",
+    "name": "戦艦 131.7m級",
     "model": "passenger",
     "appearance": "mikasa",
     "color": "#707980",
@@ -1644,7 +1709,7 @@
     "trialSource": "https://archive.org/details/sim_united-states-naval-institute-proceedings_1902-03_28_1/page/119/mode/1up"
   },
   "kurofune": {
-    "name": "黒船・外輪船78m級",
+    "name": "外輪船 78.3m級",
     "model": "passenger",
     "appearance": "kurofune",
     "color": "#222829",
@@ -1707,7 +1772,7 @@
     "lowSpeedGain": 0
   },
   "shimakaze": {
-    "name": "駆逐艦130m級",
+    "name": "駆逐艦 129.5m級",
     "model": "escort",
     "appearance": "shimakaze",
     "color": "#79848a",
@@ -1787,7 +1852,7 @@
     "lowSpeedGain": 0
   },
   "yukikaze": {
-    "name": "駆逐艦119m級 A",
+    "name": "駆逐艦 118.5m級 A",
     "model": "escort",
     "appearance": "yukikaze",
     "color": "#7d858b",
@@ -1859,7 +1924,7 @@
     "lowSpeedGain": 0
   },
   "hibiki": {
-    "name": "駆逐艦119m級 B",
+    "name": "駆逐艦 118.5m級 B",
     "model": "escort",
     "appearance": "hibiki",
     "color": "#697482",
@@ -2004,7 +2069,7 @@
     ]
   },
   "usCruiser": {
-    "name": "巡洋艦173m級",
+    "name": "巡洋艦 172.8216m級",
     "model": "escort",
     "appearance": "usCruiser",
     "length": 172.82,
@@ -2059,7 +2124,7 @@
     "estimatedHandling": true
   },
   "usCarrier": {
-    "name": "航空母艦333m級",
+    "name": "航空母艦 332.85m級",
     "model": "escort",
     "appearance": "usCarrier",
     "length": 332.85,
@@ -2114,7 +2179,7 @@
     "estimatedHandling": true
   },
   "escort248": {
-    "name": "護衛艦248m級",
+    "name": "護衛艦 248m級",
     "draft": 7.1,
     "draftEstimate": false,
     "model": "escort",
@@ -2175,7 +2240,7 @@
     "handlingEstimate": true
   },
   "escort150": {
-    "name": "護衛艦150m級",
+    "name": "護衛艦 150m級",
     "draft": 4.8,
     "draftEstimate": false,
     "model": "escort",
@@ -2236,7 +2301,7 @@
     "handlingEstimate": true
   },
   "escort161": {
-    "name": "護衛艦161m級",
+    "name": "護衛艦 161m級",
     "draft": 6.2,
     "draftEstimate": false,
     "model": "escort",
@@ -2297,7 +2362,7 @@
     "handlingEstimate": true
   },
   "escort133": {
-    "name": "護衛艦133m級",
+    "name": "護衛艦 133m級",
     "draft": 4.7,
     "draftEstimate": false,
     "model": "escort",

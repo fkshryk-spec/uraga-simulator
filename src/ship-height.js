@@ -6,7 +6,7 @@ import ships from '../data/ships.json' with {type:'json'};
 // test/ship-height.test.mjs rebuilds every mesh and checks this compact table.
 // Physics and launch checks can run without loading Three.js or allocating hulls.
 const metres={
-  icebreaker:39,
+  icebreaker:39,yamato263:43.7,
   bunker95:25.8,roro:35.5,cable:31,pctc:48,
   pleasure:3.658,escort:48.36,asev:55.4,container:44.91,container364:60.482,
   container400:68.222,

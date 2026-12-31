@@ -9,10 +9,10 @@ export {KNOT};
 export const MAX_RUDDER = 30;
 export const merchantGear=p=>p.rudderOrders==='merchant'&&isMerchant(p)&&!p.steam&&p.appearance!=='kurofune';
 export function rudderRange(p){
-  const hard=merchantGear(p)?35:MAX_RUDDER;
+  const hard=merchantGear(p)||p.mainRudder?35:MAX_RUDDER;
   return p.maxRudder>0?Math.min(hard,p.maxRudder):hard;
 }
-export const trialHelm=p=>Math.min(MAX_RUDDER,rudderRange(p));
+export const trialHelm=p=>p.mainRudder?rudderRange(p):Math.min(MAX_RUDDER,rudderRange(p));
 export const isMerchant = spec => ['container','tanker','passenger'].includes(spec.model);
 const limit = x => Math.max(-1, Math.min(1, x));
 const signedSquare = x => x * Math.abs(x);
@@ -61,6 +61,10 @@ export function setCruise(boat, knots) {
   boat.steady = null;
   boat.trial=boat.result=null;
   if(boat.spec.trialCircleM)boat.turnBuild=0;
+  if(boat.spec.mainRudder){
+    boat.turnDemand=boat.turnHeel=0;
+    boat.shaftLoads=Array(boat.spec.shaftCount).fill(boat.thrust/boat.spec.shaftCount);
+  }
   return boat;
 }
 
@@ -235,7 +239,13 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
     angularAccel = accel * (fp - fs) * pair.spacingM / (4 * (p.length * pair.yawRadiusRatio) ** 2);
   } else {
     boat.thrust = follow(boat.thrust, engineOrder(boat, dt, common), dt, lagSeconds);
-    drive = driveGain(p, boat.thrust, ahead);
+    if(p.mainRudder){
+      // Four mechanically separate screws on a common telegraph. The
+      // inboard and outboard pairs build thrust at slightly different rates.
+      const previousLoads=boat.shaftLoads??[0,0,0,0];
+      const load=boat.shaftLoads=previousLoads.map((old,i)=>follow(old,boat.thrust/p.shaftCount,dt,i===0||i===3?2.9:2.4));
+      drive=driveGain(p,load[0]+load[1]+load[2]+load[3],ahead);
+    }else drive = driveGain(p, boat.thrust, ahead);
   }
   const drag = v >= 0 ? p.aheadGain * ahead ** 2 : -p.asternGain * reverse ** 2;
   // Boost the response to small lever changes at low speeds. Scaling
@@ -297,15 +307,28 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
     radius+=settle*(p.trialCircleM*.5-radius);
   }
   const oldYaw = boat.yawRate;
-  const tau = yawTime(p,midSpeed);
+  let tau = yawTime(p,midSpeed);
   const steerage=p.telegraph?.steerageKt;
   const gain=steerage?Math.min(1,Math.abs(midSpeed)/(steerage*KNOT)):1;
   const response=helmResponse(p,helm);
-  const rudderTurn=cpp?0:authority*gain*response*midSpeed/radius;
+  let rudderTurn=cpp?0:authority*gain*response*midSpeed/radius;
+  if(p.mainRudder){
+    const main=p.mainRudder;
+    // Cascaded helm / yaw response, not a prescribed track. The auxiliary
+    // blade stays amidships. Weak neutral damping prolongs yaw after MID.
+    boat.turnDemand=follow(boat.turnDemand||0,rudderTurn,dt,main.responseSeconds);
+    rudderTurn=boat.turnDemand;
+    tau*=1+(main.coastRatio-1)*(1-Math.min(1,Math.abs(helm)*6));
+  }
   // The local water rotation drives the same first-order response as the
   // rudder. Keep the helm order and actual blade angle independent.
   boat.yawRate = follow(oldYaw, rudderTurn + angularAccel*tau + currentGradient, dt, tau);
   const yaw = (oldYaw + boat.yawRate) / 2;
+  if(p.mainRudder){
+    // Outward heel follows lateral acceleration, starboard turn = port down.
+    const angle=limit(yaw*midSpeed/.36)*p.mainRudder.heelDegrees*Math.PI/180;
+    boat.turnHeel=follow(boat.turnHeel||0,angle,dt,4);
+  }
   const drift = -0.07 * limit(yaw * radius / top);
   const course = boat.heading + yaw * dt / 2 + drift;
   boat.heading += yaw * dt;

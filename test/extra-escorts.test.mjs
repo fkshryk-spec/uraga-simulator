@@ -23,7 +23,7 @@ for(const [length,beam,depthM,draft,displacementTons,powerPS] of dimensions){
     assert.equal(html.split('value="'+id+'" data-extra').length,2);
     assert.deepEqual([p.length,p.beam,p.depthM,p.draft,p.displacementTons,p.powerPS],
       [length,beam,depthM,draft,displacementTons,powerPS]);
-    assert.equal(p.name,'護衛艦'+length+'m級');
+    assert.equal(p.name,'護衛艦 '+length+'m級');
     assert.equal(p.shafts,2);
     assert.equal(p.maxKnots,30);
     assert.equal(p.appearance,id);
@@ -34,7 +34,8 @@ for(const [length,beam,depthM,draft,displacementTons,powerPS] of dimensions){
     const credit=sourceLedger.vessels[id];
     assert.equal(credit.name[0],p.name);
     assert.equal(credit.refs[0].title[0],'海上自衛隊の公表諸元');
-    assert.equal(credit.refs[0].url,undefined);
+    assert.ok(credit.refs[0].url.startsWith('https://www.mod.go.jp/msdf/equipment/ships/'));
+    assert.ok(credit.refs[0].scope[0].includes('全長 '+length+' m'));
     const k=length/base.referenceLength;
     assert.ok(Math.abs(p.thrustLag-base.thrustLag*k*(length===133?1.1:1))<1e-5);
     assert.ok(Math.abs(p.shiftDelay-base.shiftDelay*k)<1e-5);

@@ -1,7 +1,9 @@
 // Independent of the voyage solver. Work in metres relative to the loaded
 // berth. This keeps sub-metre gear stable at large chart eastings.
+import {onVisitPier} from './visit-pier.js';
 import * as T from 'three';
 import {nearbyQuays} from './quay-edges.js';
+import {visitorEdge} from './visitor-edge.js';
 import {finishChibaQuay} from './chiba-apron.js';
 import {fenderLayout,portableFenders,renderedFenders} from './hull-gap.js';
 
@@ -60,7 +62,11 @@ export function berthHardware(root,source,layout){
     }
     buckets.clear();
   }
-  let last,ox,oz,spec,rollers,buffer,stamp=0,portable;
+  let last,ox,oz,spec,rollers,buffer,stamp=0,portable,landing;
+  // The photographed walkway occupies one precise shoreline segment.
+  // Keep the default equipment when the asset failed to load or a line
+  // handling exercise actually needs the game's mooring anchors here.
+  const atLanding=e=>e&&visitorEdge(e.x,e.z,e.u,e.v);
   const assist=new T.Group();
   assist.name='補助防舷材';
   root.add(assist);
@@ -133,6 +139,8 @@ export function berthHardware(root,source,layout){
     pier.position.set(ox,0,oz);float.position.set(ox,0,oz);
     rollers=[];measures.length=0;
     for(const e of nearbyQuays(sim)){
+      if(sim.visit&&onVisitPier((e.x+e.u)*.5,(e.z+e.v)*.5))continue;
+      if(landing&&atLanding(e))continue;
       const dx=e.u-e.x,dz=e.v-e.z,len=Math.hypot(dx,dz);
       if(len<1)continue;
       const h=e.height,yaw=Math.atan2(e.nx,e.nz),{count:n}=layout(e);
@@ -177,7 +185,11 @@ export function berthHardware(root,source,layout){
   }
   function update(sim,offset,deploy){
     const b=sim.own;
-    if(last!==sim||spec!==b.spec||Math.hypot(ox-b.x,oz-b.z)>150)rebuild(sim);
+    const useLanding=!!root.userData.landingVisible&&!atLanding((sim.mooring??sim.berthFace)?.edge);
+    if(landing!==useLanding||last!==sim||spec!==b.spec||Math.hypot(ox-b.x,oz-b.z)>150){
+      landing=useLanding;
+      rebuild(sim);
+    }
     pier.position.y=-offset;
     decorations(sim);
     const pads=hangFenders(sim);

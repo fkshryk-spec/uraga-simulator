@@ -10,7 +10,7 @@ const enText={
 "横須賀海上保安部 港の案内":"Yokosuka Coast Guard port guide",
 "出光タンカー「操船と操舵」":"Manoeuvring and steering reference",
 "五管区水路通報　2025年272項（鹿ノ瀬）":"JCG District 5, Notice 272 of 2025 (Kano-se)",
-"三笠の公試":"Mikasa sea trials",
+"戦艦 131.7m級の公試":"131.7 m battleship sea trials",
 "海軍旗章条例（明治30年）":"Naval flag regulations (1897)",
 "気象庁 潮位表":"JMA tide tables",
 "（天文潮位を加工） ·":"(processed astronomical predictions) ·",

@@ -11,7 +11,8 @@ test('stern lettering is scaled to the local transom, with clearance on each rak
     ['escort161',16.8,5.8,80.5,2.3,.26,.31],
     ['escort',13.8,5.58,75.5,2.8,.30,.34]
   ]){
-    const s=sternLayout(kind,ships[kind].sternMark);
+    assert.equal(ships[kind].sternMark,undefined);
+    const s=sternLayout(kind,kind==='escort'?'TEST':undefined);
     const fraction=((s.count-1)*s.pitch+s.size)/beam;
     assert.ok(fraction>=lo&&fraction<=hi,kind);
     assert.ok(s.colour<0xbfbfbf&&s.height>s.size*1.15);

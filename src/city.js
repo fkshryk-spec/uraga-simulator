@@ -3,6 +3,11 @@ import * as T from 'three';
 import {portPaint} from './paint.js';
 import {hasAriakeModel} from './ariake.js';
 import {inTatsumiYard} from './tatsumi.js';
+function shibauraShed(x,z){
+  return (Math.abs(x-881.5)<32&&Math.abs(z+43732.2)<89)||
+    (Math.abs(x-883.5)<32&&Math.abs(z+43504.8)<89)||
+    (Math.abs(x-779)<25&&Math.abs(z+43490.2)<77);
+}
 import {inVerny} from './verny.js';
 import {martisRoof} from './martis.js';
 import {addPlateauMesh} from './plateau-lod2.js';
@@ -408,6 +413,14 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
         }
       }
       const base=site.ground.bounds?top+.04:Math.max(ground,top-Math.min(1,height*.12));
+      // One LOD1 envelope used the tallest point across the whole mall,
+      // giving it a second facade of invented windows over the gable.
+      // Draw its backing up to the observed lower eaves. The waterfront
+      // GLB carries the stepped silhouette. Keep the survey row unchanged.
+      if(cx===-7960&&cz===-3664&&!row.lod2&&height>37.9&&height<38.3){
+        shell(ring,base,Math.max(1,19.57-base),3+seed,base-bottom+.65);
+        continue;
+      }
       if(pending){pending.base=bottom-.42;pending.height=height+base-pending.base;}
       if(roofDetail&&row.lod2&&addPlateauMesh(row,base,bottom,seed,pos,indices,vertex))continue;
       const hall=(area>1050&&height<20)||(area>2900&&height<26&&seed<.67);
@@ -593,7 +606,7 @@ export function makeCity(scene){
   group.name='東京湾岸・PLATEAU 2020';
   // Retain the footprint data for shadows, replacing only the massing above it.
   const stream=roofStream('tokyo',group,(rows,detailed)=>cityBlock(
-    rows.filter(([,x,z])=>!hasAriakeModel(x,z)&&!inTatsumiYard(x,z)&&!bayTransitOccupied(x,z)),material,null,detailed));
+    rows.filter(([,x,z])=>!hasAriakeModel(x,z)&&!shibauraShed(x,z)&&!inTatsumiYard(x,z)&&!bayTransitOccupied(x,z)),material,null,detailed));
   let shadeVersion=-1;
   const shade=scene.userData.quayShade;
   let quay,quayJob,job,shadow,failed=false;
@@ -843,12 +856,12 @@ import {shedOccupied} from './kimitsu-shed.js';
 
 export function makeShore(scene,terrain){
   const group=new T.Group(),material=facade(scene.userData.daylight);
-  scene.userData.uragaCity={group,material,terrainAt:()=>ground,occupied:(x,z)=>inVerny(x,z)||martisRoof(x,z)||bayTransitOccupied(x,z)||shedOccupied(x,z)};
+  scene.userData.uragaCity={group,material,terrainAt:()=>ground,occupied:(x,z)=>inVerny(x,z)||martisRoof(x,z)||bayTransitOccupied(x,z)||shedOccupied(x,z)||shibauraShed(x,z)};
   group.name='浦賀・東京湾岸の建物';
   scene.add(group);
   let ground,canopy;
   const stream=roofStream('shore',group,(rows,detailed,tanks)=>{
-    const mapped=rows.filter(([,x,z])=>!bayTransitOccupied(x,z)&&!shedOccupied(x,z)&&!inTatsumiYard(x,z));
+    const mapped=rows.filter(([,x,z])=>!bayTransitOccupied(x,z)&&!shedOccupied(x,z)&&!shibauraShed(x,z)&&!inTatsumiYard(x,z));
     const m=cityBlock(mapped,material,{ground,tanks},detailed);
     // Only replace a far landmark when its matching city mesh is attached.
     // Partial downloads and evicted tiles must restore the distant silhouette.

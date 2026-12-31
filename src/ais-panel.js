@@ -1,6 +1,6 @@
 import {coastLabel} from './ais-coast.js';
 import {workLabel} from './work-models.js';
-import {reportedStatus} from './ais-mooring.js';
+import {reportedStatus,supportIdentity} from './ais-mooring.js';
 import {whistleAt,soundHorn,stopHorns} from './whistle.js';
 import {dateFmt,timeFmt,positionText,project,fixedEpoch} from './coordinates.js';
 import {KNOT} from './dynamics.js';
@@ -110,7 +110,8 @@ export function aisRecords(sim,english=false){
   }
   const list=[];
   for(const [id,{ship,feature,missing=false}] of joined){
-    const masked=!!ship?.spec?.naval;
+    const identity=ship?.spec?.naval?ship.spec:supportIdentity(feature?.properties);
+    const masked=!!identity;
     const p=masked?{...feature?.properties,name:'',callsign:'',imo:null,destination:'',mmsi:null}:feature?.properties??{};
     const active=!!ship?.active;
     const state=missing?tr('履歴欠測','No history'):ship?.fishingRun?tr('模擬操業','Simulated fishing'):ship?.line?tr('定期便モデル','Scheduled'):!feature?tr('追加船','Scenario'):
@@ -125,17 +126,17 @@ export function aisRecords(sim,english=false){
     const reported=position(feature);
     const mmsi=masked?dash:mmsiOf(p,id);
     const name=ship?.workSite?type+' '+ship.workSite:
-      masked?tr(ship.spec.name,ship.spec.nameEn):clean(shipLabel(ship?.name||p.name,id))||mmsi;
+      masked?tr(identity.name,identity.nameEn):clean(shipLabel(ship?.name||p.name,id))||mmsi;
     const range=active?dist(sim.own,ship):Infinity;
     const bearing=active&&range>.001?course(Math.atan2(ship.x-sim.own.x,sim.own.z-ship.z)):dash;
     const rangeText=formatDistance(range);
-    const destinationRaw=clean(p.destination)||clean(ship?.destinationRaw);
+    const destinationRaw=masked?'':clean(p.destination)||clean(ship?.destinationRaw);
     const motion=trafficStatus(ship,english,tr);
     const key=[masked?'':id,mmsi,name,clean(shipLabel(p.name,id)),type,ship?.spec?.jcg?'海保 JCG 巡視':'',String(p.imo??''),clean(p.callsign),destinationRaw,label,state,
       motion?.destination,motion?.route,motion?.reason,motion?.target,motion?.destination&&motion.source,
       motion?.arrived&&tr('到達','Arrived')].filter(Boolean).map(searchKey).join('|');
     const prediction=active?predictCPA(sim,ship,p):null;
-    list.push({id,name,mmsi,p,feature,ship,active,state,label,type,reported,bearing,range,rangeText,key,missing,offsetSeconds,destinationRaw,motion,prediction});
+    list.push({id,name,masked,mmsi,p,feature,ship,active,state,label,type,reported,bearing,range,rangeText,key,missing,offsetSeconds,destinationRaw,motion,prediction});
   }
   return list.sort((a,b)=>a.range-b.range||a.name.localeCompare(b.name,'ja'));
 }
@@ -220,7 +221,7 @@ function renderRecord(area,sim,r,tr){
     return;
   }
   const {ship,feature,p,active,mmsi,label,name,type,rangeText,bearing,reported}=r;
-  area.append(el('div','aisSubtitle',label+'   /   '+(ship?.spec?.naval?tr('識別情報非表示','Identity hidden'):mmsi===dash?'ID '+r.id:'MMSI '+mmsi)),el('h3','aisName',name));
+  area.append(el('div','aisSubtitle',label+'   /   '+(r.masked?tr('識別情報非表示','Identity hidden'):mmsi===dash?'ID '+r.id:'MMSI '+mmsi)),el('h3','aisName',name));
   if(active){
     const box=el('div','aisReplay');
     const title=el('div','aisBand');
@@ -302,7 +303,7 @@ function renderRecord(area,sim,r,tr){
     [tr('報告船位','Reported position'),pointText(reported),true],
     [tr('対地針路 COG','Course COG'),degree(p.cog)],[tr('対地速力 SOG','Speed SOG'),knots(p.sog)],
     [tr('船首方位 HDG','Heading HDG'),degree(p.heading)],[tr('航海状態','Navigation'),nav],
-    [tr('報告名','Reported name'),shipLabel(p.name,r.id)===p.name?clean(p.name):tr('船名非表示','Name withheld')],[tr('船種・種別','Type'),type],
+    [tr('報告名','Reported name'),!r.masked&&shipLabel(p.name,r.id)===p.name?clean(p.name):tr('船名非表示','Name withheld')],[tr('船種・種別','Type'),type],
     ['IMO',Number.isInteger(p.imo)&&p.imo>0?p.imo:dash],[tr('呼出符号','Call sign'),clean(p.callsign)],
     [tr('船籍コード','Flag code'),clean(p.flag)],[tr('喫水','Draught'),p.draught===25.5?'25.5+ m':metres(p.draught)],
     [tr('全長','Length'),metres(p.length)],[tr('幅','Beam'),metres(p.beam)],
@@ -367,7 +368,7 @@ export function setupAIS({getSim,isEnglish}){
       const button=el('button','aisRow');
       button.type='button';
       button.dataset.shipId=r.id;
-      const meta=r.ship?.spec?.naval?tr('識別情報非表示','Identity hidden'):r.mmsi===dash?r.id:r.mmsi;
+      const meta=r.masked?tr('識別情報非表示','Identity hidden'):r.mmsi===dash?r.id:r.mmsi;
       button.append(el('b','',r.name),el('strong','',r.rangeText),el('small','',meta+'  ·  '+r.label),el('small','',r.bearing));
       const m=r.motion;
       if(m?.destination||m?.reason){

@@ -41,6 +41,14 @@ export function roseSeason(ms){
     RosesAutumn:month===10||month===11};
 }
 
+// Local x follows the existing shore. The pontoon and its deck fittings
+// follow the sea, while the ramp pivots on its shore end. Drawing only.
+const landing={x:-8064,z:-3694.6,y:0,yaw:Math.atan2(40.1,64.3),
+  range:1040,center:[-8074,-3711]};
+export function landingPose(offset,ms,wave){
+  const heave=Math.min(.046,Math.max(0,wave||0)*.055)*Math.sin(ms*.00139);
+  return {deck:offset+heave,ramp:Math.asin(Math.max(-1,Math.min(1,(offset+heave+.99-2.26)/12.4)))};
+}
 export function westWaterfront(T,scene){
   let closed=false;
   const entries=[
@@ -53,6 +61,8 @@ export function westWaterfront(T,scene){
     {name:'Funakoshi',x:-10200,z:-6170,y:0,yaw:0,pack:FUNA_GLB,range:920,center:[-10650,-6245],half:[2300,895]},
     {name:'Yoshikura',x:-9250,z:-4550,y:0,yaw:0,pack:YOSHI_GLB,range:920,center:[-10775,-4560],half:[2175,790]},
     {name:'Verny',x:-8626,z:-3859,y:2.25,yaw:0,pack:VERNY_GLB,range:2300,center:[-8360,-3775]},
+    {...landing,name:'Visitor landing',pontoon:true,pack:VISITOR_LANDING_GLB},
+    {...landing,name:'Waterfront gallery',pack:LANDING_FACADE_GLB,facade:true},
     {name:'Service apron',x:-6652.8,z:-5360.8,y:2.25,yaw,pack:YARD_GLB,range:2550,center:[-6527,-5228]}
   ];
   function release(root){
@@ -68,11 +78,21 @@ export function westWaterfront(T,scene){
       const asset=await scene.userData.decodeLandmark(layer.pack);
       if(closed){release(asset);return;}
       layer.seasons={};
+      if(layer.pontoon){
+        layer.deck=asset.getObjectByName('Float');
+        layer.ramp=asset.getObjectByName('Gangway');
+      }
       asset.traverse(o=>{
         if(!o.isMesh)return;
         o.material.dispose();
         o.material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
         o.receiveShadow=true;
+        if(layer.pontoon||layer.facade){
+          o.castShadow=true;
+          o.layers.enable(12);
+          // Recover the pale water-facing finishes in the shaded elevation.
+          o.material.color.setScalar(layer.facade?1.36:1.15);
+        }
         if(o.name.startsWith('Roses'))layer.seasons[o.name]=o;
         if(o.name==='Lanterns')layer.bulbs=o.material;
       });
@@ -88,7 +108,10 @@ export function westWaterfront(T,scene){
     }finally{layer.pending=false;}
   }
   return {
-    update(boat,offset,ms,day,low=false){
+    get landingVisible(){
+      return entries.some(layer=>layer.pontoon&&layer.root?.visible);
+    },
+    update(boat,offset,ms,day,low=false,wave=0){
       let pending=false;
       for(const l of entries){
         const [u,w]=l.center;
@@ -110,6 +133,11 @@ export function westWaterfront(T,scene){
           l.sample=null;
         }
         l.root.position.set(l.x,l.y-offset,l.z);
+        if(l.deck&&l.ramp){
+          const pose=landingPose(offset,ms,wave);
+          l.deck.position.y=pose.deck;
+          l.ramp.rotation.x=pose.ramp;
+        }
         if(l.bulbs)l.bulbs.emissive.set(0xffd7a1).multiplyScalar(1-day);
         const period=Math.floor((ms+9*3600000)/86400000);
         if(period!==l.period){

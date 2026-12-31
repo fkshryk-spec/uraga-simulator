@@ -6,16 +6,16 @@ import {meetControls} from './ghost-meet.js';
 // No free text or user-selected asset names on the wire.
 const types=[
  ['cargo','貨物船'],['ferry145','フェリー'],['tanker','タンカー'],['container','コンテナ船'],
- ['icebreaker','砕氷船'],['cruise230','クルーズ船'],['fishing','漁船'],['pleasure','小型船'],
+ ['icebreaker','砕氷船 138m級'],['cruise230','クルーズ船'],['fishing','漁船'],['pleasure','小型船'],
  ['roro','RORO船'],['lng','LNG船'],['bulk190','ばら積み船'],['pctc','自動車船'],
  ['survey','調査船'],['cable','敷設船'],['tug','曳船'],['oceanYacht','ヨット'],
  ['ferry224','フェリー'],['ferry199','フェリー'],['ferry','フェリー'],['polarCruise','探検客船'],
  ['container400','コンテナ船'],['coastal499','内航船'],['cargoFerry121','貨物フェリー'],
  ['generalCargo','一般貨物船'],['jpCoaster','小型貨物船'],['utility','作業船'],['passenger','客船'],
  ['ferry144','フェリー'],['container364','コンテナ船'],['box499','内航船'],['oil499','内航タンカー'],
- ['cement499','セメント船'],['cape290','ばら積み船'],['jetfoil','高速船'],['kurofune','黒船'],['bunker95','燃料補給船'],['ferry73','フェリー'],['jetfoil30','ジェットフォイル']
+ ['cement499','セメント船'],['cape290','ばら積み船'],['jetfoil','高速船'],['kurofune','外輪船 78.3m級'],['bunker95','燃料補給船'],['ferry73','フェリー'],['jetfoil30','ジェットフォイル']
 ];
-const englishClasses=['Cargo ship','Ferry','Tanker','Container ship','Icebreaker','Cruise ship','Fishing vessel','Small craft','Ro-ro','LNG carrier','Bulk carrier','Car carrier','Research vessel','Cable ship','Tug','Yacht','Ferry','Ferry','Ferry','Expedition ship','Container ship','Coaster','Freight ferry','General cargo','Coaster','Workboat','Passenger ship','Ferry','Container ship','Coaster','Oil tanker','Cement carrier','Bulk carrier','Hydrofoil','Paddle steamer','Bunker vessel','Ferry','Jetfoil'];
+const englishClasses=['Cargo ship','Ferry','Tanker','Container ship','138 m icebreaker','Cruise ship','Fishing vessel','Small craft','Ro-ro','LNG carrier','Bulk carrier','Car carrier','Research vessel','Cable ship','Tug','Yacht','Ferry','Ferry','Ferry','Expedition ship','Container ship','Coaster','Freight ferry','General cargo','Coaster','Workboat','Passenger ship','Ferry','Container ship','Coaster','Oil tanker','Cement carrier','Bulk carrier','Hydrofoil','78.3 m paddle steamer','Bunker vessel','Ferry','Jetfoil'];
 const rad=Math.PI/180,wrap=x=>((x%360)+540)%360-180;
 const ttl=8500,step=2100,scale=111195;
 const keyOK=id=>typeof id==='string'&&/^[a-f0-9]{16}$/.test(id);

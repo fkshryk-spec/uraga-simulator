@@ -4,9 +4,9 @@ const model=(name,nameEn,appearance,length,beam,draft,deck)=>({
   name,nameEn,appearance,length,beam,draft,deck,model:'escort',naval:true,supportKey:appearance
 });
 export const mooredSupport={
-  msc:model('掃海艇60m級','Coastal minesweeper','msc',60,10.1,2.5,2.4),
-  ase:model('試験艦151m級','Trials vessel','ase',151,17.3,5,5.2),
-  mst:model('掃海母艦141m級','Support vessel','mst',141,22,5.4,8.6)
+  msc:model('掃海艇 60m級','60 m coastal minesweeper','msc',60,10.1,2.5,2.4),
+  ase:model('試験艦 151m級','151 m trials vessel','ase',151,17.3,5,5.2),
+  mst:model('掃海母艦 141m級','141 m mine warfare support vessel','mst',141,22,5.4,8.6)
 };
 export function deckLevel(spec){
   return spec.deck??mooredSupport[spec.appearance]?.deck??

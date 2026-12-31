@@ -1,8 +1,10 @@
+import {pierMask} from './visit-pier.js';
 import {portForm} from './pier-parts.js';
 // Coping, steel edges, fenders and ladders are estimates along selected
 // straight OSM edges. No changes to the land mesh or collision polygons.
 import * as T from 'three';
 import chart from '../data/uraga-front.json' with {type:'json'};
+import {visitorEdge} from './visitor-edge.js';
 
 function batch(group,material,cast){
   const parts=[],pose=new T.Object3D(),tint=new T.Color();
@@ -39,6 +41,7 @@ function batch(group,material,cast){
 function coping(group,mat,edges,detail){
   const {box,finish}=batch(group,mat,false);
   for(const [x,z,u,v] of edges){
+    if(visitorEdge(x,z,u,v))continue;
     const width=Math.hypot(u-x,v-z),tx=(u-x)/width,tz=(v-z)/width;
     const yaw=-Math.atan2(tz,tx);
     const part=(s,inset,y,w,h,d,col)=>box(x+tx*s-tz*inset,y,z+tz*s+tx*inset,w,h,d,yaw,col);
@@ -120,10 +123,12 @@ export function portFront(scene,ground,uniforms,shader){
   scene.add(root);
   mat.onBeforeCompile=s=>{
     Object.assign(s.uniforms,uniforms);
+    s.uniforms.showVisitPier=scene.userData.visitFinger??={value:false};
     s.vertexShader='varying vec3 quayPt;\n'+s.vertexShader.replace('#include <project_vertex>',
       '#include <project_vertex>\nquayPt=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader=shader+'varying vec3 quayPt;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+    s.fragmentShader=pierMask+shader+'varying vec3 quayPt;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
       vec3 q=quayPt;
+      if(showVisitPier&&coveredByFinger(q.xz))discard;
       float mottling=fract(sin(dot(floor(q*6.),vec3(1.5,3.7,4.2)))*358.3);
       float grain=1.-smoothstep(.18,.75,length(fwidth(q)));
       float wet=1.-smoothstep(-.08,.68,q.y+.12*mottling);

@@ -18,7 +18,7 @@ export const foreign=id=>!!regions[id]&&!regions[id].domestic;
 // The restriction belongs to the whole passage (including return legs),
 // not just to the currently selected start point.
 export const civilianOnly=id=>id==='ondoKure'||foreign(id)||!!regions[id]?.civilOnly;
-export const historicWarship=spec=>[spec?.appearance,spec?.id,spec?.model].some(id=>id==='kurofune'||id==='mikasa');
+export const historicWarship=spec=>[spec?.appearance,spec?.id,spec?.model].some(id=>id==='kurofune'||id==='mikasa'||id==='yamato263');
 // Selection rule for this simulator course only. Avoid latitude tests in world sailing.
 export const syowaBlocked=(en=false)=>en?'Icebreakers only':'砕氷船以外は入れません';
 export const civilianNotice=(mode,en=false)=>mode==='syowa'?(en?'Syowa is an icebreaker-only course in this simulator.':'昭和基地コースは砕氷船専用です（ゲーム内の制限）'):foreign(mode)

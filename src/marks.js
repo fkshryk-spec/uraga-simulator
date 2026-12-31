@@ -2,6 +2,7 @@ import {towerPaint,towerDimensions,aidVisible} from './aid-profile.js';
 import {seaConditions} from './weather.js';
 import * as T from 'three';
 import {bayMarks} from './bay-aids.js';
+import {tokyoAids} from './tokyo-stations.js';
 import {timberTower} from './timber-tower.js';
 import {METRES_PER_NM} from './units.js';
 import {project,unproject} from './coordinates.js';
@@ -266,6 +267,7 @@ function installSignals(scene,lamps){
     const day=daylight(epoch,camera.position);
     const visibility=weather?seaConditions(weather).visibility:Infinity;
     const eye=camera.position;
+    scene.userData.tokyoAids?.(eye,scene.userData);
     for(const {mesh,x,z,reach} of scene.userData.aidModels??[]){
       mesh.visible=Math.hypot(x-eye.x,z-eye.z)<=Math.min(reach+eye.y*4,visibility);
     }
@@ -330,7 +332,7 @@ function applyNavForms(scene,kit,area){
   const replacement=new Map();
   for(const o of scene.children){
     const id=o.userData.navForm;
-    if(!id||o.userData.navArea!==area||!kit.meshes[id])continue;
+    if(!id||o.userData.tokyoLoaded||o.userData.navArea!==area||!kit.meshes[id])continue;
     const old=o.geometry;
     if(!replacement.has(old)){
       const mesh=kit.meshes[id].clone();
@@ -363,7 +365,7 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false,root=scene,ar
     const cell=(m.type==='buoy'&&m.focusHeight)||m.bayAid?':'+Math.floor(x/2100)+':'+Math.floor(z/2100):'';
     const profile=m.name==='神島灯台'?'kamishimaHeadland':m.ondoTower?'ondoHeadland':m.source==='NGA Pub. 112 · M 6427.80'?'timberWest':
       coastal?(m.tower?'tower-'+Object.values(towerPaint(m)).join('-'):m.name):m.southCardinal?'southCardinal':m.type+'-'+m.color;
-    const key=coastal?profile+':'+Math.floor(x/3000)+':'+Math.floor(z/3000):profile+cell;
+    const key=coastal?profile+':'+Math.floor(x/3000)+':'+Math.floor(z/3000):profile+cell+(m.tokyoProfile?':tokyo':'');
     let y=0;
     if(coastal&&m.bayAid){
       // These records carry heights above mean sea level, including
@@ -404,6 +406,7 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false,root=scene,ar
     const mesh=new T.InstancedMesh(geometry,material,rows.length);
     mesh.name=key;
     mesh.userData.navForm=id;mesh.userData.navArea=area;
+    if(m.tokyoProfile)mesh.userData.tokyoProfile=m.tokyoProfile;
     mesh.userData.aidTargets=[];
     rows.forEach(({x,y,z,m},i)=>{
       const lamp=geometry.userData.lamp;
@@ -464,6 +467,7 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false,root=scene,ar
     scene.add(support);
   }
   installSignals(scene,lamps);
+  if(inventory===bayMarks&&area==='navigation')scene.userData.tokyoAids=tokyoAids(T,scene);
   if(!forms){
     const update=scene.userData.updateLights;
     scene.userData.updateLights=(...args)=>{
