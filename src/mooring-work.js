@@ -1,4 +1,5 @@
 import {fenderLift} from './fender-contact.js';
+import {setLinePads} from './line-contact.js';
 
 // A short, illustrative handover. Actual orders, leads and line selection
 // depend on the master, mooring plan, berth and weather.
@@ -60,6 +61,9 @@ export function castSequence(sim){
 }
 function moveIfClear(sim,x,z,heading){
   const b=sim.own;
+  const f=sim.mooring;
+  if(!f.work.padSlots&&!sim.automatic&&f.edge.raftId==null&&f.work.release==null&&
+      (b.spec.appearance==='ferry144'||b.spec.appearance==='ferry145'))setLinePads(b,f);
   const next={...b,x,z,heading};
   const {edge}=sim.mooring,lift=fenderLift(next,sim.mooring);
   if(lift){
@@ -68,16 +72,26 @@ function moveIfClear(sim,x,z,heading){
   if(sim.coast?.ground?.(next)||sim.coast?.outside?.(next))return;
   Object.assign(b,{x:next.x,z:next.z,heading});
 }
-// At walking pace and close alongside only. Shortened line-handling times
-// and a limited take-up travel; this is not an elastic line-load solver.
+// Integrate a winch speed with 2 s acceleration and deceleration ramps.
+// Even the shorter pull takes 18 s for at most 2.70 m (<0.17 m/s).
+// The durations are illustrative, not measured winch specifications.
+function takeUp(t,start,end){
+  const d=end-start,x=Math.max(0,Math.min(d,t-start));
+  const s=x<2?x*x/4:x>d-2?d-2-(d-x)**2/4:x-1;
+  return s/(d-2);
+}
 function haulAlongside(sim,w,b,t){
   const at=w.pose;
   if(!at)return;
   const f=sim.mooring.edge,L=b.spec.length;
   const phase=Math.max(0,Math.min(1,(t-3)/2));
-  const head=ramp(t,8.85,12),stern=ramp(t,13.85,17);
+  // Keep the start in sync with the heave-in phase of each line.
+  const head=takeUp(t,8.85,30),stern=takeUp(t,13.85,31.85);
   const gap=at.travel*(head+stern)*.5;
-  const turn=sim.mooring.side*at.travel*(head-stern)/(.74*L);
+  // Limit the motion at the actual ends, not just the two fairleads.
+  // Otherwise the leading corner can sweep across a finite fender and
+  // cause a sudden outward correction as that strip comes into contact.
+  const turn=sim.mooring.side*at.travel*(head-stern)/L;
   const along=at.speed*(Math.min(3,t)+2*phase-2*phase**3+phase**4);
   moveIfClear(sim,at.x+Math.sin(at.h)*along-f.nx*gap,at.z-Math.cos(at.h)*along-f.nz*gap,at.h+turn);
   b.speed=at.speed*(1-ramp(t,3,5));
@@ -103,7 +117,7 @@ export function tendLines(sim,dt){
     return !w.pivot||t>=2.5?workTime(sim)<=0:false;
   }
   const t=sim.time-w.start;
-  if(t<18)haulAlongside(sim,w,b,t);
+  if(t<31.85+dt)haulAlongside(sim,w,b,t);
   if(t<30)return false;
   w.brake=t>=32;
   const change=sim.mooring.edge.raftId!=null?0:(sim.level?.offset??0)-w.offset;

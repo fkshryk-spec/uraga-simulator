@@ -152,6 +152,8 @@ export function createDisplay(terrain,coast,freeze,refresh){
   // would erase the paused image. Never use sailing levels for a preview.
   function fitBuffers(cover){
     if(cover)quality.reset();
+    const mode=cover?'auto':quality.mode;
+    if(surface.dataset&&surface.dataset.quality!==mode)surface.dataset.quality=mode;
     const next=cover||engine.reduced?0:quality.level;
     if(next===level&&(!detailedCover||cover))return;
     const mirrorOnly=!detailedCover&&level<=1&&next<=1;

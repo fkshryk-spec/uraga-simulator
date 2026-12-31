@@ -15,17 +15,21 @@ export function uragaSurface(scene){
   const port=photoLoader(yokoImage,yokoReady);
   // Match the local inset in landFragment, with a buffer for the skyline.
   // Keep it resident through small movements on either side of the boundary.
-  let resident=false;
+  let resident=false,localAtlas;
   return {
     uniforms:{...uniforms,yokoImage,yokoReady},
     update:(active,small,north)=>wide.update(active,small,north?'bayphoto':'uragaphoto'),
-    updateYokosuka(active,boat){
+    updateYokosuka(active,boat,small){
       const dx=Math.max(0,-15852-boat.x,boat.x+4854);
       const dz=Math.max(0,-10463-boat.z,boat.z+2003);
       resident=active&&Math.hypot(dx,dz)<(resident?15000:12000);
-      return port.update(resident,false,'yokophoto');
+      // Keep the high resolution atlas if it has already been requested.
+      // An adaptive quality change must not repeatedly swap the two images.
+      if(!resident)localAtlas=null;
+      else if(!localAtlas||!small)localAtlas=small?'yokolite':'yokophoto';
+      return port.update(resident,false,localAtlas);
     },
-    dispose(){wide.dispose();port.dispose();resident=false;}
+    dispose(){wide.dispose();port.dispose();resident=false;localAtlas=null;}
   };
 }
 

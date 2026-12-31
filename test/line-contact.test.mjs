@@ -4,13 +4,14 @@ import ships from '../data/ships.json' with {type:'json'};
 import {createBoat} from '../src/dynamics.js';
 import {hullGap} from '../src/hull-gap.js';
 import {beginManualLines,lineOrder,manualLineStep} from '../src/manual-lines.js';
-import {resolveLineContact} from '../src/line-contact.js';
+import {resolveLineContact,lineGaps} from '../src/line-contact.js';
 import {bollardLayout} from '../src/line-stations.js';
 
 const dt=1/60;
-function rig(side,span,projection,gap=0){
+function rig(side,span,projection,gap=0,spec={...ships.coastal499,appearance:'unknown'}){
   const edge={x:0,z:span/2,u:0,v:-span/2,nx:-side,nz:0};
-  const spec=ships.coastal499;
+  // Keep the straight-sided fallback checks independent of the real
+  // coaster's taper. Its separate GLB section is exercised below.
   // Align the forward breast with a post so its pull is exactly abeam.
   const pitch=bollardLayout(edge).spacing;
   const station=span/2+.355*spec.length;
@@ -64,4 +65,38 @@ test('Finishing manual lines waits for pad contact, not a rounded or blocked pos
   assert.ok(lineOrder(blocked,'auto'));
   step(blocked,1);
   assert.ok(blocked.mooring.work.manual&&!blocked.mooring.work.brake);
+});
+test('The 499 GT section must touch a fixed strip before finishing, even when the beam box already touches',()=>{
+  for(const side of [1,-1])for(const [span,reach] of [[85,.91],[140,.89],[300,.855]]){
+    const s=rig(side,span,reach,0,ships.coastal499),f=s.mooring,b=s.own;
+    assert.ok(Math.abs(hullGap(b,side,[f.edge],true).fender)<1e-7);
+    assert.ok(lineGaps(b,f).fixed>.07);
+    assert.ok(lineOrder(s,'auto'));
+    step(s,1);
+    assert.ok(f.work.manual&&!f.work.brake);
+    let min=Infinity;
+    for(let i=0;i<600&&f.work.manual;i++){
+      step(s,1);
+      min=Math.min(min,lineGaps(b,f).fixed);
+    }
+    assert.ok(f.work.brake&&!f.work.manual);
+    assert.ok(min>=-1e-7&&min<=1e-5,min);
+    assert.ok(lineGaps(b,f).auxiliary==null);
+    assert.ok(hullGap(b,side,[f.edge],true).fender<-.07);
+  }
+});
+test('Air fenders bear independently of the camera and leave the fixed clearance positive',()=>{
+  for(const side of [1,-1]){
+    const s=rig(side,300,.855,1.1,ships.ferry144),b=s.own,f=s.mooring;
+    const initial=lineGaps(b,f);
+    assert.ok(initial.fixed>1&&initial.auxiliary>.5);
+    assert.ok(lineOrder(s,'auto'));
+    step(s,1800);
+    assert.ok(f.work.brake&&!f.work.manual);
+    const final=lineGaps(b,f);
+    assert.equal(final.auxiliary,0);
+    assert.ok(Math.abs(final.compression-.175)<2e-5);
+    assert.ok(final.fixed>1);
+    assert.ok(Math.abs(final.limit)<1e-5);
+  }
 });

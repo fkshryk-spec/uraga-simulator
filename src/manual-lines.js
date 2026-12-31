@@ -1,6 +1,5 @@
 import {lineEnds,leadPlan,bollardLayout,quayside} from './line-stations.js';
-import {resolveLineContact} from './line-contact.js';
-import {hullGap} from './hull-gap.js';
+import {lineGaps,resolveLineContact,setLinePads} from './line-contact.js';
 import {releaseLines} from './coastal-berth.js';
 
 // Estimated station ratios, positive towards the bow. Keep the first six
@@ -25,7 +24,7 @@ const escort=[
 ];
 const clamp=(a,n)=>Math.max(-n,Math.min(n,a));
 const span=pair=>Math.hypot(pair.shore.x-pair.fairlead.x,pair.shore.z-pair.fairlead.z,pair.shore.y-pair.fairlead.y);
-const range=s=>hullGap(s.own,s.mooring.side,[s.mooring.edge],true).fender;
+const range=s=>lineGaps(s.own,s.mooring).limit;
 function pairs(s){
   const f=s.mooring,offset=s.level?.offset??0;
   return leadPlan(s.own,f,lineEnds(s.own,f,offset),offset);
@@ -55,6 +54,7 @@ export function beginManualLines(s){
     const age=i<6?Math.min(5,Math.max(-1,t-5*i)):w.finished?5:-1;
     return {age,length:span(pair),slack:0,release:false};
   });
+  setLinePads(b,s.mooring);
   w.manual={rows,gap:range(s),auto:false,active:rows.findIndex(r=>r.age>=0&&r.age<5)};
   w.brake=w.tending=false;
   return true;
@@ -136,7 +136,7 @@ export function manualLineStep(s,dt){
   m.gap=range(s);
   // A displayed 0.00 m may still be clear of the pads. Require an accepted
   // pose at contact, to within numerical tolerance, before applying brakes.
-  if(allFast&&m.reaction&&m.gap!=null&&m.gap<=1e-5){
+  if(allFast&&m.reaction&&m.gap!=null&&Math.abs(m.gap)<=1e-5){
     w.start=s.time-33;w.brake=w.finished=true;delete w.manual;
   }else if(allFast&&(m.haulTime+=dt)>75){
     m.auto=false;m.blocked=true;

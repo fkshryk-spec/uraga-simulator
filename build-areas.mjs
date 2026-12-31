@@ -80,9 +80,12 @@ export function bundleWithAreas(bundle){
   const ortho=packFile('uragaphoto',load('uraga-photo'));
   manifest.uragaphoto={file:'areas/'+ortho.file,integrity:ortho.integrity};
   artifacts.set(ortho.file,ortho.body);
-  const yokosuka=packFile('yokophoto',load('yokosuka-photo'));
-  manifest.yokophoto={file:'areas/'+yokosuka.file,integrity:yokosuka.integrity};
-  artifacts.set(yokosuka.file,yokosuka.body);
+  const {photo,small,...area}=load('yokosuka-photo');
+  for(const [name,image] of [['yokophoto',photo],['yokolite',small]]){
+    const pack=packFile(name,{...area,photo:image});
+    manifest[name]={file:'areas/'+pack.file,integrity:pack.integrity};
+    artifacts.set(pack.file,pack.body);
+  }
   const inner=packFile('bayphoto',load('bay-photo'));
   manifest.bayphoto={file:'areas/'+inner.file,integrity:inner.integrity};
   artifacts.set(inner.file,inner.body);
@@ -110,7 +113,7 @@ export function bundleWithAreas(bundle){
       if(!file.startsWith('roof-'))console.log(file,Buffer.byteLength(data),'bytes');
     }
     for(const file of readdirSync('docs/areas')){
-      if(['west','kanmon','kure','roof','uragaphoto','yokophoto','bayphoto','baysurface',...worldNames].includes(file.split('-')[0])&&/-[a-f0-9]{16}\.js$/.test(file)&&!artifacts.has(file))unlinkSync('docs/areas/'+file);
+      if(['west','kanmon','kure','roof','uragaphoto','yokophoto','yokolite','bayphoto','baysurface',...worldNames].includes(file.split('-')[0])&&/-[a-f0-9]{16}\.js$/.test(file)&&!artifacts.has(file))unlinkSync('docs/areas/'+file);
     }
     return result;
   }finally{

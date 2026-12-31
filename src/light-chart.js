@@ -66,6 +66,11 @@ function characteristic(m,en){
   return description?description+'　'+code:code;
 }
 function appearance(m,en){
+  if(m.bayAid&&m.source?.startsWith('JCG Vol. 1 (2026) · 11/')){
+    const green=m.color==='green';
+    return en?(green?'Green pillar, cylindrical topmark':'Red pillar, conical topmark')+', radar reflector':
+      (green?'緑色柱形・緑色円筒形頭標':'赤色柱形・赤色円すい形頭標')+'、レーダー反射器付';
+  }
   if(m.ondoPoint)return en?'Safe-water model · red and white vertical stripes, red ball':'安全水域標識の模型・赤白縦縞、赤い球形頭標';
   // Hull/mesh colours can be copied from the light colour in the renderer.
   // Only the published structure text describes the paint on the actual aid.
@@ -73,6 +78,8 @@ function appearance(m,en){
   const tower=m.tower.replace(/;\s*[\d.]+$/,'').replace(/,?\s*&ldquo$/,'').trim();
   if(!tower||/^[-. ]+$/.test(tower))return '';
   if(en)return tower;
+  if(tower==='Red square concrete tower')return '赤色・四角形コンクリート造塔形';
+  if(tower==='Column, white diamond daymark'||tower==='Post, white diamond daymark')return '白いひし形の頭標付き柱形';
   const simple=tower.match(/^(White|Red|Green|Yellow|Black) (round )?(stone |concrete |metal )?tower\.?$/i);
   if(!simple)return tower;
   return ({white:'白',red:'赤',green:'緑',yellow:'黄',black:'黒'})[simple[1].toLowerCase()]+'色'+
@@ -85,7 +92,7 @@ export function aidCard(m,en=false){
   const statusLight=ref.officialRecord?characteristic(m,en):txt('灯質未確認','Light unconfirmed');
   const displayHeight=ref.focus?m.listedHeight??m.focal??m.focusHeight??m.height:null;
   const range=ref.range?l?.rangeNm??m.range:null;
-  const tower=ref.officialRecord?m.towerHeight??(m.focal?m.height:null):null;
+  const tower=ref.officialRecord?m.towerHeight??m.structureHeight??(m.focal?m.height:null):null;
   const structure=ref.officialRecord?appearance(m,en):'';
   const position=Number.isFinite(m.lat)&&Number.isFinite(m.lon);
   const verified=ref.checked&&position&&!ref.positionEstimate&&structure&&
@@ -95,6 +102,10 @@ export function aidCard(m,en=false){
   const note=txt('資料掲載時点。点灯時間幅・外観は一部推定。実航海不可。','As listed. Pulse widths and appearance partly estimated. Not for navigation.');
   const rows=[
     [txt('灯質','Characteristic'),statusLight],
+    m.unlitSince&&[txt('消灯通報','Light outage'),
+      m.unlitSince.slice(0,10)+txt(' 以降は消灯を再現。復旧未確認。',' · simulated unlit since notice. Restoration unconfirmed.')],
+    m.derivedPosition&&m.number===2027&&[txt('導線','Leading line'),
+      txt('前灯から291.5°・27 mで後灯位置を算出','Rear calculated 27 m at 291.5° from front')],
     [m.ondoPoint?txt('告示の基準点','Reference point'):txt('位置','Position'),position?
       Math.abs(m.lat).toFixed(5)+'°'+(m.lat>=0?'N':'S')+'  '+Math.abs(m.lon).toFixed(5)+'°'+(m.lon>=0?'E':'W')+
       (ref.positionEstimate?txt('（推定）',' (estimated)'):''):unknown],

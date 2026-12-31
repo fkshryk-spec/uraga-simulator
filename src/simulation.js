@@ -139,14 +139,15 @@ export const PLACES = [
 // Index the actual polygon edges, not a lower resolution chart bitmap.
 // Small row buckets speed up parity tests, including narrow harbour entrances.
 import {availableSpace} from './limits.js';
-export function makeCoast({polygons,bounds,closed=[]}) {
+export function makeCoast({polygons,bounds,closed=[],terrainCount=polygons.length}) {
   const [west,north,east,south]=bounds;
   const bands = new Map();
   const row = z => Math.floor(z/64);
-  for(const ring of polygons) {
+  for(const [i,ring] of polygons.entries()) {
     let [x,z]=ring.at(-1);
     for(const [u,v] of ring) {
       const edge={x,z,u,v,left:Math.min(x,u),right:Math.max(x,u)};
+      if(i>=terrainCount)edge.fixtureRing=i+1;
       for(let k=row(Math.min(z,v)); k<=row(Math.max(z,v)); k++) {
         if(!bands.has(k)) bands.set(k,[]);
         bands.get(k).push(edge);
@@ -155,11 +156,17 @@ export function makeCoast({polygons,bounds,closed=[]}) {
     }
   }
   function inland(x,z) {
-    let on=false;
+    let on=false,fixtures;
     for(const s of bands.get(row(z))||[]) {
-      if(s.right>=x && (s.z>z)!==(s.v>z) && x<s.x+(z-s.z)*(s.u-s.x)/(s.v-s.z)) on=!on;
+      if(s.right>=x && (s.z>z)!==(s.v>z) && x<s.x+(z-s.z)*(s.u-s.x)/(s.v-s.z)){
+        // Overlapping solid piers must not cut holes in each other or the shore.
+        if(s.fixtureRing){
+          fixtures??=new Set();
+          if(!fixtures.delete(s.fixtureRing))fixtures.add(s.fixtureRing);
+        }else on=!on;
+      }
     }
-    return on;
+    return on||!!fixtures?.size;
   }
   function ground(b) {
     if(polygons===tokyoCoast.polygons&&breakwaterContact(b,touch))return true;

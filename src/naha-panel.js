@@ -25,7 +25,7 @@ export function nahaPanel(){
     };
     if(north){
       line(tr('新港第1防波堤の北から新港ふ頭沖へ','North of Shinko No. 1 to off Shinko Wharf'));
-      line(tr('浅礁あり・日中推奨。ダナカンフガー、北方浅礁、オネベ瀬は概略位置。','Daylight recommended. Danakanfuga, North reef and Onebe-se are approximate.'));
+      line(tr('新港・泊方面はオネベ瀬に注意。水路誌の概位です。','Onebe-se on the way to Shinko or Tomari is shown at its approximate position.'));
       line(tr('水深未確認 · 推定経路 · 実航海不可','Depth unknown · simulated · not for navigation'),'strong');
       line(tr('実管制との接続なし · 係留なし','No live traffic control · approach only'));
       line(tr('進路表示　2代・S ／ 新港ふ頭','Intent · 2nd substitute + S / Shinko Wharf'),'h4');
@@ -33,7 +33,7 @@ export function nahaPanel(){
       paintHoist(canvas,'2S');line('').append(canvas);
       return;
     }
-    line(tr('新港第1防波堤 南側 · 干ノ瀬と浅ノ瀬の間','South of Shinko No. 1 · Hino-se / Asano-se'));
+    line(tr('新港第1防波堤 南側 · 干ノ瀬と浅ノ瀬の間','South of Shinko No. 1 · Kannobise / Asano-se'));
     line(tr('標識　灯浮標1・4・5号 ／ 導灯は仮想','Aids · buoys 1, 4, 5 / virtual leading lights'));
     line(tr('水深未確認 · 推定経路 · 実航海不可','Depth unknown · simulated · not for navigation'),'strong');
     line(tr('速力　他船に危険を及ぼさない速力（数値未確認）','Speed · avoid danger to traffic, numeric limit unverified'));

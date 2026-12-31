@@ -8,8 +8,13 @@ import {project,unproject} from './coordinates.js';
 import {signalAt,topmark} from './mark-signals.js';
 import {ondoHeadland} from './ondo-aids.js';
 import {fittingAt} from './equipment-points.js';
+import {portForm} from './pier-parts.js';
 
 const white=0xfff9eb, red=0xf02d2c, green=0x02af66, dark=0x243441, steel=0xa7b7bd;
+// Offsets from listed tower positions to the nearest data/coast.json segment
+// in the local metre plane. These affect only the plinth, never navigation.
+const plinthEnds={2022:[-2.78,-2.43],2029:[5.9,.2],2031:[.61,-.83],
+  2032:[3.03,-1.49],2082:[-.74,1.35],2072.3:[-1.8,-.2]};
 
 // NOAA GML General Solar Position Calculations. Work in UTC throughout,
 // including the previous UTC date for Japan's early morning hours.
@@ -372,7 +377,7 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false,root=scene,ar
     if(!buckets.has(key))buckets.set(key,[]);
     buckets.get(key).push({m,x,y,z});
   }
-  const profiles=new Map();
+  const profiles=new Map(),bases=[];
   for(const [key,rows] of buckets){
     const {m}=rows[0];
     const bayDetail=inventory===bayMarks&&!m.bayAid;
@@ -402,17 +407,38 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false,root=scene,ar
     mesh.userData.aidTargets=[];
     rows.forEach(({x,y,z,m},i)=>{
       const lamp=geometry.userData.lamp;
-      const sy=m.bayAid?(m.focusHeight-y)/lamp.height:isTower(m)?towerDimensions(m,lamp.height).scale:
+      // These towers have separate catalogue elevations for the top and
+      // lantern. The GLB lamp centre is below the tip of the structure.
+      const yokosuka=m.bayAid&&(plinthEnds[m.number]||m.number===2026||m.number===2027);
+      const sy=yokosuka?m.towerHeight/14.81:m.bayAid?(m.focusHeight-y)/lamp.height:isTower(m)?towerDimensions(m,lamp.height).scale:
         m.focusHeight&&lamp?m.focusHeight/lamp.height:1;
-      mesh.setMatrixAt(i,new T.Matrix4().makeScale(1,sy,1).setPosition(x,y,z));
+      if(yokosuka)y=m.focusHeight-sy*lamp.height;
+      if(m.number===2030&&m.listedHeight){
+        y=m.listedHeight-sy*lamp.height;
+        lightY=m.listedHeight;
+      }
+      const sx=yokosuka?(m.type==='leading'?.34:m.number===2082?.48:.83):1;
+      mesh.setMatrixAt(i,new T.Matrix4().makeScale(sx,sy,sx).setPosition(x,y,z));
+      if(yokosuka&&m.type!=='leading'){
+        // Seaward ends of the estimated plinths touch the nearest mapped
+        // pier edges. Source positions and the collision coast stay fixed.
+        const [dx,dz]=plinthEnds[m.number];
+        const w=m.number===2082?3.1:5.1;
+        const pose=(cx,top,cz,width,depth,yaw=0,bottom=-2)=>{
+          const mat=new T.Matrix4().makeRotationY(yaw);
+          bases.push(mat.scale(new T.Vector3(width,top-bottom,depth)).setPosition(cx,(top+bottom)/2,cz));
+        };
+        pose(x,y,z,w,w);
+        pose(x+dx/2,2.1,z+dz/2,Math.hypot(dx,dz)+1.2,w*.8,-Math.atan2(dz,dx));
+      }
       // Align with the actual instance after its float32 conversion. The
       // light, its sector and topmark are never replaced by this accessory.
       const {gallery}=geometry.userData;
       if(sy>0&&Number.isFinite(sy)){
         const a=Math.fround(x),b=Math.fround(z);
         if(gallery){
-          fittingAt(mesh,'GalleryStruts',a,y+gallery.y*sy,b,0,gallery.scale,sy,gallery.scale);
-          if(m.tower)fittingAt(mesh,'LanternCrown',a,y+gallery.y*sy,b,0,1,sy,1);
+          fittingAt(mesh,'GalleryStruts',a,y+gallery.y*sy,b,0,gallery.scale*sx,sy,gallery.scale*sx);
+          if(m.tower)fittingAt(mesh,'LanternCrown',a,y+gallery.y*sy,b,0,sx,sy,sx);
         }
         else if(!isTower(m)&&lamp)
           fittingAt(mesh,m.type==='buoy'?'BuoyBraces':'BeaconBraces',a,y+(lamp.height-.96)*sy,b,0,1,sy,1);
@@ -420,7 +446,7 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false,root=scene,ar
       const focal=m.focusHeight??(y+lamp.height*sy);
       const towerTop=profile==='timberWest'?0.23:3;
       mesh.userData.aidTargets.push({item:m,x,z,base:y,top:focal+sy*(isTower(m)?towerTop:2.3),radius:isTower(m)?2.4:1.6});
-      if(lamp&&m.light)lamps.push({item:m,x,y:focal,z,radius:lamp.radius,light:m.light,fixed:m.type!=='buoy'});
+      if(lamp&&m.light)lamps.push({item:m,x,y:focal,z,radius:lamp.radius*sx,light:m.light,fixed:m.type!=='buoy'});
     });
     if(m.type!=='buoy')(scene.userData.fixedMarks??=[]).push(mesh);
     if(isTower(m)||m.bayAid){
@@ -429,6 +455,13 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false,root=scene,ar
       (scene.userData.aidModels??=[]).push({x,z,mesh,reach});
     }
     scene.add(mesh);
+  }
+  if(bases.length){
+    const support=new T.InstancedMesh(portForm(T,'PierCap'),new T.MeshLambertMaterial({color:0x88867e}),bases.length);
+    support.name='横須賀港・灯塔基礎';
+    bases.forEach((a,i)=>support.setMatrixAt(i,a));
+    (scene.userData.fixedMarks??=[]).push(support);
+    scene.add(support);
   }
   installSignals(scene,lamps);
   if(!forms){

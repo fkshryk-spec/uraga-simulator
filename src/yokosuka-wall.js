@@ -6,7 +6,7 @@ import data from '../data/yokosuka-wall.json' with {type:'json'};
 import {project} from './coordinates.js';
 
 // Geographic centre lines and signal positions are shared with the chart.
-// Widths, freeboards and lantern details are visual estimates. See 横須賀港の防波堤.md.
+// Widths, freeboards and lantern details are visual estimates. See YOKOSUKA-LIGHTS.md.
 const red=0xc92c22,trim=0xf44432,white=0xe3e5e0,glass=0x243945,steel=0x586164;
 const stations=data.lights.map(light=>({...light,...project(light.lon,light.lat)}));
 export function wallFlash(light,seconds,day,distance){

@@ -10,6 +10,7 @@ function inArc(deg,[from,to]){
 const notice=Date.parse('2026-12-18T17:45:00+09:00'),through=Date.parse('2026-12-27T00:00:00+09:00');
 export function signalAt(light,seconds,bearing,epoch,distanceNm=0){
   if(!light||!(light.period>0))return null;
+  if(light.unlitSince!=null&&epoch>=light.unlitSince)return null;
   if(light.arc&&!inArc(bearing,light.arc))return null;
   if(light.sectors){
     const sector=light.sectors.find(([a,b])=>inArc(bearing,[a,b]));

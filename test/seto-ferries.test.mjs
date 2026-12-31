@@ -5,7 +5,10 @@ import {loadLand,isLand,shoreCrosses} from '../src/north-land.js';
 import {routes,ports} from '../src/north-routes.js';
 import {chart,initial,embark,advance} from '../src/north-voyage.js';
 import {assistBerth,stepBerth} from '../src/gulf-berth.js';
-import {startWest} from '../src/western.js';
+import {startWest,westInfo} from '../src/western.js';
+import {project} from '../src/coordinates.js';
+import {bisanGeometry,segmentCut,inside} from '../src/bisan-geometry.js';
+import {shodoCurrent} from '../src/shodo-current.js';
 import {advanceFrame} from '../src/simulation.js';
 import {shodoStarts,shodoTide,shodoStart,shodoNote,shodoFits} from '../src/shodo.js';
 import {westernLanes} from '../src/traffic-west.js';
@@ -76,6 +79,67 @@ test('Shodoshima · returning starts at four knots and resumes in the same direc
  assert.equal(resumed.west.part,305);
  assert.equal(resumed.own.x,s.own.x);
  assert.deepEqual(resumed.west.path,s.west.path);
+});
+test('Ikeda · perpendicular passage between the same two waypoints on both sides of the channel',()=>{
+ const {byId:{bisanEast:lane},prohibited}=bisanGeometry();
+ const [a,b]=lane.axis,dx=b.x-a.x,dz=b.z-a.z;
+ const path=shodoStart('bisan',251).points.map(q=>project(...q));
+ const cuts=[];
+ for(let i=1;i<path.length;i++){
+  const p=path[i-1],q=path[i];
+  for(const [j,r] of lane.ring.entries()){
+   if(segmentCut(p,q,r,lane.ring[(j+1)%lane.ring.length])!=null)cuts.push(i);
+  }
+  for(const ring of prohibited){
+   assert.ok(!inside(p,ring));
+   assert.ok(ring.every((r,j)=>segmentCut(p,q,r,ring[(j+1)%ring.length])===null));
+  }
+ }
+ assert.deepEqual(cuts,[9,9]);
+ const [p,q]=path.slice(8,10);
+ assert.notEqual(segmentCut(p,q,a,b),null);
+ const dot=(q.x-p.x)*dx+(q.z-p.z)*dz;
+ const angle=Math.acos(Math.abs(dot)/Math.hypot(q.x-p.x,q.z-p.z)/Math.hypot(dx,dz))*180/Math.PI;
+ assert.ok(angle>89.99,angle);
+});
+test('Ikeda · archive and current saves keep their own guide and vessel state over repeated resumes',()=>{
+ const init=()=>startWest(ships,'bisan','ferry73','archive',251);
+ const game=init(),opts={id:'bisan',part:251,key:'ferry73',weather:'fair',drift:true};
+ const now=gameEntry(game,opts),old=structuredClone(now);
+ delete old.west.islandRev;
+ Object.assign(old.own,project(134.175,34.41684));
+ old.time=2350;
+ const legacy=[...game.west.route.points.slice(0,7),[134.167,34.413],...game.west.route.points.slice(9)];
+ for(const entry of [old,now]){
+  const resumed=init();
+  restoreGame(resumed,entry);
+  const again=init();
+  restoreGame(again,gameEntry(resumed,opts));
+  const expected=entry===old?legacy:game.west.route.points;
+  assert.deepEqual(again.west.route.points,expected);
+  assert.deepEqual(again.west.path,expected.map(pt=>project(...pt)));
+  assert.deepEqual(again.west.path,again.west.main);
+  assert.equal(again.time,entry.time);
+  assert.equal(again.own.x,entry.own.x);
+  assert.equal(again.own.z,entry.own.z);
+  assert.equal(again.own.heading,entry.own.heading);
+  assert.equal(again.own.speed,entry.own.speed);
+  if(entry===old)assert.match(westInfo(again,(ja,en)=>en).cue,/Legacy/);
+ }
+ assert.deepEqual(init().west.path,game.west.path);
+});
+test('Shodoshima · local flow reverses, tapers off, and never leaks into mooring practice',()=>{
+ const point=[134+13.2/60,34+23.7/60];
+ const clock=hhmm=>Date.parse('2026-12-25T'+hhmm+':00+09:00');
+ const west=shodoCurrent(...point,clock('09:02')),east=shodoCurrent(...point,clock('15:07'));
+ assert.ok(Math.abs(west.knots-1.92)<1e-6&&Math.abs(west.bearing-303)<1e-6);
+ assert.ok(Math.abs(east.knots-1.2)<1e-6&&Math.abs(east.bearing-119)<1e-6);
+ assert.ok(shodoCurrent(...point,clock('12:15')).knots<1e-6);
+ assert.equal(shodoCurrent(134.052,34.355,clock('09:02')),null);
+ for(const i of [251,261,274]){
+  const sim=startWest(ships,'bisan','ferry73','archive',i),p=project(...point);
+  assert.equal(sim.west.water(clock('09:02'),p.x,p.z).speed>0,i===251);
+ }
 });
 test('Angel Road · presets and a half tidal cycle',()=>{
  const h=(p,t)=>shodoTide(shodoStart('bisan',p),0,t);

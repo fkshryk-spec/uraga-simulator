@@ -1028,10 +1028,14 @@ function run(){
       if(rateWall<1)return;
     }
     const actual=rateWall?rateAdvanced/rateWall:rate;
-    const limited=wallSeconds>0&&actual<rate*.98;
-    $('rateLabel').hidden=limited;
-    $('effectiveRate').hidden=!limited;
-    if(limited)t('effectiveRate',tr('実効 ','Actual ')+(actual<10?actual.toFixed(1):Math.round(actual))+'×');
+    // Show elapsed simulation time per second even at modest acceleration.
+    const showActual=wallSeconds>0&&(rate>1||actual<rate*.98);
+    $('rateLabel').hidden=showActual;
+    $('effectiveRate').hidden=!showActual;
+    if(showActual){
+      t('effectiveRate',tr('実効 ','Actual ')+(actual<10?actual.toFixed(1):Math.round(actual))+'×');
+      $('effectiveRate').title=tr('実時間に対する進み方。右の値は設定倍率','Simulation seconds per real second. Selected speed on the right');
+    }
     rateWall=rateAdvanced=0;
   }
   function setRate(index,automatic=null) {
@@ -1714,7 +1718,9 @@ function run(){
       if(sim.crossing?.stop&&sim.own.throttle===0&&orderBase!==0){orderBase=0;refreshTrim();}
       if(sim.mode==='redSea')sailConvoy(sim);
       if(rate>=1000&&sim.ocean&&!sim.freeSailing&&!sim.ocean.fast)setRate(0);
-      if(rate>=60&&!sim.ended)observeRate(activeSeconds,sim.time-previousTime);
+      // A change of rate within the last frame starts a new sample.
+      if(!sim.ended&&rate===activeRate&&activeSeconds>0)observeRate(activeSeconds,sim.time-previousTime);
+      else if(rateWall||!$('effectiveRate').hidden)observeRate(0,0);
       visualTime+=dt*Math.min(2.5,Math.sqrt(activeRate));
     }else if(rateWall||!$('effectiveRate').hidden)observeRate(0,0);
     if(!sim.tender&&!sim.rescue&&!sim.ended&&!launch.isOpen()&&ghosts.frame(sim,sim.own.spec,()=>unproject(sim.own),sim.own.heading,waiting?1:rate,running))sim.ended='ghost';

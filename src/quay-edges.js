@@ -53,6 +53,7 @@ export function nearbyQuays(sim,range=800){
   const list=piers.filter(e=>edgeDistance(p,e)<range+120);
   if(ulcvBerth(p)||kimitsuBasin(unproject(p))||ports.some(q=>(p.x-q.x)**2+(p.z-q.z)**2<(4000+range)**2)){
     for(const e of sim.coast.nearbyEdges(p,range+120)){
+      if(e.fixtureRing)continue; // Breakwaters and standalone scenery have no automatic quay fittings.
       const {x,z,u,v}=e,dx=u-x,dz=v-z,l=Math.hypot(dx,dz);
       if(l<30||edgeDistance(p,e)>range+120)continue;
       const a=(x+u)/2,b=(z+v)/2;

@@ -110,3 +110,10 @@ test('倭口 · separate exercise from seaward, north opening, no southern contr
     assert.ok(minGate<50&&minReef>250);
   }
 });
+
+test('倭口 · retain only the reef still listed in supplement 9, p.218',()=>{
+  assert.deepEqual(yamatoReefs.map(r=>r.name),['オネベ瀬（概略）']);
+  const [r]=yamatoReefs;
+  assert.ok(Math.abs(r.lon-127.67166667)<1e-6&&Math.abs(r.lat-26.23166667)<1e-6);
+  assert.match(r.source,/105-2021-09.pdf#page=23$/);
+});

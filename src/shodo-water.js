@@ -1,5 +1,20 @@
 import {shodoFaces,shodoLand,shodoRing} from './shodo-coast.js';
 import {project,unproject} from './coordinates.js';
+import {shodoStart} from './shodo.js';
+
+// Saves contain a small revision number only. Always reconstruct the actual
+// coordinates from the game's own data. Never change the user's boat pose.
+export function restoreShodo(west,saved){
+  const route=west?.route;
+  if(!route?.shodo||route.shodo.mode!=='bisan')return;
+  west.islandRev=saved?.islandRev===2?2:1;
+  if(west.part!==251)return;
+  const latest=shodoStart('bisan',251);
+  const points=latest.points.slice();
+  if(west.islandRev===1)points.splice(7,2,[134.167,34.413]);
+  west.route={...route,points,shodo:{...latest,points}};
+  west.main=west.path=points.map(p=>project(...p));
+}
 // Split the old low-resolution land bridge into two banks. The beach
 // follows a synthetic tide in the viewer. Reefs here are not surveyed.
 export function channelRings(r){

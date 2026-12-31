@@ -4,7 +4,7 @@ export const nahaPart=226;
 export const nahaTitle=['那覇港　防波堤外側 → 唐口 → 那覇水路','Naha · outside breakwater → Tokuchi → Naha Channel'];
 export const yamatoPart=229;
 export const yamatoTitle=['那覇港　防波堤外側 → 倭口 → 新港ふ頭沖','Naha · offshore → Yamatokuchi → off Shinko Wharf'];
-export const yamatoNote=['新港第1防波堤の北側。浅礁あり・日中推奨。新港ふ頭沖までの推定経路。水深未確認・実航海不可。','North of Shinko No. 1. Reefs, daylight recommended. Simulated approach only. Depth unknown · not for navigation.'];
+export const yamatoNote=['新港第1防波堤の北側。オネベ瀬に注意。新港ふ頭沖までの推定経路。水深未確認・実航海不可。','North of Shinko No. 1. Onebe-se nearby. Simulated approach only. Depth unknown · not for navigation.'];
 export const isYamato=(id,part)=>id==='ryukyu'&&part===yamatoPart;
 export const fitsYamato=ship=>!!ship?.coastal499||ship?.appearance==='ferry73';
 export const isNahaEntry=(id,part)=>id==='ryukyu'&&(part===nahaPart||part===yamatoPart);
@@ -54,9 +54,10 @@ export const yamatoTrack=[
   [127.66347,26.25035],[127.66382,26.2481],[127.66385,26.24505],
   [127.66386,26.2428],[127.66445,26.24117],[127.66567,26.24055]];
 export const yamatoReefs=[
-  {name:'北方浅礁（概略）',en:'North reef (approx.)',lon:127.66,lat:26+14.5/60},
-  {name:'ダナカンフガー（概略）',en:'Danakanfuga (approx.)',lon:127.66,lat:26+14.2/60},
-  {name:'オネベ瀬（概略）',en:'Onebe-se (approx.)',lon:127+40.3/60,lat:26+13.9/60}
+  // Supplement 9, p.218 deletes two older entries. Do not turn a
+  // struck-out passage into either a hazard or a clearance guarantee.
+  {name:'オネベ瀬（概略）',en:'Onebe-se (approx.)',lon:127+40.3/60,lat:26+13.9/60,
+    source:'https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/105/105-2021-09.pdf#page=23'}
 ];
 function yamatoEntry(route){
   const [name,en]=yamatoTitle,base=route.chart,last=yamatoTrack.length-1;
@@ -76,7 +77,10 @@ export function nahaEntry(route,part=nahaPart){
     buoy(1,38.9,13.7,'green',6,5),buoy(4,39.2,13.1,'red',3,4),buoy(5,39.5,13.1,'green',3,4),
     signal('那覇信号所','Naha signal',39*60+53,12*60+55),signal('那覇第二信号所','Naha signal 2',40*60+14,12*60+38),
     leading(127.6649,true),leading(127.6683,false)];
-  const shoals=[...base.shoals,{name:'干ノ瀬（概略）',en:'Hino-se (approx.)',lon:127.6494,lat:26.2288},
+  const shoals=[...base.shoals,{name:'干ノ瀬（概略）',en:'Kannobise (approx.)',lon:127+39.2/60,lat:26+14/60,
+    source:'https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/105/105-2021-12.pdf#page=15'},
+    {name:'三重城北方の浅礁（概略）',en:'Shoal north of Miegusuku (approx.)',lon:127+39.8/60,lat:26+13.3/60,
+      source:'https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/105/105-2021-09.pdf#page=23'},
     {name:'浅ノ瀬（概略）',en:'Asano-se (approx.)',lon:127+38.5/60,lat:26+13/60}];
   const chart={...base,marks,ports,shoals,route:nahaTrack,starts:{[nahaPart]:0},stops:[0,nahaTrack.length-1]};
   return {...route,chart,nahaEntry:true,name,en};

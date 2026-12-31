@@ -1,5 +1,6 @@
 import {mayUnberth,startDeparture,departureOrder,checks,tugGuidance,tugProgress} from './unberth.js';
 import {hullGap} from './hull-gap.js';
+import {lineGaps} from './line-contact.js';
 import {leads} from './mooring-work.js';
 
 export function departurePanel(panel,cast,line){
@@ -40,6 +41,14 @@ export function departurePanel(panel,cast,line){
     let title='',info='';
     if(!d){
       title=tr('係留完了 · 出港手順を選択','All fast · choose departure');
+      const f=s.mooring;
+      if(f?.work?.padSlots){
+        const {auxiliary,fixed,compression,source}=lineGaps(s.own,f);
+        const metres=v=>v==null?'—':v.toFixed(2)+' m';
+        const aux=auxiliary==null?'':tr('補助 ','Aux ')+metres(auxiliary)+
+          tr('（圧縮 ',' (deflection ')+metres(compression)+tr('）',') ');
+        info=aux+(source==='box'?tr('全幅推定 ','Beam est. '):'')+tr('固定 ','Fixed ')+metres(fixed);
+      }
       option('begin',tr('出港から','Departure checks'));
       option('quick',tr('離岸から','Unberthing'));
     }else{

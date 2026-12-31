@@ -1,12 +1,34 @@
+import {profiles} from './hull-sections.js';
 // Distances in metres. Positive is clear, negative is model overlap.
 // Coordinate convention: local -Z is forward and +X is starboard.
 // The stations are deliberately inboard of the ends of a tapered hull.
 const shapes=new WeakMap();
-// Supplementary pneumatic fenders are measured only while their GLB is
-// present. Keep their visual contact separate from the beam safety limit.
+// While manoeuvring, show auxiliary clearance once the hardware is visible.
+// Anchored winch slots are measured independently of the renderer.
 export const renderedFenders=new WeakMap();
 const stations=400;
 const contactHeight=1;
+// The line solver has no dependency on the camera, quality setting, active
+// LOD or timing of a GLB download. Unpack just the selected ship's section.
+const sections=new Map();
+function unpack(points){
+  const row=new Float32Array(stations+1);
+  for(let j=2;j<points.length;j+=2){
+    const a=points[j-2],b=points[j],l=points[j-1],r=points[j+1];
+    for(let i=a;i<=b;i++)row[i]=(l+(r-l)*(i-a)/(b-a))/1e5;
+  }
+  return row;
+}
+export function contactSection({length,beam,appearance,model}){
+  const key=(appearance??model)+'_'+length;
+  const p=profiles[key];
+  if(!p||length!==p[0]||beam!==p[1])return null;
+  if(!sections.has(key)){
+    const left=unpack(p[2]);
+    sections.set(key,{left,right:p[3]?unpack(p[3]):left});
+  }
+  return sections.get(key);
+}
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export function fenderLayout(e,L){
   const span=Math.hypot(e.u-e.x,e.v-e.z),target=clamp(.17*L,5,20);
@@ -31,10 +53,14 @@ export function portableFenders(sim){
   const alongside=ferry&&(sim.mooring||b.docking&&f?.parallel&&f.gap<20);
   if((!alongside&&!(w?.stations&&(w.manual||w.finished)))||w?.release!=null||sim.departure||
       sim.automatic||f.edge.raftId!=null||sim.ended)return [];
+  if(!shapes.get(b)?.slice)return [];
+  return airPads(b,f);
+}
+export function airPads(b,f){
   const {length:L,appearance,model}=b.spec;
   const diameter=appearance==='ferry144'?2.5:appearance==='ferry145'?1.8:appearance==='ferry199'?2:
     model==='escort'&&L===151?1.5:0;
-  const section=shapes.get(b)?.slice;
+  const section=contactSection(b.spec);
   if(!diameter||!section)return [];
   const {edge:e,side}=f,{count,spacing}=fenderLayout(e,L);
   const tx=(e.u-e.x)/(count*spacing),tz=(e.v-e.z)/(count*spacing);
@@ -43,12 +69,12 @@ export function portableFenders(sim){
   if(!(normal<-.97&&spacing>11))return [];
   const dx=b.x-e.x,dz=b.z-e.z,at=dx*tx+dz*tz,off=dx*e.nx+dz*e.nz;
   const rows=[];
-  for(const dir of [-1,1]){
-    const j=Math.round((at+dir*L*.14)/spacing);
+  const slots=f.work?.padSlots;
+  for(const j of slots??[-1,1].map(dir=>Math.round((at+dir*L*.14)/spacing))){
     if(j<1||j>=count)continue;
     // A ladder hangs in the after part of every fourth bay.
     const pos=j*spacing+(j%4===3?1.8:0);
-    let room=Infinity;
+    let room=Infinity,station;
     for(const shift of [-1.4,0,1.4]){
       let fore=(pos+shift-at)/along,width;
       for(let k=0;k<3;k++){
@@ -57,11 +83,13 @@ export function portableFenders(sim){
         fore=(pos+shift-at-width*across)/along;
       }
       if(width==null||Math.abs(fore)>L*.28){room=Infinity;break;}
-      room=Math.min(room,off+fore*(s*e.nx-c*e.nz)+width*normal);
+      const value=off+fore*(s*e.nx-c*e.nz)+width*normal;
+      if(value<room){room=value;station=fore;}
     }
-    if(!Number.isFinite(room)||room<diameter*.6)continue;
+    if(!Number.isFinite(room)||!slots&&room<diameter*.6)continue;
     const depth=Math.min(diameter,room);
-    rows.push({x:e.x+pos*tx,z:e.z+pos*tz,diameter,depth,gap:room-depth});
+    rows.push({x:e.x+pos*tx,z:e.z+pos*tz,diameter,depth,gap:room-depth,
+      slot:j,station,room});
   }
   return rows;
 }
@@ -94,9 +122,13 @@ function halfWidth(b,source,shape,side,fore){
   return B*.5*(1-.80*clamp((f-.26)/.24,0,1)**2-.35*clamp((-f-.33)/.17,0,1)**2);
 }
 
-export function hullGap(boat,side,edges,box=false,support=null){
+// true preserves the rectangular approach guard. 'section' requests a
+// deterministic baked section (or the same guard for an unsupported hull).
+export function hullGap(boat,side,edges,mode=false,support=null){
   const {x,z,heading,spec:{length:L,beam:B}}=boat;
-  const shape=!box&&shapes.get(boat)?.slice;
+  const physical=mode==='section';
+  const shape=physical?contactSection(boat.spec):!mode&&shapes.get(boat)?.slice;
+  const box=mode===true||physical&&!shape;
   const source=box?'box':shape?'mesh':boat.spec.appearance==='coastal499'?'profile':'estimate';
   const c=Math.cos(heading),s=Math.sin(heading);
   const out={side,bow:null,mid:null,stern:null,fender:null,source};
@@ -132,12 +164,8 @@ export function hullGap(boat,side,edges,box=false,support=null){
           if(extent==null)continue;
           const gap=d0+cross*(ft+(f-centre)/along)+side*projection*(c*nx+s*nz)-extent;
           update('fender',gap);
-          // Optional extrema for the single-edge, full-beam line solver.
-          // Keep the individual finite strips and the same clipped stations.
-          if(support){
-            if(f<support.aft){support.aft=f;support.aftGap=gap;}
-            if(f>support.fore){support.fore=f;support.foreGap=gap;}
-          }
+          // A tapered shoulder may touch a pad in the middle of the face.
+          if(support) support(f,gap);
         }
       }
     }
@@ -148,7 +176,7 @@ export function hullGap(boat,side,edges,box=false,support=null){
 // Sample a mesh once per geometry swap. A horizontal plane cuts each
 // triangle in a line segment. Keep the outer envelope on each side.
 // Work in the unheeled hull frame so that waves do not jitter the display.
-function waterline(mesh,L){
+export function waterline(mesh,L){
   const g=mesh.geometry,p=g.attributes?.position,ix=g.index;
   if(!p||!(L>0))return null;
   mesh.updateMatrix?.();

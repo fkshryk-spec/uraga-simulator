@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import ships from '../data/ships.json' with {type:'json'};
 import aids from '../data/ryukyu-aids.json' with {type:'json'};
 import {chartLight} from '../src/light-chart.js';
+import {signalAt} from '../src/mark-signals.js';
+import {nearbyQuays} from '../src/quay-edges.js';
 import {nearbyPorts} from '../src/harbour-directory.js';
 import {startWest} from '../src/western.js';
 import {advanceFrame} from '../src/simulation.js';
@@ -10,7 +12,7 @@ import {setPilot} from '../src/passage-ocean.js';
 import {ikiPorts} from '../src/iki-ports.js';
 import {releaseLines,updateLines,landingAt} from '../src/coastal-berth.js';
 test('Amami · seven area-specific port cards, explicit light gaps and reef data',()=>{
-  assert.equal(aids.harbours.length,7);assert.equal(aids.marks.length,21);
+  assert.equal(aids.harbours.length,7);assert.equal(aids.marks.length,22);
   assert.equal(aids.coral.length,163);assert.equal(aids.shoals.length,2);
   for(const p of aids.harbours){
     assert.ok(nearbyPorts(p,1,aids.harbours).some(r=>r.p===p));
@@ -21,6 +23,17 @@ test('Amami · seven area-specific port cards, explicit light gaps and reef data
     assert.ok(Number.isFinite(m.lat+m.lon));
     if(m.unverifiedLight)assert.equal(chartLight(m),'灯質未確認');
   }
+});
+test('Nishinoomote north light · paired red flashes on a solid non-berthing breakwater',()=>{
+  const s=startWest(ships,'ryukyu',undefined,'archive',216),chart=s.west.route.chart;
+  const m=chart.marks.find(p=>p.name==='西之表港沖防波堤北灯台');
+  assert.equal(chartLight(m),'Fl(2) R 6s');
+  assert.deepEqual([.2,1,1.7,4,6.2].map(t=>signalAt(m.light,t,0)),['red',null,'red',null,'red']);
+  const {x,z}=chart.toLocal(m.lon,m.lat);
+  assert.ok(s.coast.inland(x,z)); // The foundation overlaps the breakwater.
+  Object.assign(s.own,{x:x-30,z:z+50});
+  assert.ok(!nearbyQuays(s,120).length);
+  assert.ok([...s.coast.nearbyEdges(s.own,120)].some(e=>e.fixtureRing));
 });
 const start=part=>startWest(ships,'ikiTsushima',undefined,'archive',part);
 test('Ashibe historic course · both legs clear all modelled capes, breakwaters and piers',()=>{

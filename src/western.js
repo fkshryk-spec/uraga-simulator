@@ -1,6 +1,7 @@
 import {atataMessage,atataPier} from './atata-route.js';
 import {shodoStart,shodoFits} from './shodo.js';
 import {shodoPolygons,shodoTrip} from './shodo-water.js';
+import {shodoCurrent} from './shodo-current.js';
 import {nagoyaStart,nagoyaRoute} from './nagoya-berths.js';
 import {callInfo,callStarts,amamiChart,isCall} from './amami-calls.js';
 import tokyoCoast from '../data/coast.json' with {type:'json'};
@@ -87,6 +88,10 @@ function chartCoast(chart,mode){
     const toMap=([lon,lat])=>{const p=toLocal(lon,lat);return [p.x,p.z];};
     const [w,s,e,n]=chart.bounds;
     const geography={toLocal,closed:chart.toLocal?[]:closedAreas(mode,chart.bounds,project),polygons:regions[mode].pack==='bay'?tokyoCoast.polygons:chart.polygons.map(r=>r.map(toMap)),bounds:[...toMap([w,n]),...toMap([e,s])],elevation:chart.elevation,mode:regions[mode].pack??mode};
+    if(chart.nishi){
+      geography.terrainCount=geography.polygons.length;
+      geography.polygons.push(...chart.nishi.outlines.map(r=>r.map(toMap)));
+    }
     if(chart.hazards)geography.hazards=chart.hazards;
     foreignCoasts.set(chart.polygons,{geography,index:makeCoast(geography)});
   }
@@ -233,7 +238,9 @@ function currents(sim,ms,x,z){
   v.inKuru=Math.abs(pos.lon-132.992)<.113&&Math.abs(pos.lat-34.12)<.077;
   const local=straitFlow({...pos,seconds:sim.time,epoch:ms,reverse:false});
   v.local=local;
-  const current=local||k;
+  const island=v.route.shodo;
+  const coastal=v.islandRev===2&&!island.tide&&!island.quay&&!island.near;
+  const current=local||(coastal&&shodoCurrent(pos.lon,pos.lat,ms))||k;
   const gradient=v.westPath&&v.inKuru&&!local&&!sim.driftOff?
     tideYaw(pos.lon,pos.lat,own.heading,own.spec.length,v.flow,sim.time,ms):0;
   const speed=current.knots*KNOT, direction=current.bearing;
@@ -444,6 +451,7 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
     west:{route,main,westPath,path,travel,flow,hashihama,geography,loop:mode==='awaji',started:false,arrived:false}};
   sim.freeSailing=free||!!route.nagoya?.face||!!sd?.quay||!!sd?.tide||!!sd?.stop;
   if(route.nagoya||sd)sim.west.part=part;
+  if(sd?.mode==='bisan')sim.west.islandRev=2;
   if(stage)Object.assign(sim.west,{loop:stage.loop,quarter:1,part});
   if(cuba||stage){
     sim.west.fromCuba=!!outbound;
@@ -660,6 +668,10 @@ export function westInfo(sim,tr){
       cue+='\n'+tr('潮流による回頭傾向（推定）','Est. current yaw tendency ')+(value>0?' +':' ')+value.toFixed(1)+'°/min';
     }
   }else if(local)cue=local.turnIn===null?tr('次の転流は範囲外','Next turn unknown'):(local.turnForecast?tr('推算　転流まで ','Forecast · Turn in '):tr('模擬　転流まで ','Model · Turn in '))+eta(local.turnIn);
+  if(v.part===251&&v.islandRev===1)cue=tr('旧保存の斜交線・横断はできるだけ直角に','Legacy oblique guide · cross as nearly perpendicular as possible');
+  if(v.islandRev===2&&!local&&!sim.driftOff&&!v.route.shodo.tide&&!v.route.shodo.quay&&!v.route.shodo.near){
+    cue+=tr('・局地潮流は模擬',' · Local flow simulated');
+  }
   if(v.channelRule){
     warn ||= v.channelRule.wrong;
     cue=channelMessage(v.channelRule,tr)+'\n'+cue;

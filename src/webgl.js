@@ -66,6 +66,7 @@ export function sailingQuality(){
     level=mode==='light'?3:mode==='medium'?2:0;
   }
   return {
+    get mode(){return mode;},
     get level(){return level;},
     reset,
     set(value){

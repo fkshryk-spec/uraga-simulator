@@ -24,7 +24,9 @@ export const shodoRoutes=[
   ]),
   voyage('高松 → 池田','Takamatsu to Ikeda','ikeda',[
     [134.052,34.355],[134.0534,34.36],[134.0533,34.3635],[134.056,34.371],
-    [134.075,34.387],[134.102,34.395],[134.138,34.404],[134.167,34.413],
+    // Complete the turn outside the southern boundary.
+    // Segment to 134.192 crosses the modelled Bisan East axis at 90°.
+    [134.075,34.387],[134.102,34.395],[134.138,34.404],[134.167,34.405],[134.17983,34.403],
     [134.192,34.425],[134.212,34.44]
   ]),
   voyage('高松東港 → 坂手','Takamatsu East to Sakate','sakate',[
@@ -76,7 +78,7 @@ export const shodoReturns=[
     p.splice(10,1,[134.0962,34.428]);
   }),
   islandDeparture(1,'池田 → 高松','Ikeda to Takamatsu',['高松','Takamatsu'],p=>{
-    p.splice(6,1,[134.18,34.403],[134.167,34.405]);
+    p[6]=[134.18,34.403];
   }),
   // Westbound on the north side, then leave towards Takamatsu East.
   islandDeparture(2,'坂手 → 高松東港','Sakate to Takamatsu East',['高松東港','Takamatsu East'],p=>{

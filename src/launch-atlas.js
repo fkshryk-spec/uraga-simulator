@@ -225,7 +225,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
       $('Trip').textContent=other?callStarts[alt.part][ix]+'\n'+callInfo[i][ix]:
         regions.ryukyu.starts[140+i][ix]+'\n'+(ix?'Simulated approach · depth unverified':'推定経路・水深未確認');
     }else if(p.portId==='naha'&&$('Start').value==='yamato')$('Trip').textContent=yamatoTitle[englishMode()?1:0]+'\n'+
-      (englishMode()?'499 GT coasters or 73 m car ferry · reefs · daylight recommended · depth unknown':'内航499総トン型・73m級カーフェリー用。浅礁あり・日中推奨・水深未確認');
+      (englishMode()?'499 GT coasters or 73 m car ferry · Onebe-se · depth unknown':'内航499総トン型・73m級カーフェリー用。オネベ瀬に注意・水深未確認');
     else if(p.portId==='naha'&&$('Start').value==='tokuchi')$('Trip').textContent=nahaTitle[englishMode()?1:0]+'\n'+
       (englishMode()?'Simulated inbound signal · depth unverified':'入航信号は模擬・水深未確認');
     else if(p.main&&v)$('Trip').textContent=uragaPlan($('Start').value,v,p);

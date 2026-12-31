@@ -61,16 +61,23 @@ test('Line take-up checks the intermediate angle at cylinder, V and cell berths 
     const edge=quay(side,span),b=createBoat(ships.coastal499,-side*(ships.coastal499.beam/2+3.5));
     const pose={x:b.x,z:0,h:0,speed:0,travel:2.56};
     const sim={own:b,time:0,mooring:{edge,side,work:{start:0,pose}}};
-    let maxStep=0;
-    for(let i=0;i<18*60;i++){
+    let maxSpeed=0,maxYaw=0;
+    for(let i=0;i<32*60;i++){
       sim.time+=dt;
-      const {x,z}=b;
+      const {x,heading}=b;
       tendLines(sim,dt);
-      maxStep=Math.max(maxStep,Math.hypot(b.x-x,b.z-z));
+      const toward=side*(b.x-x);
+      const bow=b.spec.length*.5*side*(Math.sin(b.heading)-Math.sin(heading));
+      for(const step of [toward+bow,toward-bow]){
+        assert.ok(step>=-1e-8,[side,span,sim.time,step]);
+        maxSpeed=Math.max(maxSpeed,step/dt);
+      }
+      maxYaw=Math.max(maxYaw,b.heading*side);
       const gap=hullGap(b,side,[edge],true).fender;
       assert.ok(Number.isFinite(gap)&&gap>=-1e-6,[side,span,sim.time,gap]);
     }
-    assert.ok(maxStep<.024,maxStep);
+    assert.ok(maxYaw>0&&Math.abs(b.heading)<1e-8);
+    assert.ok(maxSpeed<=.16,maxSpeed);
     assert.ok(Math.abs(Math.abs(b.x)-ships.coastal499.beam/2-.94)<.001);
   }
 });

@@ -63,7 +63,10 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
     }).catch(e=>{failures.add(key);console.warn('Ferry terminal',key,e);}).finally(()=>{loading=false;});
   }
   function secondary(chart,camera){
-    if(chartFrame!==chart){chartFrame=chart;frames=chart?inletFrames(chart):[];}
+    if(chartFrame!==chart){
+      chartFrame=chart;frames=chart?inletFrames(chart):[];
+      if(chart?.nishi)frames.push({key:'nishi',...chart.toLocal(...chart.nishi.origin)});
+    }
     const frame=frames?.find(p=>packs[p.key]&&Math.hypot(camera.x-p.x,camera.z-p.z)<(diversionKey===p.key?5600:4900));
     if(frame?.key!==diversionKey){
       clear(diversion);diversion=null;diversionKey=frame?.key;

@@ -1,4 +1,5 @@
 import {applyCalls} from './amami-calls.js';
+import {restoreShodo} from './shodo-water.js';
 // Named portable checkpoints. Never serialise AIS records, URLs, device paths,
 // shared charts, executable state, the live ship registry or camera references.
 import {requestPersistence,persistenceStatus,settingsFile,applySettings,uniqueSaveId,shipKey,shipSlot} from './device-store.js';
@@ -12,12 +13,13 @@ const stateKeys='x z heading speed yawRate harbourSway throttle helm rudder actu
 const wxKeys='temp wind from precipitation interval windMS windDir windDirection windSpeed wave swell waveHeight humidity visibility rain snow cloud pressure pressureMSL kind mode windGust gust code direction period waveDir weatherCode temperature'.split(' ');
 const ownKeys='entered exited crossedE offSide outside earlyExit normal wrong arrived started quarter lap travel turn stage segment at progress nextIndex waypoint'.split(' ');
 const tripKeys=[...ownKeys,'yokoLeaving','yokoExit'];
+const westKeys=[...ownKeys,'islandRev'];
 const oceanKeys='lat lon at until epoch heading order speed helm rudder yaw driftX driftZ snow icing elapsed index pilot start end rate goal segment weather phenomenon season rejoining pilot pivoting tender heel windage addedMass done dock'.split(' ');
 export function boatFrame(boat){return subset(boat,stateKeys);}
 export function gameEntry(s,{id,key,part,weather,drift}){
   return {kind:'bridge',id,key,part:+part,weather,drift,epoch:s.epoch,time:s.time,
     drive:s.own.spec.propulsion199,own:boatFrame(s.own),trip:subset(s.trip,tripKeys),
-    west:subset(s.west,s.west?.callBase?[...ownKeys,'callMask','ryukyuLeg']:ownKeys),wx:subset(s.feed?.weather,wxKeys),free:!!s.freeSailing};
+    west:subset(s.west,s.west?.callBase?[...ownKeys,'callMask','ryukyuLeg']:westKeys),wx:subset(s.feed?.weather,wxKeys),free:!!s.freeSailing};
 }
 export function restoreGame(s,entry){
   const a=entry.own;
@@ -28,7 +30,10 @@ export function restoreGame(s,entry){
   if(s.west?.callBase&&applyCalls(s.west,entry.west?.callMask,entry.west?.ryukyuLeg)){
     s.west.water(s.epoch+s.time*1000,a.x,a.z);
   }
-  if(s.west)Object.assign(s.west,subset(entry.west,ownKeys));
+  if(s.west){
+    Object.assign(s.west,subset(entry.west,ownKeys));
+    restoreShodo(s.west,entry.west);
+  }
   else if(s.zone){
     // Restart created a new ship at the original departure. Rebuild its
     // gate checks at the saved position, including for older v1 files.

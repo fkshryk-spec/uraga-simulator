@@ -2,6 +2,10 @@
 // box. Old area packs include ranges and heights for drawing, not publication.
 const nga='https://msi.nga.mil/Publications/NGALOL';
 const pub112='https://msi.nga.mil/api/publications/download?key=16694312%2FSFH00000%2FUpdatedPub112bk.pdf&type=view';
+const yokosukaNotices={
+  2022:'200931#page=18',2030:'202041#page=15',2031:'202635#page=14',
+  2032:'200335#page=9',2072.3:'200931#page=18',2087:'201144#page=8'
+};
 const uscg='https://navcen.uscg.gov/weekly-light-lists';
 const jcg='https://www1.kaiho.mlit.go.jp/shoshi/toudai/';
 const insert=n=>jcg+'%282024%291-'+n+'txt.pdf';
@@ -31,7 +35,7 @@ export function aidSources(m,en=false){
   const source=m.source||'',name=m.name??'',links=[];
   const add=(label,url)=>links.push([label,url]);
   const list=t('海保・灯台表','JCG Light List');
-  const positionEstimate=/位置推定|^MSQ |^Darwin Port | m from rear/.test(source);
+  const positionEstimate=m.derivedPosition===true||/位置推定|^MSQ |^Darwin Port | m from rear/.test(source);
   let label=source,range=false,focus=false,officialRecord=true,checked=false;
   if(m.ondoTower){
     label=t('海上交通安全法施行令・NGA 112','Japan vessel traffic order · NGA 112');
@@ -56,6 +60,10 @@ export function aidSources(m,en=false){
     label='© OpenStreetMap contributors';
     add('OpenStreetMap','https://www.openstreetmap.org/way/242669481');
     officialRecord=false;
+  }else if(m.bayAid&&source.startsWith('JCG Vol. 1 (2026) · 11/')){
+    label=list+' 2026 / 11 · '+m.number;
+    add(t('2026年追加表第11号 p.1','2026 supplement 11, p.1'),jcg+'%282026%291-11txt.pdf#page=1');
+    range=focus=checked=true;
   }else if(/^NGA\b/.test(source)){
     add('NGA · List of Lights',/^NGA Pub\.\s*112\b/.test(source)?pub112:nga);
     // The survey's top-level estimated flag covers graphical pulse widths.
@@ -138,6 +146,12 @@ export function aidSources(m,en=false){
       add('OpenStreetMap','https://www.openstreetmap.org/node/'+osm);
     }
     if(/^日本海海難防止協会/.test(source))add('日本海海難防止協会','https://nikkaikb.com/files/libs/2262/202604171356244225.pdf#page=58');
+  }
+  if(m.number===2030&&name==='観音埼灯台')focus=true;
+  if(m.bayAid||name==='観音埼灯台'||name==='横須賀港東北防波堤東灯台'){
+    const doc=yokosukaNotices[m.number];
+    if(doc)add(t('三管区水路通報','JCG District 3')+' · '+m.number,
+      'https://www1.kaiho.mlit.go.jp/KAN3/tuho/'+doc.slice(0,4)+'/pdffile/'+doc);
   }
   return {label,links,officialRecord,checked,positionEstimate,
     range:range&&!m.rangeEstimate&&!m.light?.estimated,focus:focus&&!m.focusEstimated};

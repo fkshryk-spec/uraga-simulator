@@ -78,7 +78,9 @@ function partition(geo){
     }
   };
   const x=Math.floor((west-dx)/size),z=Math.floor((north-dz)/size);
-  const rings=geo.polygons.map(r=>r.map(([x,z])=>[x,z,true,true]));
+  // Breakwater collision rings are already rendered as Blender meshes.
+  const terrain=geo.terrainCount==null?geo.polygons:geo.polygons.slice(0,geo.terrainCount);
+  const rings=terrain.map(r=>r.map(([x,z])=>[x,z,true,true]));
   split(rings,x,z,Math.ceil((east-dx)/size)-x,Math.ceil((south-dz)/size)-z);
   return tiles;
 }

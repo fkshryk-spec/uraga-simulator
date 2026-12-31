@@ -29,6 +29,9 @@ function make({period,pattern,signal,rangeNm,arc,fixedRangeNm,greenRangeNm,...m}
     character:[pattern==='Dir'?'Dir F':pattern,colors.map(c=>abbr[c]).join(''),period===1?'':period+'s'].join(' ').trim(),
     rangeNm:rangeNm??(m.type==='buoy'?4:5)
   };
+  // Keep the listed characteristic on the chart. The time-stamped notice
+  // suppresses the emitted light, not its unlit structure or pick target.
+  if(m.unlitSince)light.unlitSince=Date.parse(m.unlitSince);
   // The sector lights share a single lantern position. Bearings are true,
   // looking towards the lamp. The red sector has a shorter nominal range.
   if(pattern==='Dir')light.sectors=[[42,44.5,'red',7],[44.5,46.5,'white',8],[46.5,49,'green',8]];

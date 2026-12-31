@@ -5,6 +5,7 @@ import {uragaSurface} from './uraga-surface.js';
 import {ariakeSurface} from './ariake-surface.js';
 import {apronShader} from './chiba-apron.js';
 import {addMarks} from './marks.js';
+import {fitLightGround} from './light-ground.js';
 import {baySea} from './uraga-sea.js';
 import {clamp} from './simulation.js';
 
@@ -616,7 +617,10 @@ export function environment(scene,terrain,coast) {
   // Reuse these uniform objects in coastal tiles loaded before the kit arrives.
   scene.userData.groundGrain={groundRelief,groundReady};
   for(let i=1;i<xyz.length;i+=3){
-    xyz[i]=2.1+xyz[i]*1.48;
+    // The ordinary vertical exaggeration pushes Atagoyama through the
+    // leading line. Keep the source DEM scale directly beneath the pair.
+    const atago=xyz[i-1]>-2890&&xyz[i-1]<-2760&&xyz[i+1]>1000&&xyz[i+1]<1220;
+    xyz[i]=2.1+xyz[i]*(atago?1:1.48);
     // Avoid amplifying the coarse DEM through the flat exhibition apron.
     // Retain coast vertices and do not touch bathymetry or the physics mesh.
     const x=xyz[i-1]-4011,z=xyz[i+1]+42156;
@@ -625,6 +629,8 @@ export function environment(scene,terrain,coast) {
       if(u> -270&&u<730&&v> -210&&v<900)xyz[i]=Math.min(3,xyz[i]);
     }
   }
+  fitLightGround(xyz,indices);
+  const shoreStart=xyz.length/3,shoreIndex=indices.length;
   for(const ring of coast.polygons) {
     let [x,z]=ring.at(-1);
     for(const [u,v] of ring) {
@@ -647,8 +653,8 @@ export function environment(scene,terrain,coast) {
     // Map the authored crest and toe onto each pair of coastline points.
     // Never remesh the ground itself: moorings and terrain sampling share it.
     const index=geo.index,pattern=kit.shore;
-    let base=terrain.positions.length/3;
-    for(let j=terrain.indices.length;j<index.count;j+=6,base+=4){
+    let base=shoreStart;
+    for(let j=shoreIndex;j<index.count;j+=6,base+=4){
       for(let v=0;v<6;v++)index.array[j+v]=base+pattern[v];
     }
     index.needsUpdate=true;

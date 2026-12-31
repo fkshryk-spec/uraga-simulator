@@ -1,5 +1,5 @@
 [
-  {"name":"観音埼灯台","lon":139.74527778,"lat":35.25611111,"type":"lighthouse","color":"white",
+  {"name":"観音埼灯台","lon":139.74527778,"lat":35.25611111,"type":"lighthouse","color":"white","number":2030,"listedHeight":56.1,
    "light":{"period":15,"flashes":["white","white"],"arc":[152,17],"rangeNm":19}},
   {"name":"海獺島灯台","lon":139.735,"lat":35.21222222,"type":"lighthouse","color":"white",
    "light":{"period":3,"flashes":["white"],"rangeNm":7}},

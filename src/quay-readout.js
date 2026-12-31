@@ -1,6 +1,7 @@
 import {KNOT} from './units.js';
 import {nearbyQuays} from './quay-edges.js';
 import {hullGap,renderedFenders} from './hull-gap.js';
+import {lineGaps} from './line-contact.js';
 import {alongsideMotion} from './alongside.js';
 import {dockingGear,DOCK_ENTRY_KT} from './docking-drive.js';
 
@@ -35,9 +36,12 @@ export function berthingRange(sim){
   // silently substitute a different quay across the harbour.
   const finite=!!sim.mooring||f.parallel&&f.gap<30||f.edge.raftId!=null;
   const edges=finite?[f.edge]:nearbyQuays(sim,Math.max(300,b.spec.length+200));
-  const reading=hullGap(b,f.side,edges.includes(f.edge)?edges:[f.edge,...edges]);
+  const reading=hullGap(b,f.side,edges.includes(f.edge)?edges:[f.edge,...edges],f.work?.padSlots?'section':false);
   reading.finite=finite;
-  if(renderedFenders.has(f)&&reading.source==='mesh')reading.auxiliary=renderedFenders.get(f);
+  if(f.work?.padSlots){
+    const room=sim.departure?null:lineGaps(b,f).auxiliary;
+    if(room!=null)reading.auxiliary=room;
+  }else if(renderedFenders.has(f)&&reading.source==='mesh')reading.auxiliary=renderedFenders.get(f);
   return [reading.bow,reading.mid,reading.stern,reading.fender].every(v=>v==null)?null:reading;
 }
 
