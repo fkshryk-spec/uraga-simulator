@@ -30,3 +30,12 @@ test('Separate reports remain separate; multiple shoals in a report count once',
   assert.deepEqual(groupRows(list).map(g=>g.length),[2,1]);
   assert.deepEqual(activeNotices(t,{x:0,z:0},[]),[]);
 });
+test('Public connection policy permits the exact warning endpoint without broadening host access',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const html=await readFile(new URL('../src/shell.html',import.meta.url),'utf8');
+  const client=await readFile(new URL('../src/notice-refresh.js',import.meta.url),'utf8');
+  const url=client.match(/const path='([^']+)'/)[1];
+  const allow=html.match(/connect-src ([^";]+)/)[1].split(/\s+/);
+  assert.ok(allow.includes(url));
+  assert.ok(!allow.includes(new URL(url).origin));
+});
