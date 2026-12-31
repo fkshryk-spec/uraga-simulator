@@ -70,3 +70,30 @@
  #observer.globe #obsInfo dl{padding:3px 0;margin:4px 0}
  #observer.globe #obsInfo #obsFollow{margin-top:4px}
 }
+
+#observer #obsMarine{position:absolute;z-index:3;left:var(--home-x);top:calc(var(--home-y) + 56px)}
+#observer #obsMarine [hidden]{display:none}
+#observer #seaOpen{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ice);background:#092335f5;border-color:#75eed376}
+#observer #seaPanel{position:relative;background:#071e30f7;width:min(364px,calc(100vw - 2 * var(--home-x)));max-height:calc(100dvh - var(--home-y) - 90px);overflow:auto;box-sizing:border-box;display:grid;gap:8px}
+#observer #seaPanel b{font-size:15px}
+#observer #seaPanel a{color:var(--ice);font-size:13px}
+#observer #seaPanel button{min-width:34px}
+#observer #seaPanel select{width:100%;max-width:none;min-width:0;font-size:13px;background:#14344b}
+#observer #seaPanel #seaPlay{background:var(--ice);color:#082a34;font-weight:700}
+#observer #seaPanel #seaNote{color:#cfdee9;font-size:12px}
+#observer #seaVideo:empty{display:none}
+#observer #seaVideo iframe{width:100%;min-height:200px;aspect-ratio:16/9;border:0;display:block}
+#observer:has(#obsInfo:not([hidden])) #obsMarine{top:auto;bottom:calc(var(--bottom) + 102px)}
+@media(max-width:960px){
+ #observer #obsMarine{top:calc(var(--home-y) + 107px)}
+}
+@media(max-width:720px){
+ #observer #obsMarine{left:auto;right:var(--home-x);top:calc(var(--home-y) + 143px)}
+ #observer #obsMarine:has(#seaPanel:not([hidden])){top:calc(var(--home-y) + 192px)}
+ #observer #seaOpen{padding:5px;font-size:12px;gap:3px}
+ #observer #seaPanel{max-height:calc(100dvh - var(--home-y) - 210px)}
+}
+@media(max-height:560px){
+ #observer #obsMarine:has(#seaPanel:not([hidden])){top:var(--home-y);bottom:auto}
+ #observer #seaPanel{max-height:calc(100dvh - var(--home-y) - 14px)}
+}

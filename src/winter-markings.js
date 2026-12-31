@@ -15,13 +15,10 @@ const patches = {
   shonan:[[0xc0c5c8,-41,-34]], nichinan:[[0xb8bdc1,-44,-37]],
   hirado:[[0xb4bdc4,-27,-21]], awaji:[[0xb4bdc4,-27,-21]],
   chiyoda:[[0xdde0e0,-53,-45]],
-  // The incoming vessel has both a dark offset shadow and a white face.
-  Guest_171:[[0x252d33,-62,-55,6.4],[0xdfe0dc,-62,-55,6.4]]
 };
 
 export function applyWinterMarkings(T,mesh){
-  // The separate stern letters are never instantiated.
-  if(mesh.name.startsWith('Guest_stern-mark'))return false;
+  // Keep the arrival model’s original white bow and transom lettering.
   const zones=patches[mesh.name];
   if(!zones)return true;
   const g=mesh.geometry,{color,position}=g.attributes,index=g.index.array;
@@ -31,7 +28,6 @@ export function applyWinterMarkings(T,mesh){
     for(let i=0;i<position.count;i++){
       const z=position.getZ(i),y=position.getY(i);
       if(z<lo||z>hi||y<1.8||y>top)continue;
-      // Imported paint on the incoming vessel has an extra colour conversion.
       if(Math.abs(color.getX(i)-r)<.0012&&Math.abs(color.getY(i)-g)<.0012&&
          Math.abs(color.getZ(i)-b)<.0012)excluded[i]=1;
     }

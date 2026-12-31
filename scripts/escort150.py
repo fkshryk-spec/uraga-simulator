@@ -1,4 +1,4 @@
-"""Unmarked 150 m escort, static silhouette and deck fittings only. Blender 4.5, metres. Forward -Z.
+"""150 m escort, static silhouette and deck fittings only. Blender 4.5, metres. Forward -Z.
 blender --background --factory-startup --python-exit-code 1 --python scripts/escort150.py
 """
 from pathlib import Path
@@ -351,6 +351,48 @@ for x in [-5.6,-4.91,4.91,5.6]:
     post(rail,x,5.47,73.85,.2,.08)
 # Keep the outside edges of the rails within the nominal silhouette.
 v[:]=[(max(-B/2,min(B/2,x)),max(-L/2,min(L/2,y)),z) for x,y,z in v]
+# Bow height ratio ~33 / 113 from NARA 6476240. Fore/aft placement,
+# letter spacing and transom lettering are visual estimates.
+def bow_paint(side, u, y, offset):
+    z = -58.5 - side*u
+    # Intersect the topside at the painted height, including the bow rake.
+    edge = []
+    for station, width, height, rake in stations[3:6]:
+        t = (height-y)/(height-.41)
+        edge.append((station+t*rake,width*(1-.06*t)))
+    for (a,w),(b,q) in zip(edge,edge[1:]):
+        if a <= z <= b:
+            return side*(w+(q-w)*(z-a)/(b-a)+offset),y,z
+    raise ValueError('paint outside bow')
+
+one = [(-.26,.69),(-.02,.96),(.22,.96),(.22,-.96),(-.26,-.96)]
+seven = [[(-.87,.96),(.87,.96),(.87,.60),(-.87,.60)],
+         [(.37,.60),(.87,.60),(-.37,-.96),(-.87,-.96)]]
+for side in [-1,1]:
+    for color,dx,dy,lift in [(0x303841,.095,-.08,.036),(0xffffff,0,0,.056)]:
+        for center,parts in [(-1.69,[one]),(0,seven),(1.69,[one])]:
+            for shape in parts:
+                face(color,*(bow_paint(side,center+dx+u,3.63+dy+y,lift) for u,y in reversed(shape)))
+
+# Bake contours into the mesh, no font dependency at runtime.
+font=bpy.data.fonts.load('C:/Windows/Fonts/msgothic.ttc')
+for i,letter in enumerate('はたかぜ'):
+    curve=bpy.data.curves.new('paint','FONT')
+    curve.body=letter
+    curve.align_x=curve.align_y='CENTER'
+    curve.size=.86
+    curve.font=font
+    curve.resolution_u=3
+    text=bpy.data.objects.new('paint',curve)
+    bpy.context.collection.objects.link(text)
+    bpy.context.view_layer.update()
+    letters=text.to_mesh()
+    letters.calc_loop_triangles()
+    for tri in letters.loop_triangles:
+        face(0xffffff,*(((i-1.5)*.90+letters.vertices[j].co.x,2.05+letters.vertices[j].co.y,75.015)
+                        for j in tri.vertices))
+    text.to_mesh_clear()
+    bpy.data.objects.remove(text,do_unlink=True)
 emit('escort150')
 bpy.ops.export_scene.gltf(filepath=str(dest/'escort150.glb'),export_format='GLB',export_yup=True,
     export_texcoords=False,export_normals=True,export_materials='EXPORT',

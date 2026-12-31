@@ -1,3 +1,4 @@
+import {cameraPanel} from './marine-cameras.js';
 import css from './observer.css';
 import {watchLanguage,watchPlace,needsLatin} from './watch-language.js';
 import {orbitLayer,traces} from './globe-layer.js';
@@ -158,6 +159,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   const el=id=>root.querySelector('#obs'+id);
   const reportState=tr.message(el('State')),reportTrace=tr.message(el('Trace'));
   el('Language').onclick=()=>document.getElementById('language')?.click();
+  const marine=sailing?null:cameraPanel(root,tr,signal);
   const atlas=sailing?null:airAtlas(root,tr,signal);
   const text=(id,value)=>{const t=el(id);if(t.textContent!==value)t.textContent=value;};
   const canvas=el('Canvas'),ctx=canvas.getContext('2d');
@@ -534,6 +536,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     moveTo(lon,lat,stops[i][0]===gulfOverview?overviewZoom:zoom,i);
   }
   function overview(){
+    marine?.();
     endReplay();
     choose(null);selectedPlace=null;offer(null);
     el('Place').value='27';el('Scale').hidden=true;
@@ -550,11 +553,13 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
       clearTimeout(debounce);query?.abort();loading=false;
       if(stop===-1){stopTour();selectedPlace=null;}
       choose(null);offer(null);
+      marine?.(lon,lat,stops[stop]?.slice(0,2)??['選択地点','Selected point']);
       el('Place').value=String(stop);
       const strait=stop>=0&&/海峡|水道|運河/.test(stops[stop][0]);
       const z=zoom===null?cubaFit(canvas.clientWidth,canvas.clientHeight):strait?Math.min(12.1,zoom):zoom>=12?Math.max(zoom,14.35):zoom;
       target(mercator(lon,lat),z,0,tour>=0?6200:2600);return;
     }
+    marine?.(lon,lat,stops[stop]?.slice(0,2));
     pilot?.reset();transition=null;zoomGoal=null;autoTilt=true;flat=false;
     choose(null);ships=[];hits=[];result=null;seconds=0;paused=false;at=Date.now();controls();
     panorama=zoom===null;
@@ -637,7 +642,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   }
   el('Place').add(new Option(tr('自由移動','Custom'),'-1'));
   stops.forEach((s,i)=>el('Place').add(new Option(s[+en],String(i))));
-  el('Place').onchange=e=>{if(+e.target.value>=0)place(+e.target.value);else more(true);};
+  el('Place').onchange=e=>{if(+e.target.value>=0)place(+e.target.value);else {marine?.();more(true);}};
   if(globe){
     el('Earth').onclick=()=>{stopTour();overview();};
     el('Tour').onclick=()=>{
@@ -678,7 +683,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   function moved(){
     panorama=false;
     el('Help').hidden=true;
-    if(!follow){el('Place').value='-1';selectedPlace=null;}
+    if(!follow){if(el('Place').value!=='-1')marine?.();el('Place').value='-1';selectedPlace=null;}
     view();queue();
   }
   function orbit(bearing,tilt){
