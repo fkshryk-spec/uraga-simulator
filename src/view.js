@@ -49,7 +49,7 @@ import {predictCPA,formatCPA} from './cpa.js';
 import {labelContacts,reserveLabel} from './traffic-labels.js';
 import {seaTracks,ownSeaTracks} from './sea-tracks.js';
 import {speedLabel,sampleSynthetic} from './traffic-traces.js';
-import {seaConditions} from './weather.js';
+import {seaConditions,nearDeparture} from './weather.js';
 import {daylight} from './marks.js';
 import {pickAid} from './aid-pick.js';
 import {drawRouteFlags} from './route-flags.js';
@@ -640,7 +640,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const {visibility,rain,wave}=seaConditions(wx);
     const forced=sim.anchor?.override?sim.anchor.wind:env.windOverride;
     const from=sim.anchor?.override?sim.anchor.from:wx?.from;
-    const wind=env.setWind(forced??wx?.wind??defaultWind,forced==null&&wx?wave:null,from);
+    const wind=env.setWind(forced??wx?.wind??defaultWind,forced==null&&wx?wave:null,from,forced==null?wx:null);
     const plan=overview&&!bow;
     const inBay=!sim.west||sim.west.geography.mode==='bay';
     const wet=clamp(Math.sqrt(rain/18),0,1);
@@ -695,7 +695,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     env.uniforms.extent.value.fromArray(sim.west?.geography.bounds??coast.bounds);
     const h=b.heading,escort=b.spec.model==='escort'||b.spec.appearance==='yamato263',foil=b.spec.model==='jetfoil30',civil=foil||isMerchant(b.spec);
     // Keep the sea, floating marks, hulls and eye in a sea-relative frame.
-    const offset=sim.level?.offset??0;
+    // MSL is not chart datum. It may move scenery only, never UKC or depth.
+    const offset=sim.level?.offset??(Number.isFinite(wx?.seaLevel)&&nearDeparture(wx,b)?wx.seaLevel:0);
     showMemorial(offset,inBay&&dist(b,site)<9500,parked||b.spec.appearance!=='mikasa');
     env.land.position.y=-offset;
     scene.userData.tideOffset=offset;

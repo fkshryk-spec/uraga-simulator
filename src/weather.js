@@ -62,17 +62,66 @@ export function seaConditions(w){
   return {rain,mmh,visibility,wave};
 }
 
-export async function fetchWaves(origin,now=Date.now(),signal){
+const marineKeys='wave_height,wave_direction,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction,sea_level_height_msl,sea_surface_temperature';
+const utcDay=t=>new Date(t).toISOString().slice(0,10);
+export async function fetchWaves(origin,epoch=Date.now(),signal,live=true){
   const {lat,lon}=unproject(origin);
-  const q=new URLSearchParams({latitude:lat.toFixed(5),longitude:lon.toFixed(5),current:'wave_height,wave_direction',timeformat:'unixtime',cell_selection:'sea'});
+  if(!Number.isFinite(epoch)||epoch>Date.now()+7*86400000||epoch<Date.UTC(1940,0,1))return null;
+  const q=new URLSearchParams({latitude:lat.toFixed(5),longitude:lon.toFixed(5),
+    timeformat:'unixtime',wind_speed_unit:'ms',cell_selection:'sea',
+    ...(live?{current:marineKeys}:{hourly:marineKeys,start_date:utcDay(epoch),end_date:utcDay(epoch+3600000)})});
   const r=await fetch('https://marine-api.open-meteo.com/v1/marine?'+q,{
     signal:signal??AbortSignal.timeout(10000),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'
   });
   if(!r.ok)return null;
-  const {current:v,current_units:u,latitude,longitude}=await r.json();
-  if(!Number.isFinite(v?.time)||Math.abs(v.time*1000-now)>90*60000||
-    !Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.hypot((latitude-lat)*111,(longitude-lon)*92)>15||
-    u?.wave_height!=='m'||!Number.isFinite(v.wave_height)||v.wave_height<0||v.wave_height>30)return null;
-  const d=v.wave_direction;
-  return {wave:v.wave_height,waveFrom:u.wave_direction==='°'&&Number.isFinite(d)&&d>=0&&d<=360?d:null,waveTime:v.time*1000};
+  const data=await r.json(),{latitude,longitude}=data;
+  if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180)return null;
+  const dl=((longitude-lon+540)%360)-180;
+  if(Math.hypot(latitude-lat,dl*Math.cos(lat*Math.PI/180))*111.2>15)return null;
+  const v=live?data.current:data.hourly,u=live?data.current_units:data.hourly_units;
+  if(!v||!u||(!live&&(!Array.isArray(v.time)||u.time!=='unixtime')))return null;
+  const times=live?[v.time]:v.time;
+  const i=nearestHour(times,epoch,live?20*60000:1800000);
+  if(i<0)return null;
+  function value(key,unit,lo,hi){
+    const a=v[key],n=live?a:Array.isArray(a)&&a.length===times.length?a[i]:null;
+    return u[key]===unit&&Number.isFinite(n)&&n>=lo&&n<=hi?n:null;
+  }
+  const wave=value('wave_height','m',0,30),swell=value('swell_wave_height','m',0,30),
+    currentSpeed=value('ocean_current_velocity','m/s',0,10),
+    currentTo=value('ocean_current_direction','°',0,360),
+    seaLevel=value('sea_level_height_msl','m',-15,15),seaTemperature=value('sea_surface_temperature','°C',-5,50);
+  if([wave,swell,currentSpeed,seaLevel,seaTemperature].every(n=>n==null))return null;
+  const marineTime=times[i]*1000;
+  return {wave,waveFrom:value('wave_direction','°',0,360),waveTime:wave==null?null:marineTime,
+    swell,swellFrom:value('swell_wave_direction','°',0,360),swellPeriod:value('swell_wave_period','s',1,40),
+    currentSpeed,currentTo,seaLevel,seaTemperature,marineTime,marineLat:latitude,marineLon:longitude};
+}
+
+// Open-Meteo Unix times are UTC seconds. Keep all measurements from one row.
+export function nearestHour(times,epoch,maxGap=1800000){
+  let index=-1,gap=Infinity;
+  times.forEach((s,j)=>{
+    const d=Math.abs(s*1000-epoch);
+    if(Number.isInteger(s)&&d<=maxGap&&(d<gap||(d===gap&&s<times[index]))){index=j;gap=d;}
+  });
+  return index;
+}
+
+// Keep the dedicated tidal models and interpolated SMOC grid. Never add an
+// ocean-current estimate on top of the same water mass or a manual override.
+export function departureCurrent(sim,local){
+  if(sim.driftOff)return null;
+  const w=sim.feed?.weather;
+  if(!Number.isFinite(w?.currentSpeed)||!Number.isFinite(w.currentTo)||!nearDeparture(w,sim.own)
+    ||local?.live||sim.west&&(sim.west.flow&&sim.west.flow!=='archive'||sim.west.local||sim.west.inKuru||
+       sim.mode==='ondoKure'||sim.syowa||sim.west.route?.chart?.key==='cuba'||sim.west.route?.shodo))return local;
+  const theta=w.currentTo*Math.PI/180,speed=w.currentSpeed;
+  return {vx:speed*Math.sin(theta),vz:-speed*Math.cos(theta),speed,direction:speed>0?w.currentTo:null,
+    source:'Open-Meteo Marine · Copernicus SMOC',station:{lat:w.marineLat,lon:w.marineLon},
+    time:w.marineTime,pointForecast:true,live:true};
+}
+
+export function nearDeparture(w,b){
+  return Number.isFinite(w?.startX)&&Number.isFinite(w.startZ)&&Math.hypot(w.startX-b.x,w.startZ-b.z)<=15000;
 }

@@ -1119,6 +1119,18 @@ body.clean main #dash #deckTools{display:none!important}
 }
 
 .weatherCredit{font-size:11px;color:inherit;display:inline-block;margin-top:3px}
+#departureForecast{grid-column:1/-1;text-align:left;padding:5px 7px;background:#103d4b;color:#aaf6e8;font-size:inherit}
+#departureForecast.partial{color:#ffd594}
+#forecastDialog{font-size:14px;line-height:1.42;padding:18px;max-height:90dvh}
+#forecastDialog form{float:right}
+#forecastTitle{font-size:17px;display:block;padding:3px 62px 2px 0}
+#forecastKind,#forecastDialog a{color:#94eadd}
+#forecastRows{clear:both;display:grid;grid-template-columns:auto 1fr;column-gap:10px;font-variant-numeric:tabular-nums;margin:13px 0}
+#forecastRows>*{padding:4px 0;border-bottom:1px solid #a6c7ce24;margin:0;line-height:1.5}
+#forecastRows dt{color:#bcdbeb}
+#forecastRows dd{text-align:right}
+#forecastDialog p,#forecastDialog small{display:block;font-size:12px;line-height:1.5;margin:8px 0;color:#bcd4dd}
+@media(max-width:440px){#forecastDialog{padding:13px;font-size:12px}#forecastTitle{font-size:15px}}
 #areaStatus{background:#183f50;color:#9ef7e5;padding:5px 12px;font-size:13px}
 
 #airInfo,#airOption{display:block;font-size:12px;line-height:1.5;color:#a4d8e7}

@@ -69,7 +69,8 @@ import {preflight,kanmonRoute} from './pilotage.js';
 import {publicEdition} from './edition.js';
 import {skipLock} from './locks.js';
 import {availableSpace} from './limits.js';
-import {useSample,createDepartureFeeds,AISLimit,fallbackTraffic,applyCapture,applyTraining,renderFeeds} from './feeds.js';
+import {showDepartureForecast} from './forecast-panel.js';
+import {autoWeather,useSample,createDepartureFeeds,AISLimit,fallbackTraffic,applyCapture,applyTraining,renderFeeds} from './feeds.js';
 import {markName} from './light-chart.js';
 import {referenceLabels} from './reference-language.js';
 import {helmLanguage} from './helm-language.js';
@@ -411,6 +412,8 @@ function run(){
     sky='auto';request={at,ids,custom:true,history:true};restart('morning');
   },tr);
   const radio=setupRadio({getSim:()=>sim,english:()=>en});
+  const forecastDialog=$('forecastDialog');
+  $('departureForecast').onclick=()=>showDepartureForecast(sim,tr);
   const water=waterPanel(()=>sim,tr,()=>{feedClock=-1;mapDirty=true;});
   const refreshEquipment=()=>{feedClock=-1;mapDirty=true;};
   const routeSignals=setupRouteSignals({getSim:()=>sim,tr,refresh:refreshEquipment});
@@ -590,8 +593,8 @@ function run(){
       toggleHold(true);$('hold').blur();
     }
   });
-  const hasModal=()=>!!sim?.tender||$('aidPanel').open||$('instrumentPanel').open||$('graphicsPanel').open||checkpoints.isOpen()||sim.atPark||anchors.dialog.open||tugs.dialog.open||launch.isOpen()||$('voyagePanel').open||manual.open||aisPanel.open||historyPanel.open||water.open||$('hornPanel').open||$('creditPanel').open;
-  for(const dialog of [$('instrumentPanel'),water,anchors.dialog,tugs.dialog,historyPanel,$('hornPanel')])dialog.addEventListener('close',()=>{keys.clear();last=performance.now();});
+  const hasModal=()=>!!sim?.tender||$('aidPanel').open||$('instrumentPanel').open||$('graphicsPanel').open||checkpoints.isOpen()||sim.atPark||anchors.dialog.open||tugs.dialog.open||launch.isOpen()||$('voyagePanel').open||manual.open||aisPanel.open||historyPanel.open||forecastDialog.open||water.open||$('hornPanel').open||$('creditPanel').open;
+  for(const dialog of [$('instrumentPanel'),forecastDialog,water,anchors.dialog,tugs.dialog,historyPanel,$('hornPanel')])dialog.addEventListener('close',()=>{keys.clear();last=performance.now();});
   function toggleHold(on){
     paused=on; keys.clear();
     $('holdIcon').setAttribute('href',on?'#play':'#pause');
@@ -672,6 +675,7 @@ function run(){
   function chooseWeather(target,wx){
     target.feed.weatherMissing=!wx;
     target.feed.weather=wx??presetWeather('fair',target.own,target.epoch);
+    if(wx?.weatherFetched&&target.currentAt)setWater(target,target.epoch,target.currentAt);
     if(view.windOverride!=null)target.feed.weather={...target.feed.weather,wind:view.windOverride,wave:undefined,waveTime:undefined};
   }
   async function sampleNow(target,mode){
@@ -702,6 +706,11 @@ function run(){
       target.feed.failed=mode==='morning'&&request.history?'morning':true;
       target.feed.limited=error instanceof AISLimit;
       if(mode==='morning')target.feed.target=trip.start;
+      // An AIS outage does not invalidate a successful marine forecast.
+      if(!target.west&&trip.water){
+        const field=await trip.water;
+        if(current()&&!target.ended)setWater(target,trip.start,(_,x,z)=>field(trip.start,x,z));
+      }
     }finally{
       const wx=await trip.weather.catch(()=>null);
       if(current()){
@@ -813,6 +822,17 @@ function run(){
     else{
       if(request.scene&&id!=='bunkerPractice')installScene(sim,request.scene);
       chooseWeather(sim,captured?captured.weather:presetWeather(sky,sim.own,sim.epoch)??sim.feed.weather);
+    }
+    // Synthetic traffic on the long routes does not disable the marine feed.
+    // Keep polar stations and scenarios with prescribed conditions separate.
+    if(syntheticOnly&&sky==='auto'&&!sim.syowa&&!request.rescue&&id!=='bunkerPractice'&&
+      (mode==='morning'||mode==='capture')){
+      const target=sim;
+      const job=pendingDeparture=autoWeather(sim.own,mode==='capture',sim.epoch);
+      job.then(wx=>{
+        if(target!==sim||pendingDeparture!==job||target.ended)return;
+        pendingDeparture=null;chooseWeather(target,wx);feedClock=-1;
+      });
     }
     if(id==='yoshikura-escort150'&&(mode==='y4'||(mode==='restart'&&request.y4))){
       startCall(sim);request.y4=true;waiting=false;
@@ -1340,7 +1360,7 @@ function run(){
       if(['KeyC','KeyV','KeyM'].includes(k)){navMap.close();return;}
     }
     if(e.target.tagName==='SELECT'||e.target===pace&&k.startsWith('Arrow'))return;
-    if(sim.atPark||anchors.dialog.open||tugs.dialog.open||aisPanel.open||historyPanel.open||water.open||$('hornPanel').open||$('creditPanel').open||$('voyagePanel').open)return;
+    if(sim.atPark||anchors.dialog.open||tugs.dialog.open||aisPanel.open||historyPanel.open||forecastDialog.open||water.open||$('hornPanel').open||$('creditPanel').open||$('voyagePanel').open)return;
     if(manual.open){if(k==='KeyH'&&!e.repeat)guide();return;}
     if(k==='KeyL'&&!e.repeat&&!waiting){checkpoints.open();return;}
     if(k==='KeyR'){if(!e.repeat)restart();return;}
@@ -1765,7 +1785,7 @@ function run(){
           t('aisAge',sim.traffic.some(t=>t.etajima&&t.active)?tr('江田島フェリー・時刻表模擬','Etajima · timetable simulation'):tr('現地の船は実時間取得で配置','Capture to place local traffic'));t('aisDelay','');
         }
         const source=(v.local?.forecast||(!v.local&&v.tide.forecast&&v.inKuru))?tr('公表推算を補間','Forecast interpolated'):tr('模擬潮流','Model current');
-        t('currentStatus',c?.speed>.002?source+' '+String(Math.round(c.direction)%360).padStart(3,'0')+'° '+(c.speed/KNOT).toFixed(2)+' kt':tr('局地潮流なし・範囲外または転流','No local flow applied'));
+        if(!c?.pointForecast)t('currentStatus',c?.speed>.002?source+' '+String(Math.round(c.direction)%360).padStart(3,'0')+'° '+(c.speed/KNOT).toFixed(2)+' kt':tr('局地潮流なし・範囲外または転流','No local flow applied'));
         t('projectionNote',tr('実際の余裕高は未確認','Actual clearance unknown'));
       }
       if(sim.syowa){

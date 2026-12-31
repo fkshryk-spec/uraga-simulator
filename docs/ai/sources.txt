@@ -1,6 +1,6 @@
 # 浦賀水道シミュレーター　根拠資料と確認状況
 
-対応版 α 12.31.2052　最終更新 2026-12-31 20:52 JST　実航海には使えません。
+対応版 α 12.31.2120　最終更新 2026-12-31 21:20 JST　実航海には使えません。
 
 目次 https://uraga-sim-dev.github.io/uraga-simulator/llms.txt
 
@@ -65,6 +65,9 @@
 
 | 資料名 | 用途 | 区分 | 確認日 | URL |
 | --- | --- | --- | --- | --- |
+| Open-Meteo Weather API | 風向・風速、視程、天候と降水量。出航時の日時と地点でモデルの値を取得。 | 資料記載 | 2026-12-31 | https://open-meteo.com/en/docs |
+| Open-Meteo Marine API | 有義波高、うねり、海流、海面水位、水温。モデルは自動選択。海流や水位などには E.U. Copernicus Marine Service の情報を加工して使用。沿岸は誤差が大きく実航海には使えません。 | 資料記載 | 2026-12-31 | https://open-meteo.com/en/docs/marine-weather-api |
+| Open-Meteo と予報モデル提供者の利用条件 | Open-Meteo のデータは CC BY 4.0。Météo-France、ECMWF、DWD、NOAA/NCEP など、利用するモデルごとの出典と条件を確認できます。 | 資料記載 | 2026-12-31 | https://open-meteo.com/en/licence |
 | 気象庁 海上警報・予報 | 強風や濃霧などの海上警報と予報の見方。 | 資料記載 | 2026-12-31 | https://www.jma.go.jp/jma/kishou/know/kurashi/umiyoho.html |
 | 気象庁 潮位表 | 港ごとの天文潮位と、実測した潮位の違い。 | 資料記載 | 2026-12-31 | https://www.data.jma.go.jp/kaiyou/db/tide/suisan/ |
 | オーロラの短時間予報 | 高緯度の海域で使う発光域と強さの予報モデル。 | 資料記載 | 2026-12-31 | https://www.swpc.noaa.gov/products/aurora-30-minute-forecast |

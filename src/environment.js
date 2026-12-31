@@ -669,16 +669,22 @@ export function environment(scene,terrain,coast) {
   lightY=addMarks(scene,land);
   }
   // Single entry point for weather/UI wiring: m/s, clamped to 0..30.
-  function setWind(ms,wave=null,from=null) {
+  function setWind(ms,wave=null,from=null,weather=null) {
     windSpeed=clamp(Number(ms)||0,0,30);
     uniforms.wind.value=windSpeed;
     const measured=Number.isFinite(wave)&&wave>=0;
     const height=measured?clamp(wave,0,4):0;
     uniforms.waveHeight.value=height;
-    const gain=measured?clamp(height/bandHeight,.12,2.1):clamp(.25+windSpeed*.094,.25,2.2);
+    // Significant wave height already includes swell. Split the variance,
+    // so a high swell fraction does not add the same energy twice.
+    const swell=weather?.waveTime&&Number.isFinite(weather.swell)?clamp(weather.swell,0,height):0;
+    const shortHeight=Math.sqrt(Math.max(0,height*height-swell*swell));
+    const gain=measured?clamp(shortHeight/bandHeight,swell?0:.12,2.1):clamp(.25+windSpeed*.094,.25,2.2);
     uniforms.swellGain.value=gain;
     const amplitude=Math.sqrt(Math.max(0,height*height-(bandHeight*gain)**2)/8);
-    const toward=((from??322)+180)*Math.PI/180,k=2*Math.PI/(35+height*12);
+    const direction=(swell?weather.swellFrom:null)??weather?.waveFrom??from??322;
+    const period=swell&&weather.swellPeriod;
+    const toward=(direction+180)*Math.PI/180,k=period?(2*Math.PI/period)**2/9.81:2*Math.PI/(35+height*12);
     uniforms.longWave.value.set(k*Math.sin(toward),-k*Math.cos(toward),amplitude,Math.sqrt(9.81*k));
     return windSpeed;
   }

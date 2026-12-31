@@ -201,6 +201,30 @@
   },
   {
     "group": "気象",
+    "title": "Open-Meteo Weather API",
+    "url": "https://open-meteo.com/en/docs",
+    "use": "風向・風速、視程、天候と降水量。出航時の日時と地点でモデルの値を取得。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "気象",
+    "title": "Open-Meteo Marine API",
+    "url": "https://open-meteo.com/en/docs/marine-weather-api",
+    "use": "有義波高、うねり、海流、海面水位、水温。モデルは自動選択。海流や水位などには E.U. Copernicus Marine Service の情報を加工して使用。沿岸は誤差が大きく実航海には使えません。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "気象",
+    "title": "Open-Meteo と予報モデル提供者の利用条件",
+    "url": "https://open-meteo.com/en/licence",
+    "use": "Open-Meteo のデータは CC BY 4.0。Météo-France、ECMWF、DWD、NOAA/NCEP など、利用するモデルごとの出典と条件を確認できます。",
+    "date": "2026-12-31",
+    "status": "資料記載"
+  },
+  {
+    "group": "気象",
     "title": "気象庁 海上警報・予報",
     "url": "https://www.jma.go.jp/jma/kishou/know/kurashi/umiyoho.html",
     "use": "強風や濃霧などの海上警報と予報の見方。",

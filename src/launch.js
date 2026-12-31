@@ -115,7 +115,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
             <output id="launchTime" for="launchDate launchHour launchMinute"></output>
           </div>
           <label id="launchSky"><span id="launchSkyLabel"></span><select id="launchWeather">
-            <option value="fair"></option><option value="auto"></option><option value="rain"></option><option value="fog"></option><option value="rough"></option>
+            <option value="fair"></option><option value="auto" selected></option><option value="rain"></option><option value="fog"></option><option value="rough"></option>
           </select></label>
           <label><span id="launchQualityLabel"></span><select id="launchQuality"></select></label>
           <label id="launchSceneBox" hidden><span id="launchSceneLabel"></span>
@@ -339,7 +339,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   }
   function check(){
     const id=$('Route').value;
-    $('Weather').options[1].textContent=id==='syowa'?tr('基地付近に昭和基地の予報を反映','Station forecast near Syowa'):tr('出航時刻の気象を反映','Weather at departure');
+    $('Weather').options[1].textContent=id==='syowa'?tr('基地付近に昭和基地の予報を反映','Station forecast near Syowa'):tr('出航時の気象・海況','Weather & sea at departure');
     const at=instant(),invalid=at!==null&&(!Number.isFinite(at)||!$('Date').validity.valid);
     const needsIcebreaker=id==='syowa'&&!!excluded(id,$('Ship').value);
     const result=invalid||needsIcebreaker?null:checkPassage?.(id,$('Ship').value,at,$('Weather').value,+$('Part').value);
@@ -559,7 +559,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     set('Dusk','夕 4 時','16:00');
     set('Night','夜 8 時','20:00');
     set('SkyLabel','天候','Weather');
-    const skies=[['晴れ・微風','Clear · light breeze'],['出航時刻の気象を反映','Weather at departure'],['雨','Rain'],['霧','Fog'],['荒天','Rough seas']];
+    const skies=[['晴れ・微風','Clear · light breeze'],['出航時の気象・海況','Weather & sea at departure'],['雨','Rain'],['霧','Fog'],['荒天','Rough seas']];
     [...$('Weather').options].forEach((o,i)=>o.textContent=tr(...skies[i]));
     set('CurrentLabel','潮流を適用','Current drift');
     set('SimulatedLabel','日時別の模擬交通','Simulated traffic');

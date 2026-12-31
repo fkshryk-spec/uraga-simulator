@@ -3,11 +3,13 @@ import {unproject,dateFmt} from './coordinates.js';
 
 const HOUR = 3600000, RAD = Math.PI/180;
 const [west,south,east,north] = snapshot.bounds;
-// The 1/12° grid is ordered from the southwest, longitude varying fastest.
-const cols = 5, rows = 9, count = cols*rows;
-const gridLon = i => 139+(7.5+i%cols)/12;
-const gridLat = i => 35+(0.5+Math.floor(i/cols))/12;
-const validIndex = (i,j) => i>=0 && i<cols && j>=0 && j<rows;
+// The saved SMOC file is half a mesh east and north of the current API
+// lattice. Keep their origins independent; never move a saved sample.
+const savedGrid={cols:5,rows:9,lon0:139+7.5/12,lat0:35+.5/12};
+const apiGrid={cols:6,rows:9,lon0:139+7/12,lat0:35};
+const count=apiGrid.cols*apiGrid.rows;
+const gridLon=i=>apiGrid.lon0+i%apiGrid.cols/12;
+const gridLat=i=>apiGrid.lat0+Math.floor(i/apiGrid.cols)/12;
 const source = 'Copernicus SMOC / Open-Meteo';
 
 function compile({start,hours,cells},live) {
@@ -27,7 +29,7 @@ function compile({start,hours,cells},live) {
     }
     return {station:{lat:c.lat,lon:c.lon},vx,vz};
   });
-  return {first,last:first+(hours-1)*HOUR,vectors,live};
+  return {first,last:first+(hours-1)*HOUR,vectors,live,grid:live?apiGrid:savedGrid};
 }
 const offline=compile(snapshot,false);
 
@@ -41,7 +43,9 @@ function sample(d,ms,x,z) {
   if(!covers(d,ms)) return null;
   const {lon,lat}=unproject({x,z});
   if(lon<west || lon>east || lat<south || lat>north) return null;
-  const gx=(lon-139)*12-7.5, gy=(lat-35)*12-.5;
+  const {cols,rows,lat0,lon0}=d.grid;
+  const gx=(lon-lon0)*12,gy=(lat-lat0)*12;
+  const validIndex=(i,j)=>i>=0&&i<cols&&j>=0&&j<rows;
   const i=Math.round(gx), j=Math.round(gy);
   if(!validIndex(i,j)) return null;
   const centre=d.vectors[j*cols+i];

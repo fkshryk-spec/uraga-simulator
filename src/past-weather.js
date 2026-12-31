@@ -1,4 +1,5 @@
 import {dateFmt,unproject} from './coordinates.js';
+import {nearestHour} from './weather.js';
 
 const hour=3600000;
 
@@ -6,14 +7,14 @@ const hour=3600000;
 // does not list visibility. https://open-meteo.com/en/docs/historical-weather-api
 export async function pastWeather(own,epoch,signal){
   const now=Date.now();
-  if(!Number.isFinite(epoch)||epoch>now||!Number.isFinite(own?.x)||!Number.isFinite(own?.z))return null;
+  if(!Number.isFinite(epoch)||epoch>now+7*24*hour||!Number.isFinite(own?.x)||!Number.isFinite(own?.z))return null;
   const {lat,lon}=unproject(own);
   const recent=now-epoch<=7*24*hour;
   const endpoint=recent?'https://api.open-meteo.com/v1/forecast':'https://archive-api.open-meteo.com/v1/archive';
   const params=new URLSearchParams({
     latitude:lat.toFixed(5),longitude:lon.toFixed(5),
     hourly:'wind_speed_10m,wind_direction_10m,temperature_2m,weather_code,cloud_cover,precipitation'+(recent?',visibility':''),
-    start_date:dateFmt.format(epoch),end_date:dateFmt.format(Math.min(epoch+hour,now)),
+    start_date:dateFmt.format(epoch),end_date:dateFmt.format(epoch+hour),
     timezone:'Asia/Tokyo',timeformat:'unixtime',wind_speed_unit:'ms',cell_selection:'sea'
   });
   try{
@@ -25,12 +26,7 @@ export async function pastWeather(own,epoch,signal){
     if(offset!==32400||u?.time!=='unixtime'||!Array.isArray(h?.time))return null;
     // Unix timestamps are UTC seconds even for a JST calendar query.
     // Prefer the earlier hour in a tie. Never borrow fields from other rows.
-    let i=-1,gap=Infinity;
-    h.time.forEach((s,j)=>{
-      const d=Math.abs(s*1000-epoch);
-      if(Number.isInteger(s)&&s*1000<=now&&d<=hour&&
-        (d<gap||(d===gap&&s<h.time[i]))){i=j;gap=d;}
-    });
+    const i=nearestHour(h.time,epoch);
     if(i<0)return null;
     function value(key,unit,lo,hi){
       const a=h[key];

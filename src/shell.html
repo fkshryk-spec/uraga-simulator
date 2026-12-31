@@ -276,8 +276,17 @@
  <div id="aisStatus"></div><div id="aisAge"></div><div id="aisDelay"></div>
  <div id="trafficVisibility"></div>
  <div id="aisAttribution" class="aisAttribution"><a href="https://openwaters.io/ais/faq/license/" target="_blank" rel="noopener noreferrer">Open Waters AIS</a> · <a href="https://www.aishub.net/" target="_blank" rel="noopener noreferrer">Data: AISHub contributors</a></div>
- <div id="currentStatus"></div><button id="waterDetails"><span id="tideStatus"></span><b>UKC ›</b></button><div id="weatherStatus"></div><div id="seaState"></div><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="weatherCredit">Open-Meteo</a><button id="aisDetails" data-en="AIS info">AIS 詳細</button><div id="airInfo"></div><label id="airOption"><input type="checkbox" id="airChart"> <span data-en="Aircraft on chart">海図に航空機</span></label><div id="projectionNote" data-en="Simulated tracks · lane guidance">以後は航路追従を含む推算</div>
+ <div id="currentStatus"></div><button id="waterDetails"><span id="tideStatus"></span><b>UKC ›</b></button><div id="weatherStatus"></div><div id="seaState"></div><button type="button" id="departureForecast" hidden aria-haspopup="dialog" aria-controls="forecastDialog"></button><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="weatherCredit">Open-Meteo</a><button id="aisDetails" data-en="AIS info">AIS 詳細</button><div id="airInfo"></div><label id="airOption"><input type="checkbox" id="airChart"> <span data-en="Aircraft on chart">海図に航空機</span></label><div id="projectionNote" data-en="Simulated tracks · lane guidance">以後は航路追従を含む推算</div>
 </section>
+<dialog id="forecastDialog" class="panel" aria-labelledby="forecastTitle">
+ <form method="dialog"><button data-en="Close">閉じる</button></form>
+ <strong id="forecastTitle"></strong><div id="forecastKind"></div>
+ <dl id="forecastRows"></dl><p id="forecastNote"></p>
+ <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo Weather</a> ·
+ <a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener noreferrer">Marine API</a> ·
+ <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+ <small>Contains modified E.U. Copernicus Marine Service information via Météo-France · ECMWF · DWD · NOAA/NCEP · <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">Open-Meteo sources</a></small>
+</dialog>
 <dialog id="aidPanel" class="panel" aria-labelledby="aidName">
  <div><strong id="aidName"></strong><button id="aidClose" type="button" data-en="Close">閉じる</button></div>
  <span id="aidStatus"></span>

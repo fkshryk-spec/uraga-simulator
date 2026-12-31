@@ -8,6 +8,7 @@ import {oceanStep,riverGate} from './passage-ocean.js';
 import {polarStep} from './syowa.js';
 import {iceContact} from './manual-ice.js';
 import {windStep} from './wind-drift.js';
+import {departureCurrent} from './weather.js';
 import {coastSpec} from './ais-coast.js';
 import {trafficFilter,civilianContact,cubaChart,merchantAppearance,reportType} from './merchant-port.js';
 import {vesselKind,vesselDimensions} from './vessel-kind.js';
@@ -381,8 +382,7 @@ export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
 export function setWater(sim,epoch,currentAt){
   sim.epoch=epoch;sim.currentAt=currentAt;sim.refreshAt=0;
   const b=sim.own;
-  sim.current=currentAt(epoch+sim.time*1000,b.x,b.z);
-  if(sim.driftOff)sim.current=null;
+  sim.current=departureCurrent(sim,currentAt(epoch+sim.time*1000,b.x,b.z));
   groundMotion(sim,Math.sin(b.heading)*b.speed+(sim.current?.vx||0),
     -Math.cos(b.heading)*b.speed+(sim.current?.vz||0));
 }
@@ -476,8 +476,7 @@ export function tick(sim,dt=STEP,coastingBoat=null) {
   }
   if(sim.currentAt) {
     if(sim.time>=sim.refreshAt) {
-      sim.current=sim.currentAt(sim.epoch+sim.time*1000,own.x,own.z);
-      if(sim.driftOff)sim.current=null;
+      sim.current=departureCurrent(sim,sim.currentAt(sim.epoch+sim.time*1000,own.x,own.z));
       sim.refreshAt=sim.time+1;
     }
     if(sim.current&&!sim.anchor&&!guided&&!sim.mooring&&!assisted){own.x+=dt*sim.current.vx;own.z+=dt*sim.current.vz;}

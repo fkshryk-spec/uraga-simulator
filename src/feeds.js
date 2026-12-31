@@ -82,19 +82,20 @@ function once(map,key,load){
   return map.get(key);
 }
 
-async function autoWeather(origin,live,epoch){
-  if(live){
-    const [wx,waves]=await Promise.all([
-      withinDeadline(2500,s=>fetchWeather(origin,s)).catch(()=>null),
-      withinDeadline(2500,s=>fetchWaves(origin,epoch,s)).catch(()=>null)
-    ]);
-    return wx&&Object.freeze({...wx,...waves});
-  }
-  const saved=savedWeather(origin,epoch);
-  const hourly=await withinDeadline(2500,s=>pastWeather(origin,epoch,s)).catch(()=>null);
-  if(!saved)return hourly;
-  return hourly?.time===epoch&&hourly.precipitation!=null?
-    {...saved,precipitation:hourly.precipitation,interval:hourly.interval,hourlyRain:true}:saved;
+export async function autoWeather(origin,live,epoch){
+  // Stop, replay or change route during a request without following a moving boat.
+  const at={x:origin.x,z:origin.z};
+  const load=task=>withinDeadline(3500,task).catch(()=>null);
+  const [air,marine]=await Promise.all([
+    load(signal=>live?fetchWeather(at,signal):pastWeather(at,epoch,signal)),
+    load(signal=>fetchWaves(at,epoch,signal,live))
+  ]);
+  const saved=air?null:savedWeather(at,epoch);
+  const base=air??saved??presetWeather('fair',at,epoch);
+  return Object.freeze({...base,...marine,wave:marine?.wave??base.wave,
+    startX:at.x,startZ:at.z,departureTime:epoch,weatherFetched:Date.now(),
+    airFallback:!air,airSaved:!!saved,marineFallback:!marine,
+    archive:!live&&Date.now()-epoch>7*86400000});
 }
 
 export function createDepartureFeeds(now=()=>performance.now(),tracks=[]){
@@ -148,13 +149,13 @@ export function createDepartureFeeds(now=()=>performance.now(),tracks=[]){
       const key=ids.length?'named:'+start+':'+ids.join(','):'nearby:'+start+':'+origin.x+':'+origin.z;
       traffic=once(reports,key,()=>history(reports,origin,start,ids));
     }else traffic=once(reports,'bbox',()=>fetchAIS(area));
-    const weather=sky==='auto'?once(area.weather,time,()=>autoWeather(area,live,start)):
+    const weather=sky==='auto'?once(area.weather,time+':'+own.x+':'+own.z,()=>autoWeather(own,live,start)):
       Promise.resolve(presetWeather(sky,area,start));
     const water=west?null:once(area.water,time,()=>withinDeadline(2500,s=>
       captureCurrent(live?undefined:start,s)).catch(()=>getCurrent));
     const record=Promise.all([traffic,water]).then(([ais,current])=>
       ({...ais,water:current,epoch:start,presetTime:!live,requestTrace}));
-    return {start,record,weather};
+    return {start,record,weather,water};
   };
 }
 
@@ -280,12 +281,12 @@ export function renderFeeds(sim,t,tr,now,busy,defaultWind=8){
     (f.automatic?tr('自動選択 ','Auto '):tr('指定 ','Selected '))+f.requestCount+tr('隻 · 時差 最大 ',' · offset ≤ ')+Math.ceil(f.maxDelta)+tr('秒',' s'):
     f.real?tr('取得時の遅れ ','Age at capture ')+min+'–'+max+tr(' 分 · 更新なし',' min · frozen'):'');
   const c=sim.current;
-  const dir=c?.direction==null?'—':deg(c.direction);
+  const dir=c?.direction==null||c.speed<.005?'—':deg(c.direction);
   const nearRail=Math.hypot(sim.own?.x-3180,sim.own?.z+41740)<8500;
   const note=sim.traffic.some(t=>t.fishingRun)?tr('操業漁船は模擬・避航は推算','Simulated fishing and avoidance'):
     sim.mode==='encounter'&&!f.real&&!f.morning?tr('大型コンテナ船・巡視船は模擬船','Simulated container ship / JCG'):tr('航路追従・避航は推算','Simulated tracks');
   t('projectionNote',busy?'':note+(nearRail?tr(' · ゆりかもめは時刻表から推定',' · Yurikamome estimated from timetable'):''));
-  t('currentStatus',busy?'':c?(foreign?tr('推定流 ','Model '):c.live?tr('表層流予報 ','Forecast '):tr('表層流・保存予報 ','Saved forecast '))+dir+'  '+(c.speed/KNOT).toFixed(2)+' kt':
+  t('currentStatus',busy?'':c?(foreign&&!c.pointForecast?tr('推定流 ','Model '):c.live?tr('表層流予報 ','Forecast '):tr('表層流・保存予報 ','Saved forecast '))+dir+'  '+(c.speed/KNOT).toFixed(2)+' kt':
     tr('表層流　予報範囲外・未適用','Current unavailable · not applied'));
   const coords=p=>Math.abs(p.lat).toFixed(4)+(p.lat<0?'°S ':'°N ')+Math.abs(p.lon).toFixed(4)+(p.lon<0?'°W':'°E');
   const source=c?.source||'';
@@ -293,11 +294,21 @@ export function renderFeeds(sim,t,tr,now,busy,defaultWind=8){
     tr(source,'Interpolated JCG predictions · local currents simulated'):
     tr(source,source.replace(/^[ぁ-龠・]+ \/ /,''));
   document.getElementById('currentStatus').title=!busy&&c?currentSource+' · '+stamp(c.time)+' JST · '+coords(c.station):'';
-  const kind=w?.preset?(f.weatherMissing?tr('気象欠測・代用','Fallback'):tr('設定','Preset')):w?tr('気象推算 ','Model ')+timeFmt.format(w.time).slice(0,5):'';
+  const kind=w?.airSaved?tr('保存気象','Saved weather'):w?.preset?(f.weatherMissing||w.airFallback?tr('気象欠測・代用','Fallback'):tr('設定','Preset')):w?tr('気象推算 ','Model ')+timeFmt.format(w.time).slice(0,5):'';
   t('weatherStatus',busy?'':w?kind+' · '+(w.preset==='rough'?tr('荒天','Rough'):skyText(w.code,tr))+
     (w.temperature==null?'':' '+w.temperature.toFixed(1)+'°C')+' · '+(w.from==null?'':deg(w.from)+' ')+w.wind.toFixed(1)+' m/s':
     (f.real||f.morning?tr('気象取得不可 · ','No weather · '):'')+tr('設定風速 ','Preset wind ')+defaultWind+' m/s');
   const wx=document.getElementById('weatherStatus');
+  const forecast=document.getElementById('departureForecast');
+  if(forecast){
+    forecast.hidden=!!busy||!w?.weatherFetched;
+    if(!forecast.hidden){
+      const missing=w.airFallback||w.marineFallback;
+      const label=missing?tr('欠測・代用','Fallback'):w.archive?tr('過去推算','Archive'):tr('出航時予報','Forecast');
+      forecast.textContent=label+' · '+(w.airFallback&&w.marineFallback?tr('照会 ','Tried '):tr('取得 ','Fetched '))+timeFmt.format(w.weatherFetched).slice(0,5)+' JST ›';
+      forecast.classList.toggle('partial',missing);
+    }
+  }
   const extra=document.getElementById('seaState');
   if(extra){
     const {wave,visibility,mmh,rain}=seaConditions(w);

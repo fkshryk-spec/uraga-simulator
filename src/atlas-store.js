@@ -10,7 +10,8 @@ const numeric=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
 const scalar=x=>typeof x==='boolean'||typeof x==='number'&&Number.isFinite(x)||typeof x==='string'&&x.length<=280;
 const subset=(obj,keys)=>Object.fromEntries(keys.filter(k=>scalar(obj?.[k])).map(k=>[k,obj[k]]));
 const stateKeys='x z heading speed yawRate harbourSway throttle helm rudder actualRudder rudderVelocity thrust shaft neutralTime portThrust starboardThrust starboardShaft starboardNeutralTime accepted steamRequest steamWait'.split(' ');
-const wxKeys='temp wind from precipitation interval windMS windDir windDirection windSpeed wave swell waveHeight humidity visibility rain snow cloud pressure pressureMSL kind mode windGust gust code direction period waveDir weatherCode temperature'.split(' ');
+const wxKeys=('time lat lon preset waveTime waveFrom swellFrom swellPeriod marineTime marineLat marineLon currentSpeed currentTo seaLevel seaTemperature startX startZ departureTime weatherFetched airFallback airSaved marineFallback archive '+
+  'temp wind from precipitation interval windMS windDir windDirection windSpeed wave swell waveHeight humidity visibility rain snow cloud pressure pressureMSL kind mode windGust gust code direction period waveDir weatherCode temperature').split(' ');
 const ownKeys='entered exited crossedE offSide outside earlyExit normal wrong arrived started quarter lap travel turn stage segment at progress nextIndex waypoint'.split(' ');
 const tripKeys=[...ownKeys,'yokoLeaving','yokoExit'];
 const westKeys=[...ownKeys,'islandRev'];
@@ -41,7 +42,10 @@ export function restoreGame(s,entry){
     s.trip.position=entranceInfo(s.own);
     if(s.trip.pilotLeg)s.trip.pilotApproach=!s.zone.id&&s.trip.position.southOfGate&&!s.trip.yokoExit&&!entry.free;
   }
-  if(s.feed?.weather)s.feed.weather=Object.freeze({...s.feed.weather,...subset(entry.wx,wxKeys)});
+  if(s.feed?.weather){
+    const wx=subset(entry.wx,wxKeys);
+    s.feed.weather=Object.freeze(Number.isFinite(wx.weatherFetched)?wx:{...s.feed.weather,...wx});
+  }
   s.trail=[{x:a.x,z:a.z}];s.freeSailing=!!entry.free;
 }
 export function seaEntry(s,opts){
