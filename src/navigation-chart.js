@@ -1,4 +1,5 @@
 // Full chart view. Every control delegates to the bridge. No timers advance the simulation here.
+import {drawNotices} from './marine-notices.js';
 import {readPack} from './area-loader.js';
 import {drawNavigation,palettes,contours,autoContour,ruler,isTokyo,isCuba,syowaIslands} from './chart-portrayal.js';
 import {chartDepthAt} from './chart-bathy.js';
@@ -51,7 +52,7 @@ function structure(t){
     '<div class="ncTools">'+btn('plus','＋',t('拡大','Zoom in'))+btn('minus','−',t('縮小','Zoom out'))+
     btn('follow',icon('M12 1V6 M12 18V23 M1 12H6 M18 12H23 M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12Z')+t('自船','Ship'),t('自船を追従','Follow own ship'))+
     btn('measure',icon('M3 16 16 3 21 8 8 21Z M7 12 10 15 M10 9 12 11 M13 6 16 9')+t('計測','Rule'),t('2点間の距離と方位','Range and bearing'))+'</div>'+
-    '<div class="ncToast" hidden></div><div class="ncLegend"></div><div class="ncWarn" role="status" hidden></div><div class="ncLeg" hidden></div>'+
+    '<details class="ncBulletins" hidden></details><div class="ncToast" hidden></div><div class="ncLegend"></div><div class="ncWarn" role="status" hidden></div><div class="ncLeg" hidden></div>'+
     '<div class="ncLayers" hidden><div class="ncRow"><strong>'+t('表示レイヤー','Chart layers')+'</strong>'+btn('layersClose','×')+'</div>'+
     keys.map(([k,j,e])=>'<label><input type="checkbox" data-layer="'+k+'">'+t(j,e)+'<small></small></label>').join('')+
     '<p>'+t('資料なしの項目は表示できません。底質は採泥点のみ。','No display without data. Sediment at sample points only.')+'</p>'+
@@ -241,7 +242,8 @@ export function navigationChart(api){
     previousFocus?.focus?.({preventScroll:true});api.refresh();
   }
   function escape(){
-    if(!$('.ncLayers').hidden)panel(false);
+    if(root.querySelector('.ncBulletins').open)root.querySelector('.ncBulletins').open=false;
+    else if(!$('.ncLayers').hidden)panel(false);
     else if(root.classList.contains('ncExpanded'))instruments(false);
     else if(measure||mark){measure=mark=null;dirty=true;}
     else close();
@@ -369,7 +371,8 @@ export function navigationChart(api){
       full:true,mini:false,selected:target?.selected?target.ship:null};
     const result=drawNavigation(ctx,session,frame);
     hits=result.hits;markHits=result.markHits;
+    drawNotices(ctx,session,frame,root.querySelector('.ncBulletins'),isEnglish(),layers.alerts);
     overlays();readouts(result.guide,draft);
   }
-  return {get active(){return active;},toggle:()=>active?close():open(),close,escape,draw};
+  return {get active(){return active;},toggle:()=>active?close():open(),notices:()=>{open();layers.alerts=true;setLayers();draw(performance.now());root.querySelector('.ncBulletins').open=true;},close,escape,draw};
 }

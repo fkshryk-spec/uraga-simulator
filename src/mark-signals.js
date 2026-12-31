@@ -5,9 +5,9 @@ function inArc(deg,[from,to]){
 
 // Periods, flash groups and sectors come from the light lists. The graphical
 // pulse widths and spacing inside a group are approximations (MARKS.md).
-// JCG emergency notice on the temporary light issued 2026-12-18 at 17:45 JST.
+// JCG 3 local warning 478 on the temporary light, 2026-12-18 17:30 JST.
 // The cut-off is the local data check, not a confirmed restoration.
-const notice=Date.parse('2026-12-18T17:45:00+09:00'),through=Date.parse('2026-12-27T00:00:00+09:00');
+const notice=Date.parse('2026-12-18T17:30:00+09:00'),through=Date.parse('2027-01-01T00:00:00+09:00');
 export function signalAt(light,seconds,bearing,epoch,distanceNm=0){
   if(!light||!(light.period>0))return null;
   if(light.unlitSince!=null&&epoch>=light.unlitSince)return null;

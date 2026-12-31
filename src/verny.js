@@ -1,3 +1,4 @@
+import {martisSites} from './martis.js';
 // Render coordinates of the waterfront. No alteration of the navigable
 // shoreline, the depth grid or the berth/collision geometry.
 const garden=[[-8626,-3859],[-8555,-3863],[-8555,-3865],[-8446,-3866],[-8432,-3877],
@@ -43,6 +44,7 @@ export function roseSeason(ms){
 export function westWaterfront(T,scene){
   let closed=false;
   const entries=[
+    ...martisSites.map((s,i)=>({...s,center:[s.x,s.z],yaw:0,pack:i?MARTIS_CIVIC_GLB:MARTIS_CAPE_GLB})),
     // LOD1 roads draped over the same dry triangles as the coastal renderer.
     // Screenshots, collision geometry and the chart use the same metre grid.
     {name:'Oppama',x:-10350,z:-8075,y:0,yaw:0,pack:OPPA_GLB,range:920,center:[-10545,-8155],half:[2405,1015]},
@@ -99,6 +101,12 @@ export function westWaterfront(T,scene){
         if(!l.root)continue;
         l.root.visible=near;
         if(!near)continue;
+        if(l.sample){
+          const ground=scene.userData.uragaCity?.terrainAt();
+          if(!ground){l.root.visible=false;continue;}
+          l.y=Math.max(...l.sample.map(([dx,dz])=>ground(l.x+dx,l.z+dz)));
+          l.sample=null;
+        }
         l.root.position.set(l.x,l.y-offset,l.z);
         if(l.bulbs)l.bulbs.emissive.set(0xffd7a1).multiplyScalar(1-day);
         const period=Math.floor((ms+9*3600000)/86400000);

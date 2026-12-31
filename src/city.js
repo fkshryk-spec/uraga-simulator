@@ -4,6 +4,7 @@ import {portPaint} from './paint.js';
 import {hasAriakeModel} from './ariake.js';
 import {inTatsumiYard} from './tatsumi.js';
 import {inVerny} from './verny.js';
+import {martisRoof} from './martis.js';
 import {addPlateauMesh} from './plateau-lod2.js';
 import {roofStream} from './roof-stream.js';
 import coast from '../data/coast.json' with {type:'json'};
@@ -367,7 +368,7 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
   for(const row of rows){
     if(pending){pending.end=indices.length;pending=null;}
     const [height,cx,cz]=row;
-    if(inVerny(cx,cz))continue;
+    if(inVerny(cx,cz)||martisRoof(cx,cz))continue;
     const ring=[];
     for(let k=3;k<row.length;k+=2)ring.push(new T.Vector2(cx+row[k]/2,cz+row[k+1]/2));
     // Neighbouring roof patches often form parts of the same tower.
@@ -842,7 +843,7 @@ import {shedOccupied} from './kimitsu-shed.js';
 
 export function makeShore(scene,terrain){
   const group=new T.Group(),material=facade(scene.userData.daylight);
-  scene.userData.uragaCity={group,material,terrainAt:()=>ground,occupied:(x,z)=>inVerny(x,z)||bayTransitOccupied(x,z)||shedOccupied(x,z)};
+  scene.userData.uragaCity={group,material,terrainAt:()=>ground,occupied:(x,z)=>inVerny(x,z)||martisRoof(x,z)||bayTransitOccupied(x,z)||shedOccupied(x,z)};
   group.name='浦賀・東京湾岸の建物';
   scene.add(group);
   let ground,canopy;

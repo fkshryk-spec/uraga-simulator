@@ -1,8 +1,9 @@
-import {radioState,setRadioEnabled,stillRelevant} from './radio.js';
+import {radioState,setRadioEnabled,stillRelevant,martisMenu,martisRequest} from './radio.js';
 import {timeFmt} from './coordinates.js';
 import {shipClock} from './feeds.js';
 
 const topics={
+  martis:['東京マーチス・模擬','Tokyo MARTIS · simulation'],gate:['入域線・履歴のみ','Entry line · log only'],
   course:['進行方向','Direction'],limit:['案内・制限区間（履歴のみ）','Speed zone · log only'],
   speed:['速力','Speed'],traffic:['他船接近','Traffic']
 };
@@ -19,6 +20,17 @@ export function setupRadio({getSim,english}){
       <b id="radioTitle"></b>
       <button type="button" id="radioReceive"></button>
       <button type="button" id="radioClose">×</button>
+    </div>
+    <div id="radioMartis" hidden>
+      <div id="radioSector"></div>
+      <div id="radioActions">
+        <button type="button" id="radioCall16"></button>
+        <button type="button" id="radioCall13"></button>
+        <button type="button" id="radioInfo"></button>
+        <button type="button" id="radioEntry"></button>
+        <button type="button" id="radioAis"></button>
+        <button type="button" id="radioEnd"></button>
+      </div>
     </div>
     <div id="radioLog" role="log" aria-live="polite"></div>
     <div class="vhfFoot">
@@ -45,6 +57,33 @@ export function setupRadio({getSim,english}){
   };
   const text=m=>english()?m.textEn:m.text;
   const topic=m=>tr(...topics[m.kind]);
+  let stationKey='';
+  function station(){
+    const m=enabled&&sim&&martisMenu(sim);
+    const key=m?[english(),m.id,m.connected,m.ais,m.crossing,m.report].join('/'):'';
+    if(key===stationKey)return;
+    stationKey=key;
+    $('Martis').hidden=!m;
+    if(!m)return;
+    $('Sector').textContent=tr('東京マーチス（模擬）','Tokyo MARTIS (sim)')+' · '+tr(...m.label)+(m.connected?' · CH14':'');
+    for(const n of ['16','13']){
+      $('Call'+n).hidden=m.connected;
+      $('Call'+n).textContent='CH'+n+tr(' 呼出',' call');
+    }
+    $('Info').hidden=$('End').hidden=!m.connected;
+    $('Info').textContent=tr('航行情報','Traffic info');
+    $('End').textContent=tr('交信終了','End call');
+    $('Entry').hidden=!m.connected||!m.report||m.ais;
+    $('Entry').textContent=m.crossing?tr('入域通報','Entry report'):tr('入域通報例','Report example');
+    $('Ais').hidden=!m.report;
+    toggle('Ais',tr('適正AIS想定','Assume valid AIS'),m.ais);
+  }
+  for(const [id,op] of Object.entries({Call16:'call16',Call13:'call13',Info:'info',Entry:'entry',Ais:'ais',End:'end'})){
+    $(id).onclick=()=>{
+      if(!sim||sim!==getSim()||panel.hidden||!enabled)return;
+      martisRequest(sim,op);checked=-Infinity;update();
+    };
+  }
   const voice=()=>speech?.getVoices().find(v=>v.localService===true&&v.lang.toLowerCase().startsWith(english()?'en':'ja'));
   function toggle(name,label,value){
     const btn=$(name);
@@ -89,12 +128,19 @@ export function setupRadio({getSim,english}){
   $('Receive').onclick=()=>{
     enabled=!enabled;save('receive',enabled);setRadioEnabled(sim,enabled);
     if(!enabled)clearCaption();
-    controls();
+    controls();station();
   };
   speech?.addEventListener('voiceschanged',controls);
   function place(){
     if(panel.hidden)return;
-    const top=document.getElementById('training')?.getBoundingClientRect().top||70;
+    let top=document.getElementById('training')?.getBoundingClientRect().top||70;
+    // Portrait devices place the pilot and clearance warning over the VHF
+    // call buttons. Keep both controls usable rather than burying an alert.
+    const rect=panel.getBoundingClientRect();
+    for(const id of ['apControl','spanWarning']){
+      const box=document.getElementById(id)?.getBoundingClientRect();
+      if(box?.height&&box.left<rect.right&&box.right>rect.left)top=Math.max(top,box.bottom+5);
+    }
     const dash=document.getElementById('dash')?.getBoundingClientRect();
     const limit=innerHeight<520&&dash?.left>170?innerHeight-8:Math.min(innerHeight-8,(dash?.top||innerHeight)-7);
     panel.style.top=top+'px';
@@ -182,6 +228,8 @@ export function setupRadio({getSim,english}){
     }
     caption(now);
     if(panel.hidden)return;
+    if(innerWidth<=850)place();
+    station();
     const key=lang+'-'+lastId;
     if(logKey!==key){paintLog(messages);logKey=key;}
   }

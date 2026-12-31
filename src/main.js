@@ -36,6 +36,7 @@ import watchMarks from '../data/marks.json' with {type:'json'};
 import {daylight as observerSun} from './marks.js';
 import {setupRouteSignals} from './route-signals.js';
 import {drawVoyage} from './west-chart.js';
+import {noticeHud} from './marine-notices.js';
 import {navigationChart} from './navigation-chart.js';
 import {chartLight,openLight,showAid} from './light-chart.js';
 import {setupHistory,setupHorn} from './bridge.js';
@@ -456,6 +457,7 @@ function run(){
   }
   const pilotHUD=pilotPanel();
   const berthHUD=berthPanel(engine,helm);
+  const marineHUD=noticeHud(()=>navMap.notices());
   const nahaHUD=nahaPanel();
   $('ambienceToggle').addEventListener('click',pilotHUD.cancel);
   $('ambienceVolume').addEventListener('input',pilotHUD.cancel);
@@ -1665,7 +1667,7 @@ function run(){
   function frame(now){
     if(sim.tender||sim.rescue||observing||sim.atPark||launch.isOpen()||sim.ended)ghosts.frame(null);
     if(navMap.active&&(sim.ended||launch.isOpen()||sim.atPark||observing))navMap.close();
-    if(observing){berthHUD(sim,tr,false);nahaHUD(sim,tr,false);pilotHUD.cancel();last=now;requestAnimationFrame(frame);return;}
+    if(observing){marineHUD(sim,en,false);berthHUD(sim,tr,false);nahaHUD(sim,tr,false);pilotHUD.cancel();last=now;requestAnimationFrame(frame);return;}
     const activeSeconds=sim.atPark?0:Math.max(0,(now-last)/1000);last=now;
     const dt=Math.min(.20,activeSeconds);
     const boatFrame=boats(sim,dt);
@@ -1816,6 +1818,7 @@ function run(){
     else if(!navMap.active&&sim.signal&&!clean&&!$('chart').classList.contains('folded'))chart.draw(sim,en);
     autoHUD(clean||sim.atPark||navMap.active||previewEpoch!==null||hasModal());
     berthHUD(sim,tr,!clean&&!sim.atPark&&!navMap.active&&previewEpoch===null&&!paused&&!hasModal());
+    marineHUD(sim,en,!clean&&!sim.atPark&&!sim.ended&&!navMap.active&&previewEpoch===null&&!hasModal());
     nahaHUD(sim,tr,!clean&&!sim.atPark&&!navMap.active&&previewEpoch===null&&!hasModal()&&!launch.isOpen());
     if(navMap.active)navMap.draw(now);
     recovery.frame(launch.isOpen()||observing);

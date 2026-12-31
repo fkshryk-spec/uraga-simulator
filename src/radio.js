@@ -3,12 +3,17 @@
 import {LIMIT} from './simulation.js';
 import {limitText} from './passage-rules.js';
 import {radioContact,radioRoute} from './radio-encounter.js';
+import {stationMenu,tokyoRequest,tokyoSector,tokyoNotice,watchEntry} from './tokyo-martis.js';
 
 const sessions=new WeakMap();
 const muted=new WeakSet();
 export function setRadioEnabled(sim,enabled){
   if(enabled)muted.delete(sim);
-  else muted.add(sim);
+  else {
+    muted.add(sim);
+    const r=sessions.get(sim);
+    if(r){delete r.link;delete r.lastFix;}
+  }
 }
 export function copyRadio(sim){return structuredClone(sessions.get(sim));}
 export function restoreRadio(sim,r){if(r)sessions.set(sim,structuredClone(r));else sessions.delete(sim);}
@@ -22,6 +27,20 @@ function session(sim){
 }
 export function radioState(sim){
   return {messages:session(sim).messages};
+}
+export function martisMenu(sim){return stationMenu(sim,session(sim));}
+function log(r,msg,time){
+  r.messages.push({...msg,id:++r.seq,time});
+  if(r.messages.length>24)r.messages.shift();
+}
+export function martisRequest(sim,op){
+  if(!sim||muted.has(sim))return false;
+  const r=session(sim);
+  const contact=op==='info'?radioContact(sim,radioRoute(sim)):null;
+  const message=tokyoRequest(sim,r,op,contact);
+  if(!message)return false;
+  log(r,message,sim.time);
+  return true;
 }
 
 const routes={
@@ -43,6 +62,7 @@ function restriction(sim){
 
 export function stillRelevant(sim,m){
   if(!m||sim.time<m.time||sim.time-m.time>60)return false;
+  if(m.martis&&m.martis!==tokyoSector(sim)?.id)return false;
   switch(m.kind){
     case 'traffic':{
       const now=radioContact(sim,radioRoute(sim),m.target);
@@ -68,6 +88,13 @@ export function radioTick(sim){
   const route=radioRoute(sim),limit=restriction(sim);
   const entered=limit&&r.limit!==limit.key;
   r.limit=limit?.key;
+  const sector=tokyoSector(sim),entry=watchEntry(sim,r,sector);
+  // A gate crossing is a one-time log cue. It cannot take the slot needed
+  // by an approaching contact, and is not a simulated transmission.
+  if(entry&&!r.recent.has(entry.key)){
+    r.recent.set(entry.key,sim.time+300);
+    log(r,entry,sim.time);
+  }
   const events=[];
   const traffic=radioContact(sim,route);
   if(traffic)events.push(traffic);
@@ -87,6 +114,5 @@ export function radioTick(sim){
   const msg=events.find(m=>!r.recent.has(m.key));
   if(!msg)return;
   r.recent.set(msg.key,sim.time+300);
-  r.messages.push({...msg,id:++r.seq,time:sim.time});
-  if(r.messages.length>24)r.messages.shift();
+  log(r,tokyoNotice(sector,msg),sim.time);
 }

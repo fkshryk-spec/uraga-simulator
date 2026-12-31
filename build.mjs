@@ -144,6 +144,8 @@ const run=bundleWithAreas((areaModule,roofModule,masks)=>{
       const [key,file]=pair.split(':');return '--define:'+key+'='+JSON.stringify(modelPack(file,'harbor'));
     }),
     '--define:VERNY_GLB='+JSON.stringify(modelPack('verny','harbor')),'--define:YARD_GLB='+JSON.stringify(modelPack('service-yard','harbor')),
+    '--define:MARTIS_CAPE_GLB='+JSON.stringify(modelPack('martis-cape','harbor')),
+    '--define:MARTIS_CIVIC_GLB='+JSON.stringify(modelPack('martis-civic','harbor')),
     '--define:PIER_GLB='+JSON.stringify(pierGLB),'--define:HOSE_GLB='+JSON.stringify(hoseGLB),'--define:MOORING_GLB='+JSON.stringify(fittingsGLB),
     '--define:CREW_PACK='+JSON.stringify(crew),'--define:HARBOR_PACK='+JSON.stringify(harborKit),
     '--define:RAFT_GLB='+JSON.stringify(raftGLB),
