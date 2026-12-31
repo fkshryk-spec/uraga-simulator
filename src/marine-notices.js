@@ -1,7 +1,7 @@
 // Notices are display-only. Publication never changes traffic, permissions or collision tests.
 import {notices} from './notice-data.js';
 import {regionalBulletins} from './regional-bulletins.js';
-import {getWarnings} from './notice-refresh.js';
+import {getWarnings,warningStatus} from './notice-refresh.js';
 import {project,unproject} from './coordinates.js';
 import {sunPosition} from './globe-geo.js';
 
@@ -60,13 +60,58 @@ export function activeNotices(ms,own,items=catalogue){
 }
 const regionalCache=new WeakMap();
 const rangeM=30*1852;
+// Register each feature in the squares touched by its bounding box only once.
+// The viewport can pan independently of own ship, so query two rectangles.
+const side=60000;
+export function indexNotices(items){
+  const bins=new Map();
+  function cells(l,t,r,b,visit){
+    for(let x=Math.floor(l/side);x<=Math.floor(r/side);x++)
+      for(let z=Math.floor(t/side);z<=Math.floor(b/side);z++)visit(x+','+z);
+  }
+  for(const n of items){
+    const {x,z}=n.vertices[0],r=n.extent;
+    cells(x-r,z-r,x+r,z+r,key=>{
+      if(!bins.has(key))bins.set(key,[]);
+      bins.get(key).push(n);
+    });
+  }
+  return (own,f)=>{
+    const found=new Set(),add=key=>{for(const n of bins.get(key)??[])found.add(n);};
+    const d=f?rangeM:warningM;
+    cells(own.x-d,own.z-d,own.x+d,own.z+d,add);
+    if(f){
+      const w=f.w/(2*f.m)+1e-6,h=f.h/(2*f.m)+1e-6; // Include exact grid edges after scale rounding.
+      if((2*w/side+1)*(2*h/side+1)>bins.size){
+        // At world scale visit occupied cells, never scan vast empty stretches
+        // between the separate local coordinate planes.
+        for(const key of bins.keys()){
+          const [x,z]=key.split(',').map(Number);
+          if(x>=Math.floor((f.cx-w)/side)&&x<=Math.floor((f.cx+w)/side)&&
+             z>=Math.floor((f.cz-h)/side)&&z<=Math.floor((f.cz+h)/side))add(key);
+        }
+      }else cells(f.cx-w,f.cz-h,f.cx+w,f.cz+h,add);
+    }
+    return found;
+  };
+}
+// Search only ended, explicitly dated notices. A gap in a work schedule,
+// a stale snapshot or an unknown end must not imply that work has finished.
+export function pastNotices(ms,query,items=catalogue){
+  const q=query.trim().normalize('NFKC').toLowerCase();
+  if(!q)return [];
+  const done=items.filter(n=>n.intervals.every(([,b])=>b<=ms)&&
+    [n.id,n.title,n.en,n.issueDate,ref(n,false),ref(n,true)].some(v=>v?.normalize('NFKC').toLowerCase().includes(q)));
+  const matches=groupRows(done.map(n=>({n}))).map(g=>g[0].n);
+  return matches.sort((a,b)=>b.intervals.at(-1)[1]-a.intervals.at(-1)[1]);
+}
 function domestic(s){
   const {lon,lat}=unproject(s.own);
   return lon>=120&&lon<=154.5&&lat>=20&&lat<=47;
 }
 // A point in an overlap (island routes vs local port charts) must be projected
 // in the voyage's coordinate system, including for the proximity test.
-export function regionalRows(s,feed){
+export function regionalRows(s,feed,frame){
   const local=s.west?.route?.chart?.toLocal??project;
   let cache=regionalCache.get(s);
   if(!cache||cache.local!==local||cache.feed!==feed){
@@ -85,9 +130,9 @@ export function regionalRows(s,feed){
     });
     const items=[...formal,...currentWarnings].map(n=>prepareNotice(n,local)).filter(n=>n&&
       n.vertices.every(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.z))&&n.extent<400000);
-    cache={feed,local,items};regionalCache.set(s,cache);
+    cache={feed,local,query:indexNotices(items)};regionalCache.set(s,cache);
   }
-  return activeNotices(s.epoch+s.time*1000,s.own,cache.items);
+  return activeNotices(s.epoch+s.time*1000,s.own,cache.query(s.own,frame));
 }
 const current=s=>domestic(s)?regionalRows(s,getWarnings()):[];
 const district=n=>n.district??3;
@@ -131,15 +176,53 @@ export function groupRows(rows){
   }
   return [...map.values()];
 }
+function historyControl(en,ms){
+  const wrap=document.createElement('details'),heading=document.createElement('summary');
+  heading.textContent=en?'Search past notices':'過去の通報を検索';wrap.className='ncPast';
+  const input=document.createElement('input'),result=document.createElement('div');
+  input.type='search';input.maxLength=60;
+  input.placeholder=en?'Port, number or issue date':'港名・項番号・発表日';
+  input.setAttribute('aria-label',input.placeholder);result.setAttribute('aria-live','polite');
+  const draw=()=>{
+    result.replaceChildren();
+    const values=pastNotices(ms,input.value);
+    const help=document.createElement('small');
+    help.textContent=!input.value.trim()?(en?'Ended notices in the built-in selection only.':'終了日時が過ぎた固定収録分のみ。地図には表示しません。'):
+      (en?'Matches: ':'該当 ')+values.length+(en?'':'件');
+    result.appendChild(help);
+    for(const n of values){
+      const a=document.createElement('a');a.href=n.source;a.target='_blank';a.rel='noopener noreferrer';
+      a.textContent=label(n,en)+' · '+(en?'Ended ':'終了 ')+clock(n.intervals.at(-1)[1])+' JST ↗';
+      result.appendChild(a);
+    }
+  };
+  input.addEventListener('input',draw);
+  input.addEventListener('keydown',e=>{if(e.key!=='Escape')e.stopPropagation();});
+  wrap.append(heading,input,result);draw();
+  return {wrap,setTime(t){ms=t;if(wrap.open)draw();}};
+}
+const feedLabels={
+  loading:['警報を取得中 · 固定収録分を表示','Loading · built-in notices'],
+  remote:['警報一覧を取得','Warnings checked'],
+  packaged:['更新失敗 · 同梱の警報一覧','Update failed · bundled warnings'],
+  cached:['更新失敗 · 前回の警報一覧','Update failed · previous warnings'],
+  expired:['警報は期限切れ · 再取得中','Stale warnings hidden · refreshing'],
+  unavailable:['有効な警報一覧を取得できません · 固定収録分のみ','No recent list · built-in notices only']
+};
 function showRows(box,rows,en,feed,enabled,focus,ms){
   box.hidden=!enabled;
   if(!enabled){
     if(box.dataset.content){box.open=false;box.dataset.content='';box.replaceChildren();}
     return;
   }
-  const key=JSON.stringify([en,feed?.stamp,Math.floor(ms/60000),...rows.map(({n,window,gap,near})=>[n.source,n.id,window[0],near,gap===0])]);
+  const state=warningStatus();
+  const key=JSON.stringify([en,state,feed?.stamp,Math.floor(ms/60000),...rows.map(({n,window,gap,near})=>[n.source,n.id,window[0],near,gap===0])]);
   if(key===box.dataset.content)return;
   const scroll=box.scrollTop;
+  const archive=box.historyView,editing=archive?.wrap.contains(document.activeElement);
+  const reuse=archive&&box.historyLanguage===en;
+  if(!reuse){box.historyView=historyControl(en,ms);box.historyLanguage=en;}
+  else archive.setTime(ms);
   box.dataset.content=key;
   const add=(tag,text,parent=box)=>{
     const el=document.createElement(tag);
@@ -154,6 +237,7 @@ function showRows(box,rows,en,feed,enabled,focus,ms){
     (en?'Warnings & notices ':'警報・通報 ')+groups.length+(en?'':'件'));
   add('small',clock(ms)+' JST · '+(en?'Game time':'ゲーム内日時'));
   add('small',en?'Within 30 NM of ship or on chart · selected reports':'自船から30海里以内と表示範囲内の収録分');
+  add('small',feedLabels[state][en?1:0]+(feed?' · '+clock(feed.stamp)+' JST':'')).className='ncFeedStatus';
   if(!groups.length)add('span',en?'No matching records. Coverage is incomplete.':'該当する収録分なし。未収録の情報があります。');
   for(const g of groups){
     const {n,near}=g[0];
@@ -172,8 +256,7 @@ function showRows(box,rows,en,feed,enabled,focus,ms){
       const [lon,lat]=n.points[0];
       add('small',lat.toFixed(6)+'° N  '+lon.toFixed(6)+'° E',row);
     }
-    if(n.observed)add('small',(en?'List checked ':'有効一覧を確認 ')+clock(n.observed)+' JST',row);
-    else if(!isFinite(g[0].window[1]))add('small',en?'At publication · shown through Dec 31, 2026':'発表時点の情報 · 表示は2026年12月31日まで。復旧・解消を示しません。',row);
+    if(!n.observed&&!isFinite(g[0].window[1]))add('small',en?'At publication · shown through Dec 31, 2026':'発表時点の情報 · 表示は2026年12月31日まで。復旧・解消を示しません。',row);
     const note=en?n.noteEn||n.also?.noteEn:n.note||n.also?.note;
     if(note)add('small',note,row);
     const controls=add('div','',row);
@@ -184,8 +267,8 @@ function showRows(box,rows,en,feed,enabled,focus,ms){
     if(n.warningSource)link(en?'Related warning':'関連する地域航行警報',n.warningSource,row);
     if(n.also)link(ref(n.also,en)+(en?' · Related notice':' · 関連する水路通報'),n.also.source,row);
   }
-  add('small',feed?(en?'Local warnings checked ':'地域航行警報の取得 ')+clock(feed.stamp)+' JST':
-    (en?'No recent warning list · built-in examples only':'新しい警報一覧なし · 収録資料のみ'));
+  box.appendChild(box.historyView.wrap);
+  if(reuse&&editing)box.historyView.wrap.querySelector('input').focus({preventScroll:true});
   add('small',en?'Adapted from Japan Coast Guard data · not for navigation':'海上保安庁の資料を抜粋・加工。実航海不可');
   link(en?'JCG · local warnings':'海保の地域航行警報','https://www1.kaiho.mlit.go.jp/TUHO/keiho/local_nw.html');
   link(en?'JCG · notices':'海保の水路通報','https://www1.kaiho.mlit.go.jp/TUHO/tuho/nm.html');
@@ -194,7 +277,7 @@ function showRows(box,rows,en,feed,enabled,focus,ms){
 export function drawNotices(ctx,s,f,box,en,enabled,focus){
   const visible=enabled&&domestic(s), feed=visible?getWarnings():null;
   const list=[],labels=[];
-  if(visible)for(const r of regionalRows(s,feed)){
+  if(visible)for(const r of regionalRows(s,feed,f)){
     const {n}=r,pt=n.vertices[0],u=f.x(pt),v=f.y(pt),radius=n.extent*f.m;
     if(u+radius<0||u-radius>f.w||v+radius<0||v-radius>f.h){
       if(r.gap<=rangeM)list.push(r);

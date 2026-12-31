@@ -404,8 +404,8 @@ export function advanceFrame(sim,wallSeconds,rate=1,log=null,guardedFree=false){
   return done;
 }
 
-export function tick(sim,dt=STEP) {
-  if(sim.tender||sim.rescue?.done)return;
+export function tick(sim,dt=STEP,coastingBoat=null) {
+  if((sim.tender&&(sim.tender!==coastingBoat||!coastingBoat?.underway))||sim.rescue?.done)return;
   if(sim.ended) return;
   const {own,traffic,coast}=sim;
   sim.time+=dt;

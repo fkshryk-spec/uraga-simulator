@@ -204,7 +204,7 @@ export function fits(item,key,mode='auto'){
   if(isTane(item.id,item.part))return fitsTane(ship,item.part)?'':ships[taneShip(item.part)].name+'専用';
   if(isSakura(item.id,item.part)&&!fitsSakura(ship))return '桜島の模擬経路は全長175 m以下';
   if(item.portId==='uragaPort'&&!inletFits(ship))return '浦賀港は全長30 m・喫水2.5 m以下（模擬）';
-  if(item.alongside)return ['ropax','coastal499','escort','escort150'].includes(key)?'':'横須賀の目差し係留は4船型に対応';
+  if(item.alongside)return (['ropax','coastal499','escort','escort150'].includes(key)||item.id==='yoshikura'&&['cruise230','escort161','escort133'].includes(key))?'':'この地点では選べない船型です';
   if(item.portId==='tatsumi'&&!fitsTatsumi(ship))return '辰巳の模擬着岸範囲を超過';
   if(['ashibe','izuhara'].includes(item.portId)&&key==='cargoFerry121')return '芦辺経由の121 m級は選択不可';
   if(item.portId==='chiba'&&item.part===127&&!ship.coastal499)return '499総トン型限定';

@@ -1,4 +1,4 @@
-import {canHold,types,tenders,weatherLimit,tenderBlock,launchBoat,tenderStep,recall,davitPose,davitLabel} from './tender.js';
+import {canHold,types,coasting,seats,tenders,weatherLimit,tenderBlock,launchBoat,tenderStep,recall,davitPose,davitLabel} from './tender.js';
 import {KNOT} from './units.js';
 
 export function tenderPanel(getSim,tr,ready){
@@ -16,14 +16,14 @@ export function tenderPanel(getSim,tr,ready){
   const launch=pick.querySelector('button'),info=pick.querySelector('div'),option=pick.querySelector('select');
   let owner,language;
   function update(s){
-    const block=tenderBlock(s),b=s.own;
+    const run=coasting(s),block=tenderBlock(s,run),b=s.own;
     if(owner!==b||language!==tr('ja','en')){
       owner=b;language=tr('ja','en');
-      pick.querySelector('b').textContent=tr('搭載艇 · おまけ','Ship’s boat · extra');
+      pick.querySelector('b').textContent=tr('搭載艇','Ship’s boat');
       const keys=tenders(b.spec);
       option.replaceChildren(...Array.from(new Set(keys),k=>{
-        const [ja,en,l,,v]=types[k],n=keys.filter(x=>x===k).length;
-        return new Option(tr(ja,en)+' '+l+' m × '+n+' · '+v+' kt '+tr('推定','est.'),k);
+        const [ja,en]=types[k],n=keys.filter(x=>x===k).length;
+        return new Option(tr(ja,en)+' × '+n,k);
       }));
       option.hidden=!keys.length;
       launch.textContent=tr('降ろす','Lower');
@@ -33,16 +33,22 @@ export function tenderPanel(getSim,tr,ready){
     }
     const hold=canHold(s);
     launch.disabled=!!block&&!hold;
-    launch.textContent=hold?tr('停船を保持','Hold position'):tr('降ろす','Lower');
-    info.textContent=block?tr(...block):tr('母船を固定 · 上限9 kt · 復路は航跡を戻ります','Parent vessel held · up to 9 kt · retraces your track');
+    launch.textContent=hold?tr('停船を保持','Hold position'):run?tr('惰走で降ろす','Lower coasting'):tr('降ろす','Lower');
+    const k=option.value,spec=types[k],limit=spec?Math.min(9,spec[4]):0;
+    const rig=k==='rapid'?tr('一点吊り','Single hook'):k==='work'?tr('クレーン','Crane'):tr('二点吊り','Two hooks');
+    const title=spec?rig+' · '+spec[2]+' × '+spec[3]+' m · '+seats[k]+tr('人',' pax')+' · '+spec[4]+' kt '+tr('推定','est.')+' ｜ ':'';
+    info.textContent=title+(block?tr(...block):
+      (run?tr('母船も移動','Parent moving'):tr('母船を固定','Parent held'))+tr(' · 操艇上限',' · Control limit ')+limit+' kt');
+    if(spec)hud.querySelector('label b').textContent='+'+limit;
   }
+  option.onchange=()=>update(getSim());
   launch.onclick=()=>{
     const s=getSim();
     if(canHold(s)){s.own.windSway=s.own.yawRate=0;update(s);return;}
-    if(!launchBoat(s,option.value)){info.textContent=tr(...(tenderBlock(s)??['舷側に余地がありません','No clear water alongside']));return;}
+    if(!launchBoat(s,option.value,coasting(s))){info.textContent=tr(...(tenderBlock(s,coasting(s))??['舷側に余地がありません','No clear water alongside']));return;}
     s.tender.waiting=true;ready();panel.close();lever.value=0;hud.showModal();
   };
-  function home(){const s=getSim();if(s.tender?.failed)delete s.tender;else recall(s);}
+  function home(){const s=getSim();if(s.tender?.failed)delete s.tender;else{lever.value=0;recall(s);}}
   hud.oncancel=e=>{e.preventDefault();home();};back.onclick=home;
   hud.addEventListener('keydown',e=>e.stopPropagation());
   lever.oninput=()=>{const q=getSim().tender;if(q?.phase==='ride')q.throttle=+lever.value/100;};
@@ -56,7 +62,7 @@ export function tenderPanel(getSim,tr,ready){
     const q=s.tender;
     if(!q){if(hud.open)hud.close();return false;}
     if(!document.hidden&&!q.waiting)tenderStep(s,Math.min(dt,.2));
-    const alarm=weatherLimit(s)||q.dist>1200;
+    const rough=weatherLimit(s),alarm=rough||q.dist>1200;
     back.classList.toggle('urgent',alarm);
     for(const btn of [back,left,right,stop,lever])btn.disabled=q.phase!=='ride';
     if(!s.tender)hud.close();
@@ -65,14 +71,14 @@ export function tenderPanel(getSim,tr,ready){
     hud.classList.toggle('handling',q.phase!=='ride');
     detail.hidden=q.phase!=='ride';
     detail.textContent=q.closeView?tr('後方視点','Chase view'):tr('操艇者を見る','View crew');
-    const data=q.phase==='ride'?(q.speed/KNOT).toFixed(1)+' kt　'+Math.round(q.dist)+' m':tr(...types[q.key].slice(0,2))+' '+q.spec.length+' m';
-    status.textContent=tr('搭載艇 · 推定','Ship’s boat · est.')+'　'+data+'　'+(tag||(alarm?tr('母船へ戻ってください','Return to ship'):q.warning?tr(...q.warning):tr('上で前進・下で後進','Up ahead · down astern')));
+    const data=q.phase==='ride'||q.phase==='back'?(q.speed/KNOT).toFixed(1)+' kt　'+Math.round(q.dist)+' m':tr(...types[q.key].slice(0,2))+' '+q.spec.length+' m';
+    status.textContent=tr('搭載艇 · 推定','Boat · est.')+'　'+data+'　'+(rough?tr('荒天・海況注意 ','Sea state warning '):'')+(tag||(alarm?tr('母船へ戻ってください','Return to ship'):q.warning?tr(...q.warning):q.underway?tr('母船も移動中','Parent moving'):tr('上で前進・下で後進','Up ahead · down astern')));
     return true;
   };
 }
 
 export function tenderView(T,scene){
-  let loading,assets,boat,rig,arms,cradles,painter,shelf,access,operator;
+  let loading,assets,boat,rig,arms,mast,spreader,cradles,painter,shelf,access,operator;
   const root=new T.Group(),up=new T.Vector3(0,1,0);
   scene.add(root);root.visible=false;
   function prepare(asset){
@@ -88,6 +94,7 @@ export function tenderView(T,scene){
     }
     shelf=part('shelf');access=part('access');painter=part('painter');
     operator=part('operator');
+    mast=part('ram');spreader=part('falls');
     cradles=[-1,1].map(sign=>({sign,stand:part('cradle'),strap:part('strap')}));
     arms=[-1,0,1].map(sign=>({sign,mount:part('davitBase'),jib:part('jib'),ram:part('ram'),falls:part('falls'),hook:part('hook')}));
   }
@@ -105,6 +112,12 @@ export function tenderView(T,scene){
     if(boat?.name!==kind){
       if(boat)root.remove(boat);
       boat=assets.get(kind);root.add(boat);
+      if(kind==='launch'||kind==='work'){
+        // Match the hull dimensions in the published equipment table, including the collision envelope.
+        boat.geometry.computeBoundingBox();
+        const size=boat.geometry.boundingBox.getSize(new T.Vector3());
+        boat.scale.set(q.spec.beam/size.x,1,q.spec.length/size.z);
+      }
     }
     const y=q.y+p.detach*.042*Math.sin(q.clock*2);
     const pitch=(q.speed*.004+.006*Math.sin(q.clock*1.48))*p.detach;
@@ -120,19 +133,31 @@ export function tenderView(T,scene){
       strap.visible=p.single&&p.lash>0;
       strap.scale.y=p.lash;
     }
+    const crane=p.pedestal>0,span=.29*L;
+    mast.visible=spreader.visible=crane;
+    if(crane){
+      // Assemble the crane using the Blender ram and falls meshes.
+      mast.position.set(.77,.84,0);mast.scale.set(4,p.pedestal+.21,4);
+      spreader.position.set(p.tipX,p.hookY+p.spread-b.y,-span);
+      spreader.rotation.x=Math.PI/2;spreader.scale.set(5,2*span,5);
+    }
     for(const {sign,mount,jib,ram,falls,hook} of arms){
-      const active=(sign===0)===p.single;
-      mount.visible=jib.visible=ram.visible=falls.visible=hook.visible=active;
-      if(!active)continue;
-      const z=sign*.29*L;
-      mount.position.z=z;
-      jib.position.set(.77,1,z);jib.rotation.z=-p.angle;
-      ram.position.set(.515,.21,z-.23);
-      const delta=new T.Vector3(.77+2.59*Math.sin(p.angle),1+2.59*Math.cos(p.angle),z-.23).sub(ram.position);
-      ram.scale.y=delta.length();ram.quaternion.setFromUnitVectors(up,delta.normalize());
-      hook.position.set(p.tipX,p.hookY-b.y,z);
-      falls.position.set(p.tipX,p.hookY+.4-b.y,z);
-      falls.scale.y=p.tipY-p.hookY-.4;
+      const active=(sign===0)===(p.single||crane);
+      mount.visible=jib.visible=ram.visible=active;
+      falls.visible=hook.visible=active||crane;
+      if(!falls.visible)continue;
+      const z=sign*span;
+      if(active){
+        mount.position.z=z;
+        jib.position.set(.77,1+p.pedestal,z);jib.rotation.z=-p.angle;
+        ram.position.set(.515,.21+p.pedestal,z-.23);
+        const delta=new T.Vector3(.77+2.59*Math.sin(p.angle),1+p.pedestal+2.59*Math.cos(p.angle),z-.23).sub(ram.position);
+        ram.scale.y=delta.length();ram.quaternion.setFromUnitVectors(up,delta.normalize());
+      }
+      const eye=p.hookY+(active?p.spread:0),upper=active?p.tipY:p.hookY+p.spread;
+      hook.position.set(p.tipX,eye-b.y,z);
+      falls.position.set(p.tipX,eye+.4-b.y,z);
+      falls.scale.y=upper-eye-.4;
     }
     painter.visible=p.painter>0;
     if(painter.visible){

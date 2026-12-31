@@ -138,7 +138,7 @@ export async function fleetModel(T,{readPack,decode,packs=FLEET_GLB}){
   }
   // Read-only lookup for the separate AIS renderer. Never put its batches
   // in the pool that swaps meshes on attached sailing vessels.
-  return {apply,silhouette,geometryFor:name=>/^traffic-|Mid$|Far$/.test(name)
+  return {apply,silhouette,deckParts:()=>flightDeck()?.parts,geometryFor:name=>/^traffic-|Mid$|Far$/.test(name)
     ?silhouette({key:name}):request(name)?.geometry,get pending(){return loading>0;},dispose(){
     closed=true;
     for(const b of pool)restore(b);

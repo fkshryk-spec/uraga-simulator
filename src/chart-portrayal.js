@@ -2,7 +2,7 @@
 // enter the vessel, route-control or shoal-detection calculations.
 import {project,unproject} from './coordinates.js';
 import {bayMarks} from './bay-aids.js';
-import {harborLights,harborWalls} from './port-marks.js';
+import {harborLights,coastalWorks} from './port-marks.js';
 import {bayAnchorages,quarantine} from './bay-rules-chart.js';
 import {bayPassages} from './bay-rules.js';
 import {routes,centre,entrance} from './zones.js';
@@ -247,7 +247,7 @@ export function drawNavigation(ctx,sim,f){
       for(let i=0;i<ring.length;i++)line([ring[i],ring[(i+1)%ring.length]],c.lane,1.55,r.gates.includes(i)?[3,6]:[]);
     }
     line(centre,c.lane,1,[4,6]);line(entrance,c.muted,1,[6,5]);
-    for(const wall of harborWalls)line(wall.points,c.shore,2.3);
+    for(const wall of coastalWorks)line(wall.points,c.shore,2.3);
     if(L.restrictions)for(const a of [...bayAnchorages,...quarantine]){
       if(a.radius){ctx.beginPath();ctx.arc(x(a.center),y(a.center),a.radius*m,0,Math.PI*2);
         ctx.strokeStyle=c.lane;ctx.lineWidth=1;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([]);}

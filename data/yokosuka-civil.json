@@ -1,0 +1,6 @@
+[
+  {"id":"saru","name":"猿島さん橋","en":"Sarushima landing","berth":25,"depth":2,"width":7.8,"points":[[139.692226,35.285408],[139.692498,35.285438]]},
+  {"id":"walk","name":"猿島さん橋 連絡部","en":"Sarushima access","width":3.1,"points":[[139.692498,35.285438],[139.693340,35.284960]]},
+  {"id":"north","name":"走水物揚場防波堤","en":"Hashirimizu landing breakwater","light":2032,"length":90,"width":5.7,"points":[[139.7335,35.2642],[139.73309,35.2649379]]},
+  {"id":"south","name":"走水防波堤","en":"Hashirimizu breakwater","light":2031,"length":199,"width":5.3,"points":[[139.7331,35.2633],[139.7343779,35.2624844],[139.7349416,35.2625369]]}
+]

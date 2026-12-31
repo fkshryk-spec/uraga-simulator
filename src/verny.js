@@ -44,6 +44,8 @@ export function roseSeason(ms){
 export function westWaterfront(T,scene){
   let closed=false;
   const entries=[
+    {name:'Sarushima pier',x:-5210,z:-3910,y:0,yaw:0,pack:CIVIL_SARU_GLB,range:5400,center:[-5210,-3910]},
+    {name:'Hashirimizu',x:-1490,z:-1520,y:0,yaw:0,pack:CIVIL_RUN_GLB,range:8400,center:[-1490,-1520]},
     ...martisSites.map((s,i)=>({...s,center:[s.x,s.z],yaw:0,pack:i?MARTIS_CIVIC_GLB:MARTIS_CAPE_GLB})),
     // LOD1 roads draped over the same dry triangles as the coastal renderer.
     // Screenshots, collision geometry and the chart use the same metre grid.

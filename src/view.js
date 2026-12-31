@@ -1,3 +1,4 @@
+import {rotorDisplay} from './rotor-display.js';
 import {shodoTide} from './shodo.js';
 import {bayTransit} from './bay-transit.js';
 import {nagoyaTags} from './nagoya-navigation.js';
@@ -119,6 +120,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   let streaming=false;
   const scene=new T.Scene();
   const drawAircraft=aircraftScene(T,scene,canvas);
+  const rotors=rotorDisplay(T,scene);
   const islandRoot=new T.Group();scene.add(islandRoot);
   let polarView,polarLoading=false;
   const loopCentre=project(139.7564,35.63735);
@@ -800,6 +802,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         camera.fov=50;
       }
     }
+    rotors.draw({sim,body:groups.get(ownId),fleet,day,wind,from:from??322,visibility,wave,
+      domestic:domestic&&!sim.cover&&!parked&&!film,en,clean,camera:!bow&&!overview?camera:null});
     camera.far=overview?100000:40000;
     camera.near=bow ? .075 : Math.max(.26,zoom*.26);
     const hasRange=wx?.visibility!=null||rain>0||mist>0;
@@ -1106,7 +1110,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     },
     dispose(){
       try{
-        finished=true;patrol.dispose();players.dispose();harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
+        finished=true;rotors.dispose();patrol.dispose();players.dispose();harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
         shibaura?.dispose?.();
         tatsumi?.dispose?.();
         isePorts?.dispose?.();

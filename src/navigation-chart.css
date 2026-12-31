@@ -134,3 +134,7 @@ body:has(#notice:not([hidden]),#edgeWarning:not([hidden])) #marineAlert{display:
 .ncBulletins article button{font-size:12px;min-height:34px;border:1px solid var(--line);color:var(--accent);padding:4px 9px}
 .ncBulletins[open] summary{z-index:1}
 .ncBulletins:not([open]){max-width:min(60vw,330px)}
+.ncBulletins .ncFeedStatus{color:var(--text);font-weight:600}
+.ncBulletins .ncPast{margin-top:8px;border-block:1px solid var(--line)}
+.ncBulletins .ncPast summary{position:static;padding:9px 11px;color:var(--accent)}
+.ncPast input{display:block;box-sizing:border-box;margin:3px 10px;width:calc(100% - 20px);padding:6px;font-size:16px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--text)}

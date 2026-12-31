@@ -1,9 +1,12 @@
 import data from '../data/yokosuka-wall.json' with {type:'json'};
+import civil from '../data/yokosuka-civil.json' with {type:'json'};
 import {project} from './coordinates.js';
 import {harborPaths} from './harbor-depth.js';
 
 export const harborLights=data.lights.map(l=>({...l,...project(l.lon,l.lat),rhythm:l.character,precision:'横須賀港・公開資料による模擬灯火'}));
 export const harborWalls=data.walls.map(w=>({...w,points:w.points.map(p=>project(...p))}));
+// Survey imagery gives approximate outlines only. No new grounding or depth overrides.
+export const coastalWorks=harborWalls.concat(civil.map(w=>({...w,points:w.points.map(p=>project(...p))})));
 const reach=[[139.736,35.3092],[139.723,35.3045],[139.708,35.302],[139.6805,35.3077]].map(p=>project(...p));
 const obstructions=harborWalls.flatMap(w=>w.points.slice(1).map((b,i)=>{
   const a=w.points[i],dx=b.x-a.x,dz=b.z-a.z;
@@ -17,7 +20,7 @@ export function breakwaterContact(b,touch){
   return obstructions.some(w=>touch(b,w));
 }
 export function drawHarbor(ctx,sim,m,X,Z,en,line){
-  if(X(-11700)>ctx.canvas.clientWidth||X(-4800)<0||Z(-10000)>ctx.canvas.clientHeight||Z(-3000)<0){
+  if(X(-11700)>ctx.canvas.clientWidth||X(-1200)<0||Z(-10000)>ctx.canvas.clientHeight||Z(-1000)<0){
     if(!sim.trip?.yokoExit)return;
   }
   ctx.save();ctx.lineJoin='round';
@@ -26,7 +29,7 @@ export function drawHarbor(ctx,sim,m,X,Z,en,line){
     if(sim.trip?.yokoExit)line(reach,'#f8fff0',null,[6,4]);
     for(const l of harborPaths)line(l.points,'#fff5d4',null,[5,4]);
   }
-  for(const w of harborWalls){
+  for(const w of coastalWorks){
     ctx.lineWidth=Math.max(2.6,w.width*m+1.6);line(w.points,'#081b29');
     ctx.lineWidth=Math.max(1.5,w.width*m);line(w.points,'#e7d1aa');
   }
