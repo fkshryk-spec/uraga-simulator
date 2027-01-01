@@ -1,3 +1,4 @@
+import {foilTrack} from './foil-track.js';
 import harumi from '../data/harumi-passage.json' with {type:'json'};
 import {project} from './coordinates.js';
 import {centre,routes,entrance,entranceInfo,offersWestExit} from './zones.js';
@@ -35,7 +36,8 @@ export function courseGuide(sim){
   const {own:b,zone:z,west:v}=sim;
   if(sim.freeSailing||sim.mode==='free'||sim.cover||v?.tide?.noGuide)return null;
   let path,axis=false;
-  if(sim.trip?.pilotApproach)path=sim.trip.pilotLeg;
+  if(!v&&sim.trip?.foilWest)path=foilTrack(sim.mode,b.spec.model);
+  else if(sim.trip?.pilotApproach)path=sim.trip.pilotLeg;
   else if(v)path=v.path;
   else if(sim.mode==='harumiRun')path=harumiPath;
   else if(z.id==='uraga'){
@@ -54,7 +56,7 @@ export function courseGuide(sim){
   // Round only the reported bearing, never shift that boundary.
   // Both Cuba packs are pre-fitted to whole degrees. Fitting twice can
   // displace the departure by centimetres across the preceding waypoint.
-  if(source!==centre&&source!==southCentre&&v?.route?.chart?.key!=='cuba'&&sim.mode!=='cubaLoop')path=integerPath(source);
+  if(!sim.trip?.foilWest&&source!==centre&&source!==southCentre&&v?.route?.chart?.key!=='cuba'&&sim.mode!=='cubaLoop')path=integerPath(source);
   if(path.length<2)return null;
   const index=nearestLeg(b,path),a=path[index-1],end=path[index];
   const dx=end.x-a.x,dz=end.z-a.z,len=Math.hypot(dx,dz);

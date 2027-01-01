@@ -1,6 +1,21 @@
 // Original full-deck escort. Metres above the water, bow toward negative Z.
 // The deck outline, stations, fittings and heights are visual approximations.
-export function escort248({box,loft,hull,tri,quad,tube}){
+// The shorter hull shares the framing and fittings, with its own inboard
+// lifts, flight spots, stern and island. Positions and topside heights
+// are estimated, including deck height relative to the game waterline.
+export function escort197(g){
+  const sx=33/38,sz=197/248;
+  const point=([x,y,z])=>[x*sx,y,z*sz];
+  fullDeck({
+    box:(c,x,y,z,w,h,l)=>g.box(c,x*sx,y,z*sz,w*sx,h,l*sz),
+    loft:(x,rings)=>g.loft(x*sx,rings.map(([y,z,w,l,b,c])=>[y,z*sz,w*sx,l*sz,b*sz,c])),
+    hull:(sections,bands,c)=>g.hull(sections.map(([z,w,h,r=0])=>[z*sz,w*sx,h,r*sz]),bands,c),
+    tri:(c,...p)=>g.tri(c,...p.map(point)),quad:(c,...p)=>g.quad(c,...p.map(point)),
+    tube:(c,a,b,r,n)=>g.tube(c,point(a),point(b),r*sx,n)
+  },true);
+}
+export function escort248(g){fullDeck(g,false);}
+function fullDeck({box,loft,hull,tri,quad,tube},short){
   const deck=14.5, both=[-1,1], turn=Math.PI*2;
   const skin=0x818b93, grey=0x969fa6, light=0xaab3b9, steel=0x66737d;
   const shade=0x46545e, deep=0x243039, black=0x192229, glass=0x192f3f;
@@ -29,11 +44,12 @@ export function escort248({box,loft,hull,tri,quad,tube}){
     [-95,9.24,12,3.2],[-80,11.85,12,1.5],[-55,14.2,12],[-34,14.8,12],
     [54,14.8,12],[83,14.55,12],[105,14.2,12,-.5],[116,13.9,12,-1.4],
     [122.4,13.65,12]],[
-    [-7.1/12,.62],[-.05,.87,0x68383a],[.082,.9,black],[.27,.93,0x737f89],
+    [short?-7/12:-7.1/12,.62],[-.05,.87,0x68383a],[.082,.9,black],[.27,.93,0x737f89],
     [.69,1,skin],[.98,.977,skin],[1,.977,steel]],shade);
   // Flight deck sections give the port and starboard edges independently,
   // including the aft side lift and the cutaway at the bow.
-  const rim=[[-124,-5.6,5.6],[-118,-8.5,8.5],[-102,-14,13.6],[-88,-17.8,17.8],
+  const rim=short?[[-124,-3.8,9.7],[-116,-10.3,15],[-107,-17.7,17.1],[-80,-18.2,18.2],
+    [113,-18.2,18.2],[120,-17,17],[124,-13.5,13.5]]:[[-124,-5.6,5.6],[-118,-8.5,8.5],[-102,-14,13.6],[-88,-17.8,17.8],
     [-80,-18.2,18.2],[40,-18.2,18.2],[42,-18.2,17],[48,-18.2,17],
     [48,-18.2,19],[69,-18.2,19],[69,-18.2,17],[76,-18.2,17],[79,-18.2,18.2],
     [113,-18.2,18.2],[120,-17,17],[124,-13.5,13.5]];
@@ -66,7 +82,7 @@ export function escort248({box,loft,hull,tri,quad,tube}){
     }
   }
   for(const [z,l,r] of [rim[0],rim.at(-1)]){
-    box(grey,0,13.25,z-Math.sign(z)*.04,r-l,2.5,.08);
+    box(grey,(l+r)*.5,13.25,z-Math.sign(z)*.04,r-l,2.5,.08);
     stripe(pale,l+.5,z-Math.sign(z)*.5,r-.5,z-Math.sign(z)*.5,.16);
   }
   for(const s of both){
@@ -77,7 +93,7 @@ export function escort248({box,loft,hull,tri,quad,tube}){
       const n=Math.ceil((b-a)/6.6);
       for(let k=0;k<n;k++){
         const z=a+(b-a)*k/n, x=over(z);
-        if(s>0&&z>41&&z<79)continue;
+        if(!short&&s>0&&z>41&&z<79)continue;
         tri(skin,[s*(w+(u-w)*k/n),7.9,z],[x,12.1,z],[x-s*2.96,12.1,z]);
       }
     }
@@ -121,7 +137,8 @@ export function escort248({box,loft,hull,tri,quad,tube}){
     box(shade,s*10.4,4.14,122.53,2.62,1.06,.3);
   }
   // Front lift and side lift, landing guides and deck edge precautions.
-  for(const [x,z,w,d] of [[3.7,-65,14,20],[11.7,58.5,14.45,20.8]]){
+  const lifts=short?[[1.5,-62,15.3,21.6],[.4,53,22.1,25.4]]:[[3.7,-65,14,20],[11.7,58.5,14.45,20.8]];
+  for(const [x,z,w,d] of lifts){
     panel(deep,x,deck+.016,z,w,d);
     panel(edge,x,deck+.03,z,w-.42,d-.42);
     for(const s of both){
@@ -129,10 +146,17 @@ export function escort248({box,loft,hull,tri,quad,tube}){
       for(let i=-3;i<=3;i++)panel(yellow,x+i*2,deck+.063,z+s*(d*.5-.44),.97,.17);
     }
   }
-  for(let z=-105;z<119;z+=5)stripe(paint,-5,z,-5,z+2.93,.28,deck+.071);
+  const guide=short?-9:-5;
+  for(let z=-105;z<119;z+=5)stripe(paint,guide,z,guide,z+2.93,short?.69:.28,deck+.071);
   for(let z=-48;z<45;z+=4.6)stripe(yellow,4.71,z,4.71,z+2.68,.19);
-  for(const z of [-89,-33,4,41,92]){
-    const x=-5;
+  for(const z of short?[-88,-30,13,86]:[-89,-33,4,41,92]){
+    const x=short?-6.8:-5;
+    if(short){
+      stripe(paint,x-10.8,z,x+11.9,z,.49,deck+.09);
+      stripe(paint,x-5.7,z+4.65,guide,z,.37,deck+.09);
+      stripe(paint,x+1.5,z+4.65,guide,z,.37,deck+.09);
+      continue;
+    }
     for(let i=0;i<48;i++){
       const circle=(index,r)=>[x+r*Math.sin(index*turn/48),deck+.08,z+r*Math.cos(index*turn/48)];
       quad(paint,circle(i,7.41),circle(i,7.72),circle(i+1,7.72),circle(i+1,7.41));
@@ -146,12 +170,13 @@ export function escort248({box,loft,hull,tri,quad,tube}){
     for(const s of both)stripe(pale,x+s*3.23,z-8.32,x+s*5.31,z-9.38,.25);
   }
   for(let z=-91;z<=116;z+=4.5)for(let x=-15;x<16;x+=4.29){
+    if(short&&lifts.some(([u,v,w,d])=>Math.abs(x-u)<w*.5&&Math.abs(z-v)<d*.5))continue;
     if((x>4&&z>-40&&z<42)||(x>2&&z>44&&z<70)||(x>-4&&z>-76&&z<-54))continue;
     panel(steel,x,deck+.024,z,.21,.21);
   }
   // Angled island with a forward bridge, a smaller aft flying control
   // gallery, two separated uptake casings, and a braced mast.
-  const cx=12.04;
+  const cx=short?11.78:12.04;
   loft(cx,[[14.45,1,11.54,77,2.16,steel],[17.8,1,10.95,76,2.06,skin],
     [20.35,1,10.18,74,1.92,grey],[20.62,1,10.35,74.3,1.95,steel]]);
   for(const s of both){
@@ -185,9 +210,20 @@ export function escort248({box,loft,hull,tri,quad,tube}){
     }
     rail(x-w*.5+1.64,front,x+w*.5-1.64,front,base+2.07,.73);
   }
-  bridge(11.47,-30,27,12.77,13.42,-1);
+  bridge(11.47,short?-31.5:-30,27,short?13.55:12.77,13.42,-1);
   bridge(cx,32,23.64,11.62,11.52,1);
-  for(const z of [-6.68,17.2]){
+  if(short){
+    // Stepped forward face above the bridge and a pair of pale panels.
+    loft(cx,[[29,-32,11.42,11.5,.94,grey],[33.4,-31.5,9.84,10.2,.95,grey]]);
+    for(const [x,w] of [[9.2,1.97],[12.95,2.9]]){
+      quad(pale,[x-w/2,30,-37.56],[x+w/2,30,-37.56],[x+w/2,32.54,-36.88],[x-w/2,32.54,-36.88]);
+    }
+    post(cx,33.4,-31.25,.95,1.35,grey);dome(cx,34.25,-31.25,1.27);
+    post(cx,14.46,-42,3,1.6,grey);dome(cx,17.4,-42,1.65);
+    post(cx,33,-33.4,5.3,.062,steel);
+    post(16.4,14.45,-94.8,1.26,1,steel);dome(16.4,15.71,-94.8,1);
+  }
+  for(const z of short?[-7.6,18.4]:[-6.68,17.2]){
     loft(cx,[[20.36,z,9.94,12.1,1.4,skin],[26.4,z+.7,8.17,10.73,1.08,grey],
       [28.66,z+1.37,7.42,9.94,.89,skin],[29.39,z+1.58,7.31,9.84,.84,shade],
       [29.61,z+1.61,7.36,9.9,.84,deep]]);
@@ -200,7 +236,7 @@ export function escort248({box,loft,hull,tri,quad,tube}){
   loft(cx,[[20.45,-17.63,9.82,10.51,1.55,skin],[29.15,-17.26,7.13,9.07,1.45,grey],
     [32.44,-16.9,6.09,6.85,1.23,skin],[32.7,-16.9,6.92,7.43,1.32,steel]]);
   for(const s of both){
-    dome(cx+3.95*s,29.22,-29.46,1.4);
+    if(!short)dome(cx+3.95*s,29.22,-29.46,1.4);
     dome(cx+3.68*s,25.84,32.3,1.1);
     box(steel,cx+s*3.68,29.81,-17.2,.44,3.45,4.12);
     box(light,cx+s*3.94,29.86,-17.2,.16,3.1,3.73);
@@ -221,11 +257,11 @@ export function escort248({box,loft,hull,tri,quad,tube}){
   post(cx,44.4,-16.9,1.2,.66,cream);
   box(steel,cx,43.5,-16.9,6.64,.19,.43);
   box(light,cx,45.9,-16.9,3.53,.18,.32);
-  dome(cx,29.15,-33.09,1.29);
+  if(!short)dome(cx,29.15,-33.09,1.29);
   post(cx,20.56,5,5.95,1.48,grey);
   dome(cx,26.34,5,2.08);
   dome(cx,25.89,28.7,1.34);
-  for(const [x,z] of [[0,-117.37],[11,114.6]]){
+  for(const [x,z] of [[short?6.9:0,-117.37],[11,114.6]]){
     post(x,deck,z,.67,2.07,steel,12);
     post(x,15.11,z,1.24,1.27,grey);
     post(x,16.28,z,1.41,.75,cream,12);

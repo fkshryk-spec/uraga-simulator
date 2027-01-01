@@ -80,3 +80,7 @@ OpenStreetMap 由来の加工データには [Open Database License 1.0](https:/
 
 ## 種子島南東岸
 地理院タイル（国土地理院）を加工。[標高タイル DEM5A](https://maps.gsi.go.jp/development/ichiran.html) から描画用地形を作成。国土地理院の空中写真、宇宙航空研究開発機構（JAXA）・日本宇宙少年団の公開資料を外観の照合に使用。模型の形や配置には推定を含む。写真・図版は配布していない。[出典・加工内容と適用条件](VISUAL-SOURCES.md)。
+
+## 沿岸地形と船影　2027年1月2日
+
+国土地理院 [基盤地図情報に基づく標高タイル](https://maps.gsi.go.jp/development/ichiran.html)（DEM5A、DEM10B）を加工して吉信崎の地形を作成。マタンサスの灯台位置は [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（ODbL）を参照。調達資料・施設写真は形状や年代の照合用で、図版・写真・録音は収録していません。[対象と加工内容](VISUAL-SOURCES.md)を参照してください。護衛艦197m級は公表諸元に基づく独自模型で、艤装と運動特性は推定です。

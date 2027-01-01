@@ -42,8 +42,9 @@ import {foilDraft} from './jetfoil.js';
 export const RAD = Math.PI/180;
 export const STEP = 1/60;
 export const LIMIT = 12;
-// 海上交通安全法5条・施行規則4条。判定は対水速力、横断時を除く。
-export const WARNING_KNOTS = LIMIT;
+// The statutory display stays at LIMIT. Allow a 1 kt margin only for
+// the simulator advisory in Uraga and Naka-no-Se (speed through water).
+export const WARNING_KNOTS = 13;
 import {METRES_PER_YARD, yards} from './units.js';
 export const toYards = metres => Math.round(yards(metres));
 // Pair ground track and speed from the same displacement, including
@@ -101,6 +102,7 @@ export const situations={
   kurofune:['kurofune',139.781,35.218,0,8],
   destroyer118a:['destroyer118a',139.781,35.218,0,12],
   destroyer118b:['destroyer118b',139.781,35.218,0,12],
+  escort197:['escort197',139.781,35.218,0,12],
   escort248:['escort248',139.781,35.218,0,12],
   escort150:['escort150',139.781,35.218,0,12],
   escort161:['escort161',139.781,35.218,0,12],
@@ -323,12 +325,13 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
 }
 
 // Keep each civilian ship independent of the geographic exercise.
+import {foilTrack,foilStart} from './foil-track.js';
 export const merchantRoutes=[];
 for(const [id,key] of [['cargo','container'],['cadetGinga','cadetGinga'],['cadetSeiun','cadetSeiun'],['cadetNippon','cadetNippon'],['cadetKaiwo','cadetKaiwo'],['container364','container364'],['container400','container400'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],['bunker95','bunker95'],...coastalKeys.map(id=>[id,id]),['jetfoil30','jetfoil30'],['ferry73','ferry73'],['ropax','ropax'],['izu118','izu118'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry199','ferry199'],['cruise230','cruise230'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
   for(const route of ['north','south','inbound','outbound','harumiRun']){
     if(route==='harumiRun'&&!['cargo','ropax',...coastalKeys].includes(id))continue;
     const scenario=route==='north'?id:id+'-'+route;
-    situations[scenario]=[key,...situations[route].slice(1)];
+    situations[scenario]=[key,...(foilTrack(route,key)?foilStart(route):situations[route].slice(1))];
     merchantRoutes.push({scenario,key,route});
   }
 }
@@ -336,7 +339,7 @@ export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const scenario=mode;
   const [model,lon,lat,hdg,knots]=situations[scenario];
   if(ships[model]?.patrol)mode=patrolRoutes.find(r=>r.scenario===scenario)?.route??mode;
-  if(isPeriodVessel(mode)||['escort248','escort150','escort161','escort133','opv90','transport80','transport120','lha257','carrier337','usCruiser','usCarrier','kurofune','historic263','destroyer129','destroyer118a','destroyer118b'].includes(mode))mode='north';
+  if(isPeriodVessel(mode)||['escort197','escort248','escort150','escort161','escort133','opv90','transport80','transport120','lha257','carrier337','usCruiser','usCarrier','kurofune','historic263','destroyer129','destroyer118a','destroyer118b'].includes(mode))mode='north';
   const local=alongsideStarts.find(e=>e.scenario===scenario);
   if(local)mode=local.area;
   const merchant=merchantRoutes.find(e=>e.scenario===scenario);
@@ -359,6 +362,7 @@ export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   for(const t of scheduled)if(clearAtStart(own,t))traffic.push(t);
   const trip={position:entranceInfo(own),entered:false,exited:false,crossedE:false,offSide:false,advisory:false,
     yokoLeaving:false,yokoExit:false};
+  if(foilTrack(mode,model))trip.foilWest=true;
   const sim={ships,coast,own,traffic,scenario,mode,trip,trail:[{x,z}],zone:zone(own),time:0,frameRemainder:0,over:false,ended:null};
   if(own.spec.cutter||own.spec.patrol&&mode==='free')sim.freeSailing=true;
   if(mode==='bunkerPractice'){
@@ -511,8 +515,11 @@ export function tick(sim,dt=STEP,coastingBoat=null) {
     sim.zone=zone(own,previous);
     if(sim.west)sim.west.speedLimit=sim.zone.limit?LIMIT:null;
   }
-  sim.over=sim.zone.limit && (sim.west?.limitSOG?sim.groundSpeed>(sim.west.speedLimit+.001)*KNOT:
-    Math.abs(own.speed)>(sim.west?.speedLimit??WARNING_KNOTS)*KNOT);
+  const tokyoFairway=(!sim.west||sim.west.geography?.mode==='bay')&&
+    (sim.zone.id==='uraga'||sim.zone.id==='nakanose');
+  sim.over=sim.zone.limit && (tokyoFairway?Math.abs(own.speed)>=WARNING_KNOTS*KNOT:
+    sim.west?.limitSOG?sim.groundSpeed>(sim.west.speedLimit+.001)*KNOT:
+    Math.abs(own.speed)>(sim.west?.speedLimit??LIMIT)*KNOT);
   if(sim.west)stepBisan(sim,oldX,oldZ);
   if(!sim.west&&!sim.freeSailing)sim.ended=trainingResult(sim.mode,previous,sim.zone,own,sim.trip);
   if(sim.ended)return;

@@ -12,7 +12,7 @@ import {cubaNotice,restrictSelect} from '../src/passage-rules.js';
 import {launchShips} from '../src/launch.js';
 
 test('Cuba launch and bridge show the same notice and only civilian options; returning restores domestic choices',()=>{
-  const options=['container','ferry144','liner1912','escort','escort248','escort161','usCarrier','escort190','historic132'].map(value=>({value,dataset:{},textContent:value}));
+  const options=['container','ferry144','liner1912','escort','escort197','escort248','escort161','usCarrier','escort190','historic132'].map(value=>({value,dataset:{},textContent:value}));
   const select={options,value:'escort'};
   for(const id of ['havana','mariel','cubaLoop']){
     const notice=cubaNotice(id);

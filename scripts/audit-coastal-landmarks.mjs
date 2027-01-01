@@ -485,8 +485,8 @@ export async function audit(out,cameraPath){
     '## まず照合する場所',
     '種子島では N03 の代表点と宇宙センターは異なる。陸片 '+tanega.p.id+' の輪郭を '+tanega.n+' 区間で照合。近海パックの線まで150m超だったのは計約 '+fmt((tanega.missing+tanega.far)/1000)+' km。そのうち遠洋JPの線も150m以内にない区間は計約 '+fmt(tanega.missing/1000)+' km。輪郭差を示す概算で、陸の欠落とは断定できない。西之表港の港外点を施設の視点に使わない。',
     cameraPath?'### 種子島の建物の重なり':'',
-    cameraPath?'[画角別集計](pixels.csv) は比較撮影で記録したカメラ姿勢・投影、縦横の描画解像度、同じ描画処理から取得した陸地メッシュ・GLB・配置後の樹冠・崖の頂点を再投影した。各画素の中心を通る視線を三角形ごとに検査し、手前の地形、次に樹木・岩、次に他の棟が隠す面積を重複なく引いた。0 は枠外やサブピクセルの場合もある。'+
-      'GPUのアンチエイリアス、霧、構造物の色調、地形パッチ外の物体は含めない。実写真の視認率や人間の認識率ではない。組立棟が VehicleHall、発射場群が Pad1・Pad2、タンク・周辺棟が CoastalSheds。':'',
+    cameraPath?'[画角別集計](pixels.csv) は撮影時の投影行列、ワールド逆行列、描画バッファ寸法とビューポート（上下補正は投影行列に含む）、同じ描画処理から取得した陸地メッシュ・GLB・配置後の樹冠・崖の頂点を再投影した。各画素の中心を通る視線を三角形ごとに検査し、手前の地形、次に樹木・岩、次に他の棟が隠す面積を重複なく引いた。0 は枠外やサブピクセルの場合もある。'+
+      'GPUのアンチエイリアス、霧、構造物の色調、地形パッチ外の物体は含めない。模型内の幾何学的な遮蔽だけを表す。実景写真との一致率や人間の認識率は測っていない。組立棟が VehicleHall、発射場群が Pad1・Pad2、タンク・周辺棟が CoastalSheds。':'',
     cameraPath?table(pixelsHeader,highlights.map(r=>[...r.slice(0,2),...r.slice(8)])):'',
     '## 全国の沿岸・離島',
     '![国内沿岸の線分比較](coverage.svg)',
@@ -552,7 +552,29 @@ export function rasterize(pos,indices,mat,w,h){
   return zbuf;
 }
 
-async function silhouettes(cameraPath){
+// The position buffers are local to origin. The camera matrices are those
+// used by Three.js for the actual draw, in the original world coordinates.
+// Read a recorded WebGL viewport including asymmetric camera frusta.
+export function captureProjection(T,frame,origin={x:0,z:0}){
+  for(const [name,n] of Object.entries({projectionMatrix:16,matrixWorldInverse:16,viewport:4,drawingBuffer:2,res:2,css:2,cam:8})){
+    const a=frame[name];
+    assert(Array.isArray(a)&&a.length===n&&a.every(Number.isFinite),'Invalid capture field: '+name);
+  }
+  assert(Object.hasOwn(frame,'view'),'Missing camera view offset');
+  const [w,h]=frame.drawingBuffer,[x,y,width,height]=frame.viewport;
+  assert.deepEqual(frame.res,[w,h],'Canvas and drawing buffer disagree');
+  assert([...frame.drawingBuffer,...frame.css,width,height].every(n=>Number.isInteger(n)&&n>0)&&x>=0&&y>=0&&x+width<=w&&y+height<=h);
+  const p=new T.Matrix4().fromArray(frame.projectionMatrix);
+  const v=new T.Matrix4().fromArray(frame.matrixWorldInverse);
+  assert(p.determinant()!==0&&v.determinant()!==0,'Singular camera matrix');
+  const eye=new T.Vector3().setFromMatrixPosition(v.clone().invert());
+  assert(eye.distanceTo(new T.Vector3(...frame.cam.slice(0,3)))<.001,'Recorded camera and world matrix disagree');
+  const viewport=new T.Matrix4().makeScale(width/w,height/h,1);
+  viewport.setPosition((2*x+width)/w-1,(2*y+height)/h-1,0);
+  return viewport.multiply(p).multiply(v).multiply(new T.Matrix4().makeTranslation(origin.x,0,origin.z)).elements;
+}
+
+export async function silhouettes(cameraPath){
   const T=await import('../vendor/three.module.min.js');
   const {registerHooks}=await import('node:module');
   const hooks=registerHooks({resolve(key,ctx,next){
@@ -601,17 +623,22 @@ async function silhouettes(cameraPath){
     }
     return {pos:new Float32Array(pos),indices:new Uint32Array(indices)};
   }
-  const meshes=site.children.filter(m=>m.isMesh&&!m.isInstancedMesh).map(m=>shape(m));
+  let meshes=[],stamp;
   const terrain=merge(land.tiles.filter(t=>t.mesh?.visible&&t.refine).map(t=>shape(t.mesh)));
   const plant=merge(site.children.filter(m=>m.isInstancedMesh).flatMap(m=>Array.from({length:m.count},(_,i)=>shape(m,i))));
-  assert(meshes.length>=4&&terrain.indices.length&&plant.indices.length);
+  assert(terrain.indices.length&&plant.indices.length);
   for(const [name,frame] of Object.entries(frames)){
-    if(!/x(?:1|7|20)$/.test(name)||!frame?.cam||name.startsWith('plan'))continue;
-    const [w,h]=frame.res,[x,y,z,qx,qy,qz,qw,fov]=frame.cam;
-    const cam=new T.PerspectiveCamera(fov,frames.mobile==='mobile'?844/390:1360/768,1,40000);
-    cam.position.set(x-origin.x,y,z-origin.z);
-    cam.quaternion.set(qx,qy,qz,qw);cam.updateMatrixWorld(true);
-    const m=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).elements;
+    if(!/^(?:[a-z]+x(?:1|7|20)|offset|past|works|planEnd|[as]\d+)$/.test(name))continue;
+    const m=captureProjection(T,frame,origin);
+    const [w,h]=frame.drawingBuffer,[x,y,z,,,,,fov]=frame.cam;
+    assert(Number.isFinite(frame.epoch),'Missing game time');
+    if(stamp!==frame.epoch){
+      stamp=frame.epoch;
+      kit.update(true,camera.position,stamp);
+      scene.updateMatrixWorld(true);
+      meshes=site.children.filter(a=>a.visible&&a.isMesh&&!a.isInstancedMesh).map(a=>shape(a));
+      assert(meshes.length>=4);
+    }
     const project=a=>rasterize(a.pos,a.indices,m,w,h);
     const soil=project(terrain),rocks=project(plant),list=meshes.map(project),top=new Float64Array(w*h);
     for(const b of list)for(let i=0;i<b.length;i++)if(b[i]>top[i])top[i]=b[i];
@@ -621,7 +648,7 @@ async function silhouettes(cameraPath){
       for(let i=0;i<b.length;i++)if(b[i]>0){
         n++;if(b[i]<=soil[i])blocked++;else if(b[i]<=rocks[i])cover++;else if(b[i]<top[i])overlap++;
       }
-      rows.push([name,mesh.name,w,h,fmt(cam.position.x),fmt(y),fmt(cam.position.z),fmt(fov,5),n,blocked,cover,overlap,n-blocked-cover-overlap]);
+      rows.push([name,mesh.name,w,h,fmt(x-origin.x),fmt(y),fmt(z-origin.z),fmt(fov,5),n,blocked,cover,overlap,n-blocked-cover-overlap]);
     }
   }
   kit.dispose();land.dispose();

@@ -439,7 +439,7 @@ profiles = {
  'vehicleCarrier':(12,12,'r'), 'liner1912':(12.98,11,'h'),
  'pctc':(12,9.5,'r'), 'polarCruise':(7.5,4.7,'r'),
  'escort':(8.55,5.65,'n'), 'escort133':(8.35,5.48,'n'), 'escort161':(9.52,5.8,'n'),
- 'escort248':(11.4,11.6,'n'), 'escort190':(9.6,8.6,'n'),
+ 'escort197':(11.4,11.6,'n'), 'escort248':(11.4,11.6,'n'), 'escort190':(9.6,8.6,'n'),
  'usCarrier':(14.43,13.52,'n'), 'usCruiser':(8.63,7.55,'n'),
  'destroyer129':(5.71,3.02,'n'), 'destroyer118a':(5.71,3.02,'n'), 'destroyer118b':(5.71,3.02,'n'),
  'patrol':(6.83,5.25,'n'), 'patrolSmall':(2.73,2.31,'n'),

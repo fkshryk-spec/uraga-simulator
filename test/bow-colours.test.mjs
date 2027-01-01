@@ -52,7 +52,7 @@ test('only designated domestic ships qualify, definite Japanese flag required on
 });
 
 test('five escorts show a single two-sided jack forward, hide on sailing, foreign routes, cover and after dusk',()=>{
-  for(const key of ['escort','escort133','escort150','escort161','escort248']){
+  for(const key of ['escort','escort133','escort150','escort161','escort197','escort248']){
     const own={spec:ships[key],navStatus:1},sim={own,epoch:eight,time:0};
     const body=new T.Group().add(new T.Mesh()),groups=new Map([['own-escort',body]]);
     const draw=(japan=true,y=.35)=>drawBowColours(T,sim,groups,[],japan,y,315);

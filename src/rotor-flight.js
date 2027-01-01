@@ -5,7 +5,7 @@ import {regions} from './world.js';
 import {availableSpace} from './limits.js';
 export const decks={
   escort:[.32,5.58,60.72],escort133:[0,5.35,51.24],escort161:[.32,5.80,65.48],
-  escort248:[-4.68,14.50,92],escort190:[0,8.60,78.4],
+  escort197:[-5.905,14.50,68.315],escort248:[-4.68,14.50,92],escort190:[0,8.60,78.4],
   // Derived from scripts/guard_large.py afterdeck(), deck-air.js and the
   // game LHA mesh. These are scene coordinates, not landing spot data.
   jplh150:[0,6.21,56.87],jplh140:[0,6.31,53.62],

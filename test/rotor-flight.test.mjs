@@ -147,7 +147,7 @@ test('display gates handle relative wind direction, motion, fog and a coastline 
 });
 
 test('Escort approach stays to port after dark, PLH retains alternate courses',()=>{
-  for(const platform of ['escort','escort133','escort161','escort248','escort190']){
+  for(const platform of ['escort','escort133','escort161','escort197','escort248','escort190']){
     const lim=flightLimits({...conditions,platform,day:0,visibility:2200}),q=parked();
     assert.equal(lim.aft,false);
     assert.ok(order(q,lim,'orbit','deck'));

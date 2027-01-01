@@ -7,6 +7,7 @@ const layout=(ix,iz,w,h,pitch,offset)=>({
 });
 const rim=layout(-3340,6737,16,20,32,0);
 const core=layout(-3332,6744,7,6,8,rim.rows*rim.cols);
+const ridge=layout(-3354,6726,31,32,64,core.offset+core.rows*core.cols);
 const margin=(g,x,z)=>Math.min(x-g.x,g.x+g.w-x,z-g.z,g.z+g.h-z);
 const hits=(g,x,z,w,h)=>x<g.x+g.w&&x+w>g.x&&z<g.z+g.h&&z+h>g.z;
 function ease(x){x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);}
@@ -22,29 +23,31 @@ function developed(x,z){
 }
 
 export function islandRelief(bytes){
-  if(bytes.length!==core.offset+core.rows*core.cols)throw Error('Invalid coastal surface');
+  if(bytes.length!==ridge.offset+ridge.rows*ridge.cols)throw Error('Invalid coastal surface');
   function read(g,x,z){
     const a=(x-g.x)/g.pitch,b=(z-g.z)/g.pitch;
     const i=Math.min(g.cols-2,Math.max(0,Math.floor(a))),j=Math.min(g.rows-2,Math.max(0,Math.floor(b)));
     const n=g.offset+j*g.cols+i,u=a-i,v=b-j;
     const row=k=>bytes[k]+u*(bytes[k+1]-bytes[k]);
-    return ((1-v)*row(n)+v*row(n+g.cols)-8)*.5;
+    const encoded=(1-v)*row(n)+v*row(n+g.cols);
+    return encoded*(g===core ? .25 : g===rim ? .5 : 1)-4;
   }
   function sample(base){
     return (x,z,edge)=>{
-      const d=margin(rim,x,z);
+      const d=margin(ridge,x,z);
       if(d<=0)return base(x,z,edge);
-      const inner=margin(core,x,z);
-      let y=read(rim,x,z);
+      const middle=margin(rim,x,z),inner=margin(core,x,z);
+      let y=read(ridge,x,z);
+      if(middle>0)y+=(read(rim,x,z)-y)*ease(middle/320);
       if(inner>0)y+=(read(core,x,z)-y)*ease(inner/80);
       if(edge)y=Math.min(y,Math.max(1.25,.48*y));
-      if(d>=320)return y;
+      if(d>=550)return y;
       const old=base(x,z,edge);
-      return old+(y-old)*ease(d/320);
+      return old+(y-old)*ease(d/550);
     };
   }
   function tint(color,x,y,z,slope){
-    const d=margin(rim,x,z);
+    const d=margin(ridge,x,z);
     if(d<=0)return;
     const a=x-X,b=z-Z;
     const cliff=slope<.87||a>358&&y<26;
@@ -53,20 +56,28 @@ export function islandRelief(bytes){
     const pad=lawn&&(Math.abs((b+400)-.68*(a+154))<19||Math.abs(a-45)<17&&b> -300||b> -144||a< -127);
     const [r,g,k]=beach?[.56,.46,.325]:cliff?[.398,.27,.163]:y<4?[.22,.176,.121]:
       pad?[.52,.455,.37]:lawn?[.26,.30,.15]:[.064,.129,.049];
-    const area=ease(d/310);
+    const area=ease(d/550);
     const t=area*(.94+.14*Math.sin(.075*a+.035*b)+.09*Math.cos(.053*b-.063*a)+.1*Math.sin(.12*b+.09*a));
     color.setRGB(color.r*(1-area)+t*r,color.g*(1-area)+t*g,color.b*(1-area)+t*k);
   }
-  return {sample,tint,occupied:(x,z)=>developed(x-X,z-Z)||annex(x-X,z-Z),intersects:(x,z,s)=>hits(rim,x,z,s,s),
-    spacing:(x,z,w,h)=>hits(core,x,z,w,h)?8:hits(rim,x,z,w,h)?32:256,
+  return {sample,tint,occupied:(x,z)=>developed(x-X,z-Z)||annex(x-X,z-Z),intersects:(x,z,s)=>hits(ridge,x,z,s,s),
+    spacing:(x,z,w,h)=>hits(core,x,z,w,h)?8:hits(rim,x,z,w,h)?32:hits(ridge,x,z,w,h)?64:256,
     // Interior cuts along changes of resolution must match the coarse face.
-    boundary:(x,z)=>Math.abs(margin(core,x,z))<.01||Math.abs(margin(rim,x,z))<.01};
+    boundary:(x,z)=>Math.abs(margin(core,x,z))<.01||Math.abs(margin(rim,x,z))<.01||Math.abs(margin(ridge,x,z))<.01};
 }
 
 async function surface(pack,readPack){
   const bytes=Uint8Array.from(atob(await readPack(pack)),c=>c.charCodeAt(0));
   const decoded=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   return islandRelief(new Uint8Array(await new Response(decoded).arrayBuffer()));
+}
+
+// LP1's upper sections were gone in the 17 Dec 2026 report. The switch
+// dates represent that observation and the contracted end of works (JST).
+// Neither is an observation of the actual start or completion of removal.
+export function padOneAt(epoch){
+  if(epoch<Date.UTC(2026,11,16,15))return 'Pad1';
+  return epoch>=Date.UTC(2027,2,31,15)?'Base1':'Strip1';
 }
 
 // Reuse two small Blender meshes. Ground the trees in the final triangles,
@@ -78,7 +89,8 @@ function populate(T,model,land,material){
   const shapes=new Map(),cliffs=[],grove=[];
   model.traverse(m=>{
     if(!m.isMesh)return;
-    if(m.name==='Canopy'||m.name==='Cliff'){shapes.set(m.name,m.geometry);return;}
+    if(m.name==='Pad1')shapes.set(m.name,m.geometry);
+    if(['Canopy','Cliff','Strip1','Base1'].includes(m.name)){shapes.set(m.name,m.geometry);return;}
     const copy=m.clone();copy.material=material;copy.layers.enable(12);
     root.add(copy);
   });
@@ -120,19 +132,23 @@ function populate(T,model,land,material){
     mesh.name=key;mesh.layers.enable(12);root.add(mesh);
   }
   land.root.add(root);
-  return ()=>{root.removeFromParent();root.children.forEach(m=>{if(m.isInstancedMesh)m.dispose();});};
+  const pad=root.getObjectByName('Pad1');
+  return {
+    date(epoch){pad.geometry=shapes.get(padOneAt(epoch))??shapes.get('Pad1');},
+    dispose(){root.removeFromParent();root.children.forEach(m=>{if(m.isInstancedMesh)m.dispose();});}
+  };
 }
 
 export function yoshinobu(T,{scene,readPack,decode,packs,material}){
-  let active,remove,model,relief,pending=false,closed=false,retryAt=0;
+  let active,layer,model,relief,pending=false,closed=false,retryAt=0;
   const free=g=>g?.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
   function detach(){
-    remove?.();remove=null;
+    layer?.dispose();layer=null;
     if(active&&scene.userData.coastalLand===active)active.refine(null,relief);
     active=null;
   }
   return {
-    update(chart,camera){
+    update(chart,camera,epoch){
       const land=scene.userData.coastalLand;
       const near=chart&&Math.hypot(camera.x-X,camera.z-Z)<(active?22600:20500);
       if(active&&(!near||active!==land||!land?.tiles))detach();
@@ -151,8 +167,9 @@ export function yoshinobu(T,{scene,readPack,decode,packs,material}){
       }
       if(!active&&model&&relief){
         land.refine(relief);active=land;
-        remove=populate(T,model,land,material);
+        layer=populate(T,model,land,material);
       }
+      layer?.date(epoch);
       return pending;
     },
     dispose(){closed=true;detach();free(model);}

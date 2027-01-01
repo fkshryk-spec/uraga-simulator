@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {registerHooks} from 'node:module';
-import {islandRelief,yoshinobu} from '../src/yoshinobu.js';
+import {islandRelief,yoshinobu,padOneAt} from '../src/yoshinobu.js';
 import * as T from '../vendor/three.module.min.js';
 import {voyageProjection} from '../src/offshore.js';
 
@@ -25,10 +25,11 @@ async function model(){
   return glb.scene;
 }
 
-test('吉信の地形は二段階で細分化し、外縁と別海域を変えない',()=>{
+test('吉信の地形は三段階で細分化し、外縁と別海域を変えない',()=>{
   assert.equal(sample(4000,4000),-900);
   assert.equal(relief.spacing(origin.x,origin.z,16,16),8);
   assert.equal(relief.spacing(origin.x-1400,origin.z,64,64),32);
+  assert.equal(relief.spacing(origin.x-4000,origin.z-3000,64,64),64);
   assert.equal(relief.spacing(0,0,256,256),256);
   assert.throws(()=>islandRelief(new Uint8Array(4)));
 });
@@ -55,6 +56,12 @@ test('大型組立棟と二組の鉄塔を共通の造成面に置き、旧塔�
   }
   assert.equal(g.children.filter(c=>c.name.startsWith('Pad')).length,2);
 });
+test('第一射点は日本時間の基準日で撤去前・途中・工期後の推定を切替',()=>{
+  for(const [time,old,next] of [[Date.UTC(2026,11,16,15),'Pad1','Strip1'],[Date.UTC(2027,2,31,15),'Strip1','Base1']]){
+    assert.equal(padOneAt(time-1),old);
+    assert.equal(padOneAt(time),next);
+  }
+});
 test('範囲外で取得せず待機中と再入域で重複せず、桜島側の地形を解除しない',async()=>{
   const scene=new T.Scene(),root=new T.Group(),material=new T.MeshLambertMaterial();
   const chart={},packs={yoshinobu:1,yoshinobuDem:2};
@@ -68,6 +75,17 @@ test('範囲外で取得せず待機中と再入域で重複せず、桜島側�
   for(let n=0;n<100&&layer.update(chart,origin);n++)await new Promise(r=>setTimeout(r,5));
   assert.equal(root.children.length,1);
   assert.ok(detail);
+  const pad=root.getObjectByName('Pad1'),works=pad.geometry;
+  assert.equal(root.getObjectByName('Strip1'),undefined);
+  assert.equal(root.getObjectByName('Base1'),undefined);
+  const top=()=>new T.Box3().setFromBufferAttribute(pad.geometry.attributes.position).max.y;
+  const during=top();
+  layer.update(chart,origin,Date.UTC(2026,9,1));
+  assert.ok(top()>during);
+  layer.update(chart,origin,Date.UTC(2027,3,1));
+  assert.ok(top()<during);
+  layer.update(chart,origin,Date.UTC(2027,0,1));
+  assert.equal(pad.geometry,works);
   assert.equal(layer.update(chart,point(21700,0)),false);
   assert.equal(root.children.length,1);
   const other={};detail=other;

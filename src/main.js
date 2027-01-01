@@ -175,7 +175,7 @@ function run(){
   group.label='浦賀水道';
   const extraGroup=document.createElement('optgroup');extraGroup.label='おまけ・東京湾／追加船';extraGroup.dataset.bay='true';
   for(const o of [...group.children]){
-    if((shipRegister[o.value]?.carrierPeriod||shipRegister[o.value]?.periodExtra)||/^(liner1912|escort248|escort150|escort161|escort133|opv90|transport80|transport120|lha257|escort190|usCruiser|usCarrier|carrier337|historic132|kurofune|historic263|destroyer129|destroyer118a|destroyer118b|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
+    if((shipRegister[o.value]?.carrierPeriod||shipRegister[o.value]?.periodExtra)||/^(liner1912|escort197|escort248|escort150|escort161|escort133|opv90|transport80|transport120|lha257|escort190|usCruiser|usCarrier|carrier337|historic132|kurofune|historic263|destroyer129|destroyer118a|destroyer118b|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
   }
   select.append(extraGroup);
   let flow='archive',chosenEpoch=presetTime(12),drift=true,previewEpoch=null,sky='fair';
@@ -1579,7 +1579,7 @@ function run(){
     t('zoneName',area+(z.crossing?tr(' ／ 横断・要避航',' · Crossing'):z.id?z.wrong?tr(' ／ 逆航注意',' · Wrong way'):z.north?tr(' ／ 北航',' · North'):tr(' ／ 南航',' · South'):sim.mode==='outside'?tr(' ／ 進入で終了',' · Stay clear'):sim.mode==='harumi'?tr(' ／ 晴海ふ頭',' · Harumi'):''));
     $('zoneName').classList.toggle('wrong',!!z.wrong);
     t('edgeDist',(z.limit?tr('対水 12 kt　','STW 12 kt · '):'')+tr('航路端 ','Edge ')+formatDistance(z.distance));
-    const yoko=!sim.trip.pilotApproach&&offersWestExit(sim.mode)&&(sim.mode!=='inbound'||sim.trip.entered);
+    const yoko=!sim.trip.foilWest&&!sim.trip.pilotApproach&&offersWestExit(sim.mode)&&(sim.mode!=='inbound'||sim.trip.entered);
     $('exitCue').hidden=!yoko;
     if(yoko){
       const past=fromYokosukaLine(b), done=sim.trip.yokoExit;
@@ -1672,7 +1672,7 @@ function run(){
       $('notice').querySelector('span').textContent=sim.over?tr('制限速力 12 kt・減速してください','Reduce speed · Limit 12 kt'):tr('水深と船底余裕を確認','Check depth and clearance');
       if(sim.mode==='ondoKure'&&!sim.over)$('notice').querySelector('span').textContent=tr('現況水深・船底余裕は未確認','Actual depth and clearance unknown');
     }else if(sim.over){
-      $('notice').querySelector('b').textContent=tr('速力注意','Speed warning');
+      $('notice').querySelector('b').textContent=foil&&z.id&&!sim.west?tr('航路内・速力注意','In fairway · Speed'):tr('速力注意','Speed warning');
       $('notice').querySelector('span').textContent=sim.west?.speedLimit?tr('減速してください · ','Slow down · ')+limitText(sim.mode,sim.west.speedLimit)+(sim.west.limitSOG?' SOG':' STW'):tr('対水12 kt超・減速してください','STW > 12 kt · Slow down');
     }
     if(rafts?.warning&&!sim.over&&!sim.shallowWarning){

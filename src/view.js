@@ -1062,7 +1062,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         if(finished)layer.dispose();else ryukyuHarbors=layer;
       }).catch(e=>{ryukyuHarbors=false;console.warn('Ferry harbors',e);}).finally(()=>{ryukyuLoading=false;});
     }
-    if(ryukyuLoading||ryukyuHarbors&&ryukyuHarbors.update(ryukyuChart,camera.position,day))streaming=true;
+    if(ryukyuLoading||ryukyuHarbors&&ryukyuHarbors.update(ryukyuChart,camera.position,day,sim.epoch+sim.time*1000))streaming=true;
     streaming=env.surface.updateAriake(scene.userData.ariake?.visible,reduced||detail>=2||canvas.clientWidth<820)||streaming;
     streaming=surroundings(sim,overview)||streaming;
     streaming=portDetails(sim,plan,inBay)||streaming;

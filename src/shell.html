@@ -170,6 +170,7 @@
  <option value="destroyer129" data-en="129.5 m destroyer · Uraga northbound">駆逐艦 129.5m級　浦賀水道 北航</option>
  <option value="destroyer118a" data-en="118.5 m destroyer A · Uraga northbound">駆逐艦 118.5m級 A　浦賀水道 北航</option>
  <option value="destroyer118b" data-en="118.5 m destroyer B · Uraga northbound">駆逐艦 118.5m級 B　浦賀水道 北航</option>
+ <option value="escort197" data-en="197 m escort · Uraga northbound">護衛艦 197m級　浦賀水道 北航</option>
  <option value="escort248" data-en="248 m escort · Uraga northbound">護衛艦 248m級　浦賀水道 北航</option>
  <option value="escort150" data-en="150 m escort · Uraga northbound">護衛艦 150m級　浦賀水道 北航</option>
  <option value="escort161" data-en="161 m escort · Uraga northbound">護衛艦 161m級　浦賀水道 北航</option>
@@ -270,6 +271,7 @@
  <option value="usfrc" data-en="FRC · Small patrol vessel · 46.9392 m">巡視船（小型・FRC）46.9392m</option>
  <option value="liner1912" data-extra data-en="1912 Ocean Liner">1912年 大型客船</option>
  <option value="escort" data-en="151 m escort">護衛艦 151m級</option>
+ <option value="escort197" data-extra data-en="197 m escort">護衛艦 197m級</option>
  <option value="escort248" data-extra data-en="248 m escort">護衛艦 248m級</option>
  <option value="escort150" data-extra data-en="150 m escort">護衛艦 150m級</option>
  <option value="escort161" data-extra data-en="161 m escort">護衛艦 161m級</option>
@@ -721,7 +723,7 @@
  <p data-en="Red edges enclose Uraga and Nakanose. Amber dashes mark gates and the shared edge. Red and white mark the Uraga centre and A–B. The cyan dashes mark Line E.">赤線は浦賀水道・中ノ瀬航路の両端、橙破線は出入口と共通境界、赤白線は浦賀水道航路中央の目安と南側のA–B線、水色の破線はE線です。</p>
  <p data-en="Keep right in Uraga. Northbound only in Nakanose. Both routes have a 12 kt through-water limit except when crossing. Cross promptly and as perpendicularly as possible, giving way to traffic following the route.">浦賀水道航路は中央より右側、中ノ瀬航路は北航のみ。両航路とも横断時を除き対水12 kt以下。横断はできる限り直角に、速やかに。衝突のおそれがあるときは航路に沿う船を避けます。</p>
  <p data-en="A 10 m boat may use the route. The stay-outside exercise ends on entry. Escort and container exercises assume a prescribed voyage for ships of 50 m or more. Keep right while following the route. Northbound exercises also allow the Yokosuka departure below.">10 m艇は航路航行義務の対象外で、進入も可能です。「航路外コース」に限り進入で終了します。護衛艦とコンテナ船は50 m以上で指定区間を通る航海を想定し、航路に沿う間は進行方向の右側を航行します。北航中は下記の横須賀向け離脱も選べます。</p>
- <p data-en="The exercise infers a crossing on side entry within 15° of perpendicular while making way. This tolerance and exercise boundaries are simulation aids. STW above 12 kt triggers an advisory in the fairway except during crossings.">横断は側方から直角±15°以内で入り、同方向へ横切り続ける場合に推定。角度の許容値と暗転はシミュレーション用の設定です。航路内では横断時を除き、対水速力が12 ktを超えると警告します。</p>
+ <p data-en="The exercise infers a crossing on side entry within 15° of perpendicular while making way. This tolerance and exercise boundaries are simulation aids. The fairway limit is 12 kt through water except when crossing. The simulator warns at 13 kt.">横断は側方から直角±15°以内で入り、同方向へ横切り続ける場合に推定。角度の許容値と暗転はシミュレーション用の設定です。浦賀水道・中ノ瀬航路内は横断時を除き対水12 ktまで。ゲームの警告は対水13 ktからです。</p>
  <p data-en="Between Line E and the south gate, through traffic should keep east of A–B when northbound and west when southbound, so far as possible. The Uraga 12 kt zone ends at the gate. Virtual AIS marks are shown on the chart alone.">東京湾口のE線と浦賀水道航路を続けて通る船は、できる限りA–B中心線の東側を北航、西側を南航します。浦賀水道航路の12 kt制限は南口まで。バーチャルAISの1〜3号は海域図にのみ表示します。</p>
  <p data-en="STW is signed speed through water. Blue shows ground course and speed including current. Yellow shows heading. The white pointer is actual rudder, the gold triangle is the steering target including counter-rudder.">ログ速は前進を正、後進を負とする対水速力です。船首方位（HDG）と実際の進行方向（対地針路 COG）は異なる場合があります。実速力（SOG）は潮流込みの対地速力です。海域図では黄色が船首線、水色の実線が航跡、破線矢印がCOGです。舵角指示器の白い針が実舵角、金色の三角が当て舵を含む目標舵角です。ボタンは手動の指令を示します。護衛艦の12 kt時は中央から15°まで約7.5秒、30°まで約13.5秒かかります（1倍速のモデル値）。自動当て舵は回頭が止まる前に復舵を始めるため、目標いっぱいに達しないことがあります。</p>
  <p data-en="In 3D, Track toggles your recent track (mint, up to 2 NM), heading (solid amber) and ground vector (dashed cyan). The arrow shows where you would be in 3 minutes at your current COG and SOG. Chart controls are independent.">ミニマップの「実航跡」で、3Dの自船航跡（緑、直近2海里まで）、船首線（黄の実線）、対地針路（水色の破線）を切り替えます。矢印の先は今のCOG・SOGを保った場合の3分後の位置です。海図の表示は変わりません。</p>

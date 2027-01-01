@@ -118,7 +118,7 @@ test('Suez open leaves allow the channel between them, both in local and long vo
 });
 
 test('Ondo admits civilian and patrol craft within limits, excluding short naval vessels',()=>{
-  const banned=new Set(['patrol428','jplh150','jplh140','jpl120','jpl95','jpl89','jpm72','jpm56','jps46','jps50','jpc35','jpc30','jpc23','jcl20','usnsc','usopc','usfrc','escort','escort190','escort248','escort161','escort150','escort133','destroyer118b','destroyer118a',
+  const banned=new Set(['patrol428','jplh150','jplh140','jpl120','jpl95','jpl89','jpm72','jpm56','jps46','jps50','jpc35','jpc30','jpc23','jcl20','usnsc','usopc','usfrc','escort','escort190','escort197','escort248','escort161','escort150','escort133','destroyer118b','destroyer118a',
     'destroyer129','historic132','historic263','kurofune','usCruiser','usCarrier','lha257','carrier337','opv90','transport80','transport120',
     'battleship223','carrier261','carrier248','cruiser204a','cruiser204b','cruiser204c','cruiser201','cruiser162a','cruiser162b','cruiser175','destroyer134','destroyer118c',
     'carrier257b','carrier257a','light205b','light205a','light216','light193a','light193b','carrier219a','carrier219b','carrier260','carrier266']);

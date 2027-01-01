@@ -23,7 +23,7 @@ const groups={
 // independent rudders. Leave single-rudder and pod vessels on their own gear.
 const unassistedTwins={
   cadetNippon:170,cadetKaiwo:170,
-  escort:180,escort248:135,escort150:180,escort161:165,escort133:185,transport80:180,opv90:180,lha257:130,escort190:150,usCruiser:155,icebreaker:110
+  escort:180,escort197:150,escort248:135,escort150:180,escort161:165,escort133:185,transport80:180,opv90:180,lha257:130,escort190:150,usCruiser:155,icebreaker:110
 };
 export const DOCK_ENTRY_KT=6;
 export function dockingGear(spec){

@@ -11,7 +11,7 @@ import {tick,advanceFrame} from '../src/simulation.js';
 import {snapshot,restore} from '../src/voyage-log.js';
 
 const twin=['ropax','ferry144','ferry199','roro','cable'];
-const withoutJets=['destroyer134','destroyer118c','opv90','transport80','lha257','cadetNippon','cadetKaiwo','escort','escort248','escort161','escort150','escort133','escort190','usCruiser','icebreaker',
+const withoutJets=['destroyer134','destroyer118c','opv90','transport80','lha257','cadetNippon','cadetKaiwo','escort','escort197','escort248','escort161','escort150','escort133','escort190','usCruiser','icebreaker',
   'historic132','destroyer129','destroyer118a','destroyer118b','light205b','light205a','light216','light193a','light193b','carrier219a','carrier219b'];
 const single=['cadetGinga','cadetSeiun','cargoFerry121','container','container364','container400','tanker','vlcc','lng','bulk190','cape290','pctc'];
 function trial(key,order={},kt=0){

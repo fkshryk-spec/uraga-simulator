@@ -86,9 +86,16 @@ function coastMaterial(base,grids,gonoura,sakura,izu){
         vec3 surface=sqrt(max(lavaTone,vec3(.001)));
         float relief=dot(n,normalize(vec3(-.52,.47,.65)))-.46;
         float cliff=1.-smoothstep(.41,.91,n.y);
-        float bands=sin(.87*wp.y+.019*coast.x+.064*coast.y+3.*b.g);
+        float head=smoothstep(295.,399.,coast.x)*(1.-smoothstep(340.,670.,abs(coast.y)));
+        float beds=wp.y+.175*(coast.x-475.)-.065*coast.y+1.8*(b.g-.5);
+        float bands=.65*sin(1.55*beds)+.35*sin(3.22*beds+.8*a.a);
+        surface*=mix(vec3(1.),vec3(.78,.83,.92),head*(1.-smoothstep(2.,9.,wp.y)));
+        // Shade a shallow, wet strip on the strand without lowering the DEM.
+        float beachMask=(1.-smoothstep(115.,260.,coast.x))*smoothstep(-95.,12.,coast.y);
+        float wet=beachMask*smoothstep(.77,.96,n.y)*(1.-smoothstep(.55,2.65,wp.y+.57*(b.g-.5)));
+        surface*=mix(vec3(1.),vec3(.64,.69,.76),wet);
         float tooth=.31*(crowns.a-.5)+.26*(b.g-.5)+.23*(a.a-.5);
-        surface*=clamp(.67+.40*mix(max(sun,0.),.40,overcast)+.34*relief+tooth+.079*cliff*bands,.38,1.23);
+        surface*=clamp(.67+.40*mix(max(sun,0.),.40,overcast)+.34*relief+tooth+.16*cliff*bands,.38,1.23);
         col=mix(col,surface,sector*.94);
       }
     }

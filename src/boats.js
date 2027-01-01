@@ -1,7 +1,7 @@
 import {createCutter,updateCutter} from './cutter-model.js';
 import * as THREE from 'three';
 import historicProxy from '../data/historic263-proxy.json' with {type:'json'};
-import {escort248} from './escort248.js';
+import {escort197,escort248} from './escort248.js';
 import {workFrames,workShape} from './work-models.js';
 import {simpleCurtain} from './works-view.js';
 import {escort161} from './escort161.js';
@@ -765,6 +765,7 @@ const models = new Map([
   // The historic destroyers share a station grid. Overall dimensions come
   // from the individual records, with different deck plans per class.
   ...['destroyer129','destroyer118a','destroyer118b'].map(key=>[key,[129.5,11.2,g=>periodDestroyer(g,key)]]),
+  ['escort197', [197, 33, escort197]],
   ['escort248', [248, 38, escort248]],
   ['escort150', [150, 16.4, escort150Base]],
   ['escort161', [161, 21, escort161]],

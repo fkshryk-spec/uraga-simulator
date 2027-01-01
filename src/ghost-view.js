@@ -7,7 +7,7 @@ import {towHeight} from './asd-physics.js';
 // Ghosts are draw-only. Never add another player's boat to the AIS list,
 // pilot AI, forecast silhouettes or ship traffic that feeds collision tests.
 const civilian=new Set(('pleasure oceanYacht container cargo container400 container364 liner1912 ferry icebreaker pctc roro cable bunker95 izu118 cargoFerry121 ferry73 ferry144 ferry145 ferry199 cruise230 ferry224 coastal499 box499 oil499 cement499 bulk190 cape290 lng tanker jetfoil jetfoil30 passenger polarCruise fishing generalCargo jpCoaster utility tug survey vehicleCarrier shirahama').split(' '));
-const domestic=new Set('kurofune escort escort133 escort150 escort161 escort248 opv90 transport80 transport120 lha257 carrier337 escort190 usCarrier usCruiser historic132 historic263 destroyer129 destroyer118a destroyer118b'.split(' '));
+const domestic=new Set('kurofune escort escort133 escort150 escort161 escort197 escort248 opv90 transport80 transport120 lha257 carrier337 escort190 usCarrier usCruiser historic132 historic263 destroyer129 destroyer118a destroyer118b'.split(' '));
 for(const id of periodKeys)domestic.add(id);
 
 // Never accept geometry URLs or material definitions from the network.

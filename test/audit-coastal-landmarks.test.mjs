@@ -45,3 +45,29 @@ test('projection keeps the closer surface regardless of triangle order and elimi
   assert.deepEqual(near,rasterize(p,[3,4,5,0,1,2],m,4,4));
   assert(rasterize(p,[6,7,8],m,4,4).every(v=>v===0));
 });
+
+import * as T from '../vendor/three.module.min.js';
+import {captureProjection} from '../scripts/audit-coastal-landmarks.mjs';
+
+test('stored ship camera reprojects physical pixels with native desktop/mobile shifts and sub-viewports',()=>{
+  for(const [w,h,dy,W,H] of [[1360,768,53,1196,675],[844,390,31,742,343]]){
+    const c=new T.PerspectiveCamera(55,w/h,.075,40000),origin={x:-850000,z:1729000};
+    c.position.set(origin.x+400,12,origin.z+1000);
+    c.lookAt(origin.x,32,origin.z);
+    c.setViewOffset(w,h,0,dy,w,h);c.updateMatrixWorld();
+    const frame={css:[w,h],drawingBuffer:[W,H],res:[W,H],view:c.view,
+      projectionMatrix:c.projectionMatrix.toArray(),matrixWorldInverse:c.matrixWorldInverse.toArray(),
+      cam:[...c.position.toArray(),...c.quaternion.toArray(),c.fov]};
+    for(const viewport of [[0,0,W,H],[10,15,W-100,H-40]]){
+      const [x,y,a,b]=viewport;
+      const m=new T.Matrix4().fromArray(captureProjection(T,{...frame,viewport},origin));
+      const q=new T.Vector3(0,32,0).applyMatrix4(m);
+      assert.ok(Math.abs((1+q.x)*W/2-(x+a/2))<1e-6);
+      assert.ok(Math.abs((1-q.y)*H/2-(H-y-b/2-dy*b/h))<1e-6);
+      for(const key of ['matrixWorldInverse','projectionMatrix','view','drawingBuffer','viewport']){
+        const bad={...frame,viewport};delete bad[key];
+        assert.throws(()=>captureProjection(T,bad,origin));
+      }
+    }
+  }
+});

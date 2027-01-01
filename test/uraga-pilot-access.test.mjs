@@ -26,14 +26,14 @@ test('Uraga | all four merchant transits accept both modes at the actual launch 
   for(const {scenario,route,key} of cases){
     const s=launch(scenario);
     if(route==='north'&&key==='jetfoil30'){
-      // The small hydrofoil starts in the northbound lane, without an
+      // The small hydrofoil starts west of the fairway, without an
       // offshore pilot leg. Both navigation modes must still be available.
       assert.equal(pilotBoarding(scenario),null);
-      assert.equal(s.zone.id,'uraga');
-      assert.equal(s.zone.north,true);
+      assert.equal(s.zone.id,null);
+      assert.ok(s.trip.foilWest);
       assert.ok(!s.pilotStation&&!s.trip.pilotApproach&&!s.trip.pilotLeg);
-      assert.match(ja(s),/浦賀北航.*北口/);
-      assert.match(en(s),/northbound.*north exit/i);
+      assert.match(ja(s),/浦賀水道航路の西側/);
+      assert.match(en(s),/west of the Uraga fairway/i);
     }else if(route==='north'){
       assert.equal(s.zone.id,null,scenario);
       assert.ok(s.trip.pilotApproach,scenario);
@@ -53,9 +53,9 @@ test('Uraga | all four merchant transits accept both modes at the actual launch 
 test('Uraga | the hydrofoil passes the north exit from the south entrance without a pilot leg',()=>{
   const s=launch('jetfoil30');
   assert.ok(setAutomatic(s,'route'));
-  advanceFrame(s,1200);
-  assert.equal(s.zone.id,'uraga');
-  assert.equal(s.zone.north,true);
+  advanceFrame(s,480);
+  assert.equal(s.zone.id,null);
+  assert.ok(s.own.speed>12*.51445);
   assert.equal(s.automatic?.mode,'route');
   manualControl(s);
   assert.ok(setAutomatic(s,'avoid'));
@@ -103,4 +103,44 @@ test('Uraga | unsupported branches and a free voyage show a specific reason in b
   assert.match(ja(s),/自由航行/);
   assert.match(en(s),/Free sailing/);
   assert.equal(setAutomatic(s,'route'),false);
+});
+
+import {courseGuide} from '../src/passage.js';
+import {bayTrialLine} from '../src/bay-trial-line.js';
+import {zone,routes} from '../src/zones.js';
+import {KNOT,setCruise} from '../src/dynamics.js';
+
+test('Foil | both simulated west tracks stay outside the two fairways under automatic control',()=>{
+  for(const id of ['jetfoil30','jetfoil30-south']){
+    const s=launch(id);
+    assert.ok(setAutomatic(s,'route'));
+    const guide=courseGuide(s);
+    assert.equal(guide.source,guide.path);
+    assert.equal(guide.path.length,bayTrialLine(s.mode,'jetfoil30').length);
+    let max=0;
+    for(let i=0;i<1300&&!s.ended;i++){
+      advanceFrame(s,1);
+      assert.equal(s.zone.id,null);
+      assert.ok(s.zone.distance>300);
+      assert.ok(!s.over);
+      max=Math.max(max,s.own.speed/KNOT);
+    }
+    assert.equal(s.ended,'passed');
+    assert.ok(max>=25);
+  }
+});
+
+test('Foil | warning uses own speed through water inside either route, never target speed',()=>{
+  for(const r of routes)for(const knots of [11.8,12,12.3,12.9,13,13.1]){
+    const s=launch('jetfoil30'),b=s.own;
+    const [a,q]=r.axis;
+    Object.assign(b,{x:(a.x+q.x)/2+150,z:(a.z+q.z)/2,heading:Math.atan2(q.x-a.x,a.z-q.z),speed:knots*KNOT});
+    setCruise(b,knots);
+    s.zone=zone(b);
+    assert.equal(s.zone.id,r.id);
+    setWater(s,Date.UTC(2026,4,20,3),()=>({vx:0,vz:knots>=13?2:-2}));
+    advanceFrame(s,1/60);
+    assert.equal(s.over,knots>=13,`${r.id} ${knots} kt -> ${b.speed/KNOT}`);
+    assert.equal(s.ended,null);
+  }
 });

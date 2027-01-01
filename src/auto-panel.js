@@ -50,6 +50,7 @@ export function courseHint(sim,options,tr){
     if(sim.west)return sim.west.route.sakura?
       tr('桜島航路を追従。自動接岸は鹿児島本港発の79 m級のみ。','Sakurajima crossing. Auto berth requires the 79 m ferry from Kagoshima.'):
       tr('鳥羽〜伊良湖を追従。港内の目標点まで。','Toba–Irago to the harbour waypoint.');
+    if(sim.trip?.foilWest)return tr('浦賀水道航路の西側を追従します（推定）。','Simulated track west of the Uraga fairway.');
     if(sim.trip?.pilotApproach)return tr('水先人乗船地点から南口を経て北口まで追従します。','Northbound from the pilot station via the south entrance to the north exit.');
     if(sim.mode==='inbound'&&!sim.trip?.entered)return tr('E線から浦賀南口を経て北口まで追従します。','Follow from Line E through Uraga to the north exit.');
     return sim.mode==='south'||sim.mode==='outbound'?

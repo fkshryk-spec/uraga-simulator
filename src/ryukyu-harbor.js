@@ -93,10 +93,10 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
     }).catch(e=>{failures.add(frame.key);console.warn('Alternate ferry berth',e);}).finally(()=>{diversionLoading=false;});
   }
   return {
-    update(chart,camera,day){
+    update(chart,camera,day,epoch){
       secondary(chart,camera);
       const mountainBusy=volcano?.update(chart,camera,day);
-      const coastBusy=launchCoast?.update(chart,camera);
+      const coastBusy=launchCoast?.update(chart,camera,epoch);
       const portBusy=ports?.update(chart,camera,day);
       let wanted,centre;
       if(chart)for(const port of chart.ports){

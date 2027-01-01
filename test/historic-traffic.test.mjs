@@ -14,7 +14,7 @@ test('historical naval hulls and service flags cannot enter civilian exercise or
   const sim=startWest(ships,'miami','container');
   const pos={x:sim.own.x+4000,z:sim.own.z};
   const military=['historic132','kurofune','escort','usCarrier','usCruiser','escort190','escort133','escort150','escort161',
-    'escort248','destroyer129','destroyer118a','destroyer118b'];
+    'escort197','escort248','destroyer129','destroyer118a','destroyer118b'];
   const entries=[
     ...military.map(name=>({spec:{...ships[name],name:''}})),
     {spec:ships.ferry144,isMilitary:true},

@@ -6,7 +6,7 @@ import {shipHeight} from './ship-height.js';
 const deckLevels={
   coastal499:2.15,box499:2.35,oil499:1.83,cement499:2.25,container:9.3,container364:13.7,container400:16.5,
   roro:7.6,cable:4.6,tanker:8,izu118:6.45,cargoFerry121:8.2,ferry73:6.3,ropax:7.2,ferry144:9.9,ferry145:10.32,ferry199:13.4,
-  ferry224:12.2,pleasure:1.1,escort:5.65,escort133:5.48,escort150:5.6,escort161:5.8,escort248:11.6,
+  ferry224:12.2,pleasure:1.1,escort:5.65,escort133:5.48,escort150:5.6,escort161:5.8,escort197:11.6,escort248:11.6,
   escort190:8.6,lng:15.1,bulk190:5.49,cape290:6.5,pctc:9.5
 };
 export function rescueView(T,scene,load){

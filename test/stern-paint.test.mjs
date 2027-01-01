@@ -7,6 +7,7 @@ test('stern lettering is scaled to the local transom, with clearance on each rak
   // Visual ranges estimated from stern views. Span includes the gaps between letters.
   for(const [kind,beam,deck,z,rake,lo,hi] of [
     ['escort133',14,5.35,66.375,0,.15,.19],
+    ['escort197',23.53,12,122.4*197/248,0,.12,.15],
     ['escort248',27.1,12,122.4,0,.08,.11],
     ['escort161',16.8,5.8,80.5,2.3,.26,.31],
     ['escort',13.8,5.58,75.5,2.8,.30,.34]

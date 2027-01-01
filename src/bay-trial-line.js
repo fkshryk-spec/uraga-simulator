@@ -1,3 +1,4 @@
+import {foilTrack} from './foil-track.js';
 import {centre,entrance} from './zones.js';
 import {unproject} from './coordinates.js';
 import harumi from '../data/harumi-passage.json' with {type:'json'};
@@ -29,8 +30,8 @@ const inbound=[{x:lineE.x+(lineE.x-gate.x)*extension,z:lineE.z+(lineE.z-gate.z)*
 
 export {up,down,inbound};
 // Same geometry as the helm. Do not reverse a northbound line into opposing traffic.
-export function bayTrialLine(mode){
+export function bayTrialLine(mode,model){
   if(mode==='harumiRun')return harumi;
-  const pts=({auto:up,north:up,south:down,outbound:down,inbound})[mode];
+  const pts=foilTrack(mode,model)??({auto:up,north:up,south:down,outbound:down,inbound})[mode];
   return pts?.map(p=>{const {lon,lat}=unproject(p);return [lon,lat]})??[];
 }

@@ -5,6 +5,7 @@ import {matteEnamel} from './paint.js';
 // with length overall. Rake is aft displacement per metre of vertical rise.
 const layouts={
   escort133:{count:3,size:.485,pitch:.965,y:3.78,z0:66.375,rake:0,colour:0xa7b1b7,draw:paint133},
+  escort197:{count:4,size:.51,pitch:.92,y:9.12,z0:122.4*197/248,rake:0,colour:0xa8b2b8,draw:paint197},
   escort248:{count:3,size:.55,pitch:1.05,y:9.12,z0:122.4,rake:0,colour:0xa8b2b8,draw:paint248},
   escort161:{count:4,size:.65,pitch:1.42,y:3.53,z0:78.2,rake:2.3/5.8,colour:0x9ba6ad,draw:paint161},
   escort:{count:4,size:.65,pitch:1.28,y:3.39,z0:72.7,rake:2.8/5.58,colour:0xa3aeb4}
@@ -47,6 +48,19 @@ export function paintStern(ctx,{width,height,size,pitch,count,draw},name){
     }
     ctx.stroke();ctx.restore();
   });
+}
+
+function paint197(stroke){
+  stroke(0,[[.08,.25],[.23,.24,.39,.15],[.06,.65,.32,.85],[.83,1.23,.74,.14],[.8,.36,.98,.5]]);
+  stroke(1,[[.21,.4],[.16,.61,.23,.71],[.36,.31,.67,.42],[1.03,.52,.76,.75],[.53,.93,.37,.59]]);
+  stroke(1,[[.53,.24],[.68,.82,.42,.96]]);
+  stroke(2,[[.31,.09],[.49,.16,.7,.17]]);
+  stroke(2,[[.16,.44],[.38,.34,.57,.34],[.85,.37,.72,.68],[.65,.83,.34,.95]]);
+  stroke(3,[[.36,.12],[.32,.51,.09,.87]]);
+  stroke(3,[[.06,.4],[.59,.21,.55,.49],[.53,1.07,.29,.87]]);
+  stroke(3,[[.7,.35],[.82,.45,.9,.72]]);
+  stroke(3,[[.68,.09],[.75,.21]]);
+  stroke(3,[[.82,.04],[.9,.16]]);
 }
 
 function paint133(stroke){

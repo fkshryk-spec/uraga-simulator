@@ -6,6 +6,7 @@ import {commandSpeed,indicated} from './orders.js';
 import {depthAt} from './depth.js';
 import {unproject} from './coordinates.js';
 import {safeWater} from './traffic-water.js';
+import {foilTrack} from './foil-track.js';
 import {up,down,inbound} from './bay-trial-line.js';
 import {zone,entranceInfo} from './zones.js';
 import {nearestLeg} from './passage.js';
@@ -24,6 +25,7 @@ function track(sim){
   const {trip,mode}=sim;
   if(sim.freeSailing||trip?.yokoLeaving||trip?.yokoExit)return null;
   if(sim.west)return sim.west.route.iseFerry||sim.west.route.sakura?sim.west.path:null;
+  if(trip?.foilWest)return foilTrack(mode,sim.own.spec.model);
   const inside=sim.zone?.id==='uraga';
   if(southbound(sim))return inside||trip?.exited?down:null;
   const approaching=!sim.zone?.id&&trip?.position?.southOfGate;
@@ -114,6 +116,7 @@ function rejoin(sim,b,point){
     if(!safeWater(sim,b,p,4))return false;
     if(!sim.west){
       const area=zone(p);
+      if(sim.trip?.foilWest){if(area.id)return false;continue;}
       if(area.id){
         if(area.id!=='uraga'||area.north===southbound(sim)||sim.trip?.exited)return false;
       }else{
@@ -164,13 +167,15 @@ function guide(sim,s,path){
     s.intercept={...point};
   }else s.intercept=null;
   s.blocked=false;
-  const cruise=!v?11.7:part?(leg===1||leg===18?5:leg<=4||leg>=14?8:leg<=6||leg===13?11:part>=185?13:16.3):
+  const westFoil=!v&&sim.trip?.foilWest;
+  const cruise=westFoil&&!sim.zone.id&&sim.zone.distance>300?30:!v?11.7:part?(leg===1||leg===18?5:leg<=4||leg>=14?8:leg<=6||leg===13?11:part>=185?13:16.3):
     (i===1||i>=path.length-2?4:9);
   const under=depthAt(unproject(b));
   s.speed=Math.min(cruise,b.spec.maxKnots,v?.speedLimit??Infinity,
     sim.crossing?.stop?0:sim.crossing?.reason||(under!=null&&under<b.spec.draft*1.35)?5:Infinity,out?6:Infinity);
   s.stage=out?'rejoin':approach?'approach':'route';
   s.reason=out?['横偏位大・減速して合流','Off track · slow to rejoin']:
+    westFoil?['航路西側・模擬経路','Simulated track west of fairway']:
     !v&&sim.trip?.pilotApproach?['水先人乗船地点から浦賀南口へ','Pilot station to south entrance']:
     !v&&sim.mode==='inbound'&&!sim.trip?.entered?['E線から浦賀南口へ','Line E to south entrance']:
     !v&&sim.trip?.exited?['浦賀南口からE線へ','South entrance to Line E']:

@@ -21,7 +21,7 @@ const classes={
   destroyer129:['historical','jp','destroyer'],destroyer118a:['historical','jp','destroyer','A'],
   destroyer118b:['historical','jp','destroyer','B']
 };
-for(const id of ['escort','escort133','escort150','escort161','escort248'])classes[id]=['current','jp','escort'];
+for(const id of ['escort','escort133','escort150','escort161','escort197','escort248'])classes[id]=['current','jp','escort'];
 for(const id of periodKeys)classes[id]=['historical','jp',ships[id].carrierType,'· '+(ships[id].carrierPeriod||ships[id].periodExtra)];
 const headings=[['時代','Era'],['国','Nation'],['艦種','Type'],['型','Class'],['全長','Length overall']];
 export function navalChoices(vessels,en=false){

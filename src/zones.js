@@ -120,6 +120,15 @@ export function zone(p,previous){
   return {id:null,limit:false,wrong:false,crossing:false,...nearest};
 }
 export function trainingResult(mode,previous,current,p,trip){
+  // The small foil's west-side trip does not require entry at a fairway gate.
+  // zone() still evaluates crossings, lane and speed on every physics step.
+  if(trip.foilWest){
+    trip.position=entranceInfo(p);
+    const sign=mode==='north'?-1:1;
+    const gate=uraga[sign<0?6:4];
+    if(!current.id&&p.x<gate.x&&p.x>=gate.x-1750&&(p.z-gate.z)*sign>=0)return 'passed';
+    return null;
+  }
   // Boarded inbound exercises now begin south of the Uraga gate. The
   // separate E-line exercise still checks its original offshore crossing.
   if(trip.pilotApproach){

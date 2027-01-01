@@ -245,6 +245,7 @@ function elevationSample(lon,lat,coast){
     coast.detail=((a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v)/127;
   }
   const base=coarseElevation(lon,lat);
+  if(coast)coast.base=base;
   return (detailedNode(data,k,base)*(1-u)+detailedNode(data,k+1,base)*u)*(1-v)+
     (detailedNode(data,k+9,base)*(1-u)+detailedNode(data,k+10,base)*u)*v;
 }
@@ -382,7 +383,14 @@ function reliefPatch(T,lon,lat,dx,dy,n,material,forms){
       // The greatest possible increase is below 76 m, at e = 185 m.
       taper-=610*f*f*(3-2*f)*Math.min(1,185/e);
     }
-    const h=Math.max(1,e*Math.pow(clamp(inland/taper),.69));
+    let h=Math.max(1,e*Math.pow(clamp(inland/taper),.69));
+    // Low headlands often stand above the coarse cell, too. Restore part
+    // of that relief only where the detailed patch carries independent
+    // positive relief. Keep the foreshore lip and graded yards unchanged.
+    if(inland<1150&&h>1.55&&e<65&&coast.detail>.9&&e>coast.base+2){
+      const f=clamp((coast.detail-.9)*10)*clamp((65-e)/20)*clamp((e-coast.base-2)/6);
+      h+=Math.min(4,e-h)*f*clamp((h-1.55)/4)*clamp(inland/420)*.64;
+    }
     // The relief grid is much coarser than the Cienfuegos terminal. Keep
     // undulating grass below its deck and ease back to the city grade.
     const terminal=tropical&&a>-80.46&&a<-80.453&&b>22.138&&b<22.145;

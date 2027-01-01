@@ -1743,6 +1743,28 @@
         }
       ]
     },
+    "escort197": {
+      "name": [
+        "護衛艦 197m級",
+        "197 m escort"
+      ],
+      "note": [
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
+      ],
+      "refs": [
+        {
+          "title": [
+            "公表諸元",
+            "Published specifications"
+          ],
+          "scope": [
+            "全長 197 m　公表値",
+            "Length overall 197 m · Published figure"
+          ]
+        }
+      ]
+    },
     "escort248": {
       "name": [
         "護衛艦 248m級",

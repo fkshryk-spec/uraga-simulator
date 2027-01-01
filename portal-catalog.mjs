@@ -77,7 +77,7 @@ function areaDetail(p){
 
 export function portalCatalog(){
   const local=localFleet(),areas=[],seen=new Map(),ocean=new Map();
-  const uraga=new Set([...merchantRoutes.concat(patrolRoutes).map(v=>v.key),'escort150','escort133','escort161','escort248',...periodKeys]);
+  const uraga=new Set([...merchantRoutes.concat(patrolRoutes).map(v=>v.key),'escort150','escort133','escort161','escort197','escort248',...periodKeys]);
   for(const p of atlasCatalogue()){
     if(p.kind==='view')continue;
     if(p.route&&!ocean.has(p.region))ocean.set(p.region,fleet(p.region));

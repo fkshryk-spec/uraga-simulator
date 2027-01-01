@@ -142,7 +142,7 @@ test('Historical and icebreaking ship IDs keep distinct generic bilingual displa
 
 test('Bilingual vessel labels agree with launch options and sourced lengths',()=>{
   const shell=readFileSync(new URL('../src/shell.html',import.meta.url),'utf8');
-  for(const id of ['escort','escort150','escort133','escort161','escort248','historic263','historic132','destroyer129','destroyer118a','destroyer118b','usCarrier','usCruiser','kurofune']){
+  for(const id of ['escort','escort150','escort133','escort161','escort197','escort248','historic263','historic132','destroyer129','destroyer118a','destroyer118b','usCarrier','usCruiser','kurofune']){
     const source=sourceLedger.vessels[id], [ja,en]=source.name;
     const length=id==='usCruiser'?567*3048/10000:ships[id].length;
     assert.equal(ships[id].name,ja);

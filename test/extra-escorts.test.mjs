@@ -13,6 +13,7 @@ import coastline from '../data/coast.json' with {type:'json'};
 const land=makeCoast(coastline);
 const html=readFileSync(new URL('../src/shell.html',import.meta.url),'utf8');
 const dimensions=[
+  [197,33,22,7,13950,100000],
   [248,38,23.5,7.1,19950,112000],
   [161,21,12,6.2,7250,100000],
   [133,16.3,9,4.7,3900,70000]

@@ -33,3 +33,24 @@
 - **照合のみ**　国土地理院 [全国最新写真の撮影情報](https://maps.gsi.go.jp/xyz/seamlessphoto_spec/11/1769/842.geojson)（主な照合域は2025年8～10月）、JAXA [施設案内 p.2](https://www.jaxa.jp/projects/pr/brochure/files/centers02.pdf#page=2)（組立棟の高さ81m、幅64m、奥行34.5m）、[H-IIB初号機資料 pp.10–12](https://www.jaxa.jp/countdown/h2bf1/pdf/presskit_tnsc_j.pdf#page=10)（2009年の設備と移動経路）、日本宇宙少年団 [施設ジオラマ教材](https://learning-tanegashima-launch-site.yac-j.or.jp/diorama/map.html)（2022年、避雷鉄塔74.5m・75.5m、扉の寸法）。図面や写真の転用・商用改変・再配布を前提としない。旧点検塔と発射時の機体は置いていない。
 - **写真での外観照合**　[ウニウニ 2009年](https://commons.wikimedia.org/wiki/File:Osaki_Range.jpg)（CC BY-SA 3.0）、[NASA / Bill Ingalls 2014年](https://gpm.nasa.gov/image-gallery/gpm-launch-site-tanegashima-space-center)（NASA画像等利用方針）、nvs-live.com [2024年2月](https://commons.wikimedia.org/wiki/File:2024.2.17H3ロケットTF2打上げ.jpg)・[同年9月](https://commons.wikimedia.org/wiki/File:2024.09.26H-IIAロケット49号機_情報取集衛星レーダ8号機打上げ.jpg)（CC BY 4.0）、[Tane Sola たねそら](https://www.youtube.com/watch?v=VYQnBwZcMc0)（2024年、CC BY 3.0の静止画）。配布物に写真や動画は含めていない。
 - **自作模型**　scripts/yoshinobu.py から assets/ryukyu/yoshinobu.glb を生成。配置、補助棟、色、周囲の崖と樹木、個々のタンク寸法は外観から推定。模型、描画コードと地理院由来の地形の利用条件は区別する。
+
+## 吉信崎と遠洋の沿岸　2027年1月2日
+
+[地理院タイル](https://maps.gsi.go.jp/development/ichiran.html) 国土地理院。2027年1月2日取得分はdem_png z14、既存分はDEM5A。編集した標高合成格子だけを assets/ryukyu/yoshinobu-dem.gz に収録。[利用条件](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)。[航空写真の撮影時期](https://maps.gsi.go.jp/xyz/seamlessphoto_spec/11/1769/842.geojson) 2025年8〜10月分は位置関係の確認専用。[地質資料](https://ir.kagoshima-u.ac.jp/record/559/files/AN00408518_1988_003.pdf#page=4) は照合用。加工スクリプトは scripts/yoshinobu-relief.py。
+
+[JAXA調達結果2頁16番](https://stage.tksc.jaxa.jp/compe/zui/nendo/zui2026nendo.pdf#page=2)の吉信第一射点多目的避雷塔他撤去工事の契約期間は2026/10/16〜2027/3/31。実際の撤去日を示す記録ではない。[12月17日発信](https://x.com/tnsc_JAXA/status/2133483238974967816)は検索索引経由の本文で上部撤去中と読める。原画像は未取得。[施設資料](https://www.jaxa.jp/about/centers/tnsc/pdf/centers02.pdf#page=2)と[施設図](https://learning-tanegashima-launch-site.yac-j.or.jp/diorama/map.html)を参照。画像・図の再配布なし。
+ゲーム内の日本時間12月17日以降は第一射点の塔を下9/14節に、翌4月1日以降は基礎のみに切替。日付・残る節数・工期後の姿は推定。第二射点は維持。Blenderで独自作成した assets/ryukyu/yoshinobu.glb の Pad1、Strip1、Base1 のうち1個の幾何だけを配置。
+
+#### 海岸から見える塔
+
+2027-01-02照合。写真・図面・第三者モデルの転載なし。座標と寸法に基づく手続き生成。材質、各部寸法、窓、配色、塔頂は推定。
+
+- [神戸ポートタワー公式](https://www.kobe-port-tower.com/)・[古写真](https://www.kobe-port-tower.com/assets/images/home/about-pic.jpg)・[全日本タワー協議会](https://www.japantowers.jp/kobe_port_tower/)・[構造参考](https://clubsetoken.com/cn11/Kobe_Port_Tower.html)・[位置参考](https://en.wikipedia.org/wiki/Kobe_Port_Tower)。108m、展望階・低層開口を参照。古写真の撮影年不明。
+- [Matanzas 2018 p.26](https://cubamemorias.com/wp-content/uploads/2021/03/Anuario_Estadistico_Matanzas_2018.pdf#page=26)。Punta Mayaの灯高34mと塔高を区別。白色円筒、地盤上32mは概算。資料座標と約1km差があり[OSM位置](https://www.openstreetmap.org/node/4773926456)を参照。© OpenStreetMap contributors [ODbL](https://www.openstreetmap.org/copyright)。
+- Florida Lighthouse Association [Cape Florida](https://www.floridalighthouses.org/florida-lighthouses/cape-florida/) 95ft、[Key West](https://www.floridalighthouses.org/florida-lighthouses/key-west/) 86ft。位置参考 [Cape Florida](https://en.wikipedia.org/wiki/Cape_Florida_Light)・[Key West](https://en.wikipedia.org/wiki/Key_West_Lighthouse)。後者に73ft表記もあり基準差未解決。高さを確定値としない。
+
+収録先は src/port-profiles.js。このページの写真と図版は照合のみで、商用利用、改変、再配布の許諾は推定しない。地理院の標高のみ出典と加工表示を付して利用。OSMの帰属とODbLは維持。
+
+#### 浦賀水道の模擬経路
+
+[海上保安庁の案内](https://www.kaiho.mlit.go.jp/03kanku/yokosuka/04_info/Tokewan_kouhou/tokewan_kouhou.pdf#page=2)・[海上交通安全法第五条](https://laws.e-gov.go.jp/law/347AC0000000115)・[同施行規則第四条](https://laws.e-gov.go.jp/law/348M50000800009)を照合。ジェットフォイルの西側経路はゲーム内の地形と航路境界に基づく独自の試算。実航跡・指定経路ではなく実航海には使えない。

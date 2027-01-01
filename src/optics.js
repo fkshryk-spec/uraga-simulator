@@ -7,7 +7,7 @@ import {shipLabel} from './ship-label.js';
 const degrees=180/Math.PI;
 // Only the fixed 20× binoculars are restricted. The wing lookout and 7×
 // handheld binoculars are available on every player vessel.
-export const canUseWing=p=>p?.model==='escort'&&[undefined,'escort','escort248','escort150','escort161','escort133','escort190'].includes(p.appearance);
+export const canUseWing=p=>p?.model==='escort'&&[undefined,'escort','escort197','escort248','escort150','escort161','escort133','escort190'].includes(p.appearance);
 export const opticFov=(normal,zoom)=>2*degrees*Math.atan(Math.tan(normal/(2*degrees))/zoom);
 export const milPixel=(mil,focal)=>focal*Math.tan(mil/1000);
 export function rangeByMil(height,ticks){

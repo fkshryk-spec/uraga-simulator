@@ -16,13 +16,13 @@ async function load(path){
   const b=readFileSync(new URL('../assets/'+path+'.glb',import.meta.url));
   return (await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'')).scene;
 }
-test('Only existing four low-contrast transom masks, nine samples per glyph on actual hulls',async()=>{
+test('Only existing five low-contrast transom masks, nine samples per glyph on actual hulls',async()=>{
   const saved=globalThis.document;
   try{
     const context=new Proxy({canvas:{width:1024,height:256}},{get:(t,k)=>t[k]??(()=>{})});
     globalThis.document={createElement:()=>({getContext:()=>context})};
     let samples=0;
-    for(const id of ['escort133','escort','escort161','escort248']){
+    for(const id of ['escort133','escort','escort161','escort197','escort248']){
       const body=await load('fleet/'+id),mesh=body.children[0],spec=ships[id];
       mesh.material.side=T.DoubleSide;
       fitSternPaint(T,body,spec);fitSternPaint(T,body,spec);
@@ -39,7 +39,7 @@ test('Only existing four low-contrast transom masks, nine samples per glyph on a
         samples++;
       }
     }
-    assert.equal(samples,126);
+    assert.equal(samples,18*9);
     for(const id of ['escort150','escort190','transport80','transport120','container','usCarrier']){
       const body=new T.Group();body.add(new T.Mesh());
       fitSternPaint(T,body,ships[id]);

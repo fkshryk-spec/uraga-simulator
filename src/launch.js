@@ -236,7 +236,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(!timeEdited){$('Hour').value=h;$('Minute').value=m;}
     if(!ferry&&!polar)beforeNight=null;
   }
-  const secondary=o=>o.value.startsWith("cutter")||!!(vesselSpecs[o.value]?.carrierPeriod||vesselSpecs[o.value]?.periodExtra)||/^(liner1912|escort248|escort150|escort161|escort133|opv90|transport80|transport120|lha257|escort190|usCarrier|carrier337|usCruiser|historic132|kurofune|historic263|destroyer129|destroyer118a|destroyer118b|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
+  const secondary=o=>o.value.startsWith("cutter")||!!(vesselSpecs[o.value]?.carrierPeriod||vesselSpecs[o.value]?.periodExtra)||/^(liner1912|escort197|escort248|escort150|escort161|escort133|opv90|transport80|transport120|lha257|escort190|usCarrier|carrier337|usCruiser|historic132|kurofune|historic263|destroyer129|destroyer118a|destroyer118b|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
   function section(extra){
     bonus=extra;
     set('Settings',extra?'出航準備':'浦賀水道・東京湾',extra?'Prepare to sail':'Uraga Channel · Tokyo Bay');

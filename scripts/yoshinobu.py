@@ -104,15 +104,16 @@ box(0xb0b5b3,0,24,0,39,7,15)
 box(0x68757b,0,28,10,33,.2,1.2)
 save('VehicleHall')
 
-def tower(x,z,angle,side,height,offset):
+def tower(x,z,angle,side,height,offset,levels):
     place(x,z,18.5,angle)
     base=offset*side
     box(stone,base,0,-3,15,14,6.6)
+    if not levels:return
     def node(j,k):
         t=j/14
         a,b=((-1,-1),(1,-1),(1,1),(-1,1))[k%4]
         return (base-side*6.3*t+a*(2.05+4.4*(1-t)**2),b*(1.95+3.4*(1-t)**2),3.6+(height-3.85)*t)
-    for j in range(14):
+    for j in range(levels):
         c=red if j//2%2==0 else white
         for k in range(4):
             bar(c,node(j,k),node(j+1,k),.40-j*.009)
@@ -123,12 +124,18 @@ def tower(x,z,angle,side,height,offset):
         xa,xb=(p[0]+node(j,1)[0])/2,(q[0]+node(j+1,1)[0])/2
         bar(c,(xa,(-1)**j*1.4,p[2]),(xb,-(-1)**j*1.4,q[2]),.43)
         if j%2==0:box(c,xa,0,p[2],4,3,.34)
-    box(red,base-side*6.3,0,height-.45,4.5,4.4,.45)
+    if levels==14:
+        box(red,base-side*6.3,0,height-.45,4.5,4.4,.45)
+    else:
+        for k in range(4):bar(white,node(levels,k),node(levels,k+1),.22)
 
 # Approximate inert apron, in between launches. No vehicle, launch or effects.
-for i,(x,z,a,h) in enumerate(((246,-100,56,74.5),(45,-106,51,75.5))):
+# Alternative LP1 silhouettes share a single transform. No completion date
+# or exact height for the partially dismantled structure has been observed.
+for name,x,z,a,h,levels in [('Pad1',246,-100,56,74.5,14),('Strip1',246,-100,56,74.5,9),
+                             ('Base1',246,-100,56,74.5,0),('Pad2',45,-106,51,75.5,14)]:
     for side in (-1,1):
-        tower(x,z,a,side,h,26 if i==0 else (30 if side>0 else 24))
+        tower(x,z,a,side,h,26 if name!='Pad2' else (30 if side>0 else 24),levels)
     place(x,z,18.5,a)
     box(stone,0,0,-4,65,26,4.16)
     box(0x393936,0,-6,.18,17,13,.22)
@@ -146,7 +153,7 @@ for i,(x,z,a,h) in enumerate(((246,-100,56,74.5),(45,-106,51,75.5))):
             bar(grey,(u,-3,j*4.4),(-39-s*3,-3,(j+1)*4.4),.27)
             bar(grey,(u,-3,j*4.4),(u,2,(j+1)*4.4),.24)
     box(steel,-39,0,22,9,9,1)
-    save('Pad'+str(i+1))
+    save(name)
 
 for x,z,r in [(-205,-349,10.6),(-44,-393,6.8),(-12,-376,5.8),(-120,-280,5.9)]:
     place(x,z,18.4)

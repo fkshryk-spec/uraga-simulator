@@ -22,6 +22,24 @@ test('JCG 2022 port and district IDs are distinct and on one water graph',()=>{
     assert.equal(Boolean(seed),kind!=='est');
   }
 });
+test('Reviewed offshore candidates stay near their own district, while remaining estimates',()=>{
+  // Loose geographic regression bounds in degrees, not pilotage or legal limits.
+  const seeds=JSON.parse(readFileSync(new URL('../scripts/port-atlas-seeds.json',import.meta.url),'utf8'));
+  for(const [code,west,east,south,north] of [
+    ['YAG',134.69,134.74,34.73,34.78], // Himeji, not Akashi or Iwate
+    ['SGA',133.10,133.15,33.04,33.08], // Kuroshio, Kochi
+    ['SNJ',136.99,137.01,34.685,34.70], // north of Shinojima
+    ['HMC',138.30,138.32,37.80,37.825], // Hamochi River, Sado
+    ['FTX',137.10,137.13,36.785,36.81] // Shinminato, Toyama
+  ]){
+    const row=atlas.ports.find(p=>p[0]===code);
+    const [lon,lat]=atlas.nodes[row[4]];
+    assert.ok(lon>=west&&lon<=east&&lat>=south&&lat<=north,code);
+    assert.equal(row[6],'est');
+    assert.deepEqual(seeds.find(p=>p[0]===code)[4],[lon,lat]);
+  }
+});
+
 test('Offshore plans have no invented endpoints, monotonically increasing NM and reciprocal mileage',()=>{
   const plan=makePortNetwork(atlas);
   assert.equal(plan('YOK','YOK'),null);

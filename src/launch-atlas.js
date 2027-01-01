@@ -26,7 +26,7 @@ import {showNavalPicker} from './naval-picker.js';
 import {periodKeys} from './carrier-register.js';
 import {isMerchant} from './dynamics.js';
 // These hulls have a dedicated northbound scenario, not a set of merchant voyages.
-const uragaChoices=merchantRoutes.concat(patrolRoutes,['escort150','escort133','escort161','escort248','opv90','transport80','transport120','lha257','carrier337','usCruiser','usCarrier','kurofune','historic263','destroyer129','destroyer118a','destroyer118b',...periodKeys].map(key=>({key,scenario:key,route:'north'})),
+const uragaChoices=merchantRoutes.concat(patrolRoutes,['escort150','escort133','escort161','escort197','escort248','opv90','transport80','transport120','lha257','carrier337','usCruiser','usCarrier','kurofune','historic263','destroyer129','destroyer118a','destroyer118b',...periodKeys].map(key=>({key,scenario:key,route:'north'})),
   {key:'escort',scenario:'north',route:'north'});
 import {limitNote,historicWarship} from './passage-rules.js';
 import ships from '../data/ships.json' with {type:'json'};
@@ -118,9 +118,9 @@ function title(p){
   if(p.main)return '浦賀水道南口 → 北口';
   return p.full||p.name;
 }
-function reviewTrack(p,mode){
+function reviewTrack(p,mode,v){
   if(mode==='free'||!p.hasStandard)return [];
-  if(p.main)return bayTrialLine(mode);
+  if(p.main)return bayTrialLine(mode,v?.id);
   if(p.route&&mode==='mid'){
     const stage=p.track.stages[Math.floor((p.track.stages.length-1)/2)];
     return p.route.points.slice(p.track.points.indexOf(stage));
@@ -142,7 +142,8 @@ function uragaPlan(mode,v,p){
   const note=mode==='harumiRun'?
     (en?'Heading hold only · no route following':'保針のみ・航路追従は対象外'):
     (en?'Route following available at departure':'出航直後から航路追従を選べます');
-  const len=planLegs(bayTrialLine(mode)).at(-1)?.total;
+  if(v?.id==='jetfoil30'&&['auto','south'].includes(mode))return (en?'West of Uraga fairway · simulated track':'浦賀水道航路の西側・模擬経路')+'\n'+note;
+  const len=planLegs(bayTrialLine(mode,v?.id)).at(-1)?.total;
   const leg=!len?'':en?' · Track '+nm(len)+' NM':'・参考線 約'+nm(len)+' NM';
   return (en?'Simulated route':'模擬航路')+leg+'\n'+routes[mode][+en]+'\n'+note;
 }
@@ -352,7 +353,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     $('Plan').hidden=p.kind==='view';
     $('Plan').onclick=()=>{
       const mode=$('Start').value;
-      const points=reviewTrack(p,mode);
+      const points=reviewTrack(p,mode,v);
       openPassageReview({place:p,name:$('Name').textContent,points,
         kt:Math.max(1,Math.min(12,(p.route?v?.speed:v?.maxKnots)||12)),en:englishMode()});
     };

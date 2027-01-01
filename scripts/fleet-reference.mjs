@@ -12,7 +12,7 @@ hook.deregister();
 const names=['pctc','cruise230','oceanYacht','polarCruise','roro','cable','pleasure','escort','escort190','cargo','container364','container400','liner1912','ferry',
  'izu118','cargoFerry121','ferry73','ferry144','ferry145','ferry199','ferry224','coastal499','box499','oil499','cement499','bulk190','cape290',
  'lng','tanker','historic132','kurofune','destroyer129','destroyer118a','destroyer118b','jetfoil','usCruiser','usCarrier',
- 'escort248','escort161','escort133','jpFeeder','jpTanker','jpCoaster','jpGrab','patrol','patrolSmall',
+ 'escort197','escort248','escort161','escort133','jpFeeder','jpTanker','jpCoaster','jpGrab','patrol','patrolSmall',
  'vehicleCarrier','generalCargo','tug','passenger','shirahama','utility','fishing','transport80','transport120'];
 const [out,...keys]=process.argv.slice(2);
 for(const key of keys.length?keys:names){
