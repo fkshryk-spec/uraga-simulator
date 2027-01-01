@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="portal/language.js"></script>
+<link rel="alternate" hreflang="ja" href="portal.html?lang=ja">
+<link rel="alternate" hreflang="en" href="portal-en.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b2e40">
+<title>Uraga Channel Simulator</title>
+<meta name="description" content="Choose a ship and sail in your browser. Visit ports in Japan and around the world.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Uraga Channel Simulator">
+<meta property="og:url" content="https://uraga-sim-dev.github.io/uraga-simulator/portal-en.html">
+<meta property="og:description" content="Choose a ship and sail in your browser. Visit ports in Japan and around the world. Not for real-world navigation.">
+<meta property="og:image" content="https://uraga-sim-dev.github.io/uraga-simulator/portal/uraga.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:width" content="1680">
+<meta property="og:image:height" content="756">
+<meta property="og:image:alt" content="A 200 m container ship heading north through the Uraga Channel in the simulator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://uraga-sim-dev.github.io/uraga-simulator/portal/uraga.webp">
+<meta name="twitter:image:alt" content="A 200 m container ship heading north through the Uraga Channel in the simulator">
+<link rel="alternate" type="text/plain" href="llms.txt" title="Guide for AI assistants (Japanese)">
+<link rel="icon" href="data:,">
+<style>*{box-sizing:border-box}
+:root{--ink:#102e43;--deep:#062436;--mint:#78ebd1;--line:#ccdce2;--sea:#076469}
+body{margin:0;background:#f7fafb;color:var(--ink);font:16px/1.75 system-ui,"Yu Gothic",sans-serif;overflow-wrap:anywhere}
+h1,h2,p{margin:0}
+a{color:var(--sea);font-weight:650;text-underline-offset:.26em}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid #f69a32;outline-offset:4px}
+.wrap{width:min(1140px,90%);margin:auto}
+.site,footer{background:var(--deep);color:#fff}
+.bar,nav,.brand,.play,.title,.status .wrap,.meta{display:flex;align-items:center}
+.bar,.title{justify-content:space-between}
+.bar{min-height:76px}
+.brand{gap:12px;font-size:19px;letter-spacing:.035em;font-weight:730;line-height:1.4}
+.brand small{display:block;color:#a0c5d2;font:600 10px/1.65 system-ui,sans-serif;letter-spacing:.21em}
+nav{gap:2.1em;font-size:14px}
+.bar a{color:inherit;text-decoration:none}
+#portalLanguage{display:inline-flex;justify-content:center;align-items:center;min-width:40px;min-height:36px;border:1px solid #8fb6c2;border-radius:6px}
+:lang(en) h1{letter-spacing:0;font-size:clamp(42px,4.55vw,68px)}
+:lang(en) .intro p{max-width:36em}
+:lang(en) .title{flex-wrap:wrap;gap:6px 20px}
+.bar a:hover{color:var(--mint)}
+.hero{position:relative;isolation:isolate;background:var(--deep);color:white}
+.hero img,.hero:after{position:absolute;inset:0;height:100%;width:100%;z-index:-1}
+.hero img{left:auto;width:80%;object-fit:cover;object-position:50% 49%}
+.hero:after{content:"";background:linear-gradient(90deg,var(--deep) 20%,#062436df 29%,#06243640 49%,transparent 64%),linear-gradient(0deg,#06243656,transparent 25%)}
+.intro{padding:clamp(45px,5vw,80px) 0}
+h1{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:clamp(48px,5.2vw,78px);line-height:1.23;letter-spacing:.055em}
+.intro p{text-wrap:balance;margin:1.25em 0 1.6em;color:#f2fcff;font-size:clamp(15px,1.2vw,18px);text-shadow:0 1px 6px #062436}
+.play{display:inline-flex;justify-content:center;gap:.8em;background:var(--mint);color:var(--deep);border-radius:8px;text-decoration:none;min-width:210px;min-height:58px;font-weight:800;font-size:20px}
+.play:hover{background:#a5fce6}
+.status{border-bottom:1px solid var(--line);background:white}
+.status .wrap{padding-block:19px;gap:34px;color:#415d6a;font-size:14px;font-weight:600;flex-wrap:wrap}
+.status b,.status time{color:var(--ink);font-variant-numeric:tabular-nums;margin-left:6px;font-size:16px}
+.status b{background:#dcf7f2;color:#075f5c;padding:.32em .72em;border-radius:5px}
+.status strong{font-size:14px;margin-left:auto;color:#8b431a}
+.grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(290px,1fr);gap:clamp(32px,5vw,84px);padding-block:50px 70px}
+section{scroll-margin-top:20px}
+h2{font-size:22px;letter-spacing:.045em;line-height:1.45}
+.title{padding-bottom:20px;border-bottom:2px solid var(--ink)}
+.title h2{font-size:26px}
+.title a,.more,aside a,footer{font-size:14px}
+.release{border-bottom:1px solid var(--line)}
+article.release{padding:19px 0}
+summary{position:relative;list-style:none;cursor:pointer;padding:19px 38px 20px 0}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";position:absolute;right:8px;top:calc(50% - 8px);width:9px;height:9px;border:solid var(--sea);border-width:0 2px 2px 0;transform:rotate(45deg)}
+[open] summary:after{transform:rotate(225deg);top:50%}
+summary:hover .lead{color:var(--sea)}
+.meta{gap:14px;font-variant-numeric:tabular-nums;font-size:13px;color:#4a6571;letter-spacing:.04em}
+.meta b{color:var(--sea)}
+.lead{display:block;font-weight:700;margin-top:5px;font-size:17px;line-height:1.65}
+ul{list-style:none;font-size:15px;line-height:1.84;margin:0 0 24px;padding:0 0 0 18px;border-left:3px solid #60baa9;color:#294758}
+li+li{margin-top:.6em}
+.more{margin-top:22px;color:#4a6571}
+aside{min-width:0;font-size:15px}
+.help{border-radius:10px;background:#e1f3f2;padding:25px}
+#manual{display:block;margin:12px 0 8px}
+code{font-size:13px;line-height:1.6;display:block;user-select:all;-webkit-user-select:all}
+aside p{margin:.95em 0}
+#rights{padding:30px 2px 0}
+#rights a{display:inline-block;margin:2px 12px 0 0}
+footer .bar{gap:10px}
+@media(max-width:870px){
+ .grid{grid-template-columns:1fr}
+ .hero img{width:100%;object-position:35% center}
+ .hero:after{background:linear-gradient(90deg,#062436f5 0,#062436af 33%,#06243612 75%)}
+ .status .wrap{gap:10px 20px}
+}
+@media(max-width:700px){
+ .wrap{width:89%}
+ .bar{min-height:64px}
+ .brand{font-size:15px;gap:8px;letter-spacing:0}
+ .brand small{font-size:8px}
+ .brand svg{width:32px}
+ nav{font-size:13px;gap:0}
+ nav a:not(:first-child):not(#portalLanguage){display:none}
+ nav{gap:12px}
+ .hero{display:flex;flex-direction:column}
+ .hero img{position:static;height:auto;max-height:40vh;object-position:center}
+ .hero:after{background:linear-gradient(0deg,var(--deep),transparent);top:min(33vw,28vh);height:min(13vw,13vh);bottom:auto}
+ .intro{padding:16px 0 25px}
+ h1{font-size:clamp(22px,6.75vw,39px);letter-spacing:.01em}
+ h1 br{display:none}
+ :lang(en) h1{font-size:clamp(25px,6.75vw,39px);text-wrap:balance}
+ :lang(en) .brand{line-height:1.15}
+ .brand svg{flex-shrink:0}
+ nav{flex-shrink:0}
+ .intro p{font-size:14px;margin:12px 0 18px}
+ .play{width:100%;min-height:51px}
+ .status .wrap{font-size:12px;gap:6px 10px;padding:15px 0}
+ .status time,.status b{font-size:13px;margin-left:2px}
+ .status b{padding:.2em .35em}
+ .status strong{width:100%;margin:2px 0 0;font-size:13px}
+ .grid{padding:28px 0 36px}
+ .title{padding-bottom:14px}
+ .title h2{font-size:21px}
+ .lead{font-size:16px}
+ .meta{letter-spacing:0}
+ summary{padding:15px 24px 16px 0}
+ .help{padding:21px}
+ ul{padding-left:12px}
+ footer{font-size:12px}
+}
+@media(max-width:405px){.site .bar{gap:6px}.brand{font-size:14px}.brand small{letter-spacing:.1em}nav{gap:6px}.title{flex-wrap:wrap;gap:6px 20px}}</style>
+</head>
+<body id="top">
+<header class="site"><div class="wrap bar">
+  <a class="brand" href="portal-en.html">
+    <svg viewBox="0 0 42 42" width="40" height="40" aria-hidden="true" fill="none"><circle cx="21" cy="21" r="19.8" stroke="#76e6d1" stroke-width="1.5"/><path d="M21 5 11 30l10-5z" fill="white"/><path d="M21 5v20l10 5z" fill="#76e6d1"/><path d="M9 33q6-4 12-1.6T33 30" stroke="#76e6d1" stroke-width="1.7"/></svg>
+    <span>Uraga Channel Simulator<small>TOKYO BAY • JAPAN</small></span>
+  </a>
+  <nav aria-label="On this page"><a href="#news">Updates</a><a href="#rights">Licensing and credits</a><a class="github" href="https://github.com/uraga-sim-dev/uraga-simulator">GitHub ↗</a><a id="portalLanguage" href="portal.html?lang=ja" hreflang="ja" aria-label="Switch to Japanese">JA</a></nav>
+</div></header>
+<main>
+  <section class="hero" aria-labelledby="title">
+    <img src="portal/uraga.webp" width="1680" height="756" alt="A 200 m container ship heading north through the Uraga Channel in the simulator" fetchpriority="high">
+    <div class="wrap intro">
+      <h1 id="title">Navigate the <br>Uraga Channel</h1>
+      <p>Choose a ship and sail in your browser.<br>Visit ports in Japan and around the world.</p>
+      <a class="play" id="start" href="index.html"><svg width="19" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 2v16l14-8z"/></svg>Play</a>
+    </div>
+  </section>
+  <div class="status"><div class="wrap">
+    <div>Version <b>α 01.01.1844</b></div>
+    <div>Last updated <time datetime="2027-01-01T18:44+09:00">2027-01-01 18:44</time> <small>JST</small></div>
+    <strong>Not for real-world navigation.</strong>
+  </div></div>
+  <div class="wrap grid">
+    <section id="news">
+      <div class="title"><h2>Recent updates</h2><a href="changelog.html">All updates (Japanese) →</a></div>
+
+      <details class="release" open><summary><span class="meta"><time datetime="2027-01-01T18:44+09:00">2027-01-01 18:44</time><b>α 01.01.1844</b></span><span class="lead">Open-ocean terrain and coastlines have been revised.</span></summary><ul><li>More Japanese islands now have verified names on the map and in search results.</li><li>Coastal settlements, seawalls and hillsides have been refined. Some building shapes and colours are estimates.</li><li>The English portal now includes translated guidance and image descriptions.</li><li>The route estimator for 509 Japanese ports and port districts has been removed from the departure map. Port approach points mentioned in earlier updates were estimates. Entry and berthing were never verified at those points.</li><li>Once connected, you can see other players sharing their vessels as ghosts within 18 km in the same sailing area. Connecting and sharing your own vessel are both off by default. Choose the public network or limit the connection to tabs in this browser. The public connection no longer expires after ten minutes. It stays open until you disconnect or end your voyage.</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2027-01-01T17:38+09:00">2027-01-01 17:38</time><b>α 01.01.1738</b></span><span class="lead">Vessels engaged in fishing are excluded from tug assistance even when their type is unknown.</span></summary><ul><li>If a vessel starts fishing, the tug stops pushing or towing it.</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2027-01-01T17:29+09:00">2027-01-01 17:29</time><b>α 01.01.1729</b></span><span class="lead">The high-speed ferry pontoons, gangways, berths and vessel headings at Kagoshima South Pier and Nishinoomote on Tanegashima have been revised.</span></summary><ul><li>The Kagoshima route passes through the eastern entrance. At Nishinoomote, it rounds the southern end of the central wharf. Harbour tracks and headings are estimates based on published material.</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2027-01-01T17:22+09:00">2027-01-01 17:22</time><b>α 01.01.1722</b></span><span class="lead">Tugs normally assist larger merchant ships, ferries and workboats.</span></summary><ul><li>Fishing vessels under way or at work are excluded. Tugs stop pushing or towing if fishing gear is deployed.</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2027-01-01T17:14+09:00">2027-01-01 17:14</time><b>α 01.01.1714</b></span><span class="lead">Open Settings while under way to switch to a tug.</span></summary><ul><li>You can push or tow nearby computer-controlled vessels and other players’ vessels after making them solid. Approach at low speed to make fast. The other player must consent before your tug can move their vessel.</li><li>How a vessel moves and turns depends on its mass and where you apply force. In Extras, try handling a tug with different vessel types and towing points. Handling characteristics are estimates.</li><li>Naval vessels are listed by type and length. Select a viewpoint to see details of the ships alongside.</li><li>Some escort ships have their stern markings back.</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2027-01-01T16:33+09:00">2027-01-01 16:33</time><b>α 01.01.1633</b></span><span class="lead">Tug handling is available in Extras.</span></summary><ul><li>Use the twin drives of a 36 m tug to push or tow a container ship. Line tension and handling characteristics are estimates.</li><li>Signal flags, ensigns and dressing flags now respond to wind and vessel motion. Distant flags and flags at lower graphics settings use simpler animation.</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2027-01-01T16:20+09:00">2027-01-01 16:20</time><b>α 01.01.1620</b></span><span class="lead">Start in the Uraga Channel with one tap.</span></summary><ul><li>Choose northbound from the south entrance or southbound from the north entrance. The 1860 voyage is a special edition. The map, viewing modes and cutters are under Extras.</li><li>If the chart fails to draw, a message appears and the simulation keeps running. The loading screen shows the current task and version more prominently. Reopening the simulator now restores the English interface correctly.</li><li>Terrain on ocean passages and elevations in nine coastal areas were revised. We refined the harbours and cliffs of Izu Oshima, Miyakejima and Mikurajima, and the east coast of Mikurajima.</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2027-01-01T15:29+09:00">2027-01-01 15:29</time><b>α 01.01.1529</b></span><span class="lead">Opening the chart no longer stops your vessel and the clock.</span></summary><ul><li>Patrol ships and patrol boats are available on routes outside the Arctic and Antarctic.</li><li>Added an Izu Islands cargo and passenger ship, mountainous island terrain, island search, return routes to Sado and jetfoil sounds.</li><li>Added two transport ship designs and simulated cargo operations. Some harbour and terrain features are estimates.</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2027-01-01T14:26+09:00">2027-01-01 14:26</time><b>α 01.01.1426</b></span><span class="lead">The 1860 voyage now covers the Japanese mission to the United States, a separate Pacific crossing and Tokyo Bay.</span></summary><ul><li>Choose from ten vessels and 23 port and coastal locations.</li><li>The late Edo coast and port towns are experimental reconstructions. The sources and estimates panel identifies differences in dates, areas using modern terrain and estimated features. Historical depths are unavailable.</li><li>Autopilot now supports sailing, motoring and motor sailing. Corrections were made to the cutter’s windage area and leeway display under sail.</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2027-01-01T13:23+09:00">2027-01-01 13:23</time><b>α 01.01.1323</b></span><span class="lead">When a helicopter, reconnaissance aircraft or airborne early warning aircraft is in imminent danger, the flight ends immediately on the same screen used for ships.</span></summary><ul><li>You can resume from a saved record.</li><li>Settings now shows flight preparation progress. A deck can no longer prepare several aircraft at once.</li><li>Twelve historical ships are available in Japanese waters. On suitable vessels, land a floatplane on the water, taxi alongside, hook on and hoist it aboard. Handling and limits are estimates for the game.</li></ul></details>
+      <p class="more">There may be a delay before updates appear here. <a href="changelog.html">Full changelog (Japanese) →</a></p>
+    </section>
+    <aside>
+      <section class="help">
+        <h2>How to play</h2>
+        <p>For help, share the guide URL below with an AI assistant and ask your question.</p>
+        <a id="manual" href="llms.txt" type="text/plain">Open the guide (Japanese) ↗</a>
+        <code>https://uraga-sim-dev.github.io/uraga-simulator/llms.txt</code>
+      </section>
+      <section id="rights">
+        <h2>Licensing and credits</h2>
+        <p>Original code, text and models are available under the MIT licence. You may copy, modify, redistribute and use them commercially if you retain the copyright and licence notices. No warranty is provided.</p>
+<p>Third-party data and assets have their own terms. Check the original terms for PLATEAU, OpenStreetMap, AIS, weather data and Japan Coast Guard publications before reusing them.</p>
+<p>The simulator uses independently compiled data on positions, dimensions and other facts. It does not include copyrighted nautical charts.</p>
+<p>References to real ports, vessels, companies and public bodies are descriptive and do not imply endorsement or affiliation. Do not use the simulator for navigation.</p>
+        <a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/LICENSE">Read the MIT licence ↗</a>
+        <a href="ai/sources.txt">Sources (Japanese) →</a>
+        <a href="./ship-lengths.html">Vessel lengths and estimates (Japanese) →</a>
+      </section>
+    </aside>
+  </div>
+</main>
+<footer><div class="wrap bar"><span>Uraga Channel Simulator · Independent project · Alpha</span><a href="#top">Back to top ↑</a></div></footer>
+</body>
+</html>

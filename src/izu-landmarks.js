@@ -46,7 +46,8 @@ function batch(T,parent,name,cylinder=false,form='LowRise'){
   function flush(){
     if(!rows.length)return;
     const shape=cylinder?portRound(T,'Post',.5,.5,1):portForm(T,form);
-    const m=new T.InstancedMesh(shape,new T.MeshLambertMaterial(),rows.length);
+    const relief=['Revetment','Basalt','WaveArmour'].includes(form);
+    const m=new T.InstancedMesh(shape,new T.MeshLambertMaterial({vertexColors:relief}),rows.length);
     rows.forEach(([matrix,color],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,color);});
     m.layers.enable(12);m.name=name;m.computeBoundingSphere();parent.add(m);
     return m;
@@ -102,13 +103,7 @@ function promenade(T,parent,length,dry,y){
       }
     }
     stems=branches.flush();
-    const geo=new T.IcosahedronGeometry(1,0);
-    const pos=geo.getAttribute('position'),tone=[];
-    for(let j=0;j<pos.count;j++){
-      const k=.78+.22*pos.getY(j);
-      tone.push(k,k,k);
-    }
-    geo.setAttribute('color',new T.Float32BufferAttribute(tone,3));
+    const geo=portForm(T,'Grove');
     crown=new T.InstancedMesh(geo,new T.MeshLambertMaterial({vertexColors:true}),leaves.length);
     const o=new T.Object3D();
     leaves.forEach(([x,h,z,w,a,d,color,phase],i)=>{
@@ -225,8 +220,11 @@ function quay(T,parent,site,land,coast){
     }
   }
   if(key==='mikura'||key==='miike'){
-    site.wave=breakwaters(site,batch(T,root,'wave-guard',false,'Plate'),dry,y);
-    if(key==='miike')site.reef=kurama(site,batch(T,root,'kurama-ne',false,'Rock'),dry,y);
+    const units=batch(T,root,'armour-units',false,'WaveArmour');
+    const walls=batch(T,root,'revetment-panels',false,'Revetment');
+    site.wave=breakwaters(site,batch(T,root,'wave-guard',false,'Plate'),dry,y,units,walls);
+    site.units=units.flush();site.panels=walls.flush();
+    if(key==='miike')site.reef=kurama(site,batch(T,root,'kurama-ne',false,'Basalt'),dry,y);
   }
   // A boat hoist rather than a container gantry. Stow the boom parallel
   // to the quay, so it never extends into the vessel's approach.
@@ -455,6 +453,8 @@ export function izuLandmarks(T,chart,group,land,coast,local){
       if(!s.group)continue;
       s.group.visible=visible;
       if(s.wave)s.wave.visible=distance<(low?1450:3100);
+      if(s.units)s.units.visible=distance<(low?550:1940);
+      if(s.panels)s.panels.visible=distance<(low?1450:3100);
       if(s.reef)s.reef.visible=distance<(low?950:2460);
       // Match the tide offset used by berth-hardware and quay-fittings.
       // Otherwise a falling tide can bury the finish beneath the coping.

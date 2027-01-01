@@ -243,7 +243,11 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   for(const p of all)if(p.route&&!ocean.has(p.region))ocean.set(p.region,fleet(p.region));
   const shipKeys={};
   function translateFilters(){
-    localize();back.textContent=tr('地図から選ぶ');root.querySelector('#atlasPortal').textContent=guide.textContent=englishMode()?'Portal (JA) ↗':'ポータル ↗';
+    localize();back.textContent=tr('地図から選ぶ');
+    for(const link of [root.querySelector('#atlasPortal'),guide]){
+      link.textContent=englishMode()?'Portal ↗':'ポータル ↗';
+      link.href=englishMode()?'portal-en.html':'portal.html?lang=ja';
+    }
     root.querySelector('.atlasBrand span').textContent=englishMode()?'SHIP SIMULATOR':'URAGA CHANNEL';
     for(const v of vessels)shipKeys[v.id]=atlasShip(v,false);
     for(const list of ocean.values())for(const v of list)shipKeys['sea.'+v.id+'@'+v.length]=atlasShip(v,true)+' '+v.length+(englishMode()?' m · Ocean':' m · 遠洋');

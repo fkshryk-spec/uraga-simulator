@@ -1,5 +1,5 @@
 import {addPracticeBeach} from './landing-shore.js';
-import {portForm} from './pier-parts.js';
+import {hasPortPart,portForm} from './pier-parts.js';
 import {inletFrames} from './alternate-inlets.js';
 import {addBlackTerminals} from './black-terminals.js';
 import {izuLandmarks} from './izu-landmarks.js';
@@ -152,44 +152,85 @@ function liberty(p){
     beam([-5,71,0],[-8,65,-3],3,3,bronze);beam([-6,64,-4],[-8,71,-4],4,1.3,bronze);
   });
 }
-// Replace only the nearest chart envelopes. Detailed footprint tiles take
-// precedence over both versions, including when a tile arrives mid-frame.
-function harborDetail(group,land,districts){
+// Surveyed detail takes precedence, even when a tile arrives mid-frame.
+// The chart gives an oriented envelope, not the actual roof or use. Replace
+// only nearby unresolved envelopes. Keep a single draw per Blender part.
+function harborDetail(group,land,districts,temperate){
+  const cottages=new Set();
+  let lastParts=false;
   const batches=[],selected=new Map();
   let lastKit,lastRevision,lastRelief,lastFerry,cx,cz;
   function clear(){
     // Geometry and material belong to the kit, shared by all ports.
     for(const mesh of batches){mesh.removeFromParent();mesh.dispose();}
     batches.length=0;
+    for(const m of cottages){m.removeFromParent();m.geometry.dispose();m.material.dispose();m.dispose();}
+    cottages.clear();
     for(const district of selected.values())district.dirty=true;
     selected.clear();
   }
-  function update(kit,{x,z}){
-    const changed=lastKit!==kit||lastRelief!==land.reliefRevision||lastFerry!==land.sakuraOccupied;
-    lastFerry=land.sakuraOccupied;
+  function update(kit,{x,z},low){
+    const parts=temperate&&!low&&['HarbourHip','HarbourGable','HarbourBungalow','HarbourShed'].every(hasPortPart);
+    const changed=lastParts!==parts||lastKit!==kit||lastRelief!==land.reliefRevision||lastFerry!==land.sakuraOccupied;
+    lastParts=parts;lastFerry=land.sakuraOccupied;
     lastRelief=land.reliefRevision;
-    if(!changed&&(!kit||lastRevision===land.revision&&Math.hypot(x-cx,z-cz)<36))return;
+    if(!changed&&(!kit&&!parts||lastRevision===land.revision&&Math.hypot(x-cx,z-cz)<36))return;
+    const sameCoverage=lastRevision===land.revision;
     cx=x;cz=z;lastKit=kit;lastRevision=land.revision;
-    if(!kit){clear();return;}
-    const candidates=[];
+    if(!kit&&!parts){clear();return;}
+    const candidates=[],nearby=[];
     for(const district of districts){
       const rows=district.rows;
       // A district spans at most the diagonal of a 1,200 m square.
-      if(Math.hypot(rows[0].x-x,rows[0].z-z)>3000)continue;
-      for(const row of rows){
+      if(Math.hypot(rows[0].x-x,rows[0].z-z)>3250)continue;
+      for(const [index,row] of rows.entries()){
         const {w,d,h}=row;
         const dist=Math.hypot(row.x-x,row.z-z)-(selected.has(row)?85:0);
-        if(dist>1150||row.cliff||row.stepped||land.detailedAt?.(row.x,row.z)||land.iragoOccupied?.(row.x,row.z)||land.sakuraOccupied?.(row.x,row.z))continue;
+        if(dist>(parts?1520:1150)||row.cliff||land.detailedAt?.(row.x,row.z)||land.iragoOccupied?.(row.x,row.z)||land.sakuraOccupied?.(row.x,row.z))continue;
         const width=Math.max(w,d),depth=Math.min(w,d);
         const seed=Math.abs(Math.sin(row.x*.19+row.z*.44)*9743.7)%1;
+        if(parts&&h>=4&&h<=13&&depth>=4.2&&width/depth<3.9&&width<=86){
+          const shed=width>=30&&depth>=12;
+          if(shed||width<24&&depth<=16&&h<10.8){
+            const name=shed?'HarbourShed':h<5.4?'HarbourBungalow':seed>.45?'HarbourGable':'HarbourHip';
+            nearby.push({row,index,district,name,dist,width,depth,seed});
+          }
+        }
+        if(!kit||row.stepped||dist>1150)continue;
         const name=kit.fit(width,depth,h,seed);
         if(name)candidates.push({row,district,name,dist,width,depth,seed});
       }
     }
     candidates.sort((a,b)=>a.dist-b.dist);
     const nearest=candidates.slice(0,18);
-    if(!changed&&nearest.length===selected.size&&nearest.every(p=>selected.has(p.row)))return;
+    const large=new Set(nearest.map(p=>p.row));
+    const houses=nearby.filter(p=>!large.has(p.row)).sort((a,b)=>a.dist-b.dist).slice(0,156);
+    if(!changed&&sameCoverage&&nearest.length+houses.length===selected.size&&
+       nearest.every(p=>selected.has(p.row))&&houses.every(p=>selected.has(p.row)))return;
     clear();
+    const village=new Map();
+    for(const item of houses){
+      if(!village.has(item.name))village.set(item.name,[]);
+      village.get(item.name).push(item);
+    }
+    for(const [name,plots] of village){
+      const g=portForm(T,name);
+      const m=new T.InstancedMesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),plots.length);
+      m.name='Coast · '+name;m.layers.enable(12);m.receiveShadow=true;
+      const part=new T.Object3D();
+      plots.forEach(({row,index,district,width,depth,seed},i)=>{
+        const {x,z,bearing,w,d}=row;
+        const matrix=district.matrix,j=index*16;
+        part.position.set(x,matrix[j+13],z);
+        part.scale.set(width,matrix[j+5],depth);
+        part.rotation.y=(90-bearing+(w<d?90:0))*Math.PI/180;
+        part.updateMatrix();m.setMatrixAt(i,part.matrix);
+        const c=new T.Color(row.palette[Math.floor(seed*row.palette.length)]);
+        m.setColorAt(i,c.lerp(new T.Color(0xffffff),.44).multiplyScalar(1.16));
+        selected.set(row,district);district.dirty=true;
+      });
+      m.computeBoundingSphere();group.add(m);cottages.add(m);
+    }
     const models=new Map();
     for(const {row,name,width,depth,seed} of nearest){
       if(!models.has(name))models.set(name,[]);
@@ -246,7 +287,8 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
     group.add(mesh);districts.push({mesh,rows,tall:rows.filter(r=>r.h>=15).length,
       matrix:mesh.instanceMatrix.array.slice(),rgb:mesh.instanceColor.array.slice()});
   }
-  const detail=harborDetail(group,land,districts);
+  // Restrict the temperate palette to the Japanese island charts.
+  const detail=harborDetail(group,land,districts,!!izu||['ikiTsushima','ryukyu'].includes(mode));
   const scenery=shoreNeighborhood(T,group,chart,mode,chart.toLocal??project,land,coast,cells);
   // Hillside homes sit on a horizontal plinth. Keep the window storeys
   // at their original height instead of stretching them down a cliff.
@@ -304,7 +346,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
         mesh.boundingSphere=null;
       }
     }
-    detail.update(low?null:kit,camera??{x,z});
+    detail.update(low?null:kit,camera??{x,z},low);
     for(const district of districts){
       const {mesh,rows,matrix,rgb}=district;
       const range=Math.hypot(rows[0].x-x,rows[0].z-z);
@@ -319,9 +361,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
         let n=0,tall=0,pads=0;
         for(let i=0;i<rows.length;i++){
           const r=rows[i];
-          if(r.cliff||detail.has(r)||land.detailedAt?.(r.x,r.z)||land.iragoOccupied?.(r.x,r.z)||land.sakuraOccupied?.(r.x,r.z))continue;
-          mesh.instanceMatrix.array.set(matrix.subarray(i*16,i*16+16),n*16);
-          mesh.instanceColor.array.set(rgb.subarray(i*3,i*3+3),n*3);
+          if(r.cliff||land.detailedAt?.(r.x,r.z)||land.iragoOccupied?.(r.x,r.z)||land.sakuraOccupied?.(r.x,r.z))continue;
           if(r.pad){
             if(!district.pads){
               const m=district.pads=new T.InstancedMesh(portForm(T,'Plate'),
@@ -333,6 +373,9 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
             part.matrix.elements[5]=r.pad[1];
             district.pads.setMatrixAt(pads++,part.matrix);
           }
+          if(detail.has(r))continue;
+          mesh.instanceMatrix.array.set(matrix.subarray(i*16,i*16+16),n*16);
+          mesh.instanceColor.array.set(rgb.subarray(i*3,i*3+3),n*3);
           if(r.h>=15)tall++;
           n++;
         }

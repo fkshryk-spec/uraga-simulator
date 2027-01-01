@@ -37,7 +37,14 @@ test('pier equipment, sloping protection and reef centres stay specific to each 
       const terminal=site.getObjectByName('terminal');
       assert.ok(terminal?.count,key);
       if(key==='motomachi')assert.ok(inclined(terminal));
-      else assert.ok(inclined(site.getObjectByName('wave-guard')),key);
+      else {
+        assert.ok(inclined(site.getObjectByName('wave-guard')),key);
+        for(const name of ['armour-units','revetment-panels']){
+          const panels=site.getObjectByName(name);
+          assert.ok(panels?.count,key+' '+name);
+          assert.ok(panels.instanceMatrix.array.every(Number.isFinite));
+        }
+      }
       const rock=site.getObjectByName('kurama-ne');
       if(key==='miike'){
         assert.ok(rock?.count>100);

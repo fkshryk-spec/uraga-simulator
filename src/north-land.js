@@ -6,7 +6,7 @@ const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
 let active={region:null,tiles:new Map()},serial=0;
 
 export function decodeLand(region,raw){
-  const tiles=new Map(),view=new DataView(raw);
+  const tiles=new Map(),detail=new Map(),view=new DataView(raw);
   let at=0;
   const uint=()=>{const v=view.getUint16(at,true);at+=2;return v;};
   const int=()=>{const v=view.getInt16(at,true);at+=2;return v;};
@@ -19,6 +19,19 @@ export function decodeLand(region,raw){
   }
   while(at<raw.byteLength){
     const x=int(),y=int(),n=uint(),rings=[];
+    // Optional final section. The marker cannot be a one-degree tile.
+    // Each block spans two arcminutes. Edge nodes are shared, even across
+    // longitude 180. The original shore rings and coarse heights stay intact.
+    if(x===32767){
+      const blocks=view.getUint32(at,true);at+=4;
+      if(y!==1||n!==8||at+blocks*166!==raw.byteLength)throw Error('Bad detail block');
+      for(let k=0;k<blocks;k++){
+        const i=int(),j=int();
+        detail.set(j*10800+i,new DataView(raw,at,162));
+        at+=162;
+      }
+      break;
+    }
     const heights=new Uint8Array(raw,at,900);at+=900;
     for(let j=0;j<n;j++){
       const count=uint(),xy=new Float64Array(count*2);
@@ -39,7 +52,7 @@ export function decodeLand(region,raw){
     }
     tiles.set(key(x,y),{x,y,rings,heights});
   }
-  return {region,tiles,overview};
+  return {region,tiles,overview,detail};
 }
 export async function loadLand(region,readPack,packs=NORTH_LAND){
   const run=++serial;
@@ -201,9 +214,26 @@ function height(x,y){
   const v=tile.heights[(29-y+j*30)*30+x-i*30];
   return v*v/16;
 }
-export function landElevation(lon,lat){
+function coarseElevation(lon,lat){
   const x=lon*30-.5,y=lat*30-.5,i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
   return (height(i,j)*(1-u)+height(i+1,j)*u)*(1-v)+(height(i,j+1)*(1-u)+height(i+1,j+1)*u)*v;
+}
+
+// Resampled Copernicus GLO-90 heights at 15 arcsecond grid intersections. The low seven
+// bits are a fixed spatial fade to GEBCO wherever the two datasets meet.
+function detailedNode(data,index,base){
+  const word=data.getUint16(index*2,true),alpha=word&127,value=word>>>7;
+  return base+(value*value/16-base)*(alpha/127);
+}
+export function landElevation(lon,lat){
+  const x=wrap(lon)*30,y=lat*30,i=Math.floor(x),j=Math.floor(y);
+  const data=active.detail?.get(j*10800+i);
+  if(!data)return coarseElevation(lon,lat);
+  const X=8*(x-i),Y=8*(y-j),cx=Math.min(7,Math.floor(X)),cy=Math.min(7,Math.floor(Y));
+  const k=cy*9+cx,u=X-cx,v=Y-cy;
+  const base=coarseElevation(lon,lat);
+  return (detailedNode(data,k,base)*(1-u)+detailedNode(data,k+1,base)*u)*(1-v)+
+    (detailedNode(data,k+9,base)*(1-u)+detailedNode(data,k+10,base)*u)*v;
 }
 
 // Rasterise each small, fixed geographic patch by scanline. A halo extends

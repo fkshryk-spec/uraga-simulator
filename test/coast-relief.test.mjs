@@ -12,11 +12,11 @@ const snapshots={
   ryukyu:[13,39,0,'f80fb15c1fc3381844a70f620acc2f01d07faf0da4c7c9e204c061dd8ab0ba43'],
   syowa:[1,643,0,'093ff752edcd813abc56e77cd1beeed77369814022e4acb97ec88658fde416a0'],
   tsushimaRun:[3,13,0,'c9535422f68dc1b27d148b6b5192244b3074478ae939cf1f9e7d2f31e46a000c'],
-  ikiTsushima:[3,296,1,'aa9b3d745a55c9ee7f6f9097e3d83d6c5e301487ae4e20bfffa6448acd7a52c5'],
+  ikiTsushima:[3,296,0,'aa9b3d745a55c9ee7f6f9097e3d83d6c5e301487ae4e20bfffa6448acd7a52c5'],
   sadoRun:[3,103,0,'e12c4f2890f43a7a3ca1fc0bf3a425e64c156dd2a867bf71f7df3ca9d83a921f'],
   izuRun:[8,617,0,'26c5f53f8a12e7d6248aede2114f44056794a36ac0300059074ca063f1e44966'],
   ogasawara:[6,655,0,'6f2f550bf0a35964129c97d8e01e1dcae6e137fd7fa5c9cfc93e566a19163ad9'],
-  iwoto:[4,2,1,'878eccd84d581627dc2a9170670922e698215c53db0f9eda0de564d653509026'],
+  iwoto:[4,0,0,'878eccd84d581627dc2a9170670922e698215c53db0f9eda0de564d653509026'],
   minamitori:[4,654,0,'80d6e7c55b58535e01123e68fe407f8094b5587338fa7bed872d1107721be79e']
 };
 const contains=(x,y)=>g=>x>=g.lon[0]&&x<=g.lon.at(-1)&&y>=g.lat.at(-1)&&y<=g.lat[0];
@@ -50,11 +50,23 @@ for(const [key,[n,before,after,hash]] of Object.entries(snapshots)){
       assert.ok(segment.every(([lon,lat])=>lon>=139.627132&&lat>33.860153&&lat<33.879965));
       assert.ok(Math.max(...segment.map(p=>p[0]))>139.6319);
     }
+    if(key==='iwoto'){
+      // Two triangles left where the coarse coast was cropped against the
+      // detailed island. Restore only these fragments to verify the old hash.
+      previous.unshift([[141.289561,24.726955],[141.289591,24.731],[141.296673,24.731]],
+        [[141.364,24.776955],[141.364,24.780025],[141.365489,24.777737]]);
+    }
     assert.equal(digest([previous,original]),hash);
     const outside=gs=>polygons.filter(p=>!p.some(([x,y])=>gs.some(contains(x,y))));
     assert.equal(outside(original).length,before);
     assert.equal(outside(grids).length,after);
-    if(after)assert.equal(outside(grids)[0],polygons[key==='iwoto'?0:807]);
+    if(key==='ikiTsushima'){
+      const g=grids.find(contains(...polygons[807][0]));
+      assert.equal(g.pixels[0],'N34E130');
+      // The offshore ring still has no positive DSM sample. Do not fill it.
+      assert.equal(g.h[(Math.round((35-34.24206)*3600)-2638)*g.lon.length+Math.round(.05052*3600)-144],0);
+      assert.equal(Math.max(...g.h),240);
+    }
     if(key==='izuRun'||key==='ogasawara'){
       // The clipped eastern rim falls just outside the original DEM.
       // Verify the first adjoining cell uses the full-resolution sample.
@@ -72,7 +84,12 @@ for(const [key,[n,before,after,hash]] of Object.entries(snapshots)){
       assert.ok(lon.length>=2&&lon.every((x,i)=>!i||x>lon[i-1]));
       assert.ok(lat.length>=2&&lat.every((y,i)=>!i||y<lat[i-1]));
       const [z,x,y,step]=pixels;
-      if(z==='E039'){
+      if(z==='N34E130'){
+        assert.equal(key,'ikiTsushima');
+        assert.equal(h.length,counts.glo30);
+        assert.ok(lon.every((u,i)=>Math.abs(130+(x+i)/3600-u)<1e-7));
+        assert.ok(lat.every((v,i)=>Math.abs(35-(y+i)/3600-v)<1e-7));
+      }else if(z==='E039'){
         assert.equal(key,'syowa');
         assert.equal(h.length,counts.glo90);
         assert.deepEqual([lon[105],lat[69],h[69*lon.length+105]],[39.5833333,-69.0066667,23]);
@@ -83,6 +100,17 @@ for(const [key,[n,before,after,hash]] of Object.entries(snapshots)){
     }
   });
 }
+
+test('The northern Black Sea label is kept in its home chart, not the shorter Red Sea passage',()=>{
+  const chart=key=>JSON.parse(readFileSync(new URL('../data/'+key+'.json',import.meta.url),'utf8'));
+  const near=chart('redSea'),home=chart('blackFree');
+  const id=p=>p.lon===35.39&&p.lat===45.026;
+  assert.equal(near.ports.some(id),false);
+  assert.equal(home.ports.filter(id).length,1);
+  for(const {lon,lat} of near.ports){
+    assert.ok(near.elevation.grids.some(contains(lon,lat)));
+  }
+});
 
 test('Izu mainland stops have a local DEM and nearby rendered shore vertices',async()=>{
   const hook=registerHooks({resolve(id,ctx,next){return id==='three'?{shortCircuit:true,url:new URL('../vendor/three.module.min.js',import.meta.url).href}:next(id,ctx);}});

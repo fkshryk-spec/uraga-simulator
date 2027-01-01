@@ -19,6 +19,7 @@ export function readParts(model){
     if(root&&!root.userData.closed)installSites(root,item.rows,item.T);
   }
 }
+export function hasPortPart(name){return library.parts.has(name);}
 export function loadParts(loader){
   if(!library.promise)library.promise=loader().then(readParts).catch(e=>{
     library.promise=null;console.warn('Pier models',e);
@@ -28,7 +29,9 @@ export function loadParts(loader){
 function fit(g,entry){
   const {name,x,y,z,top}=entry,source=library.parts.get(name);
   if(!source)return;
+  const phase=g.getAttribute('plantPhase');
   g.dispose();g.copy(source);
+  if(phase)g.setAttribute('plantPhase',phase);
   g.userData={blender:name};
   const pos=g.attributes.position;
   if(top!=null){
@@ -49,8 +52,12 @@ export function portForm(T,name,x=1,y=1,z=1,top){
   }
   const g=top!=null?new T.CylinderGeometry(top,z,y,name==='Cable'?6:16):
     name==='Masonry'?new T.BoxGeometry(x,y,z,2,1,2):
-    name==='Dome'||name==='Globe'||name==='Canopy'||name==='Rock'?new T.SphereGeometry(x,14,10,0,Math.PI*2,0,name==='Dome'?Math.PI/2:Math.PI):
+    name==='Dome'||name==='Globe'||name==='Canopy'||name==='Grove'||name==='Basalt'||name==='Rock'?new T.SphereGeometry(x,14,10,0,Math.PI*2,0,name==='Dome'?Math.PI/2:Math.PI):
     new T.BoxGeometry(x,y,z);
+  if(['Grove','Basalt','Revetment','WaveArmour'].includes(name)){
+    const rgb=new Float32Array(g.attributes.position.count*3).fill(1);
+    g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  }
   if(globalThis.document&&typeof WeakRef!=='undefined'&&!library.parts.size){
     if(library.waiting.length>2500)library.waiting=library.waiting.filter(item=>item.ref.deref());
     library.waiting.push({...entry,ref:new WeakRef(g)});

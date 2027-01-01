@@ -95,7 +95,7 @@ function landscape(T,root,at,local,land,coast,cells,map){
       if(!coast.inland(X,Z)||blocked.has(key(ix(X),iz(Z)))||!coast.inland(X-r*dx/g,Z-r*dz/g))continue;
       const base=land.ground(X,Z);
       if(base<3&&island)continue;
-      rocks.push([X,base,Z,1.2*r,r*(.55+random()),r,[0x55524b,0x756b59,0x5e6059][Math.abs(j)%3]]);
+      rocks.push([X,base-.21*r,Z,1.2*r,r*(.55+random()),r,[0x55524b,0x756b59,0x5e6059][Math.abs(j)%3]]);
     }
     if(rocks.length>(island?280:520))break;
   }
@@ -110,7 +110,7 @@ function landscape(T,root,at,local,land,coast,cells,map){
     if(slope>1.5){
       if(rocks.length<230&&y<85&&slope<6){
         const r=2+random()*5;
-        rocks.push([x,y,z,r*1.5,r*1.28,r,0x645f58]);
+        rocks.push([x,y-.35*r,z,r*1.5,r*1.28,r,0x645f58]);
       }
       continue;
     }
@@ -132,10 +132,11 @@ function landscape(T,root,at,local,land,coast,cells,map){
   const o=new T.Object3D();
   for(const [name,rows] of [['Canopy',crowns],['Rock',rocks]]){
     if(!rows.length)continue;
-    const m=new T.InstancedMesh(portForm(T,name),new T.MeshLambertMaterial(),rows.length);
+    const form=name==='Canopy'?'Grove':'Basalt';
+    const m=new T.InstancedMesh(portForm(T,form),new T.MeshLambertMaterial({vertexColors:true}),rows.length);
     rows.forEach(([x,y,z,w,h,d,c],i)=>{
       o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(random()*.36,random()*6.28,random()*.52-.26);
-      o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,new T.Color(c));
+      o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,new T.Color(c).multiplyScalar(name==='Canopy'?1.51:1.36));
     });
     m.name='shore-'+name;m.layers.enable(12);m.computeBoundingSphere();root.add(m);
     if(island)m.userData.density=rows.length;

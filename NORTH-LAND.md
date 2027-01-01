@@ -4,7 +4,7 @@
 >
 > **状態**　調査中　航程・環境再現の資料。現行版との全面照合は未実施
 >
-> **対応バージョン**　個別の版は未確認　／　**最終更新日**　2026-12-31（整理前の本文 2026-12-30）
+> **対応バージョン**　個別の版は未確認　／　**最終更新日**　2027-01-01
 >
 > **推定・未確認の範囲**　航程・環境再現。本文で推定・未確認とした箇所や記載のない条件は確定扱いしない
 
@@ -18,6 +18,16 @@
 - 陸上の大きな起伏は [GMT 配布の earth_gebco_02m_p](https://www.generic-mapping-tools.org/remote-datasets/earth-gebco.html) を基にしています。配布元資料にある原典は GEBCO Compilation Group (2025), [GEBCO 2025 Grid](https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29) です。[GEBCO の利用条件・免責事項](https://www.gebco.net/data-products/gridded-bathymetry-data)を参照してください。公開データの加工物で、GEBCO やデータ提供元による認証はありません。2 分格子は南北約3.7 km、東西は緯度により変わります。陸上の表示には海面下の値を使用していません。
 
 シエンフエゴス湾には[キューバ周遊用OSMの追加区画](ATLANTIC-QUAYS.md)を使用しています。米国湾岸の一部では[模擬水路](GULF.md)を加えています。
+
+## 出航地点周辺の陸上標高
+
+2027年1月1日、[Copernicus Digital Elevation Model](https://registry.opendata.aws/copernicus-dem/) の GLO-90 を加工しました。元の地表面モデルには樹冠や建物を含む場合があります。配布元の [データ仕様とライセンス](https://copernicus-dem-30m.s3.amazonaws.com/readme.html) を参照してください。
+
+- 遠洋13地域の出航地点周辺は、3秒間隔の緯度方向と緯度に応じて間隔が異なる経度方向を3秒の格子で読み、5×5標本を平均して15秒格子に収録しました。各地点から約15kmまでは詳細格子、約17kmまでは従来の2分格子へ徐々に移る固定の範囲です。出航地点が重なる場所は近い方の格子を使います。地域ごとの海岸線と一緒に読み込むため航行中にタイルを新たに取りに行くことはありません。
+- 南北約463m間隔で、東西の間隔は緯度で異なります。配布値を平方根で量子化し、双線形補間後に海岸線付近と港などで地面を低くしています。離れた陸地では地形分割数が減るため稜線の高低差が小さくなる場合があります。格子の値は実景との一致を保証しません。従来の水域判定・浅海判定には使用していません。
+- 国内の壱岐・対馬コースでは宗像沖ノ島と周辺を同データの GLO-30 で再収録しました。西方の小さなOSM輪郭は資料で高さを確認できず、海面に重なる部分を推定の最低表示高で描きます。硫黄島の沖にあった2つの三角形は国土地理院地図、GLO-30・GLO-90とOpenStreetMapを見比べ、陸地の切り出しによる誤差と推定して除きました。海底障害物がないことを意味しません。
+- Produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA, all rights reserved.
+- Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA, all rights reserved.
 
 ## 早送りと浅海の目安
 
@@ -46,8 +56,10 @@
 Python 3.12、NumPy、Shapely 2、pyshp、rasterio（JP2OpenJPEG）を使います。[GMT 配布ディレクトリ](https://oceania.generic-mapping-tools.org/server/earth/earth_gebco/earth_gebco_02m_p/)の2分格子18枚と上記 ZIP を用意し、リポジトリのルートで実行します。
 
 ```sh
-python scripts/north-land.py gshhg-shp-2.3.7.zip /path/to/earth_gebco_02m_p
-node --test test/north-land.test.mjs
+python scripts/north-land.py gshhg-shp-2.3.7.zip /path/to/earth_gebco_02m_p --jp-extracts /path/to/jp-extracts
+python scripts/north-detail.py /path/to/glo90-cache --fetch
+python scripts/north-detail.py /path/to/glo90-cache --write
+node --test test/north-land.test.mjs test/north-height.test.mjs
 ```
 
 テストでは、各航程の中心線を約50 m間隔で読み、同梱した陸地に重なる標本がないか調べます。さらに日付変更線をまたぐ座標、データ読み込みの競合、描画メッシュの頂点と解放を検査します。これらは実海域の可航性の判定には使えません。

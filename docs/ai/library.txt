@@ -1,6 +1,6 @@
 # 浦賀水道シミュレーター　分野別の詳細資料
 
-索引の対応版　α 01.01.1738　／　Markdown 180件
+索引の対応版　α 01.01.1844　／　Markdown 180件
 入口　https://uraga-sim-dev.github.io/uraga-simulator/llms.txt
 操作は遊び方、出航候補は海域・船一覧、変更時期は更新履歴を先に確認。ここでは質問に関係する資料だけ開く。実航海には使用不可。
 各URLは公開リポジトリの main の本文を直接指す。以後の変更で本文が索引より新しくなる場合がある。索引の版を各資料の動作確認版に読み替えない。
@@ -210,7 +210,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | ARCTIC-SUPPLY.md | 北西航路とアラスカ沿岸の補給・旅客航路 | 調査中 | 航程・環境再現の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ARCTIC-SUPPLY.md |
 | NORTH-ICE.md | 北極海を進むときの氷況と船団 | 調査中 | 航程・環境再現の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NORTH-ICE.md |
-| NORTH-LAND.md | 遠洋航海の海岸線と陸上地形 | 調査中 | 航程・環境再現の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NORTH-LAND.md |
+| NORTH-LAND.md | 遠洋航海の海岸線と陸上地形 | 調査中 | 航程・環境再現の資料。現行版との全面照合は未実施 | 2027-01-01 | — | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NORTH-LAND.md |
 | NORTH-ROUTES.md | 高緯度とカリブ海の航程・港・海上交通 | 調査中 | 航程・環境再現の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NORTH-ROUTES.md |
 | OCEAN.md | 遠洋航海と名古屋港 | 調査中 | 航程・環境再現の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/OCEAN.md |
 | POLAR.md | 昭和基地と砕氷船の試作モデル | 試作 | 極域用の船体と航海モデル | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/POLAR.md |

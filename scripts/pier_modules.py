@@ -49,6 +49,17 @@ def finish(name,dimensions=None):
         rgb=tuple(((c>>s)&255)*f/255 for s in (16,8,0))+(1,)
         for i in face.loop_indices:
             colors.data[i].color_srgb=rgb
+    # Blend the highlights of each crown without rounding the stone courses.
+    if name=='Grove':
+        import bmesh
+        b=bmesh.new()
+        b.from_mesh(mesh)
+        bmesh.ops.remove_doubles(b,verts=list(b.verts),dist=.00001)
+        for face in b.faces:
+            face.smooth=True
+        b.to_mesh(mesh)
+        b.free()
+        mesh.update()
     obj=bpy.data.objects.new(name,mesh)
     bpy.context.collection.objects.link(obj)
     mesh.materials.append(mat)
@@ -186,6 +197,11 @@ for name,count,rings in [('Globe',14,8),('Dome',20,5),('Canopy',9,5),('Rock',8,4
                 surface(0xf6f9f7,*coords)
         prev=row
     finish(name)
+import sys
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from littoral_forms import coastal_parts
+coastal_parts(surface,box,bar,finish)
 bpy.ops.export_scene.gltf(filepath=str(out),export_format='GLB',export_yup=True,
     export_texcoords=False,export_normals=True,export_materials='EXPORT',
     export_vertex_color='ACTIVE',export_all_vertex_colors=True,

@@ -18,7 +18,7 @@ const globalNames=[['太平洋',-154,6],['大西洋',-34,24],['インド洋',74,
 export function createChart(canvas,tip,choose,describe){
   const c=canvas.getContext('2d'),land=outlines(coast.world),jp=outlines(coast.jp);
   let w=0,h=0,scale=1,basis=1,lon,lat,scope='jp',items=[],selection,selectedLine,marks=[],tracks=[],hover;
-  let islands=[];
+  let islands=[],focusId;
   window.addEventListener('uraga-islands',()=>schedule());
   let pointers=new Map(),span=0,drag=false,frame=null;
   const sy=()=>scope==='jp'?1.18:1;
@@ -37,15 +37,18 @@ export function createChart(canvas,tip,choose,describe){
     basis=scope==='jp'?Math.min(w/33,h/29):Math.min(w/365,h/177);
   }
   function home(next=scope){
+    focusId=null;
     scope=next;lon=next==='jp'?137.7:13;lat=next==='jp'?34.7:6;
     measure();scale=basis;tip.hidden=true;hover=null;schedule();
   }
   const anchor=p=>scope==='jp'&&p.both&&p.line.length?p.line[0]:[p.lon,p.lat];
   function bay(){
+    focusId=null;
     lon=139.76;lat=35.395;scale=Math.min(w/1.08,h/1.32);hover=null;tip.hidden=true;schedule();
   }
   function focus(p,reset=false){
     if(p.main&&scope==='jp')return bay();
+    focusId=/^jp-\d+$/.test(p.id)?p.id:null;
     [lon,lat]=anchor(p);scale=Math.max(reset?basis:scale,Math.min(w,h)/(p.port?1.25:8));schedule();
   }
   new ResizeObserver(()=>{
@@ -124,7 +127,7 @@ export function createChart(canvas,tip,choose,describe){
       const {offsetLeft:x,offsetTop:y,offsetWidth:a,offsetHeight:b}=layer;
       taken.push([x-3,y-3,x+a+3,y+b+3]);
     }
-    islands=scope==='foreign'?[]:islandMap(c,{lon,lat,w,h,scale,xy,en:atlasEnglish(),avoid:taken,outlines:true});
+    islands=scope==='foreign'?[]:islandMap(c,{lon,lat,w,h,scale,xy,en:atlasEnglish(),avoid:taken,outlines:true,focusId});
     for(const {x,y,list} of marks){
       const active=list.includes(selection)||list.includes(hover),size=list.length>1?11:active?7:5;
       const tint=list.every(p=>p.why)?'#75949c':active?'#ffe179':list[0].port?'#9cf7db':'#93d9ff';

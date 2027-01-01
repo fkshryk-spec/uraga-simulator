@@ -1,6 +1,7 @@
 .islandPanel{box-sizing:border-box;width:min(430px,96vw);padding:16px 18px 20px;background:#082534;color:#e7f7ff;border:1px solid #486878;border-radius:13px;max-height:90dvh;overflow:auto;font:14px/1.55 system-ui;box-shadow:0 12px 60px #00101dc9}
 .islandPanel::backdrop{background:#01121aa3}
-.islandPanel header,.islandPanel>label{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.islandPanel .islandHeading,.islandPanel>label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.islandPanel .islandHeading button{flex:none}
 .islandPanel strong{font-size:19px}
 .islandPanel :is(input,button,select){box-sizing:border-box;font:inherit;border-radius:7px;border:1px solid #517585;color:#e9faff;background:#163949;min-height:38px;padding:6px 12px;cursor:pointer}
 .islandPanel button:hover,.islandPanel button:focus-visible{color:#082534;background:#88f4da}

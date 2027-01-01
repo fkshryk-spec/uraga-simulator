@@ -38,7 +38,9 @@ test('Reference status, date and URL are required and arbitrary schemes cannot b
 test('No-script manual has complete, matching ship and area joins and stable absolute links',()=>{
   const catalogue=portalCatalog(),{ships,areas}=catalogue;
   const files=renderPortal([entry],catalogue,[]);
-  for(const [file,body] of Object.entries(files)){
+  for(const [file,contents] of Object.entries(files)){
+    const body=file==='portal.html'||file==='portal-en.html'?
+      contents.replace('<script src="portal/language.js"></script>',''):contents;
     assert.doesNotMatch(body,/<script|\u8a13\u7df4/i);
     assert.match(body,/α 12\.30\.0900/);
     if(file.startsWith('ai/'))assert.ok(files['llms.txt'].includes('https://uraga-sim-dev.github.io/uraga-simulator/'+file));
@@ -60,5 +62,34 @@ test('No-script manual has complete, matching ship and area joins and stable abs
       assert.notEqual(a.scope,exclude);
       assert.deepEqual(groups.get(code).map(id=>lookup.get(id)).sort(),a.ships.slice().sort());
     }
+  }
+});
+
+test('The English portal translates every recent release and its accessibility text without scripting',()=>{
+  const records=JSON.parse(readFileSync('releases.json','utf8'));
+  const pages=renderPortal(records,null,[]),en=pages['portal-en.html'],ja=pages['portal.html'];
+  assert.equal(en.match(/class="release"/g).length,10);
+  const news=JSON.parse(readFileSync('src/portal-news-en.json','utf8'));
+  const rendered=en.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').replaceAll('&amp;','&');
+  for(const record of records.slice(0,10))for(const note of record.notes){
+    assert.ok(news[note], 'Missing English text for '+note);
+    assert.ok(rendered.includes(news[note]), 'Missing rendered translation for '+note);
+  }
+  assert.doesNotMatch(en,/[\u3040-\u30ff\u3400-\u9fff]|translation pending|undefined/);
+  assert.match(en,/<html lang="en">/);
+  assert.match(en,/<nav aria-label="On this page">/);
+  assert.match(en,/alt="A 200 m container ship heading north/);
+  assert.match(en,/Not for real-world navigation/);
+  assert.match(en,/The vessel and departure lists are unavailable/);
+  assert.match(en,/The list of sources could not be verified/);
+  assert.match(en,/href="portal.html\?lang=ja"/);
+  assert.match(ja,/href="portal-en.html"/);
+  for(const record of records.slice(0,10))
+    for(const page of [ja,en])assert.ok(page.includes('datetime="'+record.at+'+09:00"'));
+  for(const page of [ja,en]){
+    assert.equal(page.match(/<script\b/g).length,1);
+    assert.match(page,/<script src="portal\/language.js"><\/script>/);
+    assert.match(page,/OpenStreetMap/);
+    assert.match(page,/href="index.html"/);
   }
 });

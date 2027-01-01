@@ -2,6 +2,9 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<script src="portal/language.js"></script>
+<link rel="alternate" hreflang="ja" href="portal.html?lang=ja">
+<link rel="alternate" hreflang="en" href="portal-en.html">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b2e40">
 <title>浦賀水道シミュレーター</title>
@@ -10,7 +13,7 @@
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="浦賀水道シミュレーター">
 <meta property="og:url" content="https://uraga-sim-dev.github.io/uraga-simulator/portal.html">
-<meta property="og:description" content="浦賀水道を中心に、国内外の港と海域から出航できます。船を選んで、ブラウザで操船できます。 実航海には使えません。">
+<meta property="og:description" content="浦賀水道を中心に、国内外の港と海域から出航できます。船を選んで、ブラウザで操船できます。 実航海には使えません">
 <meta property="og:image" content="https://uraga-sim-dev.github.io/uraga-simulator/portal/uraga.webp">
 <meta property="og:image:type" content="image/webp">
 <meta property="og:image:width" content="1680">
@@ -37,6 +40,10 @@ a:hover{text-decoration-thickness:2px}
 .brand small{display:block;color:#a0c5d2;font:600 10px/1.65 system-ui,sans-serif;letter-spacing:.21em}
 nav{gap:2.1em;font-size:14px}
 .bar a{color:inherit;text-decoration:none}
+#portalLanguage{display:inline-flex;justify-content:center;align-items:center;min-width:40px;min-height:36px;border:1px solid #8fb6c2;border-radius:6px}
+:lang(en) h1{letter-spacing:0;font-size:clamp(42px,4.55vw,68px)}
+:lang(en) .intro p{max-width:36em}
+:lang(en) .title{flex-wrap:wrap;gap:6px 20px}
 .bar a:hover{color:var(--mint)}
 .hero{position:relative;isolation:isolate;background:var(--deep);color:white}
 .hero img,.hero:after{position:absolute;inset:0;height:100%;width:100%;z-index:-1}
@@ -92,13 +99,18 @@ footer .bar{gap:10px}
  .brand small{font-size:8px}
  .brand svg{width:32px}
  nav{font-size:13px;gap:0}
- nav a:not(:first-child){display:none}
+ nav a:not(:first-child):not(#portalLanguage){display:none}
+ nav{gap:12px}
  .hero{display:flex;flex-direction:column}
  .hero img{position:static;height:auto;max-height:40vh;object-position:center}
  .hero:after{background:linear-gradient(0deg,var(--deep),transparent);top:min(33vw,28vh);height:min(13vw,13vh);bottom:auto}
  .intro{padding:16px 0 25px}
  h1{font-size:clamp(22px,6.75vw,39px);letter-spacing:.01em}
  h1 br{display:none}
+ :lang(en) h1{font-size:clamp(25px,6.75vw,39px);text-wrap:balance}
+ :lang(en) .brand{line-height:1.15}
+ .brand svg{flex-shrink:0}
+ nav{flex-shrink:0}
  .intro p{font-size:14px;margin:12px 0 18px}
  .play{width:100%;min-height:51px}
  .status .wrap{font-size:12px;gap:6px 10px;padding:15px 0}
@@ -114,7 +126,8 @@ footer .bar{gap:10px}
  .help{padding:21px}
  ul{padding-left:12px}
  footer{font-size:12px}
-}</style>
+}
+@media(max-width:405px){.site .bar{gap:6px}.brand{font-size:14px}.brand small{letter-spacing:.1em}nav{gap:6px}.title{flex-wrap:wrap;gap:6px 20px}}</style>
 </head>
 <body id="top">
 <header class="site"><div class="wrap bar">
@@ -122,11 +135,11 @@ footer .bar{gap:10px}
     <svg viewBox="0 0 42 42" width="40" height="40" aria-hidden="true" fill="none"><circle cx="21" cy="21" r="19.8" stroke="#76e6d1" stroke-width="1.5"/><path d="M21 5 11 30l10-5z" fill="white"/><path d="M21 5v20l10 5z" fill="#76e6d1"/><path d="M9 33q6-4 12-1.6T33 30" stroke="#76e6d1" stroke-width="1.7"/></svg>
     <span>浦賀水道シミュレーター<small>URAGA CHANNEL SIMULATOR</small></span>
   </a>
-  <nav aria-label="ページ内リンク"><a href="#news">最近の更新</a><a href="#rights">権利関係</a><a class="github" href="https://github.com/uraga-sim-dev/uraga-simulator">GitHub ↗</a></nav>
+  <nav aria-label="ページ内リンク"><a href="#news">最近の更新</a><a href="#rights">権利関係</a><a class="github" href="https://github.com/uraga-sim-dev/uraga-simulator">GitHub ↗</a><a id="portalLanguage" href="portal-en.html" hreflang="en" aria-label="英語に切り替える">EN</a></nav>
 </div></header>
 <main>
   <section class="hero" aria-labelledby="title">
-    <img src="portal/uraga.webp" width="1680" height="756" alt="浦賀水道を北航するコンテナ船200m級の実画面" fetchpriority="high">
+    <img src="portal/uraga.webp" width="1680" height="756" alt="浦賀水道を北航するコンテナ船200m級のゲーム画面" fetchpriority="high">
     <div class="wrap intro">
       <h1 id="title">浦賀水道を、<br>自分の舵で。</h1>
       <p>浦賀水道を中心に、国内外の港と海域から出航できます。<br>船を選んで、ブラウザで操船できます。</p>
@@ -134,15 +147,16 @@ footer .bar{gap:10px}
     </div>
   </section>
   <div class="status"><div class="wrap">
-    <div>現在の版 <b>α 01.01.1738</b></div>
-    <div>最終更新 <time datetime="2027-01-01T17:38+09:00">2027-01-01 17:38</time> <small>JST</small></div>
+    <div>現在の版 <b>α 01.01.1844</b></div>
+    <div>最終更新 <time datetime="2027-01-01T18:44+09:00">2027-01-01 18:44</time> <small>JST</small></div>
     <strong>実航海には使えません</strong>
   </div></div>
   <div class="wrap grid">
     <section id="news">
       <div class="title"><h2>最近の更新</h2><a href="changelog.html">全更新履歴を見る →</a></div>
 
-      <details class="release" open><summary><span class="meta"><time datetime="2027-01-01T17:38+09:00">2027-01-01 17:38</time><b>α 01.01.1738</b></span><span class="lead">船種が不明でも、操業中と表示される船は曳船の支援対象から除外するようにしました。</span></summary><ul><li>支援中に操業状態へ変わった場合も押し引きを止めます。</li></ul></details>
+      <details class="release" open><summary><span class="meta"><time datetime="2027-01-01T18:44+09:00">2027-01-01 18:44</time><b>α 01.01.1844</b></span><span class="lead">遠洋の地形と海岸線を見直し、国内の島名表示と検索に照合できた名称を追加しました。</span></summary><ul><li>港周辺の集落や護岸の形、斜面の見え方を調整しました。建物の形や配色には推定を含みます。</li><li>英語表示でポータルの案内と画像の説明を見直しました。</li><li>全国509件の港・港区を結ぶ試算を出航地図から外しました。以前の履歴にある港外の候補点は、入港や係留を確認した地点ではありません。</li><li>ゴーストは接続後、同じ海域の18km以内にいる共有船を表示します。接続と自船の共有は初期オフです。公開回線と同じブラウザー内だけの接続を選べます。公開回線の10分制限は廃止し、手動で切断するか航海を終えるまで接続を続けます。</li></ul></details>
+<details class="release"><summary><span class="meta"><time datetime="2027-01-01T17:38+09:00">2027-01-01 17:38</time><b>α 01.01.1738</b></span><span class="lead">船種が不明でも、操業中と表示される船は曳船の支援対象から除外するようにしました。</span></summary><ul><li>支援中に操業状態へ変わった場合も押し引きを止めます。</li></ul></details>
 <details class="release"><summary><span class="meta"><time datetime="2027-01-01T17:29+09:00">2027-01-01 17:29</time><b>α 01.01.1729</b></span><span class="lead">鹿児島本港南埠頭と種子島・西之表港で、高速船の浮桟橋と渡橋、停泊位置と船の向きを修正しました。</span></summary><ul><li>鹿児島は東側の開口を通り、西之表は中央地区の南を回り込みます。港内経路と船首方向は資料からの推定です。</li></ul></details>
 <details class="release"><summary><span class="meta"><time datetime="2027-01-01T17:22+09:00">2027-01-01 17:22</time><b>α 01.01.1722</b></span><span class="lead">通常の曳船支援は大型の商船・フェリー・作業船などが対象です。</span></summary><ul><li>通常航行中や操業中の漁船を対象から外し、漁具が展開された場合も押し引きを停止するようにしました。</li></ul></details>
 <details class="release"><summary><span class="meta"><time datetime="2027-01-01T17:14+09:00">2027-01-01 17:14</time><b>α 01.01.1714</b></span><span class="lead">操船中の「設定」から曳船に乗り換え、周囲のCPU船や実体化した船を押したり引いたりできます。</span></summary><ul><li>低速で近づくと索を取れます。共有相手の船を動かすには相手の許可が必要です。</li><li>船の重さや押す位置に応じて動きと回頭が変わります。「おまけ」の「曳船を操船」で、船種や取付位置を変えて試せます。操縦特性は推定です。</li><li>艦艇の表示を艦種と全長に統一し、停泊風景は視点を選んでから船の情報を確認できるようにしました。配置には推定を含みます。</li><li>一部の護衛艦の艦尾塗装を復元しました。旧版の航海記録も引き続き読み込めます。</li></ul></details>
@@ -151,7 +165,6 @@ footer .bar{gap:10px}
 <details class="release"><summary><span class="meta"><time datetime="2027-01-01T15:29+09:00">2027-01-01 15:29</time><b>α 01.01.1529</b></span><span class="lead">海図を開いたときに船と時計が停止する不具合を修正しました。</span></summary><ul><li>北極海・南極を除く航路で巡視船・巡視艇を選べます。</li><li>伊豆諸島型貨客船と島の港、山並み、島名検索、佐渡の往復とジェットフォイル音を追加しました。</li><li>輸送艦2船型と模擬荷役を追加しました。港や地形は推定を含みます。</li></ul></details>
 <details class="release"><summary><span class="meta"><time datetime="2027-01-01T14:26+09:00">2027-01-01 14:26</time><b>α 01.01.1426</b></span><span class="lead">幕末航路を追加しました。</span></summary><ul><li>遣米使節の旅、別船の太平洋横断、東京湾で、10種類の船と23地点の港・沿岸を選べます。</li><li>幕末の海岸線と港町を実験的に再現しました。年代の違い、現代地形の使用箇所と推定範囲を「史料と推定」に表示します。水深は未収録です。</li><li>帆走・機走・併用の自動操舵に対応しました。カッターの風圧面積と帆走時の横流れ表示も修正しました。</li></ul></details>
 <details class="release"><summary><span class="meta"><time datetime="2027-01-01T13:23+09:00">2027-01-01 13:23</time><b>α 01.01.1323</b></span><span class="lead">ヘリ・偵察機・早期警戒機の飛行中に危険が迫ると、船と同じ画面で即座に終了します。</span></summary><ul><li>記録から再開できます。</li><li>設定で飛行準備の進み具合を確認できるようにし、同じ甲板で複数の機体を同時に準備できる不具合を修正しました。</li><li>国内に旧艦12隻を追加しました。対応船の水上機は着水、舷側への移動、フック掛けと揚収を試せます。操縦と判定はゲーム用の推定です。</li></ul></details>
-<details class="release"><summary><span class="meta"><time datetime="2027-01-01T13:06+09:00">2027-01-01 13:06</time><b>α 01.01.1306</b></span><span class="lead">カッター2種を浦賀の航路外に追加しました。</span></summary><ul><li>14人の動きと12本の櫂を近くで見ながら、三段引きと帆走を試せます。</li><li>帆走・併用で真風、見かけの風、帆に働く力、横流れ、潮流、対地速度を表示します。</li><li>国内に時期別の旧空母11船型と強襲揚陸艦を追加。現代の甲板作業服と一部の甲板表現を更新しました。</li><li>対応船の設定に非武装の飛行体験を追加しました。艦載ヘリの準備、偵察機の操縦、水上機の着水と揚収はゲーム用の推定です。</li><li>海外チャートで巡視船を選べるようにしました。軍艦は引き続き国内限定です。</li></ul></details>
       <p class="more">更新情報の掲載が遅れることがあります。<a href="changelog.html">全更新履歴 →</a></p>
     </section>
     <aside>

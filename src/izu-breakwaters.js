@@ -1,9 +1,9 @@
 // Local runs measured along the existing WA footprint. Only inland
 // extrusions. No extension to the chart, dredged pool or contact surface.
 // Wall section, armour shape, colour and heights are estimates.
-export function breakwaters(site,batch,dry,ground){
+export function breakwaters(site,batch,dry,ground,units,walls){
   const {side,key}=site;
-  const stone=0x8d8e89,cap=0xcac8b9,wall=0x777a77;
+  const stone=0x8d8e89,cap=0xcac8b9;
   const {tilt}=batch;
   function run(u,v,U,V,rise,armour){
     const L=Math.hypot(U-u,V-v),dx=(U-u)/L,dz=-side*(V-v)/L;
@@ -19,18 +19,20 @@ export function breakwaters(site,batch,dry,ground){
       const slab=(i,j,y,w,h,d,color,bank=0,spin=0)=>tilt(
         x+dx*i-dz*inward*j,y,z+dz*i+dx*inward*j,w,h,d,color,yaw+spin,bank*inward);
       const face=Math.atan2(top-first,4.7);
-      slab(0,5.2,(top+first)*.5,step+.06,top-first,3.9,wall);
+      walls.tilt(x-dz*inward*5.2,(top+first)*.5,z+dx*inward*5.2,step,top-first,3.9,
+        k%4===1?0xb7b7ad:0xc6c5bd,yaw,0);
       slab(0,3.2,(top+first)*.5,step-.04,.91,Math.hypot(4.7,top-first),k%3?stone:0x9d9d98,-face);
       slab(0,6.2,top+.23,step-.035,.53,2.34,cap);
       slab(0,5.45,top+.72,step-.02,.7,.58,stone);
-      // Two staggered courses of crossed legs on the exposed side.
+      // Keep each joint on land, stagger the units along the slope.
       if(armour)for(let j=0;j<3;j++){
         const i=(j-1)*step*.31,o=1.72+(k+j)%2*1.22;
         if(!valid(i,inward*o))continue;
         const h=first+rise*(o-.56)/4.7+.54;
         const skew=.49*Math.sin(.63*s+j*1.53);
-        slab(i,o,h,1.04,1.19,3.37,0x666a68,-.7,skew-.6);
-        slab(i,o,h+.19,1.16,1.23,3.16,(j+k)%3?0x848985:0x999b92,.48,skew+.59);
+        const r=3.45+.25*Math.sin(k+2*j);
+        units.tilt(x+dx*i-dz*inward*o,h+.2,z+dz*i+dx*inward*o,r,r,r,
+          (j+k)%3?0x9c9d97:0xb5b4ad,yaw+skew+j*.74,inward*(.6+.54*skew));
       }
     }
   }

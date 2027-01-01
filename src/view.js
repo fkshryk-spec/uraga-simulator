@@ -929,7 +929,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     horizon(camera,hasRange?{visibility}:wx,sim.epoch+sim.time*1000,plan||!inBay);
     const guide=clean||sim.hideRoutes?null:courseGuide(sim);
-    streaming=western(sim,camera,clean,overview,reduced,guide)||streaming;
+    streaming=western(sim,camera,clean,overview,reduced||canvas.dataset.quality==='light',guide)||streaming;
     if(sim.mode==='syowa'&&!renderer.compat&&!polarLoading&&polarView===undefined&&typeof POLAR_PACK!=='undefined'){
       polarLoading=true;
       loadModelLayer(POLAR_PACK).then(view=>{polarView=view;})

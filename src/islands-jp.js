@@ -1,6 +1,7 @@
 // Reference overlay only. These are simplified land fragments from MLIT N03,
 // not the GSI natural-island census. No chart, collision or land-mask mutation.
 export const islandSources=[
+ {label:'島名・陸片名の一部を照合・加工 © OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright',license:'ODbL 1.0'},
  {label:'国土交通省・国土数値情報 N03 行政区域 2025年1月（統合・簡略化）',url:'https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html',license:'CC BY 4.0'},
  {label:'国土地理院・面積調 令和7年7月 付3 島面積（照合・加工）',url:'https://www.gsi.go.jp/KOKUJYOHO/MENCHO/backnumber/GSI-menseki20250701.pdf#page=85',license:'PDL 1.0'},
  {label:'国土地理院・地名集日本 2021（照合・加工）',url:'https://www.gsi.go.jp/kihonjohochousa/gazetteer.html',license:'PDL 1.0'},
@@ -42,12 +43,23 @@ function outline(s,x,y,scale){
  ring.push(ring[0]);
  return ring;
 }
-export function decodeIslands({rows,prefs,scale}){
+export function decodeIslands({rows,prefs,scale,edition,islandNames}){
  if(scale!==1e6||!Array.isArray(rows)||!Array.isArray(prefs))throw Error('Invalid island data');
+ const supplement=edition&&islandNames?.outlineEdition===edition?islandNames.names:null;
  return rows.map(([x,y,p,a,poly,name,reading,en,f=0,ids],i)=>{
    const point={id:'jp-'+i,lon:x/scale,lat:y/scale,pref:prefs[p],area:a/1e6,
      name:name||null,reading:reading||null,en:en||null,inhabited:f&1?true:f&8?false:null,
      port:f&2?true:null,light:f&4?true:null,source:credit(ids),estimated:true};
+   // Bind an ODbL record only to its original N03 component and exact anchor.
+   // Never infer population, port, light or natural-island status from a name.
+   const m=!name&&supplement?.[i];
+   if(Array.isArray(m)&&m[0]===x&&m[1]===y&&typeof m[2]==='string'&&m[2]&&
+      typeof m[3]==='string'&&typeof m[4]==='string'&&/^[wr][1-9]\d*$/.test(m[5])){
+     point.name=m[2];point.reading=m[3]||null;point.en=m[4]||null;
+     const feature=(m[5][0]==='w'?'way/':'relation/')+m[5].slice(1);
+     point.source+=' ／ © OpenStreetMap contributors · ODbL 1.0 · '+feature;
+     point.osmUrl='https://www.openstreetmap.org/'+feature;
+   }
    // Decode on demand: distant/hidden outlines do not allocate vertex arrays.
    let ring;
    return Object.defineProperty(point,'ring',{enumerable:true,get(){return ring??=outline(poly,x,y,scale);}});
@@ -59,7 +71,12 @@ export function loadIslands(){
   for(const path of ['./islands-jp.json','./data/islands-jp.json']){
    try{
     const response=await fetch(path);
-    if(response.ok)return decodeIslands(await response.json());
+    if(response.ok){
+      const base=await response.json();
+      const islandNames=await fetch(path.replace('islands-jp','island-names-osm'))
+        .then(r=>r.ok?r.json():null).catch(()=>null);
+      return decodeIslands({...base,islandNames});
+    }
    }catch{/* Development and published paths differ. */}
   }
   pending=null;

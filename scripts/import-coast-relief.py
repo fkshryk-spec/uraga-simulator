@@ -26,6 +26,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 KEYS = 'ryukyu syowa tsushimaRun ikiTsushima sadoRun izuRun ogasawara iwoto minamitori'.split()
 TAG = 'coast-dem-v1'
+OKINOSHIMA = 'Copernicus_DSM_COG_10_N34_00_E130_00_DEM'
 POLAR = ['Copernicus_DSM_COG_30_S%d_00_E039_00_DEM'%s for s in (69,70)]
 JAPAN = {n:'Copernicus_DSM_COG_30_N%d_00_E139_00_DEM'%n for n in (33,35)}
 
@@ -72,9 +73,8 @@ def windows(chart):
                 continue  # sampled at Z14 above
             jp = 124 < lon < 146 and 23 < lat < 46
             z = 11 if jp and lat < 28 and lon > 139 else 9 if jp else 8
-            # Small Iki/Tsushima and Iwo-route polygons absent at coarse zoom.
-            if 130.049<lon<130.053 and 34.24<lat<34.244 or 141.288<lon<141.298 and 24.725<lat<24.732:
-                z = 14
+            if 130.04 < lon < 130.134 and 34.214 < lat < 34.267:
+                continue  # GLO-30 also covers the small western OSM ring
             x,y = mercator(lon, lat, z)
             clusters[(jp,z,int(x//128),int(y//128))].append((x,y))
     for (jp,z,tx,ty),pts in sorted(clusters.items()):
@@ -190,8 +190,20 @@ def syowa_dsm():
                 h=h,source=TAG,counts={'glo90':len(h)},pixels=['E039',xs.start,ys.start,xs.step])
 
 
+def okinoshima_dsm():
+    # Preserve true 0 m where an OSM rock is not resolved by the DSM.
+    with Image.open(cache/(OKINOSHIMA+'.tif')) as img:
+        assert img.mode=='F' and img.size==(3600,3600)
+        assert img.tag_v2[33922][3:5]==(130.,35.)
+        xs,ys=range(144,483),range(2638,2831)
+        h=[round(img.getpixel((i,j))) for j in ys for i in xs]
+        assert 210<max(h)<270 and min(h)>-10
+    return dict(lon=[round(130+x/3600,7) for x in xs],lat=[round(35-y/3600,7) for y in ys],
+                h=h,source=TAG,pixels=['N34E130',xs.start,ys.start,1],counts={'glo30':len(h)})
+
+
 def add(chart):
-    additions=[]
+    additions=[okinoshima_dsm()] if 'ikiBldg' in chart else []
     rejected=[]
     for jp,z,xs,ys in windows(chart):
         samples=[value(jp,z,x,y) for y in ys for x in xs]
@@ -249,6 +261,11 @@ if __name__=='__main__':
         cache.mkdir(exist_ok=True,parents=True)
         with ThreadPoolExecutor(max_workers=3) as executor:
             print(Counter(executor.map(download,sorted(requests))))
+        name=OKINOSHIMA
+        path=cache/(name+'.tif')
+        if not path.exists():
+            with urlopen('https://copernicus-dem-30m.s3.amazonaws.com/'+name+'/'+name+'.tif',timeout=25) as res:
+                path.write_bytes(res.read())
         for name in [*POLAR,*JAPAN.values()]:
             path=cache/(name+'.tif')
             if not path.exists():

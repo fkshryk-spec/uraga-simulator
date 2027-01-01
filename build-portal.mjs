@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {renderLibrary} from './build-library.mjs';
 import {version} from './build-releases.mjs';
+import {portalJa,portalEn,enTagline,enRights} from './src/portal-copy.js';
 import {lists,historyText,sourceText,table,unavailable} from './src/portal.js';
 
 const base='https://uraga-sim-dev.github.io/uraga-simulator/';
@@ -15,12 +16,15 @@ const rights=[
   '実在の港、船、会社、機関の名称は事実の説明に使っています。関係先の公認や提携を示すものではありません。実航海には使えません。'
 ];
 const html=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-function recent(records){
+const news=JSON.parse(read('src/portal-news-en.json'));
+function recent(records,en=false){
   return records.slice(0,10).map(({at,legacy,notes},i)=>{
+    if(en)notes=notes.map(note=>Object.hasOwn(news,note)?news[note]:
+      'English translation pending. See the Japanese changelog for this update.');
     const first=notes[0].replace(/^【(?:大きな変更|小さな修正)】/,'');
-    const lead=first.match(/^[^。]*。?/)?.[0]||first;
-    const more=[first.slice(lead.length),...notes.slice(1)].filter(Boolean);
-    const label=legacy?'版番号導入前':version(at);
+    const lead=(en?first.match(/^.*?[.!?](?= |$)/):first.match(/^[^。]*。?/))?.[0]||first;
+    const more=[first.slice(lead.length).trim(),...notes.slice(1)].filter(Boolean);
+    const label=legacy?(en?'Before version numbering':'版番号導入前'):version(at);
     const stamp='<time datetime="'+at+'+09:00">'+at.replace('T',' ')+'</time>';
     const heading='<span class="meta">'+stamp+'<b>'+label+'</b></span><span class="lead">'+html(lead)+'</span>';
     if(!more.length)return '<article class="release">'+heading+'</article>';
@@ -81,12 +85,21 @@ export function renderPortal(records,catalog,sources){
     '1. 国内または海外の表から海域名と出航地点を探し、選船群 G を読む。\n2. 組み合わせ表の同じ G の行から船ID S を拾う。\n3. 船一覧で S の名前と寸法・制限を確認する。船から探すときは逆順。\n\n'+
     '## 権利関係\n\n'+rights.join('\n\n')+'\n\nMIT '+license+'\n出典 '+base+'ai/sources.txt\nホーム '+base+'portal.html\n\n'+
     read('src/portal-rules.md')+'\n';
-  const values={TAGLINE:tagline.map(html).join('<br>'),DESCRIPTION:html(tagline.join('')),AT:at,VERSION:version(at),DATE:at.replace('T',' '),BASE:base,ALERT:warn?'<p role="alert">'+warn+'</p>':'',
-    RECENT:recent(records),LICENSE:license,RIGHTS:rights.map(p=>'<p>'+html(p)+'</p>').join('\n')};
-  files['portal.html']=read('src/portal.html').replace('/* STYLES */',()=>read('src/portal.css'))
-    .replace(/@@([A-Z]+)@@/g,(_,name)=>values[name])+'\n';
-  for(const [name,text] of Object.entries(files))
-    if(/@@[A-Z]+@@|\u8a13\u7df4|<script\b|[A-Z]:[\\/]+Users|file:\/\/|github_pat_/i.test(text))throw Error('Portal copy check '+name);
+  const template=read('src/portal.html').replace('/* STYLES */',()=>read('src/portal.css'));
+  const enWarn=[!catalog&&'The vessel and departure lists are unavailable. Check the simulator for current options.',
+    !sources.length&&'The list of sources could not be verified.'].filter(Boolean).join(' ');
+  for(const copy of [portalJa,portalEn]){
+    const en=copy.LANG==='en',introLines=en?enTagline:tagline,alert=en?enWarn:warn;
+    const values={...copy,TAGLINE:introLines.map(html).join('<br>'),DESCRIPTION:html(introLines.join(en?' ':'')),
+      AT:at,VERSION:version(at),DATE:at.replace('T',' '),BASE:base,ALERT:alert?'<p role="alert">'+html(alert)+'</p>':'',
+      RECENT:recent(records,en),LICENSE:license,RIGHTS:(en?enRights:rights).map(p=>'<p>'+html(p)+'</p>').join('\n')};
+    files[copy.HOME]=template.replace(/@@([A-Z]+)@@/g,(token,key)=>values[key]??token)+'\n';
+  }
+  for(const [name,text] of Object.entries(files)){
+    // The language switcher is the only allowed script and is never used in the manuals.
+    const body=name===portalJa.HOME||name===portalEn.HOME?text.replace('<script src="portal/language.js"></script>',''):text;
+    if(/@@[A-Z]+@@|\u8a13\u7df4|<script\b|[A-Z]:[\\/]+Users|file:\/\/|github_pat_/i.test(body))throw Error('Portal copy check '+name);
+  }
   return files;
 }
 
@@ -103,6 +116,7 @@ export async function buildPortal(records){
   const files=renderPortal(records,catalog,sources);
   mkdirSync('docs/portal',{recursive:true});
   mkdirSync('docs/ai',{recursive:true});
+  writeFileSync('docs/portal/language.js',readFileSync('src/portal-language.js'));
   for(const path of ['portal/uraga.webp','portal/bridge.webp'])
     writeFileSync('docs/'+path,readFileSync('assets/'+path));
   for(const [path,content] of Object.entries(files))writeFileSync('docs/'+path,content);
