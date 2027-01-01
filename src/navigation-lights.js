@@ -1,4 +1,6 @@
 import {guardHulls} from './patrol-register.js';
+import {carrierKeys} from './carrier-register.js';
+import ships from '../data/ships.json' with {type:'json'};
 import {METRES_PER_NM} from './units.js';
 import * as T from 'three';
 import {seaConditions} from './weather.js';
@@ -15,8 +17,14 @@ export {vesselLighting};
 // Reference length, beam, [local z as fraction of LOA, height at template
 // scale] for forward mast, after mast, sidelights, then stern light height.
 const profile={
+  ...Object.fromEntries(carrierKeys.map(id=>{
+    const {length,beam,bridgeView:[forward,eye],mastHeight}=ships[id];
+    return [id,[length,beam,[-.27,mastHeight*.65],[.26,mastHeight*.87],[-forward/length,eye-.6],eye*.66]];
+  })),
   ...Object.fromEntries(Object.entries(coasterLayouts).map(([key,{length,beam,fore,eye,bridge,deck}])=>
     [key,[length,beam,[-.423,fore],[(bridge+4)/length,eye+7.4],[(bridge+2)/length,eye-.8],deck+1.17]])),
+  usCarrierFord:[337.1088,78.0288,[-.25,22],[.26,30],[-.12,20.4],18.5],
+  lha257:[257.2512,35.9664,[-.24,22],[.23,30],[-.14,20.4],18.5],
   opv90:[90.5,13.5,[-.225,18.5],[-.108,35],[-.185,15.1],5.2],
   escort248:[248,38,[-.15,31],[.12,43],[-.13,17],15.1],
   escort150:[150,16.4,[-.22,18],[-.09,35],[-.18,13],5],

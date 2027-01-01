@@ -56,6 +56,7 @@ function jets(id,p,d,sign){
 test('Harbour · astern kick, short ahead with pre-set starboard helm, port and starboard jets',()=>{
   for(const [id,p] of Object.entries(ships)){
     const g=screwProfile(p),d=dockingGear(p);
+    if(p.cutter){assert.ok(!g,id);assert.equal(d,null,id);continue;}
     assert.ok(g,id);
     if(!p.reverseKnots)continue; // traffic only
     const reverse=testRun(p,true,false),kick=testRun(p,false,false);

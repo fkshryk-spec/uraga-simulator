@@ -58,7 +58,7 @@ export function lists(catalog){
     return [ids.get(s.id),s.name,labels[s.group],s.length,s.beam,s.use,restrictions,[...areasByShip.get(s.id)].sort().join(' ')];
   });
   function areaList(list){
-    return list.length+' 項目。本編は浦賀水道。ほかの海域や別モードはおまけ。国内・海外にまたがる出航は両表に同一番号で載る。海外は民間船のみ。船の対応は groups.txt の G 番号と ships.txt の S 番号を照合する。\n\n'+table(['項目','出航地図の名前','地域・用途','地域区分','本編区分','選船群'],list);
+    return list.length+' 項目。本編は浦賀水道。ほかの海域や別モードはおまけ。国内・海外にまたがる出航は両表に同一番号で載る。海外チャートは民間船と巡視船が対象。昭和基地は砕氷船専用。船の対応は groups.txt の G 番号と ships.txt の S 番号を照合する。\n\n'+table(['項目','出航地図の名前','地域・用途','地域区分','本編区分','選船群'],list);
   }
   return {
     jp:areaList(rows.filter((_,i)=>areas[i].scope!=='foreign')),

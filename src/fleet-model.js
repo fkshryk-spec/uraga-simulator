@@ -114,7 +114,7 @@ export async function fleetModel(T,{readPack,decode,packs=FLEET_GLB}){
     if(state.fleetReady===key)return false;
     if(state.fleetReady)restore(body);
     const item=reduced?undefined:request(name,distance===null);
-    const air=key==='usCarrier'?flightDeck():null;
+    const air=key==='usCarrier'||key==='usCarrierFord'?flightDeck():null;
     if(air&&(air.loading||!air.parts.size))return air.loading;
     const geometry=reduced?silhouette(state.silhouette):item?.geometry;
     if(geometry){

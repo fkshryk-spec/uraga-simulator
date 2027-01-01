@@ -196,6 +196,7 @@ function cadetFlow(b,v,top){
   const inflow=sailing?1:rotational?.12:.44;
   return inflow+(1-inflow)*Math.min(1,wash/Math.max(.55,Math.abs(v)));
 }
+import {strokeDrive} from './cutter-stroke.js';
 export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
   const p = boat.spec;
   const top = p.maxKnots * KNOT;
@@ -257,6 +258,7 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
       drive=driveGain(p,load[0]+load[1]+load[2]+load[3],ahead);
     }else drive = driveGain(p, boat.thrust, ahead);
   }
+  if(p.cutter)drive=strokeDrive(boat,dt,drive);
   if(boat.windDrive){
     const w=boat.windDrive;
     drive=(w.disengaged?0:drive)+w.load;
@@ -331,6 +333,7 @@ export function stepBoat(boat, dt, waveDrag=0, currentGradient=0) {
     }else delete boat.cppAstern;
   }
   boat.speed+=surge*dt;
+  if(p.cutter)boat.speed=Math.max(-p.reverseKnots*KNOT,Math.min(p.maxKnots*KNOT,boat.speed));
 
   const midSpeed = (v + boat.speed) / 2;
   let radius = turningRadius(p,midSpeed);

@@ -30,7 +30,7 @@ test('The two historic passenger-model warships are domestic only at all departu
     const restricted=abroad(id)||['iwoto','minamitori','ondoKure'].includes(id);
     const parts=launchParts(starts,id);
     assert.ok(parts.length>=3,id);
-    if(abroad(id))assert.match(limitNote(id),id==='syowa'?/砕氷船専用/:/海外海域では民間船のみ選択できます/);
+    if(abroad(id))assert.match(limitNote(id),id==='syowa'?/砕氷船専用/:/海外海域では民間船と巡視船のみ選択できます/);
     for(const key of historic){
       const select={value:key,options:options('westShip')};
       const visible=launchShips(select.options,true,id);
@@ -98,7 +98,7 @@ test('Overseas restores reject both ships without replacing the live state or lo
       const sim=startWest(ships,id,id==='syowa'?'icebreaker':'container'),original=sim.own;
       const page=snapshot(sim);
       page.state.own.spec=structuredClone(ships[key]);
-      const blocked=id==='syowa'?/砕氷船専用/:/海外海域では民間船のみ/;
+      const blocked=id==='syowa'?/砕氷船専用/:/海外海域では民間船と巡視船のみ/;
       assert.throws(()=>restore(sim,page),blocked);
       assert.throws(()=>restore(sim,saved),blocked);
       assert.equal(sim.own,original);

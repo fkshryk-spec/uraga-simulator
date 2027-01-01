@@ -9,6 +9,16 @@ const entries=new Map(areas.map(a=>[a.id,a]));
 const models=new Map(ships.map(s=>[s.id,s]));
 const places=new Map(atlasCatalogue().map(p=>[p.uid,p]));
 
+test('each historical carrier period gets a distinct anonymous domestic listing',()=>{
+  const carriers=ships.filter(s=>s.group==='history'&&/^(航空母艦|軽空母)/.test(s.name));
+  assert.equal(carriers.length,11);
+  for(const s of carriers){
+    assert.match(s.id,/^history-[\d.]+-[\d.]+-194[1-4]\.\d\d$/);
+    assert.ok(entries.get('local.cargo').ships.includes(s.id));
+    assert.ok(!areas.some(a=>a.scope!=='domestic'&&a.ships.includes(s.id)));
+  }
+});
+
 test('the portal exposes only departure options, retaining directions, mode variants and the Japanese / overseas split',()=>{
   assert.equal(entries.size,areas.length);
   assert.equal(models.size,ships.length);
@@ -23,10 +33,13 @@ test('the portal exposes only departure options, retaining directions, mode vari
       const ship=models.get(id);
       used.add(id);
       assert.ok(ship&&ship.length>0&&ship.beam>0&&ship.name&&ship.use,id);
-      if(a.scope!=='domestic')assert.equal(ship.group,'civil',a.name);
+      if(a.scope!=='domestic')assert.ok(['civil','patrol'].includes(ship.group),a.name);
     }
   }
   assert.equal(used.size,ships.length);
+  const patrol=ships.filter(s=>s.group==='patrol');
+  assert.equal(patrol.length,17);
+  for(const v of patrol)assert.ok(areas.some(a=>a.scope==='foreign'&&a.ships.includes(v.id)),v.id);
   assert.equal(entries.get('local.cargo').main,true);
   assert.equal(entries.get('local.yokohama').main,true);
   assert.equal(entries.get('course.bayTokyo').main,true);

@@ -16,7 +16,7 @@ test('Cuba launch and bridge show the same notice and only civilian options; ret
   const select={options,value:'escort'};
   for(const id of ['havana','mariel','cubaLoop']){
     const notice=cubaNotice(id);
-    assert.equal(notice.ships,'このキューバ航路に軍艦は入れません。民間船だけが通ります。');
+    assert.equal(notice.ships,'このキューバ航路に軍艦は入れません。民間船と巡視船が対象です。');
     assert.match(notice.cargo,/許可・適用除外.*貨物.*180日間.*荷役目的で米国/);
     assert.match(cubaNotice(id,true).cargo,/180 days/);
     const offered=launchShips(options,true,id);

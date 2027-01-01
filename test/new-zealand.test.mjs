@@ -35,7 +35,9 @@ test('Four NZ harbour starts have disjoint charts, source links, and three local
       const pos=unproject(project(x,y));
       assert.ok(Math.hypot(pos.lon-x,pos.lat-y)<1e-7,id);
     }
-    for(const key of ['escort150','escort133','usCarrier','mikasa','kurofune','yamato263','patrol428']){
+    assert.equal(fits(p,'patrol428'),'');
+    assert.equal(startWest(ships,id,'patrol428').own.spec.appearance,'patrol428');
+    for(const key of ['escort150','escort133','usCarrier','mikasa','kurofune','yamato263','opv90']){
       assert.ok(fits(p,key));
       assert.throws(()=>startWest(ships,id,key),RangeError);
     }

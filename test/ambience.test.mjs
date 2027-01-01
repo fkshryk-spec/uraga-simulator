@@ -76,6 +76,11 @@ test('all ship models have finite audio targets before weather arrives and under
     assert.ok(Object.values(idle).every(Number.isFinite));
     const full=ambientState({own:setCruise(b,spec.maxKnots)},110);
     assert.ok(Object.values(full).every(Number.isFinite));
-    assert.ok(full.rpm>0&&full.air<=1&&full.load<=1);
+    if(spec.cutter){
+      assert.equal(full.load,0);
+      assert.equal(full.rpm,0);
+      assert.equal(full.air,0);
+      assert.ok(full.wash>0);
+    }else assert.ok(full.rpm>0&&full.air<=1&&full.load<=1);
   }
 });

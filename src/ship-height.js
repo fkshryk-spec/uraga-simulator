@@ -6,9 +6,11 @@ import ships from '../data/ships.json' with {type:'json'};
 // test/ship-height.test.mjs rebuilds every mesh and checks this compact table.
 // Physics and launch checks can run without loading Three.js or allocating hulls.
 const metres={
-  ...Object.fromEntries(Object.entries(ships).filter(([,s])=>s.guardType).map(([id,s])=>[id,s.mastHeight])),
+  // Use the highest configuration even with the sail lowered.
+  ...Object.fromEntries(Object.entries(ships).filter(([,s])=>s.cutter).map(([id,s])=>[id,s.airDraft])),
+  ...Object.fromEntries(Object.entries(ships).filter(([,s])=>s.guardType||s.carrierPeriod).map(([id,s])=>[id,s.mastHeight])),
   cadetGinga:28.98,cadetSeiun:29.38,cadetNippon:50,cadetKaiwo:50,
-  icebreaker:39,yamato263:43.7,opv90:38.1,
+  icebreaker:39,yamato263:43.7,opv90:38.1,lha257:62,usCarrierFord:72,
   patrol428:16.2,bunker95:25.8,roro:35.5,cable:31,pctc:48,
   pleasure:3.658,escort:48.36,asev:55.4,container:44.91,container364:60.482,
   container400:68.222,

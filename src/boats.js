@@ -1,3 +1,4 @@
+import {createCutter,updateCutter} from './cutter-model.js';
 import * as THREE from 'three';
 import historicProxy from '../data/yamato263-proxy.json' with {type:'json'};
 import {escort248} from './escort248.js';
@@ -5,6 +6,7 @@ import {workFrames,workShape} from './work-models.js';
 import {simpleCurtain} from './works-view.js';
 import {escort161} from './escort161.js';
 import {escort133} from './escort133.js';
+import {periodCarriers} from './period-carriers.js';
 import { escort } from './escort.js';
 import {guardHulls} from './patrol-register.js';
 import {patrolLarge,patrolSmall} from './coastguard.js';
@@ -759,6 +761,7 @@ const models = new Map([
   ['escort150', [150, 16.4, escort150Base]],
   ['escort161', [161, 21, escort161]],
   ['escort133', [133, 16.3, escort133]],
+  ...periodCarriers,
   // Preserve length, beam and air draft until the single Blender mesh arrives.
   ['opv90',[90.5,13.5,({hull,tube})=>{
     hull([[-45.25,.05,7.4,3],[-39,3.9,6.8],[-22,6.75,6.2],[8,6.75,5.3],[41,6.5,5.2],[45.25,5.8,5.2]],
@@ -1027,6 +1030,11 @@ for(const name of civilModels.keys()){
 
 export function makeBoat(kind, length, beam, variant = 0) {
   kind=variantFor.get([kind,length,beam].join('/'))??kind;
+  if(kind==='cutter9'||kind==='cutterWhite'){
+    const boat=createCutter(THREE,kind==='cutterWhite');
+    boat.userData.stroke=state=>updateCutter(boat,state);
+    return boat;
+  }
   if(kind==='usCruiser')return makeCruiser(builder());
   if(kind==='usCarrier')return makeCarrier();
   if (kind === 'mikasa') return makeMikasa(false);

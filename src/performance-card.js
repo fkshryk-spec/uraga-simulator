@@ -29,7 +29,7 @@ function stopTrial(spec,knots){
 function turnTrial(spec){
   // Compare each coastal model at its own service speed with full helm.
   // Existing models retain their original 12 kt / 30° trials.
-  const knots=spec.mainRudder?.trialKnots??(spec.coastal499?spec.serviceKnots:12);
+  const knots=Math.min(spec.maxKnots,spec.mainRudder?.trialKnots??(spec.coastal499?spec.serviceKnots:spec.cutter?6:12));
   const b=setCruise(createBoat(spec),knots);
   const angle=spec.coastal499?rudderRange(spec):trialHelm(spec);
   commandHelm(b,angle);
@@ -57,7 +57,7 @@ export function performanceTrials(spec){
     // setCruise limits a 12 kt request to the ship's maximum. Never label
     // the 11.5 kt tanker as having actually run 12 kt. Use 11 kt to compare.
     const stop12=stopTrial(spec,Math.min(12,spec.maxKnots));
-    const compareKnots=spec.maxKnots<12?Math.floor(spec.maxKnots):12;
+    const compareKnots=spec.cutter?Math.min(6,spec.maxKnots):spec.maxKnots<12?Math.floor(spec.maxKnots):12;
     cache.set(spec,{turn:turnTrial(spec),stop12,compareKnots,
       compareStop:compareKnots===12?stop12:stopTrial(spec,compareKnots),
       stopMax:spec.maxKnots<=12?stop12:stopTrial(spec,spec.maxKnots)});
@@ -66,6 +66,10 @@ export function performanceTrials(spec){
 }
 
 function propulsor(p,tr){
+  if(p.cutter)return tr('櫂12本・帆走併用','Twelve oars and sail');
+  if(p.carrierPeriod)return p.shaftCount===4?tr('蒸気タービン4軸・推力一括','Four turbine shafts · combined thrust'):
+    p.propulsion==='steam-turbine-diesel'?tr('蒸気タービン・ディーゼル2軸','Twin shafts · steam turbines and diesel'):
+    tr('蒸気タービン2軸','Twin shafts · steam turbines');
   if(p.guardType)return tr(...p.driveLabel)+(p.bowJet?tr('・船首スラスター',' · bow thruster'):'');
   if(p.cadet)return (p.squareRig?tr('4檣バーク・2軸','Four-masted barque · twin '):tr('ディーゼル1軸・船首スラスター','Single shaft · bow thruster'))+' '+p.pitch;
   if(p.patrol)return tr('ディーゼル2基・可変ピッチ2軸・船首スラスター','Twin diesel CPP · bow thruster');
@@ -90,7 +94,7 @@ function propulsor(p,tr){
   if(p.shafts===3)return tr('3軸（推力は一括）','Three shafts · combined thrust');
   if(p.twinShaft)return p.propulsion?.includes('cpp')?tr('2軸・可変ピッチ想定','Twin CPP assumed'):tr('2軸','Twin shafts');
   if(p.appearance==='usCruiser')return tr('2軸相当・推力一括','Two shafts · combined thrust');
-  if(p.appearance==='usCarrier')return tr('4軸相当・推力一括','Four shafts · combined thrust');
+  if(p.appearance==='usCarrier'||p.appearance==='usCarrierFord')return tr('4軸相当・推力一括','Four shafts · combined thrust');
   return tr('推力一括','Combined thrust');
 }
 
@@ -98,18 +102,18 @@ function propulsor(p,tr){
 // supplies its distance preference (a formatter taking metres).
 export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' m'){
   const spec=typeof ship==='string'?ships[ship]:ship?.spec??ship;
-  const id=Object.keys(ships).find(k=>ships[k]===spec||ships[k].name===spec?.name);
+  const id=spec?.carrierPeriod?spec.appearance:Object.keys(ships).find(k=>ships[k]===spec||ships[k].name===spec?.name);
   const p=id==='ferry199'?configure199(ships[id],spec.propulsion199):ships[id],data=performanceTrials(p);
   if(!data)return '';
   const tr=(ja,english)=>en?english:ja;
-  const name=sourceLedger.vessels[id]?.name[en?1:0]??p.name;
+  const name=(sourceLedger.vessels[id]?.name[en?1:0]??p.name)+(p.carrierPeriod?' · '+p.carrierPeriod:'');
   const {turn,compareKnots,compareStop,stopMax}=data;
   const row=(label,value)=>'<tr><th scope="row">'+label+'</th><td>'+value+'</td></tr>';
   const measure=metres=>Number.isFinite(metres)?formatDistance(metres):'—';
   const stop=(speed,result)=>row(tr('停止距離・時間','Stop')+' · '+speed+' kt',
     result?measure(result.metres)+' / '+result.seconds.toFixed(1)+tr(' 秒',' s'):'—');
   const helm=rudderRange(p)+'°'+(p.model==='escort'?tr('（20 kt以上は20°）',' (20° at 20 kt or above)'):'');
-  const direction=p.model==='jetfoil30'?tr('対象外（逆噴射）','Not applicable · reverse jets'):
+  const direction=p.cutter?tr('対象外（櫂走）','Not applicable · oars'):p.model==='jetfoil30'?tr('対象外（逆噴射）','Not applicable · reverse jets'):
     tr('未反映（舵中央・静水では回頭なし）','Not modelled · no swing in still water at midships');
   const note=p.guardType?tr(...p.speedNote)+tr(' 実船の旋回・停止を保証しません。',' Handling is estimated.'):p.cadet?tr('機走での試算。帆走中は風や帆の状態で異なります。','Estimated under power. Wind and sail trim change the results.'):p.patrol?tr('操船専用。巡航14 kt、最高25 ktは公表値。船型は独自設計、旋回・停止・後進と操舵応答は推定。','Ship handling only. Published cruise 14 kt, maximum 25 kt. Original hull. Turning, stopping, astern speed and steering response are estimates.'):p.appearance==='ferry73'?tr('鳥羽・伊良湖間のカーフェリー。満載喫水3.811 m。速力は公表航海速力が上限。操船応答と船体形状は推定。','Toba–Irago car ferry. Loaded draft 3.811 m. Speed capped at service speed. Handling and hull form estimated.'):p.appearance==='bunker95'?tr('旅客船に横付けする補給船です。推進・速力・操船と補給は推定です。','Bunker vessel for alongside exercises. Estimated drive, speed, handling and transfer.'):p.appearance==='container400'?tr(
     '横24列・24,346 TEU級。喫水16.5 m（試験軽載15.4 m）、主機65,000 kW、船首スラスター3,000 kW×2、操船性能は模擬用の推定です。',
@@ -147,7 +151,7 @@ export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' 
     row(tr('戦術旋回径（180°）','Tactical diameter (180°)'),measure(turn?.tactical))+
     stop(compareKnots,compareStop)+(p.maxKnots===compareKnots?'':stop(p.maxKnots,stopMax))+
     row(tr('後進時の横圧力','Prop walk astern'),direction)+
-    '</tbody></table><p>'+tr(
+    '</tbody></table><p>'+(p.cutter?tr('畳帆・櫂走時の推定値。水面上高は帆装時。','Estimated under oars with sails stowed. Height includes the rig. '):'')+tr(
       '旋回は対水'+turn.knots+' ktから右舵'+turn.angle+'°。停止は舵中央で最大後進を指示し、前進速力がゼロになるまでの航跡長と時間です。',
       'Turn at '+turn.knots+' kt through water with '+turn.angle+'° starboard helm. Stops show track reach and time from full astern order at midships to zero headway.')+
     '</p>'+(p.model==='jetfoil30'?'<p>'+sourceLedger.vessels[id].note[en?1:0]+' '+tr(

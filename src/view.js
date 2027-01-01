@@ -1,6 +1,7 @@
 import {fisheryView} from './fishery.js';
 import {netBuoyDisplay,nearestNetBuoy} from './net-buoys.js';
 import {makeWinterView} from './winter-view.js';
+import {scoutDisplay} from './scout-display.js';
 import {rotorDisplay} from './rotor-display.js';
 import {shodoTide} from './shodo.js';
 import {bayTransit} from './bay-transit.js';
@@ -128,7 +129,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   let streaming=false;
   const scene=new T.Scene();
   const drawAircraft=aircraftScene(T,scene,canvas);
-  const rotors=rotorDisplay(T,scene);
+  const rotors=rotorDisplay(T,scene),scout=scoutDisplay(T,scene);
   const islandRoot=new T.Group();scene.add(islandRoot);
   let polarView,polarLoading=false;
   const loopCentre=project(139.7564,35.63735);
@@ -427,6 +428,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const knots=(b.spec.model==='jetfoil30'?b.speed:Math.abs(b.speed))*(b.giveWayFactor??1)/KNOT;
     if(id==='own-jetfoil30')foilPaint.paint(body);
     const lift=body.userData.setLift?.(knots)??0;
+    body.userData.stroke?.(b);
     body.userData.turnPaddles?.(b.speed,t);
     body.userData.setAnchored?.(b.navStatus===1||b.navStatus===5);
     const scale=Math.min(1,11/b.spec.length);
@@ -781,8 +783,12 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       const pose=bridgePose(b.spec,look,hull.userData.setLift?hull.children[0].position.y:0);
       if(b.spec.squareRig&&b.sailView){
         const windSide=Math.sign(Math.sin((b.rig?.from??0)*RAD-b.heading))||1;
-        pose.x=b.sailView==='wheel'?0:3.5*windSide;
-        pose.y=6.32;pose.z=b.sailView==='wheel'?48.2:46.8;
+        if(b.spec.cutter){
+          pose.x=b.sailView==='wheel'?-.274:.74*windSide;pose.y=1.51;pose.z=3.08;
+        }else{
+          pose.x=b.sailView==='wheel'?0:3.5*windSide;
+          pose.y=6.32;pose.z=b.sailView==='wheel'?48.2:46.8;
+        }
       }
       normalTilt=look.rise-pose.pitch;
       if(optics===20&&!look.wing)pose.x=wing*(b.spec.beam*.51+.35);
@@ -794,16 +800,18 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       const normal=escort||civil?55:54;
       camera.fov=optics===1?normal:opticFov(normal,optics);
     } else {
-      const yaw=h-(escort?28:17)*RAD+orbit;
+      const cutter=b.spec.cutter&&!overview;
+      const yaw=h-(cutter?58:escort?28:17)*RAD+orbit;
       const lowSea=sim.mode==='havana'&&civil&&!overview;
-      const a=clamp(((escort||civil) ? .248 : .245)+pitch+Math.log(zoom)*.145,lowSea?-.025:.10,1.44);
+      const sailView=cutter?Math.min(1,(b.rig?.canvas||0)*4):0;
+      const a=clamp((cutter?.435:(escort||civil) ? .248 : .245)+pitch+Math.log(zoom)*.145,lowSea?-.025:.10,1.44);
       const shortView=!overview&&canvas.clientHeight<530;
       const framing=shortView?(controls?.classList.contains('folded')?1.08:1.45):1;
-      const r=framing*(19.4*zoom+(escort?1.46*b.spec.length:civil?1.425*b.spec.length:0)*Math.sqrt(zoom))*(1+(Math.max(1,Math.min(1.6,Math.pow(1/camera.aspect,.57)))-1)*clamp(2-zoom/100,0,1));
+      const r=cutter?framing*(14.7+sailView*2.1)*Math.max(1,1.08/camera.aspect)*zoom:framing*(19.4*zoom+(escort?1.46*b.spec.length:civil?1.425*b.spec.length:0)*Math.sqrt(zoom))*(1+(Math.max(1,Math.min(1.6,Math.pow(1/camera.aspect,.57)))-1)*clamp(2-zoom/100,0,1));
       const d=Math.cos(a)*r;
       const height=.55+(escort?6:foil?5+groups.get(ownId).children[0].position.y:civil?11:0)+r*Math.sin(a);
       camera.position.set(b.x-d*Math.sin(yaw),lowSea?Math.max(3.6,height):height,b.z+d*Math.cos(yaw));
-      camera.rotation.set(-a+((escort||civil) ? -.038 : .038),-yaw,0,'YXZ');
+      camera.rotation.set(-a+(cutter?-.047+.114*sailView:(escort||civil) ? -.038 : .038),-yaw,0,'YXZ');
       camera.fov=47;
       // Frame the whole tidal crossing on arrival. Blend to the ordinary
       // chase camera as the boat leaves, or the player rotates or zooms.
@@ -842,8 +850,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         camera.fov=50;
       }
     }
-    rotors.draw({sim,body:groups.get(ownId),fleet,day,wind,from:from??322,visibility,wave,
-      domestic:domestic&&!sim.cover&&!parked&&!film,en,clean,camera:!bow&&!overview?camera:null});
+    const flightFrame={sim,body:groups.get(ownId),fleet,day,wind,from:from??322,visibility,wave,
+      active:!sim.cover&&!parked&&!film,domestic:domestic&&!sim.cover&&!parked&&!film,en,clean,camera:!bow&&!overview?camera:null};
+    rotors.draw(flightFrame);scout.draw(flightFrame);
     camera.far=overview?100000:40000;
     camera.near=bow ? .075 : Math.max(.26,zoom*.26);
     const hasRange=wx?.visibility!=null||rain>0||mist>0;
@@ -1187,7 +1196,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     dispose(){
       try{
         foilPaint.dispose();foilSpray.dispose();
-        finished=true;rotors.dispose();patrol.dispose();players.dispose();harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
+        finished=true;rotors.dispose();scout.dispose();patrol.dispose();players.dispose();harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
         shibaura?.dispose?.();
         tokyoWorks?.dispose?.();
         tatsumi?.dispose?.();

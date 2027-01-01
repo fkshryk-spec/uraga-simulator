@@ -1,3 +1,4 @@
+import {mountVectors} from './rig-instruments.js';
 import {editRig} from './wind-rig.js';
 
 // The sail bar shares a row with the autopilot. A separate fallback is used
@@ -14,7 +15,9 @@ export function cadetPanel(getSim,isEnglish,bridge){
   panel.id='rigSheet';panel.hidden=solo.hidden=true;
   panel.setAttribute('aria-labelledby','rigHeading');
   document.body.append(solo,panel);
-  let open=false,language=null,ship=null,hidden=true,needsLayout=true;
+  const message=document.createElement('aside');
+  message.id='cutterAdvice';message.hidden=true;message.setAttribute('role','status');document.body.append(message);
+  let vectors,open=false,language=null,ship=null,hidden=true,needsLayout=true;
   const tr=(ja,en)=>language?en:ja;
   function show(node,t){if(node.textContent!==t)node.textContent=t;}
   function bind(){
@@ -40,9 +43,19 @@ export function cadetPanel(getSim,isEnglish,bridge){
           <input id="rigBrace" type="range" min="-65" max="65" step="1">
           ${button('Auto','自動','Auto')}
         </div>
-        <div class="rigTriple">${button('Tack','上手回し','Tack')}${button('Wear','下手回し','Wear')}${button('Cancel','中止','Cancel')}</div>
+        <div class="rigTriple">${button('Tack','上手回し','Tack')}${button('Wear','下手回し・ジャイブ','Wear / gybe')}${button('Cancel','中止','Cancel')}</div>
         <div class="rigTriple" id="rigViews">${button('Wheel','船尾舵輪','Wheel')}${button('Windward','風上側','Windward')}${button('Bridge','船橋','Bridge')}</div>
       </div>`;
+    if(ship?.spec.cutter){
+      find('rigMode').options[0].textContent=tr('櫂 · 三段引き','Oars · 3 pulls');
+      find('rigMode').options[2].remove();
+      find('rigUpwind').options[1].textContent=tr('櫂','Oars');
+      find('rigWheel').textContent=tr('艇尾','Stern');
+      find('rigBridge').textContent=tr('艇内','On board');
+      find('rigBrace').previousElementSibling.firstChild.textContent=tr('帆角 ','Sail ');
+    }
+    vectors=mountVectors(panel.querySelector('.rigContent'),language);
+    panel.querySelector('.rigTriple').after(find('rigVectorBox'));
     find('rigClose').onclick=()=>expand(false);
     for(const k of ['Mode','Reef','Upwind']){
       const property=k.toLowerCase(),el=find('rig'+k);
@@ -123,13 +136,16 @@ export function cadetPanel(getSim,isEnglish,bridge){
     hidden=hide;
     const sim=getSim(),b=sim?.own,r=b?.rig;
     const active=!hide&&!sim?.ended&&!sim?.cover&&r&&(b.spec?.squareRig||sim.bakumatsu);
+    const incursion=!!b?.spec?.cutter&&sim.zone?.id==='uraga';
+    message.hidden=!incursion||hide||!!sim?.ended;
+    if(!message.hidden)show(message,isEnglish()?'Uraga traffic route · Return outside the route. Training limit.':'浦賀水道航路内です。航路外の練習水域へ戻ってください。');
     if(!active){
       if(open)expand(false);
       if(!toggle.hidden)toggle.hidden=true;
       if(!solo.hidden)solo.hidden=true;
       ship=null;return;
     }
-    if(ship!==b){if(open)expand(false);ship=b;}
+    if(ship!==b){if(open)expand(false);ship=b;language=null;}
     const en=!!isEnglish();
     if(language!==en){language=en;bind();needsLayout=true;}
     const ap=find('apControl'),bar=ap&&!ap.hidden?find('apBar'):null;
@@ -141,11 +157,12 @@ export function cadetPanel(getSim,isEnglish,bridge){
     const angle=Math.round(r.yard||0);
     const going=r.maneuver;
     const summary=r.inPort?tr('畳帆','Furled'):going==='failed'?tr('転回失敗','Failed'):going==='tack'?tr('上手回し','Tacking'):going==='wear'?tr('下手回し','Wearing'):percent+'%';
-    show(toggle,tr('帆 ','Sail ')+summary+(open?' ▴':' ▾'));
+    show(toggle,b.spec.cutter&&r.mode==='steam'?tr('櫂・帆','Oars / sail')+(open?' ▴':' ▾'):tr('帆 ','Sail ')+summary+(open?' ▴':' ▾'));
     if(!open)return;
+    vectors(sim);
     const signed=angle>0?'+'+angle+'°':angle+'°';
     const tack=r.tack>0?tr('左舷','PORT'):r.tack<0?tr('右舷','STBD'):'';
-    const state=r.inPort?tr('港内・離着岸操作中は機走のみ。','In port or docking · engine only.'):
+    const state=b.spec.cutter&&(r.inPort||r.mode==='steam'||r.assist)?tr('漕手12名・艇指揮1名・艇長1名。櫂は速力ボタンで操作。航路の外で練習。','12 rowers, one commander and one cox. Set pace with speed buttons. Stay outside the traffic route.'):r.inPort?tr('港内・離着岸操作中は機走のみ。','In port or docking · engine only.'):
       going==='failed'?tr('転回できません。針路と風向を確認してください。','Turn failed. Check heading and wind.'):
       [going?summary:'',r.assist?tr('補助中','Assisted'):'',tack?tr('風上 ','Windward ')+tack:'',Number.isFinite(b.sailHeel)?tr('傾斜 約','Heel ≈')+Math.abs(b.sailHeel*180/Math.PI).toFixed(1)+'°':''].filter(Boolean).join(' · ');
     const status=find('rigStatus');

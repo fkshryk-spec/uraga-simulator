@@ -189,6 +189,7 @@ export function atlasCatalogue(){
 }
 export function fits(item,key,mode='auto'){
   if(!key||item.kind==='view')return '';
+  if(key.startsWith('cutter'))return '浦賀水道航路外の専用練習から選択';
   if((item.both||item.z&&item.z!=='jp')&&navalHull(ships[key]))return '軍艦は国内海域のみ選択できます';
   if(item.route){
     const ship=fleet(item.region).find(s=>s.id===key);
@@ -199,7 +200,6 @@ export function fits(item,key,mode='auto'){
   const ship=ships[key];
   if(!ship)return 'この航路の対象船外';
   if(item.main)return '';
-  if(ship.patrol)return '浦賀水道のみ';
   const shodo=shodoStart(item.id,item.part);
   if(!shodoFits(shodo,key))return shodo.atata?'この便の対象船外':shodo.tide?'小型艇から鑑賞':'小豆島の練習船型を選択';
   if(!nagoyaFit(nagoyaStart(item.id,item.part),ship))return '模擬岸壁に対し全長・喫水超過';

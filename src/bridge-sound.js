@@ -100,6 +100,7 @@ export function setupBridgeSounds({getSim,english}){
     metric.classList.remove('orderPending');
   }
   function order(sim,running,manual=false){
+    if(sim?.own?.spec?.cutter)return;
     const live=running&&!document.hidden&&!sim.ended;
     if(!changed(sim,live,options.auto&&options.telegraph&&bridgeGain('telegraph')>0,performance.now(),manual))return;
     const code=telegraphCue(sim.own.spec);
@@ -306,7 +307,7 @@ export function setupBridgeSounds({getSim,english}){
     if(owner!==sim?.own){
       owner=sim?.own;halt();step.reset();activeAlert='';clearWatch();close();
     }
-    const active=!!running&&!document.hidden&&!sim?.ended;
+    const active=!!running&&!document.hidden&&!sim?.ended&&!sim?.own?.spec?.cutter;
     if(paused!==!active){paused=!active;if(paused)halt();}
     if(activeAlert&&performance.now()>=expires){activeAlert='';showAlert();}
     order(sim,active);

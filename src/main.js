@@ -170,7 +170,7 @@ function run(){
   group.label='浦賀水道';
   const extraGroup=document.createElement('optgroup');extraGroup.label='おまけ・東京湾／追加船';extraGroup.dataset.bay='true';
   for(const o of [...group.children]){
-    if(/^(liner1912|escort248|escort150|escort161|escort133|opv90|asev|usCruiser|usCarrier|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
+    if(shipRegister[o.value]?.carrierPeriod||/^(liner1912|escort248|escort150|escort161|escort133|opv90|lha257|asev|usCruiser|usCarrier|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
   }
   select.append(extraGroup);
   let flow='archive',chosenEpoch=presetTime(12),drift=true,previewEpoch=null,sky='fair';
@@ -1501,6 +1501,8 @@ function run(){
         (Math.abs(rot)<.05?'':rot<0?tr('左 ','P '):tr('右 ','S '))+Math.abs(rot).toFixed(1)+'°/min');
     }
     const independent=dockingActive(sim);
+    t('quickEngine',b.spec.cutter?tr('櫂','Oars'):tr('機関','Engine'));
+    t('driveMetricName',b.spec.cutter?tr('漕ぎ指示','Rowing'):tr('機関指示','Engine'));
     $('engineMetric').classList.toggle('split',!!b.pivot||independent);
     $('engineMetric').classList.toggle('precise',String(Math.abs(power)).length>4);
     t('power',independent?tr('離着岸','Dock'):b.pivot?b.pivot>0?tr('右回頭','STBD'):tr('左回頭','PORT'):Math.abs(power));
@@ -1526,7 +1528,7 @@ function run(){
     const mark=Math.round(10*(Math.abs(power)-Math.abs(orderBase)));
     $('steamDial').hidden=!b.spec.steam;
     if(b.spec.steam){$('steamDial').firstChild.style.width=(b.draught*100)+'%';$('steamDial').title=tr('強圧通風の立上がり（演習値）','Forced draught build-up · model');}
-    t('engineAction',b.rig?.mode==='sail'&&!b.rig.assist?tr('帆走・機関停止','Sail · engine stopped'):b.pivot?(b.pivot>0?tr('左前進・右後進','P FWD · S REV'):tr('左後進・右前進','P REV · S FWD')):b.routeSpeed?tr('航路設定 · ','Route · ')+engineResponse(b,en):o.cargo?engineResponse(b,en):choice&&o.navy&&!b.spec.telegraph?.speedDisplay?tr(choice.ja,choice.en)+' · '+trimName(mark):tr('指示速力','ORDER'));
+    t('engineAction',b.spec.cutter?(b.rig?.mode==='sail'&&!b.rig.assist?tr('帆走','Sailing'):tr('三段引き','Three pulls')):b.rig?.mode==='sail'&&!b.rig.assist?tr('帆走・機関停止','Sail · engine stopped'):b.pivot?(b.pivot>0?tr('左前進・右後進','P FWD · S REV'):tr('左後進・右前進','P REV · S FWD')):b.routeSpeed?tr('航路設定 · ','Route · ')+engineResponse(b,en):o.cargo?engineResponse(b,en):choice&&o.navy&&!b.spec.telegraph?.speedDisplay?tr(choice.ja,choice.en)+' · '+trimName(mark):tr('指示速力','ORDER'));
     for(const btn of $('orders').querySelectorAll('button')){
       const {rudder,knots,trim,pivot,routeSpeed}=btn.dataset;
       const selected=independent?false:routeSpeed!==undefined?!!b.routeSpeed&&power===Number(routeSpeed)&&!b.pivot:pivot!==undefined?Number(pivot)===b.pivot:rudder!==undefined?!b.steady&&Number(rudder)===(b.helm||0):knots!==undefined?!b.pivot&&!b.routeSpeed&&Number(knots)===orderBase:mark===Number(trim);

@@ -50,13 +50,13 @@ export function mountDressOptions(box,sim,en=false){
 // No foreign or historical warship ever receives a Japanese ensign.
 // The visitor fleet is independent from the ordinary ship selector.
 export function dressKind(spec,domestic=true,visiting=false){
-  if(!spec||spec.length<8||spec.guardType||spec.model==='servicePatrol'||historicWarship(spec))return null;
+  if(!spec||spec.cutter||spec.length<8||spec.guardType||spec.model==='servicePatrol'||(!visiting&&historicWarship(spec)))return null;
   if(visiting){
     if(!domestic||spec.id==='spey')return null;
     return spec.id==='ydt03'?'support':'navy';
   }
   if(spec.model==='escort'){
-    if(!domestic||/^(us|opv90|shimakaze|yukikaze|hibiki)/.test(spec.appearance??''))return null;
+    if(!domestic||/^(us|lha257|opv90|shimakaze|yukikaze|hibiki)/.test(spec.appearance??''))return null;
     return 'navy';
   }
   if(spec.naval||spec.model==='naval')return null;

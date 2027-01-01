@@ -1,4 +1,6 @@
 /* Shared sail controls. The closed trigger fits alongside the autopilot. */
+#cutterAdvice{position:fixed;top:26%;left:50%;transform:translateX(-50%);width:max-content;max-width:82vw;z-index:15;padding:8px 13px;font:600 14px/1.5 system-ui;border-radius:8px;background:#522917eb;color:#fff2cb;border:1px solid #ffa664;pointer-events:none}
+#cutterAdvice[hidden]{display:none}
 #rigSolo{position:fixed;z-index:14;top:calc(clamp(16px,3.2vh,43px) + 64px);left:50%;transform:translateX(-50%)}
 #rigSolo[hidden],#rigSheet[hidden],#rigToggle[hidden],
 body:is(.launching,.clean,.navChartOpen,.watching,.usingOptics) :is(#rigSolo,#rigSheet){display:none!important}
@@ -23,6 +25,13 @@ body:is(.launching,.clean,.navChartOpen,.watching,.usingOptics) :is(#rigSolo,#ri
 #rigStatus{font-size:12px;color:#a9e7ff}
 #rigStatus:empty{display:none}
 #rigStatus[data-warning=yes]{color:#ffd292}
+#rigVectorBox[hidden],#rigVectors[hidden]{display:none!important}
+#rigVectorSwitch{width:100%}
+#rigVectors{display:grid;align-items:center;grid-template-columns:40% minmax(0,1fr);gap:4px;background:#091f30;border-radius:6px;padding:5px;margin-top:4px}
+#rigVectors svg{display:block;width:100%;height:auto}
+#rigVectors div div{display:flex;justify-content:space-between;align-items:center;gap:2px;font-size:11px;line-height:1.8}
+#rigVectors b{font:600 11px/1.6 ui-monospace,monospace;white-space:pre}
+#rigVectors small{grid-column:1/-1;color:#cce1e8;font:11px/1.5 system-ui}
 #rigSheet .rigTriple,#rigSheet .rigPair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #rigSheet .rigPair{grid-template-columns:repeat(2,minmax(0,1fr))}
 #rigSheet #rigViews{border-top:1px solid #759fb955;padding-top:9px}

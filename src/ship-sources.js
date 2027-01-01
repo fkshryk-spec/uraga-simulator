@@ -37,8 +37,9 @@ export function showVesselSources(root, spec, en){
   const select=node(root,'select');
   select.id='sourceVessel';
   for(const [id,item] of Object.entries(archive.vessels)){
-    select.add(new Option(item.name[lang],id));
-    if(ships[id] && (ships[id]===spec || ships[id].name===spec?.name))select.value=id;
+    const period=ships[id]?.carrierPeriod;
+    select.add(new Option(item.name[lang]+(period?' · '+period:''),id));
+    if(ships[id] && (ships[id]===spec || (period?id===spec?.appearance:ships[id].name===spec?.name)))select.value=id;
   }
   const body=node(root,'div');
   body.setAttribute('aria-live','polite');

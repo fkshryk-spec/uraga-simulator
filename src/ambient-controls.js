@@ -99,7 +99,7 @@ export function setupAmbience(tr){
         mix??=createAmbience(ctx);
         const sounds=ambientState(sim,view.defaultWind,view.windOverride);
         const w=sim.feed?.weather,chart=sim.west?.route?.chart;
-        if(w){
+        if(w&&!sim.own.spec.cutter){
           const marks=chart?foreignFeatures(chart).marks:sim.west?westernMarks:projectedMarks;
           sounds.fog=fogSound(marks,sim.own,sim.time,w.visibility,w.code);
         }

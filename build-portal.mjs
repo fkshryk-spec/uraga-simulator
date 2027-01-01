@@ -37,7 +37,7 @@ export function validateCatalog({areas,ships}){
   for(const a of areas){
     if(!a.name||!a.ships.length||!['domestic','foreign','both'].includes(a.scope))throw Error('Invalid departure');
     for(const id of a.ships){
-      if(!keys.has(id)||a.scope!=='domestic'&&keys.get(id).group!=='civil')throw Error('Invalid matching vessel');
+      if(!keys.has(id)||a.scope!=='domestic'&&!['civil','patrol'].includes(keys.get(id).group))throw Error('Invalid matching vessel');
       offered.add(id);
     }
   }

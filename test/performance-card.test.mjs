@@ -4,6 +4,20 @@ import ships from '../data/ships.json' with {type:'json'};
 import {createBoat,setCruise} from '../src/dynamics.js';
 import {performanceCard,performanceTrials} from '../src/performance-card.js';
 
+test('pulling boats compare 6 and 7 kt and do not report a 12 kt engine trial',()=>{
+  for(const id of ['cutter9','cutterWhite']){
+    const {turn,compareKnots,stopMax,compareStop}=performanceTrials(ships[id]);
+    assert.equal(turn.knots,6);
+    assert.equal(compareKnots,6);
+    assert.ok(stopMax.metres>compareStop.metres);
+    const html=performanceCard(id,true);
+    assert.match(html,/Stop · 6 kt/);
+    assert.match(html,/Stop · 7 kt/);
+    assert.match(html,/6.5 m/);
+    assert.doesNotMatch(html,/12 kt/);
+  }
+});
+
 test('still-water trials measure advance, transfer, tactical diameter and stopping tracks',()=>{
   const {turn,stop12,stopMax}=performanceTrials(ships.container);
   const close=(actual,value)=>assert.ok(Math.abs(actual-value)<0.05,actual+' vs '+value);

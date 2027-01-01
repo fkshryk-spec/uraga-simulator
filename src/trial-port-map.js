@@ -68,7 +68,8 @@ export function mountPortMap(root,{data,coast,en,caption,setPort,expanded}){
     ctx.fillStyle='#345955';ctx.fill(coast);ctx.strokeStyle='#76a497';ctx.lineWidth=1/s;ctx.stroke(coast);
     ctx.beginPath(); for(const p of path)ctx.lineTo(...p.xy);
     ctx.strokeStyle='#55e7d5';ctx.lineWidth=2.5/s;ctx.stroke();ctx.restore();
-    groups=mapGroups(matches,{cx,cy,s,w,h,zoom,filtered,chosen});
+    const selected=chosen.map(id=>idx.get(id)).filter(p=>p&&!matches.includes(p));
+    groups=mapGroups(selected.length?[...matches,...selected]:matches,{cx,cy,s,w,h,zoom,filtered,chosen});
     const occupied=groups.map(g=>[g.x-13,g.y-13,g.x+13,g.y+13]);
     occupied.push([w-57,0,w,137],[0,h-24,116,h]);
     ctx.textBaseline='middle';

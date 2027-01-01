@@ -90,6 +90,7 @@ export function rigInPort(s){
   if(b.docking||s.mooring||s.departure||s.anchor||s.berthFace||s.ghostRaft||
     s.automatic?.mode==='berth'||w?.lock||w?.mooring||w?.berth)return true;
   if(h?.complete)return true;
+  if(b.spec?.cutter&&!w)return false; // dedicated exercise off the channel
   if(h?.world){
     // The world legs run on their own local plane, which starts at (0,0).
     const first=h.path?.[0],last=h.path?.at(-1);

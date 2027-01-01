@@ -26,8 +26,11 @@ export function bridgePose(spec,look,foilLift=0){
   const [forward,eye,tilt]=spec.bridgeView??(
     spec.model==='container'?[-54.5,29.8,6.8]:
     spec.model==='jetfoil'?[8.9,5.65,8.5]:[1.48,2.58,8.5]);
+  // Some starboard islands extend beyond the flight deck. Keep the lookout
+  // clear of that overhang without changing the ship's beam or port position.
+  const outer=spec.bridgeWingStarboardM??0;
   if(look.wing){
-    const offset=spec.beam/2+Math.min(.45,spec.beam*.04);
+    const offset=Math.max(look.wing>0?outer:0,spec.beam/2+Math.min(.45,spec.beam*.04));
     return {x:look.wing*offset,y:eye+foilLift,z:-forward,yaw,
       pitch:clamp(rise-18*rad,-88*rad,84*rad)};
   }
@@ -35,7 +38,7 @@ export function bridgePose(spec,look,foilLift=0){
   // once the camera is beyond the transom, even on long, multi-masted ships.
   const wing=blend(angle,12,66);
   const aft=blend(angle,90,148);
-  const side=Math.sign(yaw)*(spec.beam*.55+.4);
+  const side=Math.sign(yaw)*Math.max(yaw>0?outer:0,spec.beam*.55+.4);
   const x=(spec.bridgeStarboardM??0)*(1-wing)+side*wing*(1-blend(angle,148,180));
   const z=-forward*(1-aft)+(spec.length*.52+1)*aft;
   const y=eye+foilLift;

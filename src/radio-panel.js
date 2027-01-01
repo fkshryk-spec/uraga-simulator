@@ -209,7 +209,8 @@ export function setupRadio({getSim,english}){
   }
   function update(){
     const now=performance.now(),s=getSim();
-    if(!s||s.ended||document.body.classList.contains('launching')){
+    openButton.hidden=!!s?.own?.spec?.cutter;
+    if(!s||s.own?.spec?.cutter||s.ended||document.body.classList.contains('launching')){
       if(!panel.hidden||!subtitle.hidden||voiceActive){close();silence();}
       return;
     }
@@ -235,6 +236,7 @@ export function setupRadio({getSim,english}){
     if(logKey!==key){paintLog(messages);logKey=key;}
   }
   function open(){
+    if(getSim()?.own?.spec?.cutter)return;
     if(getSim()!==sim)reset();
     panel.hidden=false;clearCaption();
     document.body.classList.add('vhfActive');

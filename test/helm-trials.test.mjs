@@ -39,14 +39,16 @@ test('Motor cadets · independent turn and crash-stop reference conditions',()=>
   }
 });
 
-test('Patrol helm only · units, routes and handling are separate from merchant and combat models',()=>{
+test('Coast guard handling · Uraga and overseas access, with naval and icebreaker limits intact',()=>{
   const hulls=Object.values(ships).filter(p=>p.guardType);
   assert.equal(hulls.length,16);
+  for(const id of ['opv90','escort150','usCarrier'])assert.ok(excluded('singaporeStrait',id),id);
   for(const p of hulls){
     const key=p.appearance;
     assert.ok(merchantGear(p)&&p.patrol&&p.handlingEstimate);
     assert.ok(p.name.includes(String(p.length))&&p.name.includes(p.guardType));
-    assert.ok(excluded('singaporeStrait',key)&&!excluded('north',key));
+    for(const mode of ['singaporeStrait','north','auckland','aden'])assert.equal(excluded(mode,key),'',mode+' '+key);
+    for(const mode of ['syowa','ondoKure'])assert.ok(excluded(mode,key),mode+' '+key);
     assert.equal(records.vessels[key].name[0],p.name);
     assert.ok(records.vessels[key].refs.every(r=>new URL(r.url).protocol==='https:'));
     assert.equal(dockingGear(p).bow,p.bowJet);

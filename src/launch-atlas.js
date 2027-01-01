@@ -18,9 +18,10 @@ import {nzHint} from './new-zealand.js';
 import {fleet} from './north-voyage.js';
 import {merchantRoutes,patrolRoutes} from './simulation.js';
 import {showNavalPicker} from './naval-picker.js';
+import {carrierKeys} from './carrier-register.js';
 import {isMerchant} from './dynamics.js';
 // These hulls have a dedicated northbound scenario, not a set of merchant voyages.
-const uragaChoices=merchantRoutes.concat(patrolRoutes,['escort150','escort133','escort161','escort248','opv90','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki'].map(key=>({key,scenario:key,route:'north'})),
+const uragaChoices=merchantRoutes.concat(patrolRoutes,['escort150','escort133','escort161','escort248','opv90','lha257','usCarrierFord','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki',...carrierKeys].map(key=>({key,scenario:key,route:'north'})),
   {key:'escort',scenario:'north',route:'north'});
 import {limitNote,historicWarship} from './passage-rules.js';
 import ships from '../data/ships.json' with {type:'json'};
@@ -156,6 +157,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
       <button type="button" id="atlasShibaura"></button>
       <button type="button" id="atlasY4"></button>
       <button type="button" id="atlasPorts"></button>
+      <button type="button" id="atlasCutter"></button>
       <input id="atlasSearch" type="search" autocomplete="off" placeholder="港・県名・海域・船種　/　Search" aria-label="場所・船種を検索">
       <div class="atlasFields"><select id="atlasRegion" aria-label="地域"></select><select id="atlasKind" aria-label="種類"></select></div>
       <select id="atlasVessel" aria-label="船で絞り込む"></select>
@@ -229,8 +231,8 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     p.vessels=getFleet(p).filter(v=>!fits(p,v.id)&&(!p.main||uragaChoices.some(r=>r.key===v.id)));
     if(p.dockable&&!p.vessels.some(v=>!fits(p,v.id,'dock')))p.dockable=false;
     p.shipSearch=fold(p.vessels.map(v=>{
-      const category=v.id==='opv90'?'軍艦 英国 イギリス 哨戒艦90m級 哨戒艦90.5m級 UK OPV':v.cadet?(v.squareRig?'帆船練習船 sailing cadet ship':'汽船練習船 motor cadet ship'):'';
-      return [v.name,shipEnglish(v,p.route),v.length,v.id,category].join(' ');
+      const category=v.carrierPeriod?'歴史 日本 軍艦 空母 historical japan aircraft carrier':v.id==='usCarrierFord'?'軍艦 米国 アメリカ 空母 US aircraft carrier':v.id==='lha257'?'軍艦 米国 アメリカ 強襲揚陸艦 US LHA amphibious assault ship':v.id==='opv90'?'軍艦 英国 イギリス 哨戒艦90m級 哨戒艦90.5m級 UK OPV':v.cadet?(v.squareRig?'帆船練習船 sailing cadet ship':'汽船練習船 motor cadet ship'):'';
+      return [v.name,shipEnglish(v,p.route),v.length,v.carrierPeriod?'':v.id,category].join(' ');
     }).join(' '));
   }
   function basicOptions(){
@@ -257,7 +259,8 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     const why=p.why||(!v?englishMode()?'No suitable ship. Change the start or length filter.':'この条件で選べる船はありません。開始地点か全長を変更してください。':'');
     $('Reason').textContent=why||(englishMode()?'LOA '+v.length+' m · Beam '+v.beam+' m · Draft '+(v.draft??'—')+' m':'全長 '+v.length+' m　幅 '+v.beam+' m　喫水 '+(v.draft??'未確認')+' m');
     if(!why&&ships[v?.id]?.draftEstimate)$('Reason').textContent+=englishMode()?' (est.)':'（推定）';
-    if(['escort150','opv90'].includes(v?.id)&&!why)$('Reason').textContent+=englishMode()?' · Estimated handling':'　操船性能は推定';
+    if(['escort150','opv90','lha257','usCarrierFord'].includes(v?.id)&&!why)$('Reason').textContent+=englishMode()?' · Estimated handling':'　操船性能は推定';
+    if(v?.carrierPeriod&&!why)$('Reason').textContent+=englishMode()?' · Period model · Reference dimensions, estimated handling · Japan only':'　歴史模型・諸元は参考値・操船性能は推定・国内限定';
     if(v?.patrol&&!why)$('Reason').textContent+=englishMode()?' · Helm only · pauses before contact. Ghost sharing is unavailable.':'　操船のみ・接触前に一時停止。ゴースト共有は対象外です。';
     $('Hull').disabled=!v||!!p.why;
     const preview=$('Photo');
@@ -377,7 +380,8 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   }
   function filter(keep=false){
     $('Shibaura').hidden=state.scope==='foreign';
-    $('Ports').hidden=$('Y4').hidden=state.scope==='foreign';
+    $('Cutter').textContent=english()?'Cutter · 12 oars / sail':'カッター　航路外で漕ぐ・帆走する';
+    $('Cutter').hidden=$('Ports').hidden=$('Y4').hidden=state.scope==='foreign';
     $('Ports').textContent=english()?'509 ports · Plan between two ports':'509港・港区　地図で2港を選ぶ';
     $('Y4').textContent=english()?'Yokosuka · Y-4 & harbour tour (beta)':'横須賀　Y-4入港・軍港めぐり（試作）';
     $('Shibaura').textContent=english()?'Easy trip · 10 m boat\nShibaura S2/S3 → Tatsumi':'かんたん出航　10 mのボート\n芝浦（しばうら）S2・S3 → 辰巳（たつみ）';
@@ -474,6 +478,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   };$('Hull').onchange=hullNote;
   $('Plus').onclick=()=>map.zoom(1.65);$('Minus').onclick=()=>map.zoom(1/1.65);$('Reset').onclick=()=>map.home();
   $('List').onclick=hide;
+  $('Cutter').onclick=()=>{hide();normal({id:'cutter9',part:0,key:'cutter9'});};
   $('Ports').onclick=()=>document.getElementById('passageGuide').dispatchEvent(new Event('open-planner'));
   $('Y4').onclick=()=>{hide();document.getElementById('launchY4').click()};
   $('Shibaura').onclick=()=>{hide();normal(shibauraPreset);};

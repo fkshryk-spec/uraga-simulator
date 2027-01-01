@@ -20,23 +20,23 @@ export const foreign=id=>!!regions[id]&&!regions[id].domestic;
 // The restriction belongs to the whole passage (including return legs),
 // not just to the currently selected start point.
 export const civilianOnly=id=>id==='ondoKure'||foreign(id)||!!regions[id]?.civilOnly;
-export const historicWarship=spec=>[spec?.appearance,spec?.id,spec?.model].some(id=>id==='kurofune'||id==='mikasa'||id==='yamato263');
+export const historicWarship=spec=>[spec?.appearance,spec?.id,spec?.model].some(id=>id==='kurofune'||id==='mikasa'||id==='yamato263'||ships[id]?.carrierPeriod);
 // Check the recorded identity as well as the active hull on voyage restoration.
 export const navalHull=spec=>historicWarship(spec)||spec?.naval===true||
   [spec?.model,spec?.appearance,spec?.id].some(key=>key==='naval'||key==='escort'||key==='opv90'||ships[key]?.model==='escort');
 // Selection rule for this simulator course only. Avoid latitude tests in world sailing.
 export const syowaBlocked=(en=false)=>en?'Icebreakers only':'砕氷船以外は入れません';
 export const civilianNotice=(mode,en=false)=>mode==='syowa'?(en?'Syowa is an icebreaker-only course in this simulator.':'昭和基地コースは砕氷船専用です（ゲーム内の制限）'):foreign(mode)
-  ?(en?'Only civilian vessels can be selected overseas.':'海外海域では民間船のみ選択できます')
+  ?(en?'Overseas · civilian vessels and coast guard patrol vessels only.':'海外海域では民間船と巡視船のみ選択できます')
   :mode==='ondoKure'||regions[mode]?.civilOnly?(en?'Civilian vessels only':'この海域では民間船のみ選択できます'):'';
 export const cubaRoute=mode=>mode==='cubaLoop'||regions[mode]?.pack==='cuba';
 export function cubaNotice(mode,en=false){
   if(!cubaRoute(mode))return null;
   return en?{
-    ships:'No warships on this Cuba route. Civilian vessels only.',
+    ships:'No warships on this Cuba route. Civilian vessels and coast guard patrol vessels only.',
     cargo:'Direct US voyages assume authorized or exempt cargo. Vessels trading in Cuba generally cannot enter a US port to load or unload freight for 180 days after leaving Cuba.'
   }:{
-    ships:'このキューバ航路に軍艦は入れません。民間船だけが通ります。',
+    ships:'このキューバ航路に軍艦は入れません。民間船と巡視船が対象です。',
     cargo:'米国との直航は米国の許可・適用除外等の条件を満たした貨物を想定しています。キューバで取引した船は、出港後原則180日間、荷役目的で米国に入港できません。'
   };
 }
@@ -49,8 +49,11 @@ export function excluded(mode,id,en=false){
   if(mode==='panama'&&id==='container400')return en?'Too long even for the new locks (370.33 m).':'新閘門でも全長上限370.33 mを超えるため通航不可';
   if(mode==='syowa')return id==='icebreaker'?'':syowaBlocked(en)+(ships[id]?.domesticOnly?
     (en?' · ':'。')+domesticNote(en):(en?'':'（砕氷船専用コース）'));
-  if(ships[id]?.patrol)return ['north','south','free',id,id+'-south',id+'-free'].includes(mode)?
-    '':en?'Uraga Channel only':'浦賀水道のみ';
+  // Only the explicitly registered non-naval coast guard models get this
+  // exception. The naval OPV, other naval hulls and AIS filters are unchanged.
+  const patrol=ships[id]?.patrol&&ships[id].model==='servicePatrol'&&!navalHull(ships[id]);
+  if(patrol&&!foreign(mode))return ['north','south','free',id,id+'-south',id+'-free'].includes(mode)?
+    '':en?'Uraga Channel or overseas chart only':'浦賀水道または海外チャートのみ';
   if(id==='icebreaker')return en?'Syowa course only':'昭和基地コース専用';
   if(id==='pctc')return mode==='irago'?'':en?'Nagoya passage only':'伊良湖水道・名古屋港コース専用';
   // Only these small civilian game models are offered. This is not a real
@@ -73,9 +76,9 @@ export function excluded(mode,id,en=false){
     if(reasons.length)return fitLabel(en)+' · '+reasons.join(' / ')+(en?' (reference depth, no tide)':'（基準水深・潮位補正なし）');
   }
   if(!civilianOnly(mode))return '';
-  if(regions[mode].commercial&&(!civilian.has(id)||id==='pleasure'))
-    return en?'Merchant ships only':'商船のみ選択できます';
-  if(!civilian.has(id))return civilianNotice(mode,en);
+  if(regions[mode].commercial&&!patrol&&(!civilian.has(id)||id==='pleasure'))
+    return en?'Merchant or coast guard patrol vessels only':'商船と巡視船のみ選択できます';
+  if(!civilian.has(id)&&!patrol)return civilianNotice(mode,en);
   const model=ships[id],caps={...envelopes[mode]};
   if(mode==='panama'&&['container','passenger'].includes(model.model))caps.length=294.43;
   const values={...model,air:estimatedAir(id),draft:operatingDraft(mode,id)};
@@ -89,7 +92,7 @@ export function limitNote(mode,en=false){
     '民間船のみ　音戸大橋 23.5 m・第二音戸大橋 39.0 m　整備幅60 m・水深5 m　現況水深・潮流・余裕高は未確認';
   if(!civilianOnly(mode))return '';
   const cap=envelopes[mode];
-  const head=civilianNotice(mode,en)+(regions[mode].commercial?(en?' · Merchant ships only':'（この港は商船のみ）'):'');
+  const head=civilianNotice(mode,en)+(regions[mode].commercial?(en?' · Merchant or coast guard vessels':'（この港は商船と巡視船のみ）'):'');
   if(!cap)return head;
   return head+(mode==='panama'?
     (en?' · Panamax locks · 200 m vessel at 12 m draft':' · 旧閘門の通常枠・200m船は軽荷喫水12m'):

@@ -23,11 +23,11 @@ const groups={
 // independent rudders. Leave single-rudder and pod vessels on their own gear.
 const unassistedTwins={
   cadetNippon:170,cadetKaiwo:170,
-  escort:180,escort248:135,escort150:180,escort161:165,escort133:185,opv90:180,asev:150,usCruiser:155,icebreaker:110
+  escort:180,escort248:135,escort150:180,escort161:165,escort133:185,opv90:180,lha257:130,asev:150,usCruiser:155,icebreaker:110
 };
 export const DOCK_ENTRY_KT=6;
 export function dockingGear(spec){
-  if(!spec||spec.coastal499)return null;
+  if(!spec||spec.cutter||spec.coastal499)return null;
   const id=spec.appearance??spec.model;
   if(spec.guardType){
     const jet=spec.pitch==='jet';

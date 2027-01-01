@@ -38,7 +38,7 @@ export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o
 // Port-specific ships are omitted entirely outside their own chart.
 const extraShip=o=>o.dataset.extra!==undefined;
 export const launchShips=(items,bonus,route)=>[...items].filter(o=>
-  (bonus||!extraShip(o))&&(!o.dataset.route||bonus&&o.dataset.route===route)&&
+  (bonus||!extraShip(o))&&(!o.dataset.route||(!route&&o.value.startsWith('cutter'))||bonus&&o.dataset.route===route)&&
   !hiddenShip(route,o.value)).sort((a,b)=>pickerRank(a.value)-pickerRank(b.value));
 export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea,observe,resume,checkPassage}){
   const byId=id=>document.getElementById(id);
@@ -189,7 +189,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(!timeEdited){$('Hour').value=h;$('Minute').value=m;}
     if(!ferry&&!polar)beforeNight=null;
   }
-  const secondary=o=>/^(liner1912|escort248|escort150|escort161|escort133|opv90|asev|usCarrier|usCruiser|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
+  const secondary=o=>o.value.startsWith("cutter")||!!vesselSpecs[o.value]?.carrierPeriod||/^(liner1912|escort248|escort150|escort161|escort133|opv90|lha257|asev|usCarrier|usCruiser|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
   function section(extra){
     bonus=extra;
     $('Areas').hidden=!extra;
@@ -389,7 +389,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     box.textContent=[fit?.speedNote&&tr(...fit.speedNote),patrol&&tr('操船のみ・接触前に一時停止。ゴースト共有は対象外です。','Helm only · pauses before contact. Ghost sharing is unavailable.'),
       box.dataset.note,result?.message,berthNote,guidance,docking,
       $('Ship').value==='escort150'&&tr('操船性能・外観は推定。装備は外観のみ。','Handling and appearance estimated. Equipment is visual only.'),
+      $('Ship').value==='usCarrierFord'&&tr('全長337.1088 m。操船性能は推定。国内のみ。','LOA 337.1088 m. Estimated handling. Japan only.'),
+      $('Ship').value==='lha257'&&tr('全長257.2512 m。操船性能は推定。国内のみ。','LOA 257.2512 m. Estimated handling. Japan only.'),
       $('Ship').value==='opv90'&&tr('全長90.5 m。操船性能は推定。国内のみ。','LOA 90.5 m. Estimated handling. Japan only.'),
+      vesselSpecs[$('Ship').value]?.carrierPeriod&&tr('歴史模型。諸元は参考値、操船性能は推定。国内のみ。','Period model. Reference dimensions, estimated handling. Japan only.'),
       drive&&tr('離着岸（6 kt以下・推定）','Dock (≤6 kt, estimated) ')+drive].filter(Boolean).join('　');
     box.hidden=!box.textContent;
     $('Form').classList.toggle('hasPassageNote',!!result?.message||bonus||!!patrol);

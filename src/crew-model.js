@@ -1,5 +1,6 @@
 import {handlingPhase} from './line-handlers.js';
 import {ropeSpec,workTime,ramp} from './mooring-work.js';
+import {navalOutfit,navalWorkwear} from './naval-workwear.js';
 
 // Loaded on approach only, shared geometry across both pairs of line handlers.
 export async function crewModel(T,{readPack,decode}){
@@ -10,6 +11,8 @@ export function rigCrew(T,source){
   const v=(...p)=>new T.Vector3(...p),up=v(0,1,0);
   const root=new T.Group(),parts=new Map(),material=new T.MeshLambertMaterial({vertexColors:true});
   const dynamic=[];
+  const deckClothes=[],outfit=navalOutfit(T);
+  let uniform=false;
   root.name='係留作業員・船上と岸上';
   source.traverse(mesh=>{
     if(!mesh.isMesh)return;
@@ -22,6 +25,7 @@ export function rigCrew(T,source){
     if(!geometry)throw Error('Crew GLB missing '+name);
     const obj=new T.Mesh(flex?geometry.clone():geometry,material);
     obj.name=name;parent.add(obj);
+    if(parent.name==='Deck')deckClothes.push(obj);
     if(flex){
       dynamic.push(obj.geometry);
       obj.geometry.attributes.position.setUsage(T.DynamicDrawUsage);
@@ -195,6 +199,15 @@ export function rigCrew(T,source){
     const across=v(-Math.cos(b.heading)*face.side,0,-Math.sin(b.heading)*face.side);
     root.position.set(b.x,0,b.z);
     material.emissive.setRGB(.026,.029,.032).multiplyScalar(1-day*.74);
+    const navy=navalWorkwear(b.spec);
+    if(navy!==uniform){
+      uniform=navy;
+      for(const obj of deckClothes){
+        if(navy)outfit.fit(obj);
+        else{obj.geometry=parts.get(obj.name);obj.material=material;}
+      }
+    }
+    if(navy)outfit.light(material.emissive);
     if(sim.mooring?.work&&plan){
       for(const mesh of hardware)mesh.visible=false;
       if(!rigs){
@@ -448,6 +461,7 @@ export function rigCrew(T,source){
     root.removeFromParent();
     for(const lead of leads??[])lead.dispose();
     for(const geometry of [...parts.values(),...dynamic])geometry.dispose();
+    outfit.dispose();
     steel.dispose();material.dispose();shadowGeo.dispose();shadowMat.dispose();contact.dispose();
   }};
 }

@@ -83,6 +83,7 @@ import {passengerTraffic,updateSchedule} from './scheduled.js';
 import {advanceCourse,initTrafficTrack,updateTrack} from './traffic-route.js';
 import {radioTick} from './radio.js';
 import {shipLabel} from './ship-label.js';
+import {carrierKeys,isHistoricCarrier} from './carrier-register.js';
 import {coastalAppearanceFor,coastalKeys} from './coastal-fleet.js';
 import {planTraffic} from './giveway.js';
 import {checkHayatomo} from './hayatomo-traffic.js';
@@ -105,8 +106,11 @@ export const situations={
   escort133:['escort133',139.781,35.218,0,12],
   opv90:['opv90',139.781,35.218,0,12],
   usCruiser:['usCruiser',139.781,35.218,0,12],
+  usCarrierFord:['usCarrierFord',139.781,35.218,0,12],
+  lha257:['lha257',139.781,35.218,0,12],
   usCarrier:['usCarrier',139.781,35.218,0,12],
   yamato263:['yamato263',139.781,35.218,0,12],
+  ...Object.fromEntries(carrierKeys.map(id=>[id,[id,139.781,35.218,0,12]])),
   shimakaze:['shimakaze',139.781,35.218,0,12],
   mikasa:['mikasa',139.68665,35.28822,78,3],
   yoshikura:['ropax',139.65565,35.29592,215,0],
@@ -117,6 +121,8 @@ export const situations={
   yokosuka:['escort',139.781,35.218,0,12],
   inbound:['escort',139.7431,35.0865,14.4,12],
   outbound:['escort',139.773,35.219,194.4,12],
+  cutterWhite:['cutterWhite',139.788,35.246,0,0],
+  cutter9:['cutter9',139.788,35.246,0,0],
   outside:['pleasure',139.788,35.246,0,0],
   free:['pleasure',139.7845,35.246,0,0],
   south:['escort',139.7104,35.323,145,12],
@@ -327,7 +333,7 @@ export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const scenario=mode;
   const [model,lon,lat,hdg,knots]=situations[scenario];
   if(ships[model]?.patrol)mode=patrolRoutes.find(r=>r.scenario===scenario).route;
-  if(['escort248','escort150','escort161','escort133','opv90','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
+  if(isHistoricCarrier(mode)||['escort248','escort150','escort161','escort133','opv90','lha257','usCarrierFord','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
   const local=alongsideStarts.find(e=>e.scenario===scenario);
   if(local)mode=local.area;
   const merchant=merchantRoutes.find(e=>e.scenario===scenario);
@@ -351,7 +357,7 @@ export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const trip={position:entranceInfo(own),entered:false,exited:false,crossedE:false,offSide:false,advisory:false,
     yokoLeaving:false,yokoExit:false};
   const sim={ships,coast,own,traffic,scenario,mode,trip,trail:[{x,z}],zone:zone(own),time:0,frameRemainder:0,over:false,ended:null};
-  if(own.spec.patrol&&mode==='free')sim.freeSailing=true;
+  if(own.spec.cutter||own.spec.patrol&&mode==='free')sim.freeSailing=true;
   if(mode==='bunkerPractice'){
     const spec=ships.ferry145;
     const berth={x:x-(own.spec.beam+spec.beam)/2-8,z};

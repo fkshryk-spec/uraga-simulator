@@ -8,6 +8,7 @@ const rad=Math.PI/180;
 // Sound design estimates, not vessel measurements. The propulsion model
 // applies signed squared shaft demand, then lags the actual delivered thrust.
 // Recover a rotation proxy from each shaft *before* combining a split order.
+import {oarSplash} from './cutter-stroke.js';
 function machinery(boat){
   const p=boat.spec;
   const rotation=force=>Math.sqrt(clamp(Math.abs(force||0)));
@@ -43,6 +44,7 @@ export function ambientState(sim,defaultWind=8,windOverride=null){
   // Match the visual swell wavelength in environment.js. Audio runs in
   // wall-clock seconds even at 200×; way adds a little more frequent wash.
   const period=Math.sqrt(2*Math.PI*(35+12*sea)/9.81)/(1+.35*way);
+  if(b.spec.cutter)return {wave:sea,period,wash:.08+.14*way+.05*sea,rain:0,wet:0,wind:0,air:0,rpm:0,pulse:1,load:0,stroke:oarSplash(b)};
   return {wave:sea,period,wash:.045+.19*Math.sqrt(sea/5)+.055*way,
     rain,wet,wind:relative,air,...machinery(b)};
 }
@@ -107,6 +109,9 @@ export function createAmbience(ctx){
     const g=gain(0);g.connect(master);return g;
   }
   const sea=channel(),rain=channel(),wind=channel(),engine=channel();
+  const splash=channel();
+  loop(air,1.2,1.7).connect(filter('bandpass',1140,1.1)).connect(splash);
+  loop(drops,.93,.15).connect(filter('lowpass',2650)).connect(splash);
   let fog=null;
   const swell=gain(.72),crest=gain(.5);
   const swellRate=modulate(swell.gain,.22,.42);
@@ -160,6 +165,7 @@ export function createAmbience(ctx){
       if(s.fog)target(fog.voice.frequency,s.fog.frequency,.025);
       target(fog.level.gain,.115*(s.fog?.gain??0),.04);
     }
+    target(splash.gain,(s.stroke??0)*.32,.035);
     target(sea.gain,s.wash);
     target(wash.frequency,600+200*s.wave);
     target(swellRate,1/s.period);target(crestRate,1.23/s.period);

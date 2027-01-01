@@ -1,21 +1,25 @@
 // Use the same eligible hulls as the main selector. The public class labels
 // intentionally omit names and hull numbers, including in English.
+import {carrierKeys} from './carrier-register.js';
+import ships from '../data/ships.json' with {type:'json'};
 const terms={
   current:['現代','Modern'],historical:['歴史','Historical'],planned:['計画','Planned'],
   jp:['日本','Japan'],uk:['英国','United Kingdom'],us:['米国','United States'],
-  patrol:['哨戒艦','Offshore patrol vessel'],escort:['護衛艦','Escort'],
+  assault:['強襲揚陸艦','Amphibious assault ship'],patrol:['哨戒艦','Offshore patrol vessel'],escort:['護衛艦','Escort'],
   carrier:['航空母艦','Aircraft carrier'],cruiser:['巡洋艦','Cruiser'],
+  lightCarrier:['軽空母','Light aircraft carrier'],
   destroyer:['駆逐艦','Destroyer'],paddle:['外輪船','Paddle steamer'],
   battleship:['戦艦','Battleship'],large:['大型歴史船','Large historic ship']
 };
 const classes={
-  opv90:['current','uk','patrol'],usCarrier:['current','us','carrier'],usCruiser:['current','us','cruiser'],
+  usCarrierFord:['current','us','carrier'],lha257:['current','us','assault'],opv90:['current','uk','patrol'],usCarrier:['current','us','carrier'],usCruiser:['current','us','cruiser'],
   asev:['planned','jp','escort'],kurofune:['historical','us','paddle'],
   mikasa:['historical','jp','battleship'],yamato263:['historical','jp','large'],
   shimakaze:['historical','jp','destroyer'],yukikaze:['historical','jp','destroyer','A'],
   hibiki:['historical','jp','destroyer','B']
 };
 for(const id of ['escort','escort133','escort150','escort161','escort248'])classes[id]=['current','jp','escort'];
+for(const id of carrierKeys)classes[id]=['historical','jp',ships[id].carrierType,'· '+ships[id].carrierPeriod];
 const headings=[['時代','Era'],['国','Nation'],['艦種','Type'],['型','Class'],['全長','Length overall']];
 export function navalChoices(vessels,en=false){
   const choices=[];

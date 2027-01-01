@@ -56,6 +56,18 @@
       "url": "https://www.surfpac.navy.mil/Ships/By-Class/Cruiser",
       "status": "公表値 567 ft をメートル換算"
     },
+    "usCarrierFord": {
+      "length": 337.1088,
+      "title": "米海軍大西洋艦隊航空部隊・航空母艦の個艦諸元",
+      "url": "https://www.airlant.usff.navy.mil/Organization/Aircraft-Carriers/USS-Gerald-R-Ford-CVN-78/Command-History/",
+      "status": "公表値 1,106 ft をメートル換算（個艦資料を採用）"
+    },
+    "lha257": {
+      "length": 257.2512,
+      "title": "米海軍太平洋水上部隊・強襲揚陸艦諸元 p.2",
+      "url": "https://www.surfpac.navy.mil/portals/54/Documents/LHA/LHA%206%20USS%20America/USS-America-Welcome-Aboard-tri-fold.pdf#page=2",
+      "status": "公表値 844 ft をメートル換算"
+    },
     "usCarrier": {
       "length": 332.85,
       "title": "米海軍太平洋艦隊航空部隊・航空母艦",
@@ -79,6 +91,72 @@
       "title": "海上自衛隊の公表諸元",
       "url": "https://www.mod.go.jp/msdf/equipment/ships/ddg/kongou/",
       "status": "公表値"
+    },
+    "zuikaku": {
+      "length": 257.5,
+      "title": "川崎重工社史・航空母艦（PDF p.16）",
+      "url": "https://www.khi.co.jp/history/pdf/100history_03.pdf#page=16",
+      "status": "1944.10　建造元資料"
+    },
+    "shokaku": {
+      "length": 257.5,
+      "title": "近代～現代艦艇要目集・空母時",
+      "url": "https://www.kasado.net/AircraftCarriers/Japan/Shokaku_1941.html",
+      "status": "1941.08　参考値（公式全長未確認）"
+    },
+    "hiyo": {
+      "length": 219.32,
+      "title": "近代～現代艦艇要目集・空母時",
+      "url": "https://www.kasado.net/AircraftCarriers/Japan/Hiyo_1942.html",
+      "status": "1944.06　参考値（公式全長未確認）"
+    },
+    "junyo": {
+      "length": 219.32,
+      "title": "近代～現代艦艇要目集・空母時",
+      "url": "https://www.kasado.net/AircraftCarriers/Japan/Hiyo_1942.html",
+      "status": "1942.05　参考値（公式全長未確認）"
+    },
+    "taiho": {
+      "length": 260.6,
+      "title": "近代～現代艦艇要目集・空母時",
+      "url": "https://www.kasado.net/AircraftCarriers/Japan/Taiho_1944.html",
+      "status": "1944.06　参考値（異説あり・公式全長未確認）"
+    },
+    "shinano": {
+      "length": 266,
+      "title": "近代～現代艦艇要目集・空母時",
+      "url": "https://www.kasado.net/AircraftCarriers/Japan/Shinano_1944.html",
+      "status": "1944.11　参考値（異説あり・公式全長未確認）"
+    },
+    "zuiho": {
+      "length": 205.5,
+      "title": "近代～現代艦艇要目集・空母時",
+      "url": "https://www.kasado.net/AircraftCarriers/Japan/Shoho_1939.html",
+      "status": "1944.10　参考値（異説あり・公式全長未確認）"
+    },
+    "shoho": {
+      "length": 205.5,
+      "title": "近代～現代艦艇要目集・空母時",
+      "url": "https://www.kasado.net/AircraftCarriers/Japan/Shoho_1939.html",
+      "status": "1942.05　参考値（異説あり・公式全長未確認）"
+    },
+    "ryuho": {
+      "length": 215.65,
+      "title": "空母要目・二次資料",
+      "url": "https://nighthawk.o.oo7.jp/aircraft/data/jpn-cv-ryuho-data.html",
+      "status": "1942.11　参考値（異説あり・公式全長未確認）"
+    },
+    "chitose": {
+      "length": 192.5,
+      "title": "近代～現代艦艇要目集・空母時",
+      "url": "https://www.kasado.net/AircraftCarriers/Japan/Chitose_1938.html",
+      "status": "1944.10　参考値（公式全長未確認）"
+    },
+    "chiyoda": {
+      "length": 192.5,
+      "title": "近代～現代艦艇要目集・空母時",
+      "url": "https://www.kasado.net/AircraftCarriers/Japan/Chitose_1938.html",
+      "status": "1944.06　参考値（公式全長未確認）"
     },
     "opv90": {
       "length": 90.5,

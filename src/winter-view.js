@@ -3,6 +3,7 @@ import {tourPoint,tourView} from './winter-tour.js';
 import {winterLights} from './winter-lights.js';
 import {drawDress,dressKind,dressPhase} from './full-dress.js';
 import {applyWinterMarkings} from './winter-markings.js';
+import {navalOutfit} from './naval-workwear.js';
 // These are water particles, not solid hulls. The normal wake shader follows
 // the centre track. A separate pair of washes remains visible at zero way.
 function washField(T,root){
@@ -82,6 +83,9 @@ export function makeWinterView(T,scene){
     const white=new T.MeshBasicMaterial({color:0xffdfa3});
     const pin=()=>{const m=model('Lamp');m.material=white;return m};
     const markers=hulls.map(()=>[pin(),pin()]);markers.push([pin(),pin()]);
+    // Only the two ships' line handlers. VisitLaunch has its own older outfit.
+    const outfit=navalOutfit(T);
+    for(const id of ['Handler','Sleeves'])outfit.fit(catalog.get(id));
     const crews=stationsAlong.map(()=>[0,1].map(()=>{
       const group=fixture(0,0,0);model('Handler',group);const arms=model('Sleeves',group);arms.position.y=1.31;
       const post=model('Bitt');return {group,arms,post};

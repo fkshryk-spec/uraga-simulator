@@ -1,5 +1,6 @@
 // Estimated sailing polar for a square-rigged auxiliary steamer. Wind is
 // meteorological (from, true degrees), velocities in metres per second.
+import {rigVectors} from './rig-vectors.js';
 import {rigInPort as sheltered} from './rig-port.js';
 export const periodKeys=['bark488','kurofune','steam728','paddle773','paddleM','steam804','steam1002'];
 const rad=Math.PI/180,kt=.514444;
@@ -22,7 +23,7 @@ export function editRig(s,patch){
  if('mode' in patch||'reef' in patch||'upwind' in patch){
    r.tack=0;r.assist=false;r.leg=null;
    if(r.maneuver==='failed')r.maneuver='';
-   if(patch.mode==='steam'){patch={...patch,maneuver:''};r.yard=0;}
+   if(patch.mode==='steam'){patch={...patch,maneuver:''};r.yard=0;r.goal=0;}
  }
  if('maneuver' in patch){
    r.elapsed=0;r.turnSign=0;r.crossed=false;
@@ -101,7 +102,7 @@ export function sailStep(sim,dt){
  if(h)r.inPort=sheltered(sim);
  if(r.inPort){r.mode='steam';r.canvas=0;r.maneuver='';r.tack=0;r.assist=false;}
  if(!sim.automatic){r.assist=false;r.tack=0;r.leg=null;adjustCanvas(sim,null)}
- if(r.mode==='steam')r.goal=0;
+ if(r.mode==='steam'){r.goal=0;if(b.spec.cutter)r.canvas=0;}
  const only=r.mode==='sail'&&!r.assist;
  if(only){b.throttle=0;b.routeSpeed=false;}
  if(r.mode!=='steam'&&!r.inPort)maneuver(b,r,dt);
@@ -111,14 +112,21 @@ export function sailStep(sim,dt){
  r.lift=clamp(r.lift+(up?1:-1)*dt/24,0,1);
  r.canvas=clamp(r.canvas+clamp((r.goal??r.canvas)-r.canvas,-dt/12,dt/18),0,1);
  const rel=wrap(r.from*rad-b.heading),v=polar(b,r);
+ // Retain the vessel polar as the speed limit. Use a dimensionless
+ // apparent-wind correction, never add a second independent thrust.
+ const a=r.canvas>0?rigVectors(sim):null;
+ const dynamic=a?.area*.5*1.225*(a?.apparentWind.mag??0)**2;
+ const forward=a?a.force.x*Math.sin(b.heading)-a.force.z*Math.cos(b.heading):0;
+ const trimFactor=a?.luffing?0:dynamic>0?.82+.18*clamp(forward/dynamic,0,1):1;
  const cross=Math.sin(rel);
- const heel=clamp(cross*Math.abs(cross)*r.ms**2*.115*r.canvas,-17,17);
+ const pressure=a?.luffing?.14:a&&r.ms>.05?clamp(a.apparentWind.mag/r.ms,.65,1.25):1;
+ const heel=clamp(cross*Math.abs(cross)*r.ms**2*.115*r.canvas*pressure,-17,17);
  b.sailHeel=(b.sailHeel||0)+(heel*rad-(b.sailHeel||0))*(-Math.expm1(-dt/3));
  if(!r.canvas&&!r.lift&&!only){delete b.windDrive;return}
  const stalled=r.maneuver==='failed'&&only&&Math.abs(rel)<51*rad;
  const backing=stalled?Math.min(.025,r.ms*.002)*r.canvas:0;
- b.windDrive={disengaged:only||r.lift>0,load:b.spec.aheadGain*((v/b.spec.maxKnots)**2*r.canvas-backing),
-    sway:-cross*r.ms*.022*r.canvas,resistance:only?(1-r.lift)*(b.spec.pitch==='CPP'?.024:.09):0};
+ b.windDrive={disengaged:only||r.lift>0,load:b.spec.aheadGain*((v/b.spec.maxKnots)**2*r.canvas*trimFactor-backing),
+    sway:-cross*r.ms*.022*r.canvas*pressure,resistance:only?(1-r.lift)*(b.spec.pitch==='CPP'?.024:.09):0};
  if(b.speed>12*kt&&b.windDrive.load>0)b.windDrive.load=0;
 }
 export function stepRig(s,dt){

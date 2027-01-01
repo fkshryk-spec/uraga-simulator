@@ -6,6 +6,7 @@ import {fleet} from './src/north-voyage.js';
 import {merchantRoutes,patrolRoutes} from './src/simulation.js';
 import {regions} from './src/world.js';
 import models from './data/ships.json' with {type:'json'};
+import {carrierKeys} from './src/carrier-register.js';
 
 // launch-atlas.js reads the localized westShip options, not all of ships.json.
 // Include route-specific options even when initially hidden. fits resolves them.
@@ -53,11 +54,11 @@ function shipFor(v,ocean){
   const length=!ocean&&key==='usCruiser'?172.8216:v.length; // 567 ft
   // The ocean and local modes can reuse the same hull key for different ships.
   // Two 190 m bulkers differ in beam, and two 56 m options in regional display names.
-  const history=!ocean&&['mikasa','kurofune','shimakaze','yukikaze','hibiki','yamato263'].includes(key);
+  const history=!ocean&&(v.carrierPeriod||['mikasa','kurofune','shimakaze','yukikaze','hibiki','yamato263'].includes(key));
   const group=history?'history':!ocean&&v.patrol?'patrol':!ocean&&v.model==='escort'?'naval':'civil';
   const id=ocean?['sea',key,length,beam,...(key==='shortsea'?[ocean]:[])].join('-'):
-    group==='civil'?key:[group,length,beam].join('-');
-  const use=history?'歴史船の操船':group==='patrol'?'浦賀水道の北航・南航・自由操船':group==='naval'?'国内海域の操船':
+    group==='civil'?key:[group,length,beam,...(v.carrierPeriod?[v.carrierPeriod]:[])].join('-');
+  const use=history?'歴史船の操船':group==='patrol'?'浦賀水道・海外海域の操船':group==='naval'?'国内海域の操船':
     /^ferry|^ropax$/.test(key)?'旅客・車両の輸送':ocean&&key==='pleasure'?'ヨットでの遊覧':uses[key]??'用途未確認';
   if(!use||!Number.isFinite(length)||!Number.isFinite(beam))throw Error('Incomplete public vessel '+id);
   const limit=ocean?'遠洋モードの対象区間で選択':group==='patrol'?'操船のみ・接触前に一時停止。ゴースト共有は対象外。':group!=='civil'||v.domesticOnly?'国内のみ':limits[key];
@@ -75,7 +76,7 @@ function areaDetail(p){
 
 export function portalCatalog(){
   const local=localFleet(),areas=[],seen=new Map(),ocean=new Map();
-  const uraga=new Set([...merchantRoutes.concat(patrolRoutes).map(v=>v.key),'escort150','escort133','escort161','escort248']);
+  const uraga=new Set([...merchantRoutes.concat(patrolRoutes).map(v=>v.key),'escort150','escort133','escort161','escort248',...carrierKeys]);
   for(const p of atlasCatalogue()){
     if(p.kind==='view')continue;
     if(p.route&&!ocean.has(p.region))ocean.set(p.region,fleet(p.region));
@@ -84,7 +85,7 @@ export function portalCatalog(){
     for(const v of p.route?ocean.get(p.region):local){
       if((p.main&&!uraga.has(v.id))||fits(p,v.id))continue;
       const entry=shipFor(v,p.route?p.region:null);
-      if(scope!=='domestic'&&entry.group!=='civil')throw Error('Overseas course has a non-civil option');
+      if(scope!=='domestic'&&entry.group!=='civil'&&!(entry.group==='patrol'&&v.model==='servicePatrol'))throw Error('Overseas course has a restricted option');
       const prev=seen.get(entry.id);
       if(prev&&prev.name!==entry.name)throw Error('Ambiguous public vessel '+entry.id);
       if(!prev)seen.set(entry.id,entry);
