@@ -192,11 +192,16 @@ export function navigationLights(scene){
   lights.frustumCulled=false;lights.visible=false;
   scene.add(lights);
   const attribute=n=>new T.BufferAttribute(new Float32Array(capacity*n),n).setUsage(T.DynamicDrawUsage);
-  return (sim,camera,groups,ownId,day,overview,pixelRatio)=>{
-    const dim=lightStrength(day,sim.feed?.weather);
-    deckLevel.value=1-T.MathUtils.smoothstep(day,.35,.51);
+  // Deck illumination is a temporary paint variant. Undo it before a
+  // geometry/finish swap, otherwise it can undo the new tier's material.
+  const restorePaint=()=>{
     for(const [mesh,base] of illuminated)mesh.material=base;
     illuminated.clear();
+  };
+  const update=(sim,camera,groups,ownId,day,overview,pixelRatio)=>{
+    const dim=lightStrength(day,sim.feed?.weather);
+    deckLevel.value=1-T.MathUtils.smoothstep(day,.35,.51);
+    restorePaint();
     lights.visible=false;
     dayShapes.begin();
     if(overview)return;
@@ -336,4 +341,5 @@ export function navigationLights(scene){
     geometry.setDrawRange(0,i);
     lights.visible=true;
   };
+  return Object.assign(update,{restorePaint});
 }

@@ -254,7 +254,27 @@ function portBuilding(site,box,low,floor){
       }
     }
   }
-  if(deck){
+  if(kind==='ferry'){
+    // Short ends face approaching traffic at Kanaya. Recess the glazing
+    // between solid corner piers. Keep the existing ground mask and axes.
+    const bays=Math.max(4,Math.round(D/4.6));
+    for(const side of sides){
+      for(let j=0;j<2;j++){
+        const y=(j+.5)*level;
+        at(side*(L/2+.16),y+.22,0,.24,level*.53,D*.87,0x284859);
+        at(side*(L/2+.29),y+level*.36,0,.57,.25,D*.9,0x686764);
+        if(!low)for(let k=0;k<=bays;k++)
+          at(side*(L/2+.30),y+.19,D*.87*(k/bays-.5),.24,level*.66,.35,white);
+      }
+      at(side*(L/2+.78),3.38,0,2.5,.45,D*.71,0xd7ccaf);
+      if(!low)for(const k of [-1,0,1])at(side*(L/2+1.64),1.85,k*D*.31,.34,3.39,.31,steel);
+    }
+    // Separate plant rooms, overhanging eaves and an access core.
+    at(0,h+.44,0,L+1.8,.29,D+1.65,0x475968);
+    at(-L*.23,h+1.17,.08*D,L*.26,1.49,D*.38,stone);
+    at(-L*.23,h+2.01,.08*D,L*.28,.23,D*.41,frame);
+    at(L*.22,h+1.04,-.1*D,L*.17,1.33,D*.26,frame);
+  }else if(deck){
     for(let j=-4;j<=4;j++){
       at(j*12,11,0,.57,2.3,D+.23,steel);
       at(j*12,12.31,0,8.2,.66,D*.9,frame);

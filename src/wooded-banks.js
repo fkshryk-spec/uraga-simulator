@@ -41,7 +41,39 @@ export async function woodedBanks(T,root,scene){
  const data=scene.userData.bankTerrain;
  if(!data)return;
  const asset=await scene.userData.decodeLandmark(WINTER_WOOD_GLB);
- const material=new T.ShaderMaterial({
+ const material=woodMaterial(T,scene);
+ const group=new T.Group();group.name='Winter hills';
+ const matrix=new T.Matrix4(),tint=new T.Color();
+ const placements=bankPlants(data.terrain);
+ for(const [name,rows] of placements){
+   const source=asset.getObjectByName(name);
+   if(!source)throw Error('Missing woodland mesh '+name);
+   const mesh=new T.InstancedMesh(source.geometry,material,rows.length);
+   mesh.name=name;
+   // Interleave all spatial cells. Drawing the low prefix must not clear one hillside.
+   const stride=name==='WoodElm'?6:name==='WoodGrove'?4:3;
+   const lowCount=Math.ceil(rows.length/stride);
+   mesh.onBeforeRender=function(renderer){
+     const low=renderer.domElement?.dataset?.quality==='light';
+     this.count=low?lowCount:rows.length;
+   };
+   let i=0;
+   for(let k=0;k<stride;k++)for(let j=k;j<rows.length;j+=stride){
+     const [x,y,z,w,h,d,angle,m,warm]=rows[j];
+     matrix.makeRotationY(angle);matrix.scale(new T.Vector3(w,h,d));matrix.setPosition(x,y,z);
+     mesh.setMatrixAt(i,matrix);
+     mesh.setColorAt(i++,tint.setRGB(m*warm,m,m*(2.-warm)));
+   }
+   mesh.computeBoundingSphere();group.add(mesh);
+ }
+ root.add(group);
+ scene.userData.woodRoot=root;
+ return group;
+}
+
+export function woodMaterial(T,scene){
+ const data=scene.userData.bankTerrain;
+ return new T.ShaderMaterial({
    side:T.DoubleSide,vertexColors:true,fog:true,
    uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),daylight:scene.userData.daylight,noiseMap:data.tex,solar:data.sun},
    vertexShader:`
@@ -84,31 +116,4 @@ export async function woodedBanks(T,root,scene){
       gl_FragColor=vec4(col,1.);
     }`
  });
- const group=new T.Group();group.name='Winter hills';
- const matrix=new T.Matrix4(),tint=new T.Color();
- const placements=bankPlants(data.terrain);
- for(const [name,rows] of placements){
-   const source=asset.getObjectByName(name);
-   if(!source)throw Error('Missing woodland mesh '+name);
-   const mesh=new T.InstancedMesh(source.geometry,material,rows.length);
-   mesh.name=name;
-   // Interleave all spatial cells. Drawing the low prefix must not clear one hillside.
-   const stride=name==='WoodElm'?6:name==='WoodGrove'?4:3;
-   const lowCount=Math.ceil(rows.length/stride);
-   mesh.onBeforeRender=function(renderer){
-     const low=renderer.domElement?.dataset?.quality==='light';
-     this.count=low?lowCount:rows.length;
-   };
-   let i=0;
-   for(let k=0;k<stride;k++)for(let j=k;j<rows.length;j+=stride){
-     const [x,y,z,w,h,d,angle,m,warm]=rows[j];
-     matrix.makeRotationY(angle);matrix.scale(new T.Vector3(w,h,d));matrix.setPosition(x,y,z);
-     mesh.setMatrixAt(i,matrix);
-     mesh.setColorAt(i++,tint.setRGB(m*warm,m,m*(2.-warm)));
-   }
-   mesh.computeBoundingSphere();group.add(mesh);
- }
- root.add(group);
- scene.userData.woodRoot=root;
- return group;
 }

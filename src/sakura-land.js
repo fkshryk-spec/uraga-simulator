@@ -147,7 +147,7 @@ export function sakuraLandscape(T,{scene,readPack,decode,packs}){
   const clear=m=>m?.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
   function drop(){
     release?.();release=null;
-    if(source&&scene.userData.coastalLand===source)source.refine(null);
+    if(source&&scene.userData.coastalLand===source)source.refine(null,relief);
     source=null;
   }
   return {

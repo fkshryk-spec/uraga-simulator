@@ -1,3 +1,4 @@
+import {yoshinobu} from './yoshinobu.js';
 import {sakuraLandscape} from './sakura-land.js';
 import {inletFrames} from './alternate-inlets.js';
 import {sakuraPorts} from './sakura-ports.js';
@@ -8,6 +9,7 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   const reef=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,opacity:.37});
   const surface=loadSurface();
+  const launchCoast=packs.yoshinobu&&packs.yoshinobuDem?yoshinobu(T,{scene,readPack,decode,packs,material}):null;
   const volcano=packs.sakuraNature?sakuraLandscape(T,{scene,readPack,decode,packs}):null;
   const ports=packs.sakuraPorts?sakuraPorts(T,{scene,readPack,decode,pack:packs.sakuraPorts,material}):null;
   material.onBeforeCompile=s=>{
@@ -94,6 +96,7 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
     update(chart,camera,day){
       secondary(chart,camera);
       const mountainBusy=volcano?.update(chart,camera,day);
+      const coastBusy=launchCoast?.update(chart,camera);
       const portBusy=ports?.update(chart,camera,day);
       let wanted,centre;
       if(chart)for(const port of chart.ports){
@@ -112,8 +115,8 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
       if(wanted&&!loading&&!model&&!failures.has(wanted))load(wanted,centre);
       night.value=1-day;
       material.emissive.setScalar(.011*night.value);
-      return !!(loading||diversionLoading||mountainBusy||portBusy);
+      return !!(loading||diversionLoading||mountainBusy||coastBusy||portBusy);
     },
-    dispose(){disposed=true;volcano?.dispose();ports?.dispose();clear(model);clear(diversion);reef.dispose();material.dispose();}
+    dispose(){disposed=true;launchCoast?.dispose();volcano?.dispose();ports?.dispose();clear(model);clear(diversion);reef.dispose();material.dispose();}
   };
 }

@@ -1,3 +1,4 @@
+import {capeForest} from './cape-forest.js';
 import {portForm} from './pier-parts.js';
 import * as T from 'three';
 import {portPaint} from './paint.js';
@@ -684,7 +685,9 @@ export function makeCity(scene){
 
 // Index the same triangles as the visible terrain. The original DEM alone
 // would put shorefront buildings above the sloping triangles at the waterline.
-function* terrainSampler({positions:p,indices:faces}){
+export function* terrainSampler({positions,indices:faces},rendered=false){
+  const p=rendered?positions:positions.slice();
+  if(!rendered)for(let i=1;i<p.length;i+=3)p[i]=2.1+1.48*p[i];
   const bins=new Map();
   const cell=n=>Math.floor(n/132);
   const key=(x,z)=>x*1024+z;
@@ -711,7 +714,7 @@ function* terrainSampler({positions:p,indices:faces}){
       const dx=x-p[a],dz=z-p[a+2];
       const m=(dx*t-dz*s)/det,n=(dz*u-dx*v)/det;
       if(m>=-1e-7&&n>=-1e-7&&m+n<=1.0000001){
-        return 2.1+1.48*((1-m-n)*p[a+1]+m*p[b+1]+n*p[c+1]);
+        return (1-m-n)*p[a+1]+m*p[b+1]+n*p[c+1];
       }
     }
     return 2.1;
@@ -730,8 +733,8 @@ function* terrainSampler({positions:p,indices:faces}){
         const A=3*faces[i],B=3*faces[i+1],C=3*faces[i+2];
         if(Math.min(p[A],p[B],p[C])>r||Math.max(p[A],p[B],p[C])<l||
           Math.min(p[A+2],p[B+2],p[C+2])>d||Math.max(p[A+2],p[B+2],p[C+2])<t)continue;
-        if(2.1+1.48*Math.max(p[A+1],p[B+1],p[C+1])<=hi&&
-           2.1+1.48*Math.min(p[A+1],p[B+1],p[C+1])>=lo)continue;
+        if(Math.max(p[A+1],p[B+1],p[C+1])<=hi&&
+           Math.min(p[A+1],p[B+1],p[C+1])>=lo)continue;
         for(let k=0;k<3;k++){
           const a=3*faces[i+k],b=3*faces[i+(k+1)%3];
           const dx=p[b]-p[a],dz=p[b+2]-p[a+2];
@@ -744,11 +747,11 @@ function* terrainSampler({positions:p,indices:faces}){
             if(Math.abs(det)<1e-9)continue;
             const f=(rx*ez-rz*ex)/det,g=(rx*dz-rz*dx)/det;
             if(f<0||f>1||g<0||g>1)continue;
-            const h=2.1+1.48*(p[a+1]+f*(p[b+1]-p[a+1]));
+            const h=p[a+1]+f*(p[b+1]-p[a+1]);
             lo=Math.min(lo,h); hi=Math.max(hi,h);
           }
           if(inside){
-            const h=2.1+1.48*p[a+1];
+            const h=p[a+1];
             lo=Math.min(lo,h); hi=Math.max(hi,h);
           }
         }
@@ -762,7 +765,7 @@ function* terrainSampler({positions:p,indices:faces}){
 // Break up the straight, triangulated hill silhouettes at water level.
 // These are visual canopy samples, not a survey of individual trees.
 // Use the height of the actual terrain triangle and omit developed cells.
-function* hillsideCanopy(terrain,roofs,daylight={value:1},visitWood={value:false}){
+function* hillsideCanopy(terrain,roofs,daylight={value:1},visitWood={value:false},headland=null,ground=null){
   const {positions:p,indices:f}=terrain;
   const cell=(x,z)=>Math.floor(x/32)*8192+Math.floor(z/32);
   const occupied=new Set();
@@ -786,6 +789,25 @@ function* hillsideCanopy(terrain,roofs,daylight={value:1},visitWood={value:false
     // density estimate on the existing DEM, not surveyed individual trees.
     const cape=Math.hypot(p[a]+650,p[a+2]+660)<910;
     const count=Math.min(cape?22:4,Math.floor(area/(cape?108:1750)+random()));
+    // Supplement wooded slopes behind the ferry ports. Keep the original
+    // sequence intact elsewhere and omit occupied and low shoreline cells.
+    const ferrySlope=(p[a]>5900&&p[a]<8290&&p[a+2]>7550&&p[a+2]<10280)||
+      (p[a]>-4480&&p[a]<-1900&&p[a+2]>1730&&p[a+2]<4170);
+    if(ferrySlope){
+      let state=18389+i;
+      const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
+      const clusters=Math.min(36,Math.floor(area/240+rand()));
+      for(let j=0;j<clusters;j++){
+        let u=rand(),v=rand();
+        if(u+v>1){u=1-u;v=1-v;}
+        const x=p[a]+dx*u+ex*v,z=p[a+2]+dz*u+ez*v;
+        const h=p[a+1]*(1-u-v)+p[b+1]*u+p[c+1]*v;
+        if(h<13||occupied.has(cell(x,z)))continue;
+        const ix=Math.floor(x/side),iz=Math.floor(z/side),key=ix*128+iz;
+        if(!tiles.has(key))tiles.set(key,{x:(ix+.5)*side,z:(iz+.5)*side,seeds:[]});
+        tiles.get(key).seeds.push(x,2.1+h*1.48,z,rand());
+      }
+    }
     for(let j=0;j<count;j++){
       let u=random(),v=random();
       if(u+v>1){u=1-u;v=1-v;}
@@ -796,19 +818,24 @@ function* hillsideCanopy(terrain,roofs,daylight={value:1},visitWood={value:false
       const ix=Math.floor(x/side),iz=Math.floor(z/side),key=ix*128+iz;
       let tile=tiles.get(key);
       if(!tile)tiles.set(key,tile={x:(ix+.5)*side,z:(iz+.5)*side,seeds:[]});
-      tile.seeds.push(x,2.1+h*1.48,z,random());
+      const noise=random();
+
+      tile.seeds.push(x,ground&&x> -2500&&x<1050&&Math.abs(z+678)<1550?ground(x,z):2.1+h*1.48,z,noise);
     }
   }
   const mat=new T.ShaderMaterial({
-    fog:true,uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),daylight,visitWood},
+    fog:true,uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),daylight,visitWood,capeReady:headland?.ready??{value:false}},
     vertexShader:`
       uniform float fogDensity;
       attribute vec4 stand;
-      uniform bool visitWood;
+      uniform bool visitWood,capeReady;
       varying vec3 uvh;
       varying float haze;
       void main(){
         if(visitWood&&stand.x> -9650.&&stand.x< -8000.&&stand.z> -6760.&&stand.z< -5070.){gl_Position=vec4(2.,2.,2.,1.);return;}
+        if(capeReady&&length(vec2(max(max(stand.x+429.722,0.),-945.-stand.x),stand.z+678.333))<1080.){
+          gl_Position=vec4(2.,2.,2.,1.);return;
+        }
         vec3 diff=cameraPosition-stand.xyz;
         float d=length(diff);
         float side=length(diff.xz);
@@ -893,9 +920,11 @@ export function makeShore(scene,terrain){
     m.layers.enable(12);
     return m;
   });
-  function* index(){ground=yield* terrainSampler(terrain);}
+  const coastMesh=scene.userData.coastMesh;
+  const headland=coastMesh?capeForest(scene,group):null;
+  function* index(){ground=yield* terrainSampler(coastMesh??terrain,!!coastMesh);}
   function* trees(){
-    canopy=yield* hillsideCanopy(terrain,stream.rows(),scene.userData.daylight,{get value(){return !!scene.userData.woodRoot?.visible;}});
+    canopy=yield* hillsideCanopy(terrain,stream.rows(),scene.userData.daylight,{get value(){return !!scene.userData.woodRoot?.visible;}},headland,ground);
   }
   let indexJob=index(),treeJob;
   let lastX=Infinity,lastZ=Infinity,lastOverview,lastLow,active=false;
@@ -910,6 +939,7 @@ export function makeShore(scene,terrain){
       if(advance(indexJob,until,low?4:10))indexJob=null;
       return true;
     }
+    const loadingTrees=!!headland?.(boat,ground,enabled&&!overview,low);
     // Some tiles can be on screen before the alternate coastal model decodes.
     if(shoreOverrides!==scene.userData.uragaCity.shoreOverrides){
       shoreOverrides=scene.userData.uragaCity.shoreOverrides;
@@ -932,7 +962,7 @@ export function makeShore(scene,terrain){
       }
     }
     if(!active)return false;
-    if(low||overview||pending)return pending;
+    if(low||overview||pending)return pending||loadingTrees;
     // Vegetation is optional. Let nearby buildings render first, then
     // generate only the visible instance buffers, a few tiles per frame.
     if(!canopy){
@@ -947,6 +977,6 @@ export function makeShore(scene,terrain){
       tile.mesh=canopy.mesh(tile);
       group.add(tile.mesh);
     }
-    return treeQueue.length>0;
+    return treeQueue.length>0||loadingTrees;
   };
 }

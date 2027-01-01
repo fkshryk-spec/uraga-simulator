@@ -73,9 +73,25 @@ function coastMaterial(base,grids,gonoura,sakura,izu){
   `:'';
   // The optional basemap normally replaces land colours. Retain the volcanic
   // relief over it only on the mountain; the ferry aprons keep the map.
-  const varying=sakura?'varying vec3 lavaTone;\n':'';
+  if(sakura)uniforms.hasTerrace={value:false};
+  const varying=sakura?'varying vec3 lavaTone;uniform bool hasTerrace;\n':'';
   const {x0,z0,nx,nz,cell}=sakuraGrid;
   const lava=sakura?`
+    // The port renderer replaces the inland shader. Retain the inset's
+    // vertex colours and relief under the optional photographic layer.
+    if(hasTerrace){
+      vec2 coast=wp.xz-vec2(-852002.54,1727520.);
+      float sector=1.-smoothstep(1080.,1660.,length(coast));
+      if(sector>0.){
+        vec3 surface=sqrt(max(lavaTone,vec3(.001)));
+        float relief=dot(n,normalize(vec3(-.52,.47,.65)))-.46;
+        float cliff=1.-smoothstep(.41,.91,n.y);
+        float bands=sin(.87*wp.y+.019*coast.x+.064*coast.y+3.*b.g);
+        float tooth=.31*(crowns.a-.5)+.26*(b.g-.5)+.23*(a.a-.5);
+        surface*=clamp(.67+.40*mix(max(sun,0.),.40,overcast)+.34*relief+tooth+.079*cliff*bands,.38,1.23);
+        col=mix(col,surface,sector*.94);
+      }
+    }
     vec2 lavaPoint=wp.xz-vec2(${x0.toFixed(2)},${z0.toFixed(2)});
     vec2 lavaEdge=min(lavaPoint,vec2(${(nx-1)*cell}.,${(nz-1)*cell}.)-lavaPoint);
     float mountain=smoothstep(0.,350.,min(lavaEdge.x,lavaEdge.y))*smoothstep(7.,45.,wp.y);
@@ -141,7 +157,9 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
   const ferryDistrict=sakuraDistrict(chart);
   const islands=chart?.ports?.filter(p=>p.taneQuay).map(p=>islandFrame(chart,p))??[];
   if(mode==='ryukyu'&&chart)islands.push(...inletFrames(chart));
-  const onPier=(x,z)=>islands.some(f=>f.inside(x,z));
+  const onPier=(x,z)=>islands.some(f=>f.inside(x,z))||
+    (mode==='ryukyu'&&terrace?.occupied?.(x,z));
+  let terrace,reliefVersion;
   const orthoPack=chart?.ortho;
   const ferryEdges=chart?.ferryQuays&&chart.wharfEdges.map(([a,b])=>project((a[0]+b[0])/2,(a[1]+b[1])/2));
   const ferry=ferryEdges?(x,z)=>ferryEdges.some(p=>Math.hypot(x-p.x,z-p.z)<410):
@@ -411,7 +429,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
       const occupied=(x,z)=>cuba?.occupied(x,z)||scene.userData.bayFittings?.(x,z)||known.some(p=>Math.hypot(x-p.x,z-p.z)<72)||test.isPointInPath(built,u(x),v(z));
       const dockEdges=port?.replacesQuay?edges.filter(([x,z,u,v])=>!port.replacesQuay((x+u)/2,(z+v)/2)):edges;
       const visibleEdges=mode==='irago'?dockEdges.filter(([x,z,u,v])=>!source.iragoQuay?.((x+u)/2,(z+v)/2)):
-        islands.length?dockEdges.filter(([x,z,u,v])=>!onPier((x+u)/2,(z+v)/2)):dockEdges;
+        islands.length||terrace?dockEdges.filter(([x,z,u,v])=>!onPier((x+u)/2,(z+v)/2)):dockEdges;
       const docks=portFittings({T,edges:visibleEdges,ground,industrial,occupied,contains:within,land:inland,detail,material:fittings,tidal:!!orthoPack,ferry});
       cell.docks=docks;
       root.add(docks);
@@ -423,6 +441,25 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
     root.position.y=local?env.land.position.y:source.root.position.y;
     if(local)bind(env.land);
     else{
+      if(mode==='ryukyu'){
+        if(reliefVersion!==source.reliefRevision){
+          reliefVersion=source.reliefRevision;
+          const prior=terrace;
+          terrace=source.tiles.find(tile=>tile.refine?.occupied)?.refine;
+          material.uniforms.hasTerrace.value=!!terrace;
+          // A vector tile may finish first. Its foundations and exclusion
+          // areas must be recalculated once the terrain mesh is swapped.
+          if(prior!==terrace)for(const [key,item] of requests){
+            if(!item.vector||!item.job)continue;
+            const {x,z,w,h}=item.b;
+            if(![prior,terrace].some(t=>t?.intersects(x,z,Math.max(w,h))))continue;
+            item.job.return();
+            requests.delete(key);
+            if(cells.has(key))drop(cells.get(key));
+            prevX=Infinity;prevKey='';
+          }
+        }
+      }
       for(const [m,prior] of saved)if(!m.parent){m.material=prior;saved.delete(m);}
       for(const tile of source.tiles)if(tile.mesh?.visible&&!tile.detailed)bind(tile.mesh);
     }

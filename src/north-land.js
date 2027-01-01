@@ -226,11 +226,24 @@ function detailedNode(data,index,base){
   return base+(value*value/16-base)*(alpha/127);
 }
 export function landElevation(lon,lat){
+  return elevationSample(lon,lat,null);
+}
+function elevationSample(lon,lat,coast){
   const x=wrap(lon)*30,y=lat*30,i=Math.floor(x),j=Math.floor(y);
   const data=active.detail?.get(j*10800+i);
-  if(!data)return coarseElevation(lon,lat);
+  if(!data){
+    if(coast)coast.detail=0;
+    return coarseElevation(lon,lat);
+  }
   const X=8*(x-i),Y=8*(y-j),cx=Math.min(7,Math.floor(X)),cy=Math.min(7,Math.floor(Y));
   const k=cy*9+cx,u=X-cx,v=Y-cy;
+  if(coast){
+    // Keep the same bilinear weights as the height across the 15-second
+    // patch boundaries. A coarse GEBCO sample alone is not cliff evidence.
+    const a=data.getUint16(k*2,true)&127,b=data.getUint16((k+1)*2,true)&127;
+    const c=data.getUint16((k+9)*2,true)&127,d=data.getUint16((k+10)*2,true)&127;
+    coast.detail=((a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v)/127;
+  }
   const base=coarseElevation(lon,lat);
   return (detailedNode(data,k,base)*(1-u)+detailedNode(data,k+1,base)*u)*(1-v)+
     (detailedNode(data,k+9,base)*(1-u)+detailedNode(data,k+10,base)*u)*v;
@@ -339,7 +352,7 @@ function reliefPatch(T,lon,lat,dx,dy,n,material,forms){
   if(!mask)return null;
   const {dist,width,xstep,zstep}=mask;
   const points=new Float32Array((n+1)**2*3),colors=new Float32Array(points.length);
-  const faces=[],stride=n+1,step=Math.min(xstep,zstep);
+  const faces=[],stride=n+1,step=Math.min(xstep,zstep),coast={detail:0};
   const tropical=active.region==='cu',basalt=active.region==='is',tussock=active.region==='fk';
   const dry=active.region==='me'||active.region==='af'&&lat>15||active.region==='sa'&&lat< -10&&lat> -32&&lon< -68;
   const green=['jp','uk','cn','sa','af','ak','no'].includes(active.region);
@@ -349,7 +362,8 @@ function reliefPatch(T,lon,lat,dx,dy,n,material,forms){
     const d=dist[(z+halo)*width+x+halo];
     points[k]=x*xstep;points[k+2]=z*zstep;
     if(!d){points[k+1]=-Math.max(6,.15*step);continue;}
-    const a=lon+x*dx/n,b=lat-z*dy/n,e=landElevation(a,b);
+    const a=lon+x*dx/n,b=lat-z*dy/n;
+    const inland=d-step*.66,e=elevationSample(a,b,inland<1150?coast:null);
     const u=a*120,v=b*360;
     const wave=.5*Math.sin(.67*u+v)+.26*Math.cos(1.3*v-1.29*u)+.16*Math.cos(2.58*u+2.3*v)+.08*Math.sin(8*u-6*v);
     const rough=.45*Math.sin(17*u+12*v)+.4*Math.cos(10*u-24*v)+.15*Math.sin(36*u+28*v);
@@ -357,8 +371,18 @@ function reliefPatch(T,lon,lat,dx,dy,n,material,forms){
     // colours only. Taper to the shoreline and use the existing 1 m lip
     // where a low or unsampled cell would sink through the water. This
     // stays below the 1.55 m near-field beach overlay, avoiding z-fighting.
-    const inland=clamp((d-step*.66)/1150);
-    const h=Math.max(1,e*Math.pow(inland,.69));
+    // The detailed DEM already averages coastal cells. A second 1.15 km
+    // taper erases small peaks (Heimaey, Holyhead, northern Fukuoka).
+    // Shorten it to just over one detail cell on high ground only. These
+    // thresholds are display estimates. Leave low yards and sea masks alone.
+    let taper=1150;
+    if(inland<1150&&e>45&&coast.detail>.9){
+      const f=clamp((e-45)/75)*clamp((coast.detail-.9)*10);
+      // Blend back towards the old profile on very high fjord walls.
+      // The greatest possible increase is below 76 m, at e = 185 m.
+      taper-=610*f*f*(3-2*f)*Math.min(1,185/e);
+    }
+    const h=Math.max(1,e*Math.pow(clamp(inland/taper),.69));
     // The relief grid is much coarser than the Cienfuegos terminal. Keep
     // undulating grass below its deck and ease back to the city grade.
     const terminal=tropical&&a>-80.46&&a<-80.453&&b>22.138&&b<22.145;

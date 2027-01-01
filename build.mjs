@@ -4,6 +4,7 @@ import {gzipSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {globeAreas} from './src/globe-areas.js';
+import {vesselLodPacks} from './src/vessel-lod.js';
 import {bundleWithAreas} from './build-areas.mjs';
 import {packGeometry} from './build-meshopt.mjs';
 import {lengthsPage} from './build-lengths.mjs';
@@ -76,7 +77,7 @@ const ships=Object.fromEntries(readdirSync('assets/fleet').filter(n=>/^[a-z0-9-]
 // Share the hashed file format, but never hand a bark to the single-mesh loader.
 const cadets=Object.fromEntries(['cadetGinga','cadetSeiun','cadetNippon','cadetKaiwo'].map(key=>[key,modelPack(key,'cadets')]));
 ships.icebreaker=modelPack('icebreaker');
-for(const key of ['harborTug36','airProp','airBusiness','airTurbo','airNarrow','airWide','airQuad','airHeli','traffic','deckair']){
+for(const key of ['harborTug36','airProp','airBusiness','airTurbo','airNarrow','airWide','airQuad','airHeli','traffic','deckair',...vesselLodPacks]){
   ships[key]=modelPack(key,'vehicles');
 }
 const fleet=modelLoader('fleet','fleet-model','fleetModel',{FLEET_GLB:ships});
@@ -99,7 +100,8 @@ const osakaGLB=modelPack('osaka','harbor');
 const osaka=modelLoader('osaka','osaka-landmarks','osakaModel',{OSAKA_GLB:osakaGLB});
 const ferryPorts=JSON.parse(read('assets/ryukyu/ports.json'));
 const ryukyuHarbors=modelLoader('ryukyu','ryukyu-harbor','ryukyuHarbors',{
-  RYUKYU_GLB:{...Object.fromEntries(ferryPorts.map(({key})=>[key,modelPack(key,'ryukyu')])),
+  RYUKYU_GLB:{yoshinobu:modelPack('yoshinobu','ryukyu'),yoshinobuDem:modelPack('yoshinobu-dem','ryukyu','gz'),
+      ...Object.fromEntries(ferryPorts.map(({key})=>[key,modelPack(key,'ryukyu')])),
     inobe:modelPack('inobe','ryukyu'),chabana:modelPack('chabana','ryukyu'),nishi:modelPack('nishi','ryukyu'),minami:modelPack('minami','ryukyu'),
     sakuraPorts:modelPack('sakura-ports','harbor'),sakuraNature:modelPack('sakura-nature','ryukyu'),sakuraDem:modelPack('sakura-dem','ryukyu','gz')}
 });
@@ -235,7 +237,7 @@ writeFileSync('docs/'+observer.file,watch.stdout);
 writeFileSync('docs/'+scenery.file,js);
 for(const [name,body] of polarBodies)writeFileSync('docs/'+name,body);
 for(const file of readdirSync('docs/areas'))
-  if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|rescue|mooring|fittings|bunker)|vehicles-[a-zA-Z0-9-]+|ise-scene|harbor-(visit-(fleet|launch|quay|stern)|winter-tools|ise-toba|ise-irago|scene|sakura-ports|ais-white|funako|oppama|yoshikura|tender|verny|service-yard|ariake|ondo|pier|kit|materials|atlantic|coastal|osaka|supply|britain|uraga)|models-scene|surfaces-((tokyo|kanmon|kure|yokohama|chiba|uraga|haneda|gantry)-scenes|marine|navigation(-west|-world)?|landform|iceform)|fleet-[a-zA-Z0-9-]+|cadets-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene|tokyo-port)|tokyo-port-scene|tatsumi-(quay|scene)|ryukyu-(scene|sakura-dem|sakura-nature|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
+  if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|rescue|mooring|fittings|bunker)|vehicles-[a-zA-Z0-9-]+|ise-scene|harbor-(visit-(fleet|launch|quay|stern)|winter-tools|ise-toba|ise-irago|scene|sakura-ports|ais-white|funako|oppama|yoshikura|tender|verny|service-yard|ariake|ondo|pier|kit|materials|atlantic|coastal|osaka|supply|britain|uraga)|models-scene|surfaces-((tokyo|kanmon|kure|yokohama|chiba|uraga|haneda|gantry)-scenes|marine|navigation(-west|-world)?|landform|iceform)|fleet-[a-zA-Z0-9-]+|cadets-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene|tokyo-port)|tokyo-port-scene|tatsumi-(quay|scene)|ryukyu-(scene|yoshinobu|yoshinobu-dem|sakura-dem|sakura-nature|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 writeFileSync('docs/'+havana.file,harborCode);
 for(const file of readdirSync('docs/areas'))
   if(/^(northland-(ne|nw|is|fk|cu|ak|uk|no|me|jp|af|sa|cn)|north-scene|fisheries-scene|atata-(scene|atata)|ogata-(scene|ogata)|shodoSights-scene|shodosights-sights|shodo-(scene|tonosho|ikeda|sakate|fukuda)|nagoya-(harbor|scene|sorami|kinjo|ncb|tcb|garden))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);

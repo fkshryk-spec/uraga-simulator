@@ -45,6 +45,17 @@ export function vesselDimensions(ship){
   return {length,beam:positive(spec.beam)?spec.beam:length*b/l};
 }
 
+// Use the explicit design when known, otherwise classify once at native
+// detail. Preserve the old distance selector for canvas and AIS batches.
+export function trafficDesign(ship){
+  const {spec}=ship;
+  if(spec.appearance&&spec.appearance!=='container')return spec.appearance;
+  const kind=vesselKind(ship);
+  if(kind==='cargo')return 'generalCargo';
+  if(kind==='container')return spec.length>=330?'container364':'cargo';
+  return spec.model;
+}
+
 // Keep the user's own model untouched. Traffic retains its class at every
 // distance, including low-power devices using the same meshes via Canvas.
 export function trafficAppearance(ship,distance,compat=false){

@@ -59,6 +59,9 @@ paint.onBeforeCompile=s=>{
     p.x+=.5*floor(p.y);
     vec2 w=fwidth(vec2(plate.z*.13,p.y));
     vec2 line=1.-smoothstep(vec2(.0),w+vec2(.004,.015),abs(fract(p+.5)-.5));
+    #ifdef VESSEL_FINISH
+    if(surfaceId<.5)
+    #endif
     diffuseColor.rgb*=1.-dot(line*(1.-smoothstep(vec2(.035),vec2(.22),w)),vec2(.07,.09));
   `);
   if(surface){
@@ -70,6 +73,9 @@ paint.onBeforeCompile=s=>{
       bool deck=axis.y>.68;
       vec2 uv=deck?plate.xz/14.:vec2(axis.x>axis.z?plate.z:plate.x,-plate.y)/16.;
       float texels=max(length(plateDX),length(plateDY));
+      #ifdef VESSEL_FINISH
+      if(surfaceId<1.5)
+      #endif
       if(texels<.46 && marineReady>.5){
         vec3 patchColor=texture2D(marineAtlas,(deck?vec2(.52,.02):vec2(.02))+.46*abs(fract(uv)*2.-1.)).rgb;
         vec3 base=deck?vec3(.60):vec3(.865,.855,.84);
@@ -1033,8 +1039,15 @@ for(const name of civilModels.keys()){
   else if(civilModels.has(name+'Mid'))silhouetteMap.set(name,{key:name+'Mid',x:1,y:1,z:1});
 }
 
-export function makeBoat(kind, length, beam, variant = 0) {
+export function boatIdentity(kind,length,beam,variant=0){
   kind=variantFor.get([kind,length,beam].join('/'))??kind;
+  if(kind==='container')return 'cargo';
+  if(kind==='ferry'&&(variant===1||variant==='shirahama'))return 'shirahama';
+  return kind;
+}
+
+export function makeBoat(kind, length, beam, variant = 0, standby=false) {
+  kind=boatIdentity(kind,length,beam,variant);
   if(kind==='cutter9'||kind==='cutterWhite'){
     const boat=createCutter(THREE,kind==='cutterWhite');
     boat.userData.stroke=state=>updateCutter(boat,state);
@@ -1043,18 +1056,21 @@ export function makeBoat(kind, length, beam, variant = 0) {
   if(kind==='usCruiser')return makeCruiser(builder());
   if(kind==='usCarrier')return makeCarrier();
   if (kind === 'historic132') return makeHistoric132(false);
-  if (kind === 'container') kind = 'cargo';
-  if (kind === 'ferry' && (variant === 1 || variant === 'shirahama')) kind = 'shirahama';
   if (!models.has(kind)&&!civilModels.has(kind)) kind = 'utility';
   const civil=civilModels.has(kind);
   const [l, b, generate, design] = (civil?civilModels:models).get(kind);
-  if (!templates.has(kind)) {
+  // For a cold non-near contact, build only an existing same-frame proxy.
+  // Keep the original key, dimensions, attachment points and mesh scale.
+  const proxy=standby&&!templates.has(kind)&&civilModels.get(silhouetteMap.get(kind)?.key);
+  const useProxy=proxy&&proxy[0]===l&&proxy[1]===b&&/(Mid|Far)$/.test(silhouetteMap.get(kind).key);
+  const template=useProxy?silhouetteMap.get(kind).key:kind;
+  if (!templates.has(template)) {
     const g = builder();
-    generate(g);
-    templates.set(kind,g.build());
+    (useProxy?proxy[2]:generate)(g);
+    templates.set(template,g.build());
   }
   const group = new THREE.Group();
-  const mesh = new THREE.Mesh(templates.get(kind),paint);
+  const mesh = new THREE.Mesh(templates.get(template),paint);
   group.userData.fleetKey=design?.[0]??kind;
   group.userData.silhouette=silhouetteMap.get(kind);
   // The static fishing boats at ocean ports never pass through view.place.

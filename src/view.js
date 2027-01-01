@@ -41,9 +41,11 @@ import {makeBoundaries} from './route-lines.js';
 import {makeShoals} from './shoal-view.js';
 import {projectedMarks,yokosukaLine,firstFort,offersWestExit} from './zones.js';
 import {KNOT,isMerchant} from './dynamics.js';
-import {makeBoat,hullSurface} from './boats.js';
+import {contactProjection,contactTier} from './contact-detail.js';
+import {vesselLodStyle} from './vessel-lod.js';
+import {makeBoat,boatIdentity,hullSurface} from './boats.js';
 import {coastView} from './coast-view.js';
-import {trafficAppearance} from './vessel-kind.js';
+import {trafficAppearance,trafficDesign} from './vessel-kind.js';
 import {coastalAppearance} from './coastal-merchant.js';
 import {foreign} from './passage-rules.js';
 import {departure} from './departure.js';
@@ -77,6 +79,14 @@ import {courseGuide} from './passage.js';
 import {sceneCourses} from './course-scene.js';
 import {clamp,dist,RAD,PLACES,STEP} from './simulation.js';
 import {formatDistance} from './distance.js';
+
+// Select the design once, independently of the current screen coverage.
+function trafficIdentity(t,domestic){
+  const {spec,id}=t;
+  let key=trafficDesign(t);
+  if(domestic)key=coastalAppearance(key,spec.length,id,true);
+  return boatIdentity(key,spec.length,spec.beam,spec.variant);
+}
 
 // Interpolate only the last fraction of a physics step. More than one tick
 // may have elapsed between paints, so the previous frame is not necessarily
@@ -400,18 +410,18 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     return ghostMaterials.get(material);
   }
-  function place(b,id,t,domestic,distance=null,workTime=0){
+  function place(b,id,t,domestic,distance=null,workTime=0,draw=null){
     const previous=groups.get(id);
-    const base=distance===null?(b.spec.appearance??b.spec.model):trafficAppearance(b,distance,renderer.compat);
-    const appearance=domestic?coastalAppearance(base,b.spec.length,distance===null?null:id,
-      distance===null||distance<(renderer.compat?460:1100)):base;
+    const base=draw?.identity??(distance===null?(b.spec.appearance??b.spec.model):trafficAppearance(b,distance,renderer.compat));
+    const appearance=draw||!domestic?base:coastalAppearance(base,b.spec.length,distance===null?null:id,
+      distance===null||distance<(renderer.compat?460:1100));
     if(previous && (previous.userData.appearance!==appearance||previous.userData.length!==b.spec.length||
         previous.userData.beam!==b.spec.beam||previous.userData.coastKey!==b.spec.coastKey||previous.userData.reference!==!!b.reference)){
       scene.remove(previous);groups.delete(id);
     }
     if(!groups.has(id)){
       const {model,length,beam}=b.spec;
-      const body=makeBoat(appearance,length,beam,b.spec.variant);
+      const body=makeBoat(appearance,length,beam,b.spec.variant,!!draw&&draw.tier!=='near');
       body.userData.coastKey=b.spec.coastKey;
       body.userData.reference=!!b.reference;
       if(b.reference)body.traverse(p=>{
@@ -425,6 +435,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       groups.set(id,body); scene.add(body);
     }
     const body=groups.get(id);
+    body.userData.drawTier=draw?.tier;
     // The first placement can start a model request after the frame's pending check.
     // Keep the stationary departure preview drawing until the hull can be swapped.
     if(b.spec.cadet){
@@ -436,7 +447,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       // at the same distance, including the smaller warning boats.
       const range=b.workSite&&distance<850?0:distance;
       body.userData.workSite=b.workSite;
-      if(fleet.apply(body,range))streaming=true;
+      if(fleet.apply(body,range,draw?.tier))streaming=true;
       if(b.workSite)body.userData.workRig?.animate(workTime);
     }
     body.visible=true;
@@ -455,6 +466,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       damping*(motion?.roll??Math.sin(t*.91)*.011*scale)+(b.turnHeel??(1-lift)*clamp(rate*-.11,-.11,.11))+(b.sailHeel||0)+bank,'YXZ');
   }
 
+  const contactQueue=[],projectionPool=[];
   const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere();
   const labels=[],layer=document.getElementById('labels');
   const fishingMode=fisheryView({scene,loadModelLayer});
@@ -779,6 +791,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     for(const body of groups.values())body.visible=false;
     const ownId='own-'+b.spec.model;
+    shipLights.restorePaint();
     foilPaint.restore();
     foilPaint.show(foil&&!sim.cover&&!parked,en);
     // Selecting a vessel in setup must not stream its voyage model.
@@ -911,7 +924,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     else if(camera.view?.enabled)camera.clearViewOffset();
     camera.updateProjectionMatrix();
     if(!bow&&!overview)winter.setCamera(camera,sim);
-    env.update(camera,b,time,sim.tender);
+    env.update(camera,b,time,sim.tender,reduced||detail===3||canvas.dataset.quality==='light');
     rainField.update(camera,time,rain*(detail===3?.24:detail===2?.6:1),wind,from,day,plan,reduced||detail>=2);
     yokosukaWalls(camera,sim.time,day,offset,!inBay,renderer.getPixelRatio());
     banksRoot.visible=inBay&&!sim.cover&&!plan&&Math.hypot(camera.position.x+8830,camera.position.z+5700)<5400;
@@ -1071,6 +1084,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     drawAircraft(sim,camera,day,visibility,plan,shipDetail?fleet:null);
+    contactQueue.length=0;
     for(const t of contacts) {
       if(!t.active)continue;
       sampleSynthetic(t,sim.time);
@@ -1079,8 +1093,25 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       bounds.radius=t.spec.length*.56;
       if(!plan&&Math.hypot(camera.position.x-t.x,camera.position.z-t.z)>visibility+bounds.radius)continue;
       if(!frustum.intersectsSphere(bounds))continue;
-      place(poseAt(t,sim),t.id,time,domestic,d,sim.time);
+      const pose=poseAt(t,sim);
+      const draw=projectionPool[contactQueue.length]??={};
+      draw.t=pose;draw.distance=d;draw.identity=null;draw.rank=10;
+      if(shipDetail&&!t.reference&&!t.spec.cadet&&!t.spec.coastKey&&!t.workSite){
+        const identity=trafficIdentity(t,domestic);
+        if(vesselLodStyle(identity)){
+          draw.identity=identity;
+          contactProjection(draw,vp,canvas.width,canvas.height,pose);
+          draw.tier=contactTier(draw.pixels,groups.get(t.id)?.userData.drawTier);
+        }
+      }
+      contactQueue.push(draw);
       near.push(t);
+    }
+    // Only reorder the requests. Lights, traces and labels use the original list.
+    contactQueue.sort((a,b)=>a.rank-b.rank);
+    for(const draw of contactQueue){
+      place(draw.t,draw.t.id,time,domestic,draw.distance,sim.time,draw.identity?draw:null);
+      draw.t=null;
     }
     inSight=near;
     players.draw(sim.cover||sim.ended||film?null:sim,camera,canvas,shipDetail?fleet:null,time,

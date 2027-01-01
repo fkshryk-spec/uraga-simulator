@@ -5,7 +5,10 @@ import {uragaSurface} from './uraga-surface.js';
 import {ariakeSurface} from './ariake-surface.js';
 import {apronShader} from './chiba-apron.js';
 import {addMarks} from './marks.js';
+import {capePatch} from './cape-patch.js';
+import capeSamples from '../data/cape-relief.json' with {type:'json'};
 import {fitLightGround} from './light-ground.js';
+import {gradeSecondFort,addSecondFort} from './second-fort.js';
 import {baySea} from './uraga-sea.js';
 import {waterFinish,waterLight} from './quay-water.js';
 import {clamp} from './simulation.js';
@@ -566,6 +569,16 @@ void main(){
     col*=1.-vec3(.46,.39,.31)*shadow*(1.-.7*overcast)*(1.-pier);
   }
   if(chibaLight>0.)col=chibaApron(col,wp,n,d,sun);
+  // Winter foliage in the two ferry approaches, blended before the
+  // coastal wall. Leave low aprons, bare rock and the waterline alone.
+  if(wp.z>1440.&&wp.y>12.&&n.y>.36){
+    float kn=length((wp.xz-vec2(7210.,8975.))*vec2(1.,.91));
+    float ku=length((wp.xz-vec2(-3210.,2910.))*vec2(.85,1.));
+    float edge=(1.-smoothstep(860.,1460.,min(kn,ku)))*smoothstep(12.,34.,wp.y);
+    float growth=.54*crowns.a+.31*crowns.g+.15*nearRock.g;
+    vec3 top=mix(vec3(.070,.139,.104),vec3(.325,.356,.18),smoothstep(.23,.78,growth));
+    col=mix(col,top*(.69+.55*max(0.,sun)),.81*edge*smoothstep(.36,.69,n.y));
+  }
   // Winter hillside layer. Preserve the flat waterline, built apron and vertical quay.
   if(wp.x> -9650.&&wp.x< -8000.&&wp.z> -6760.&&wp.z< -5070.&&wp.y>2.11&&n.y>.2){
     vec2 slopeUV=wp.xz+vec2(.47,-.71)*wp.y;
@@ -597,6 +610,18 @@ void main(){
   if(d<3600.){
     col=bankFinish(col,wp,bankFootprint);
     if(abs(n.y)<.08 && wp.y<=2.11)col=concreteFace(col,vec2(wp.x+wp.z,wp.y),wp.y,bankFootprint);
+  }
+  // Second sea fort. A published aerial view shows ochre fill and short,
+  // dry cover on the mound, not a concrete slope or a wooded headland.
+  // Reuse existing noise bands. Leave the coping and apron edges alone.
+  if(wp.x> -975. && wp.x< -480. && wp.z> -7010. && wp.z< -6730. && wp.y>2.45 && n.y>.38){
+    float fortSlope=smoothstep(3.95,6.1,wp.y);
+    float fortMottle=.50*crowns.a+.30*a.b+.20*b.b;
+    float fortGrass=smoothstep(.52,.68,fortMottle)*fortSlope;
+    vec3 fill=mix(vec3(.56,.49,.416),vec3(.526,.397,.272),fortSlope);
+    fill=mix(fill,vec3(.31,.322,.175),fortGrass*.76);
+    fill*=.70+.38*mix(max(0.,sun),.43,overcast)+.64*(fortMottle-.5)+.42*(nearRock.a-.5);
+    col=mix(col,fill,smoothstep(2.48,3.46,wp.y)*(.77+.16*fortSlope));
   }
   col*=mix(vec3(.108,.156,.244),vec3(1.),daylight);
   vec3 fogTint=mix(mix(vec3(.089,.136,.192),vec3(.69,.818,.91),daylight),weatherFog,veil);
@@ -645,7 +670,7 @@ export function environment(scene,terrain,coast) {
   water.material.addEventListener('dispose',finish.dispose);
   scene.add(skyBox,water);
 
-  let land,lightY,surface;
+  let land,lightY,surface,updateFort;
   if(terrain){
   const geo=new T.BufferGeometry();
   const xyz=terrain.positions.slice(), indices=terrain.indices.slice();
@@ -666,7 +691,16 @@ export function environment(scene,terrain,coast) {
       if(u> -270&&u<730&&v> -210&&v<900)xyz[i]=Math.min(3,xyz[i]);
     }
   }
+  // The headland data is indexed on the full bay mesh, not the small
+  // alternative shore sets. Only mutate our private position/index copies.
+  const headland=terrain.positions.length===305076&&terrain.indices.length===494265;
+  if(headland){
+    const {vertices}=capePatch(xyz,indices);
+    if(vertices.length!==capeSamples.heights.length)throw Error('Cape mesh/sample count mismatch');
+    vertices.forEach((v,i)=>{xyz[v*3+1]=capeSamples.heights[i];});
+  }
   fitLightGround(xyz,indices);
+  const fort=gradeSecondFort(xyz,indices,coast.polygons);
   const shoreStart=xyz.length/3,shoreIndex=indices.length;
   for(const ring of coast.polygons) {
     let [x,z]=ring.at(-1);
@@ -679,6 +713,10 @@ export function environment(scene,terrain,coast) {
   }
   geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   geo.setIndex(indices); geo.computeVertexNormals();
+  // City sampling reuses the displayed triangles, including light platforms,
+  // before the coping and the vertical coastal wall. Source data stays intact.
+  if(headland)scene.userData.coastMesh={positions:geo.attributes.position.array,
+    indices:geo.index.array.subarray(0,shoreIndex)};
   surface=uragaSurface(scene);
   const pierMap=ariakeSurface(scene),bay=baySurface();
   const quayShade=scene.userData.quayShade={value:null};
@@ -701,6 +739,7 @@ export function environment(scene,terrain,coast) {
   surface.updateBay=bay.update;
   scene.add(land);
   lightY=addMarks(scene,land);
+  updateFort=addSecondFort(T,land,fort);
   }
   // Single entry point for weather/UI wiring: m/s, clamped to 0..30.
   function setWind(ms,wave=null,from=null,weather=null) {
@@ -730,7 +769,8 @@ export function environment(scene,terrain,coast) {
     return uniforms.daylight.value=Number.isFinite(day)?clamp(day,0,1):1;
   }
   return {uniforms,updateSky,lightY,skyBox,water,land,surface,motion,setWind,setDaylight,windOverride:Number.isFinite(param)&&param>=0?windSpeed:null,get wind(){return windSpeed;},
-    update(camera,b,time,tender) {
+    update(camera,b,time,tender,reduced=false) {
+    updateFort?.(camera.position,reduced);
     finish.update(scene.userData.quayFinish,camera.position);
     const contact=uniforms.tenderWater.value;
     if(tender){

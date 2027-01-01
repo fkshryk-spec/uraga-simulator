@@ -70,3 +70,13 @@ OpenStreetMap 由来の加工データには [Open Database License 1.0](https:/
 ## 描画ライブラリ
 
 [Three.js r180](https://github.com/mrdoob/three.js/tree/r180)　Copyright © 2010–2025 three.js authors. [MIT License](THREE-LICENSE.txt) の著作権表示と許諾文を同梱しています。
+
+## 浦賀水道の船型別簡略表示・第二海堡・観音埼
+
+- 地理院タイル（国土地理院）を加工。[標高タイル DEM1A・DEM5A](https://maps.gsi.go.jp/development/ichiran.html) を観音埼の描画用地盤に補間。
+- © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. [Zanaga et al. (2022), ESA WorldCover 10 m 2021 v200](https://doi.org/10.5281/zenodo.7254221)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）を樹林域の推定に加工。地盤とともに data/cape-relief.json に収録。
+- 第二海堡の岸線は © OpenStreetMap contributors。国土交通省関東地方整備局・東京湾口航路事務所の公表資料を形状照合に使用。点群・CAD・原図の同梱なし。新規の船型別中遠景は既存の自作GLBから生成。
+- [加工内容・収録先・照合資料・適用条件](VISUAL-SOURCES.md)。各データの権利と利用条件を維持し、個別ライセンスのある素材はMIT対象外。
+
+## 種子島南東岸
+地理院タイル（国土地理院）を加工。[標高タイル DEM5A](https://maps.gsi.go.jp/development/ichiran.html) から描画用地形を作成。国土地理院の空中写真、宇宙航空研究開発機構（JAXA）・日本宇宙少年団の公開資料を外観の照合に使用。模型の形や配置には推定を含む。写真・図版は配布していない。[出典・加工内容と適用条件](VISUAL-SOURCES.md)。

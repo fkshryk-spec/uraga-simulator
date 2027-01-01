@@ -268,6 +268,32 @@ function waterfront(scene,root,ground,kind='west'){
 }
 
 import {patinaGLSL} from './coast-finish.js';
+// Only the local cape needs these pale tilted strata and the contrasting
+// grass and concrete on the level shelf. Grain uses metres from the cape.
+const islandBanks=`
+  vec3 q=terrainLocal-vec3(-852002.54,0.,1727520.);
+  if(abs(q.x)<1170. && abs(q.z)<990.){
+    float edge=(1.-smoothstep(760.,1160.,abs(q.x)))*(1.-smoothstep(670.,980.,abs(q.z)));
+    vec2 uv=q.xz;
+    float a=bankField(uv*.056), b=bankField(uv*.289);
+    float level=1.-smoothstep(.34,1.15,abs(q.y-18.5));
+    float area=(1.-smoothstep(150.,200.,abs(q.x-4.)*.62+abs(q.z+214.+q.x*.49)*.43))
+                *smoothstep(-465.,-411.,q.z)*(1.-smoothstep(-105.,-63.,q.z));
+    float ledge=smoothstep(.18,.68,1.-surface.y);
+    float headland=smoothstep(270.,385.,q.x);
+    float sand=(1.-smoothstep(2.3,8.3,q.y))*(1.-headland);
+    float rock=max(ledge,headland*(1.-smoothstep(10.,31.,q.y+b*4.)));
+    float s=q.y+.16*uv.x+.06*uv.y+2.*a+.43*b;
+    float exposed=bankField(vec2(.1*uv.x+.05*uv.y,.54*s));
+    float wet=smoothstep(.2,4.1,q.y+.8*b);
+    vec3 stone=mix(vec3(.08,.065,.055),vec3(.39,.272,.159),wet);
+    vec3 layered=stone*(1.+.29*a+.23*b+.54*exposed+.13*sin(s*2.1));
+    vec3 base=mix(diffuseColor.rgb,vec3(.51,.43,.285)*(1.+.18*a+.19*b),sand);
+    base=mix(base,layered,rock);
+    base=mix(base,vec3(.33,.32,.216)*(1.+.14*a+.13*b),level*area);
+    diffuseColor.rgb=mix(diffuseColor.rgb,base,edge);
+  }
+`;
 export function westLand(scene,geo,material){
   const root=new T.Group();
   root.name='Seto Inland Sea · MLIT N03 / GSI DEM';
@@ -278,8 +304,8 @@ export function westLand(scene,geo,material){
     new T.MeshLambertMaterial({color:0x5e7951,side:T.DoubleSide});
   const shoreQuality={value:1};
   if(geo.mode&&scene.userData.groundGrain){
-    const izu=geo.mode==='izuRun';
-    shade.customProgramCacheKey=()=>izu?'Izu shoreline':'coastal terrain';
+    const izu=geo.mode==='izuRun',islands=geo.mode==='ryukyu';
+    shade.customProgramCacheKey=()=>izu?'Izu shoreline':islands?'Southern islands':'coastal terrain';
     shade.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,scene.userData.groundGrain);
       shader.uniforms.shoreQuality=shoreQuality;
@@ -308,6 +334,7 @@ export function westLand(scene,geo,material){
           vec3 patina=terrainLocal;
           patina.xz+=terrainLocal.y*vec2(.71,-.69)*cliff;
           diffuseColor.rgb=bankFinish(diffuseColor.rgb,patina,length(fwidth(terrainLocal)));
+          ${islands?islandBanks:''}
         `);
     };
   }
@@ -398,9 +425,10 @@ export function westLand(scene,geo,material){
   update.ground=(x,z)=>ground?.(x,z)??2.1;
   // A visual inset uses the same physical shoreline. Do not modify the
   // chart, collision index or the shared elevation arrays.
-  update.refine=(detail)=>{
+  update.refine=(detail,owner)=>{
     update.reliefRevision=(update.reliefRevision??0)+1;
     for(const tile of tiles??[]){
+      if(owner&&tile.refine!==owner)continue;
       if(detail?!detail.intersects(tile.x,tile.z,size):!tile.refine)continue;
       tile.refine=detail;
       if(tile.mesh){

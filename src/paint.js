@@ -90,7 +90,11 @@ export function matteEnamel(base,hull=false){
     shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
       #include <lights_fragment_end>
       ${hull?hullDiffuse:'reflectedLight.indirectDiffuse *= .82;'}
-      reflectedLight.directSpecular *= .25/(1.+90.*reflectedLight.directSpecular);
+      #ifdef VESSEL_FINISH
+        reflectedLight.directSpecular *= .58/(1.+8.*reflectedLight.directSpecular);
+      #else
+        reflectedLight.directSpecular *= .25/(1.+90.*reflectedLight.directSpecular);
+      #endif
     `);
   };
   const shaderKey=plate.toString()+(hull?'-hull-matte':'-matte');
