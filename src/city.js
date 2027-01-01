@@ -391,6 +391,7 @@ export function cityBlock(rows,material,site=null,roofDetail=true){
     if(pending){pending.end=indices.length;pending=null;}
     const [height,cx,cz]=row;
     if(inVerny(cx,cz)||martisRoof(cx,cz))continue;
+    site?.accept?.(row);
     const ring=[];
     for(let k=3;k<row.length;k+=2)ring.push(new T.Vector2(cx+row[k]/2,cz+row[k+1]/2));
     // Neighbouring roof patches often form parts of the same tower.

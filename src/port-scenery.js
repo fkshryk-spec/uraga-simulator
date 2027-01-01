@@ -1,6 +1,7 @@
 // Licensed basemaps, sampled only around the active camera. No navigation
 // data enters this module and it cannot modify the simulation or its rings.
 import * as T from 'three';
+import {roofCoverage,selectRoofs} from './roof-coverage.js';
 import {cubaScenery} from './cuba-scenery.js';
 import {inletFrames} from './alternate-inlets.js';
 import {sceneryFeatures} from './watch-vector.js';
@@ -202,7 +203,11 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
     img.src=orthoPack;
   }
   scene.add(root);
-  if(!local)source.detailedAt=(x,z)=>{if(port?.occupied(x,z)||onPier(x,z))return true;if(ferryDistrict?.(x,z))return false;for(const c of cells.values())if(c.drawn&&has(c.b,x,z))return true;return false;};
+  const coverage=roofCoverage();
+  if(!local)source.detailedAt=(x,z)=>{
+    if(port?.occupied(x,z)||onPier(x,z))return true;
+    return !ferryDistrict?.(x,z)&&coverage.covers(x,z);
+  };
   if(!local)source.equippedAt=(x,z)=>{
     for(const c of cells.values())if(c.docks?.userData.stats.quays&&has(c.b,x,z))return true;
     return false;
@@ -291,6 +296,22 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
         ctx.drawImage(e.img,tile*(e.i-g.left),tile*(e.j-g.top),tile,tile);
         stats.images++;
       }
+      // The cached OSM roads and industrial zoning are in 512-unit tile
+      // coordinates. Avoid overwriting the fine aerial and custom pier work.
+      if(g===grids[1]&&!local&&!overviewOnly)for(const e of g.items){
+        const cell=cells.get('v'+e.key.slice(1));
+        if(!cell?.mapReady||japan&&e.img)continue;
+        ctx.save();
+        ctx.translate(tile*(e.i-g.left),tile*(e.j-g.top));ctx.scale(tile/512,tile/512);
+        ctx.beginPath();ctx.rect(0,0,512,512);ctx.clip();
+        ctx.fillStyle='rgba(159,151,139,.24)';ctx.fill(cell.roads.town);
+        ctx.fillStyle='rgba(157,151,139,.26)';ctx.fill(cell.zone);
+        ctx.fillStyle='rgba(54,92,61,.48)';ctx.fill(cell.roads.wood);
+        ctx.lineCap='round';ctx.strokeStyle='rgba(134,132,124,.59)';
+        ctx.lineWidth=1.45;ctx.stroke(cell.roads.street);
+        ctx.lineWidth=2.65;ctx.strokeStyle='rgba(187,181,163,.73)';ctx.stroke(cell.roads.main);
+        ctx.restore();
+      }
       g.texture.needsUpdate=true;
     }
     dirty=false;
@@ -298,7 +319,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
   function drop(cell){
     for(const m of cell.list){m.removeFromParent();m.geometry.dispose();}
     cell.docks?.removeFromParent();cell.docks?.userData.dispose();
-    cells.delete(cell.key);stats.version++;
+    coverage.drop(cell);cells.delete(cell.key);stats.version++;dirty=true;
   }
   function schedule(pos,low,plan){
     if(Math.hypot(pos.x-prevX,pos.z-prevZ)<90&&cached===low+':'+plan)return;
@@ -373,7 +394,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
     const {key,b,ctrl}=e;
     if(ctrl.signal.aborted)return;
     const zone=new Path2D(),built=new Path2D(),list=[];
-    const roads={street:new Path2D(),main:new Path2D()};
+    const roads={street:new Path2D(),main:new Path2D(),town:new Path2D(),wood:new Path2D()};
     let outlines=[];
     if(e.buf){
       try{({outlines}=sceneryFeatures(e.buf,true,zone,null,roads));}
@@ -384,7 +405,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
     if(e.pm){
       outlines=combineRoofs(outlines,e.pm);e.pm=null;
     }
-    const cell={key,b,list,roads,count:0,drawn:false,plateau:0};
+    const cell={key,b,list,roads,zone,count:0,mapReady:false,plateau:0};
     cells.set(key,cell);
     const old=localRoofs();
     const within=(x,z)=>has(b,x,z);
@@ -414,23 +435,29 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
       if(dry)rows.push({row,score:Math.sqrt(area)*h,pm:p.plateau});
     }
     yield;
-    rows.sort((a,b)=>b.score-a.score);
-    const limit=Math.min(rows.length,detail?1050:maxRunning===2?145:330);
+    const chosen=selectRoofs(rows,detail?5250:maxRunning===2?725:1650);
+    const limit=chosen.length,accepted=[];
     // City geometry is in local metres to retain centimetre precision at
     // large false eastings. Keep the same facades as the core channel.
     const gx=Math.floor(b.x),gz=Math.floor(b.z);
-    const site={ground:(x,z)=>ground(gx+x,gz+z),tanks:new Set(),gables:!cuba};
+    const site={ground:(x,z)=>ground(gx+x,gz+z),tanks:new Set(),gables:!cuba,
+      accept:row=>accepted.push(row)};
     for(let i=0;i<limit;i+=100){
-      const batch=rows.slice(i,Math.min(i+100,limit)).map(({row,pm})=>{
+      const batch=chosen.slice(i,Math.min(i+100,limit)).map(({row,pm})=>{
         if(pm)cell.plateau++;
         row[1]-=gx;row[2]-=gz;return row;
       });
       const m=cityBlock(batch,facades,site,detail);
-      m.position.set(gx,0,gz);m.layers.enable(12);root.add(m);
-      list.push(m);cell.count+=batch.length;
+      m.position.set(gx,0,gz);m.layers.enable(12);
+      list.push(m);
       yield;
     }
-    if(rows.length){cell.drawn=true;stats.version++;}
+    // Atomically install only completed batches. Until this point the
+    // previous city remains intact, even if the request is aborted.
+    if(!local)coverage.add(cell,accepted,gx,gz);
+    for(const m of list)root.add(m);
+    cell.count=accepted.length;
+    cell.mapReady=true;dirty=true;stats.version++;
     if(edges.length){
       const industrial=(x,z)=>test.isPointInPath(zone,u(x),v(z))||nearDocks(mode,...ll(x,z));
       const occupied=(x,z)=>cuba?.occupied(x,z)||scene.userData.bayFittings?.(x,z)||known.some(p=>Math.hypot(x-p.x,z-p.z)<72)||test.isPointInPath(built,u(x),v(z));

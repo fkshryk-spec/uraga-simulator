@@ -114,6 +114,8 @@ export function sceneryFeatures(buf,blocks,industry,edges,roads){
           closePath(){edges.push([u,v,a,b]);}});
       }
       if(industry&&layer==='landuse'&&['industrial','port','harbour'].includes(props.class))put(industry);
+      if(roads?.wood&&layer==='landcover'&&props.class==='wood')put(roads.wood);
+      if(roads?.town&&layer==='landuse'&&['residential','commercial','retail'].includes(props.class))put(roads.town);
       if(layer!=='building')return;
       const start=outlines.length;
       put(recorder);

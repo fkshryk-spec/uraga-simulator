@@ -1,6 +1,6 @@
 # 浦賀水道シミュレーター　分野別の詳細資料
 
-索引の対応版　α 01.02.0712　／　Markdown 181件
+索引の対応版　α 01.02.0736　／　Markdown 182件
 入口　https://uraga-sim-dev.github.io/uraga-simulator/llms.txt
 操作は遊び方、出航候補は海域・船一覧、変更時期は更新履歴を先に確認。ここでは質問に関係する資料だけ開く。実航海には使用不可。
 各URLは公開リポジトリの main の本文を直接指す。以後の変更で本文が索引より新しくなる場合がある。索引の版を各資料の動作確認版に読み替えない。
@@ -250,7 +250,7 @@
 | README.md | 浦賀水道シミュレーター · Uraga Channel Simulator | 実装済み | 公開ページと主要資料への入口 | 2026-12-31 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/README.md |
 | src/portal-rules.md | AIへの回答指示 | 実装済み | 回答指示・試作と制限の区分 | 2026-12-31 | — | — | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/src/portal-rules.md |
 
-## 未分類（10件）
+## 未分類（11件）
 
 | ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -264,3 +264,4 @@
 | SADO-PORTS.md | 佐渡航路の地形と目標物　2027年1月1日 | 調査中 | ヘッダー未確認 | 未確認 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SADO-PORTS.md |
 | STRAIT-ESTIMATES.md | 潮流パネルの4地点の推定値 | 調査中 | ヘッダー未確認 | 未確認 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/STRAIT-ESTIMATES.md |
 | VISUAL-SOURCES.md | 浦賀水道・東京湾の描画用資料台帳 | 調査中 | ヘッダー未確認 | 未確認 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/VISUAL-SOURCES.md |
+| WATERFRONT-SOURCES.md | 港周辺の建物の出典と加工内容 | 調査中 | ヘッダー未確認 | 未確認 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/WATERFRONT-SOURCES.md |

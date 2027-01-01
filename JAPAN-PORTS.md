@@ -43,6 +43,6 @@
 ## 景観とデータの利用条件
 
 - 海岸線、河川、ふ頭、防波堤、建物、設備の位置は © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。2026年12月27～28日に取得し、切り出し・簡略化しました。各港の OpenStreetMap 由来の加工データには [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) が適用されます。標高は [Mapzen Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) を使用しました。
-- 景観の近景には国土地理院の全国最新写真、遠景には EOX の衛星画像を使用します。建物の基本データは各港450棟分の描画候補で、表示範囲に応じて OpenFreeMap などのデータを追加します。建物の高さ・色、港湾設備の形状・向き・配置、防波堤の幅には推定が含まれます。
+- 景観の近景には国土地理院の全国最新写真、遠景には EOX の衛星画像を使用します。[建物の描画候補](WATERFRONT-SOURCES.md)を港ごとの建物外形に合わせて収録し、表示範囲に応じて OpenFreeMap などのデータを追加します。建物の高さ・色、港湾設備の形状・向き・配置、防波堤の幅には推定が含まれます。
 - 国土交通省 Project PLATEAU、Pacific Spatial Solutions、shiwaku の[2023年度建築物データ](https://github.com/shiwaku/mlit-plateau-bldg-pmtiles)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）から、沿岸に近い範囲のタイル索引を抽出しました。新潟236、仙台70、大洗周辺33タイルで、大洗の対象は港から離れた南側の鉾田市方面です。青森・函館・舞鶴はこの配信データの対象外で、OpenStreetMap を使用します。索引数は同時に読み込む枚数とは異なります。
 - 画像・標高・建物の詳細な帰属と加工内容は[データ出典と利用条件](CREDITS.md)を参照してください。

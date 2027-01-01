@@ -1,4 +1,6 @@
 {
+  "遠くの住宅街は、屋根の並びや高さの違いが残るようにしました。青森・函館・ホニアラなど国内外43地域で、同梱する建物データを増やしました。建物の高さには推定を含みます。": "Distant neighbourhoods retain their rooflines and variations in height. Bundled building coverage has increased in 43 areas including Aomori, Hakodate and Honiara. Some heights are estimates.",
+  "詳細な建物を読み込んだとき、周りの街並みが区画ごと消える不具合を修正しました。": "Fixed an issue where entire blocks of nearby buildings disappeared when detailed buildings loaded.",
   "種子島・吉信崎の海岸と背後の斜面を調整しました。第一射点の避雷塔はゲーム内の日付で姿が変わります。工事中の高さと撤去時期は推定です。": "We revised the coast and slopes around Yoshinobu on Tanegashima. The lightning towers at Pad 1 change with the simulated date. Interim heights and removal dates are estimates.",
   "ジェットフォイルの浦賀北航・南航は航路西側の模擬経路をたどります。航路内の対水速力の警告も見直しました。": "Northbound and southbound jetfoil runs follow simulated tracks west of the Uraga fairway. We clarified the speed-through-water warning inside the fairway.",
   "神戸とカリブ海周辺の塔や灯台、遠洋の海岸地形を調整しました。国内5港の沖合候補点は引き続き推定です。": "We updated coastal terrain, the Kobe tower and lighthouse silhouettes around the Caribbean. The revised offshore waypoints at five Japanese ports remain estimates.",

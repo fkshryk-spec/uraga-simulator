@@ -22,6 +22,8 @@
 
 ## 地形・空中写真・建物
 
+[43港の市街地に追加した建物の出典・高さの根拠・集計](WATERFRONT-SOURCES.md)
+
 | 対象 | 出典と加工内容 |
 | --- | --- |
 | 東京湾の海岸線、水域、地名、フェリー経路 | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。[Overpass API](https://overpass-api.de/) で取得した海岸線・水域を切り出して簡略化し、[東京湾フェリーの経路](https://www.openstreetmap.org/way/369529590)は両端を短縮しました。 |

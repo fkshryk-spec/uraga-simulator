@@ -4,7 +4,7 @@ import {inletFrames} from './alternate-inlets.js';
 import {addBlackTerminals} from './black-terminals.js';
 import {izuLandmarks} from './izu-landmarks.js';
 import {shoreNeighborhood} from './shore-neighborhood.js';
-import {harbourGeometry,harbourMaterial} from './harbour-buildings.js';
+import {harbourGeometry,harbourMaterial,rooflineGeometry} from './harbour-buildings.js';
 import * as T from 'three';
 import {portPaint} from './paint.js';
 import {lockView} from './lock-view.js';
@@ -305,7 +305,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
   }
   const districts=[];
   for(const rows of cells.values()){
-    // Taller silhouettes are drawn first, so distant districts need only one reduced draw.
+    // Preserve the source order within equal-height groups for stable colours.
     rows.sort((a,b)=>b.h-a.h);
     const mesh=new T.InstancedMesh(harbourGeometry(),harbourMaterial(daylight),rows.length);
     rows.forEach(({x,z,w,d,h,bearing,palette},i)=>{
@@ -318,9 +318,11 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
     });
     mesh.layers.enable(12);
     mesh.computeBoundingSphere();
-    group.add(mesh);districts.push({mesh,rows,tall:rows.filter(r=>r.h>=15).length,
+    const mx=(Math.floor(rows[0].x/1200)+.5)*1200,mz=(Math.floor(rows[0].z/1200)+.5)*1200;
+    group.add(mesh);districts.push({mesh,rows,mx,mz,near:mesh.geometry,paint:mesh.material,
       matrix:mesh.instanceMatrix.array.slice(),rgb:mesh.instanceColor.array.slice()});
   }
+  let profile,profilePaint;
   // Restrict the temperate palette to the Japanese island charts.
   const detail=harborDetail(group,land,districts,!!izu||['ikiTsushima','ryukyu'].includes(mode),mode==='izuRun');
   const scenery=shoreNeighborhood(T,group,chart,mode,chart.toLocal??project,land,coast,cells);
@@ -338,7 +340,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
       // building at a distant destination must not inherit the 2.1 m fallback.
       if(streamed&&(!district.grounded||district.reliefRevision!==land.reliefRevision)){
         const eye=camera??{x,z};
-        if(Math.hypot(rows[0].x-eye.x,rows[0].z-eye.z)>13700){
+        if(Math.hypot(district.mx-eye.x,district.mz-eye.z)>13700){
           mesh.visible=false;
           continue;
         }
@@ -386,7 +388,8 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
     detail.update(low?null:kit,camera??{x,z},low);
     for(const district of districts){
       const {mesh,rows,matrix,rgb}=district;
-      const range=Math.hypot(rows[0].x-x,rows[0].z-z);
+      const eye=camera??{x,z};
+      const range=Math.hypot(district.mx-eye.x,district.mz-eye.z);
       if(streamed&&(!district.grounded||district.reliefRevision!==land.reliefRevision))continue;
       // Streamed footprints replace just the corresponding low-detail
       // district instances. Restore them on eviction or loss of coverage.
@@ -395,7 +398,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
         district.yards=land.iragoOccupied;
         district.dirty=false;
         district.revision=land.revision;
-        let n=0,tall=0,pads=0;
+        let n=0,pads=0;
         for(let i=0;i<rows.length;i++){
           const r=rows[i];
           if(r.cliff||land.detailedAt?.(r.x,r.z)||land.iragoOccupied?.(r.x,r.z)||land.sakuraOccupied?.(r.x,r.z))continue;
@@ -413,23 +416,40 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
           if(detail.has(r))continue;
           mesh.instanceMatrix.array.set(matrix.subarray(i*16,i*16+16),n*16);
           mesh.instanceColor.array.set(rgb.subarray(i*3,i*3+3),n*3);
-          if(r.h>=15)tall++;
           n++;
         }
-        district.count=n;district.tall=tall;
+        district.count=n;
         if(district.pads){
           district.pads.count=pads;
           district.pads.instanceMatrix.needsUpdate=true;
           district.pads.boundingSphere=null;
         }
         mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
+        mesh.boundingSphere=null;
       }
-      mesh.count=range>(low?6500:11000)?0:range>(low?2300:4500)?district.tall:district.count??rows.length;
+      // Change topology, never the list of plots, at the detail boundary.
+      // Reduce the tessellation of dense tiles earlier. The draw still
+      // carries one transform for every real plot, also on low quality.
+      const edge=(low?2300:4500)*Math.min(1,Math.sqrt(180/rows.length));
+      const far=range>edge-(district.far?160:0);
+      if(far!==district.far){
+        district.far=far;
+        mesh.geometry=far?(profile??=rooflineGeometry()):district.near;
+        mesh.material=far?(profilePaint??=harbourMaterial(daylight,true)):district.paint;
+        mesh.boundingSphere=null;
+      }
+      mesh.count=range>(low?9000:13400)?0:district.count??rows.length;
       mesh.visible=mesh.count>0;
       if(district.pads)district.pads.visible=district.pads.count>0&&range<(low?2000:3900);
     }
   }
-  update.dispose=detail.clear;
+  update.dispose=()=>{
+    detail.clear();
+    for(const d of districts){
+      d.mesh.geometry=d.near;d.mesh.material=d.paint;
+    }
+    profile?.dispose();profilePaint?.dispose();
+  };
   return update;
 }
 export function foreignScene(scene,line,suspension){
