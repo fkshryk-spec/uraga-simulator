@@ -67,6 +67,7 @@ import {drawRouteFlags} from './route-flags.js';
 import {drawBowColours} from './bow-colours.js';
 import {drawWorks} from './works-view.js';
 import {navigationLights} from './navigation-lights.js';
+import {asdScene} from './asd-view.js';
 import {tugView} from './tug-view.js';
 import {makeKure} from './kure.js';
 import {addHorizon} from './horizon.js';
@@ -229,7 +230,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const skyBlue=new T.Color(0xcce4ff),bounce=new T.Color(0x899399);
   const bayWater=uragaWater(scene,env,coast);
   const shelf=shelfWater(T,env.water);
-  const drawTugs=tugView(scene),kurePort=project(132.5564,34.24067);
+  const drawDrill=asdScene(scene),drawTugs=tugView(scene),kurePort=project(132.5564,34.24067);
   let kure;
   const horizon=addHorizon(scene,env);
   const western=westernScene(scene,env);
@@ -789,7 +790,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(fleetPending||fleet?.pending)streaming=true;
     const domestic=!foreign(sim.mode)&&!foreign(sim.own.chartKey);
     if(!parked)place(b,ownId,time,domestic);
-    if(winter.draw(sim,groups.get(ownId),offset,day))streaming=true;
+    const flagWeather=renderer.compat?null:{wind,from,eye:camera.position,low:reduced||detail===3||canvas.dataset.quality==='light'};
+    if(winter.draw(sim,groups.get(ownId),offset,day,flagWeather))streaming=true;
     if(!parked&&!sim.cover&&(sim.berthFace||sim.mooring))bindHullSection(sim.own,groups.get(ownId));
     const cabin=showWheelhouse(look,bow,optics,film||sim.cover||renderer.compat,showInterior);
     const side=bow&&!film&&!clean?sightLabel(look,en):'';
@@ -884,6 +886,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       active:!sim.cover&&!parked&&!film,domestic:domestic&&!sim.cover&&!parked&&!film,en,clean,camera:!bow&&!overview?camera:null};
     updateFlight(flightFrame);
     if(sim.ended==='air')return;
+    if(sim.asd)nearFleet();
+    drawDrill(sim.asd,camera,fleet);
     camera.far=overview?100000:40000;
     camera.near=bow ? .075 : Math.max(.26,zoom*.26);
     const hasRange=wx?.visibility!=null||rain>0||mist>0;
@@ -902,8 +906,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       ?(toolbar?(landscape?-.015:.035):clamp(160/canvas.clientHeight-.13,.065,landscape?.17:.205))
       :compact?.269:portrait?.01:clamp((950-canvas.clientHeight)*.00038,0,.105);
     smallCraft(sim.tender,camera);
-    const shift=sim.tender||optics>1||clean||overview&&!bow?0:Math.round(canvas.clientHeight*(bow?Math.min(.08,lift):lift));
-    if(shift)camera.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,shift,canvas.clientWidth,canvas.clientHeight);
+    const shift=sim.asd?sim.asd.lift:sim.tender||optics>1||clean||overview&&!bow?0:Math.round(canvas.clientHeight*(bow?Math.min(.08,lift):lift));
+    if(shift)camera.setViewOffset(canvas.clientWidth,canvas.clientHeight,sim.asd?.split?canvas.clientWidth*.25:0,shift,canvas.clientWidth,canvas.clientHeight);
     else if(camera.view?.enabled)camera.clearViewOffset();
     camera.updateProjectionMatrix();
     if(!bow&&!overview)winter.setCamera(camera,sim);
@@ -1081,7 +1085,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     inSight=near;
     players.draw(sim.cover||sim.ended||film?null:sim,camera,canvas,shipDetail?fleet:null,time,
       domestic,plan?camera.far:visibility,en,clean);
-    drawRouteFlags(T,sim,groups,day,bow,near);
+    drawRouteFlags(T,sim,groups,day,bow,near,flagWeather);
     drawBowColours(T,sim,groups,near,domestic,light.y,from);
     shipLights(sim,camera,groups,ownId,day,overview&&!bow,renderer.getPixelRatio());
     near.sort((a,c)=>Number(!!c.line)-Number(!!a.line)||dist(a,b)-dist(c,b));

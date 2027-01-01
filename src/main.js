@@ -119,6 +119,7 @@ import {nahaPanel} from './naha-panel.js';
 import {dockingPanel} from './docking-panel.js';
 import {dockingActive,setDocking} from './docking-drive.js';
 import {openRecords,automatic,gameEntry,restoreGame} from './atlas-store.js';
+import {tugExercise} from './asd-exercise.js';
 import {createLaunch} from './launch.js';
 import {transitFor,prepareKanmonTransits} from './kanmon-transits.js';
 import {channelCourse,courseText,transitBearingText,offsetText,atGoal,continueAfterGoal} from './passage.js';
@@ -549,6 +550,7 @@ function run(){
   },continueSailing:()=>{
     previewEpoch=null;continueAfterGoal(sim);keys.clear();toggleHold(false);last=performance.now();mapDirty=true;
   }});
+  const tugDrill=tugExercise(cover,tr,()=>{last=performance.now();mapDirty=true;});
   const cargoPanel=landingPanel();
   const ambience=setupAmbience(tr);
   const updateRig=cadetPanel(()=>sim,()=>en,()=>setBow(true));
@@ -1789,6 +1791,11 @@ function run(){
     if(observing){marineHUD(sim,en,false);berthHUD(sim,tr,false);nahaHUD(sim,tr,false);pilotHUD.cancel();last=now;return;}
     const activeSeconds=sim.atPark?0:Math.max(0,(now-last)/1000);last=now;
     const dt=Math.min(.20,activeSeconds);
+    if(tugDrill.active){
+      const exercise=tugDrill.tick(dt);
+      view.draw(exercise,false,exercise.time,en,true);
+      return;
+    }
     const boatFrame=boats(sim,dt);
     if(boatFrame)mapDirty=true;
     if(sim.atPark){

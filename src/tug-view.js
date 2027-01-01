@@ -4,7 +4,7 @@ import {hullEnamel,finishHull} from './paint.js';
 
 // Fictional 36 m harbour tug. One shared indexed geometry for all stations.
 // Local -Z is the bow, +X starboard. No vessel names or company marks.
-function harbourTug(){
+export function harbourTug(){
   const pos=[],norm=[],rgb=[],idx=[];
   const add=(shape,color,x,y,z,rx=0,ry=0,rz=0)=>{
     const base=pos.length/3,c=new T.Color(color);

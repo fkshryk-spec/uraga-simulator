@@ -2,11 +2,13 @@ import {portForm} from './pier-parts.js';
 import {selfIntent,contactIntent} from './route-signal-plan.js';
 import {paintHoist} from './route-flag-paint.js';
 import {drawOwnDress} from './full-dress.js';
+import {fabric,apparentAir,flatPanel} from './flag-fabric.js';
+import {sternColours} from './stern-colours.js';
 
 // Body geometry and signal textures are reused across contacts. No render
 // objects or live AIS references are retained on the replay state.
 const rigs=new WeakMap(),pilots=new WeakMap(),tops=new WeakMap(),materials=new Map();
-let cloth,pilotCloth,rod,aluminium;
+let cloth,pilotCloth,closeCloth,closePilot,rod,aluminium;
 // Estimated cloth width in world metres. Both near and distant meshes use
 // actual ship dimensions. The small HUD symbols provide legibility at range.
 export function signalWidth({length,beam}){
@@ -35,6 +37,7 @@ function textile(T,flags){
     for(let i=0;i<6;i++)rgb.push(1,1,1);
     for(let i=0;i<6;i++)rgb.push(red.r,red.g,red.b);
     pilotCloth.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+    flatPanel(T,pilotCloth);
     materials.set(flags,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}));
   }
   if(!materials.has(flags)){
@@ -62,56 +65,79 @@ function makeRig(T,body,store){
   line.scale.set(.012,1,.012);
   line.position.x=1.12;
   rig.add(yard,line);
-  cloth??=new T.PlaneGeometry();
+  cloth??=flatPanel(T,new T.PlaneGeometry());
   if(store===pilots)rig.rotation.y=Math.PI;
   body.add(rig);store.set(body,rig);
   return rig;
 }
-function hoist(T,body,row,time,day,store=rigs,drop=0){
+function hoist(T,body,row,time,day,store=rigs,drop=0,air){
   let rig=store.get(body);
   if(!row){if(rig)rig.visible=false;return;}
   if(!rig)rig=makeRig(T,body,store);
   rig.visible=true;
   const flags=row.flags;
-  if(rig.userData.flags!==flags||rig.userData.drop!==drop){
+  const detail=!!air?.detail;
+  if(rig.userData.flags!==flags||rig.userData.drop!==drop||rig.userData.detail!==detail||rig.userData.gpu!==!!air){
+    rig.userData.gpu=!!air;
     rig.userData.flags=flags;
     rig.userData.drop=drop;
+    rig.userData.detail=detail;
     const material=textile(T,flags);
-    if(!rig.children[2])rig.add(new T.Mesh(store===pilots?pilotCloth:cloth,material));
-    const fabric=rig.children[2],height=flags.length*.75;
-    fabric.material=material;
+    let shape=flags==='H'?pilotCloth:cloth;
+    if(detail&&flags==='H'){
+      if(!closePilot){
+        closePilot=flatPanel(T,new T.PlaneGeometry(1,1,8,1).toNonIndexed());
+        const rgb=[],red=new T.Color(0xed1935);
+        for(let i=0;i<48;i++)rgb.push(...(i<24?[1,1,1]:red.toArray()));
+        closePilot.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+      }
+      shape=closePilot;
+    }else if(detail)shape=closeCloth??=flatPanel(T,new T.PlaneGeometry(1,1,8,2));
+    if(!rig.children[2])rig.add(new T.Mesh(shape,material));
+    const panel=rig.children[2],height=flags.length*.75;
+    panel.geometry=shape;
+    if(air&&rig.userData.base!==material){
+      rig.userData.motion?.mat.dispose();
+      rig.userData.motion=fabric(T,material);
+      rig.userData.base=material;
+    }
+    panel.material=air?rig.userData.motion.mat:material;
     const line=rig.children[1];
     line.scale.y=drop+height+.1;
     line.position.y=-.13-line.scale.y/2;
-    fabric.position.y=-.17-drop-height/2;
-    fabric.scale.set(1,height,1);
+    panel.position.y=-.17-drop-height/2;
+    panel.scale.set(1,height,1);
   }
   // Stream both hoists aft. Opposed yards and a staggered drop keep the
   // white/red halves of H readable broadside without a camera-facing sprite.
-  const angle=(store===pilots?1:-1)*(1.03+.09*Math.sin(2.8*time)+.06*Math.sin(5.2*time));
+  const angle=air?0:(store===pilots?1:-1)*(1.03+.09*Math.sin(2.8*time)+.06*Math.sin(5.2*time));
   const clothPanel=rig.children[2];
   // Basic materials preserve the signal colours but must not glow at night.
   clothPanel.material.color.setScalar(.035+.84*day);
+  if(air)rig.userData.motion.update(air,store===pilots?-1:1,1/clothPanel.scale.y);
   clothPanel.rotation.y=angle;
   clothPanel.position.x=1.12+.5*Math.cos(angle);
   clothPanel.position.z=-.5*Math.sin(angle);
 }
 
-export function drawRouteFlags(T,sim,groups,day,bow,near=sim.traffic){
+export function drawRouteFlags(T,sim,groups,day,bow,near=sim.traffic,weather){
   const b=sim.own;
   const own=groups.get('own-'+b.spec.model);
   if(own?.visible){
-    drawOwnDress(T,own,sim,day,bow);
+    const air=weather&&apparentAir(sim,b,weather);
+    drawOwnDress(T,own,sim,day,bow,air);
+    if(air)sternColours(T,own,sim,air,day);
     const intent=sim.showIntentFlag?(sim.portHoist??selfIntent(sim).row):null;
-    hoist(T,own,day>=.5&&!bow&&!sim.cover?intent:null,sim.time,day,rigs,sim.pilotStation ? .9 : 0);
+    hoist(T,own,day>=.5&&!bow&&!sim.cover?intent:null,sim.time,day,rigs,sim.pilotStation ? .9 : 0,air);
     // H is a separate hoist. Appending H to a route signal changes its meaning.
-    hoist(T,own,sim.pilotStation&&!bow&&!sim.cover?{flags:'H'}:null,sim.time,day,pilots);
+    hoist(T,own,sim.pilotStation&&!bow&&!sim.cover?{flags:'H'}:null,sim.time,day,pilots,0,air);
   }
   for(const t of near){
     const body=groups.get(t.id);
     if(!body?.visible)continue;
     const close=(t.x-b.x)**2+(t.z-b.z)**2<2500**2;
-    hoist(T,body,day>=.5&&close&&!sim.cover?contactIntent(t):null,sim.time,day);
+    const row=day>=.5&&close&&!sim.cover?contactIntent(t):null;
+    hoist(T,body,row,sim.time,day,rigs,0,row&&weather?apparentAir(sim,t,weather):null);
   }
 }
 

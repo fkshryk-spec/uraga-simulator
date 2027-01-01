@@ -606,3 +606,52 @@ body.launchSetup:has(#launchDialog.directStart) #scene{transform:translateY(-24%
   #launchDialog.directStart #launchEdge button{font-size:12px;padding:6px 9px;min-height:34px}
   #launchDialog:not(.directStart) #launchForm{align-content:start}
 }
+
+/* The drill occupies the same canvas. Keep the controls off the line lead. */
+body.launchSetup:has(#launchDialog.asdActive) #scene{transform:none}
+#launchDialog.asdActive>:not(#asdHelm){display:none!important}
+#launchDialog.asdActive{overflow:hidden}
+#asdHelm{--deep:#071d2ef0;--tugGold:#ffdf9d;--gap:6px;position:absolute;inset:0;font:600 14px/1.45 system-ui,sans-serif;display:flex;align-items:center;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) max(7px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(7px,env(safe-area-inset-left));gap:var(--gap);font-variant-numeric:tabular-nums}
+#asdHelm[hidden],#asdHelm [hidden]{display:none!important}
+#asdHelm :is(button,select){appearance:auto;color:#f4f9ff;background:#123448;cursor:pointer;min-height:39px;border:1px solid #658498;font:inherit;line-height:1.22;letter-spacing:0;touch-action:manipulation;border-radius:6px;padding:5px 7px;min-width:0}
+#asdHelm :is(button,select):focus-visible{outline:2px solid #ffdf9d}
+#asdHelm button[aria-pressed=true]{background:#9beedf;color:#042332;border-color:white}
+#asdHelm button:disabled{opacity:.6}
+#asdHelm header,#asdPanel,#asdHUD{width:min(100%,566px);border-radius:10px;border:1px solid #9ab9c573;background:var(--deep);box-shadow:0 4px 25px #01152122;padding:8px;position:static;max-height:none}
+#asdHelm header,#asdTools,#asdActs,#asdMotion,#asdLevels,#asdDrives{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+#asdHelm header{grid-template-columns:1fr auto auto;align-items:center;text-align:left}
+#asdHelm header strong{font-size:1.13em}
+#asdHUD{text-align:center}
+#asdGap,#asdOrder{color:var(--tugGold)}
+#asdTow{font-size:.95em}
+#asdWarn:not(:empty){margin-top:4px;padding:4px;background:#8a361b;color:white}
+#asdPanel{margin-top:auto;max-height:54dvh;overflow:auto}
+#asdOrder{margin:5px 0;text-align:center}
+#asdActs:has(#asdHalt[hidden]){grid-template-columns:1fr 1fr}
+#asdLevels{grid-template-columns:repeat(5,1fr)}
+#asdLevels button{min-height:32px}
+#asdMotion,#asdDrives,#asdActs{margin-top:var(--gap)}
+#asdMotion [data-order=astern]{grid-column:2}
+#asdDrives{grid-template-columns:1fr 1fr}
+#asdDrives fieldset{padding:6px;border:1px solid #94adbb88;border-radius:6px}
+#asdDrives label{display:flex;align-items:center;gap:8px;font-size:13px}
+#asdDrives input{padding:0;margin:0;width:0;flex:1;min-width:30px;height:35px;accent-color:#98f1de;touch-action:none}
+#asdDrives legend{font:inherit;color:#b8ebf5}
+#asdHelm #asdHalt{border-color:#dfb474;color:#ffe0a5}
+#asdHelm #asdLine{border-color:#85ddce}
+@media(max-width:650px),(max-height:700px){
+  #asdHelm{font-size:12px;--gap:4px}
+  #asdHelm :is(button,select){padding:4px 2px;min-height:35px}
+  #asdHelm header,#asdHUD,#asdPanel{padding:5px}
+  #asdLevels button{min-height:30px}
+}
+@media(max-height:645px) and (orientation:portrait){
+  #asdHelm :is(button,select){min-height:30px}
+  #asdHelm{padding-block:4px}
+  #asdOrder{margin:2px 0}
+}
+@media(max-height:530px) and (orientation:landscape){
+  #asdHelm{align-items:flex-start;padding-block:5px}
+  #asdHelm header,#asdHUD{width:48%}
+  #asdPanel{position:absolute;right:max(6px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);max-height:96dvh;width:48%}
+}

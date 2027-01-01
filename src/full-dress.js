@@ -1,4 +1,5 @@
 import {dressPoints} from './dress-lamps.js';
+import {fabric} from './flag-fabric.js';
 import {paintFlag} from './route-flag-paint.js';
 import {foreign,historicWarship} from './passage-rules.js';
 
@@ -91,7 +92,7 @@ export function measureDress(T,body,spec){
     body.updateWorldMatrix(true,true);
     matrix.copy(body.matrixWorld).invert();
     for(const part of body.children){
-      if(!part.visible||part.userData?.lettering||['routeHoist','pilotHoist','fullDress'].includes(part.name))continue;
+      if(!part.visible||part.userData?.lettering||['routeHoist','pilotHoist','fullDress','sternColours'].includes(part.name))continue;
       part.traverseVisible(mesh=>{
         if(mesh.isMesh)sample(mesh,new T.Matrix4().multiplyMatrices(matrix,mesh.matrixWorld));
       });
@@ -175,7 +176,7 @@ export function hangFlags(plan,kind){
 
 const palette=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ',...Array.from({length:10},(_,i)=>'n'+i),'answer','national','ensign'];
 let textile,lineMaterial;
-function flagMaterial(T){
+export function flagMaterial(T){
   if(textile)return textile;
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=640;
   const ctx=canvas.getContext('2d');
@@ -203,28 +204,49 @@ function flagMaterial(T){
 }
 // A single cloth buffer per vessel. Its first edge is pinned to the actual
 // wire; the rest responds to gravity and a low-amplitude travelling ripple.
-function cloth(T,group,plan,kind){
-  const material=flagMaterial(T);
-  if(!material)return;
-  const items=hangFlags(plan,kind),uv=[],triangles=[];
+function cloth(T,group,plan,kind,gpu){
+  const base=flagMaterial(T);
+  if(!base)return;
+  const motion=gpu?fabric(T,base):null;
+  const items=hangFlags(plan,kind),uv=[],triangles=[],coarse=[],fly=[];
   const n=5;
-  items.forEach(({code},k)=>{
+  items.forEach(({code,fly:width,top},k)=>{
     const slot=palette.indexOf(code),x=slot%8,y=Math.floor(slot/8);
     for(let i=0;i<=n;i++){
-      for(const j of [0,1])uv.push((x+(3.5+121*i/n)/128)/8,1-(y+(3.5+121*j)/128)/5);
+      for(const j of [0,1]){
+        uv.push((x+(3.5+121*i/n)/128)/8,1-(y+(3.5+121*j)/128)/5);
+        fly.push(i/n,width,k*.29,top?0:1);
+      }
       if(i<n){
         const a=(k*(n+1)+i)*2;
         triangles.push(a,a+1,a+2,a+1,a+3,a+2);
       }
     }
+    const a=k*(n+1)*2,b=a+n*2;
+    coarse.push(a,a+1,b,a+1,b+1,b);
   });
   const g=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(uv.length/2*3),3);
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('position',pos.setUsage(T.DynamicDrawUsage));g.setIndex(triangles);
-  const panel=new T.Mesh(g,material);panel.name='signalCloth';group.add(panel);
+  const panel=new T.Mesh(g,motion?.mat??base);panel.name='signalCloth';group.add(panel);
   const line=new T.BufferGeometry();
   line.setAttribute('position',new T.Float32BufferAttribute(plan.wires,3));
   lineMaterial??=new T.LineBasicMaterial({color:0x9a9a8d,transparent:true,opacity:.82});
   group.add(new T.LineSegments(line,lineMaterial));
+  if(motion){
+    let k=0;
+    for(const {a,b,fly} of items)for(let i=0;i<=n;i++)
+      for(const p of [a,b])pos.setXYZ(k++,p[0]+fly*i/n,p[1],p[2]);
+    pos.setUsage(T.StaticDrawUsage);
+    g.setAttribute('fly',new T.Float32BufferAttribute(fly,4));
+    g.setIndex(triangles.concat(coarse));
+    g.computeBoundingSphere();g.boundingSphere.radius+=9;
+    return (_,air)=>{
+      motion.update(air);
+      if(air.detail)g.setDrawRange(0,triangles.length);
+      else g.setDrawRange(triangles.length,coarse.length);
+    };
+  }
+  // Legacy CPU renderer, used without a configurable WebGL material.
   let last=-1;
   return t=>{
     if(Math.floor(15*t)===last)return;
@@ -316,18 +338,18 @@ function lights(T,group,plan,spec){
 }
 
 const dressed=new WeakMap();
-export function drawDress(T,body,spec,kind,phase,t){
+export function drawDress(T,body,spec,kind,phase,t,air){
   let run=dressed.get(body);
   const mesh=body.isMesh?body:body.children[0],key=body.userData?.fleetReady;
   if(!kind||phase==='off'||!mesh){
     if(run)run.group.visible=false;
     return;
   }
-  if(run&&(run.key!==key||run.hull!==mesh.geometry||run.kind!==kind)){
+  if(run&&(run.key!==key||run.hull!==mesh.geometry||run.kind!==kind||run.gpu!==!!air)){
     body.remove(run.group);
     run.group.traverse(o=>{
       o.geometry?.dispose();
-      if(o.isPoints)o.material?.dispose();
+      if(o.isPoints||run.gpu&&o.name==='signalCloth')o.material?.dispose();
     });
     dressed.delete(body);
     run=null;
@@ -338,19 +360,19 @@ export function drawDress(T,body,spec,kind,phase,t){
     const group=new T.Group(),day=new T.Group(),night=new T.Group();
     group.name='fullDress';day.name='dressFlags';night.name='dressLamps';
     group.add(day,night);body.add(group);
-    run={key,kind,group,plan,hull:mesh.geometry,day,night};
+    run={key,kind,group,plan,hull:mesh.geometry,day,night,gpu:!!air};
     dressed.set(body,run);
   }
   run.group.visible=true;
   run.day.visible=phase==='flags';run.night.visible=phase==='lamps';
   if(run.day.visible){
-    run.update??=cloth(T,run.day,run.plan,kind);
-    run.update?.(t);
+    run.update??=cloth(T,run.day,run.plan,kind,!!air);
+    run.update?.(t,air);
   }else if(!run.night.children.length)lights(T,run.night,run.plan,spec);
 }
-export function drawOwnDress(T,body,sim,day,bow){
+export function drawOwnDress(T,body,sim,day,bow,air){
   if(!sim.dressScene&&!dressed.has(body))return;
   const kind=dressKind(sim.own.spec,!foreign(sim.mode)&&!foreign(sim.own.chartKey)&&sim.mode!=='world');
   const phase=bow||sim.cover?'off':dressPhase(sim.dressScene,sim.epoch+sim.time*1000,day);
-  drawDress(T,body,sim.own.spec,kind,phase,sim.time);
+  drawDress(T,body,sim.own.spec,kind,phase,sim.time,air);
 }

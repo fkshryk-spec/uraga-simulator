@@ -173,6 +173,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       <div class="launchChoices">
         <button type="button" id="launchRescue"></button>
         <button type="button" id="launchCutter"></button>
+        <button type="button" id="launchTug"></button>
         <button type="button" id="launchFishing"></button>
         <button type="button" id="launchGhost"></button>
         <button type="button" id="launchBoat"></button>
@@ -641,6 +642,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     set('Saved','セーブ・再開','Saves');
     set('Rescue','溺者救助','Man overboard');
     set('Cutter','カッター','Rowing cutter');
+    set('Tug','曳船を操船','Drive a tug');
     set('Y4','横須賀 Y-4','Yokosuka Y-4');
     set('Period','歴史船','Historic ships');
     set('Boat','搭載艇','Ship’s boat');

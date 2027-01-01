@@ -2,6 +2,8 @@ import {visitCameraStart,faceY4,toBay,localPoint,fleet,lineState,stationsAlong,f
 import {tourPoint,tourView} from './winter-tour.js';
 import {winterLights} from './winter-lights.js';
 import {drawDress,dressKind,dressPhase} from './full-dress.js';
+import {apparentAir} from './flag-fabric.js';
+import {sternColours} from './stern-colours.js';
 import {applyWinterMarkings} from './winter-markings.js';
 import {navalOutfit} from './naval-workwear.js';
 // These are water particles, not solid hulls. The normal wake shader follows
@@ -117,7 +119,7 @@ export function makeWinterView(T,scene){
       drape(i,pt(item,start[0],start[1],height+.45),pt(item,end[0],end[1],height+.12),.1,.048);
     };
     let solid;
-    return (sim,body,offset,day)=>{
+    return (sim,body,offset,day,weather)=>{
       const s=sim.visit,b=sim.own,t=s.elapsed,host=fleet[0],gs=sim.time*.76;
       finger.position.y=quay.position.y=-offset;
       if(solid!==s.solid){
@@ -160,8 +162,11 @@ export function makeWinterView(T,scene){
       const scene=dressPhase(sim.dressScene,now,day);
       // Existing year-end lights already cover the fleet for this interval.
       const phase=scene==='lamps'&&yearTime>=-10800&&yearTime<3600?'off':scene;
-      fleet.forEach(({spec},i)=>drawDress(T,hulls[i],spec,dressKind(spec,true,true),phase,sim.time));
-      drawDress(T,guest,b.spec,'navy',s.solid?phase:'off',sim.time);
+      fleet.forEach((v,i)=>drawDress(T,hulls[i],v.spec,dressKind(v.spec,true,true),phase,sim.time,
+        phase==='flags'&&weather?apparentAir(sim,v,weather):null));
+      const air=weather&&apparentAir(sim,b,weather);
+      drawDress(T,guest,b.spec,'navy',s.solid?phase:'off',sim.time,air);
+      if(air)sternColours(T,guest,sim,air,day,s.solid);
       const u=s.launch;
       pos(boat,u,.11+.065*Math.sin(gs*3),u.heading);
       for(let i=0;i<2;i++){
@@ -215,7 +220,7 @@ export function makeWinterView(T,scene){
     };
   };
   return {
-    draw(sim,body,offset,day){
+    draw(sim,body,offset,day,weather){
       root.visible=!!sim.visit&&!sim.cover;
       scene.userData.visitFinger.value=root.visible&&!!paint;
       if(!root.visible)return false;
@@ -223,7 +228,7 @@ export function makeWinterView(T,scene){
         pending=true;
         prepare().then(fn=>{paint=fn}).catch(e=>{failed=true;console.error(e)}).finally(()=>pending=false);
       }
-      if(paint){paint(sim,body,offset,day);sim.visit.loaded=true;}
+      if(paint){paint(sim,body,offset,day,weather);sim.visit.loaded=true;}
       if(failed)sim.visit.error=true;
       return pending;
     },
