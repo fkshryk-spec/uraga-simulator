@@ -68,7 +68,7 @@ export function rescueUI({ships,getSim,english,home,start,horn,prepare}){
   const tr=(a,b)=>english()?b:a;
   const style=document.createElement('style');style.textContent=css;document.head.append(style);
   const open=document.createElement('button');open.id='rescueOpen';open.type='button';
-  $('atlasTools').prepend(open);
+  document.querySelector('#atlasSpecial .atlasOptions').append(open);
   const dialog=document.createElement('dialog');dialog.id='rescueApp';
   const status=document.createElement('section');status.id='rescueStatus';status.hidden=true;
   const mini=document.createElement('canvas');mini.id='rescueTrack';mini.hidden=true;mini.width=mini.height=408;

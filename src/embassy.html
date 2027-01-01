@@ -41,6 +41,11 @@ nav button,nav select,.tools button{background:#091e2bdd;padding:7px 10px;border
 #scale{font-size:12px}
 #vector{position:absolute;right:22px;top:68px;width:168px;border-radius:6px;background:#081e2add}
 #loading,#black{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:15px;background:#071e2af7;z-index:4}
+#legProgress{font:bold clamp(34px,6vw,56px)/1.4 system-ui;color:#93f3e2}
+#legProgress:before{content:'';display:inline-block;height:.58em;width:.58em;border:3px solid #446573;border-right-color:#93f3e2;border-radius:50%;margin-right:.4em}
+@media(prefers-reduced-motion:no-preference){#legProgress:before{animation:waitRing .95s linear infinite}}
+@keyframes waitRing{to{transform:rotate(360deg)}}
+#legStage{font-size:16px;color:#c4dfe9;margin-bottom:1.2em}
 #loading strong,#black strong{font:600 24px "Yu Mincho",serif;color:var(--paper);margin-bottom:12px}
 #black{background:black;position:fixed}
 #panel{padding:0 18px 14px;background:#0c2331;border-top:1px solid var(--edge)}
@@ -93,7 +98,7 @@ footer{padding:2px 9px;font-size:10px}#log{bottom:80px;left:9px}
 <canvas width="464" height="246" id="map" tabindex="0" role="button" aria-label="航路図を開く"></canvas>
 <nav><select id="period" aria-label="景観の年代"><option value="historical">幕末の景観</option><option value="modern">現代の海岸線</option><option value="works">製鉄所起工後</option></select><button id="visit">寄港地を選ぶ</button><button id="sound">AIS・国際VHF・音</button></nav>
 <div id="log" hidden role="status"></div>
-<div id="loading" role="status"><strong id="card">万延元年　1860</strong><span id="blurb">港と船を読み込み中…</span></div>
+<div id="loading" role="status"><b id="legProgress">読み込み中</b><span id="legStage">港と船のデータ　__VERSION__</span><strong id="card">万延元年　1860</strong><span id="blurb"></span></div>
 </div>
 <section id="panel">
 <div class="metric">

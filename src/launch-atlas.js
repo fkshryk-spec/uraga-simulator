@@ -41,6 +41,7 @@ export function pickerRank(key){
 const unset='未確認';
 const names={jp:'国内',foreign:'国外',all:'すべて'};
 const groups={all:'すべて',recommended:'おすすめ',recent:'最近使った場所',favourites:'お気に入り'};
+const placeName=p=>p.main?tr('浦賀水道・東京湾'):englishMode()&&p.en?p.en:p.name;
 const subtitle=p=>[p.both?'日本発・国外':zones[p.z]??'世界',kinds[p.kind]].map(tr).join('  /  ');
 const nm=x=>x>=100?Math.round(x).toLocaleString('ja-JP'):x.toFixed(1);
 const coords=p=>Math.abs(p.lat).toFixed(3)+'°'+(p.lat<0?'S':'N')+'　'+Math.abs(p.lon).toFixed(3)+'°'+(p.lon<0?'W':'E');
@@ -142,7 +143,7 @@ function uragaPlan(mode,v,p){
     (en?'Route following available at departure':'出航直後から航路追従を選べます');
   const len=planLegs(bayTrialLine(mode)).at(-1)?.total;
   const leg=!len?'':en?' · Track '+nm(len)+' NM':'・参考線 約'+nm(len)+' NM';
-  return (en?'Simulated route':'標準航路（模擬）')+leg+'\n'+routes[mode][+en]+'\n'+note;
+  return (en?'Simulated route':'模擬航路')+leg+'\n'+routes[mode][+en]+'\n'+note;
 }
 function routeLabel(p,v){
   if(shodoStart(p.id,p.part))return title(p)+'\n'+shodoNote(shodoStart(p.id,p.part),englishMode());
@@ -156,30 +157,50 @@ function routeLabel(p,v){
 export function mountAtlas({dialog,normal,go,observe,english,resume}){
   const root=document.createElement('section');root.id='departureAtlas';root.hidden=true;
   root.innerHTML=`
-   <header><div class="atlasBrand"><b>浦賀水道</b><span>URAGA CHANNEL</span><a id="atlasPortal" class="gamePortal" href="portal.html" target="_blank" rel="noopener">ポータル ↗</a></div>
+   <header><div class="atlasBrand"><button type="button" id="atlasHome">← スタートへ</button><b>浦賀水道</b><span>URAGA CHANNEL</span><a id="atlasPortal" class="gamePortal" href="portal.html" target="_blank" rel="noopener">ポータル ↗</a></div>
      <nav id="atlasScope" aria-label="航行範囲"></nav>
-     <div id="atlasTools"><button id="atlasSaves">保存・再開</button><button id="atlasList">一覧・詳細設定</button></div>
+     <div id="atlasTools"><button id="atlasSaves">保存・再開</button><button id="atlasList">出航準備</button></div>
    </header>
    <div class="atlasLayout">
     <aside>
      <div class="atlasFilters">
-      <button type="button" id="atlasShibaura"></button>
-      <button type="button" id="atlasY4"></button>
-      <button type="button" id="atlasPorts"></button>
-      <button type="button" id="atlasEmbassy"></button>
-      <button type="button" id="atlasCutter"></button>
+      <div class="atlasEditions">
+       <button id="atlasMain" type="button"><span>本編</span><b>浦賀水道・東京湾</b></button>
+       <button id="atlasEmbassy" type="button"><span>特別編</span><b>幕末航路 1860</b></button>
+      </div>
       <input id="atlasSearch" type="search" autocomplete="off" placeholder="港・県名・海域・船種　/　Search" aria-label="場所・船種を検索">
-      <div class="atlasFields"><select id="atlasRegion" aria-label="地域"></select><select id="atlasKind" aria-label="種類"></select></div>
-      <div class="atlasFields" id="atlasShipFilter"><select id="atlasVessel" aria-label="船で絞り込む"></select><button type="button" id="atlasPatrol" aria-pressed="false">巡視船のみ</button></div>
-      <div class="atlasFields atlasBands"><select id="atlasSize" aria-label="選択する船の全長"></select><select id="atlasCourse" aria-label="標準航路の有無"></select></div>
-      <nav id="atlasGroup" aria-label="保存と履歴"></nav>
+      <details id="atlasSpecial" name="atlasMenus">
+       <summary>おまけ機能・鑑賞</summary>
+       <div class="atlasOptions">
+        <button type="button" id="atlasShibaura"></button>
+        <button type="button" id="atlasY4"></button>
+        <button type="button" id="atlasCutter"></button>
+        <button type="button" id="atlasGlobe">世界マップ・AIS船舶鑑賞</button>
+        <button type="button" id="atlasCameras">海のライブカメラ</button>
+       </div>
+      </details>
+      <details id="atlasAdvanced" name="atlasMenus">
+       <summary>絞り込み<span id="atlasActiveFilters"></span></summary>
+       <div class="atlasOptions">
+        <div class="atlasFields"><select id="atlasRegion" aria-label="地域"></select><select id="atlasKind" aria-label="種類"></select></div>
+        <div class="atlasFields" id="atlasShipFilter"><select id="atlasVessel" aria-label="船で絞り込む"></select><button type="button" id="atlasPatrol" aria-pressed="false">巡視船のみ</button></div>
+        <div class="atlasFields atlasBands"><select id="atlasSize" aria-label="選択する船の全長"></select><select id="atlasCourse" aria-label="コースの有無"></select></div>
+        <nav id="atlasGroup" aria-label="保存と履歴"></nav>
+        <button id="atlasClearFilters" type="button" hidden>絞り込みを解除</button>
+       </div>
+      </details>
      </div>
      <div id="atlasCount" role="status"></div>
      <div id="atlasResults"></div>
     </aside>
     <div class="atlasMap">
       <canvas id="atlasCanvas" aria-label="港と航路の地図。検索結果のボタンでも選択できます。"></canvas>
-      <div class="atlasZoom"><button type="button" id="atlasIslands">島名</button><button id="atlasPlus" aria-label="拡大">＋</button><button id="atlasMinus" aria-label="縮小">−</button><button id="atlasReset">全域</button></div>
+      <div class="atlasZoom"><button type="button" id="atlasBay">東京湾</button><button type="button" id="atlasIslands">島名</button><button id="atlasPlus" aria-label="拡大">＋</button><button id="atlasMinus" aria-label="縮小">−</button><button id="atlasReset">全域</button></div>
+      <div id="atlasLegend"><span aria-hidden="true">3</span> 周辺の地点数<span>押すと内訳を表示</span></div>
+      <section id="atlasCluster" hidden aria-labelledby="atlasClusterTitle">
+       <div><strong id="atlasClusterTitle"></strong><button type="button" id="atlasClusterClose" aria-label="内訳を閉じる">×</button></div>
+       <div id="atlasBreakdown"></div>
+      </section>
       <span id="atlasTip" hidden></span>
       <small><a href="${url}" target="_blank" rel="noopener">Natural Earth</a>　模擬航路・実航海不可</small>
     </div>
@@ -211,7 +232,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   }catch{}
   const persist=()=>{try{localStorage.setItem(storage,JSON.stringify({favourites:state.favourites,recent:state.recent,filters:state.filters}));}catch{}};
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;};
-  const back=button('地図に戻る',()=>open(false));back.id='atlasBack';
+  const back=button('地図から選ぶ',()=>open(false));back.id='atlasBack';
   const links=document.createElement('div'),guide=root.querySelector('#atlasPortal').cloneNode(true);
   links.className='departureLinks';guide.id='setupPortal';links.append(back,guide);
   document.getElementById('launchForm').prepend(links);dialog.prepend(root);
@@ -221,7 +242,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   for(const p of all)if(p.route&&!ocean.has(p.region))ocean.set(p.region,fleet(p.region));
   const shipKeys={};
   function translateFilters(){
-    localize();back.textContent=tr('地図に戻る');root.querySelector('#atlasPortal').textContent=guide.textContent=englishMode()?'Portal (JA) ↗':'ポータル ↗';
+    localize();back.textContent=tr('地図から選ぶ');root.querySelector('#atlasPortal').textContent=guide.textContent=englishMode()?'Portal (JA) ↗':'ポータル ↗';
     root.querySelector('.atlasBrand span').textContent=englishMode()?'SHIP SIMULATOR':'URAGA CHANNEL';
     for(const v of vessels)shipKeys[v.id]=atlasShip(v,false);
     for(const list of ocean.values())for(const v of list)shipKeys['sea.'+v.id+'@'+v.length]=atlasShip(v,true)+' '+v.length+(englishMode()?' m · Ocean':' m · 遠洋');
@@ -240,6 +261,8 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     return true;
   };
   for(const p of all){
+    if(p.main)p.search+=' '+fold('浦賀水道 東京湾 Uraga Channel Tokyo Bay');
+    if(p.kind==='view')p.search+=' '+fold('世界マップ AIS 船舶鑑賞 World map AIS viewer');
     p.vessels=getFleet(p).filter(v=>!fits(p,v.id)&&(!p.main||uragaChoices.some(r=>r.key===v.id)));
     if(p.dockable&&!p.vessels.some(v=>!fits(p,v.id,'dock')))p.dockable=false;
     p.shipSearch=fold(p.vessels.map(v=>{
@@ -251,14 +274,29 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     translateFilters();
     options($('Kind'),kinds,'種類');
     options($('Size'),{s:'50 m 未満',m:'50〜99 m',l:'100〜199 m',xl:'200 m 以上'},'全長');
-    options($('Course'),{yes:'標準航路あり',no:'標準航路なし'},'標準航路');
+    options($('Course'),{yes:'コースあり',no:'コースなし'},'コース');
   }
   basicOptions();
   const suggested=['local.cargo','local.shodo-250','local.atata-283','local.shibaura','local.nagoya','local.tatsumi','local.naha','sea.ne','local.havana','sea.no-bothnia','local.syowa','local.suez','local.panama','local.singapore'];
-  let list=[],selected,cluster=null;
+  let list=[],selected,hasOpened=false;
+  const closeCluster=()=>{$('Cluster').hidden=true;$('Breakdown').replaceChildren();};
   const map=createChart($('Canvas'),$('Tip'),(p,group)=>{
-    cluster=group?.map(q=>q.uid);select(p,false);if(group)renderRows();
+    if(!group){select(p,false);return;}
+    $('ClusterTitle').textContent=englishMode()?group.length+' nearby locations':'周辺の地点　'+group.length+' 件';
+    $('Breakdown').replaceChildren(...group.map(q=>{
+      const row=button('',()=>select(q,true)),name=document.createElement('b'),type=document.createElement('span');
+      name.textContent=placeName(q);type.textContent=tr(kinds[q.kind]);
+      row.append(name,type);return row;
+    }));
+    $('Breakdown').scrollTop=0;$('Cluster').hidden=false;
+    $('ClusterClose').focus({preventScroll:true});
   },p=>routeLabel(p,p.vessels.find(v=>v.id===preferred(p))));
+  $('ClusterClose').onclick=closeCluster;
+  $('Canvas').addEventListener('pointerdown',closeCluster);
+  $('Canvas').addEventListener('wheel',closeCluster,{passive:true});
+  root.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!$('Cluster').hidden){e.preventDefault();e.stopPropagation();closeCluster();}
+  });
   function tab(id,values,key,selectTab){
     $(id).replaceChildren(...Object.entries(values).map(([value,title])=>{
       const b=button(tr(title),()=>selectTab(value));b.setAttribute('aria-pressed',String(key===value));return b;
@@ -304,7 +342,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     else if(regions[p.id]?.nz)$('Trip').textContent=nzHint[englishMode()?1:0];
     else if(p.main&&v)$('Trip').textContent=uragaPlan($('Start').value,v,p);
     else if(englishMode())$('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'Simulated route\n':p.alongside?'No set route · Simulated mooring\n':'No set route · Estimated track\n')+routeLabel(p,v).split('\n').slice(1).join('\n')+(p.near>.5?'\nPort is about '+nm(p.near)+' NM from the starting waypoint':'');
-    else $('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'標準航路あり（模擬）\n':p.alongside?'標準航路なし・係留船は模擬\n':'標準航路なし・周辺の推定経路\n')+routeLabel(p,v).split('\n').slice(1).join('\n')+(p.near>.5?'\n区間の基準点から港まで約 '+nm(p.near)+' NM':'');
+    else $('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'模擬航路\n':p.alongside?'コースなし・係留船は模擬\n':'コースなし・周辺の推定経路\n')+routeLabel(p,v).split('\n').slice(1).join('\n')+(p.near>.5?'\n区間の基準点から港まで約 '+nm(p.near)+' NM':'');
     $('Plan').textContent=englishMode()?'Passage estimate & sources':'航程・根拠資料を確認';
     $('Plan').hidden=p.kind==='view';
     $('Plan').onclick=()=>{
@@ -339,14 +377,15 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     map.update(list,selected,line);
   }
   function select(p,focus){
-    selected=p;map.update(list,p);
+    closeCluster();selected=p;map.update(list,p);
+    $('Main').setAttribute('aria-pressed',String(!!p?.main));
     $('Card').hidden=!p;
     for(const row of $('Results').children)row.setAttribute('aria-pressed',String(row.dataset.uid===p?.uid));
     if(!p)return;
     if(focus)map.focus(p);
     const starred=state.favourites.includes(p.uid);
     $('Star').setAttribute('aria-pressed',String(starred));$('Star').textContent=starred?'★':'☆';
-    $('Type').textContent=subtitle(p);$('Name').textContent=english()&&p.en?p.en:p.name;$('Coord').textContent=p.kind==='view'?'':coords(p);
+    $('Type').textContent=p.main?tr('本編')+'　/　'+subtitle(p):subtitle(p);$('Name').textContent=placeName(p);$('Coord').textContent=p.kind==='view'?'':coords(p);
     const preview=$('Photo'), quality=document.getElementById('graphicsQuality');
     let low=quality?.value==='light';
     if(!quality?.value)try{low=localStorage.getItem('uraga.graphics.quality')==='light';}catch{}
@@ -393,14 +432,12 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   }
   function renderRows(){
     $('Results').replaceChildren();
-    if(cluster)$('Results').append(button(englishMode()?'← Clear map filter':'← 絞り込みを解除',()=>{cluster=null;renderRows();}));
-    const rows=cluster?list.filter(p=>cluster.includes(p.uid)):list;
-    $('Count').textContent=englishMode()?rows.length+' results · '+(cluster?'Same location':'Map numbers group nearby places'):rows.length+' 件　'+(cluster?'同じ位置の選択肢':'地図の数字は周辺の件数');
-    for(const p of rows){
+    $('Count').textContent=englishMode()?list.length+' results':'出航地点・海域　'+list.length+' 件';
+    for(const p of list){
       const b=button('',()=>select(p,true));b.dataset.uid=p.uid;b.className='atlasRow';b.title=p.why||p.en||p.name;
       const name=document.createElement('b'),tag=document.createElement('small');
-      name.textContent=(state.favourites.includes(p.uid)?'★ ':'')+(english()&&p.en?p.en:p.name);
-      tag.textContent=p.why||subtitle(p);b.classList.toggle('dim',!!p.why);
+      name.textContent=(state.favourites.includes(p.uid)?'★ ':'')+placeName(p);
+      tag.textContent=p.why||(p.main?tr('本編')+'　/　':'')+subtitle(p);b.classList.toggle('dim',!!p.why);
       b.append(name,tag);b.setAttribute('aria-pressed',String(p===selected));$('Results').append(b);
     }
   }
@@ -411,17 +448,19 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     $('Patrol').title=english()?'Japan and abroad, excluding polar voyages. Local size limits apply.':'国内・海外に対応。北極・南極を除く。港ごとに船の大きさに制限があります。';
     $('Patrol').setAttribute('aria-pressed',String(patrolOnly));
     $('Shibaura').hidden=state.scope==='foreign';
-    $('Embassy').textContent=english()?'1860 · Voyage and coastal history (Japanese)':'幕末航路　1860年の港へ';
+    $('Embassy').title=english()?'1860 mission to the United States (Japanese)':'万延元年遣米使節の航路';
     $('Cutter').textContent=english()?'Cutter · 12 oars / sail':'カッター　航路外で漕ぐ・帆走する';
-    $('Cutter').hidden=$('Ports').hidden=$('Y4').hidden=state.scope==='foreign';
-    $('Ports').textContent=english()?'509 ports · Plan between two ports':'509港・港区　地図で2港を選ぶ';
+    $('Cutter').hidden=$('Y4').hidden=state.scope==='foreign';
     $('Y4').textContent=english()?'Yokosuka · Y-4 & harbour tour (beta)':'横須賀　Y-4入港・軍港めぐり（試作）';
     $('Shibaura').textContent=english()?'Easy trip · 10 m boat\nShibaura S2/S3 → Tatsumi':'かんたん出航　10 mのボート\n芝浦（しばうら）S2・S3 → 辰巳（たつみ）';
     const key=$('Vessel').value,z=$('Region').value,kind=$('Kind').value,q=$('Search').value.trim().split(/\s+/).map(fold).filter(Boolean);
     const band=$('Size').value,course=$('Course').value;
     const chosen=state.group==='all'?null:state.group==='recommended'?suggested:state[state.group];
-    cluster=null;
-    list=all.filter(p=>(state.scope==='all'||p.both||p.kind==='view'||(p.z==='jp')===(state.scope==='jp'))&&
+    const active=[z,kind,key,band,course,patrolOnly,state.group!=='all'].filter(Boolean).length;
+    $('ActiveFilters').textContent=active?' ('+active+')':'';
+    $('ClearFilters').hidden=!active;
+    $('Bay').hidden=state.scope==='foreign';
+    list=all.filter(p=>(p.kind!=='view'||kind==='view'||q.length||chosen)&&(state.scope==='all'||p.both||p.kind==='view'||(p.z==='jp')===(state.scope==='jp'))&&
       (!z||p.z===z||z==='jp'&&p.both)&&(!kind||p.kind===kind)&&(!chosen||chosen.includes(p.uid))&&
       (!patrolOnly||p.vessels.some(v=>v.patrol&&(!key||filterKey(p,v)===key)&&(!band||sizeBand(v.length)===band)))&&
       (!band||p.vessels.some(v=>sizeBand(v.length)===band))&&(!course||p.kind!=='view'&&p.hasStandard===(course==='yes'))&&
@@ -438,6 +477,11 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     const retain=keep&&selected&&list.includes(selected);
     const start=$('Start').value,ship=$('Hull').value;
     renderRows();select(retain?selected:list[0],false);
+    if(!keep&&selected){
+      if(!q.length&&selected.main&&!active&&state.scope==='jp')map.bay();
+      else if(q.length&&direct(selected))map.focus(selected,true);
+      else map.home(state.scope);
+    }
     if(retain&&[...$('Start').options].some(o=>o.value===start&&!o.disabled)){
       $('Start').value=start;hullOptions();
       if([...$('Hull').options].some(o=>o.value===ship))$('Hull').value=ship;
@@ -448,6 +492,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     tab('Group',groups,state.group,k=>{state.group=k;filter();});
   }
   function refreshLanguage(){
+    if(!hasOpened){basicOptions();return;}
     const [region,kind,vessel,band,course]=['Region','Kind','Vessel','Size','Course'].map(k=>$(k).value);
     basicOptions();routeOptions(state.scope);
     for(const [id,value] of Object.entries({Region:region,Kind:kind,Vessel:vessel,Size:band,Course:course}))$(id).value=value;
@@ -472,7 +517,8 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   function hide(){root.hidden=true;dialog.classList.remove('atlasOpen');dialog.scrollTop=0;}
   function open(reset=true){
     dialog.classList.add('atlasOpen');root.hidden=false;
-    if(reset)scope('jp');else filter(true);
+    if(reset||!hasOpened)scope('jp');else filter(true);
+    hasOpened=true;
     dialog.scrollTop=0;
   }
   $('Patrol').onclick=()=>{
@@ -516,11 +562,30 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     if(selected?.portId==='naha')showNahaTrack();
     hullOptions();
   };$('Hull').onchange=hullNote;
-  $('Plus').onclick=()=>map.zoom(1.65);$('Minus').onclick=()=>map.zoom(1/1.65);$('Reset').onclick=()=>map.home();
-  $('List').onclick=hide;
+  $('ClearFilters').onclick=()=>{
+    const query=$('Search').value;
+    state.group='all';patrolOnly=false;routeOptions(state.scope);
+    for(const key of ['Kind','Size','Course'])$(key).value='';
+    $('Search').value=query;filter();
+  };
+  $('Bay').onclick=()=>{closeCluster();map.bay();};
+  $('Plus').onclick=()=>{closeCluster();map.zoom(1.65);};
+  $('Minus').onclick=()=>{closeCluster();map.zoom(1/1.65);};
+  $('Reset').onclick=()=>{closeCluster();map.home();};
+  $('Home').onclick=()=>document.getElementById('startScreen').click();
+  $('List').onclick=()=>{hide();back.focus({preventScroll:true});};
   $('Embassy').onclick=()=>{location.href='embassy.html'};
   $('Cutter').onclick=()=>{hide();normal({id:'cutter9',part:0,key:'cutter9'});};
-  $('Ports').onclick=()=>document.getElementById('passageGuide').dispatchEvent(new Event('open-planner'));
+  $('Main').onclick=()=>{
+    patrolOnly=false;state.filters.jp={};scope('jp');
+    $('Special').open=$('Advanced').open=false;
+  };
+  $('Globe').onclick=()=>{hide();observe();};
+  $('Cameras').onclick=async()=>{
+    hide();await observe();
+    const cameras=document.getElementById('seaOpen');
+    if(cameras?.getAttribute('aria-expanded')==='false')cameras.click();
+  };
   $('Y4').onclick=()=>{hide();document.getElementById('launchY4').click()};
   $('Shibaura').onclick=()=>{hide();normal(shibauraPreset);};
   $('Saves').onclick=()=>openRecords(null,async entry=>{await resume(entry);});

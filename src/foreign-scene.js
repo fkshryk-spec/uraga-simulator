@@ -248,6 +248,9 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
   }
   const detail=harborDetail(group,land,districts);
   const scenery=shoreNeighborhood(T,group,chart,mode,chart.toLocal??project,land,coast,cells);
+  // Hillside homes sit on a horizontal plinth. Keep the window storeys
+  // at their original height instead of stretching them down a cliff.
+  const terraces=mode==='izuRun';
   function update({x,z},low,kit,camera,quayFinish,tideOffset){
     scenery?.(camera??{x,z},low);
     izu?.update(camera??{x,z},low,quayFinish,{x,z},tideOffset);
@@ -269,6 +272,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
           let lowPoint=base,highPoint=base;
           row.cliff=false;
           row.stepped=false;
+          row.pad=null;
           matrix[i*16+5]=row.h+.8;
           if(izu&&base>3){
             const j=i*16;
@@ -282,6 +286,13 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
             // stepped units. Suppress a footprint that cannot sit upright.
             row.cliff=highPoint-lowPoint>Math.min(7,Math.max(4,row.h*.9));
             row.stepped=highPoint-lowPoint>1.35;
+            if(terraces&&row.stepped&&!row.cliff){
+              const drop=highPoint-lowPoint;
+              row.pad=[lowPoint+drop*.5-.67,drop+1.45];
+              matrix[j+5]=row.h+.53;
+              matrix[j+13]=highPoint+row.h*.5-.19;
+              continue;
+            }
             highPoint=Math.min(highPoint,base+row.h*.35);
             matrix[j+5]=row.h+.8+highPoint-lowPoint;
           }
@@ -305,20 +316,37 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
         district.yards=land.iragoOccupied;
         district.dirty=false;
         district.revision=land.revision;
-        let n=0,tall=0;
+        let n=0,tall=0,pads=0;
         for(let i=0;i<rows.length;i++){
           const r=rows[i];
           if(r.cliff||detail.has(r)||land.detailedAt?.(r.x,r.z)||land.iragoOccupied?.(r.x,r.z)||land.sakuraOccupied?.(r.x,r.z))continue;
           mesh.instanceMatrix.array.set(matrix.subarray(i*16,i*16+16),n*16);
           mesh.instanceColor.array.set(rgb.subarray(i*3,i*3+3),n*3);
+          if(r.pad){
+            if(!district.pads){
+              const m=district.pads=new T.InstancedMesh(portForm(T,'Plate'),
+                new T.MeshLambertMaterial({color:0x8c877b}),rows.length);
+              m.name='terraced-foundations';m.layers.enable(12);group.add(m);
+            }
+            part.matrix.fromArray(matrix,i*16);
+            part.matrix.elements[13]=r.pad[0];
+            part.matrix.elements[5]=r.pad[1];
+            district.pads.setMatrixAt(pads++,part.matrix);
+          }
           if(r.h>=15)tall++;
           n++;
         }
         district.count=n;district.tall=tall;
+        if(district.pads){
+          district.pads.count=pads;
+          district.pads.instanceMatrix.needsUpdate=true;
+          district.pads.boundingSphere=null;
+        }
         mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
       }
       mesh.count=range>(low?6500:11000)?0:range>(low?2300:4500)?district.tall:district.count??rows.length;
       mesh.visible=mesh.count>0;
+      if(district.pads)district.pads.visible=mesh.visible&&range<(low?2000:3900);
     }
   }
   update.dispose=detail.clear;

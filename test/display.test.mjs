@@ -12,7 +12,7 @@ const hooks=registerHooks({resolve(id,context,next){
 const {createDisplay}=await import('../src/display.js');
 hooks.deregister();
 
-function setup(t,initError){
+function setup(t,initError,chartContinues){
   const state={now:0,mounts:[],backends:[],surfaces:[],disposed:[],frames:[],maps:[],held:0,refreshed:0,initError};
   const modal={open:false,showModal(){assert.equal(this.open,false);this.open=true;},close(){this.open=false;}};
   function canvas(){
@@ -48,7 +48,7 @@ function setup(t,initError){
   t.mock.method(console,'warn',()=>{});
   t.mock.method(console,'error',()=>{});
   t.mock.method(console,'debug',()=>{});
-  state.view=createDisplay({}, {},()=>state.held++,()=>state.refreshed++);
+  state.view=createDisplay({}, {},()=>state.held++,()=>state.refreshed++,chartContinues);
   const eventType=name=>(state.renderer.backend==='canvas'?'':'webgl')+'context'+name;
   state.lose=()=>{
     state.renderer.lost=true;
@@ -507,4 +507,25 @@ test('pending city work redraws a still view but never drives chart mode',t=>{
   s.restore();
   s.renderer.streaming=false;
   assert.equal(s.view.streaming,false);
+});
+test('a live full chart survives graphics loss without automatic hold or modal, restores natively',t=>{
+  let notice=0;
+  const s=setup(t,null,()=>++notice);
+  s.view.draw({},false,0,false);s.lose();
+  t.mock.timers.tick(4000);
+  assert.equal(notice,1);
+  assert.equal(s.held,0);
+  assert.equal(s.nodes.graphicsPanel.open,false);
+  assert.equal(s.view.chartMode,true);
+  s.restore();
+  assert.equal(s.view.chartMode,false);
+  assert.equal(s.refreshed,1);
+});
+
+test('failed backup canvas still offers recovery with position held',t=>{
+  const s=setup(t);
+  s.nodes.chartBackup.draw=()=>{throw Error('canvas allocation');};
+  s.view.draw({},false,0,false);s.lose();
+  assert.equal(s.held,1);
+  assert.ok(s.nodes.graphicsPanel.open);
 });

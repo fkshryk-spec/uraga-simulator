@@ -197,7 +197,7 @@ const boot=spawnSync(binary,['--bundle','--format=iife','--minify','--charset=ut
   {input:read('src/reading-boot.js').replace("from './reading-deck.js'","from './src/reading-deck.js'")
     .replace('FIRST_READINGS',()=>firstReadings),encoding:'utf8'});
 if(boot.status!==0)throw boot.error||Error(boot.stderr);
-const template=read('src/shell.html').replace('__VERSION__',label)
+const template=read('src/shell.html').replaceAll('__VERSION__',label)
   .replace('<!-- READING_BOOT -->',()=>'<script>'+boot.stdout.replace(/<\/script/gi,'<\\/script')+'</script>');
 const css=name=>{
   const out=spawnSync(binary,['--loader=css','--minify','--target=es2022','--legal-comments=inline'],

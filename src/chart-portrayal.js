@@ -13,7 +13,7 @@ import {westernMarks} from './west-marks.js';
 import {setoFairways} from './seto-fairways.js';
 import {courseGuide,courseOf,courseText} from './passage.js';
 import {visiblePart} from './course-chart.js';
-import {chartLight,isAid} from './light-chart.js';
+import {chartLight,isAid,markName} from './light-chart.js';
 import {distanceScale} from './distance.js';
 import {drawChartMotion} from './chart-motion.js';
 import {groundVector,targetVector} from './cpa.js';
@@ -261,7 +261,7 @@ export function drawNavigation(ctx,sim,f){
     if(L.restrictions)for(const r of chart.avoidance??[])line(mapRing(r),c.lane,1.5,[6,4],true,c.lane+'20');
     for(const s of foreign.shoals){
       ctx.beginPath();ctx.arc(x(s),y(s),5,0,2*Math.PI);ctx.strokeStyle=c.danger;ctx.stroke();
-      label(x(s),y(s),s.name??s.en,c.danger,12);
+      label(x(s),y(s),en?s.en??s.name:s.name??s.en,c.danger,12);
     }
   }else{
     const lanes=setoFairways();
@@ -302,7 +302,7 @@ export function drawNavigation(ctx,sim,f){
     if(markHits.some(q=>Math.hypot(q.x-u,q.y-v)<(m<.03?14:9)))continue;
     mark(ctx,u,v,p,c);markHits.push({x:u,y:v,mark:p});
     if(p.type==='lighthouse'||m>.075){
-      const name=en?p.en??p.name:p.name??p.en;
+      const name=en?markName(p,true):p.name??p.en;
       label(u,v,m>.17&&p.light?name+' · '+chartLight(p,en):name,c.ink,12,false,true);
     }
   }

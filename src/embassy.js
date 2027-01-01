@@ -39,6 +39,7 @@ const id=()=>route+'-'+index;
 const place=label;
 function fail(e){
   pause();loading=true;$('loading').hidden=false;
+  $('legProgress').hidden=$('legStage').hidden=true;
   set('card','読み込みを完了できませんでした');set('blurb',String(e.message||e).slice(0,155)+'　区間を選び直してください。');
   console.error(e);
 }
@@ -110,7 +111,8 @@ async function loadLeg(which,n,saved=null,arrival=false){
     }
   }
   $('period').value=saved?.period||'historical';$('vessel').value=a.rig.id;
-  legList();pause();updateControls();$('loading').hidden=false;$('play').disabled=true;
+  legList();pause();updateControls();$('loading').hidden=false;
+  $('legProgress').hidden=$('legStage').hidden=false;$('play').disabled=true;
   const card=timeline[route==='kanrin'?3:route==='bay'?(n===5?4:0):n===0?2:n%3];
   set('card',card[0]);set('blurb',card[1]);
   out=advance(a,leg,0,input());

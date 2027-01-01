@@ -1,6 +1,7 @@
 import {portPaint} from './paint.js';
 import {portForm,portRound} from './pier-parts.js';
 import {bollardLayout} from './line-stations.js';
+import {breakwaters,kurama} from './izu-breakwaters.js';
 
 // GSI optimal_bvmap-v1 WA faces in chart.ports and BldA footprints near the pier.
 // TMG facility inventory 09ritour7 pp.205–206, Aogashima Village brochure p.4.
@@ -10,7 +11,7 @@ import {bollardLayout} from './line-stations.js';
 const terminals={
   takeshiba:[139.7629967,35.6544265,363,83,12,23.6,0x788b94],
   osanbashi:[139.64758,35.45155,401,65,10,33.5,0xa78760],
-  motomachi:[139.352499,34.7519403,39,36,8,141,0x657379],
+  motomachi:[139.352499,34.7519403,39,36,8,141,0xdde2db],
   okata:[139.3917459,34.7894509,30,25,10,134,0x6f8493],
   toshima:[139.275674,34.5316742,18,8,5,97,0x526770],
   niijima:[139.243125,34.369142,15,9,5,40,0x8a8067],
@@ -23,7 +24,7 @@ const terminals={
 };
 const stone=0xb5b0a3,ivory=0xe5e1d5,glass=0x3c525e,steel=0x5c6770,ochre=0xe1a638;
 
-function batch(T,parent,name,cylinder=false){
+function batch(T,parent,name,cylinder=false,form='LowRise'){
   const rows=[],o=new T.Object3D(),up=new T.Vector3(0,1,0);
   function add(color){
     o.updateMatrix();
@@ -33,6 +34,10 @@ function batch(T,parent,name,cylinder=false){
     o.position.set(x,y,z);o.rotation.set(0,0,pitch);
     o.scale.set(w,h,d);add(color);
   }
+  function tilt(x,y,z,w,h,d,color,yaw,bank){
+    o.position.set(x,y,z);o.rotation.set(bank,yaw,0,'YXZ');
+    o.scale.set(w,h,d);add(color);
+  }
   function rod(a,b,size,color){
     const p=new T.Vector3(...a),q=new T.Vector3(...b);
     o.position.lerpVectors(p,q,.5);o.scale.set(size,p.distanceTo(q),size);
@@ -40,13 +45,13 @@ function batch(T,parent,name,cylinder=false){
   }
   function flush(){
     if(!rows.length)return;
-    const shape=cylinder?portRound(T,'Post',.5,.5,1):portForm(T,'LowRise');
+    const shape=cylinder?portRound(T,'Post',.5,.5,1):portForm(T,form);
     const m=new T.InstancedMesh(shape,new T.MeshLambertMaterial(),rows.length);
     rows.forEach(([matrix,color],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,color);});
     m.layers.enable(12);m.name=name;m.computeBoundingSphere();parent.add(m);
     return m;
   }
-  return {box,rod,flush};
+  return {box,rod,tilt,flush};
 }
 
 // A small estimated planting strip at Takeshiba, parallel to the ferry
@@ -220,27 +225,8 @@ function quay(T,parent,site,land,coast){
     }
   }
   if(key==='mikura'||key==='miike'){
-    const wave=batch(T,root,'wave-guard');
-    // Local intervals estimated along the opposite edge of the breakwater
-    // and the fishing basin, measured on GSI WA. Not offshore obstacles.
-    const runs=key==='miike'?[[54,387,18,-.007]]:[[9,213,25,0],[207,297,-196,0],[227,284,219,0]];
-    for(const [u0,u1,start,slope] of runs){
-      for(let u=u0;u<=u1-4;u+=4){
-        const v=start+(u-u0)*slope,inner=v<0?1:-1;
-        const base=v+inner*3;
-        if(!dry(u,base)||!dry(u+4,base)||!dry(u+2,v))continue;
-        const h=Math.max(2.5,y(u+2,base));
-        wave.box(u+2,h+.65,z(base),3.98,2.6,1.5,0x878883);
-        wave.box(u+2,h+1.99,z(base),3.98,.24,1.7,0xb6b9ac);
-        for(const j of [1,3]){
-          const a=u+j,q=z(v+inner*(1+.54*Math.cos(a))),t=h-.55+.46*Math.sin(2.45*a);
-          if(!dry(a,v+inner))continue;
-          wave.rod([a-.84,t-.85,q-.2],[a+.93,t+1.2,q+.4],1.12,0x75746d);
-          wave.rod([a-.45,t+.47,q+.93],[a+.53,t+.11,q-.87],1.21,0x95938a);
-        }
-      }
-    }
-    wave.flush();
+    site.wave=breakwaters(site,batch(T,root,'wave-guard',false,'Plate'),dry,y);
+    if(key==='miike')site.reef=kurama(site,batch(T,root,'kurama-ne',false,'Rock'),dry,y);
   }
   // A boat hoist rather than a container gantry. Stow the boom parallel
   // to the quay, so it never extends into the vessel's approach.
@@ -303,13 +289,58 @@ function quay(T,parent,site,land,coast){
   };
 }
 
+// Broad overhanging passenger shelter. The BldA polygon bounds the eaves,
+// not a 40 m solid block. Estimated recess, ridge and seaward balcony.
+function passengerHall(T,terminal,w,d){
+  const {box,tilt,rod,flush}=batch(T,terminal,'terminal',false,'Plate');
+  const snow=0xf0efe6;
+  box(0,-.51,0,w-.35,1.72,d-.35,stone);
+  box(0,2.14,0,w-6,4.36,d-6,ivory);
+  box(0,4.37,0,w-1.3,.48,d-1.3,snow);
+  box(0,6.2,0,w-9,3.58,d-9,glass);
+  for(const s of [-1,1]){
+    box(0,2.14,s*(d/2-2.92),w-6.3,2.98,.22,glass);
+    box(0,1.77,s*(d/2-2.72),5,2.92,.24,0x2c6483);
+    box(0,3.85,s*(d/2-1.5),9.4,.43,3.53,snow);
+    box(s*(w/2-2.96),2.34,0,.14,2.3,d*.65,glass);
+    box(0,5.46,s*(d/2-.89),w-1.27,.13,.15,steel);
+    box(s*(w/2-.89),5.46,0,.13,.15,d-1.27,steel);
+    for(let j=-5;j<=5;j++){
+      const x=j*(w-4)/10,t=j*(d-4)/10;
+      box(x,4.28,s*(d/2-1.94),.46,8.43,.47,snow);
+      box(s*(w/2-1.94),4.28,t,.47,8.43,.46,snow);
+    }
+  }
+  box(0,8.36,0,w+2,.66,d+2,snow);
+  // Four inclined faces and a set-back top storey. Use the same bevelled
+  // Blender plate on every course, mitring the corners with diagonal ribs.
+  const run=11.2,rise=4.68,diag=Math.hypot(run,rise);
+  for(let side=0;side<4;side++){
+    const yaw=side*Math.PI*.5,s=Math.sin(yaw),c=Math.cos(yaw);
+    const half=(side%2?w:d)/2+1,span=(side%2?d:w)+2;
+    for(let j=0;j<9;j++){
+      const u=(j+.5)/9,offset=half-run*u;
+      tilt(s*offset,8.72+u*rise,c*offset,span-2*run*j/9,.46,diag/9+.04,
+        side%2?0xc9d2d2:0xe6e7de,yaw,Math.atan2(rise,run));
+    }
+    for(let j=-1;j<=1;j++)rod(
+      [s*half+c*j*span/2,8.95,c*half-s*j*span/2],
+      [s*(half-run)+c*j*(span/2-run),8.95+rise,c*(half-run)-s*j*(span/2-run)],.37,snow);
+  }
+  box(0,12.75,0,w-2*run+2,1.48,d-2*run+2,snow);
+  box(0,13.96,0,w-2*run+1,1.34,d-2*run+1,glass);
+  box(0,14.91,0,w-2*run+2.6,.68,d-2*run+2.6,snow);
+  flush();
+}
+
 function station(T,parent,site,land){
   const [,,w,d,h,bearing,roof]=site.shape,{x,z}=site.anchor;
   const terminal=new T.Group();
-  const {box,rod,flush}=batch(T,terminal,'terminal');
   terminal.position.set(x,land.ground(x,z),z);
   terminal.rotation.y=(90-bearing)*Math.PI/180;
   parent.add(terminal);
+  if(site.key==='motomachi')return passengerHall(T,terminal,w,d);
+  const {box,rod,flush}=batch(T,terminal,'terminal');
   const yokohama=site.key==='osanbashi',tokyo=site.key==='takeshiba';
   const levels=h>=7?2:1;
   box(0,-.35,0,w,1.6,d,stone);
@@ -349,15 +380,7 @@ function station(T,parent,site,land){
       for(const s of [-1,1])box(w*.21,1.58,s*(d/2+.22),2.5,2.84,.22,glass);
     }
   }
-  if(site.key==='motomachi'){
-    // Overlapping eaves with a faceted hipped roof. Width from BldA,
-    // pitch and ridge overhang estimated from the passenger building.
-    for(let j=0;j<24;j++){
-      const u=(j+.5)/24,scale=1.04-.82*u;
-      box(0,h-.18+u*3.2,0,w*scale,.27,d*scale,0xd8d9cd);
-    }
-    box(0,h+3.21,0,8.5,.55,8.1,0x768987);
-  }else if(site.key==='mikura'){
+  if(site.key==='mikura'){
     for(const i of [-1,1]){
       box(i*w*.255,h+.36,0,w*.55,.41,d+1.2,0x6a777a,-i*.16);
       for(let j=-2;j<=2;j++)box(i*w*.49,3.7,j*d*.23,.5,7.6,.5,stone);
@@ -431,6 +454,8 @@ export function izuLandmarks(T,chart,group,land,coast,local){
       }
       if(!s.group)continue;
       s.group.visible=visible;
+      if(s.wave)s.wave.visible=distance<(low?1450:3100);
+      if(s.reef)s.reef.visible=distance<(low?950:2460);
       // Match the tide offset used by berth-hardware and quay-fittings.
       // Otherwise a falling tide can bury the finish beneath the coping.
       s.deck.position.y=-tideOffset;

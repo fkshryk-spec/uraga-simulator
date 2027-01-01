@@ -8,11 +8,15 @@ const {waterfront}=await import('../src/foreign-scene.js');
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 h.deregister();
-test('Izu rendered land retains each DEM summit or GSI control point and grounds streamed harbour detail',()=>{
+test('Izu rendered islands retain each DEM summit or GSI control point and ground streamed harbour detail',()=>{
 const s=startWest(ships,'izuRun',undefined,'archive',0),chart=s.west.route.chart;
 const land=westLand(new T.Scene(),s.west.geography);
 const data={oshima:758,miyake:775,mikura:851};
-for(const r of chart.elevation.grids){
+// Continental DEM patches can extend beyond the chart's clipped land.
+// Their sampled extent and actual harbour rendering are checked separately.
+const islands=chart.elevation.grids.filter(r=>r.island);
+assert.deepEqual(islands.map(r=>r.island),['oshima','miyake','mikura','toshima','niijima','kozu','hachijo','aoga']);
+for(const r of islands){
  const local=chart.toLocal,p=local(r.lon[0],r.lat[0]),q=local(r.lon.at(-1),r.lat.at(-1));
  land({position:{...p,y:70}},s.own,true,false);
  let max=0,n=0;

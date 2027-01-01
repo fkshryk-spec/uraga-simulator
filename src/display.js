@@ -5,7 +5,7 @@ import {coverRatio,renderRatio,sailingQuality} from './webgl.js';
 const $=id=>document.getElementById(id);
 
 // The simulation owns the voyage. Graphics recovery must not construct a new one.
-export function createDisplay(terrain,coast,freeze,refresh){
+export function createDisplay(terrain,coast,freeze,refresh,chartContinues){
   let surface=$('scene'),engine,backup,lastFrame,delay;
   let qualityTimer;
   const quality=sailingQuality();
@@ -68,7 +68,12 @@ export function createDisplay(terrain,coast,freeze,refresh){
     lastLoss=now;
     browserBlocked=disabled(error);
     attempt=!browserBlocked&&++failures<=2;
-    mode(true);freeze();plan();
+    mode(true);
+    // The full-screen nautical chart has its own canvas and helm controls.
+    // Keep it running and allow a native restore (or manual retry after exit).
+    if(chartContinues?.()){attempt=false;return;}
+    freeze();
+    try{plan();}catch(cause){console.warn('Chart fallback unavailable',cause);}
     message();
     if(attempt)delay=setTimeout(()=>{if(attempt)rebuild();},3500);
   }
@@ -174,7 +179,7 @@ export function createDisplay(terrain,coast,freeze,refresh){
       try{engine.recover(true);ready();}
       catch(error){
         console.warn('Native WebGL recovery failed',error);
-        if(attempt)rebuild();else message(error);
+        if(attempt)rebuild();else if(!chartContinues?.())message(error);
       }
     });
   }

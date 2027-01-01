@@ -1,7 +1,7 @@
 import guide from '../data/signal-guide.json' with {type:'json'};
 import quays from '../data/quay-locations.json' with {type:'json'};
 import {mountDressOptions} from './full-dress.js';
-import {mountPortAtlas} from './port-atlas.js';
+import {appendPublications} from './route-publications.js';
 import {mountTides} from './passage-tides.js';
 import {jpRouteAudit} from './jp-route-audit.js';
 import {signalById} from './route-signal-table.js';
@@ -74,7 +74,6 @@ function paintLibrary(box,tr){
 }
 export function setupPassage(getSim,tr,isDay,refresh){
   const dialog=add(document.body,'dialog');dialog.id='passageGuide';dialog.setAttribute('aria-labelledby','pgTitle');
-  const endpoints={};
   let planning=false,savedTab=0,tab=0,dispose,sim,port='関門港',district='',target,route,selected,arrival,day;
   function clear(){
     dispose?.();dispose=null;dialog.replaceChildren();
@@ -89,14 +88,19 @@ export function setupPassage(getSim,tr,isDay,refresh){
     const close=action(title,'×',()=>dialog.close());
     close.setAttribute('aria-label',tr('閉じる','Close'));
     const nav=add(dialog,'div',null,'pgNav');
-    const tabs=[tr('進路信号','Signals'),tr('港と旗','Ports'),tr('潮流・潮汐','Tides'),tr('標準航路','Routes'),tr('旗一覧','Flags')];
+    const tabs=[tr('進路信号','Signals'),tr('港と旗','Ports'),tr('潮流・潮汐','Tides'),tr('航路資料','References'),tr('旗一覧','Flags')];
     tabs.forEach((t,i)=>{
       const b=action(nav,t,()=>{if(tab!==i){tab=i;paint();dialog.querySelectorAll('.pgNav button')[i].focus();}});
       b.hidden=planning&&i!==2&&i!==3;
       b.setAttribute('aria-pressed',String(i===tab));
     });
     const box=add(dialog,'section',null,'pgContent');
-    if(tab===3){dispose=mountPortAtlas(add(box,'div'),{sim,en,endpoints,planning});return;}
+    if(tab===3){
+      add(box,'h3',tr('航路誌・水路通報・灯台表','Sailing directions, notices and lights'));
+      appendPublications(box,null,null,null,en);
+      box.querySelector('details').open=true;
+      return;
+    }
     if(tab===2){mountTides(box,{sim,tr,arrival});return;}
     if(tab===4){mountDressOptions(box,sim,en);paintLibrary(box,tr);return;}
     const tools=add(box,'div',null,'pgSelectors');

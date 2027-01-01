@@ -54,7 +54,7 @@ export function linePanel(panel){
       r.age>=5?tr('緩み ','Slack ')+r.slack.toFixed(2)+' m':tr('索を選んで取る','Select and take a line');
     const gauges=berthingRange(s),fixed=gauges?.fender;
     const both=gauges?.auxiliary!=null;
-    const gap=(both?tr('補助 ','Aux ')+gauges.auxiliary.toFixed(2)+' m · '+tr('固定 ','Fixed '):tr('防舷材まで ','Pad gap '))+
+    const gap=(both?tr('補助 ','Aux ')+gauges.auxiliary.toFixed(2)+' m · '+tr('固定 ','Fixed '):tr('防舷材まで ','Fender clearance '))+
       (fixed==null?'—':fixed.toFixed(2))+' m';
     set(status,count+'/'+m.rows.length+' · '+gap+'\n'+progress);
     order.forEach(([k,ja,en],j)=>{

@@ -210,7 +210,7 @@ export function berthPanel(engine,helm){
         cast.hidden=true;
         set(adjust,sim.castOff?tr('自動係留を再開','Resume auto lines'):tr('手動で位置調整','Keep manoeuvring'));
         if(sim.castOff)bits[1]=tr('自動係留を保留中','Auto lines paused');
-        else if(!secured&&!bits[1])bits[1]=tr('停船後に自動係留','Auto lines at rest');
+        else if(!secured&&!bits[1])bits[1]=tr('停船後に自動係留','Auto-moor when stopped');
       }
       const work=sim.mooring?.work,elapsed=workTime(sim);
       if(!task&&!sim.departure&&work?.guardTugs&&work.release==null&&elapsed>=5&&elapsed<32)

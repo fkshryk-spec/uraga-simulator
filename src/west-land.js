@@ -4,6 +4,7 @@
 import * as T from 'three';
 import {project} from './coordinates.js';
 import {reliefPeaks,keepPeaks,rimHeight} from './relief-peaks.js';
+import {izuTerrain,izuFinish} from './izu-terrain.js';
 import {inletFrames} from './alternate-inlets.js';
 import {cityBlock,facade} from './city.js';
 import {roofStream} from './roof-stream.js';
@@ -83,6 +84,7 @@ function partition(geo){
   const terrain=geo.terrainCount==null?geo.polygons:geo.polygons.slice(0,geo.terrainCount);
   const rings=terrain.map(r=>r.map(([x,z])=>[x,z,true,true]));
   split(rings,x,z,Math.ceil((east-dx)/size)-x,Math.ceil((south-dz)/size)-z);
+  izuTerrain(geo,tiles,size);
   for(const p of reliefPeaks(geo,geo.toLocal??project)){
     const tile=tiles.find(t=>p.x>t.x&&p.z>t.z&&p.x<t.x+size&&p.z<t.z+size);
     if(tile)(tile.peaks??=[]).push(p);
@@ -126,6 +128,14 @@ function terrainHeight({lon,lat,h,grids},projectPoint=project){
 // shore segments receive a below-water skirt, never the interior cuts.
 function build(tile,height,mode,detail,forms){
   const xyz=[],triangles=[],grid=new Map();
+  const harbour=detail?null:tile.izu;
+  const block=(v,offset)=>Math.floor((v-offset)/128)*128+offset+64;
+  const scale=(x,z)=>harbour.spacing(block(x,dx),block(z,dz));
+  if(harbour){
+    const raw=height;
+    height=(x,z,bank)=>harbour.height(x,z,raw(x,z,bank),bank);
+  }
+  for(const p of tile.rim??[])if(p.island==='miyake')p.base=height(p.x,p.z,false);
   // Dover's chalk outcrops between the harbour and South Foreland.
   // Limit the finer mesh and pale rock colour to this stretch of coast.
   const chalk=mode==='dover';
@@ -168,12 +178,13 @@ function build(tile,height,mode,detail,forms){
     if(w===256&&d===256)fine=mode==='gibraltar'?
       Math.abs(x-463000)<2600&&Math.abs(z+14500)<3900:chalkCoast(x,z,256)||kanmon.cell(x,z)||kure.cell(x,z)||(!mode&&ondoCell(x,z));
     const rim=tile.rim?.some(p=>Math.abs(p.x-x-w/2)<w/2+380&&Math.abs(p.z-z-d/2)<d/2+380);
-    const cell=detail?detail.spacing(x,z,w,d):rim?32:!mode&&w<=256&&d<=256&&ondoCell(x,z)?16:['izuRun','iwoto','ogasawara','minamitori'].includes(mode)?128:fine?(mode?64:32):256;
+    const cell=detail?detail.spacing(x,z,w,d):harbour?Math.min(rim?32:128,scale(x,z)):rim?32:!mode&&w<=256&&d<=256&&ondoCell(x,z)?16:['izuRun','iwoto','ogasawara','minamitori'].includes(mode)?128:fine?(mode?64:32):256;
     if(w<=cell&&d<=cell){for(const ring of rings)patch(ring);return;}
     const left=[],right=[],axis=w>d?0:1;
     const line=axis?z+d/2:x+w/2;
     const stitch=detail?.boundary&&w<=256&&d<=256?detail.boundary:
-      tile.rim&&rim&&w<=128&&d<=128?(u,v)=>!tile.rim.some(p=>Math.abs(u-p.x)<380&&Math.abs(v-p.z)<380):null;
+      tile.rim&&rim&&cell>=32&&w<=128&&d<=128?(u,v)=>!tile.rim.some(p=>Math.abs(u-p.x)<380&&Math.abs(v-p.z)<380):
+      harbour&&w<=128&&d<=128?(u,v)=>Math.max(scale(u-.05,v-.05),scale(u+.05,v+.05))>=Math.max(w,d):null;
     for(const ring of rings)cut(ring,axis,line,left,right,fine||stitch?height:null,stitch);
     if(axis){
       descend(left,x,z,w,d/2,fine);descend(right,x,line,w,d/2,fine);
@@ -198,6 +209,7 @@ function build(tile,height,mode,detail,forms){
       c.set(desert?(y<2.15?0xba905e:0xe9c78c):white?0xfffaef:bare?(wooded?0x7e776c:0xb6aa91):
         wooded&&y>18?(y>80?0x446643:0x608251):0x728958);
       const grain=Math.sin(.0052*x+.001*z)+Math.cos(.012*z-.003*x)+.45*Math.sin(.061*x-.003*z);
+      harbour?.tint(c,x,y,z,slope);
       c.multiplyScalar(.96+.082*grain);
       detail?.tint?.(c,x,y,z,slope);
       colors.push(c.r,c.g,c.b);
@@ -264,13 +276,17 @@ export function westLand(scene,geo,material){
   const shade=geo.mode?new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}):
     material??scene.children.find(m=>m.material?.uniforms?.quayShade)?.material??
     new T.MeshLambertMaterial({color:0x5e7951,side:T.DoubleSide});
+  const shoreQuality={value:1};
   if(geo.mode&&scene.userData.groundGrain){
+    const izu=geo.mode==='izuRun';
+    shade.customProgramCacheKey=()=>izu?'Izu shoreline':'coastal terrain';
     shade.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,scene.userData.groundGrain);
+      shader.uniforms.shoreQuality=shoreQuality;
       shader.vertexShader='varying vec3 terrainLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-        '#include <begin_vertex>\nterrainLocal=position;');
-      shader.fragmentShader=patinaGLSL+'varying vec3 terrainLocal;uniform sampler2D groundRelief;uniform float groundReady;\n'+
-        shader.fragmentShader.replace('#include <color_fragment>',`
+        '#include <begin_vertex>\nterrainLocal=position'+(izu?'-vec3(-40960.,0.,1310720.)':'')+';');
+      shader.fragmentShader=patinaGLSL+'varying vec3 terrainLocal;uniform sampler2D groundRelief;uniform float groundReady,shoreQuality;\n'+
+        shader.fragmentShader.replace('#include <color_fragment>',izu?'#include <color_fragment>\n'+izuFinish:`
           #include <color_fragment>
           vec4 sampleField=texture2D(groundRelief,terrainLocal.xz/12.);
           // Project from the two sides on steep cliffs. A horizontal UV
@@ -297,6 +313,7 @@ export function westLand(scene,geo,material){
   }
   let tiles,height,ports,photo,kurePhoto,ground;
   function update(camera,own,visible,overview,offset=0,low=false){
+    shoreQuality.value=low||overview||camera?.position?.y>900?0:1;
     root.position.y=-offset;
     root.visible=!!visible;
     if(!visible||photo&&!kanmonTerrain.samples||kurePhoto&&!kureTerrain.samples){

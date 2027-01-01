@@ -41,8 +41,12 @@ export function createChart(canvas,tip,choose,describe){
     measure();scale=basis;tip.hidden=true;hover=null;schedule();
   }
   const anchor=p=>scope==='jp'&&p.both&&p.line.length?p.line[0]:[p.lon,p.lat];
-  function focus(p){
-    [lon,lat]=anchor(p);scale=Math.max(scale,Math.min(w,h)/(p.port?1.25:8));schedule();
+  function bay(){
+    lon=139.76;lat=35.395;scale=Math.min(w/1.08,h/1.32);hover=null;tip.hidden=true;schedule();
+  }
+  function focus(p,reset=false){
+    if(p.main&&scope==='jp')return bay();
+    [lon,lat]=anchor(p);scale=Math.max(reset?basis:scale,Math.min(w,h)/(p.port?1.25:8));schedule();
   }
   new ResizeObserver(()=>{
     if(!canvas.clientWidth)return;
@@ -82,7 +86,6 @@ export function createChart(canvas,tip,choose,describe){
     }
     c.stroke();c.font='600 13px system-ui';c.fillStyle='#bbe6ec77';
     for(const [txt,x,y] of scale>7?jpNames:globalNames){const [a,b]=xy(x,y);c.fillText(atlasText(txt),a,b);}
-    islands=scope==='foreign'?[]:islandMap(c,{lon,lat,w,h,scale,xy,en:atlasEnglish(),outlines:true});
     tracks=[];marks=[];
     function course(p,hot=false){
       if(p.line.length<2||!p.hasStandard&&!hot)return;
@@ -109,11 +112,19 @@ export function createChart(canvas,tip,choose,describe){
       if(!bins.has(k))for(const [key,b] of bins){if(Math.hypot(b.x-x,b.y-y)<21){k=key;break;}}
       if(!bins.has(k))bins.set(k,{x,y,list:[]});
       const group=bins.get(k);
-      if(p===selection||p===hover||p.main||!p.why&&group.list[0]?.why){group.x=x;group.y=y;group.list.unshift(p);}
+      if(p===selection||p.main||!p.why&&group.list[0]?.why){group.x=x;group.y=y;group.list.unshift(p);}
       else group.list.push(p);
     }
     marks=[...bins.values()].sort((a,b)=>Number(a.list.includes(selection))-Number(b.list.includes(selection)));
-    const taken=marks.map(({x,y})=>[x-9,y-9,x+9,y+9]);
+    const taken=marks.map(({x,y,list})=>{
+      const d=list.length>1?12:8;
+      return [x-d,y-d,x+d,y+d];
+    });
+    for(const layer of canvas.parentElement.querySelectorAll('.atlasZoom,#atlasLegend,small')){
+      const {offsetLeft:x,offsetTop:y,offsetWidth:a,offsetHeight:b}=layer;
+      taken.push([x-3,y-3,x+a+3,y+b+3]);
+    }
+    islands=scope==='foreign'?[]:islandMap(c,{lon,lat,w,h,scale,xy,en:atlasEnglish(),avoid:taken,outlines:true});
     for(const {x,y,list} of marks){
       const active=list.includes(selection)||list.includes(hover),size=list.length>1?11:active?7:5;
       const tint=list.every(p=>p.why)?'#75949c':active?'#ffe179':list[0].port?'#9cf7db':'#93d9ff';
@@ -125,11 +136,14 @@ export function createChart(canvas,tip,choose,describe){
     for(const {x,y,list} of [...marks].reverse()){
       const p=list.includes(selection)?selection:list.includes(hover)?hover:list[0];
       const active=p===selection||p===hover;
-      const name=(atlasEnglish()?p.en.split(/[→·]/)[0].trim():p.name.split(/[→・· ]/)[0]),width=c.measureText(name).width;
+      const label=atlasEnglish()?p.en.split(/[→·]/)[0].trim():p.name.split(/[→・· ]/)[0];
+      // An overseas passage uses its Japanese departure point in the domestic view.
+      const name=scope==='jp'&&p.both&&p.line.length?(atlasEnglish()?'To '+label:label+'行'):label;
+      const width=c.measureText(name).width;
       if(!active&&marks.length>30&&!p.port&&!p.main)continue;
       for(const [u,v] of [[x+15,y],[x-width-15,y],[x-width/2,y-22],[x-width/2,y+22]]){
         if(u<4||u+width>w-8||v<10||v>h-18)continue;
-        if(!active&&taken.some(([l,t,r,b])=>u<r+3&&u+width>l-3&&v-9<b&&v+9>t))continue;
+        if(taken.some(([l,t,r,b])=>u<r+2&&u+width>l-2&&v-9<b&&v+9>t))continue;
         taken.push([u,v-9,u+width,v+9]);c.lineWidth=3;c.strokeStyle='#082335';c.strokeText(name,u,v+4);
         c.fillStyle=active?'#ffe179':'#e6f3f3';c.fillText(name,u,v+4);break;
       }
@@ -145,6 +159,9 @@ export function createChart(canvas,tip,choose,describe){
     return track?[track.p]:[];
   }
   const sep=()=>{const [a,b]=[...pointers.values()];return b?Math.hypot(a[0]-b[0],a[1]-b[1]):0;};
+  // A tap opens a list under the contact. Do not activate a newly inserted
+  // row with the compatibility click that follows the same touch.
+  canvas.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
   canvas.onpointerdown=e=>{
     canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.offsetX,e.offsetY]);
     span=sep();drag=pointers.size>1;
@@ -162,7 +179,7 @@ export function createChart(canvas,tip,choose,describe){
     const matches=hit(x,y);hover=matches[0];tip.hidden=!hover;
     canvas.style.cursor=hover?'pointer':'grab';
     if(hover){
-      tip.textContent=describe(hover)+(matches.length>1?atlasEnglish()?'\n'+(matches.length-1)+' more · click to zoom':'\nほか '+(matches.length-1)+' 件　クリックで拡大':'');
+      tip.textContent=describe(hover)+(matches.length>1?atlasEnglish()?'\n'+matches.length+' nearby locations · Click for list':'\n周辺の地点数 '+matches.length+'　押すと内訳を表示':'');
       tip.style.left=Math.max(5,Math.min(w-tip.offsetWidth-5,x+13))+'px';
       tip.style.top=Math.max(4,Math.min(h-tip.offsetHeight-5,y+15))+'px';
     }
@@ -180,10 +197,9 @@ export function createChart(canvas,tip,choose,describe){
     }
     tip.hidden=true;hover=null;
     if(matches.length>1){
-      [lon,lat]=anchor(matches[0]);zoom(3);
-      if(matches.every(p=>Math.hypot(wrap(p.lon-lon),p.lat-lat)<.00005))choose(matches[0],matches);
+      choose(matches[0],matches);
     }else choose(matches[0]);
   };
   canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-180,180)*.0035),e.offsetX,e.offsetY);};
-  return {home,focus,zoom,update(list,p,line){items=list;selection=p;selectedLine=line;tip.hidden=true;hover=null;schedule();}};
+  return {home,bay,focus,zoom,update(list,p,line){items=list;selection=p;selectedLine=line;tip.hidden=true;hover=null;schedule();}};
 }

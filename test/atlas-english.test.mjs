@@ -25,7 +25,10 @@ test('Map captions, fleet and route points are translated without altering Japan
   const previous=globalThis.document;
   t.after(()=>{if(previous)globalThis.document=previous;else delete globalThis.document;});
   globalThis.document={documentElement:{lang:'en'}};
-  const labels=[...Object.values(kinds),...Object.values(zones),...atlasCatalogue().map(p=>photo(p).caption)];
+  const mapLabels=['← スタートへ','出航準備','地図から選ぶ','本編','特別編','浦賀水道・東京湾','東京湾','幕末航路 1860',
+    'おまけ機能・鑑賞','絞り込み','絞り込みを解除','世界マップ・AIS船舶鑑賞','海のライブカメラ','周辺の地点数','押すと内訳を表示',
+    '内訳を閉じる','コースの有無','コース','コースあり','コースなし'];
+  const labels=[...mapLabels,...Object.values(kinds),...Object.values(zones),...atlasCatalogue().map(p=>photo(p).caption)];
   for(const l of labels)english(atlasText(l));
   for(const id of new Set(routes.map(groupFor)))for(const v of fleet(id))english(atlasShip(v,true));
   for(const p of [...ports,...marks,...routes])if(/[ぁ-龠]/.test(p.name))english(northPlaces[p.name]);

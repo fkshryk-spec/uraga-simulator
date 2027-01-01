@@ -19,7 +19,7 @@ export function reliefPeaks(geo,local){
     const fixed=izu[grid.island];
     const [u,v,y]=fixed||[lon[k%lon.length],lat[Math.floor(k/lon.length)],h[k]];
     if(u<lon[0]||u>lon.at(-1)||v>lat[0]||v<lat.at(-1))continue;
-    points.push({...local(u,v),y,surveyed:!!fixed});
+    points.push({...local(u,v),y,surveyed:!!fixed,island:grid.island});
   }
   return points;
 }
@@ -31,6 +31,18 @@ export function rimHeight(points,x,z,value){
   for(const p of points??[]){
     const d=Math.hypot(x-p.x,z-p.z);
     if(d<305){
+      if(p.island==='miyake'){
+        // Oyama is a rim, not a dome. The grid falls sharply towards
+        // the southern crater floor. Only adjust the high northern lip;
+        // retain the measured inner wall instead of filling in the pit.
+        const dx=x-p.x,dz=z-p.z;
+        const lip=Math.exp(-((dx/200)**2+(dz/88)**2));
+        const fall=Math.max(0,Math.min(1,(value-630)/90));
+        const edge=Math.min(1,(305-d)/75);
+        const uplift=Math.max(0,p.y-(p.base??740));
+        value+=Math.max(0,Math.min(p.y-.105*d-value,uplift*lip*fall*edge));
+        continue;
+      }
       const u=d/305;
       const rim=p.y-.19*d;
       value+=Math.max(0,rim-value)*(1-u*u*(3-2*u));

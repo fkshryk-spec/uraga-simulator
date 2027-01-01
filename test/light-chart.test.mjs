@@ -4,7 +4,7 @@ import {registerHooks} from 'node:module';
 import {Scene,PerspectiveCamera} from '../vendor/three.module.min.js';
 import survey from '../data/light-survey.json' with {type:'json'};
 import {aidVisible,towerPaint,towerDimensions} from '../src/aid-profile.js';
-import {chartLight,lightDetails,lightLabels,chartPick} from '../src/light-chart.js';
+import {chartLight,lightDetails,lightLabels,chartPick,markName} from '../src/light-chart.js';
 import {fogPattern,fogSound} from '../src/fog-signals.js';
 import {signalAt} from '../src/mark-signals.js';
 
@@ -14,6 +14,12 @@ const hook=registerHooks({resolve(specifier,context,next){
 }});
 const {addMarks}=await import('../src/marks.js');
 hook.deregister();
+test('Chart labels and picked aids use the same English names at the southern Uraga entrance',()=>{
+  for(const [name,en] of [['海獺島灯台','Ashika Shima Lighthouse'],['浦賀水道航路第1号灯浮標','Uraga Channel Light Buoy 1']]){
+    assert.equal(markName({name},true),en);
+    assert.equal(markName({name},false),name);
+  }
+});
 const nabe=survey.west.find(m=>m.source==='NGA · M 5533');
 test('lamp sectors and alternation use simulated seconds even at 1000×',()=>{
   assert.equal(chartLight(nabe),'Al RG 16s');

@@ -84,7 +84,11 @@ function show(options,isManual){
   tags=readingContext(options);
   used.clear();
   labels();
-  text('readingLabel',isManual?'航法カード':'海域を読み込んでいます…',isManual?'Navigation cards':'Loading chart…');
+  dialog.classList.toggle('readingBusy',!manual);
+  text('readingLabel',manual?'航法カード':'読み込み中',manual?'Navigation cards':'Loading');
+  const stage=$('readingStage');
+  stage.hidden=manual;
+  if(!manual)stage.textContent=($('launchRoute')?.selectedOptions[0]?.textContent||tr('海域データ','Chart data'))+'　'+$('homePort').dataset.version.replace(' ','\u00a0');
   $('readingSlot').append(card);
   cancelImage();next();
   if(!dialog.open)dialog.showModal();
@@ -122,7 +126,8 @@ window.uragaReading={
   finish
 };
 text('loadBrand','浦賀水道','Uraga Channel');
-text('loadText','海域を読み込んでいます…','Loading chart…');
+text('loadTitle','読み込み中','Loading');
+text('loadText','海域と船のデータ','Charts and vessels');
 $('readingNotice').textContent=limit();
 if(automatic){
   labels();next();

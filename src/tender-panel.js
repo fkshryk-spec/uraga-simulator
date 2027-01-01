@@ -33,7 +33,7 @@ export function tenderPanel(getSim,tr,ready){
     }
     const hold=canHold(s);
     launch.disabled=!!block&&!hold;
-    launch.textContent=hold?tr('停船を保持','Hold position'):run?tr('惰走で降ろす','Lower coasting'):tr('降ろす','Lower');
+    launch.textContent=hold?tr('停船を保持','Hold position'):run?tr('惰走で降ろす','Lower while coasting'):tr('降ろす','Lower');
     const k=option.value,spec=types[k],limit=spec?Math.min(9,spec[4]):0;
     const rig=k==='rapid'?tr('一点吊り','Single hook'):k==='work'?tr('クレーン','Crane'):tr('二点吊り','Two hooks');
     const title=spec?rig+' · '+spec[2]+' × '+spec[3]+' m · '+seats[k]+tr('人',' pax')+' · '+spec[4]+' kt '+tr('推定','est.')+' ｜ ':'';

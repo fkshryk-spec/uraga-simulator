@@ -8,7 +8,7 @@ import {chartDepthAt} from './chart-bathy.js';
 import {courseText,offsetText} from './passage.js';
 import {inBayGrid} from './bay-depth.js';
 import {project,positionText,unproject as chartPosition} from './coordinates.js';
-import {chartLight,showAid} from './light-chart.js';
+import {chartLight,showAid,markName} from './light-chart.js';
 import {selectContact} from './traffic-labels.js';
 import {bridgeContact,contactBearing,timeToCPA} from './bridge-readout.js';
 import {shipLabel} from './ship-label.js';
@@ -55,7 +55,7 @@ function structure(t){
     '<div class="ncPaused" role="status" hidden>'+t('一時停止中　▶ で再開','Paused · ▶ to resume')+'</div>'+
     '<div class="ncTools">'+btn('plus','＋',t('拡大','Zoom in'))+btn('minus','−',t('縮小','Zoom out'))+
     btn('follow',icon('M12 1V6 M12 18V23 M1 12H6 M18 12H23 M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12Z')+t('自船','Ship'),t('自船を追従','Follow own ship'))+
-    btn('measure',icon('M3 16 16 3 21 8 8 21Z M7 12 10 15 M10 9 12 11 M13 6 16 9')+t('計測','Rule'),t('2点間の距離と方位','Range and bearing'))+'</div>'+
+    btn('measure',icon('M3 16 16 3 21 8 8 21Z M7 12 10 15 M10 9 12 11 M13 6 16 9')+t('計測','Ruler'),t('2点間の距離と方位','Range and bearing'))+'</div>'+
     '<details class="ncBulletins" hidden></details><div class="ncToast" hidden></div><div class="ncLegend"></div><div class="ncWarn" role="status" hidden></div><div class="ncLeg" hidden></div>'+
     '<div class="ncLayers" hidden><div class="ncRow"><strong>'+t('表示レイヤー','Chart layers')+'</strong>'+btn('layersClose','×')+'</div>'+
     keys.map(([k,j,e])=>'<label><input type="checkbox" data-layer="'+k+'">'+t(j,e)+'<small></small></label>').join('')+
@@ -66,7 +66,7 @@ function structure(t){
     '<div class="ncGrid ncLarge">'+read('hdg',t('船首方位 HDG','HDG'))+read('cog',t('対地針路 COG','COG'))+
     read('stw',t('対水速力 STW','STW'),'kt')+read('sog',t('対地速力 SOG','SOG'),'kt')+'</div>'+
     '<div class="ncGrid ncPair">'+read('leg',t('基準針路','Course'))+read('xte',t('偏位量 XTE','XTE'))+
-    read('rud',t('舵角','Rudder'))+read('rpm',t('推定軸回転数','Est. shaft'),'rpm')+'</div></div>'+
+    read('rud',t('舵角','Rudder'))+read('rpm',t('推定軸回転数','Est. shaft speed'),'rpm')+'</div></div>'+
     '<div class="ncBlock"><div class="ncRow"><strong>'+t('水深','Depth')+'</strong>'+inp('source')+'</div>'+
     '<div class="ncGrid ncPair">'+read('depth',t('格子水深・推定','Grid est.'))+read('draft',t('自船喫水','Draught'))+'</div>'+
     '<div class="ncRow"><label for="ncContour">'+t('安全等深線','Safety contour')+'</label><select id="ncContour"><option value="0"></option>'+
@@ -85,6 +85,7 @@ export function navigationChart(api){
   const {getSim,tr:t,isEnglish}=api;
   const openBtn=document.getElementById('navMapOpen');
   let root,canvas,ctx,frame,hits=[],markHits=[],theme=0,mode=1,layers=layerPreset(1),minutes=3;
+  let observer,economy=false;
   let islandHits=[];
   const queryIslands=islandQuery(nearbyIslands);
   let session,area,extra,details,loading=false,active=false,revision=0,previousFocus;
@@ -164,7 +165,12 @@ export function navigationChart(api){
     root=document.createElement('div');root.id='navigationChart';
     document.body.appendChild(root);
     root.innerHTML=structure(t);
-    canvas=$('canvas');ctx=canvas.getContext('2d',{alpha:false});
+    canvas=$('canvas');
+    canvas.addEventListener('contextlost',event=>{
+      if(event.target===canvas)fault(Error('Chart canvas lost'));
+    });
+    ctx=canvas.getContext('2d',{alpha:false});
+    if(!ctx)throw Error('Chart canvas unavailable');
     root.addEventListener('click',event=>{
       const action=event.target.closest('button')?.dataset.do;
       if(action)act(action);
@@ -190,7 +196,8 @@ export function navigationChart(api){
     canvas.addEventListener('pointerdown',e=>{
       if(!e.isPrimary||!frame)return;
       focus();panel(false);instruments(false);
-      canvas.setPointerCapture(e.pointerId);
+      try{canvas.setPointerCapture(e.pointerId);}
+      catch{drag=null;return;} // iOS may cancel a touch during rotation.
       drag={id:e.pointerId,...pixel(e),cx:frame.cx,cz:frame.cz,m:frame.m};pointer=pixel(e);
     });
     canvas.addEventListener('pointermove',e=>{
@@ -211,11 +218,14 @@ export function navigationChart(api){
       if(e.pointerId!==drag?.id)return;
       if(!drag.moved)tap(pixel(e));drag=null;canvas.style.cursor='';
     });
-    canvas.addEventListener('pointercancel',()=>{drag=null;canvas.style.cursor='';});
+    function endDrag(){drag=null;pointer=null;canvas.style.cursor='';dirty=true;}
+    canvas.addEventListener('pointercancel',endDrag);
+    canvas.addEventListener('lostpointercapture',endDrag);
     canvas.addEventListener('wheel',e=>{
       e.preventDefault();zoom(Math.exp(Math.max(-.52,Math.min(.52,e.deltaY*.0018))),pixel(e));
     },{passive:false});
-    new ResizeObserver(()=>{dirty=true;}).observe(canvas);
+    observer=new ResizeObserver(entries=>{if(entries[0]?.target===canvas)endDrag();});
+    observer.observe(canvas);
   }
   async function load(){
     const r=++revision;
@@ -241,11 +251,24 @@ export function navigationChart(api){
     $('#ncContour').value='0';
     load();
   }
+  function fault(error){
+    ++revision;
+    economy=true;
+    close();
+    observer?.disconnect();
+    root?.remove();
+    root=canvas=ctx=session=extra=details=frame=null;
+    hits=[];markHits=[];islandHits=[];
+    api.onFault(error);
+  }
   function open(){
     if(active)return;
+    try{showChart();}catch(error){fault(error);}
+  }
+  function showChart(){
     previousFocus=document.activeElement;
     if(!root||root.lang!==(isEnglish()?'en':'ja')){
-      root?.remove();setup();root.lang=isEnglish()?'en':'ja';session=null;
+      observer?.disconnect();root?.remove();setup();root.lang=isEnglish()?'en':'ja';session=null;
     }
     root.hidden=false;active=true;dirty=true;api.refresh();
     document.body.classList.add('navChartOpen');
@@ -257,6 +280,8 @@ export function navigationChart(api){
   function close(){
     if(!active)return;
     active=false;root.hidden=true;document.body.classList.remove('navChartOpen');
+    drag=pointer=frame=null;
+    canvas.width=canvas.height=1;
     previousFocus?.focus?.({preventScroll:true});api.refresh();
   }
   function escape(){
@@ -282,7 +307,7 @@ export function navigationChart(api){
     warn.hidden=!text;
     if(warn.textContent!==text)warn.textContent=text;
     let msg='';
-    if(mark)msg=(isEnglish()?mark.en??mark.name:mark.name??mark.en)+(mark.type==='virtual'?'':'   ·   '+chartLight(mark,isEnglish()));
+    if(mark)msg=(isEnglish()?markName(mark,true):mark.name??mark.en)+(mark.type==='virtual'?'':'   ·   '+chartLight(mark,isEnglish()));
     if(measure){
       const a=measure[0],b=measure[1]??(pointer&&toWorld(pointer));
       msg=a?t('終点を指定','Set end'):t('計測する始点を指定','Set start');
@@ -360,12 +385,20 @@ export function navigationChart(api){
   }
   function draw(now){
     if(!active)return;
+    try{paint(now);}catch(error){fault(error);}
+  }
+  function paint(now){
+    if(ctx.isContextLost?.())throw Error('Chart context lost');
     if(session!==getSim()||area!==chartArea(session))start();
     if(!dirty&&now-last<(api.paused()?400:32))return;
-    const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,devicePixelRatio||1);
+    const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
+    // Cap backing store size independently of CSS layout, also on Retina tablets.
+    const d=Math.min(economy?1:2,devicePixelRatio||1,Math.sqrt(4000000/(w*h)));
     dirty=false;last=now;
     if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+      if(canvas.width>Math.round(w*d))canvas.width=1;
+      else if(canvas.height>Math.round(h*d))canvas.height=1;
       canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
     }
     ctx.setTransform(d,0,0,d,0,0);
@@ -401,5 +434,5 @@ export function navigationChart(api){
     drawNotices(ctx,session,frame,root.querySelector('.ncBulletins'),isEnglish(),layers.alerts,focusNotices);
     overlays();readouts(result.guide,draft);
   }
-  return {get active(){return active;},toggle:()=>active?close():open(),notices:()=>{open();layers.alerts=true;setLayers();draw(performance.now());root.querySelector('.ncBulletins').open=true;},close,escape,draw};
+  return {get active(){return active;},toggle:()=>active?close():open(),notices:()=>{open();if(!active)return;layers.alerts=true;setLayers();draw(performance.now());if(active)root.querySelector('.ncBulletins').open=true;},close,escape,draw};
 }

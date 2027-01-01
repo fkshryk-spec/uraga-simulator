@@ -9,6 +9,7 @@ import {plateau,combineRoofs} from './port-plateau.js';
 import {portFittings} from './port-fittings.js';
 import {extent as sakuraGrid,sakuraDistrict} from './sakura-grid.js';
 import {islandFrame} from './tane-harbor.js';
+import {islandFace} from './izu-coast.glsl.js';
 
 const ortho='https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/';
 const eox='https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/';
@@ -55,7 +56,7 @@ const paint=`
   }
 `;
 
-function coastMaterial(base,grids,gonoura,sakura){
+function coastMaterial(base,grids,gonoura,sakura,izu){
   const uniforms={...base.uniforms};
   for(const [name,area,grid] of [['coastWide','wideArea',grids[0]],['coastTown','townArea',grids[1]],['coastClose','closeArea',grids[2]]]){
     uniforms[name]={value:grid.texture};
@@ -88,9 +89,19 @@ function coastMaterial(base,grids,gonoura,sakura){
       col=mix(col,lava,mountain*mix(.68,.95,exposed));
     }
   `:'';
+  let fragmentShader=varying+samples+base.fragmentShader.replace(marker,paint+hill+lava+'\n  '+marker);
+  if(izu){
+    // Mixing absolute coordinates on two planes produces a very high UV
+    // derivative far from the origin. Keep the Blender relief in local metres.
+    const night='col*=mix(vec3(.108,.156,.244)';
+    fragmentShader=fragmentShader
+      .replace('vec2 metres=mix(q,wp.xz,smoothstep(.08,.65,abs(n.y)));',
+        'vec2 metres=wp.xz-vec2(-40960.,1310720.)+wp.y*vec2(.42,-.56);')
+      .replace(night,islandFace+night);
+  }
   return new T.ShaderMaterial({uniforms,side:base.side,fog:true,vertexColors:sakura,
     vertexShader:sakura?varying+base.vertexShader.replace('wp=position;','wp=position;lavaTone=color.rgb;'):base.vertexShader,
-    fragmentShader:varying+samples+base.fragmentShader.replace(marker,paint+hill+lava+'\n  '+marker)});
+    fragmentShader});
 }
 
 // Split by the centroid in tile coordinates. Tile buffers overlap by design.
@@ -137,7 +148,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
     mode==='west'?(x,z)=>nearUkoBerth(...ll(x,z)):null;
   const grids=[atlas(orthoPack?6:2),atlas(3),atlas(2)];
   const gonoura=mode==='ikiTsushima'?{x:ox+(129.67834-lon)*kx,z:oz+(lat-33.74621)*kz}:null;
-  const home=env.land.material,material=coastMaterial(home,grids,gonoura,mode==='ryukyu');
+  const home=env.land.material,material=coastMaterial(home,grids,gonoura,mode==='ryukyu',mode==='izuRun');
   const facades=scene.userData.uragaCity.material;
   const saved=new Map(),cells=new Map(),requests=new Map(),jobs=[];
   root.userData.roadTiles=cells;

@@ -323,8 +323,12 @@ function reliefPatch(T,lon,lat,dx,dy,n,material,forms){
     const u=a*120,v=b*360;
     const wave=.5*Math.sin(.67*u+v)+.26*Math.cos(1.3*v-1.29*u)+.16*Math.cos(2.58*u+2.3*v)+.08*Math.sin(8*u-6*v);
     const rough=.45*Math.sin(17*u+12*v)+.4*Math.cos(10*u-24*v)+.15*Math.sin(36*u+28*v);
+    // The grid is already in metres. Keep regional noise in the surface
+    // colours only. Taper to the shoreline and use the existing 1 m lip
+    // where a low or unsampled cell would sink through the water. This
+    // stays below the 1.55 m near-field beach overlay, avoiding z-fighting.
     const inland=clamp((d-step*.66)/1150);
-    const h=2.2+(e*(1+.12*wave+.04*rough)+(basalt?42:tropical?6:tussock?20:15)*(1+.77*wave+.17*rough))*Math.pow(inland,.69);
+    const h=Math.max(1,e*Math.pow(inland,.69));
     // The relief grid is much coarser than the Cienfuegos terminal. Keep
     // undulating grass below its deck and ease back to the city grade.
     const terminal=tropical&&a>-80.46&&a<-80.453&&b>22.138&&b<22.145;

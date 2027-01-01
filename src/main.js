@@ -272,12 +272,27 @@ function run(){
     prepareWesternAids();
     return null;
   }
+  let clearWarning;
+  function warn(ja,english,error){
+    const el=$('voyageWarning');
+    const text=en?english+' If this persists, reload the page.':ja+' 続く場合は再読み込みしてください。';
+    if(el.hidden||el.textContent!==text){
+      if(error)console.warn('Voyage display',error);
+      el.textContent=text;el.hidden=false;
+    }
+    clearTimeout(clearWarning);
+    clearWarning=setTimeout(()=>{el.hidden=true;},10000);
+  }
   const view=createDisplay(terrain,coast,()=>{
     if(!launch.isOpen()&&!sim.ended){
       toggleHold(true);setRate(0);setClean(false);
     }
   },()=>{
     last=performance.now();mapDirty=true;feedClock=-1;
+  },()=>{
+    if(!document.body.classList.contains('navChartOpen'))return false;
+    warn('3D表示が中断しました。海図で操船を続けられます。','3D unavailable. Chart controls remain active.');
+    return true;
   });
   const chart=makeChart($('map'),coast);
   const keys=new Set();
@@ -300,6 +315,7 @@ function run(){
   },labelPanels);
   const optics=createOptics({view,getSim:()=>sim,getBow:()=>bow,switchBow:setBow,tr,invalidate:()=>{mapDirty=true;}});
   const navMap=navigationChart({
+    onFault:error=>warn('海図を描画できず操船画面に戻りました。','Chart unavailable. Returned to helm controls.',error),
     getSim:()=>sim,coast,tr,isEnglish:()=>en,paused:()=>paused,rate:()=>rate,
     toggle:()=>toggleHold(!paused),step:stepCommand,mid:()=>helm(0),stop:()=>engine(0),
     refresh:()=>{mapDirty=true;last=performance.now();keys.clear();}
@@ -442,12 +458,15 @@ function run(){
     view.releaseCover();
     const loading=document.createElement('div');
     loading.id='watchLoading';loading.setAttribute('role','status');
-    loading.textContent=sailing?tr('世界航行を読み込み中…','Opening world sailing…'):tr('AIS観賞モードを読み込み中…','Opening AIS viewer…');
+    const title=document.createElement('strong'),stage=document.createElement('span');
+    title.textContent=tr('読み込み中','Loading');
+    stage.textContent=(sailing==='north'?tr('遠洋航海','Ocean passages'):sailing?tr('世界航行','World sailing'):tr('AIS鑑賞モード','AIS viewer'))+'　'+$('homePort').dataset.version;
+    loading.classList.add('loadStatus');
+    loading.append(title,stage);
     document.body.append(loading);
     controller.signal.addEventListener('abort',()=>loading.remove(),{once:true});
     try{
       if(sailing==='north'){
-        loading.textContent='遠洋航海を準備中…';
         const start=await readPack(NORTH_PACK);
         if(observing!==controller)return;
         await start(northThree,{signal:controller.signal,home:returnHome,readPack,makeBoat:watchBoat,gulfRoute,
@@ -1747,10 +1766,27 @@ function run(){
   }
   const ghosts=ghostSession($('ghostSettings'),undefined,ghostTide);
   let ghostsDrawn=false;
+  // Always leave exactly one pending frame, even when a display callback throws.
+  let frameId;
   function frame(now){
+    try{tickFrame(now);}
+    catch(error){
+      mapDirty=true;
+      warn('画面更新に失敗しました。再試行します。','Screen update failed. Retrying.',error);
+    }finally{frameId=requestAnimationFrame(frame);}
+  }
+  function resumeFrame(){
+    if(document.hidden)return;
+    cancelAnimationFrame(frameId);
+    last=performance.now();keys.clear();drag=null;mapDirty=true;
+    frameId=requestAnimationFrame(frame);
+  }
+  window.addEventListener('pageshow',resumeFrame);
+  document.addEventListener('visibilitychange',resumeFrame);
+  function tickFrame(now){
     if(sim.own.spec.patrol||sim.tender||sim.rescue||observing||sim.atPark||launch.isOpen()||sim.ended)ghosts.frame(null);
     if(navMap.active&&(sim.ended||launch.isOpen()||sim.atPark||observing))navMap.close();
-    if(observing){marineHUD(sim,en,false);berthHUD(sim,tr,false);nahaHUD(sim,tr,false);pilotHUD.cancel();last=now;requestAnimationFrame(frame);return;}
+    if(observing){marineHUD(sim,en,false);berthHUD(sim,tr,false);nahaHUD(sim,tr,false);pilotHUD.cancel();last=now;return;}
     const activeSeconds=sim.atPark?0:Math.max(0,(now-last)/1000);last=now;
     const dt=Math.min(.20,activeSeconds);
     const boatFrame=boats(sim,dt);
@@ -1771,14 +1807,16 @@ function run(){
         const caption=still.park?tr('横須賀・三笠公園','Yokosuka · Mikasa Park'):tr('三笠公園沖','Off Mikasa Park');
         t('filmCaption',caption+(waiting?tr('　·　AIS取得中',' · Loading AIS'):''));
         view.draw(sim,false,sim.filmClock,en,true);
-        requestAnimationFrame(frame);return;
+        return;
       }
       leavePark();
     }
     const running=(!sim.visit||sim.visit.solid)&&!boatFrame&&!paused&&!hasModal()&&!sim.ended;
     if(!running)pilotHUD.cancel();
-    ambience.update(sim,running,view);
-    bridgeSounds.update(sim,activeSeconds,running);
+    try{
+      ambience.update(sim,running,view);
+      bridgeSounds.update(sim,activeSeconds,running);
+    }catch(error){warn('音声の更新に失敗しました。','Audio update failed.',error);}
     if(running) {
       if(!navMap.active)view.frameTime(activeSeconds);
       if(!document.hidden&&activeSeconds>0&&activeSeconds<1){
@@ -1794,7 +1832,13 @@ function run(){
       // minutes at high acceleration, or log an empty traffic snapshot.
       const activeRate=waiting?1:rate;
       const islandPilot=(sim.mode==='ikiTsushima'||sim.mode==='ryukyu'||sim.syowa)&&sim.ocean?.pilot;
-      const limited=runAtRate(sim,dt,activeRate,waiting||sim.rescue?null:checkpoints.log);
+      let limited;
+      try{limited=runAtRate(sim,dt,activeRate,waiting||sim.rescue?null:checkpoints.log);}
+      catch(error){
+        toggleHold(true);
+        warn('操船計算エラーのため一時停止中。','Paused due to a simulation error.',error);
+        return;
+      }
       if(limited.rate<activeRate)setRate(0,limited);
       else if(activeRate>1&&limited.note?.[0]!==closeRateNote?.[0])clockStatus(limited.note);
       if(sim.syowa)applyStationForecast(sim);
@@ -1913,7 +1957,6 @@ function run(){
     if(navMap.active)navMap.draw(now);
     recovery.frame(launch.isOpen()||observing);
     if(!checkpoints.isOpen()&&!sim.rescue)radio.update();
-    requestAnimationFrame(frame);
   }
   const drawWinter=winterControls(()=>sim,()=>{mapDirty=true;setBow(false);});
   function openWinter(){
@@ -1927,4 +1970,10 @@ function run(){
   try{if(localStorage.getItem('uraga.language')==='en'&&!en)$('language').click();}catch{}
   frame(performance.now());$('loading').hidden=true;
 }
-try {run();}catch(e){console.error(e);$('loadText').textContent=(document.getElementById('readingCard')?.lang==='en'?'Could not start. ':'起動できませんでした。 ')+e.message;}
+try {run();}catch(e){
+  console.error(e);
+  const english=$('loadTitle').textContent==='Loading';
+  $('loading').classList.add('loadFailed');
+  $('loadTitle').textContent=english?'Could not start':'起動エラー';
+  $('loadText').textContent=english?'Please reload this page.':'ページを再読み込みしてください。';
+}

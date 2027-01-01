@@ -507,3 +507,102 @@ body:is(.clean,.watching,.launching,.parked) .pilotCaption,body:has(#notice:not(
 @media(max-width:850px),(max-height:540px){.pilotCaption:not([hidden]){font-size:11px;top:65px;max-width:48vw;line-height:1.35;padding:3px 6px}.pilotCaption b{font-size:10px}}
 @media(orientation:portrait) and (max-width:780px){.pilotCaption:not([hidden]){max-width:90vw;top:100px}}
 #launchDrive199Box[hidden],#rudderGauge[hidden]{display:none!important}
+#launchDialog #launchStart[aria-busy="true"]{
+  color:#c8fff6;background:#174655;opacity:1;font-size:clamp(19px,3.4vw,25px);
+  line-height:1.25;padding:7px 10px;white-space:normal
+}
+#launchDialog #launchStart[aria-busy="true"] svg{display:none}
+#launchDialog #launchStart[aria-busy="true"] span{font-size:inherit}
+/* Start at the helm. The existing setup form is a secondary view. */
+#launchDialog #launchDirect[hidden],#launchAreaPicker[hidden],#launchDialog:not(.directStart) #launchEdge{display:none}
+#launchDirect{grid-template-columns:repeat(2,minmax(0,1fr))}
+#launchForm .launchMore,#launchExtras .launchChoices{display:grid;grid-template-columns:1.7fr 1fr;gap:10px}
+#launchForm #launchEdge button,#launchExtras button,#launchForm .launchMore button,#launchPrimaryBay,#startScreen,#launchFine{
+  border:1px solid #8eabbc8c;border-radius:7px;color:#f2f6fb;background:#102e41;font:600 15px/1.45 system-ui,sans-serif;cursor:pointer;padding:10px
+}
+#launchForm .launchMore button{min-height:46px}
+#launchEvent small{color:#f5d598;font-size:inherit}
+#launchExtras{margin:auto;max-width:min(92vw,490px);width:100%;padding:clamp(14px,3vw,26px);border:1px solid #7093a7;border-radius:14px;background:#092236;color:#fff;max-height:91dvh;overscroll-behavior:contain}
+#launchExtras::backdrop{background:#031421a6}
+#launchExtras .launchExtraTop{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
+#launchExtras h2{font-size:24px;margin:0}
+#launchExtras h3{margin:18px 0 9px;font:600 15px/1.4 system-ui,sans-serif;color:#b9d3df}
+#launchExtras #launchDismiss{font:24px/1 system-ui;width:40px;padding:6px}
+#launchExtras .launchChoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#launchExtras .launchChoices button{display:block;text-align:left;min-height:43px;padding:9px;font-size:clamp(12px,3vw,15px);letter-spacing:0}
+#launchExtras #launchObserve:before{display:none}
+#launchForm .launchMore button:hover,#launchExtras button:hover,#launchDialog #launchEdge button:hover,#launchFine:hover{background:#24465c;border-color:#cfe6f1}
+#launchFine{padding:8px 12px;font-size:14px}
+#launchTuning[open] summary{margin-bottom:10px}
+#launchPrimaryBay{padding:5px 10px;font-size:14px}
+#launchForm #startScreen{font-size:13px;padding:6px 8px}
+#launchForm .departureLinks{flex-wrap:wrap}
+#launchDialog.directStart .launchHomeView{
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;position:relative;
+  min-height:100dvh;padding:max(calc(64px + 10dvh),env(safe-area-inset-top)) 14px max(72px,env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,#0316274d,#02132133 26%,#031a2db5 53%,#0213218a 82%,#021321c4);
+}
+#launchDialog.directStart .launchMast,#launchDialog.directStart #launchForm>:is(.launchSection,.departureLinks,#launchTuning),
+#launchDialog.directStart .launchVessel>:not(#launchDirect),#launchDialog.directStart #launchStart svg{display:none!important}
+#launchDialog.directStart #launchForm{
+  display:flex;flex-direction:column;width:min(100%,480px);min-width:0;gap:13px;margin:0;
+}
+#launchDialog.directStart #launchForm .launchVessel,#launchDialog.directStart #launchForm .launchSubmit{display:contents}
+#launchDialog.directStart #launchStart{
+  order:-2;display:flex;justify-content:center;align-items:center;
+  min-height:clamp(70px,10vh,98px);border-radius:10px;
+  font:800 clamp(23px,3vw,36px)/1.3 var(--type);letter-spacing:.045em;
+  padding:13px 10px;box-shadow:0 5px 25px #00131d52;white-space:normal
+}
+#launchDialog.directStart #launchStart span{font:inherit;letter-spacing:inherit}
+#launchDialog.directStart #launchDirect{order:-1;gap:0;display:grid;grid-template-columns:1fr 1fr;border:1px solid #9db6c9;border-radius:8px;overflow:hidden;background:#081e2fea}
+#launchDialog.directStart #launchDirect button{display:flex;align-items:center;justify-content:center;border:0;border-radius:0;padding:9px 4px;font:600 clamp(13px,2vw,16px)/1.4 system-ui,sans-serif;color:#eef4f8;min-height:44px}
+#launchDialog.directStart #launchDirect button[aria-pressed=true]{background:#225367;color:#fff;box-shadow:inset 0 -3px #99f5dd}
+#launchDialog.directStart #launchDirect button[aria-pressed=true]:before{content:"✓";margin-right:.45em;color:#9cf4de}
+#launchDialog.directStart .launchMore{margin-top:9px}
+#launchDialog.directStart .launchMore button{background:#0c273aee}
+#launchDialog.directStart #launchEdge{grid-area:auto;position:absolute;bottom:max(26px,env(safe-area-inset-bottom));left:0;width:100%;display:flex;justify-content:center;gap:8px;padding-inline:8px}
+#launchForm #launchEdge button{background:#061f31d9;padding:8px 12px;min-height:38px;font-size:14px}
+#launchDialog.directStart #launchCaution{order:2;color:#f2f7fa;font:500 12px/1.5 system-ui,sans-serif;letter-spacing:0;text-shadow:0 1px 5px #00111d;text-align:center}
+#launchDialog.directStart #releaseLink{position:absolute;right:auto;width:auto;left:4vw;top:max(16px,env(safe-area-inset-top));margin:0}
+@media(max-width:540px){
+  #launchDialog.directStart .launchHomeView{padding-inline:5vw}
+  #launchDialog.directStart #launchStart{font-size:clamp(22px,6.6vw,30px)}
+  #launchDialog.directStart .launchMore{gap:7px;grid-template-columns:1.9fr 1fr}
+  #launchDialog .launchMore button,#launchForm #launchEdge button{font-size:clamp(12px,3.45vw,15px);padding:7px 5px}
+  #launchDialog.directStart #launchEdge{gap:6px}
+}
+@media(max-height:510px) and (orientation:landscape){
+  #launchDialog.directStart .launchHomeView{padding-block:clamp(44px,20vh,84px) 58px}
+  #launchDialog.directStart #launchForm{gap:8px;width:min(61vw,450px)}
+  #launchDialog.directStart #launchStart{font-size:27px;min-height:58px}
+  #launchDialog.directStart .launchMore{margin-top:0}
+  #launchDialog.directStart .launchMore button{min-height:38px;padding:7px}
+  #launchDialog.directStart #launchEdge{bottom:10px}
+  #launchDialog.directStart #releaseLink{top:6px;left:9px}
+}
+body.launchSetup:has(#launchDialog.directStart) #scene{transform:translateY(-24%);transform-origin:center}
+#launchDialog.directStart .launchHomeView{background:linear-gradient(180deg,transparent 14%,#06203320 30%,#041b2c99 52%,#061d2e 76%)}
+#launchDialog.directStart #launchEdge{align-items:center;flex-wrap:nowrap}
+#launchDialog.directStart #launchEdge button{white-space:nowrap;flex:none}
+#launchDialog.directStart #launchStart:focus:not(:focus-visible){outline:none}
+#launchDialog.directStart #launchStart:focus-visible{outline:2px solid #fff6;outline-offset:3px}
+#launchDialog:not(.directStart) #launchForm .launchMore{margin-block:4px;grid-column:1/-1}
+#launchDialog:not(.directStart) #launchTuning{min-width:0}
+#launchDialog #launchDirect[hidden]{display:none}
+#launchExtras .launchExtraTop h2{display:block}
+@media(max-width:680px){
+  #launchDialog:not(.directStart) #launchForm{background:#061d2eeb;border-radius:10px;padding:12px}
+  #launchForm .departureLinks{gap:6px}
+  #launchForm .departureLinks :is(#startScreen,#atlasBack,#setupPortal){font:550 12px/1.5 system-ui,sans-serif;padding:5px 7px}
+  #launchDialog:not(.directStart) #launchStart svg{display:none}
+}
+@media(max-height:510px) and (orientation:landscape){
+  body.launchSetup:has(#launchDialog.directStart) #scene{transform:translateY(-32%)}
+  #launchDialog.directStart .launchHomeView{background:linear-gradient(180deg,transparent,#041b2c99 48%,#061d2e 68%)}
+  #launchDialog.directStart #launchStart{min-height:56px}
+  #launchDialog.directStart #releaseLink{top:6px;left:8px;right:auto}
+  #launchDialog.directStart #launchEdge{left:0;right:auto;transform:none;width:100%;bottom:max(8px,env(safe-area-inset-bottom))}
+  #launchDialog.directStart #launchEdge button{font-size:12px;padding:6px 9px;min-height:34px}
+  #launchDialog:not(.directStart) #launchForm{align-content:start}
+}

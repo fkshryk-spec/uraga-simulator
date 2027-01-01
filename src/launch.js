@@ -88,13 +88,17 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 1v5m0 20v5M1 16h5m20 0h5M21 6 14 14 11 26 18 18Z"/><path fill="currentColor" d="M21 6 14 14 18 18Z"/></svg>
           <h2 id="launchSettings"></h2>
           <span></span>
-          <button type="button" id="launchY4" aria-label="吉倉 Y-4 / Port call">Y-4</button>
-          <button type="button" id="launchObserve"></button>
-          <button type="button" id="launchWorld"></button>
           <button type="button" id="launchLanguage"></button>
         </div>
         <div class="launchVessel">
-          <fieldset><legend id="launchAreaLabel"></legend><div class="launchGroup" id="launchMain"><button type="button" id="launchPrimaryBay"></button><button type="button" id="launchBonus"></button><button type="button" id="launchNorth"></button></div><div class="launchGroup" id="launchAreas"></div></fieldset>
+          <div class="launchGroup" id="launchDirect">
+            <button type="button" id="launchInbound"></button>
+            <button type="button" id="launchOutbound"></button>
+          </div>
+          <div id="launchAreaPicker" hidden>
+            <button type="button" id="launchPrimaryBay"></button>
+            <div class="launchGroup" id="launchAreas"></div>
+          </div>
           <div id="launchWest">
             <label><span id="launchShipLabel"></span><select id="launchShip"></select></label>
             <label><span id="launchPartLabel"></span><select id="launchPart"></select></label>
@@ -104,6 +108,13 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
           <div id="launchRestrictions" role="note" hidden></div>
           <div class="auditRoute"><div><label for="launchRoute" id="launchRouteLabel"></label><button type="button" id="launchAudit"></button></div><select id="launchRoute"></select></div>
         </div>
+        <div class="launchSubmit">
+          <button type="submit" class="launchPrimary" id="launchStart"><span></span>
+            <svg viewBox="0 0 26 16" aria-hidden="true"><path d="M1 8h23L17 1m7 7-7 7"/></svg></button>
+          <div id="launchCaution"></div>
+        </div>
+        <details id="launchTuning">
+          <summary id="launchFine"></summary>
         <fieldset>
           <legend id="launchConditions"></legend>
           <div class="launchGroup" id="launchTimes">
@@ -137,13 +148,44 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
             <div id="launchFishHours"></div><div id="launchRush"></div>
           </div>
         </fieldset>
-        <div class="launchSubmit">
-          <button type="submit" class="launchPrimary" id="launchStart"><span></span>
-            <svg viewBox="0 0 26 16" aria-hidden="true"><path d="M1 8h23L17 1m7 7-7 7"/></svg></button>
-          <div id="launchCaution"></div>
+        </details>
+        <div id="launchEdge">
+          <button type="button" id="launchVessels"></button>
+          <button type="button" id="launchOptions"></button>
+          <button type="button" id="launchSaved"></button>
+          <button type="button" id="launchEnglish"></button>
+        </div>
+        <div class="launchMore">
+          <button id="launchEvent" type="button"><small></small><b></b></button>
+          <button type="button" id="launchExtraTitle" aria-haspopup="dialog"></button>
         </div>
       </form>
     </div>
+    <dialog id="launchExtras" aria-labelledby="launchExtraHead">
+      <div class="launchExtraTop"><h2 id="launchExtraHead"></h2><button type="button" id="launchDismiss">×</button></div>
+      <div class="launchChoices">
+        <button type="button" id="launchMap"></button>
+        <button type="button" id="launchBonus"></button>
+        <button type="button" id="launchNorth"></button>
+        <button type="button" id="launchWorld"></button>
+      </div>
+      <h3 id="launchExercises"></h3>
+      <div class="launchChoices">
+        <button type="button" id="launchRescue"></button>
+        <button type="button" id="launchCutter"></button>
+        <button type="button" id="launchFishing"></button>
+        <button type="button" id="launchGhost"></button>
+        <button type="button" id="launchBoat"></button>
+        <button type="button" id="launchFlight"></button>
+        <button type="button" id="launchPeriod"></button>
+        <button type="button" id="launchY4"></button>
+      </div>
+      <h3 id="launchViewTitle"></h3>
+      <div class="launchChoices">
+        <button type="button" id="launchObserve"></button>
+        <button type="button" id="launchCamera"></button>
+      </div>
+    </dialog>
     <div class="launchGoalView">
       <div class="launchKicker" id="launchArrived"></div>
       <h2 id="launchGoalTitle"></h2>
@@ -196,12 +238,38 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   const secondary=o=>o.value.startsWith("cutter")||!!(vesselSpecs[o.value]?.carrierPeriod||vesselSpecs[o.value]?.periodExtra)||/^(liner1912|escort248|escort150|escort161|escort133|opv90|transport80|transport120|lha257|asev|usCarrier|usCruiser|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
   function section(extra){
     bonus=extra;
-    $('Areas').hidden=!extra;
+    set('Settings',extra?'出航準備':'浦賀水道・東京湾',extra?'Prepare to sail':'Uraga Channel · Tokyo Bay');
+    $('AreaPicker').hidden=$('Areas').hidden=!extra;
+    $('Extras').close();
     selected($('PrimaryBay'),!extra);selected($('Bonus'),extra);
-    $('Start').firstElementChild.textContent=extra?tr('操船開始','Start sailing'):tr('浦賀水道で操船開始','Start in Uraga');
+    $('Start').firstElementChild.textContent=extra?tr('操船開始','Start sailing'):tr('浦賀水道をはじめる','Start Uraga Channel');
   }
   $('PrimaryBay').onclick=()=>{section(false);remembered.set('tokyo','cargo');choose('tokyo');};
-  $('Bonus').onclick=()=>{if(!bonus){section(true);remembered.set('tokyo','anchorPractice');choose('tokyo');}};
+  $('Bonus').onclick=()=>{
+    setupScreen();section(true);
+    if(region==='tokyo')remembered.set('tokyo','anchorPractice');
+    choose(region);dialog.scrollTop=0;
+  };
+  function setupScreen(){
+    dialog.classList.remove('directStart');
+    dialog.scrollTop=0;
+  }
+  function directions(){
+    const id=$('Route').value;
+    const routes=[...$('Route').options].map(o=>o.value);
+    const south=routes.find(x=>x==='south'||x.endsWith('-south'));
+    const north=south==='south'?'north':south?.slice(0,-6);
+    const pair=!bonus&&region==='tokyo'&&south&&routes.includes(north);
+    $('Direct').hidden=!pair;
+    if(!pair)return;
+    for(const [key,route] of [['Inbound',north],['Outbound',south]]){
+      selected($(key),id===route);
+      $(key).onclick=()=>{
+        $('Route').value=route;
+        $('Route').dispatchEvent(new Event('change'));
+      };
+    }
+  }
 
   const remembered=new Map();
   function options(el,items,value){
@@ -404,9 +472,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     $('Form').classList.toggle('hasPassageNote',!!result?.message||bonus||!!patrol);
     box.setAttribute('aria-live','polite');
     button.disabled=areaState==='loading'||areaState!=='error'&&blocked;
+    directions();
     button.toggleAttribute('data-blocked',blocked);
     if(!areaState)button.firstElementChild.textContent=needsIcebreaker?syowaBlocked(english()):blocked?tr('出航不可・船や条件を変更','Change vessel or conditions'):
-      bonus?tr('操船開始','Start sailing'):tr('浦賀水道で操船開始','Start in Uraga');
+      bonus?tr('操船開始','Start sailing'):tr('浦賀水道をはじめる','Start Uraga Channel');
     return blocked;
   }
   function parts(){
@@ -473,7 +542,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       button.setAttribute('aria-busy',String(button.disabled));
       label.textContent=button.disabled?tr('海域を読み込み中…','Loading chart…'):
         state==='error'?tr('海域を再読み込み','Retry chart download'):
-        bonus?tr('操船開始','Start sailing'):tr('浦賀水道で操船開始','Start in Uraga');
+        bonus?tr('操船開始','Start sailing'):tr('浦賀水道をはじめる','Start Uraga Channel');
+      if(state==='error')$('Tuning').open=true;
       if(state==='error')set('Hint',navigator.onLine?'海域を読み込めません。再試行するか別の海域を選んでください。':'オフラインのため地図を読み込めません。ここで接続を待って再読み込みするか、スタート画面に戻ってください。','Chart unavailable. Wait here and retry, or return to start.');
     }
     status(task?'loading':'');
@@ -532,7 +602,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     document.body.classList.toggle('launchSetup',!goal);
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
-    (goal?$('Continue'):$('Areas').querySelector('[aria-pressed=true]')).focus({preventScroll:true});
+    (goal?$('Continue'):$('Start')).focus({preventScroll:true});
   }
   function close(){
     window.uragaReading?.finish();
@@ -540,25 +610,51 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     document.body.classList.remove('launching','launchSetup');
   }
   function home(resetAtlas=true){
+    dialog.classList.add('directStart');
     $('Version').textContent=byId('homePort').dataset.version;
     set('Updates','更新履歴','Updates');
     set('Kicker','URAGA CHANNEL','SHIP SIMULATOR');
     set('Title','浦賀水道','Uraga Channel');
     set('Sub','操船シミュレーター','Ship Simulator');
-    set('Settings','出航準備','Prepare to sail');
+    set('Settings','浦賀水道・東京湾','Uraga Channel · Tokyo Bay');
     set('Language','EN','JA');
-    set('Observe','世界マップ鑑賞','Explore the globe');
+    set('Observe','世界マップ・AIS鑑賞','World map and AIS');
     set('World','世界航行','World sailing');
     set('North','遠洋・北極海','Ocean routes');
     $('Language').hidden=!byId('language');
-    set('AreaLabel','航行モード','Sailing mode');
-    set('PrimaryBay','浦賀水道','Uraga Channel');
+    $('Tuning').open=false;
+    set('Inbound','南口から北上','South entrance · Northbound');
+    set('English','EN','JA');
+    $('English').title=tr('English','Japanese');
+    set('Vessels','船の変更','Change vessel');
+    set('Options','時刻・画質','Time & graphics');
+    set('Map','地図から探す','Browse map');
+    set('ExtraHead','おまけ','Extras');
+    set('Exercises','体験・訓練','Activities');
+    $('Dismiss').ariaLabel=tr('閉じる','Close');
+    set('Outbound','北口から南下','North entrance · Southbound');
+    set('Fine','時刻・天候・画質・音を調整','Time, weather, graphics and sound');
+    $('Event').firstElementChild.textContent=tr('特別編：','Special · ');
+    $('Event').lastElementChild.textContent=tr('幕末航路 1860','1860 Voyage');
+    set('ExtraTitle','おまけ','Extras');
+    set('ViewTitle','見るだけモード','Watch');
+    set('Saved','セーブ・再開','Saves');
+    set('Rescue','溺者救助','Man overboard');
+    set('Cutter','カッター','Rowing cutter');
+    set('Y4','横須賀 Y-4','Yokosuka Y-4');
+    set('Period','歴史船','Historic ships');
+    set('Boat','搭載艇','Ship’s boat');
+    set('Flight','艦載ヘリ','Shipborne helicopter');
+    set('Fishing','漁業','Fishing');
+    set('Ghost','ゴースト・共有','Ghosts and sharing');
+    set('Camera','海のライブカメラ','Harbour webcams');
+    set('PrimaryBay','← 浦賀水道・東京湾に戻る','← Back to Uraga');
     for(const group of source.querySelectorAll('optgroup')){
       const areaName=area(group.firstElementChild);
       if(regions[areaName]){group.label=regions[areaName].domestic?tr('おまけ・日本の水道と港','Extras · Japanese waters'):tr('おまけ・世界の水路','Extras · World waterways');continue;}
       group.label=group.dataset.bay?tr('おまけ・東京湾／追加船','Extras · Tokyo Bay / Ships'):areaName==='tokyo'?tr('浦賀水道','Uraga Channel'):tr('おまけ・','Extras · ')+(areaName==='kii'?tr('紀伊水道・大阪湾・淡路島','Kii / Osaka / Awaji'):tr('瀬戸内海・関門海峡','Seto Inland Sea / Kanmon'));
     }
-    set('Bonus','おまけ　他海域・追加船','Extras · Areas and ships');
+    set('Bonus','国内外の海域・船','More areas and ships');
     set('ShipLabel','自船','Your vessel');
     set('Drive199Label','推進方式（模擬）','Drive (simulated)');
     const prevDrive=$('Drive199').value;
@@ -599,7 +695,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       $('Areas').append(b);
     }
     section(false);remembered.set('tokyo','cargo');mode='fixed';choose('tokyo');show(false);
-    atlas.open(resetAtlas);
+    if(resetAtlas===false)atlas.open(false);
+    else atlas.hide();
+    front.textContent=tr('← 最初に戻る','← Start screen');
+    byId('atlasBack').textContent=tr('地図から選ぶ','Choose on map');
   }
   function goal(title){
     atlas.hide();
@@ -612,7 +711,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   $('Language').onclick=()=>{
     const state={bonus,region,mode,ship:$('Ship').value,part:$('Part').value,route:$('Route').value,scene:selectedScene()};
     byId('language').click();
-    home();atlas.hide();
+    home();atlas.hide();setupScreen();
     section(state.bonus);remembered.set(state.region,state.route);
     choose(state.region);
     $('Ship').value=state.ship;routes(state.ship);$('Part').value=state.part;
@@ -627,9 +726,11 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   };
   $('Drive199').onchange=check;
   $('Ship').onchange=()=>{
+    const southbound=$('Outbound').getAttribute('aria-pressed')==='true'&&!$('Direct').hidden;
     if(coasterPart()&&!vesselSpecs[$('Ship').value]?.coastal499&&!approachPatrol(vesselSpecs[$('Ship').value]))$('Part').value='0';
     if(region==='tokyo')routes($('Ship').value);
     conditions(mode);check();
+    if(southbound&&!$('Direct').hidden)$('Outbound').click();
   };
   $('Route').onchange=()=>{remembered.set(region,$('Route').value);parts();conditions(mode);loadSelection();};
   $('Part').onchange=()=>{
@@ -693,7 +794,9 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(!dialog.open||dialog.classList.contains('launchAtGoal')||choice.open)return;
     if(areaState==='error'){conditions(mode);loadSelection();return;}
     if(areaState==='loading'||check())return;
-    if(prepareDeparture())depart();
+    // The main start is one tap. On devices without 3D, use the existing
+    // chart fallback immediately. Keep the explicit choice in detailed setup.
+    if(prepareDeparture()||dialog.classList.contains('directStart'))depart();
     else choice.showModal();
   };
   $('Back').onclick=()=>choice.close();
@@ -704,11 +807,42 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   };
   $('Continue').onclick=()=>{close();continueSailing();};
   $('Home').onclick=home;
+  $('ExtraTitle').onclick=()=>$('Extras').showModal();
+  $('Extras').addEventListener('click',e=>{
+    if(e.target.closest('button'))$('Extras').close();
+  },true);
+  $('Extras').addEventListener('cancel',e=>e.stopPropagation());
+  $('Map').onclick=()=>atlas.open(true);
+  $('Vessels').onclick=()=>{setupScreen();$('Ship').focus({preventScroll:true});};
+  $('Options').onclick=()=>{setupScreen();$('Tuning').open=true;$('Tuning').scrollIntoView({block:'center'});};
+  $('English').onclick=()=>{
+    const south=$('Outbound').getAttribute('aria-pressed')==='true';
+    byId('language').click();
+    if(south)$('Outbound').click();
+  };
+  for(const [key,field] of Object.entries({Fishing:'fisheryMode',Ghost:'ghostSettings'})){
+    $(key).onclick=()=>{
+      byId('instrumentOpen').click();
+      byId(field)?.scrollIntoView({block:'center'});
+    };
+  }
+  for(const [key,target] of Object.entries({Event:'atlasEmbassy',Camera:'atlasCameras',Saved:'atlasSaves',Rescue:'rescueOpen',Cutter:'atlasCutter'})){
+    $(key).onclick=()=>byId(target).click();
+  }
+  for(const [key,id] of Object.entries({Period:'zuikaku',Boat:'escort150',Flight:'escort248'})){
+    $(key).onclick=()=>{
+      locate({id,key:id});
+      const headings={Period:['歴史船','Historic ships'],Boat:['搭載艇の母艦','Ship’s boat · host vessel'],Flight:['艦載ヘリの母艦','Helicopter · flight deck']};
+      set('Settings',...headings[key]);
+      dialog.scrollTop=0;
+    };
+  }
   $('Observe').onclick=()=>{close();observe();};
   $('World').onclick=()=>{close();observe(true);};
   $('North').onclick=()=>{close();observe('north');};
   dialog.oncancel=e=>e.preventDefault();
   function locate({id,part,key,shibaura=false}){
+    setupScreen();
     atlas.hide();
     const route=[...source.options].find(o=>o.value===id);
     if(!route)return;
@@ -730,15 +864,20 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       $('Current').checked=false;$('Weather').value='fair';
       conditions('fixed');check();
     }
-    $('Start').focus();
+    $('Start').focus({preventScroll:true});
   }
   const atlas=mountAtlas({dialog,english,normal:locate,
-    observe:()=>{close();observe();},go:passage=>{close();observe('north',passage);},
+    observe:()=>{close();return observe();},go:passage=>{close();observe('north',passage);},
     resume:async record=>{
       if(record.kind==='ocean'){close();observe('north',{id:record.id,saved:record});return;}
       if(record.kind==='world'){close();observe(true,{saved:record});return;}
       await resume(record);close();
     }});
+  const front=document.createElement('button');
+  front.type='button';front.id='startScreen';
+  front.onclick=()=>home();
+  byId('atlasBack').before(front);
+  byId('atlasList').addEventListener('click',setupScreen);
   const language=document.createElement('button');
   language.id='startLanguage';language.type='button';language.textContent='EN';language.title='English';
   byId('atlasTools').append(language);
@@ -746,6 +885,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   window.addEventListener('uraga-language',()=>{
     language.textContent=tr('EN','JA');language.title=tr('English','Japanese');
     if(dialog.open&&dialog.classList.contains('atlasOpen'))home(false);
+    else if(dialog.open&&dialog.classList.contains('directStart')&&!dialog.classList.contains('launchAtGoal'))home();
   });
   return {locate,home,close,goal,simulatedFor,isOpen:()=>dialog.open};
 }
