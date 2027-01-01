@@ -63,13 +63,13 @@ def coastal_parts(surface, box, bar, finish):
         low=(x,y-h,z)
         high=(x+.11*w,y+h,z-.09*d)
         last=None
-        bands=[(1,-.26),(.8,.51)] if colors is not greens else [(1,-.12),(.71,.675)]
+        bands=[(1,-.26),(.8,.51)]
         for j,(r,l) in enumerate(bands):
             ring=[]
             for i in range(n):
                 t=phase+tau*(i+.22*j)/n
                 s=r*(.87+.13*sin(t*4+phase+2*j))
-                rough=.085 if colors is greens else .205
+                rough=.205
                 ring.append((x+s*w*cos(t),y+h*(l+rough*sin(3*t+.3*j)),z+s*d*sin(t)))
             for i in range(n):
                 if last:
@@ -78,11 +78,28 @@ def coastal_parts(surface, box, bar, finish):
                 else:
                     surface(colors[0],low,ring[i-1],ring[i])
             last=ring
-    greens=[0x939c8d,0xc1c5b2,0xe2edd3,0xffffed]
-    crag(0,-.04,.03,.87,1,.83,.41,greens)
-    for i in range(2):
-        a=i*2.7+.18
-        crag(.48*cos(a),.13*i-.04,.45*sin(a),.64,.625+.075*i,.68,a+.34,greens,6)
+    # Irregular broadleaf clusters, with multiple light-catching upper lobes.
+    # The centre extends below the ground. Five off-centre lobes break up
+    # the silhouette instead of sharing the shore rock's two flat courses.
+    def lobe(x,y,z,w,h,d,phase,n,shade):
+        toe=(x-.06*w,y-h,z)
+        peak=(x+.14*w,y+h,z+.13*d)
+        rim=[]
+        cap=[]
+        for i in range(n):
+            a=phase+tau*i/n
+            r=.98+.09*cos(3*a+phase)
+            rim.append((x+w*r*cos(a),y+h*(-.19+.08*sin(2*a+phase)),z+d*r*sin(a)))
+            cap.append((x+.72*w*r*cos(a+.22),y+h*(.66+.07*sin(3*a)),z+.72*d*r*sin(a+.22)))
+        for i in range(n):
+            surface(0xb6beaa,toe,rim[i-1],rim[i])
+            surface(shade,rim[i-1],cap[i-1],cap[i],rim[i])
+            surface(0xebeeda,cap[i-1],peak,cap[i])
+    lobe(0,-.17,0,.84,1.1,.8,.68,6,0xdfe6d6)
+    for i in range(5):
+        a=tau*i/5+.44
+        lobe(.63*cos(a),.10+.21*sin(3*a),.57*sin(a),.52,.55+.17*cos(a),.49,
+             a+.25*i,5,[0xc8d2bc,0xcdd8b3,0xe6ecd6,0xd7dec4,0xe3e6c2][i])
     finish('Grove')
     stone=[0x777470,0xaaa79e,0xc1bdb7,0xe9e7e2]
     for i in range(3):

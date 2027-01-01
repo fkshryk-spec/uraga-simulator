@@ -17,8 +17,8 @@ const terminals={
   niijima:[139.243125,34.369142,15,9,5,40,0x8a8067],
   nobushi:[139.215689,34.334796,22,11,5,60,0x526e78],
   kozushima:[139.131799,34.207985,48,29,8,111,0x76899a],
-  miike:[139.56462,34.079971,48,4.2,4.6,83,0x647179],
-  mikura:[139.589323,33.895691,20,9,7.6,41,0x71858a],
+  miike:[139.563627,34.079762,26.1,28.7,13.7,-24.26,0x837c6a],
+  mikura:[139.589323,33.895691,20,9,7.6,41,0x439e98],
   sokodo:[139.816438,33.122055,20,19,7.5,171,0x6a7b8b],
   aoga:[139.760019,32.447281,19,12,5,153,0x767879]
 };
@@ -331,6 +331,71 @@ function passengerHall(T,terminal,w,d){
   flush();
 }
 
+// The 49 m strip along the pier is the open walkway. The roughly square
+// footprint inland is the hall. Heights and the stepped roof profile are
+// estimated from the approach photograph, not measured elevations.
+function miikeHall(T,terminal,w,d,roof){
+  const {box,rod,tilt,flush}=batch(T,terminal,'terminal',false,'Plate');
+  const trim=0xe9e4d7,shadow=0x39434a;
+  box(0,-1.27,0,w-3,2.86,d-3,stone);
+  box(0,1.52,-2,w-6,3.2,d-9,shadow);
+  box(0,3.17,0,w-1.8,.45,d-1.8,ivory);
+  box(0,4.68,0,w-4.8,3.1,d-5.3,glass);
+  for(const side of [-1,1]){
+    const x=side*(w/2-1.4),z=side*(d/2-1.4);
+    box(0,3.85,z,w-2.5,1.4,.33,trim);
+    box(x,3.85,0,.33,1.4,d-2.5,trim);
+    box(0,5.66,side*(d/2-2.6),w-4.7,.19,.16,shadow);
+    for(let i=-3;i<=3;i++){
+      box(i*(w-6)/6,3.1,z-side*.6,.47,6.3,.49,ivory);
+      box(x-side*.6,3.1,i*(d-6)/6,.49,6.3,.47,ivory);
+      box(i*(w-6)/6,3.86,z+side*.18,.34,.22,.05,shadow);
+      box(x-side*.92,5.26,i*(d-6)/6,.18,1.63,.24,trim);
+    }
+  }
+  box(0,6.24,0,w,.42,d,trim);
+  // Shallow skirt below the tall, faceted central lantern.
+  for(let side=0;side<4;side++){
+    const yaw=side*Math.PI/2,s=Math.sin(yaw),c=Math.cos(yaw);
+    const half=(side%2?w:d)/2,span=side%2?d:w,run=half-3;
+    for(let j=0;j<10;j++){
+      const u=(j+.5)/10,r=half-run*u;
+      tilt(r*s,6.57+2.34*u,r*c,span-(span-6)*j/10,.34,Math.hypot(run,2.34)/10+.08,
+        roof,yaw,Math.atan2(2.34,run));
+    }
+    rod([s*half+c*span/2,6.77,c*half-s*span/2],[3*(s+c),9.12,3*(c-s)],.22,roof);
+  }
+  box(0,8.73,0,6.15,.51,6.15,roof);
+  const front=d/2;
+  for(const sign of [-1,1]){
+    rod([0,9.02,front],[sign*2.86,6.57,front],.53,trim);
+    tilt(sign*1.38,7.77,front-2,5,.24,3.76,roof,sign*Math.PI/2,.72);
+    for(let j=0;j<5;j++)box(sign*(j+.5)*.48,7.53-j*.19,front-.3,.49,1.94-j*.38,.3,shadow);
+  }
+  box(0,6.58,front,5.96,.43,.54,trim);
+  flush();
+  function crown(g,y,color){
+    const m=new T.Mesh(g,new T.MeshLambertMaterial({color}));
+    m.position.y=y;m.layers.enable(12);terminal.add(m);
+  }
+  crown(portRound(T,'Tube',1.3,4.5,3.93),10.83,0x605a50);
+  crown(portForm(T,'Dome',1.27,.77,1.27),12.78,0xb3bab9);
+}
+function miikeWalk(T,root,land,walk){
+  const passage=new T.Group();
+  passage.position.set(walk.x,land.ground(walk.x,walk.z),walk.z);
+  passage.rotation.y=7.2*Math.PI/180;
+  root.add(passage);
+  const {box,flush}=batch(T,passage,'covered-walk',false,'Plate');
+  for(const side of [-1,1]){
+    box(0,.045,side*1.2,49,.21,2.4,0x779889);
+    box(0,.06,side*2.51,49,.23,.22,0xbab7ab);
+    box(0,3.44,side*1.12,49,.25,2.37,0xabbcae);
+    box(0,3.36,side*2.23,49,.29,.17,0x6c9680);
+    for(let j=-6;j<=6;j++)box(j*4,1.53,side*1.72,.21,3.72,.21,ivory);
+  }
+  flush();
+}
 function station(T,parent,site,land){
   const [,,w,d,h,bearing,roof]=site.shape,{x,z}=site.anchor;
   const terminal=new T.Group();
@@ -338,6 +403,7 @@ function station(T,parent,site,land){
   terminal.rotation.y=(90-bearing)*Math.PI/180;
   parent.add(terminal);
   if(site.key==='motomachi')return passengerHall(T,terminal,w,d);
+  if(site.key==='miike')return miikeHall(T,terminal,w,d,roof);
   const {box,rod,flush}=batch(T,terminal,'terminal');
   const yokohama=site.key==='osanbashi',tokyo=site.key==='takeshiba';
   const levels=h>=7?2:1;
@@ -380,12 +446,10 @@ function station(T,parent,site,land){
   }
   if(site.key==='mikura'){
     for(const i of [-1,1]){
-      box(i*w*.255,h+.36,0,w*.55,.41,d+1.2,0x6a777a,-i*.16);
+      box(i*w*.255,h+.36,0,w*.55,.41,d+1.2,roof,-i*.16);
       for(let j=-2;j<=2;j++)box(i*w*.49,3.7,j*d*.23,.5,7.6,.5,stone);
     }
     box(0,h+1.2,0,.65,.4,d+1.25,steel);
-  }else if(site.key==='miike'){
-    for(let i=-5;i<=5;i++)box(i*4.2,h+.15,0,4.08,.56,d+1.28,0xa4adaa);
   }
   if(site.key==='niijima'){
     // Evacuation platform and open flights. Location within the site estimated.
@@ -435,11 +499,18 @@ export function izuLandmarks(T,chart,group,land,coast,local){
     const length=Math.hypot(b.x-a.x,b.z-a.z);
     if(!(length>5))continue;
     const [lon,lat]=shape,anchor=local(lon,lat);
+    const walk=key==='miike'&&local(139.5646198,34.0799708);
     sites.push({a,dx:(b.x-a.x)/length,dz:(b.z-a.z)/length,length,key,side,anchor,shape,apron,
+      walk:walk&&coast.inland(walk.x,walk.z)?walk:null,
       onLand:coast.inland(anchor.x,anchor.z)});
   }
   // Remove only the low-detail blocks corresponding to this model's footprint.
-  const replaces=(x,z)=>sites.some(s=>s.onLand&&Math.abs(x-s.anchor.x)<2&&Math.abs(z-s.anchor.z)<2);
+  const replaces=(x,z)=>sites.some(s=>{
+    if(s.onLand&&Math.abs(x-s.anchor.x)<2&&Math.abs(z-s.anchor.z)<2)return true;
+    if(!s.walk)return false;
+    const dx=x-s.walk.x;
+    return Math.abs(dx)<24.5&&Math.abs(z-s.walk.z+dx*.126)<2.3;
+  });
   function update(eye,low,finish,own=eye,tideOffset=0){
     for(const s of sites){
       const distance=Math.hypot(s.a.x-eye.x,s.a.z-eye.z);
@@ -447,6 +518,7 @@ export function izuLandmarks(T,chart,group,land,coast,local){
       if(visible&&!s.group){
         const root=new T.Group();root.name='izu-'+s.key;group.add(root);
         if(s.onLand)station(T,root,s,land);
+        if(s.walk)miikeWalk(T,root,land,s.walk);
         if(s.apron)marshal(T,root,s,land,coast,local);
         s.makeFinish=quay(T,root,s,land,coast);s.group=root;
       }

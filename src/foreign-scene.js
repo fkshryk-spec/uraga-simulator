@@ -152,11 +152,35 @@ function liberty(p){
     beam([-5,71,0],[-8,65,-3],3,3,bronze);beam([-6,64,-4],[-8,71,-4],4,1.3,bronze);
   });
 }
+// Keep the pitched roofs, walls and outward panes of the same Blender house
+// at middle distance. Skip subpixel details (mullions, gutters, window backs)
+// once per shared template, not per instance. Positions are in a unit plot.
+function villageProfile(g){
+  const {position,normal}=g.attributes,idx=g.index?.array;
+  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),keep=[];
+  for(let i=0;i<(idx?.length??position.count);i+=3){
+    const u=idx?idx[i]:i,v=idx?idx[i+1]:i+1,w=idx?idx[i+2]:i+2;
+    a.fromBufferAttribute(position,u);
+    b.fromBufferAttribute(position,v).sub(a);
+    c.fromBufferAttribute(position,w).sub(a);
+    if(b.cross(c).lengthSq()<.018**2)continue;
+    if(normal){
+      if(Math.abs(normal.getY(u))>.999)continue; // horizontal caps hidden below the roof
+      if(Math.abs(normal.getY(u))<.1&&normal.getX(u)*a.x+normal.getZ(u)*a.z<.38)continue;
+    }
+    keep.push(u,v,w);
+  }
+  if(keep.length)g.setIndex(keep);
+}
+// A mix of light plaster, concrete and weathered timber. The individual
+// finishes are illustrative, not attributes from the survey.
+const villagePaint=[0xaaa5a1,0xd8d6ce,0xb7bcb9,0xeee8df,0x968577,0xbbc5cb,0x938786,0xceba9f];
+
 // Surveyed detail takes precedence, even when a tile arrives mid-frame.
 // The chart gives an oriented envelope, not the actual roof or use. Replace
 // only nearby unresolved envelopes. Keep a single draw per Blender part.
-function harborDetail(group,land,districts,temperate){
-  const cottages=new Set();
+function harborDetail(group,land,districts,temperate,terraces){
+  const cottages=new Set(),profiles=new Set();
   let lastParts=false;
   const batches=[],selected=new Map();
   let lastKit,lastRevision,lastRelief,lastFerry,cx,cz;
@@ -166,6 +190,7 @@ function harborDetail(group,land,districts,temperate){
     batches.length=0;
     for(const m of cottages){m.removeFromParent();m.geometry.dispose();m.material.dispose();m.dispose();}
     cottages.clear();
+    profiles.clear();
     for(const district of selected.values())district.dirty=true;
     selected.clear();
   }
@@ -182,17 +207,18 @@ function harborDetail(group,land,districts,temperate){
     for(const district of districts){
       const rows=district.rows;
       // A district spans at most the diagonal of a 1,200 m square.
-      if(Math.hypot(rows[0].x-x,rows[0].z-z)>3250)continue;
+      if(Math.hypot(rows[0].x-x,rows[0].z-z)>(terraces?3750:3250))continue;
       for(const [index,row] of rows.entries()){
         const {w,d,h}=row;
         const dist=Math.hypot(row.x-x,row.z-z)-(selected.has(row)?85:0);
-        if(dist>(parts?1520:1150)||row.cliff||land.detailedAt?.(row.x,row.z)||land.iragoOccupied?.(row.x,row.z)||land.sakuraOccupied?.(row.x,row.z))continue;
+        if(dist>(parts?(terraces?1900:1520):1150)||row.cliff||land.detailedAt?.(row.x,row.z)||land.iragoOccupied?.(row.x,row.z)||land.sakuraOccupied?.(row.x,row.z))continue;
         const width=Math.max(w,d),depth=Math.min(w,d);
         const seed=Math.abs(Math.sin(row.x*.19+row.z*.44)*9743.7)%1;
         if(parts&&h>=4&&h<=13&&depth>=4.2&&width/depth<3.9&&width<=86){
           const shed=width>=30&&depth>=12;
-          if(shed||width<24&&depth<=16&&h<10.8){
-            const name=shed?'HarbourShed':h<5.4?'HarbourBungalow':seed>.45?'HarbourGable':'HarbourHip';
+          const block=terraces&&width>18&&depth>11&&seed>.56;
+          if(shed||!block&&width<(terraces?29:24)&&depth<=16&&h<10.8){
+            const name=shed?'HarbourShed':h<5.4?'HarbourBungalow':seed>(terraces ? .28 : .45)?'HarbourGable':'HarbourHip';
             nearby.push({row,index,district,name,dist,width,depth,seed});
           }
         }
@@ -204,17 +230,23 @@ function harborDetail(group,land,districts,temperate){
     candidates.sort((a,b)=>a.dist-b.dist);
     const nearest=candidates.slice(0,18);
     const large=new Set(nearest.map(p=>p.row));
-    const houses=nearby.filter(p=>!large.has(p.row)).sort((a,b)=>a.dist-b.dist).slice(0,156);
+    // Motomachi has several hundred footprints visible from the pier.
+    // Trade some near detailing for a much wider band of distinct rooflines.
+    const houses=nearby.filter(p=>!large.has(p.row)).sort((a,b)=>a.dist-b.dist).slice(0,terraces?536:156);
+    if(terraces)houses.forEach((p,i)=>{p.profile=i>=80;});
     if(!changed&&sameCoverage&&nearest.length+houses.length===selected.size&&
-       nearest.every(p=>selected.has(p.row))&&houses.every(p=>selected.has(p.row)))return;
+       nearest.every(p=>selected.has(p.row))&&houses.every(p=>selected.has(p.row)&&profiles.has(p.row)===!!p.profile))return;
     clear();
     const village=new Map();
     for(const item of houses){
-      if(!village.has(item.name))village.set(item.name,[]);
-      village.get(item.name).push(item);
+      const key=item.name+(item.profile?' · mid':'');
+      if(!village.has(key))village.set(key,[]);
+      village.get(key).push(item);
+      if(item.profile)profiles.add(item.row);
     }
     for(const [name,plots] of village){
-      const g=portForm(T,name);
+      const g=portForm(T,plots[0].name);
+      if(plots[0].profile)villageProfile(g);
       const m=new T.InstancedMesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),plots.length);
       m.name='Coast · '+name;m.layers.enable(12);m.receiveShadow=true;
       const part=new T.Object3D();
@@ -226,7 +258,9 @@ function harborDetail(group,land,districts,temperate){
         part.rotation.y=(90-bearing+(w<d?90:0))*Math.PI/180;
         part.updateMatrix();m.setMatrixAt(i,part.matrix);
         const c=new T.Color(row.palette[Math.floor(seed*row.palette.length)]);
-        m.setColorAt(i,c.lerp(new T.Color(0xffffff),.44).multiplyScalar(1.16));
+        if(terraces)c.setHex(villagePaint[Math.floor((seed*73%1)*villagePaint.length)]);
+        else c.lerp(new T.Color(0xffffff),.44).multiplyScalar(1.16);
+        m.setColorAt(i,c);
         selected.set(row,district);district.dirty=true;
       });
       m.computeBoundingSphere();group.add(m);cottages.add(m);
@@ -288,7 +322,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
       matrix:mesh.instanceMatrix.array.slice(),rgb:mesh.instanceColor.array.slice()});
   }
   // Restrict the temperate palette to the Japanese island charts.
-  const detail=harborDetail(group,land,districts,!!izu||['ikiTsushima','ryukyu'].includes(mode));
+  const detail=harborDetail(group,land,districts,!!izu||['ikiTsushima','ryukyu'].includes(mode),mode==='izuRun');
   const scenery=shoreNeighborhood(T,group,chart,mode,chart.toLocal??project,land,coast,cells);
   // Hillside homes sit on a horizontal plinth. Keep the window storeys
   // at their original height instead of stretching them down a cliff.
@@ -330,9 +364,12 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
             row.stepped=highPoint-lowPoint>1.35;
             if(terraces&&row.stepped&&!row.cliff){
               const drop=highPoint-lowPoint;
-              row.pad=[lowPoint+drop*.5-.67,drop+1.45];
+              // Recess the uphill side into the slope to limit tall exposed
+              // bases under the downhill windows.
+              const setback=Math.min(drop*.35,row.h*.18,1.35);
+              row.pad=[lowPoint+(drop-setback)*.5-.67,drop-setback+1.45];
               matrix[j+5]=row.h+.53;
-              matrix[j+13]=highPoint+row.h*.5-.19;
+              matrix[j+13]=highPoint-setback+row.h*.5-.19;
               continue;
             }
             highPoint=Math.min(highPoint,base+row.h*.35);
@@ -389,7 +426,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
       }
       mesh.count=range>(low?6500:11000)?0:range>(low?2300:4500)?district.tall:district.count??rows.length;
       mesh.visible=mesh.count>0;
-      if(district.pads)district.pads.visible=mesh.visible&&range<(low?2000:3900);
+      if(district.pads)district.pads.visible=district.pads.count>0&&range<(low?2000:3900);
     }
   }
   update.dispose=detail.clear;

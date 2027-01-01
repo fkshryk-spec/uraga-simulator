@@ -53,7 +53,30 @@ for(const key of ['motomachi','miike','mikura']){
  }
  assert.ok(cluster?.visible,key);
  assert.ok(cluster.getObjectByName('RdCL')?.geometry.index.count>0,key);
+ const edges=cluster.getObjectByName('RdCL-edges')?.geometry;
+ assert.ok(edges?.index.count>0,key);
+ const {position:bank,color}=edges.attributes;
+ assert.equal(bank.count,color.count);
+ assert.ok(bank.array.every(Number.isFinite));
+ if(key==='mikura'){
+   const wall=[];
+   for(let i=0;i<bank.count;i++)if(color.getZ(i)>color.getX(i)){
+     const x=bank.getX(i),z=bank.getZ(i),h=bank.getY(i);
+     assert.ok(s.coast.inland(x,z));
+     assert.ok(Math.abs(h-land.ground(x,z))<1.7,'cut must follow land');
+     wall.push(h);
+   }
+   assert.ok(Math.max(...wall)-Math.min(...wall)>20,'ascending branch above port');
+ }
  assert.ok(cluster.getObjectByName('shore-Canopy')?.count>0,key);
+ if(key==='miike'){
+   const grove=cluster.getObjectByName('shore-Canopy'),hall=chart.toLocal(139.563627,34.079762);
+   for(let i=0;i<grove.count;i++){
+     const a=grove.instanceMatrix.array,x=a[i*16+12],z=a[i*16+14];
+     if(z<hall.z-25&&z>hall.z-200&&x<hall.x-49&&x>hall.x-135)
+       assert.ok(land.ground(x,z)>15.6,'Miike lower bluff should be exposed');
+   }
+ }
  const street=cluster.getObjectByName('RdCL').geometry.attributes.position;
  for(let i=0;i<street.count;i+=25)assert.ok(Math.abs(street.getY(i)-land.ground(street.getX(i),street.getZ(i))-.15)<.22,key);
  update(eye,true,null,eye);

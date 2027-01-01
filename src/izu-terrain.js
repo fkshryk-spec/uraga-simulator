@@ -1,4 +1,5 @@
 import berths from '../data/izu-berths.json' with {type:'json'};
+import {izuSlope} from './izu-coast.glsl.js';
 import {rimTiles} from './izu-rim.js';
 
 // Visual subdivision of *existing* GSI water/land boundaries. Neither the
@@ -152,4 +153,5 @@ export const izuFinish=`
     }
     diffuseColor.rgb=relief;
   }
+${izuSlope}
 `;

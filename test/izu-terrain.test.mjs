@@ -48,6 +48,12 @@ test('pier equipment, sloping protection and reef centres stay specific to each 
       const rock=site.getObjectByName('kurama-ne');
       if(key==='miike'){
         assert.ok(rock?.count>100);
+        const walk=site.getObjectByName('covered-walk');
+        assert.ok(walk?.count>=30);
+        assert.ok(walk.instanceMatrix.array.every(Number.isFinite));
+        const tops=terminal.parent.children.filter(m=>m.isMesh&&!m.isInstancedMesh);
+        assert.ok(tops.some(m=>m.position.y>12),'Miike roof cap');
+        assert.ok(tops.some(m=>m.position.y>10&&m.position.y<12),'Miike lantern');
         rock.updateWorldMatrix(true,false);
         const matrix=new T.Matrix4(),v=new T.Vector3();
         for(let i=0;i<rock.count;i++){

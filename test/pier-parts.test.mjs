@@ -60,6 +60,45 @@ test('pier module decoder · fitted outlines, industrial sites and passenger ter
   update(eye,false,null,eye);
   assert.equal(total(),0);
   update.dispose();
+  // Real chart footprints seen from the Motomachi approach. Use a level
+  // test surface to isolate replacement, visibility and triangle budgets.
+  const town=JSON.parse(readFileSync(new URL('../data/izuRun.json',import.meta.url))).buildings;
+  const toLocal=(lon,lat)=>({x:(lon-139.34574)*91400,z:(34.75127-lat)*111000});
+  const group=new T.Group(),terrain={ground:()=>5,revision:1};
+  const street=waterfront({buildings:town,toLocal,elevation:true},group,terrain,{inland:()=>true},null,'izuRun');
+  const active=()=>group.children.filter(c=>c.name.startsWith('Coast · Harbour'));
+  const summary=()=>active().map(c=>[c.name,c.count,c.geometry.index.count/3]);
+  street(eye,false,null,eye);
+  const metrics=summary();
+  const count=metrics.reduce((n,[,k])=>n+k,0);
+  const tris=metrics.reduce((n,[,k,t])=>n+k*t,0);
+  const control=new T.Group();
+  const conventional=waterfront({buildings:town,toLocal,elevation:true},control,terrain,{inland:()=>true},null,'ikiTsushima');
+  conventional(eye,false,null,eye);
+  const original=control.children.filter(c=>c.name.startsWith('Coast · Harbour'));
+  const originalTris=original.reduce((n,c)=>n+c.count*c.geometry.index.count/3,0);
+  assert.ok(tris<=originalTris,'wider coverage within the conventional house triangle budget');
+  conventional.dispose();
+  assert.ok(count>420&&count<=536);
+  assert.ok(tris<100000&&metrics.length<=8);
+  const lod=active().filter(m=>m.name.endsWith(' · mid'));
+  assert.ok(lod.length>=2&&lod.every(m=>m.geometry.index.count/3<110));
+  assert.ok(lod.every(m=>m.geometry.userData.blender.startsWith('Harbour')));
+  for(const m of lod){
+    const pos=m.geometry.attributes.position;
+    const ys=Array.from(m.geometry.index.array,j=>pos.getY(j));
+    assert.ok(Math.max(...ys)>.47&&Math.min(...ys)<-.45,'keep ridge and plinth');
+  }
+  assert.ok(active().every(m=>m.instanceMatrix.array.every(Number.isFinite)));
+  street(eye,true,null,eye);
+  assert.equal(active().length,0);
+  street(eye,false,null,eye);
+  assert.deepEqual(summary(),metrics);
+  terrain.revision++;
+  terrain.detailedAt=()=>true;
+  street(eye,false,null,eye);
+  assert.equal(active().length,0,'no middle-distance duplicate atop streamed detail');
+  street.dispose();
   const geometry=portForm(T,'Plate',44,5,8);
   assert.equal(geometry.userData.blender,'Plate');
   const size=geometry.boundingBox.getSize(new T.Vector3());
