@@ -26,6 +26,19 @@ for(const [key,[n,before,after,hash]] of Object.entries(snapshots)){
     const {polygons,elevation:{grids}}=JSON.parse(readFileSync(new URL('../data/'+key+'.json',import.meta.url),'utf8'));
     const original=grids.slice(0,n);
     const previous=structuredClone(polygons);
+    if(key==='ryukyu'){
+      // Undo only the two documented pontoon-site corrections. The original
+      // checksum below still pins every other vertex and every primary grid.
+      const n=previous[802],k=previous[858];
+      const i=n.findIndex(([x,y])=>x===130.992007&&y===30.732203);
+      const j=k.findIndex(([x,y])=>x===130.56358&&y===31.590705);
+      assert.ok(i>=0&&j>=0);
+      assert.deepEqual(n.splice(i+1,7),[[130.991364,30.73196],[130.990028,30.731457],
+        [130.989792,30.731637],[130.989363,30.731212],[130.988606,30.730664],
+        [130.987684,30.729986],[130.987393,30.730064]]);
+      assert.deepEqual(k.splice(j+1,1,[130.564108,31.590716],[130.564112,31.590619],
+        [130.563588,31.590605]),[[130.56358,31.590605]]);
+    }
     if(key==='izuRun'||key==='ogasawara'){
       // Independently pin the WA-derived new shoreline, then check that
       // removing these exact points recovers every original vertex.

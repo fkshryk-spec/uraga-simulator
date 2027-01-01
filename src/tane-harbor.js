@@ -9,14 +9,14 @@ export function islandFrame(chart,port){
   const point=(u,v)=>({x:x+tx*u-tz*v,z:z+tz*u+tx*v});
   return {x,z,angle,point,inside(px,pz){
     const d=(px-x)*tx+(pz-z)*tz,r=(pz-z)*tx-(px-x)*tz;
+    if(port.pontoon==='minami')return d>=-94&&d<38&&Math.abs(r)<90;
+    if(port.pontoon==='nishi')return d>=-35&&d<125&&Math.abs(r)<85;
     return Math.abs(d)<112&&r>=-3&&r<70;
   }};
 }
 // The rotations bring each source GLB's quay into an east-facing local frame.
 // Offsets and scale are illustrative. The real berth layout is unverified.
 export const islandModels={
-  kagoshimaSouth:{asset:'kametoku',rotation:1.82450,x:-10,scale:1,apron:59,store:-68},
-  nishinoomote:{asset:'wadomari',rotation:3.75867,x:9,scale:1,apron:-52,store:67},
   miyanouraYaku:{asset:'yoron',rotation:1.56052,x:-6,scale:1.08,apron:56,store:-62},
   anbo:{asset:'kametoku',rotation:1.82450,x:5,scale:.76,apron:-56,store:62},
   nishiFreight:{asset:'kametoku',rotation:1.82450,x:-5,scale:.86,apron:55,store:-67}

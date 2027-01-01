@@ -100,6 +100,13 @@ function voyage(part){
     peak=Math.max(peak,b.speed/KNOT);
   }
   assert.ok(!sim.ended&&sim.west.arrived&&sim.mooring,JSON.stringify({part,ended:sim.ended,time:sim.time}));
+  if(port.pontoon){
+    assert.equal(sim.mooring.edge.key,'tane-'+port.key);
+    assert.ok(dist(sim.own,path.at(-1))<10,'stop alongside the pontoon, not an adjacent berth');
+    assert.ok(Math.cos(b.heading)*-dz+Math.sin(b.heading)*dx>.98,'aligned with the actual boarding face');
+    if(process.env.TANE_REVIEW)console.log(JSON.stringify({part,face:sim.mooring.edge.key,heading:b.heading/rad,
+      speedKt:b.speed/KNOT,offTarget:dist(sim.own,path.at(-1)),gap:landingAt(sim).gap,time:sim.time}));
+  }
   assert.ok(dist(sim.own,path.at(-1))<55);
   return peak;
 }
@@ -141,4 +148,28 @@ test('新港発055°の貨物フェリーが西之表でスラスター使用後
   }
   assert.ok(resumed&&!sim.ended&&sim.west.arrived&&sim.mooring,JSON.stringify({pulseAt,resumed,ended:sim.ended,time:sim.time}));
   assert.ok(dist(sim.own,path.at(-1))<55);
+});
+
+test('高速船浮桟橋で停止したまま開始し、手動で離岸できる。入港開始は沖で前進',()=>{
+  for(const part of [210,211,212,213]){
+    const s=start(part),b=s.own,dock=tanePort(part),face=landingAt(s);
+    assert.equal(face.edge.key,'tane-'+dock.key);
+    assert.ok(face.parallel&&face.gap>2&&face.gap<3.8);
+    assert.ok(Math.abs(face.along-face.len*.5)<1);
+    assert.ok(Math.abs(face.len-40)<1);
+    assert.ok(Math.abs(b.heading/rad-(part===213?209:89))<2.5);
+    assert.equal(b.speed,0);
+    advanceFrame(s,4);
+    assert.ok(!s.mooring&&!s.ended);
+    commandSpeed(b,3);advanceFrame(s,8);
+    assert.ok(b.speed>0&&!s.ended);
+    assert.ok(start(taneApproach(part)).own.speed>0);
+  }
+});
+test('鹿児島東側の開口を通り、西之表は中央地区の南を回って北東へ入る',()=>{
+  const out=taneTrack(210),back=taneTrack(213);
+  assert.deepEqual(out,[...back].reverse());
+  assert.ok(out.some(([x,y])=>x>130.573&&x<130.574&&y>31.5915&&y<31.5932));
+  assert.ok(out.some(([x,y])=>x>130.985&&x<130.988&&y<30.729));
+  assert.ok(out.at(-1)[1]>out.at(-2)[1]);
 });

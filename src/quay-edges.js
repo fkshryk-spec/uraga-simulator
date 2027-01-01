@@ -37,6 +37,13 @@ function portData(sim){
     const [{x,z},{x:u,z:v}]=face.map(p=>map(...p)),l=Math.hypot(u-x,v-z);
     piers.push({key:(sim.mode==='izuRun'?'izu-':'sado-')+key,x,z,u,v,nx:side*(z-v)/l,nz:side*(u-x)/l,height:3});
   }
+  // Only the designated outer face accepts lines. Keep the gangway and
+  // all other fixture edges out of automatic mooring.
+  if(sim.mode==='ryukyu')for(const p of chart?.ports??[]){
+    if(!p.pontoon||!p.taneQuay)continue;
+    const [{x,z},{x:u,z:v}]=p.taneQuay.map(q=>map(...q)),l=Math.hypot(u-x,v-z);
+    piers.push({key:'tane-'+p.key,x,z,u,v,nx:(v-z)/l,nz:(x-u)/l,height:1.55});
+  }
   if(islands)for(const [key,{a,b,height}] of Object.entries(ikiPorts)){
     const {x,z}=map(...a),{x:u,z:v}=map(...b),l=Math.hypot(u-x,v-z);
     ports.push({x,z});

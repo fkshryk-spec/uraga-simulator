@@ -92,9 +92,9 @@ function chartCoast(chart,mode){
     const toMap=([lon,lat])=>{const p=toLocal(lon,lat);return [p.x,p.z];};
     const [w,s,e,n]=chart.bounds;
     const geography={toLocal,closed:chart.toLocal?[]:closedAreas(mode,chart.bounds,project),polygons:regions[mode].pack==='bay'?tokyoCoast.polygons:chart.polygons.map(r=>r.map(toMap)),bounds:[...toMap([w,n]),...toMap([e,s])],elevation:chart.elevation,mode:regions[mode].pack??mode};
-    if(chart.nishi){
+    if(chart.nishi||chart.minami){
       geography.terrainCount=geography.polygons.length;
-      geography.polygons.push(...chart.nishi.outlines.map(r=>r.map(toMap)));
+      for(const site of [chart.nishi,chart.minami])if(site)geography.polygons.push(...site.outlines.map(r=>r.map(toMap)));
     }
     if(chart.hazards)geography.hazards=chart.hazards;
     foreignCoasts.set(chart.polygons,{geography,index:makeCoast(geography)});
@@ -457,13 +457,14 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   const limit=mode==='suez'||mode==='redSea'&&part===1?(ships[ship].model==='tanker'&&ships[ship].draft>44*.3048?14:16)/1.852:
     mode==='bosporus'||mode==='dardanelles'||mode==='redSea'&&part===2||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
   if(mode==='aden'&&part<2)epoch=Math.floor(epoch/86400000)*86400000+60000*groupDeparture(part,groupKnots);
-  const knots=route.sado?(route.sado.quay?0:3):route.izu?(route.izu.quay?0:route.izu.site.key==='aoga'?2:4):sd?(sd.tide||sd.quay||sd.stop?0:sd.near||sd.returning?4:sd.atata?3:8):route.nagoya?(route.nagoya.face?0:5):route.iseFerry?(part>=185?13:4):route.sakura?3:route.tane?(ship==='jetfoil30'?3:4):mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
+  const knots=route.sado?(route.sado.quay?0:3):route.izu?(route.izu.quay?0:route.izu.site.key==='aoga'?2:4):sd?(sd.tide||sd.quay||sd.stop?0:sd.near||sd.returning?4:sd.atata?3:8):route.nagoya?(route.nagoya.face?0:5):route.iseFerry?(part>=185?13:4):route.sakura?3:route.tane?(ship==='jetfoil30'?(route.floatStart?0:3):4):mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
   const startHeading=route.initialHeading??heading;
   const own=setCruise(createBoat(ships[ship],pos.x,pos.z,startHeading),mode==='syowa'?[6,5,6.65,0,3][part]:kimitsu?2:exercise?.approach?2:chibaQuay||exercise?0:knots);
   if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;
   const sim={ships,coast:index,own,traffic:[],mode,trip:{},trail:[{...pos}],time:0,frameRemainder:0,
     zone:{id:null,limit:false,distance:0},over:false,ended:null,
     west:{route,main,westPath,path,travel,flow,hashihama,geography,loop:mode==='awaji',started:false,arrived:false}};
+  if(route.floatStart)sim.castOff=true;
   sim.freeSailing=free||!!route.nagoya?.face||!!sd?.quay||!!sd?.tide||!!sd?.stop;
   if(route.nagoya||sd)sim.west.part=part;
   if(sd?.mode==='bisan')sim.west.islandRev=2;

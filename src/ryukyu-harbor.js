@@ -65,7 +65,7 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
   function secondary(chart,camera){
     if(chartFrame!==chart){
       chartFrame=chart;frames=chart?inletFrames(chart):[];
-      if(chart?.nishi)frames.push({key:'nishi',...chart.toLocal(...chart.nishi.origin)});
+      for(const key of ['nishi','minami'])if(chart?.[key])frames.push({key,...chart.toLocal(...chart[key].origin)});
     }
     const frame=frames?.find(p=>packs[p.key]&&Math.hypot(camera.x-p.x,camera.z-p.z)<(diversionKey===p.key?5600:4900));
     if(frame?.key!==diversionKey){
@@ -98,6 +98,7 @@ export function ryukyuHarbors(T,{scene,readPack,decode,loadSurface,packs=RYUKYU_
       let wanted,centre;
       if(chart)for(const port of chart.ports){
         const {key,lon,lat,taneQuay}=port;
+        if(port.pontoon)continue;
         if(frames.some(f=>f.key===key))continue;
         if(!Object.hasOwn(packs,islandModels[key]?.asset??key))continue;
         const p=chart.toLocal(lon,lat);

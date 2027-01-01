@@ -22,10 +22,10 @@ async function decode(key){
   return scene;
 }
 
-test('5か所の追加埠頭でGLBの旅客棟、上屋、岸壁、車両待機場が陸側に載る',async()=>{
+test('宮之浦・安房・貨物の3埠頭でGLBの旅客棟、上屋、岸壁、車両待機場が陸側に載る',async()=>{
   readParts(await decode('harbor/pier'));
   const packs=Object.fromEntries(Object.values(islandModels).map(({asset})=>[asset,'ryukyu/'+asset]));
-  for(const part of [216,217,218,219,224]){
+  for(const part of [217,218,224]){
     const s=startWest(ships,'ryukyu',undefined,'archive',part),chart=s.west.route.chart;
     const port=chart.ports.find(p=>p.key===tanePort(part,true).key);
     const frame=islandFrame(chart,port);
@@ -49,5 +49,47 @@ test('5か所の追加埠頭でGLBの旅客棟、上屋、岸壁、車両待機�
     }
     layer.dispose();
     assert.equal(scene.children.length,0);
+  }
+});
+
+test('両港で専用GLBを一度だけ表示し、桟橋の両端と接岸面、陸判定を照合する',async()=>{
+  const packs={minami:'ryukyu/minami',nishi:'ryukyu/nishi'};
+  for(const part of [210,213]){
+    const s=startWest(ships,'ryukyu',undefined,'archive',part),chart=s.west.route.chart;
+    const {a,b,pontoon}=tanePort(part);
+    const scene=new T.Scene(),layer=ryukyuHarbors(T,{scene,packs,decode,loadSurface:()=>({})});
+    for(let i=0;i<3;i++){
+      layer.update(chart,s.own,1);await new Promise(r=>setImmediate(r));
+    }
+    assert.equal(scene.children.length,1);
+    const site=scene.children[0],mesh=site.getObjectByName('Float');
+    assert.ok(mesh&&site.name.startsWith(pontoon));
+    assert.ok(site.getObjectByName(part===210?'Terminal':'FerryTerminal'));
+    scene.updateMatrixWorld(true);
+    const positions=mesh.geometry.attributes.position,point=new T.Vector3();
+    const from=chart.toLocal(...a),to=chart.toLocal(...b);
+    const length=Math.hypot(to.x-from.x,to.z-from.z),dx=(to.x-from.x)/length,dz=(to.z-from.z)/length;
+    for(const coords of [a,b]){
+      const q=chart.toLocal(...coords);let error=Infinity;
+      for(let i=0;i<positions.count;i++){
+        point.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
+        error=Math.min(error,Math.hypot(point.x-q.x,point.z-q.z));
+      }
+      // The rubber strips at Minami stop just short of both corners.
+      if(pontoon==='minami'){
+        let pad=Infinity;
+        for(let i=0;i<positions.count;i++){
+          point.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
+          const x=point.x-q.x,z=point.z-q.z;
+          if(Math.abs(dx*x+dz*z)<2)pad=Math.min(pad,Math.abs(dz*x-dx*z));
+        }
+        assert.ok(pad<.002&&error<.27,JSON.stringify({pontoon,pad,error}));
+      }else assert.ok(error<.02,JSON.stringify({pontoon,error}));
+      assert.ok(chart[pontoon].outlines.some(r=>r.some(v=>v[0]===coords[0]&&v[1]===coords[1])));
+    }
+    const centre=chart.toLocal((a[0]+b[0])*.5,(a[1]+b[1])*.5);
+    assert.ok(s.coast.inland(centre.x+(centre.x-s.own.x)*.5,centre.z+(centre.z-s.own.z)*.5));
+    assert.ok(!s.coast.ground(s.own));
+    layer.dispose();assert.equal(scene.children.length,0);
   }
 });
