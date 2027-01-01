@@ -15,11 +15,11 @@ const terms={
 };
 const classes={
   transport80:['current','jp','transport'],transport120:['current','jp','transport'],
-  usCarrierFord:['current','us','carrier'],lha257:['current','us','assault'],opv90:['current','uk','patrol'],usCarrier:['current','us','carrier'],usCruiser:['current','us','cruiser'],
-  asev:['planned','jp','escort'],kurofune:['historical','us','paddle'],
-  mikasa:['historical','jp','battleship'],yamato263:['historical','jp','large'],
-  shimakaze:['historical','jp','destroyer'],yukikaze:['historical','jp','destroyer','A'],
-  hibiki:['historical','jp','destroyer','B']
+  carrier337:['current','us','carrier'],lha257:['current','us','assault'],opv90:['current','uk','patrol'],usCarrier:['current','us','carrier'],usCruiser:['current','us','cruiser'],
+  escort190:['planned','jp','escort'],kurofune:['historical','us','paddle'],
+  historic132:['historical','jp','battleship'],historic263:['historical','jp','large'],
+  destroyer129:['historical','jp','destroyer'],destroyer118a:['historical','jp','destroyer','A'],
+  destroyer118b:['historical','jp','destroyer','B']
 };
 for(const id of ['escort','escort133','escort150','escort161','escort248'])classes[id]=['current','jp','escort'];
 for(const id of periodKeys)classes[id]=['historical','jp',ships[id].carrierType,'· '+(ships[id].carrierPeriod||ships[id].periodExtra)];

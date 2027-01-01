@@ -4,6 +4,7 @@ import {gl,labelControls} from './ghost-language.js';
 import {validAlias} from './ghost-alias.js';
 import {meetControls} from './ghost-meet.js';
 import {signalControls} from './ghost-signals.js';
+import {readTow,towControls} from './ghost-tow.js';
 // No free text or user-selected asset names on the wire.
 const types=[
  ['cargo','貨物船'],['ferry145','フェリー'],['tanker','タンカー'],['container','コンテナ船'],
@@ -96,7 +97,7 @@ export function ghostSession(el,signal,tideAt){
   toast.hidden=true;document.body.append(toast);
   const peers=new Map(),hud=raftPanel(),blocked=()=>offline&&!local.checked;
   local.disabled=typeof BroadcastChannel==='undefined';
-  let reset=null,lastFrame=null,hosted=null;
+  let reset=null,lastFrame=null,hosted=null,wasTug=false;
   function clearPair(key,message,forget=true){
     if(!key)return;
     const r=peers.get(key);
@@ -108,7 +109,7 @@ export function ghostSession(el,signal,tideAt){
   }
   function begin(key){
     const r=peers.get(key);
-    if(!owner||!r?.solid||owner.ghostRaft||hosted)return;
+    if(!owner||!r?.solid||owner.ghostRaft||hosted||owner.asdAssist||tow.active)return;
     if(!share.checked||!positionMessage(id,shipRef,anchor,0,1))
       return notice(gl('横付けには「自船も表示する」が必要です。','Enable Share my ship to come alongside.'));
     if(owner.mooring||owner.moored||owner.dock||owner.anchor)return notice(gl('先に係留や投錨を解除してください。','Cast off or weigh anchor first.'));
@@ -125,6 +126,7 @@ export function ghostSession(el,signal,tideAt){
   let locate=null;
   const meeting=meetControls(el,q,()=>locate?.(),signal);
   const signals=signalControls(el,signal,peers);
+  const tow=towControls(el,signal,notice);
   labelControls(el,signal);
   window.addEventListener('uraga-language',()=>{button.textContent=enabled?gl('切断する','Disconnect'):gl('接続する','Connect');},{signal});
   let enabled=false,link=null,online=false,id='',owner,shipRef,lastSent=0,lastNotice='',expires=0,offline=!navigator.onLine;
@@ -133,7 +135,7 @@ export function ghostSession(el,signal,tideAt){
   function detach(){
     if(owner)delete owner.silenceGhost;
     if(owner){delete owner.solidifyGhost;delete owner.ghosts;delete owner.ghostRaft;delete owner.ghostSelf;delete owner.beginGhostRaft;}
-    owner=null;shipRef=null;hud.show(null);reset=lastFrame=hosted=null;
+    owner=null;shipRef=null;hud.show(null);reset=lastFrame=hosted=null;wasTug=false;tow.reset();
   }
   function retire(){
     signals.reset();
@@ -144,15 +146,16 @@ export function ghostSession(el,signal,tideAt){
   }
   function receive(a){
     if(!Array.isArray(a)||a[0]===id||!keyOK(a[0]))return;
-    if(a.length===1){peers.delete(a[0]);return;}
+    if(a.length===1){tow.clear(a[0]);peers.delete(a[0]);return;}
     if(a[1]===-1){signals.receive(a);return;}
+    if(a[1]===-2){if(owner&&online&&share.checked)readTow(peers.get(a[0]),a,id,performance.now());return;}
     const p=positionReport(a,Date.now());if(!p||!owner)return;
     const old=peers.get(p.id),now=performance.now();
     if(!old&&peers.size>=512)return;
     if(old&&p.time<=old.next.time)return;
     const d=relative(anchor,p).d;
     if(d>90000){peers.delete(p.id);return;}
-    const continuous=old&&p.model===old.next.model&&p.time-old.next.time<=(local.checked?15000:ttl)&&
+    const continuous=old&&p.model===old.next.model&&p.length===old.next.length&&p.beam===old.next.beam&&p.time-old.next.time<=(local.checked?15000:ttl)&&
       relative(old.next,p).d<=50+.045*(p.time-old.next.time)*Math.max(p.rate,old.next.rate);
     peers.set(p.id,Object.assign(continuous?old:{silenced:old?.silenced,limit:old?.limit},
       {next:p,prev:continuous?old.next:p,at:now,solid:!!(continuous&&old.solid),last:continuous?old.last:null}));
@@ -161,7 +164,7 @@ export function ghostSession(el,signal,tideAt){
     if(!enabled||blocked()||link||!owner)return;
     id=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
     link=(local.checked?connectLocal:connectGhosts)(id,receive,v=>{
-      if(!v)signals.reset();
+      if(!v){signals.reset();tow.reset();}
       online=v;if(!v){clearPair(owner?.ghostRaft?.id||hosted);lastFrame=null;peers.clear();if(owner)owner.ghosts=[];notice(gl('共有回線が切れました。単独で操船を続けます。',"Connection lost. Continuing solo."));}
     });
   }
@@ -173,7 +176,7 @@ export function ghostSession(el,signal,tideAt){
   }
   button.onclick=()=>{enabled=!enabled;update();};
   share.onchange=()=>{
-    if(!share.checked)signals.visible(false);
+    if(!share.checked){signals.visible(false);tow.reset();for(const r of peers.values())delete r.tow;}
     if(!share.checked)clearPair(owner?.ghostRaft?.id||hosted,gl('共有停止 · 横付け解除','Sharing stopped · Raft released'));
     if(!share.checked&&link&&lastSent)link.send([id]);
     lastSent=0;
@@ -186,13 +189,14 @@ export function ghostSession(el,signal,tideAt){
     if(offline){retire();notice(gl('オフラインのため、取得済みの情報で操船を続けます。',"Offline. Sailing with cached data."));}
     else notice(gl('接続が戻りました。',"Back online."));
   };
-  const stop=()=>{terminate();hud.bar.remove();toast.remove();meeting.dispose();signals.dispose();};
+  const stop=()=>{terminate();hud.bar.remove();toast.remove();meeting.dispose();signals.dispose();tow.dispose();};
   window.addEventListener('offline',offlineChanged,{signal});
   window.addEventListener('online',offlineChanged,{signal});
   window.addEventListener('pagehide',terminate,{signal});
   signal?.addEventListener('abort',stop,{once:true});
   function solidifyGhost(key,solid=true){
     const r=peers.get(key);
+    if(!solid){tow.clear(key);if(r)delete r.tow;}
     if(!solid&&(owner?.ghostRaft?.id===key||hosted===key||r?.next.raft?.id===id)){
       clearPair(key,gl('ゴーストに戻しました。目差し横付けを解除しました。','Ghost restored. Alongside link released.'));return;
     }
@@ -207,14 +211,22 @@ export function ghostSession(el,signal,tideAt){
     if(!enabled||blocked()||!online)meeting.draw(position(),false,now);
     if(blocked()){describe(gl('オフライン · 取得済みの情報で操船中',"Offline · Sailing with loaded data"));return false;}
     if(!enabled){describe(gl('未接続 · 単独で操船中',"Disconnected · Sailing solo"));return false;}
+    const tug=s.asdAssist?.tug;
+    if(owner===s&&wasTug!==!!tug){
+      // Change control stations without disconnecting from the shared area.
+      // Drop the former craft's links and sweep history, not its local peers.
+      shipRef=ship;s.ghostRaft=null;hosted=reset=lastFrame=null;hud.show(null);tow.reset();
+      for(const r of peers.values()){r.last=null;delete r.tow;}
+    }
     if(owner!==s||shipRef!==ship){
       if(owner)retire();
       owner=s;shipRef=ship;
       Object.defineProperty(s,'silenceGhost',{configurable:true,value:(key,silent)=>{
-        const row=peers.get(key);if(row){row.silenced=!!silent;row.call=0;}
+        const row=peers.get(key);if(row){row.silenced=!!silent;row.call=0;if(silent){tow.clear(key);delete row.tow;}}
       }});
       Object.defineProperties(s,{ghostRaft:{value:null,writable:true,configurable:true},beginGhostRaft:{value:begin,configurable:true},ghostSelf:{value:{},configurable:true},ghosts:{value:[],writable:true,configurable:true},solidifyGhost:{value:solidifyGhost,configurable:true}});
     }
+    wasTug=!!tug;if(tug)heading=tug.heading;
     anchor=position();
     if(!allowed(anchor.lon,anchor.lat)){
       if(link)retire();meeting.draw(null,false,now);describe(gl('この海域では共有を休止します',"Sharing is paused in this area"));return false;
@@ -227,7 +239,7 @@ export function ghostSession(el,signal,tideAt){
     const list=crewAt(peers,anchor,now,range.value==='all',local.checked?15000:ttl);
     const dt=play&&lastFrame!=null?Math.min(.35,(now-lastFrame)/1000):0;
     lastFrame=now;
-    const v=velocity(s,heading,play,north);
+    const v=tug?{vx:play?tug.vx:0,vz:play?tug.vz:0}:velocity(s,heading,play,north);
     const focus=s.ghostRaft?.id||hosted;
     const partner=list.find(g=>g.id===focus);
     const remoteLost=gl('相手の共有・実体化が解除されました。単独で航海を続けます。','Ship disconnected or returned to ghost. Continuing solo.');
@@ -261,8 +273,14 @@ export function ghostSession(el,signal,tideAt){
       const row=peers.get(g.id);
       signals.decorate(g,row,now);
       g.solid=row.solid;
-      let protectedPair=s.ghostRaft?.id===g.id&&s.ghostRaft.phase!=='approach';
-      if(!s.ghostRaft&&g.solid&&g.raft?.id===id&&g.raft.phase!=='clear'&&(!hosted||hosted===g.id)){
+    }
+    const assist=tow.frame({s,ship,list,peers,v,heading,rate,now,dt,play,hosted,north,shared:share.checked&&!!msg});
+    const origin=tug??s.own;
+    for(const g of list){
+      const row=peers.get(g.id);
+      g.solid=row.solid;
+      let protectedPair=s.asdAssist?.id===g.id||assist===g.id||s.ghostRaft?.id===g.id&&s.ghostRaft.phase!=='approach';
+      if(!tug&&!assist&&!s.ghostRaft&&g.solid&&g.raft?.id===id&&g.raft.phase!=='clear'&&(!hosted||hosted===g.id)){
         const m=alignment(ship,heading,v,g,rate);
         if(m.parallel&&m.slow&&m.gap>=-.6&&m.gap<=5){
           protectedPair=m.canTie||g.raft.phase!=='approach';
@@ -275,18 +293,19 @@ export function ghostSession(el,signal,tideAt){
         row.last={x:g.x,z:g.z,time:now};
       }else row.last=null;
       if(north)g.heading/=rad;
-      else {g.x+=s.own.x;g.z+=s.own.z;}
+      else {g.x+=origin.x;g.z+=origin.z;}
     }
     if(!shown)hud.show(null);
-    Object.assign(s.ghostSelf,{id,length:ship.length,beam:ship.beam,heading,x:north?0:s.own.x,z:north?0:s.own.z});
+    Object.assign(s.ghostSelf,{id,length:ship.length,beam:ship.beam,heading,x:north?0:origin.x,z:north?0:origin.z});
     s.ghosts=list;
     const near=list.some(g=>g.d<600);
-    if(share.checked&&msg&&(signals.pending||now-lastSent>=(near?300:step))){
+    if(share.checked&&msg&&(tow.pending||signals.pending||now-lastSent>=(near?300:step))){
       const output=shift&&shift!=='lost'?positionMessage(id,ship,anchor,heading/rad,rate,meeting.alias):msg;
       const action=s.ghostRaft?.phase==='depart'?{...s.ghostRaft,phase:'release'}:s.ghostRaft;
       if(output){
         link.send(addDetail(output,anchor,v,action??(now<reset?.until?reset:null)));
-        const extra=signals.extra(output,s.fisheryShare);
+        const load=tow.extra(output);if(load)link.send(load);
+        const extra=signals.extra(output,tug?null:s.fisheryShare);
         if(extra)link.send(extra);
       }
       lastSent=now;

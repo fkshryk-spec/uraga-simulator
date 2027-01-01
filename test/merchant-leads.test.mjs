@@ -86,7 +86,7 @@ test('actual secured positions · oil coaster at Chiba and supply alongside ferr
 });
 
 test('escort and patrol layouts are unchanged',()=>{
-  for(const spec of [ships.escort,ships.escort150,ships.patrol428,ships.yamato263]){
+  for(const spec of [ships.escort,ships.escort150,ships.patrol428,ships.historic263]){
     const b={x:15,z:0,heading:0,spec},edge={x:0,z:-200,u:0,v:200,nx:1,nz:0,height:3};
     const face={side:-1,edge,work:{}},ends=lineEnds(b,face,0);
     const plan=leadPlan(b,face,ends,0);

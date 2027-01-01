@@ -1,3 +1,4 @@
+import {currentVesselKey} from './vessel-compat.js';
 import {supportClass} from './ais-mooring.js';
 import {isPeriodVessel} from './carrier-register.js';
 
@@ -6,19 +7,26 @@ import {isPeriodVessel} from './carrier-register.js';
 export const coastFrames={coast30:[30,5.5],coast46:[46,7.5],coast105:[105,14],coast145:[145,17]};
 export const aisCodes=p=>[p.type,p.ship_type,p.shipType,p.aisType,p.ais_type,p.vessel_type];
 const clean=v=>String(v??'').normalize('NFKC').replace(/[@\x00 ]+$/,'').trim().toUpperCase();
-const militaryModel=/^(?:yamato263|mikasa|kurofune|opv90|transport80|transport120|lha257|usCarrierFord|escort\d*|patrol(?:Small)?|coast(?:30|46|105|145)(?:Far)?|carrier|usCarrier|usCruiser|asev|ase|msc|mst|shimakaze|yukikaze|hibiki)$/i;
-const historicalName=/^(?:黒船(?:\s*サスケハナ号|・外輪船78m級)?|外輪船 78\.3m級|78(?:\.3)? m paddle steamer|大型歴史船 263m級|263 m large historic ship|三笠|サスケハナ号|kurofune|mikasa)(?:$|\s*\()/i;
+const militaryModel=/^(?:historic263|historic132|kurofune|opv90|transport80|transport120|lha257|carrier337|escort\d*|patrol(?:Small)?|coast(?:30|46|105|145)(?:Far)?|carrier|usCarrier|usCruiser|ase|msc|mst|destroyer129|destroyer118a|destroyer118b)$/i;
+const historicalName=/^(?:黒船(?:\s|・|$).*|外輪船 78\.3m級|78(?:\.3)? m paddle steamer|大型歴史船 263m級|263 m large historic ship|kurofune|historic132)(?:$|\s*\()/i;
 const militaryText=/\b(?:military|naval|navy|warship|frigate|destroyer|(?:heavy|light) cruiser|battleship|submarine|aircraft carrier|U\.?S\.?S\.?|USNS|USAV|USN|HMS|INS|FS|JS|PLAN|HMAS|RFA|HNLMS|army|armada|militar|fragata|guerra)\b|海軍|軍艦|哨戒艦|護衛艦|駆逐艦|巡洋艦|航空母艦|戦艦|潜水艦/i;
 const guardText=/\b(?:coast[ -]?guard|law[ -]?enforcement|USCGC|USCGS?|JCGS?|guardacostas?)\b|海上保安庁|沿岸警備|海上警察|巡視船|巡視艇/i;
 const japanText=/^(?:JAPAN[ -]?COAST[ -]?GUARD|JCGS?)(?:[\s./-]|$)|^(?:海上保安庁|海保[ 　])/;
 const num=v=>/^\d{1,2}$/.test(clean(v))?Number(clean(v)):null;
+// Preserve exact historic AIS exclusions while allowing similarly named merchant ships.
+function excludedReport(name){
+  const base=name.split(/\s*\(/,1)[0];
+  let id=2166136261;
+  for(let i=0;i<base.length;i++)id=Math.imul(id^base.charCodeAt(i),16777619);
+  return [2160970060,1672184004,697565723].includes(id>>>0);
+}
 function evidence(p){
   if(!p||supportClass(p)||p.isMilitary||p.naval||p.military||p.is_military||p.warship||p.isWarship)return;
   const codes=aisCodes(p);
-  if([p.model,p.appearance,p.shipId,p.id,...codes].some(v=>typeof v==='string'&&(militaryModel.test(clean(v))||isPeriodVessel(clean(v).toLowerCase()))))return;
+  if([p.model,p.appearance,p.shipId,p.id,...codes].some(v=>typeof v==='string'&&(militaryModel.test(clean(v))||militaryModel.test(currentVesselKey(v))||militaryModel.test(currentVesselKey(clean(v).toLowerCase()))||isPeriodVessel(currentVesselKey(clean(v).toLowerCase())))))return;
   const name=clean(p.name),description=clean([...codes,p.type_name,p.subtype,p.ship_type_name,p.vessel_type_name,p.operator].join(' '));
   const text=name+' '+description;
-  if(historicalName.test(name)||militaryText.test(text)||/軽空母/.test(text)||/\bcruiser\b/i.test(description))return;
+  if(historicalName.test(name)||excludedReport(name)||militaryText.test(text)||/軽空母/.test(text)||/\bcruiser\b/i.test(description))return;
   const numbers=codes.map(num).filter(n=>n!==null&&n!==0);
   if(numbers.includes(35))return;
   return {name,description,text,numbers};

@@ -7,13 +7,14 @@ import {ringsAt} from './embassy-land.js';
 import {begin,advance,remaining} from './embassy-run.js';
 import {voyages,getCourse} from './embassy-route.js';
 import {embassyRig} from './embassy-sail.js';
+import {readVoyageSave} from './embassy-save.js';
 import {setupHistoricRadio} from './embassy-radio.js';
 import {plot,plotWind} from './embassy-chart.js';
 
 const $=id=>document.getElementById(id),get=id=>$(id).value,num=id=>Number(get(id));
 const label=k=>stops[k][0],set=(id,value)=>$(id).textContent=value;
 const storeKey='uraga-embassy-v1',cards={...japan,...abroad};
-const lng={powhatan:'77.32',kanrin:'48.80',roanoke:'80.4',niagara:'100.23',kaiyo:'72.80',susquehanna:'78.3336',mississippi:'69.7992',benten:'32',wasen:'11.7',kobune:'3.6'};
+const lng={paddle7732:'77.32',corvette4880:'48.80',frigate8040:'80.4',frigate10023:'100.23',frigate7280:'72.80',paddle783336:'78.3336',paddle697992:'69.7992',benten:'32',wasen:'11.7',kobune:'3.6'};
 const names=['外輪フリゲート','蒸気コルベット','フリゲート・垂線間長','スクリューフリゲート','蒸気フリゲート','外輪フリゲート','外輪フリゲート','弁才船','押送船','べか舟'];
 const timeline=[
  ['1854　日米和親条約','横浜で調印。下田と箱館を開き、米国船への補給などを定めた。','https://www.mofa.go.jp/mofaj/press/pr/pub/pamph/pdfs/ju150.pdf#page=2'],
@@ -24,7 +25,7 @@ const timeline=[
 ];
 const anchor=(text,url)=>'<a target="_blank" rel="noopener" href="'+url+'">'+text+'</a>';
 $('timeline').innerHTML=timeline.map(([t,text,url])=>'<li>'+anchor(t,url)+'<br>'+text+'</li>').join('');
-Object.keys(lng).forEach((id,i)=>$('vessel').add(new Option(names[i]+' '+lng[id]+'m'+(id==='kaiyo'?'（1866年以降）':i>6?'（推定）':''),id)));
+Object.keys(lng).forEach((id,i)=>$('vessel').add(new Option(names[i]+' '+lng[id]+'m'+(id==='frigate7280'?'（1866年以降）':i>6?'（推定）':''),id)));
 for(const o of $('rate').options){o.value=o.text;o.text='× '+Number(o.text).toLocaleString('ja-JP')}
 for(let i=-65;i<=65;i+=5)$('brace').add(new Option(i+'°',i));
 let route='mission',index=0,leg,a,out,site,rings,auto=true,playing=false,loading=false,world=false,seq=0,scene,radio;
@@ -113,7 +114,7 @@ async function loadLeg(which,n,saved=null,arrival=false){
   $('period').value=saved?.period||'historical';$('vessel').value=a.rig.id;
   legList();pause();updateControls();$('loading').hidden=false;
   $('legProgress').hidden=$('legStage').hidden=false;$('play').disabled=true;
-  const card=timeline[route==='kanrin'?3:route==='bay'?(n===5?4:0):n===0?2:n%3];
+  const card=timeline[route==='crossing'?3:route==='bay'?(n===5?4:0):n===0?2:n%3];
   set('card',card[0]);set('blurb',card[1]);
   out=advance(a,leg,0,input());
   await Promise.all([scene.setShip(a.rig.id,+lng[a.rig.id]),scenery()]);
@@ -139,8 +140,8 @@ function refresh(){
   set('time',Math.floor(h/24)+'日 '+String(h%24).padStart(2,'0')+':'+String(Math.floor(a.seconds/60)%60).padStart(2,'0'));
   let desc=out.assist?'風上へ機走で補助':out.tack?'間切り '+degrees(out.helm):out.mode==='steam'?(out.oars?'櫂・櫓':'機走'):out.mode==='mix'?'併用':'帆走';
   if(a.rig.inPort&&get('mode')!=='steam')desc+='（港内は畳帆）';
-  if(a.rig.id==='kanrin')desc+='　推進器上昇 '+Math.round(out.lift*100)+'%';
-  if(a.rig.id==='kaiyo')desc+='　1866年以降・比較';
+  if(a.rig.id==='corvette4880')desc+='　推進器上昇 '+Math.round(out.lift*100)+'%';
+  if(a.rig.id==='frigate7280')desc+='　1866年以降・比較';
   set('status',a.done?(leg.to==='cape'?'喜望峰沖を通過':'区間終点　'+label(leg.to)):leg.rail?leg.note:desc+'　→ '+label(leg.to));
   if(auto)$('helm').value=Math.round(out.helm)%360;
   plotWind($('vector'),$('vectors').checked&&out.vectors);
@@ -211,7 +212,7 @@ $('save').onclick=()=>{
 };
 $('resume').onclick=()=>{
   try{
-    const s=JSON.parse(localStorage.getItem(storeKey));
+    const s=readVoyageSave(localStorage.getItem(storeKey));
     if(!s||!Object.hasOwn(voyages,s.route)||!Number.isInteger(s.index)||!voyages[s.route][s.index]||
       !Object.hasOwn(lng,s.a.rig.id)||![s.a.lat,s.a.lon,s.a.seconds,s.a.rig.heading,s.a.index].every(Number.isFinite)||
       !Array.isArray(s.completed)||!s.controls)throw Error();

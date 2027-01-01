@@ -28,7 +28,8 @@ test('Modern amphibious ship is selectable by class without a name or hull numbe
   for(const [dimension,feet] of [[spec.length,844],[spec.beam,118],[spec.waterlineBeam,106],[spec.draft,28]])
     assert.ok(Math.abs(dimension-feet*.3048)<1e-8);
   assert.equal(lengths.main[id].length,spec.length);
-  assert.equal(lengths.main[id].url,sourceLedger.vessels[id].refs[0].url);
+  assert.equal(lengths.main[id].status,'公表値');
+  assert.ok(sourceLedger.vessels[id].refs.every(r=>!r.url));
   assert.equal(sourceLedger.vessels[id].name[0],spec.name);
   const fleet=[{id,...spec}];
   assert.deepEqual(navalChoices(fleet)[0].path,['現代','米国','強襲揚陸艦','257.2512m級','257.2512 m']);
@@ -39,7 +40,7 @@ test('Modern amphibious ship is selectable by class without a name or hull numbe
 });
 
 test('The new carrier is a separate anonymous modern class with individual published dimensions',()=>{
-  const id='usCarrierFord',spec=ships[id];
+  const id='carrier337',spec=ships[id];
   const shell=readFileSync(new URL('../src/shell.html',import.meta.url),'utf8');
   const menu=shell.split('\n').filter(line=>line.includes('<option value="'+id+'"'));
   assert.equal(menu.length,2);
@@ -51,13 +52,14 @@ test('The new carrier is a separate anonymous modern class with individual publi
   for(const [field,feet] of [[spec.length,1106],[spec.beam,256],[spec.waterlineBeam,134]])
     assert.ok(Math.abs(field-feet*.3048)<1e-8);
   assert.equal(lengths.main[id].length,spec.length);
-  assert.equal(lengths.main[id].url,sourceLedger.vessels[id].refs[0].url);
+  assert.equal(lengths.main[id].status,'公表値');
+  assert.ok(sourceLedger.vessels[id].refs.every(r=>!r.url));
   const choices=navalChoices(['usCarrier',id].map(id=>({id,...ships[id]})));
   assert.deepEqual(choices[1].path,['現代','米国','航空母艦','337.1088m級','337.1088 m']);
   assert.notEqual(choices[0].path.at(-1),choices[1].path.at(-1));
 });
 
-for(const id of ['lha257','usCarrierFord']){
+for(const id of ['lha257','carrier337']){
 const spec=ships[id],options=[{value:id,dataset:{extra:''}},{value:'container',dataset:{}}];
 test(id+' responds to rudder and engine in the domestic Uraga exercise',()=>{
   const sim=startSim(ships,{features:[]},makeCoast(coast),id),b=sim.own;

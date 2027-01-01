@@ -16,7 +16,7 @@ export const trafficScenes={
 const passages=new Map(merchantRoutes.map(r=>[r.scenario,r.route]));
 for(const id of ['north','south','inbound','outbound','harumiRun'])passages.set(id,id);
 import {periodKeys} from './carrier-register.js';
-for(const id of ['yokosuka','asev','escort150','escort161','escort133','escort248','opv90','transport80','transport120','lha257','usCarrierFord','usCarrier','usCruiser','kurofune','yamato263','yukikaze','hibiki','shimakaze',...periodKeys])passages.set(id,'north');
+for(const id of ['yokosuka','escort190','escort150','escort161','escort133','escort248','opv90','transport80','transport120','lha257','carrier337','usCarrier','usCruiser','kurofune','historic263','destroyer118a','destroyer118b','destroyer129',...periodKeys])passages.set(id,'north');
 const northOptions={...trafficScenes,closeMeeting:['反航船の接近（自動操舵の試行）','Close encounter · pilot trial']};
 const pilotScenes={...northOptions,
   starboard:['南口手前・右舷からの横切り','Before south gate · crossing from starboard'],

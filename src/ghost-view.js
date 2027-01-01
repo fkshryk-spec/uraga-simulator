@@ -3,10 +3,11 @@ import {KNOT} from './units.js';
 import {callLabel} from './ghost-signals.js';
 import {periodKeys} from './carrier-register.js';
 import {gearLabel,gearMarkers} from './ghost-gear.js';
+import {towHeight} from './asd-physics.js';
 // Ghosts are draw-only. Never add another player's boat to the AIS list,
 // pilot AI, forecast silhouettes or ship traffic that feeds collision tests.
 const civilian=new Set(('pleasure oceanYacht container cargo container400 container364 liner1912 ferry icebreaker pctc roro cable bunker95 izu118 cargoFerry121 ferry73 ferry144 ferry145 ferry199 cruise230 ferry224 coastal499 box499 oil499 cement499 bulk190 cape290 lng tanker jetfoil jetfoil30 passenger polarCruise fishing generalCargo jpCoaster utility tug survey vehicleCarrier shirahama').split(' '));
-const domestic=new Set('kurofune escort escort133 escort150 escort161 escort248 opv90 transport80 transport120 lha257 usCarrierFord asev usCarrier usCruiser mikasa yamato263 shimakaze yukikaze hibiki'.split(' '));
+const domestic=new Set('kurofune escort escort133 escort150 escort161 escort248 opv90 transport80 transport120 lha257 carrier337 escort190 usCarrier usCruiser historic132 historic263 destroyer129 destroyer118a destroyer118b'.split(' '));
 for(const id of periodKeys)domestic.add(id);
 
 // Never accept geometry URLs or material definitions from the network.
@@ -14,9 +15,27 @@ export function ghostShape(model,japan){
   if(civilian.has(model)||japan&&domestic.has(model))return model;
 }
 export function ghostView(T,scene,makeBoat,env,layer,offset,decode){
-  let rig;
+  let rig,tow;
   const visible=new Map(),paint=new Map(),v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3();
   let state,selected,prompt,english=false;
+  function drawTow(l,x,z){
+    if(!tow){
+      const rope=new T.InstancedMesh(new T.CylinderGeometry(.15,.15,1,6),new T.MeshBasicMaterial({color:0xffdd87}),12);
+      rope.name='ghostTowLine';rope.frustumCulled=false;scene.add(rope);
+      tow={rope,axis:new T.Vector3(),up:new T.Vector3(0,1,0),link:new T.Object3D()};
+    }
+    const {rope,axis,up,link}=tow;
+    const height=towHeight(l.length,l.beam),rise=height-3.3,sag=Math.max(0,1-l.tension/90)*Math.min(height,1.9);
+    rope.visible=true;
+    a.set(x+l.ax,3.3,z+l.az);
+    for(let i=1;i<=12;i++){
+      const f=i/12;
+      b.set(x+l.ax+f*(l.bx-l.ax),3.3+rise*f-4*f*(1-f)*sag,z+l.az+f*(l.bz-l.az));
+      axis.subVectors(b,a);link.scale.y=axis.length()+.035;link.position.lerpVectors(a,b,.5);
+      link.quaternion.setFromUnitVectors(up,axis.normalize());link.updateMatrix();rope.setMatrixAt(i-1,link.matrix);a.copy(b);
+    }
+    rope.instanceMatrix.needsUpdate=true;
+  }
   function closePrompt(){
     prompt?.remove();prompt=null;selected=null;
   }
@@ -95,6 +114,7 @@ export function ghostView(T,scene,makeBoat,env,layer,offset,decode){
   }
   function draw(s,cam,canvas,fleet,time,japan,visibility,en=false,hideLabels=false){
     state=s;
+    if(tow)tow.rope.visible=false;
     const lang=en||document.documentElement?.lang==='en';
     if(english!==lang||!s?.ghosts?.length)closePrompt();
     english=lang;
@@ -124,6 +144,7 @@ export function ghostView(T,scene,makeBoat,env,layer,offset,decode){
       }else if(rec.gear){rec.gear.dispose();rec.gear=null;}
       const {boat,button,parts}=rec;
       const solid=!!g.solid;
+      if(solid&&g.towAccepted&&g.towLine&&!offset)drawTow(g.towLine,x,z);
       if(rec.solid!==solid){
         rec.solid=solid;
         for(const {part,m,ghost} of parts)part.material=solid?m:ghost;
@@ -139,7 +160,13 @@ export function ghostView(T,scene,makeBoat,env,layer,offset,decode){
       if(mesh?.isMesh&&boat.userData.fleetKey){
         rec.base??=mesh.geometry;
         const near=distance<Math.min(1300,Math.max(230,g.length*5));
-        mesh.geometry=(near&&fleet?.geometryFor?.(boat.userData.fleetKey))||rec.base;
+        const asd=model==='tug'&&g.length===36&&g.beam===10;
+        mesh.geometry=(near&&fleet?.geometryFor?.(asd?'harborTug36':boat.userData.fleetKey))||rec.base;
+        if(asd){
+          rec.baseScale??=mesh.scale.clone();
+          if(mesh.geometry===rec.base)mesh.scale.copy(rec.baseScale);
+          else mesh.scale.set(1,1,1);
+        }
         // A remote vessel reports velocity over ground, not through water.
         // Project it onto the bow only for the display of the moving foils.
         if(model==='jetfoil30')boat.userData.setLift?.(((g.vx??0)*Math.sin(h)-(g.vz??0)*Math.cos(h))/KNOT);
@@ -198,6 +225,7 @@ export function ghostView(T,scene,makeBoat,env,layer,offset,decode){
   }
   function dispose(){
     closePrompt();state=null;rig?.dispose();
+    if(tow){const {rope}=tow;rope.removeFromParent();rope.geometry.dispose();rope.material.dispose();rope.dispose();tow=null;}
     for(const rec of visible.values())remove(rec);
     visible.clear();
     for(const material of paint.values())material.dispose();

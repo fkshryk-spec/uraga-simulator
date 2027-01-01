@@ -1,11 +1,7 @@
 """Unmarked profile studies, Blender 4.5. No operating armament or animations.
 blender -b --factory-startup -t 1 -P scripts/period-extra.py
 Bow -Z, levels above water in metres. Main measurements use the corresponding
-ship ledger. Reference silhouettes, not measurements:
-https://cgsc.contentdm.oclc.org/digital/api/collection/p4013coll8/id/4661/download
-https://www.history.navy.mil/research/histories/naval-aviation-history/naval-aviation-news/back-issues/1960/1962/october.html
-https://en.wikipedia.org/wiki/Japanese_aircraft_carrier_Akagi
-https://en.wikipedia.org/wiki/Japanese_aircraft_carrier_Kaga
+ship ledger. The profiles use public reference material.
 Cross-sections, colours, heights, boat stowage, spars, outboard recovery booms
 and deck arrangements are illustrative, not a survey of fittings on a date.
 """
@@ -23,18 +19,18 @@ black,glass,iron,steel,light,red,ivory,wood=0x22282e,0x243b47,0x40484e,0x737e83,
 # Forebody fullness, afterbody fullness, bridge breadth/depth and profile,
 # uptake positions as length fractions, diameters, height and rake.
 shapes={
- 'kongo':(.732,.83,13,14,'pagoda',[(-.067,5.97,17,1.7),(.018,6.37,17,1.2)]),
- 'akagi':(.627,.723,5.4,13,'port',[]),
- 'kaga':(.821,.86,5.3,11,'stbd',[]),
- 'ashigara':(.63,.77,8.95,10,'stepped',[(-.062,4.68,12,3.4),(.031,4.06,11.8,.77)]),
- 'atago':(.711,.791,11.45,12,'high',[(-.052,5.16,13.2,4.6),(.016,3.72,12.95,.59)]),
- 'maya':(.711,.791,10.52,11,'rebuilt',[(-.052,4.99,13.2,4.6),(.016,3.82,12.9,.59)]),
- 'suzuya':(.673,.751,7.74,9.1,'compact',[(-.041,5.49,13.2,5.8)]),
- 'naka':(.563,.702,5.95,7,'four',[(-.102,2.71,11.3,.84),(-.043,2.46,11.27,.82),(.021,2.5,11.22,.81),(.084,2.47,11.26,.85)]),
- 'abukuma':(.542,.675,6.15,8.23,'three',[(-.104,3.21,11.53,1.32),(-.031,3.32,11.68,1.33),(.047,3.24,11.57,1.34)]),
- 'agano':(.598,.742,7.06,8,'single',[(-.04,4.6,12.27,4.36)]),
- 'akizuki':(.532,.632,5.35,6.45,'tall',[(-.04,3.611,9.57,3.25)]),
- 'fubuki':(.485,.586,4.98,5.65,'low',[(-.061,2.83,8.55,1.63),(.033,2.49,8.56,1.25)])
+ 'battleship223':(.732,.83,13,14,'pagoda',[(-.067,5.97,17,1.7),(.018,6.37,17,1.2)]),
+ 'carrier261':(.627,.723,5.4,13,'port',[]),
+ 'carrier248':(.821,.86,5.3,11,'stbd',[]),
+ 'cruiser204a':(.63,.77,8.95,10,'stepped',[(-.062,4.68,12,3.4),(.031,4.06,11.8,.77)]),
+ 'cruiser204b':(.711,.791,11.45,12,'high',[(-.052,5.16,13.2,4.6),(.016,3.72,12.95,.59)]),
+ 'cruiser204c':(.711,.791,10.52,11,'rebuilt',[(-.052,4.99,13.2,4.6),(.016,3.82,12.9,.59)]),
+ 'cruiser201':(.673,.751,7.74,9.1,'compact',[(-.041,5.49,13.2,5.8)]),
+ 'cruiser162a':(.563,.702,5.95,7,'four',[(-.102,2.71,11.3,.84),(-.043,2.46,11.27,.82),(.021,2.5,11.22,.81),(.084,2.47,11.26,.85)]),
+ 'cruiser162b':(.542,.675,6.15,8.23,'three',[(-.104,3.21,11.53,1.32),(-.031,3.32,11.68,1.33),(.047,3.24,11.57,1.34)]),
+ 'cruiser175':(.598,.742,7.06,8,'single',[(-.04,4.6,12.27,4.36)]),
+ 'destroyer134':(.532,.632,5.35,6.45,'tall',[(-.04,3.611,9.57,3.25)]),
+ 'destroyer118c':(.485,.586,4.98,5.65,'low',[(-.061,2.83,8.55,1.63),(.033,2.49,8.56,1.25)])
 }
 
 def interp(q,rows):
@@ -106,7 +102,7 @@ def mast(x,z,a,h,b):
             bar(steel,(x-r*s,y,z),(x,y,z),.146)
             bar(iron,(x-r*s,y,z),(x,y+1.741,z),.046)
             bar(iron,(x-r*s,y,z),(x+.76*s,a,z+1.37),.037)
-        if key in ('maya','atago','kongo','akizuki'):
+        if key in ('cruiser204c','cruiser204b','battleship223','destroyer134'):
             for k in range(-4,5):
                 box(steel,x+k*.351,h-2.684,z-.461,.061,1.692,.052)
             for k in range(4):box(steel,x,h-1.901-k*.502,z-.461,2.81,.068,.079)
@@ -252,7 +248,7 @@ def uppers():
         for s in sides:
             for z in range(-39,39,9):
                 post(steel,s*10.83,H,z,3.769,2.96,10)
-    aft=L*(.089 if key not in ('naka','kongo','fubuki','akizuki') else .133)
+    aft=L*(.089 if key not in ('cruiser162a','battleship223','destroyer118c','destroyer134') else .133)
     mast(0,aft,H+.034,H+(top-H)*.645,min(B*.319,5.393))
     for s in sides:
         for i in range(1 if short else 2):
@@ -264,18 +260,18 @@ def uppers():
     elif narrow:sites=[(-.347,1.17),(-.285,2.283),(.334,0)]
     else:sites=[(-.34,0),(-.269,2.301),(.261,2.006),(.34,0)]+([] if style=='rebuilt' else [(-.202,0)])
     for q,raiseBy in sites:
-        r=4.97 if key=='kongo' else 1.839 if short else 2.071 if narrow else 2.986
+        r=4.97 if key=='battleship223' else 1.839 if short else 2.071 if narrow else 2.986
         if raiseBy:post(base,0,H,L*q,1.541*r,raiseBy,12)
         housing(L*q,H+raiseBy,r)
     if plane:recovery()
 
 for key,(L,B,W,d,R,D,Y,forward,eye,X,top,plane) in frames.items():
     F,A,bx,bz,style,funnels=shapes[key]
-    carrier=key in ('akagi','kaga')
+    carrier=key in ('carrier261','carrier248')
     short=B<13
     narrow=B<16
-    planks=wood if key=='kongo' or carrier else 0x77594b if not short else 0x6d5c53
-    base={'kongo':0x626d77,'maya':0x5d666c,'akagi':0x636e77,'abukuma':0x667077}.get(key,0x596670)
+    planks=wood if key=='battleship223' or carrier else 0x77594b if not short else 0x6d5c53
+    base={'battleship223':0x626d77,'cruiser204c':0x5d666c,'carrier261':0x636e77,'cruiser162b':0x667077}.get(key,0x596670)
     H=Y if not carrier else (7.88 if style=='port' else 8.55)
     hull()
     if carrier:carrierbody()

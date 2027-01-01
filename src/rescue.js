@@ -15,7 +15,7 @@ export const norm=a=>(a%360+360)%360;
 const turnCorrections={
   pleasure:[221,34,50,-1,-2],
   escort:[227,46,640,2,8],
-  asev:[225,44,790,8,11],
+  escort190:[225,44,790,8,11],
   container:[251,14,1040,3,3],
   container400:[242,22,2070,10,11],
   container364:[241,24,1710,11,12],
@@ -51,7 +51,7 @@ export function entrySpeed(p){
 }
 export function eligible(key){
   if(registeredShips[key]?.cutter||patrolIds.includes(key)||isPeriodVessel(key))return false;
-  return !/^(mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|usCruiser|usCarrier|lha257|usCarrierFord|liner1912|icebreaker|jetfoil|jetfoil30)$/.test(key);
+  return !/^(historic132|kurofune|historic263|destroyer129|destroyer118a|destroyer118b|usCruiser|usCarrier|lha257|carrier337|liner1912|icebreaker|jetfoil|jetfoil30)$/.test(key);
 }
 export function station(p){
   return p.model==='escort'?project(139.89,34.814):project(139.473,35.136);

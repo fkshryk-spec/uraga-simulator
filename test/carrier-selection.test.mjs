@@ -20,8 +20,8 @@ import {commandHelm,commandSpeed} from '../src/orders.js';
 import {dockingGear} from '../src/docking-drive.js';
 import {performanceTrials,performanceCard} from '../src/performance-card.js';
 
-const expected={zuikaku:257.5,shokaku:257.5,hiyo:219.32,junyo:219.32,taiho:260.6,shinano:266,
-  shoho:205.5,zuiho:205.5,ryuho:215.65,chitose:192.5,chiyoda:192.5};
+const expected={carrier257a:257.5,carrier257b:257.5,carrier219a:219.32,carrier219b:219.32,carrier260:260.6,carrier266:266,
+  light205b:205.5,light205a:205.5,light216:215.65,light193a:192.5,light193b:192.5};
 const shell=readFileSync(new URL('../src/shell.html',import.meta.url),'utf8');
 const fleet=carrierKeys.map(id=>({id,...ships[id]}));
 test('carrier periods disambiguate equal-length classes in both languages after civilian entries',()=>{
@@ -44,8 +44,8 @@ test('carrier periods disambiguate equal-length classes in both languages after 
     const entry=sourceLedger.vessels[id],source=lengths.main[id];
     assert.equal(length,expected[id]);
     assert.equal(source.length,length);
-    assert.equal(source.url,entry.refs[0].url);
-    assert.ok(entry.refs.every(r=>new URL(r.url).protocol==='https:'));
+    assert.ok(entry.refs[0].scope[0].includes(source.status));
+    assert.ok(entry.refs.every(r=>!r.url));
     assert.equal(name,entry.name[0]);
     assert.match(name,/^(?:航空母艦|軽空母) [\d.]+m級$/);
     const opts=shell.split('\n').filter(s=>s.includes('<option value="'+id+'"'));

@@ -51,15 +51,15 @@ export function updateTrack(t,previous){
   if(z.crossing || z.wrong)return;
   // Do not divert ships that were heading across the side of the route.
   if(previous && (z.id==='uraga' ? z.index!==(z.north?3:6) : z.index!==2))return;
-  const naka=z.id==='nakanose';
-  const points=naka?nakAxis:z.north?northAxis:southAxis;
+  const isNakanose=z.id==='nakanose';
+  const points=isNakanose?nakAxis:z.north?northAxis:southAxis;
   const axis=legs(points), offset=across(t,axis[nearest(t,axis)]);
   // A fix taken at the bend may still have the incoming COG while the
   // closest leg has already changed. Check the actual adjacent tangent.
   if(Math.abs(z.along)<Math.cos(Math.PI/6) && !axis.some(l=>
     Math.hypot(t.x-l.a.x-l.x*l.length,t.z-l.a.z-l.z*l.length)<850 &&
     Math.sin(t.heading)*l.x-Math.cos(t.heading)*l.z>Math.cos(Math.PI/18)))return;
-  const path=legs(offsetAxis(points,axis,naka?clamp(offset,-220,220):clamp(offset,165,590)));
+  const path=legs(offsetAxis(points,axis,isNakanose?clamp(offset,-220,220):clamp(offset,165,590)));
   t.track={route:z.id,north:z.north,path,i:nearest(t,path),
     look:clamp(t.spec.length*2.4,290,650), radius:Math.max(180,2.2*t.spec.length)};
 }

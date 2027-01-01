@@ -4,6 +4,7 @@ import {paintHoist} from './route-flag-paint.js';
 import {drawOwnDress} from './full-dress.js';
 import {fabric,apparentAir,flatPanel} from './flag-fabric.js';
 import {sternColours} from './stern-colours.js';
+import {fitSternPaint} from './stern-paint.js';
 
 // Body geometry and signal textures are reused across contacts. No render
 // objects or live AIS references are retained on the replay state.
@@ -124,6 +125,7 @@ export function drawRouteFlags(T,sim,groups,day,bow,near=sim.traffic,weather){
   const b=sim.own;
   const own=groups.get('own-'+b.spec.model);
   if(own?.visible){
+    fitSternPaint(T,own,b.spec);
     const air=weather&&apparentAir(sim,b,weather);
     drawOwnDress(T,own,sim,day,bow,air);
     if(air)sternColours(T,own,sim,air,day);

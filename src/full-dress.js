@@ -53,11 +53,11 @@ export function mountDressOptions(box,sim,en=false){
 export function dressKind(spec,domestic=true,visiting=false){
   if(!spec||spec.cutter||spec.length<8||spec.guardType||spec.model==='servicePatrol'||(!visiting&&historicWarship(spec)))return null;
   if(visiting){
-    if(!domestic||spec.id==='spey')return null;
-    return spec.id==='ydt03'?'support':'navy';
+    if(!domestic||spec.id==='visitor07')return null;
+    return spec.id==='visitor14'?'support':'navy';
   }
   if(spec.model==='escort'){
-    if(!domestic||/^(us|lha257|opv90|shimakaze|yukikaze|hibiki)/.test(spec.appearance??''))return null;
+    if(!domestic||/^(us|lha257|opv90|destroyer129|destroyer118a|destroyer118b)/.test(spec.appearance??''))return null;
     return 'navy';
   }
   if(spec.naval||spec.model==='naval')return null;

@@ -20,8 +20,8 @@ import {commandHelm,commandSpeed} from '../src/orders.js';
 import {dockingGear} from '../src/docking-drive.js';
 import {performanceTrials,performanceCard} from '../src/performance-card.js';
 
-const expected={kongo:222.7,akagi:260.67,kaga:247.7,ashigara:203.76,atago:203.76,maya:203.76,
-  suzuya:200.6,naka:162.46,abukuma:162.1,agano:174.5,akizuki:134.2,fubuki:118.4};
+const expected={battleship223:222.7,carrier261:260.67,carrier248:247.7,cruiser204a:203.76,cruiser204b:203.76,cruiser204c:203.76,
+  cruiser201:200.6,cruiser162a:162.46,cruiser162b:162.1,cruiser175:174.5,destroyer134:134.2,destroyer118c:118.4};
 const newKeys=periodKeys.filter(id=>ships[id].periodExtra);
 const shell=readFileSync(new URL('../src/shell.html',import.meta.url),'utf8');
 const fleet=newKeys.map(id=>({id,...ships[id]}));
@@ -45,8 +45,8 @@ test('historical periods disambiguate equal-length classes in both languages aft
     const entry=sourceLedger.vessels[id],source=lengths.main[id];
     assert.equal(length,expected[id]);
     assert.equal(source.length,length);
-    assert.equal(source.url,entry.refs[0].url);
-    assert.ok(entry.refs.every(r=>new URL(r.url).protocol==='https:'));
+    assert.ok(entry.refs[0].scope[0].includes(source.status));
+    assert.ok(entry.refs.every(r=>!r.url));
     assert.equal(name,entry.name[0]);
     assert.match(name,/^(?:戦艦|航空母艦|重巡洋艦|軽巡洋艦|駆逐艦) [\d.]+m級$/);
     const opts=shell.split('\n').filter(s=>s.includes('<option value="'+id+'"'));

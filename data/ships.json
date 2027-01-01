@@ -123,7 +123,7 @@
     "name": "護衛艦 151m級",
     "draft": 5.3,
     "draftEstimate": false,
-    "draftSource": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/",
+    "draftSource": "公表諸元",
     "model": "escort",
     "maxRudder": 30,
     "color": "#8b9aa4",
@@ -173,13 +173,13 @@
     "washout": 80,
     "lowSpeedGain": 0
   },
-  "asev": {
+  "escort190": {
     "selectable": false,
     "name": "護衛艦 190m級（計画）",
     "draft": 7,
     "draftEstimate": true,
     "model": "escort",
-    "appearance": "asev",
+    "appearance": "escort190",
     "concept": true,
     "length": 190,
     "beam": 25,
@@ -557,7 +557,7 @@
     "beam": 28,
     "draft": 9.2,
     "draftEstimate": false,
-    "draftSource": "https://www.mod.go.jp/msdf/equipment/ships/agb/shirase/",
+    "draftSource": "公表諸元",
     "bridgeView": [
       19.6,
       22.8,
@@ -1750,10 +1750,10 @@
     "lowSpeedGain": 0,
     "rudderOrders": "merchant"
   },
-  "yamato263": {
+  "historic263": {
     "name": "大型歴史船 263m級",
     "model": "naval",
-    "appearance": "yamato263",
+    "appearance": "historic263",
     "naval": true,
     "color": "#666e76",
     "length": 263,
@@ -1816,10 +1816,10 @@
       "trialKnots": 26
     }
   },
-  "mikasa": {
+  "historic132": {
     "name": "戦艦 131.7m級",
     "model": "passenger",
-    "appearance": "mikasa",
+    "appearance": "historic132",
     "color": "#707980",
     "length": 131.7,
     "waterlineLength": 126.5,
@@ -1829,37 +1829,6 @@
     "displacementTons": 15383,
     "propulsion": "twin-reciprocating-steam",
     "handlingEstimate": true,
-    "performanceReference": {
-      "source": "https://upload.wikimedia.org/wikipedia/commons/4/4a/General_Information_Series_%28United_States._Office_of_Naval_Intelligence%29_No._XXI%2C_1902_%28IA_generalinformati3542unit%29.pdf#page=72",
-      "contract": {
-        "knots": 18,
-        "indicatedHp": 15000
-      },
-      "trials": [
-        {
-          "condition": "1902年1月 デヴォン沖の深水標柱間速力試験",
-          "knots": 18.6,
-          "indicatedHp": 16400
-        },
-        {
-          "condition": "6時間の石炭消費試験",
-          "knots": 17.3,
-          "indicatedHp": 12235
-        }
-      ],
-      "trialLoad": {
-        "draftFt": 27,
-        "draftIn": 2,
-        "displacementTonsAsReported": 15200,
-        "source": "https://www.usni.org/magazines/proceedings/1902/january/professional-notes"
-      },
-      "massBasis": {
-        "tonsAsReported": 15140,
-        "assumption": "保存会掲載値を英トンと仮定してメートルトンに換算。公試の載荷条件とは区別。",
-        "source": "https://kinenkan-mikasa.or.jp/kids/mikasa/sobi.html"
-      },
-      "dimensionsSource": "https://www.kasado.net/Battleships/Japan/Mikasa_1902.html"
-    },
     "bridgeView": [
       31.8,
       17.05,
@@ -1936,7 +1905,7 @@
         16400
       ]
     ],
-    "trialSource": "https://archive.org/details/sim_united-states-naval-institute-proceedings_1902-03_28_1/page/119/mode/1up"
+    "trialSource": "参考資料"
   },
   "kurofune": {
     "name": "外輪船 78.3m級",
@@ -1951,17 +1920,6 @@
     "displacementTons": 3885,
     "propulsion": "steam-sidewheel",
     "handlingEstimate": true,
-    "performanceReference": {
-      "source": "https://lcps-stamps.org/wp-content/uploads/2019/05/TheSailingNavy1775-1854Silverstone-2006.pdf#page=93",
-      "condition": "Silverstone 艦歴表。排水量を英トンと仮定してメートルトンに換算。2,450は別欄のトン数。",
-      "displacementTonsAsReported": 3824,
-      "tonnageAsReported": 2450,
-      "knots": 12,
-      "indicatedHp": 1450,
-      "beamOverallFt": 69,
-      "draftFt": 19.5,
-      "modelDraftSource": "https://www.history.navy.mil/research/histories/ship-histories/danfs/s/susquehanna-i.html"
-    },
     "bridgeView": [
       8.4,
       10.65,
@@ -2001,10 +1959,10 @@
     "washout": 0.65,
     "lowSpeedGain": 0
   },
-  "shimakaze": {
+  "destroyer129": {
     "name": "駆逐艦 129.5m級",
     "model": "escort",
-    "appearance": "shimakaze",
+    "appearance": "destroyer129",
     "color": "#79848a",
     "length": 129.5,
     "beam": 11.2,
@@ -2013,22 +1971,6 @@
     "displacementTons": 2921,
     "propulsion": "steam-turbine",
     "handlingEstimate": true,
-    "performanceReference": {
-      "source": "https://cdn.simba-dickie-group.de/downloads/300031460/300031460_Shimakaze.pdf#page=1",
-      "trials": [
-        {
-          "condition": "全力試験",
-          "displacementTons": 2921,
-          "knots": 40.37
-        },
-        {
-          "condition": "105%過負荷全力試験",
-          "displacementTons": 2894,
-          "knots": 40.9,
-          "hp": 79240
-        }
-      ]
-    },
     "bridgeView": [
       27.45,
       12.44,
@@ -2081,10 +2023,10 @@
     "washout": 8,
     "lowSpeedGain": 0
   },
-  "yukikaze": {
+  "destroyer118a": {
     "name": "駆逐艦 118.5m級 A",
     "model": "escort",
-    "appearance": "yukikaze",
+    "appearance": "destroyer118a",
     "color": "#7d858b",
     "length": 118.5,
     "beam": 10.8,
@@ -2093,14 +2035,6 @@
     "displacementTons": 2500,
     "propulsion": "steam-turbine",
     "handlingEstimate": true,
-    "performanceReference": {
-      "source": "https://www7a.biglobe.ne.jp/~kure_chin/photo/nagasako/park_nagasako00a/park_nagasako058/zspec_yukikaze.html",
-      "condition": "新造時要目表。速力は要目値。",
-      "trialDisplacementTons": 2500,
-      "draftM": 3.76,
-      "knots": 35,
-      "hp": 52000
-    },
     "bridgeView": [
       25.14,
       11.91,
@@ -2153,10 +2087,10 @@
     "washout": 8,
     "lowSpeedGain": 0
   },
-  "hibiki": {
+  "destroyer118b": {
     "name": "駆逐艦 118.5m級 B",
     "model": "escort",
-    "appearance": "hibiki",
+    "appearance": "destroyer118b",
     "color": "#697482",
     "length": 118.5,
     "beam": 10.36,
@@ -2165,18 +2099,6 @@
     "displacementTons": 2426.582,
     "propulsion": "steam-turbine",
     "handlingEstimate": true,
-    "performanceReference": {
-      "source": "https://zousen-shiryoukan.jasnaoe.or.jp/wp/wp-content/uploads/item/funenokagaku/funenokagaku-vol17-08.pdf#page=112",
-      "condition": "復旧・性能改善後の要目表",
-      "trialDisplacementTons": 2426.582,
-      "draftM": 3.811,
-      "knots": 34.59,
-      "hp": 50133,
-      "rpm": 383,
-      "metacentricHeightM": 0.848,
-      "kgM": 4.062,
-      "freeboardM": 2.607
-    },
     "bridgeView": [
       25.14,
       11.72,
@@ -2435,10 +2357,10 @@
     "lowSpeedGain": 0,
     "estimatedHandling": true
   },
-  "kongo": {
+  "battleship223": {
     "name": "戦艦 222.7m級",
     "model": "escort",
-    "appearance": "kongo",
+    "appearance": "battleship223",
     "periodExtra": "1944.10",
     "carrierType": "battleship",
     "color": "#68757c",
@@ -2497,10 +2419,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "akagi": {
+  "carrier261": {
     "name": "航空母艦 260.67m級",
     "model": "escort",
-    "appearance": "akagi",
+    "appearance": "carrier261",
     "periodExtra": "1942.06",
     "carrierType": "carrier",
     "color": "#68757c",
@@ -2559,10 +2481,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "kaga": {
+  "carrier248": {
     "name": "航空母艦 247.7m級",
     "model": "escort",
-    "appearance": "kaga",
+    "appearance": "carrier248",
     "periodExtra": "1942.06",
     "carrierType": "carrier",
     "color": "#68757c",
@@ -2621,10 +2543,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "ashigara": {
+  "cruiser204a": {
     "name": "重巡洋艦 203.76m級",
     "model": "escort",
-    "appearance": "ashigara",
+    "appearance": "cruiser204a",
     "periodExtra": "1941.12",
     "carrierType": "heavyCruiser",
     "color": "#68757c",
@@ -2683,10 +2605,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "atago": {
+  "cruiser204b": {
     "name": "重巡洋艦 203.76m級",
     "model": "escort",
-    "appearance": "atago",
+    "appearance": "cruiser204b",
     "periodExtra": "1942.06",
     "carrierType": "heavyCruiser",
     "color": "#68757c",
@@ -2745,10 +2667,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "maya": {
+  "cruiser204c": {
     "name": "重巡洋艦 203.76m級",
     "model": "escort",
-    "appearance": "maya",
+    "appearance": "cruiser204c",
     "periodExtra": "1944.10",
     "carrierType": "heavyCruiser",
     "color": "#68757c",
@@ -2807,10 +2729,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "suzuya": {
+  "cruiser201": {
     "name": "重巡洋艦 200.6m級",
     "model": "escort",
-    "appearance": "suzuya",
+    "appearance": "cruiser201",
     "periodExtra": "1944.10",
     "carrierType": "heavyCruiser",
     "color": "#68757c",
@@ -2869,10 +2791,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "naka": {
+  "cruiser162a": {
     "name": "軽巡洋艦 162.46m級",
     "model": "escort",
-    "appearance": "naka",
+    "appearance": "cruiser162a",
     "periodExtra": "1942.02",
     "carrierType": "lightCruiser",
     "color": "#68757c",
@@ -2931,10 +2853,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "abukuma": {
+  "cruiser162b": {
     "name": "軽巡洋艦 162.1m級",
     "model": "escort",
-    "appearance": "abukuma",
+    "appearance": "cruiser162b",
     "periodExtra": "1944.10",
     "carrierType": "lightCruiser",
     "color": "#68757c",
@@ -2993,10 +2915,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "agano": {
+  "cruiser175": {
     "name": "軽巡洋艦 174.5m級",
     "model": "escort",
-    "appearance": "agano",
+    "appearance": "cruiser175",
     "periodExtra": "1942.10",
     "carrierType": "lightCruiser",
     "color": "#68757c",
@@ -3055,10 +2977,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "akizuki": {
+  "destroyer134": {
     "name": "駆逐艦 134.2m級",
     "model": "escort",
-    "appearance": "akizuki",
+    "appearance": "destroyer134",
     "periodExtra": "1942.10",
     "carrierType": "destroyer",
     "color": "#68757c",
@@ -3123,10 +3045,10 @@
     "washout": 8,
     "lowSpeedGain": 0
   },
-  "fubuki": {
+  "destroyer118c": {
     "name": "駆逐艦 118.4m級",
     "model": "escort",
-    "appearance": "fubuki",
+    "appearance": "destroyer118c",
     "periodExtra": "1942.08",
     "carrierType": "destroyer",
     "color": "#68757c",
@@ -3191,10 +3113,10 @@
     "washout": 8,
     "lowSpeedGain": 0
   },
-  "usCarrierFord": {
+  "carrier337": {
     "name": "航空母艦 337.1088m級",
     "model": "escort",
-    "appearance": "usCarrierFord",
+    "appearance": "carrier337",
     "length": 337.1088,
     "beam": 78.0288,
     "waterlineBeam": 40.8432,
@@ -3556,10 +3478,10 @@
     "displacementBasis": "standard",
     "handlingEstimate": true
   },
-  "zuikaku": {
+  "carrier257a": {
     "name": "航空母艦 257.5m級",
     "model": "escort",
-    "appearance": "zuikaku",
+    "appearance": "carrier257a",
     "carrierPeriod": "1944.10",
     "carrierType": "carrier",
     "color": "#68757c",
@@ -3617,10 +3539,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "shokaku": {
+  "carrier257b": {
     "name": "航空母艦 257.5m級",
     "model": "escort",
-    "appearance": "shokaku",
+    "appearance": "carrier257b",
     "carrierPeriod": "1941.08",
     "carrierType": "carrier",
     "color": "#68757c",
@@ -3678,10 +3600,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "hiyo": {
+  "carrier219a": {
     "name": "航空母艦 219.32m級",
     "model": "escort",
-    "appearance": "hiyo",
+    "appearance": "carrier219a",
     "carrierPeriod": "1944.06",
     "carrierType": "carrier",
     "color": "#68757c",
@@ -3746,10 +3668,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "junyo": {
+  "carrier219b": {
     "name": "航空母艦 219.32m級",
     "model": "escort",
-    "appearance": "junyo",
+    "appearance": "carrier219b",
     "carrierPeriod": "1942.05",
     "carrierType": "carrier",
     "color": "#68757c",
@@ -3813,10 +3735,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "taiho": {
+  "carrier260": {
     "name": "航空母艦 260.6m級",
     "model": "escort",
-    "appearance": "taiho",
+    "appearance": "carrier260",
     "carrierPeriod": "1944.06",
     "carrierType": "carrier",
     "color": "#68757c",
@@ -3874,10 +3796,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "shinano": {
+  "carrier266": {
     "name": "航空母艦 266m級",
     "model": "escort",
-    "appearance": "shinano",
+    "appearance": "carrier266",
     "carrierPeriod": "1944.11",
     "carrierType": "carrier",
     "color": "#68757c",
@@ -3935,10 +3857,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "zuiho": {
+  "light205a": {
     "name": "軽空母 205.5m級",
     "model": "escort",
-    "appearance": "zuiho",
+    "appearance": "light205a",
     "carrierPeriod": "1944.10",
     "carrierType": "lightCarrier",
     "color": "#68757c",
@@ -4002,10 +3924,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "shoho": {
+  "light205b": {
     "name": "軽空母 205.5m級",
     "model": "escort",
-    "appearance": "shoho",
+    "appearance": "light205b",
     "carrierPeriod": "1942.05",
     "carrierType": "lightCarrier",
     "color": "#68757c",
@@ -4069,10 +3991,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "ryuho": {
+  "light216": {
     "name": "軽空母 215.65m級",
     "model": "escort",
-    "appearance": "ryuho",
+    "appearance": "light216",
     "carrierPeriod": "1942.11",
     "carrierType": "lightCarrier",
     "color": "#68757c",
@@ -4136,10 +4058,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "chitose": {
+  "light193a": {
     "name": "軽空母 192.5m級",
     "model": "escort",
-    "appearance": "chitose",
+    "appearance": "light193a",
     "carrierPeriod": "1944.10",
     "carrierType": "lightCarrier",
     "color": "#68757c",
@@ -4203,10 +4125,10 @@
     "washout": 1.6,
     "lowSpeedGain": 0
   },
-  "chiyoda": {
+  "light193b": {
     "name": "軽空母 192.5m級",
     "model": "escort",
-    "appearance": "chiyoda",
+    "appearance": "light193b",
     "carrierPeriod": "1944.06",
     "carrierType": "lightCarrier",
     "color": "#68757c",
@@ -4274,7 +4196,7 @@
     "name": "輸送艦 80m級",
     "draft": 3,
     "draftEstimate": false,
-    "draftSource": "https://www.naikaizosen.co.jp/shiplist/others/",
+    "draftSource": "公表諸元",
     "model": "escort",
     "appearance": "transport80",
     "transport": true,
@@ -4342,7 +4264,7 @@
     "name": "輸送艦 120m級",
     "draft": 4,
     "draftEstimate": false,
-    "draftSource": "https://www.naikaizosen.co.jp/shiplist/others/",
+    "draftSource": "公表諸元",
     "model": "escort",
     "appearance": "transport120",
     "transport": true,

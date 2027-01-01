@@ -21,7 +21,7 @@ async function load(id){
 }
 test('Only contemporary domestic escorts use the new line-handler outfit',()=>{
   assert.deepEqual(Object.keys(ships).filter(k=>navalWorkwear(ships[k])).sort(),
-    ['asev','escort','escort133','escort150','escort161','escort248']);
+    ['escort','escort133','escort150','escort161','escort190','escort248']);
 });
 test('Crew switches between deck uniforms without changing pier handlers, gear or the shared GLB',async()=>{
   const sim=startWest(ships,'chiba','coastal499','archive',127);

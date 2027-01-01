@@ -21,10 +21,11 @@ test('90 m patrol vessel · published dimensions, estimated draft, model bridge'
   const entry=sourceLedger.vessels.opv90;
   assert.equal(entry.name[0],p.name);
   assert.equal(lengths.main.opv90.length,p.length);
-  assert.equal(lengths.main.opv90.url,entry.refs[0].url);
+  assert.equal(lengths.main.opv90.status,'公表値');
   for(const r of entry.refs){
-    assert.match(r.url,/^https:\/\//);
-    assert.doesNotMatch([r.title,r.scope,entry.name,entry.note].flat().join(' '),/spey|medway|スペイ|P234/i);
+    assert.equal(r.url,undefined);
+    assert.equal(r.title[0],'公表諸元');
+    assert.ok(r.scope[0].includes('全長 90.5 m'));
   }
   const b=bridgePose(p,bridgeLook());
   assert.deepEqual([b.x,b.y,b.z],[0,16.2,-20.4]);

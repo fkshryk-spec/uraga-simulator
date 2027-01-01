@@ -18,13 +18,13 @@ OUT.mkdir(parents=True, exist_ok=True)
 # Hull reference length, beam (without wheel boxes), draught, deck above water,
 # mast height from deck, paddle radius, wheel centre (fraction of length).
 specs = {
-    'powhatan': (77.32, 13.716, 5.6388, 4.15, 38, 5.15, .003),
-    'kanrin': (48.8, 8.74, 3.6, 2.7, 26.5, 0, 0),
-    'kaiyo': (72.8, 13.04, 6.2, 4.15, 40.85, 0, 0),
-    'roanoke': (80.4, 16.002, 7.1628, 5.15, 42, 0, 0),
-    'niagara': (100.23, 16.87, 7.44, 5.3, 46.8, 0, 0),
-    'susquehanna': (78.3336, 13.716, 6.2484, 4.25, 39, 5.4, -.008),
-    'mississippi': (69.7992, 12.192, 5.7912, 3.8, 36, 4.66, -.026),
+    'paddle7732': (77.32, 13.716, 5.6388, 4.15, 38, 5.15, .003),
+    'corvette4880': (48.8, 8.74, 3.6, 2.7, 26.5, 0, 0),
+    'frigate7280': (72.8, 13.04, 6.2, 4.15, 40.85, 0, 0),
+    'frigate8040': (80.4, 16.002, 7.1628, 5.15, 42, 0, 0),
+    'frigate10023': (100.23, 16.87, 7.44, 5.3, 46.8, 0, 0),
+    'paddle783336': (78.3336, 13.716, 6.2484, 4.25, 39, 5.4, -.008),
+    'paddle697992': (69.7992, 12.192, 5.7912, 3.8, 36, 4.66, -.026),
     'benten': (32, 8.5, 2, 1.3, 26, 0, 0),
     'wasen': (11.7, 2.5, .55, .31, 5.3, 0, 0),
     'kobune': (3.6, .84, .18, .06, 0, 0, 0)
@@ -111,7 +111,7 @@ def hull():
             t = -.394+.79*i/(count-1)
             if radius and abs((t-wz)*L)<radius*1.45: continue
             half = .032*W/L
-            for scale in ([.775,.453] if key=='roanoke' else [.775]):
+            for scale in ([.775,.453] if key=='frigate8040' else [.775]):
                 def p(u,h): return (s*(profile(u)+.024),sheer(u)*scale+h,L*u)
                 h=.021*W
                 face(port,p(t-half,-h),p(t+half,-h),p(t+half,h),p(t-half,h))
@@ -126,12 +126,12 @@ def hull():
 
 def steam():
     # Single funnel between fore and main masts, stays and ventilator band.
-    z = L*({'niagara':-.036,'kanrin':-.075,'kaiyo':-.072}.get(key,-.063))
-    h, w = W*(.67 if key!='kanrin' else .60), W*(.19 if radius else .153)
+    z = L*({'frigate10023':-.036,'corvette4880':-.075,'frigate7280':-.072}.get(key,-.063))
+    h, w = W*(.67 if key!='corvette4880' else .60), W*(.19 if radius else .153)
     casing(wood,0,deck,z,w*1.72,w*.56,w*2.1,w*.22)
     bar(ink,(0,deck,z),(0,deck+h,z+h*.063),w,12)
     for q in (.3,.84,.96):
-        post((gold if key in ('kaiyo','susquehanna') and q==.84 else iron),0,
+        post((gold if key in ('frigate7280','paddle783336') and q==.84 else iron),0,
              deck+h*q,z+h*.063*q,w*1.067,h*.037,12)
     for s in sides:
         for dz in (-.135,.135):
@@ -160,7 +160,7 @@ def steam():
     x=0
     z=L*.395
     y=sheer(.419)
-    w=W*(.44 if key in ('kaiyo','powhatan','roanoke') else .32)
+    w=W*(.44 if key in ('frigate7280','paddle7732','frigate8040') else .32)
     height=min(1.92,W*.145)
     casing(oak,x,y,z,w,height,w*.535,w*.05)
     casing(white,x,y+height,z,w*1.05,.111,w*.586,w*.058)
@@ -187,7 +187,7 @@ def steam():
         box(wood,0,-D*.455,L*.506,.22,D*.864,L*.016)
     if radius:
         r,z = radius,L*wz
-        trim = white if key=='powhatan' else (0xd8bd89 if key=='mississippi' else iron)
+        trim = white if key=='paddle7732' else (0xd8bd89 if key=='paddle697992' else iron)
         for s in sides:
             # Hood outside shell and the inset radial screen leave moving lower paddles visible.
             a,b = W*s*.452,W*s*.714
@@ -222,8 +222,8 @@ def rotating():
     elif not jp:
         r=D*.353
         bar(gold,(0,0,-.66),(0,0,.38),r*.28,8)
-        for i in range(2 if key=='kanrin' else 4):
-            a=i*tau/(2 if key=='kanrin' else 4)
+        for i in range(2 if key=='corvette4880' else 4):
+            a=i*tau/(2 if key=='corvette4880' else 4)
             def blade(x,y,z): return r*(x*cos(a)-y*sin(a)),r*(x*sin(a)+y*cos(a)),z*r
             face(0xbd8b44,blade(0,-.09,-.053),blade(.91,-.26,-.12),blade(1,.05,.045),
                  blade(.82,.26,.109),blade(0,.08,.039))
@@ -252,7 +252,7 @@ def flag(y,z,japan=False):
     else:
         for s in sides:
             # Small spots stand in for stars. Offset from the sail surface to avoid z-fighting.
-            count = 31 if key in ('susquehanna','mississippi') else 33
+            count = 31 if key in ('paddle783336','paddle697992') else 33
             for i in range(count):
                 x, t = .045+.081*(i%6), .053+(i//6)*.089
                 pts = [(x-.016,t),(x,t-.024),(x+.016,t),(x,t+.024)]
@@ -299,7 +299,7 @@ def squares(z,y,h,w,n,traditional=False):
 
 def rig():
     # Position and proportions are visual estimates, not an exact spar plan.
-    n=3 if key in ('kanrin','mississippi') else 4
+    n=3 if key in ('corvette4880','paddle697992') else 4
     bz = -.5*L
     tip = (0,deck+W*.35,bz-L*.176)
     bar(wood,(0,deck+W*.097,-L*.42),tip,.041*W,8)
@@ -308,9 +308,9 @@ def rig():
     for s in sides:
         strand(tip,(s*W*.281,deck,-.422*L),.068)
     mounts = [(-.31,.887),(.106,1),(.325,.736)]
-    if key=='kanrin': mounts=[(-.286,.866),(.093,1),(.304,.715)]
-    if key=='niagara': mounts=[(-.303,.876),(.127,1),(.342,.756)]
-    square_mizzen=key in ('mississippi','roanoke','niagara','kaiyo')
+    if key=='corvette4880': mounts=[(-.286,.866),(.093,1),(.304,.715)]
+    if key=='frigate10023': mounts=[(-.303,.876),(.127,1),(.342,.756)]
+    square_mizzen=key in ('paddle697992','frigate8040','frigate10023','frigate7280')
     for j,(t,k) in enumerate(mounts):
         z,h,w = L*t,H*k,W*(.047 if j==1 else .041)
         for bot,top,width,c in [(0,.429,1,teak),(.429,.74,.716,wood),(.74,1,.449,oak)]:
@@ -351,7 +351,7 @@ def rig():
         prev_z,prev_h=z,h
     fz=L*.481
     post(wood,0,sheer(.481),fz,W*.015,W*.544)
-    flag(sheer(.481)+W*.544,fz,key in ('kanrin','kaiyo'))
+    flag(sheer(.481)+W*.544,fz,key in ('corvette4880','frigate7280'))
 
 def boats():
     # Timber craft: planking, foot boards, thwarts, oar locks and rudder.
@@ -445,8 +445,8 @@ def sails():
 
 for key,(L,W,D,deck,H,radius,wz) in specs.items():
     jp = key in ('benten','wasen','kobune')
-    belt = {'powhatan':white,'kanrin':0xe6d5b0,'kaiyo':white,'susquehanna':0xccc7b7,
-            'niagara':0xab925e,'mississippi':0xe6c989}.get(key, white)
+    belt = {'paddle7732':white,'corvette4880':0xe6d5b0,'frigate7280':white,'paddle783336':0xccc7b7,
+            'frigate10023':0xab925e,'paddle697992':0xe6c989}.get(key, white)
     sheets=[]
     hull()
     if jp: boats()

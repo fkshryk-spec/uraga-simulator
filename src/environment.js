@@ -656,8 +656,8 @@ export function environment(scene,terrain,coast) {
   for(let i=1;i<xyz.length;i+=3){
     // The ordinary vertical exaggeration pushes Atagoyama through the
     // leading line. Keep the source DEM scale directly beneath the pair.
-    const atago=xyz[i-1]>-2890&&xyz[i-1]<-2760&&xyz[i+1]>1000&&xyz[i+1]<1220;
-    xyz[i]=2.1+xyz[i]*(atago?1:1.48);
+    const atagoyamaPair=xyz[i-1]>-2890&&xyz[i-1]<-2760&&xyz[i+1]>1000&&xyz[i+1]<1220;
+    xyz[i]=2.1+xyz[i]*(atagoyamaPair?1:1.48);
     // Avoid amplifying the coarse DEM through the flat exhibition apron.
     // Retain coast vertices and do not touch bathymetry or the physics mesh.
     const x=xyz[i-1]-4011,z=xyz[i+1]+42156;

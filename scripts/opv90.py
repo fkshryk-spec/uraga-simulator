@@ -1,9 +1,7 @@
 """Civil display-only OPV, without armament, names or pennant numbers.
 blender -b --factory-startup --threads 2 -noaudio --python-exit-code 1 -P scripts/opv90.py -- --preview IMG.png
 Use --atlas instead of --preview IMG.png to render just the selection image.
-Sources: existing harbour mesh, angular grey scheme confirmed by the operator
-https://www.royalnavy.mod.uk/news/2023/february/21/230221-hms-spey-and-qm2
-https://www.royalnavy.mod.uk/news/2021/june/18/210618-spey-commissioned
+Published exterior photographs, with an original harbour mesh.
 Detail dimensions, opposite-side patches and deck fittings are illustrative.
 Metres in simulator coordinates x starboard, y up, z aft.
 """
@@ -91,7 +89,7 @@ def rod(col, a, b, r, n=5, end=None):
 import sys
 root=Path(__file__).resolve().parents[1]
 bpy.ops.import_scene.gltf(filepath=str(root/'assets/harbor/visit-fleet.glb'))
-source=bpy.data.objects['spey'].data
+source=bpy.data.objects['visitor07'].data
 paint=source.color_attributes[0]
 
 grey,plating,pale,dark,navy=0x858f98,0x75818c,0xb1bbc4,0x373f47,0x1b2c3a

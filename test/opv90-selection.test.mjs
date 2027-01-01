@@ -33,7 +33,7 @@ test('OPV can be selected in the Uraga northbound exercise, after merchant vesse
 });
 
 test('Naval picker uses eligible anonymous classes only, including exact length and same-length variants',()=>{
-  const options=['container','jplh150',id,'hibiki','yukikaze','usCruiser'].map(id=>({...ships[id],id}));
+  const options=['container','jplh150',id,'destroyer118b','destroyer118a','usCruiser'].map(id=>({...ships[id],id}));
   const rows=navalChoices(options);
   assert.equal(rows.length,4);
   assert.deepEqual(rows[0].path,['現代','英国','哨戒艦','90.5m級','90.5 m']);

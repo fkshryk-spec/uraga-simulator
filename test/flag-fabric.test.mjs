@@ -88,7 +88,7 @@ test('Signal, pilot, stern and full dress share apparent direction, pinned edges
     assert.deepEqual(counts(),[4,12,4,36*6]);
     draw(10);
     assert.deepEqual(counts(),[27,48,40,36*5*6]);
-    for(const key of ['usCarrier','kongo','liner1912','opv90']){
+    for(const key of ['usCarrier','battleship223','liner1912','opv90']){
       sim.own.spec=ships[key];
       sternColours(T,body,sim,apparentAir(sim,sim.own),1);
       assert.equal(stern.parent.visible,false);

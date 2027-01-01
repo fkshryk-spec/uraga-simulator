@@ -75,7 +75,7 @@ periodCarriers.push(['lha257',[257.2512,35.9664,({hull,box,tube})=>{
 
 // The 337 m design has its own position and envelope, independent of the
 // 333 m geometry. Keep the same 20 m landing surface as the deck-air batch.
-periodCarriers.push(['usCarrierFord',[337.1088,78.0288,({hull,box,tube,quad})=>{
+periodCarriers.push(['carrier337',[337.1088,78.0288,({hull,box,tube,quad})=>{
   hull([[-165,.1,15.5],[-146,4.5,15.5],[-115,12,15.5],[-58,19.5,15.5],
     [-37,20.4216,15.5],[72,20.4216,15.5],[128,17,15.5],[164,12.4,15.5]],
     [[-.78,.43,0x764640],[-.5,.935,0x9d4237],[0,1,0x202934],

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {towHeight} from './asd-physics.js';
 import {harbourTug} from './tug-view.js';
 import {hullEnamel,finishHull} from './paint.js';
 
@@ -27,21 +28,22 @@ export function asdScene(scene){
   return (s,camera,fleet)=>{
     if(!s){if(group)group.visible=false;return;}
     if(!group)prepare();
-    const {tug:t,target,line:l,contact:c,side,mode}=s;
+    const {tug:t,target,line:l,contact:c,mode}=s,side=s.cameraSide??s.side;
     group.visible=true;
     const detail=fleet?.geometryFor?.('harborTug36');
     if(detail)boat.geometry=detail;
     s.modelReady=!!detail;
     boat.position.set(t.x,.084*Math.sin(1.6*s.time),t.z);
     boat.rotation.y=-t.heading;
+    const leadHeight=towHeight(target.length,target.beam);
     marker.visible=c.force>0||!s.connected;
-    marker.position.set(c.force>0?c.x:l.b.x,c.force>0?4.1:8.7,c.force>0?c.z:l.b.z);
+    marker.position.set(c.force>0?c.x:l.b.x,c.force>0?Math.min(4.1,leadHeight):leadHeight,c.force>0?c.z:l.b.z);
     rope.visible=s.connected;
     if(rope.visible){
       a.set(l.a.x,3.3,l.a.z);
       for(let i=1;i<=12;i++){
         const f=i/12;
-        b.set(l.a.x+f*(l.b.x-l.a.x),3.3+5.4*f-4*f*(1-f)*Math.max(0,1-l.tension/90)*1.9,l.a.z+f*(l.b.z-l.a.z));
+        b.set(l.a.x+f*(l.b.x-l.a.x),3.3+(leadHeight-3.3)*f-4*f*(1-f)*Math.max(0,1-l.tension/90)*Math.min(leadHeight,1.9),l.a.z+f*(l.b.z-l.a.z));
         axis.subVectors(b,a);link.scale.y=axis.length()+.035;link.position.lerpVectors(a,b,.5);
         link.quaternion.setFromUnitVectors(up,axis.normalize());link.updateMatrix();rope.setMatrixAt(i-1,link.matrix);a.copy(b);
       }
@@ -64,10 +66,10 @@ export function asdScene(scene){
     }
     buf.needsUpdate=true;
     const wide=mode===2,plan=mode===1;
-    const px=wide?(target.x+t.x)*.5:t.x,pz=wide?(target.z+t.z)*.5:t.z-6*side;
+    const px=wide?(target.x+t.x)*.5:t.x+.34*(l.b.x-t.x),pz=wide?(target.z+t.z)*.5:t.z+.34*(l.b.z-t.z);
     const distance=wide?(155+Math.hypot(t.x-target.x,t.z-target.z)) / Math.min(camera.aspect,1):Math.max(94*s.frameScale,55/camera.aspect);
-    const yaw=wide?-.14:plan?0:-.58;
-    camera.position.set(px+distance*Math.sin(yaw)*side*(plan?0:.55),distance*(plan?1:wide?.76:.74),pz+side*distance*(plan?.0001:.63)*Math.cos(yaw));
+    const yaw=target.heading-Math.PI/2+(wide?-.14:plan?0:-.58);
+    camera.position.set(px+distance*-Math.sin(yaw)*side*(plan?.0001:.55),distance*(plan?1:wide?.76:.74),pz+side*distance*(plan?.0001:.63)*Math.cos(yaw));
     camera.lookAt(px,2,pz);camera.fov=51;
   };
 }

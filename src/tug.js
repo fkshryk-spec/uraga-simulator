@@ -29,7 +29,7 @@ export function bollardPull(kind,mode,level=4){
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function civilTugs(sim){
-  return !sim?.own?.spec?.naval&&!sim?.own?.spec?.military&&!['mikasa','kurofune'].includes(sim?.own?.spec?.appearance)&&['container','tanker','cargo','passenger'].includes(sim?.own?.spec?.model)
+  return !sim?.own?.spec?.naval&&!sim?.own?.spec?.military&&!['historic132','kurofune'].includes(sim?.own?.spec?.appearance)&&['container','tanker','cargo','passenger'].includes(sim?.own?.spec?.model)
     &&sim.own.spec.length>=50;
 }
 export function tugState(sim){

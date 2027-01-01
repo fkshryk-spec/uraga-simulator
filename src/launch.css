@@ -622,6 +622,11 @@ body.launchSetup:has(#launchDialog.asdActive) #scene{transform:none}
 #asdHelm header{grid-template-columns:1fr auto auto;align-items:center;text-align:left}
 #asdHelm header strong{font-size:1.13em}
 #asdHUD{text-align:center}
+#asdChoose{display:flex;gap:6px;align-items:center;margin-bottom:4px}
+#asdHelm #asdTarget{width:45%;min-width:0;text-overflow:ellipsis;font-size:13px;padding-inline:4px}
+#asdTargetInfo{flex:1;font-variant-numeric:tabular-nums;font-size:12px;line-height:1.3}
+#tugHint{display:block;line-height:1.5;margin:5px 0 12px}
+@media(max-width:480px),(max-height:530px){#asdHelm #asdTarget{font-size:12px} #asdTargetInfo{font-size:11px}}
 #asdGap,#asdOrder{color:var(--tugGold)}
 #asdTow{font-size:.95em}
 #asdWarn:not(:empty){margin-top:4px;padding:4px;background:#8a361b;color:white}

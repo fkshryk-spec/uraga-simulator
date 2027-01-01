@@ -50,7 +50,7 @@ test('11 unmarked period hulls replace their own placeholders at full size with 
       assert.equal(ray.intersectObject(body,true).length,0,id+' wing '+side);
     }
   }
-  for(const [a,b] of [['zuikaku','shokaku'],['zuiho','shoho'],['chitose','chiyoda'],['hiyo','junyo']]){
+  for(const [a,b] of [['carrier257a','carrier257b'],['light205a','light205b'],['light193a','light193b'],['carrier219a','carrier219b']]){
     assert.notDeepEqual(colors.get(a),colors.get(b));
   }
   fleet.dispose();

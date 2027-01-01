@@ -27,7 +27,7 @@ export const checks=[
 export function mayUnberth(sim){
   const m=sim.mooring,p=sim.own.spec;
   return !!m?.work&&m.edge.raftId==null&&!p.naval&&!p.military&&p.model!=='escort'&&
-    !['mikasa','kurofune','icebreaker','usCarrier','lha257','usCarrierFord','usCruiser'].includes(p.appearance)&&
+    !['historic132','kurofune','icebreaker','usCarrier','lha257','carrier337','usCruiser'].includes(p.appearance)&&
     m.work.release==null&&workTime(sim)>=32&&!sim.anchor&&!sim.ended;
 }
 // No globally mandatory tug table. Environmental and ship thresholds below

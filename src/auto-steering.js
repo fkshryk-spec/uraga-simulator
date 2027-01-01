@@ -17,7 +17,7 @@ import {autoBerth,canAutoBerth,berthResume} from './auto-berth.js';
 const rad=Math.PI/180,wrap=x=>(x%360+360)%360,error=x=>wrap(x+180)-180;
 const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
 const metres=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const north=['north','cargo','container364','container400','asev','encounter'];
+const north=['north','cargo','container364','container400','escort190','encounter'];
 const southbound=sim=>sim.mode==='south'||sim.mode==='outbound';
 const boarded=new WeakMap();
 function track(sim){

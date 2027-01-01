@@ -10,11 +10,9 @@ import {rigVectors} from './rig-vectors.js';
 // does not imply a lifting mechanism. Preserve the common rig's lifting
 // propeller model on the 48.8 m screw auxiliary.
 const hulls={
-  powhatan:[77.32,11,'paddle'],kanrin:[48.8,6,'lift'],kaiyo:[72.8,10,'screw'],
-  roanoke:[80.4,8.8,'screw'],niagara:[100.23,14.5,'screw'],
-  // Japan Hydrographic Association, Suiro 161, p. 23, table 1.
-  // https://www.jha.or.jp/jp/shop/products/suiro/pdf/suiro161.pdf#page=23
-  susquehanna:[78.3336,8,'paddle'],mississippi:[69.7992,8,'paddle'],
+  paddle7732:[77.32,11,'paddle'],corvette4880:[48.8,6,'lift'],frigate7280:[72.8,10,'screw'],
+  frigate8040:[80.4,8.8,'screw'],frigate10023:[100.23,14.5,'screw'],
+  paddle783336:[78.3336,8,'paddle'],paddle697992:[69.7992,8,'paddle'],
   benten:[32,7,'oars'],wasen:[11.7,5,'oars'],kobune:[3.6,3,'oars']
 };
 const spec=Object.fromEntries(Object.entries(hulls).map(([id,[length,maxKnots,drive]])=>
@@ -70,7 +68,7 @@ export function stepEmbassy(r,dtSeconds,input={}){
   }:null;
   // Use the existing lifting-screw logic in sailStep. The voyage, rather
   // than the modern port atlas, supplies the harbour boundary.
-  const historical={world:true,key:r.id==='kanrin'?'bark488':r.id,rig:r,complete:port};
+  const historical={world:true,key:r.id==='corvette4880'?'bark488':r.id,rig:r,complete:port};
   const speedLimit=oars?Math.min(p.maxKnots,3):p.maxKnots;
   let remaining=Math.max(0,finite(dtSeconds)),helm=want,vx=0,vz=0;
   let east=0,north=0,shaft=0,sail=0;

@@ -35,7 +35,9 @@ for(const [id,length,beam,draft,tons,crew] of [
     assert.equal(spec.name,'輸送艦 '+length+'m級');
     assert.deepEqual([spec.length,spec.beam,spec.draft,spec.displacementTons,spec.crew,spec.maxKnots],[length,beam,draft,tons,crew,15]);
     assert.equal(lengths.main[id].length,spec.length);
-    assert.equal(lengths.main[id].url,sourceLedger.vessels[id].refs[0].url);
+    assert.equal(lengths.main[id].status,'公表概数');
+    assert.ok(sourceLedger.vessels[id].refs[0].scope[0].includes('公表概数'));
+    assert.ok(sourceLedger.vessels[id].refs.every(r=>!r.url));
     assert.equal(sourceLedger.vessels[id].name[0],spec.name);
     assert.equal(navalChoices([{id,...spec}])[0].path[2],'輸送艦');
     assert.equal(navalChoices([{id,...spec}],true)[0].path[2],'Transport ship');

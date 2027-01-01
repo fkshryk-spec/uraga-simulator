@@ -51,5 +51,5 @@ test('Reticle · known height, flat-sea dip and aspect corrected length',()=>{
 });
 test('Wing position follows eligible hulls only',()=>{
   const ids=Object.keys(ships).filter(k=>canUseWing(ships[k])).sort();
-  assert.deepEqual(ids,['asev','escort','escort133','escort150','escort161','escort248']);
+  assert.deepEqual(ids,['escort','escort133','escort150','escort161','escort190','escort248']);
 });

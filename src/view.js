@@ -48,8 +48,8 @@ import {coastalAppearance} from './coastal-merchant.js';
 import {foreign} from './passage-rules.js';
 import {departure} from './departure.js';
 import {prepareVerny,westWaterfront} from './verny.js';
-import {makeMikasa} from './mikasa.js';
-import {mikasaSite,memorialPark,prepareMikasaGround} from './mikasa-park.js';
+import {makeHistoric132} from './historic132.js';
+import {historic132Site,memorialPark,prepareHistoric132Ground} from './historic132-park.js';
 import {project,unproject} from './coordinates.js';
 import {readPack} from './area-loader.js';
 import {environment,wake} from './environment.js';
@@ -216,7 +216,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   Object.assign(lightCamera,{near:12,far:485,left:-108,right:108,top:108,bottom:-108});
   lightCamera.updateProjectionMatrix();
   scene.add(hemi,sun,sun.target);
-  prepareMikasaGround(terrain);
+  prepareHistoric132Ground(terrain);
   prepareVerny(terrain);
   const west=westWaterfront(T,scene);
   const env=environment(scene,terrain,coast),defaultWind=env.wind;
@@ -320,7 +320,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const cadets=cadetModels(T,scene,canvas);
   scene.add(banksRoot);
   let bankLoad,bankPending=false;
-  const site={...project(mikasaSite.lon,mikasaSite.lat),heading:mikasaSite.heading*RAD};
+  const site={...project(historic132Site.lon,historic132Site.lat),heading:historic132Site.heading*RAD};
   let park,exhibit;
   function showMemorial(offset,visible,showShip){
     if(visible&&!park){
@@ -332,14 +332,14 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       park.position.y=-offset;
     }
     if(visible&&showShip&&!exhibit){
-      exhibit=makeMikasa(true);
+      exhibit=makeHistoric132(true);
       exhibit.rotation.y=-site.heading;
       exhibit.traverse(part=>{if(part.isMesh)part.castShadow=part.receiveShadow=true;});
       scene.add(exhibit);
     }
     if(exhibit){
       exhibit.visible=visible&&showShip;
-      exhibit.position.set(site.x,mikasaSite.deckBase-offset,site.z);
+      exhibit.position.set(site.x,historic132Site.deckBase-offset,site.z);
     }
   }
   let city;
@@ -748,11 +748,11 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     bayWater(inBay&&!renderer.compat,local);
     shelf(renderer.compat?null:sim.west?.geography);
     env.uniforms.extent.value.fromArray(sim.west?.geography.bounds??coast.bounds);
-    const h=b.heading,escort=b.spec.model==='escort'||b.spec.appearance==='yamato263',foil=b.spec.model==='jetfoil30',civil=foil||isMerchant(b.spec);
+    const h=b.heading,escort=b.spec.model==='escort'||b.spec.appearance==='historic263',foil=b.spec.model==='jetfoil30',civil=foil||isMerchant(b.spec);
     // Keep the sea, floating marks, hulls and eye in a sea-relative frame.
     // MSL is not chart datum. It may move scenery only, never UKC or depth.
     const offset=sim.level?.offset??(Number.isFinite(wx?.seaLevel)&&nearDeparture(wx,b)?wx.seaLevel:0);
-    showMemorial(offset,inBay&&dist(b,site)<9500,parked||b.spec.appearance!=='mikasa');
+    showMemorial(offset,inBay&&dist(b,site)<9500,parked||b.spec.appearance!=='historic132');
     env.land.position.y=-offset;
     scene.userData.tideOffset=offset;
     fishingMode.draw(sim,offset,day,en,clean,!!sim.cover||!!film);

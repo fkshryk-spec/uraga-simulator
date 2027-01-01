@@ -155,7 +155,7 @@ function merchantStations(b,face){
 export function leadPlan(b,face,ends,offset=0){
   const spec=b.spec;
   if(spec.naval||spec.military||spec.patrol||!['cargo','container','passenger','tanker','jetfoil','jetfoil30'].includes(spec.model)||
-      ['mikasa','kurofune','icebreaker'].includes(spec.appearance))return fixedPlan(b,face,ends,offset);
+      ['historic132','kurofune','icebreaker'].includes(spec.appearance))return fixedPlan(b,face,ends,offset);
   const {work,edge:e}=face;
   let stored=work&&plans.get(work);
   if(!stored||stored.edge!==e||stored.side!==face.side||stored.spec!==spec){

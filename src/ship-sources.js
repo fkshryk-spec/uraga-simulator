@@ -33,7 +33,7 @@ export function showVesselSources(root, spec, en){
   heading.htmlFor='sourceVessel';
   node(heading,'small',(en?'Compiled ':'記録日 ')+archive.recorded);
   node(root,'p',archive.notice[lang]);
-  const lengths=node(root,'a',en?'Ship classes and overall lengths · Yokosuka berths':'艦種と全長の出典・横須賀の停泊船');
+  const lengths=node(root,'a',en?'Overall lengths and estimates':'全長表示と推定の範囲');
   lengths.href='./ship-lengths.html';lengths.target='_blank';lengths.rel='noopener noreferrer';
   const select=node(root,'select');
   select.id='sourceVessel';
@@ -47,7 +47,9 @@ export function showVesselSources(root, spec, en){
   function draw(){
     body.replaceChildren();
     const id=select.value,item=archive.vessels[id];
-    const figs=modelFigures(id,en);
+    // A source summary already reports the display length, which can differ
+    // from the rounded length of the simulation model.
+    const figs=item.refs.some(r=>r.url)&&modelFigures(id,en);
     if(figs)node(body,'strong',figs);
     node(body,'p',item.note[lang]);
     const list=node(body,'ul');

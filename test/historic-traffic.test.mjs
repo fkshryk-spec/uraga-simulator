@@ -13,8 +13,8 @@ import {snapshot,restore} from '../src/voyage-log.js';
 test('historical naval hulls and service flags cannot enter civilian exercise or backup traffic',()=>{
   const sim=startWest(ships,'miami','container');
   const pos={x:sim.own.x+4000,z:sim.own.z};
-  const military=['mikasa','kurofune','escort','usCarrier','usCruiser','asev','escort133','escort150','escort161',
-    'escort248','shimakaze','yukikaze','hibiki'];
+  const military=['historic132','kurofune','escort','usCarrier','usCruiser','escort190','escort133','escort150','escort161',
+    'escort248','destroyer129','destroyer118a','destroyer118b'];
   const entries=[
     ...military.map(name=>({spec:{...ships[name],name:''}})),
     {spec:ships.ferry144,isMilitary:true},
@@ -31,16 +31,16 @@ test('historical naval hulls and service flags cannot enter civilian exercise or
     fallbackTraffic(sim,entries.slice(0,-2).map(t=>({...t,...pos})));
     assert.ok(sim.traffic.length>0&&sim.traffic.every(civilianContact));
     assert.ok(!sim.traffic.some(t=>t.id.startsWith('test-')));
-    const features=[{properties:{kind:'vessel',type:60,name:'三笠'}}];
+    const features=[{properties:{kind:'vessel',type:60,name:'戦艦 131.7m級'}}];
     assert.throws(()=>applyCapture(sim,{snapshot:{features}}),/No merchant/);
     assert.equal(sim.own.chartKey,chartKey);
   }
 });
 
 test('world sailing and the viewer filter raw metadata before classification and preserve civilian names',async t=>{
-  const reports=[{name:'黒船 サスケハナ号'},{name:'三笠'},{name:'ＭＩＫＡＳＡ@@'},{shipType:35},
+  const reports=[{name:'黒船 外輪船'},{name:'戦艦 131.7m級'},{name:'ＨＩＳＴＯＲＩＣ１３２@@'},{shipType:35},
     {ship_type_name:'Battleship'},{operator:'Navy'},{appearance:'kurofune'},
-    {name:'MIKASA MARU'},{name:'三笠丸'},{name:'Cruiser Queen'}];
+    {name:'HISTORIC132 MARU'},{name:'外輪船丸'},{name:'Cruiser Queen'}];
   const features=reports.map((props,i)=>({type:'Feature',id:i+1,geometry:{type:'Point',coordinates:[9,59]},
     properties:{type:70,kind:'vessel',source:'aishub',seen:new Date().toISOString(),...props}}));
   t.mock.method(globalThis,'fetch',async()=>Response.json({type:'FeatureCollection',features}));
@@ -66,7 +66,7 @@ test('manually requested historic fixes retain their own type and exclude milita
 });
 
 test('restoring a voyage screens reports, references, alerts and vessel identities without mutating the checkpoint',()=>{
-  const contacts=[ships.mikasa,ships.kurofune,ships.container,ships.container].map((spec,i)=>({id:i+1,spec}));
+  const contacts=[ships.historic132,ships.kurofune,ships.container,ships.container].map((spec,i)=>({id:i+1,spec}));
   const features=contacts.map(t=>({id:t.id,properties:{kind:'vessel',type:t.id===3?35:70}}));
   const feed={snapshot:{features},references:[contacts[1]],requestedIds:[1,2,3,4],requestCount:4,received:4,placed:3};
   for(const chartKey of ['miami','bay',undefined]){

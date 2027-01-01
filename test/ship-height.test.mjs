@@ -36,7 +36,7 @@ test('bridge heights match every own-ship mesh, including domestic finishes and 
 
 test('the 79 m ferry cannot use the earlier estimate of 22 m to pass a 23.5 m span',()=>{
   assert.equal(shipHeight(ships.ropax).height,24.94);
-  for(const id of ['escort','escort248','escort133','escort161','asev','ropax','vlcc']){
+  for(const id of ['escort','escort248','escort133','escort161','escort190','ropax','vlcc']){
     assert.ok(shipHeight(ships[id]).height>23.5,id);
   }
   for(const id of ['pleasure','coastal499','box499','oil499','cement499']){

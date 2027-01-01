@@ -167,11 +167,11 @@ export function scoutDisplay(T,scene){
     ui.hidden=dock.hidden=instruments.hidden=true;ui.dataset.phase='park';
   }
   function draw({sim,body,fleet,domestic,en:english,camera,clean,...weather}){
-    const b=sim.own,key=b.spec.appearance,american=key==='usCarrier'||key==='usCarrierFord',lha=key==='lha257';
+    const b=sim.own,key=b.spec.appearance,american=key==='usCarrier'||key==='carrier337',lha=key==='lha257';
     // The battleship's aft recovery axis is 99.44 m abaft centre in its existing GLB.
     const station=extra[key]?.[11];
-    const battleship=key==='yamato263'||!!station;
-    const olderCarrier=key==='akagi'||key==='kaga';
+    const battleship=key==='historic263'||!!station;
+    const olderCarrier=key==='carrier261'||key==='carrier248';
     const frame=american?[0,0,0,0,304,68,20.015]:lha?[0,0,0,0,254,35.9664,20]:
       station?[0,0,0,0,station[2]/.28,extra[key][5],station[1]]:
       battleship?[0,0,0,0,99.44/.28,38.9,8.9]:olderCarrier?extra[key]:b.spec.carrierPeriod&&frames[key];
@@ -187,7 +187,7 @@ export function scoutDisplay(T,scene){
       if(!american){
         if(!stern){
           deck=scoutDeck(T,length,width);deck.position.y=y;
-          if(key==='akagi')deck.scale.x=-1;
+          if(key==='carrier261')deck.scale.x=-1;
           body.add(deck);
         }
         cable=new T.Mesh(new T.CylinderGeometry(.055,.055,1,6),new T.MeshLambertMaterial({color:0x38352e}));

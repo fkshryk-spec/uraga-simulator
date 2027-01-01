@@ -1,7 +1,7 @@
 import {KNOT} from './units.js';
 // Reduced manoeuvring model. Per-shaft state is scalar so a trial copy of
 // a vessel never changes the live brakes or the RPM decay.
-export const coupled=p=>p.model==='escort'||p.appearance==='asev'||p.model==='asev'||p.appearance==='usCruiser';
+export const coupled=p=>p.model==='escort'||p.appearance==='escort190'||p.model==='escort190'||p.appearance==='usCruiser';
 export const shaftFit=p=>coupled(p)&&p.appearance!=='usCruiser'&&p.model!=='usCruiser';
 export const maxRpm=p=>p.length>=200?135:p.length>=160?165:180;
 export function shaftState(b,key){

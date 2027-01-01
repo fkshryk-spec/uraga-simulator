@@ -21,14 +21,14 @@ const points=(group,name,n)=>dressPoints(T,group,name,n);
 // Positive local z is aft. No assumption of an identical mast for all hulls.
 const stations={
  //   bridge z, roof, half-width, intermediate spar(s) [z,y]
- amagiri:[-15,17.2,5.1,[24,37.1]],tokiwa:[-52,21.8,8.8,[-42,33.8]],
- mogami:[-23,15.4,6.1,[24,19]],teruzuki:[-26,19.2,6.5,[31,22.8]],
- asuka:[-31,18.4,7.6,[9,24.7]],onami:[-25,16.7,6.5,[26,21.2]],
- spey:[-17,16.5,5.2],guest:[-20,16,6.5,[36.5,23.1]]
+ visitor01:[-15,17.2,5.1,[24,37.1]],visitor02:[-52,21.8,8.8,[-42,33.8]],
+ visitor03:[-23,15.4,6.1,[24,19]],visitor04:[-26,19.2,6.5,[31,22.8]],
+ visitor05:[-31,18.4,7.6,[9,24.7]],visitor06:[-25,16.7,6.5,[26,21.2]],
+ visitor07:[-17,16.5,5.2],guest:[-20,16,6.5,[36.5,23.1]]
 };
 function decorate(b,lamps){
  const s=b.spec??b,L=(b.length??s.length)/2,B=(b.beam??s.beam)/2;
- const id=s.id??b.id, [bridge,roof,width,extra]=stations[id==='yugiri'?'amagiri':id==='murasame'?'onami':id]??stations.guest;
+ const id=s.id??b.id, [bridge,roof,width,extra]=stations[id==='visitor08'?'visitor01':id==='visitor09'?'visitor06':id]??stations.guest;
  const bow=(s.bowHeight??9.3)+.88,stern=(s.sternHeight??5.2)+.88;
  const mid=stern+.40, mast=[0,(s.mastHeight??37.1)+.12,s.mastZ??-7.3];
  const C=Math.cos(b.heading),S=Math.sin(b.heading);

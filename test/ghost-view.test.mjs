@@ -48,7 +48,7 @@ test('solidification from a projected hull and from a label, with no state added
 test('Offshore coordinates and heading use metres and degrees, exclude domestic military models and reject external paths',()=>{
   const {g,s,scene,v,buttons,draw}=fixture(false);
   g.heading=90;g.lon+=.0003;
-  const extra=['escort','usCarrier','mikasa','//outside/ship','__proto__'].map(model=>({...g,model,id:model}));
+  const extra=['escort','usCarrier','historic132','//outside/ship','__proto__'].map(model=>({...g,model,id:model}));
   s.ghosts=[g,...extra];
   let models=[];
   draw({geometryFor(k){models.push(k)}});

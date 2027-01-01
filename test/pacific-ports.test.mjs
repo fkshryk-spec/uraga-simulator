@@ -61,7 +61,7 @@ function checkPath(sim){
 for(const [id,{ship,pilot}] of Object.entries(ports)){
   test(id+' · civilian entry, departure and in-chart pilot handover',()=>{
     const chart=itineraries[id].chart,station=rulesFor(id).fields.boarding;
-    for(const model of ['escort','escort133','usCarrier','mikasa']){
+    for(const model of ['escort','escort133','usCarrier','historic132']){
       assert.ok(excluded(id,model));
       assert.throws(()=>startWest(ships,id,model),RangeError);
     }

@@ -52,7 +52,7 @@ test('Course uses the short way across the date line and behaves at coincident f
 test('Three linked itineraries, three land transitions and no invented landfalls',()=>{
   assert.equal(legs.length,25);
   assert.deepEqual(sequence(voyages.mission),'yokohama honolulu sanfrancisco panama colon washington philadelphia newyork mindelo luanda cape batavia onrust hongkong shinagawa tsukiji'.split(' '));
-  assert.deepEqual(sequence(voyages.kanrin),'uraga sanfrancisco mare sanfrancisco uraga'.split(' '));
+  assert.deepEqual(sequence(voyages.crossing),'uraga sanfrancisco mare sanfrancisco uraga'.split(' '));
   assert.deepEqual(sequence(voyages.bay),'kurihama uraga kannon hashirimizu saru yokosuka yokohama'.split(' '));
   assert.deepEqual(legs.filter(l=>l.rail).map(l=>l.from),['panama','washington','philadelphia']);
   for(const trip of Object.values(voyages))trip.forEach((leg,i)=>{
@@ -89,11 +89,11 @@ test('Normal voyage integrator reaches every stop by power, checking sampled shi
 });
 test('Sailing and mixed automatic steering in narrow approaches where offshore tacks could cross the shore',()=>{
   for(const mode of ['sail','mix']){
-    for(const leg of [...voyages.bay,...voyages.kanrin.slice(1,3)])exercise(leg,mode);
+    for(const leg of [...voyages.bay,...voyages.crossing.slice(1,3)])exercise(leg,mode);
   }
 });
 test('Mixed tacks follow the changing great-circle course west of Hawaii',()=>{
-  const leg=voyages.kanrin.at(-1),i=leg.via.findIndex(([,lon])=>lon===-165);
+  const leg=voyages.crossing.at(-1),i=leg.via.findIndex(([,lon])=>lon===-165);
   assert.ok(i>=0);
   const start=leg.via[i],initial=getCourse(...start,...leg.via[i+1]),a=begin(leg);
   [a.lat,a.lon]=start;

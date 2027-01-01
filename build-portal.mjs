@@ -56,7 +56,7 @@ export function renderPortal(records,catalog,sources){
     ['ships','選択可能な船と利用制限',sections.ships],
     ['groups','海域と船の組み合わせ',sections.groups],
     ['updates','更新履歴',historyText(records)],
-    ['sources','根拠資料と確認状況',sourceText(sources)+'\n\n船種と全長の根拠 '+base+'ship-lengths.html']
+    ['sources','根拠資料と確認状況',sourceText(sources)+'\n\n全長表示と推定の範囲 '+base+'ship-lengths.html']
   ];
   const files={};
   const warn=[!catalog&&unavailable,!sources.length&&'出典一覧は未確認です。'].filter(Boolean).join(' ');
@@ -66,7 +66,7 @@ export function renderPortal(records,catalog,sources){
     return [title,base+path];
   });
   files['ai/library.txt']=renderLibrary(version(at));
-  index.push(['船種と全長の根拠',base+'ship-lengths.html']);
+  index.push(['全長表示と推定の範囲',base+'ship-lengths.html']);
   index.push(['分野別の詳細資料（旧資料を区別）',base+'ai/library.txt']);
   const intro=read('src/portal-play.md').split('\n## ')[0].replace('下の「海域と船の選び方」','play.txtの「海域と船の選び方」');
   const count=catalog?catalog.areas.length+' 項目、'+catalog.ships.length+' 選択肢。':'';

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createAsd,stepAsd,asdOrder,asdLine,asdLevels} from '../src/asd-physics.js';
+import {createAsd,stepAsd,asdOrder,asdLine,asdLevels,asdBody,syncAsdGeometry} from '../src/asd-physics.js';
 import {KNOT} from '../src/units.js';
+import ships from '../data/ships.json' with {type:'json'};
 
 const near=(actual,want,eps=1e-6)=>assert.ok(Math.abs(actual-want)<eps,`${actual} ≠ ${want}`);
 const clear=()=>createAsd({target:{x:500,z:500},tug:{x:0,z:0,heading:0}});
@@ -95,7 +96,7 @@ test('ASD · guard the attachment and stop on a crossed or overloaded line or un
   assert.ok(s.gap>0);near(s.tug.kt,0);near(s.target.x,0);
   const eventTime=s.time;stepAsd(s,20);near(s.time,eventTime);
 });
-test('ASD · connected exercise enforces 6 kt on each body and moves the target',()=>{
+test('ASD · connected exercise enforces its low-speed limit on each body and moves the target',()=>{
   // Initial common velocity keeps the line slack at the limiter.
   const motion={vx:-6*KNOT,vz:0};
   const s=createAsd({tug:motion,target:motion});
@@ -113,4 +114,129 @@ test('ASD · frame subdivision gives comparable results at 10 Hz and 60 Hz',()=>
   };
   const a=run(10),b=run(60);
   near(a.target.x,b.target.x,.01);near(a.line.tension,b.line.tension,.5);
+});
+
+const noDrag={surge:[0,0],sway:[0,0],yaw:[0,0]};
+test('ASD · specifications, mass overrides and separate resistance and thrust parameters',()=>{
+  const spec={length:96,beam:14,draft:4,displacementTons:3200,model:'passenger',gt:4100};
+  const a=asdBody({spec});
+  assert.equal(a.model,spec.model);
+  near(a.mass,3200);near(a.displacementTons,3200);
+  near(a.inertia,3200*(96*.275)**2);
+  const light=asdBody({spec,mass:2100,inertia:654321,cgForward:2});
+  near(light.mass,2100);near(light.inertia,654321);near(light.cgForward,2);
+  const estimated=asdBody({spec:{...spec,displacementTons:undefined}});
+  near(estimated.mass,96*14*4*.55*1.025);
+  const s=createAsd({target:{x:700,z:700,spec,vx:1,vz:-1,yawRate:.03,drag:noDrag},
+    tug:{x:0,z:0,heading:0,mass:500,thrustKN:100,reverseThrustKN:70,drag:noDrag}});
+  for(const u of [s.port,s.starboard])u.power=u.actualPower=100;
+  stepAsd(s,1);
+  near(s.tug.speed,.2);near(s.target.vx,1);near(s.target.vz,-1);near(s.target.yawRate,.03);
+  for(const u of [s.port,s.starboard])u.power=u.actualPower=-100;
+  stepAsd(s,1);
+  near(s.tug.speed,.06);
+  s.target.drag={surge:[90,0],sway:[130,0],yaw:[.7,0]};
+  stepAsd(s,1);
+  assert.ok(s.target.kt<Math.SQRT2/KNOT&&s.target.yawRate<.03);
+  assert.deepEqual(s.load,{fx:0,fz:0,moment:0});
+});
+
+test('ASD · all six nearest leads, pinned attachment and both velocity boundaries',()=>{
+  for(const side of [-1,1])for(const station of ['bow','mid','stern']){
+    const s=createAsd({target:{heading:.74},station,side,autoLead:true});
+    s.station=station==='mid'?'bow':'mid';s.side=-side;
+    syncAsdGeometry(s);
+    assert.equal(s.station,station);assert.equal(s.line.station,station);assert.equal(s.side,side);
+    for(const b of [s.target,s.tug]){
+      b.vx=6*KNOT*Math.sin(.52);b.vz=-6*KNOT*Math.cos(.52);
+    }
+    assert.equal(asdLine(s,true),true);
+    s.tug.z+=160;
+    syncAsdGeometry(s);
+    assert.equal(s.line.station,station);assert.equal(s.line.side,side);
+  }
+  for(const key of ['target','tug']){
+    const s=createAsd({autoLead:true});
+    s[key].vx=6.001*KNOT;
+    assert.equal(asdLine(s,true),false);assert.equal(s.warning,'speed');
+  }
+});
+
+test('ASD · fender forces account for slip, yaw about the mass centre and equal reaction',()=>{
+  const push=(cgForward,inertia=600000)=>{
+    const s=createAsd({station:'mid',target:{cgForward,inertia,drag:noDrag},
+      tug:{x:33.98,z:0,vx:-.12,vz:-.025,drag:noDrag}});
+    stepAsd(s,.01);
+    assert.equal(s.contact.station,'mid');
+    assert.ok(s.contact.force>0&&s.load.fx<0&&s.load.fz<0);
+    near(s.tug.fx,-s.load.fx);near(s.tug.fz,-s.load.fz);
+    near(s.target.speed,-s.target.vz,1e-4);
+    // The initial contact point is halfway into the 2 cm fender overlap.
+    near(s.load.moment,15.99*s.load.fz-cgForward*s.load.fx);
+    near(s.target.yawRate,.01*s.load.moment/inertia);
+    return s;
+  };
+  assert.ok(push(15).target.yawRate>0&&push(-15).target.yawRate<0);
+  assert.ok(push(15).target.yawRate>push(15,1200000).target.yawRate);
+  const s=createAsd({station:'mid'});
+  asdOrder(s,'ahead',13);stepAsd(s,24);
+  assert.ok(s.target.x<0);near(s.target.yawRate,0);near(s.load.moment,0);
+});
+
+test('ASD · a displaced centre rotates without translating and lateral thrust still balances',()=>{
+  const s=createAsd({target:{x:600,z:400,cgForward:12,cgStarboard:-3,yawRate:.03,drag:noDrag},
+    tug:{x:0,z:0,heading:0,cgForward:2}});
+  asdOrder(s,'starboard',79);stepAsd(s,10);
+  const b=s.target;
+  near(b.x+12*Math.sin(b.heading)-3*Math.cos(b.heading),597);
+  near(b.z-12*Math.cos(b.heading)-3*Math.sin(b.heading),388);
+  near(s.tug.yawRate,0);assert.ok(s.tug.x>0);
+});
+
+test('ASD · tow load excludes drag and is discarded on release or replacement',()=>{
+  const s=createAsd({autoLead:true,target:{vx:.25,cgForward:6,cgStarboard:1}});
+  assert.ok(asdLine(s,true));s.tug.x+=1.2;s.tug.z-=.2;
+  stepAsd(s,.01);
+  assert.ok(s.line.tension>0&&s.load.fx>0&&s.load.fz<0);
+  near(Math.hypot(s.load.fx,s.load.fz),s.line.tension);
+  near(s.load.moment,15*s.load.fz+54*s.load.fx);
+  assert.ok(s.target.fx<s.load.fx);
+  asdLine(s,false);assert.deepEqual(s.load,{fx:0,fz:0,moment:0});
+  assert.ok(asdLine(s,true));s.tug.x+=1.2;stepAsd(s,.01);assert.ok(s.load.fx>0);
+  s.target=asdBody({x:0,z:400});syncAsdGeometry(s);
+  assert.equal(s.connected,false);near(s.line.length,0);near(s.line.tension,0);
+  assert.deepEqual(s.load,{fx:0,fz:0,moment:0});
+});
+
+test('ASD · deep overlap and unsafe tangential contact stop before a load can be transmitted',()=>{
+  for(const tug of [{x:0,z:0},{x:34.1,z:0,vx:-.1,vz:2.4}]){
+    const s=createAsd({station:'mid',tug});
+    stepAsd(s,.05);
+    assert.ok(s.stopped);assert.equal(s.warning,'impact');
+    assert.deepEqual(s.load,{fx:0,fz:0,moment:0});
+    near(s.target.kt,0);near(s.tug.kt,0);
+  }
+});
+
+test('ASD · CPU hull size and station determine response on both sides under equivalent orders',()=>{
+  for(const side of [-1,1])for(const station of ['bow','mid','stern'])for(const pull of [false,true]){
+    const travel={};
+    for(const key of ['container','coastal499','ferry73','tanker']){
+      const s=createAsd({target:{spec:ships[key]},station,side,autoLead:true});
+      if(pull)assert.ok(asdLine(s,true));
+      asdOrder(s,pull?'astern':'ahead',pull?50:13);
+      stepAsd(s,24);
+      assert.equal(s.stopped,false);
+      const sign=pull?side:-side;
+      assert.ok(sign*s.target.x>0&&sign*s.load.fx>0);
+      assert.ok(s.target.kt>0&&s.target.kt<(pull?3:1));
+      if(station==='mid'){near(s.target.yawRate,0);near(s.load.moment,0);}
+      else{
+        const spin=station==='bow'?sign:-sign;
+        assert.ok(spin*s.target.yawRate>0&&spin*s.load.moment>0);
+      }
+      travel[key]=Math.abs(s.target.x);
+    }
+    assert.ok(travel.coastal499>travel.container&&travel.ferry73>travel.tanker);
+  }
 });

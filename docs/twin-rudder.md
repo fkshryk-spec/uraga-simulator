@@ -52,8 +52,8 @@
 
 ## 装備ごとの確認範囲
 
-- [砕氷艦の主要要目](https://www.mod.go.jp/msdf/equipment/ships/agb/shirase/)、[国立極地研究所の観測隊ブログ](https://nipr-blog.nipr.ac.jp/jare/20261209post-787.html)、[帰国時の報道](https://www.boueinews.com/publications/index/2685)に2軸、固定ピッチ、左右の舵の記載があります。左右の舵を独立に操作する機能、外回りの設定は模擬用の仮定です。
-- 海上自衛隊の[151 m級](https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/)、[248 m級](https://www.mod.go.jp/msdf/equipment/ships/ddh/izumo/)、[161 m級](https://www.mod.go.jp/msdf/equipment/ships/ddg/kongou/)、[133 m級](https://www.mod.go.jp/msdf/equipment/ships/ffm/mogami/)の要目は2軸を確認する資料です。試作中の護衛艦・巡洋艦の左右独立舵、装備の有無、回転方向、翼角や推力の応答には推定を含みます。計画艦の軸数も仮定です。
+- 砕氷船の推進方式は公表諸元を参照。左右の舵を独立に操作する機能、外回りの設定は模擬用の仮定です。
+- 護衛艦の軸数は公表諸元を参照。試作中の護衛艦・巡洋艦の左右独立舵、装備の有無、回転方向、翼角や推力の応答には推定を含みます。計画艦の軸数も仮定です。
 
 ## 試作の比較試験
 

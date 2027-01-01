@@ -74,7 +74,7 @@ function matches(s,{length,draft}){
     (s.minDraft==null||draft>=s.minDraft)&&(s.maxDraftExclusive==null||draft<s.maxDraftExclusive);
 }
 function selected(station,spec){
-  if(!station?.url||station.verified===false||!isMerchant(spec)||['kurofune','mikasa'].includes(spec.appearance))return null;
+  if(!station?.url||station.verified===false||!isMerchant(spec)||['kurofune','historic132'].includes(spec.appearance))return null;
   const found=[station,...(station.alternatives??[])].find(s=>matches(s,spec));
   return found?{url:station.url,note:station.note,...found}:null;
 }

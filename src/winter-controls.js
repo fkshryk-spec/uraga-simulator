@@ -55,16 +55,12 @@ body:has(#visitControl:not([hidden])) #quayReadout{display:none}
       const opt=(e,list)=>e.replaceChildren(...list.map(([k,j,a])=>new Option(tr(j,a),k)));
       opt(cam,[[0,'通常視点','Own view'],[1,'遊覧船','Harbour tour'],[2,'港口','Entrance'],[3,'桟橋','Pier'],[4,'舷側','Alongside'],[5,'湾内全景','Harbour'],[6,'内火艇','Launch'],[7,'前の曳船','Forward tug'],[8,'後ろの曳船','After tug'],[9,'上空','Above'],[10,'岸壁側','Quayside'],[11,'逸見沖','Hemi'],[12,'吉倉全景','Yoshikura'],[13,'回頭水域','Basin'],[14,'桟橋奥','Inner pier'],[15,'回頭側方','Tugs abeam'],[16,'入船側','Bow'],[17,'船尾の索','Aft lines'],[18,'離隔','Clearance'],[19,'船尾後方','Stern wash'],[20,'回頭俯瞰','Pivot overhead'],[21,'軍港めぐりの航跡','Tour track'],[22,'桟橋突端','Pier head']]);
       const berthed=document.createElement('optgroup');
-      berthed.label=tr('停泊船 · 横須賀（再現）','Yokosuka · moored vessels');
-      for(const [i,{spec,pier,zone,row}] of fleet.entries()){
-        const place=zone==='nagaura'?tr('長浦','Nagaura'):zone==='funakoshi'?tr('船越','Funakoshi'):
-          pier<4?'Y-'+(4-pier):tr('逸見','Hemi');
-        const name=tr(spec.kind+' '+spec.length+'m級',spec.kindEN+' · '+spec.length+' m');
-        const side=row?tr(' 外側',' outer'):'';
-        berthed.append(new Option(place+' · '+name+side,visitCameraStart+i));
+      berthed.label=tr('停泊風景（模擬）','Moored vessels · simulation');
+      for(const i of fleet.keys()){
+        berthed.append(new Option(tr('停泊視点 ','Mooring view ')+(i+1),visitCameraStart+i));
       }
       cam.append(berthed);
-      $('#vBerth a').textContent=tr('全長の出典','Length sources');
+      $('#vBerth a').textContent=tr('全長表示について','About lengths');
       opt(clock,[['','時刻変更','Set time'],['2026-12-31T16:08:00','16:08','16:08'],['2026-12-31T16:40:00','16:40','16:40'],['2026-12-31T16:48:00','16:48','16:48'],['2026-12-31T17:12:00','17:12','17:12'],['2026-12-31T21:00:00','21:00  仮想点灯','21:00 Lights'],['2026-12-31T23:59:55','23:59  仮想開催','23:59 Fictional'],['2027-01-01T00:00:38','00:00  仮想開催','00:00 Fictional']]);
       for(const [k,c] of [...hands.children].entries()){
         const label=tr(k?'後':'前',k?'Aft':'Fwd')+' ';
@@ -77,8 +73,10 @@ body:has(#visitControl:not([hidden])) #quayReadout{display:none}
     cam.value=String(s.angle);
     const berth=fleet[s.angle-visitCameraStart];
     $('#vBerth').hidden=!berth;
-    if(berth)$('#vBerth span').textContent=tr('停泊配置 '+(s.angle-visitCameraStart+1)+' / '+fleet.length,
-      'Moored '+(s.angle-visitCameraStart+1)+' / '+fleet.length)+(berth.zone?tr('　船席は推定',' · Illustrative berth'):'');
+    if(berth){
+      const {kind,kindEN,length}=berth.spec;
+      $('#vBerth span').textContent=tr(kind+' '+length+'m級　配置は推定',kindEN+' · '+length+' m · Illustrative berth');
+    }
     pane.hidden=s.angle!==21;
     if(!pane.hidden){
       if(!pane.querySelector('svg'))pane.insertAdjacentHTML('afterbegin',tourChart());

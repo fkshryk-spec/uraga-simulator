@@ -11,9 +11,9 @@ const conditions={range:5500,wind:3,from:0,heading:0,vx:0,vz:-5,roll:0,pitch:0,w
 const clear=flightLimits(conditions);
 
 test('Both carrier variants and LHA select common helicopter displays while PLH keeps its own',()=>{
-  assert.deepEqual(decks.usCarrierFord,[-22,20.015,85]);
+  assert.deepEqual(decks.carrier337,[-22,20.015,85]);
   assert.ok(!americanDeck('jplh150'));
-  for(const key of ['usCarrierFord','usCarrier','lha257']){
+  for(const key of ['carrier337','usCarrier','lha257']){
     assert.ok(americanDeck(key));
     assert.ok(!patrolDeck(key));
     for(const type of ['MH-60R','MH-60S']){
@@ -34,7 +34,7 @@ test('Overseas exception is limited to registered coast guard vessels, not the n
       assert.equal(!!excluded(mode,key),mode==='syowa',mode+' '+key);
       assert.equal(hiddenShip(mode,key),mode==='syowa');
     }
-    for(const key of ['usCarrier','usCarrierFord','lha257','opv90','escort150','yamato263'])assert.ok(excluded(mode,key),key);
+    for(const key of ['usCarrier','carrier337','lha257','opv90','escort150','historic263'])assert.ok(excluded(mode,key),key);
   }
   assert.deepEqual(keys.filter(patrolDeck),['jplh150','jplh140']);
   assert.deepEqual(decks.usCarrier,[-22,20.015,85]);
@@ -65,7 +65,7 @@ test('Patrol helicopter checks full 12 NM plus circuit against loaded coast, mis
 
 test('Civilian readiness reaches simulated VHF stage and never launches',()=>{
   assert.ok(civilianPrep(ships.container));
-  for(const id of ['opv90','usCarrier','jplh140','mikasa','kurofune','pleasure'])assert.ok(!civilianPrep(ships[id]),id);
+  for(const id of ['opv90','usCarrier','jplh140','historic132','kurofune','pleasure'])assert.ok(!civilianPrep(ships[id]),id);
   const q=parked();
   assert.ok(order(q,clear,'orbit','civil'));
   for(const [dt,stage] of [[0,'clean'],[600,'loose'],[600,'fire'],[300,'weather'],[180,'radio'],[120,'done'],[3600,'done']]){
@@ -147,7 +147,7 @@ test('display gates handle relative wind direction, motion, fog and a coastline 
 });
 
 test('Escort approach stays to port after dark, PLH retains alternate courses',()=>{
-  for(const platform of ['escort','escort133','escort161','escort248','asev']){
+  for(const platform of ['escort','escort133','escort161','escort248','escort190']){
     const lim=flightLimits({...conditions,platform,day:0,visibility:2200}),q=parked();
     assert.equal(lim.aft,false);
     assert.ok(order(q,lim,'orbit','deck'));

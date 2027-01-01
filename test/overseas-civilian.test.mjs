@@ -12,7 +12,7 @@ import {cubaNotice,restrictSelect} from '../src/passage-rules.js';
 import {launchShips} from '../src/launch.js';
 
 test('Cuba launch and bridge show the same notice and only civilian options; returning restores domestic choices',()=>{
-  const options=['container','ferry144','liner1912','escort','escort248','escort161','usCarrier','asev','mikasa'].map(value=>({value,dataset:{},textContent:value}));
+  const options=['container','ferry144','liner1912','escort','escort248','escort161','usCarrier','escort190','historic132'].map(value=>({value,dataset:{},textContent:value}));
   const select={options,value:'escort'};
   for(const id of ['havana','mariel','cubaLoop']){
     const notice=cubaNotice(id);
@@ -64,7 +64,7 @@ test('Foreign AIS capture, replay, manual targets and fallback all apply the civ
   assert.ok(sim.traffic.every(v=>v.id===4));
   assert.throws(()=>applyCapture(sim,{...record,snapshot:{features:features.slice(0,3)}}),/No merchant/);
   const pos={x:sim.own.x+4500,z:sim.own.z};
-  const exerciseFleet=()=>['escort','usCarrier','mikasa','kurofune','ferry144'].map(id=>({
+  const exerciseFleet=()=>['escort','usCarrier','historic132','kurofune','ferry144'].map(id=>({
     id,name:id,pos,spec:ships[id],course:90,knots:8
   }));
   assert.deepEqual(readTraffic({features:[],exerciseFleet},{},sim.own).map(t=>t.id),['ferry144']);

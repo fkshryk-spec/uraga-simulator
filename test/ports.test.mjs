@@ -14,10 +14,10 @@ import {boundsAt} from '../src/ais.js';
 import {routePacks} from '../src/area-loader.js';
 
 test('civilian and size restrictions and dormant concept model',()=>{
-  assert.equal(ships.asev.selectable,false);
+  assert.equal(ships.escort190.selectable,false);
   for(const id of sailingRegions){
     assert.ok(itineraries[id]);
-    for(const ship of ['escort','usCarrier','mikasa','asev','kurofune'])
+    for(const ship of ['escort','usCarrier','historic132','escort190','kurofune'])
       assert.equal(!!excluded(id,ship),!regions[id].domestic||!!regions[id].civilOnly,id+' '+ship);
     if(id==='syowa'){
       assert.equal(excluded(id,'icebreaker'),'');
@@ -69,7 +69,7 @@ test('US and European ports have separate lazy charts, merchant limits and local
     const {chart}=itineraries[id];
     assert.ok(chart.polygons.length&&chart.buildings.length&&chart.elevation.h.length,id);
     for(const key of ['container','tanker','ropax'])assert.equal(excluded(id,key),'');
-    for(const key of ['pleasure','escort','mikasa'])assert.match(excluded(id,key),/商船/);
+    for(const key of ['pleasure','escort','historic132'])assert.match(excluded(id,key),/商船/);
     for(const key of ['container364','vlcc','liner1912'])assert.equal(excluded(id,key),'');
     const [w,s,e,n]=chart.bounds;
     for(const lon of [w,e])for(const lat of [s,n]){

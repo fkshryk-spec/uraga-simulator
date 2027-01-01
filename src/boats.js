@@ -1,6 +1,6 @@
 import {createCutter,updateCutter} from './cutter-model.js';
 import * as THREE from 'three';
-import historicProxy from '../data/yamato263-proxy.json' with {type:'json'};
+import historicProxy from '../data/historic263-proxy.json' with {type:'json'};
 import {escort248} from './escort248.js';
 import {workFrames,workShape} from './work-models.js';
 import {simpleCurtain} from './works-view.js';
@@ -10,7 +10,7 @@ import {periodCarriers} from './period-carriers.js';
 import { escort } from './escort.js';
 import {guardHulls} from './patrol-register.js';
 import {patrolLarge,patrolSmall} from './coastguard.js';
-import { asev } from './asev.js';
+import { escort190 } from './escort190.js';
 import { containerShip,ultraContainer } from './container.js';
 import {coastalMerchant} from './coastal-merchant.js';
 import {coaster499,coasterLayouts} from './coaster499.js';
@@ -32,7 +32,7 @@ import { oceanLiner } from './ocean-liner.js';
 import {vesselKinds} from './vessel-kind.js';
 import {makeCarrier} from './us-carrier.js';
 import {makeCruiser} from './us-cruiser.js';
-import { makeMikasa } from './mikasa.js';
+import { makeHistoric132 } from './historic132.js';
 import { kurofune,paddle,periodDestroyer,steamEnsign } from './historic-ships.js';
 
 // Model coordinates are metres above the waterline, with the bow facing -Z.
@@ -750,7 +750,7 @@ const models = new Map([
   ...[['msc',60,10.1],['ase',151,17.3],['mst',141,22]].map(([key,l,b])=>[key,[l,b,g=>supportHull(g,l,b)]]),
   ['kurofune', [78.3,20.4,kurofune]],
   // Low-detail triangles exported by the same Blender script as the GLB.
-  ['yamato263',[263,38.9,g=>{
+  ['historic263',[263,38.9,g=>{
     const points=historicProxy.v.map(p=>p.map(v=>v/100));
     for(const [color,indices] of historicProxy.t){
       for(let i=0;i<indices.length;i+=3)g.tri(color,points[indices[i]],points[indices[i+1]],points[indices[i+2]]);
@@ -758,7 +758,7 @@ const models = new Map([
   }]],
   // The historic destroyers share a station grid. Overall dimensions come
   // from the individual records, with different deck plans per class.
-  ...['shimakaze','yukikaze','hibiki'].map(key=>[key,[129.5,11.2,g=>periodDestroyer(g,key)]]),
+  ...['destroyer129','destroyer118a','destroyer118b'].map(key=>[key,[129.5,11.2,g=>periodDestroyer(g,key)]]),
   ['escort248', [248, 38, escort248]],
   ['escort150', [150, 16.4, escort150Base]],
   ['escort161', [161, 21, escort161]],
@@ -775,7 +775,7 @@ const models = new Map([
   ['escort', [151, 17.4, escort]],
   ['patrol',[105,14.6,patrolLarge]],
   ['patrolSmall',[30,6.5,patrolSmall]],
-  ['asev', [190, 25, asev]],
+  ['escort190', [190, 25, escort190]],
 ]);
 const civilModels=new Map([
   // Waterline silhouettes only during asynchronous GLB delivery.
@@ -1042,7 +1042,7 @@ export function makeBoat(kind, length, beam, variant = 0) {
   }
   if(kind==='usCruiser')return makeCruiser(builder());
   if(kind==='usCarrier')return makeCarrier();
-  if (kind === 'mikasa') return makeMikasa(false);
+  if (kind === 'historic132') return makeHistoric132(false);
   if (kind === 'container') kind = 'cargo';
   if (kind === 'ferry' && (variant === 1 || variant === 'shirahama')) kind = 'shirahama';
   if (!models.has(kind)&&!civilModels.has(kind)) kind = 'utility';

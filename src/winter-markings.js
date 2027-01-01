@@ -3,18 +3,20 @@
 // original files, vertex buffers, draft marks and deck markings intact.
 // Each patch identifies paint (before Blender's 2.2 conversion) and the
 // fore/aft limits in metres in that mesh's coordinates, with the bow at -Z.
+// The sister models carry identical copied transom glyphs, unsuitable
+// for either visitor. Retain the two other ships' own aft paint.
 const sister = [[0x9ca7af,-66,-54],[0x646c72,75,76]];
 const patches = {
-  amagiri:[[0xadb2b5,-53,-45]], yugiri:[[0xadb2b5,-53,-45]],
-  tokiwa:[[0xb5bcc1,-64,-56]], teruzuki:[[0x9ca7af,-57,-50,7.1]],
-  mogami:[[0x697883,-56,-45],[0x697883,65,67]],
-  asuka:[[0x63707e,-65,-48],[0x63707e,74,76]],
-  onami:sister, murasame:sister,
-  spey:[[0x29313b,-33,-27],[0x222931,33,40]],
-  uraga:[[0x9ca7af,-56,-49]], chichijima:[[0xb4bdc4,-24,-19]],
-  shonan:[[0xc0c5c8,-41,-34]], nichinan:[[0xb8bdc1,-44,-37]],
-  hirado:[[0xb4bdc4,-27,-21]], awaji:[[0xb4bdc4,-27,-21]],
-  chiyoda:[[0xdde0e0,-53,-45]],
+  visitor01:[[0xadb2b5,-53,-45]], visitor08:[[0xadb2b5,-53,-45]],
+  visitor02:[[0xb5bcc1,-64,-56]], visitor04:[[0x9ca7af,-57,-50,7.1]],
+  visitor03:[[0x697883,-56,-45]],
+  visitor05:[[0x63707e,-65,-48]],
+  visitor06:sister, visitor09:sister,
+  visitor07:[[0x29313b,-33,-27],[0x222931,33,40]],
+  visitor10:[[0x9ca7af,-56,-49]], visitor11:[[0xb4bdc4,-24,-19]],
+  visitor12:[[0xc0c5c8,-41,-34]], visitor16:[[0xb8bdc1,-44,-37]],
+  visitor13:[[0xb4bdc4,-27,-21]], visitor15:[[0xb4bdc4,-27,-21]],
+  visitor17:[[0xdde0e0,-53,-45]],
 };
 
 export function applyWinterMarkings(T,mesh){

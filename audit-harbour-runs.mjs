@@ -32,7 +32,7 @@ function checkStart(sim,route,outbound){
   assert.deepEqual(boundsAt(sim.own),[s,w,n,e]);
   assert.deepEqual(routePacks(id),[id==='singaporeStrait'?'singapore':id]);
   assert.equal(excluded(id,'container'),'');
-  for(const key of ['escort','escort133','escort161','escort248','mikasa','usCarrier','vlcc'])
+  for(const key of ['escort','escort133','escort161','escort248','historic132','usCarrier','vlcc'])
     assert.ok(excluded(id,key),id+' must exclude '+key);
   checkBridge(sim.own.spec);
   assert.ok(sim.freeSailing&&dist(sim.own,points[0])<.01);

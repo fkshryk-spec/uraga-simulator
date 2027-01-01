@@ -20,8 +20,8 @@ const beam={target:0,ms:9,from:90,mode:'sail'};
 const head={...beam,from:0};
 
 test('Ten period ships, with rate-limited motion, distinct paddle, screw and oar handling',()=>{
-  for(const [id,top] of Object.entries({powhatan:11,kanrin:6,kaiyo:10,roanoke:8.8,niagara:14.5,
-    susquehanna:8,mississippi:8,benten:3,wasen:3,kobune:3})){
+  for(const [id,top] of Object.entries({paddle7732:11,corvette4880:6,frigate7280:10,frigate8040:8.8,frigate10023:14.5,
+    paddle783336:8,paddle697992:8,benten:3,wasen:3,kobune:3})){
     const {r,last,samples}=run(id,{mode:'steam',engine:1,target:0});
     close(last.speed,top);assert.equal(last.oars,['benten','wasen','kobune'].includes(id));
     assert.ok(samples[0].speed>0&&samples[0].speed<top);
@@ -35,9 +35,9 @@ test('Ten period ships, with rate-limited motion, distinct paddle, screw and oar
 });
 
 test('Manual pointing into the wind stalls. Automatic tacks alternate and make real headway',()=>{
-  const still=run('powhatan',{...head,auto:false,engine:0}).last;
+  const still=run('paddle7732',{...head,auto:false,engine:0}).last;
   assert.equal(still.vectors.stalled,true);assert.equal(still.sail,0);assert.equal(still.speed,0);
-  const {samples,r,max}=run('powhatan',{...head,engine:0});
+  const {samples,r,max}=run('paddle7732',{...head,engine:0});
   assert.ok(samples.every(x=>x.shaft===0&&x.mode==='sail'));
   assert.ok(samples.filter((s,i)=>i>0&&s.tack!==samples[i-1].tack).length>=4);
   assert.ok(-r.z>1000&&max>100&&max<250);
@@ -46,21 +46,21 @@ test('Manual pointing into the wind stalls. Automatic tacks alternate and make r
 });
 
 test('Headwind auxiliary, absent power, and mixed drive keep their own energy contributions',()=>{
-  const assist=run('powhatan',{...head,upwind:'engine'}).last;
+  const assist=run('paddle7732',{...head,upwind:'engine'}).last;
   assert.ok(assist.assist&&assist.mode==='steam'&&assist.tack===0);
   close(assist.speed,4);assert.equal(assist.vectors,null);
-  const noSteam=run('powhatan',{...head,upwind:'engine',engine:0}).last;
+  const noSteam=run('paddle7732',{...head,upwind:'engine',engine:0}).last;
   assert.equal(noSteam.shaft,0);assert.ok(!noSteam.assist&&noSteam.tack!==0);
-  const only=run('powhatan',beam).last;
-  const both=run('powhatan',{...beam,mode:'mix',engine:.5}).last;
+  const only=run('paddle7732',beam).last;
+  const both=run('paddle7732',{...beam,mode:'mix',engine:.5}).last;
   assert.ok(both.sail>0&&both.shaft>0&&both.speed>only.speed);
   close(both.speed,Math.hypot(both.sail,both.shaft),.001);
-  const calm=run('kanrin',{...beam,ms:0,engine:0}).last;
+  const calm=run('corvette4880',{...beam,ms:0,engine:0}).last;
   assert.equal(calm.speed,0);
 });
 
 test('Harbour override, reefing, delayed lifting screw and wind vectors survive JSON',()=>{
-  const r=embassyRig('kanrin');
+  const r=embassyRig('corvette4880');
   const a=stepEmbassy(r,60,beam);
   assert.equal(a.canvas,1);assert.equal(a.lift,1);
   const resumed=JSON.parse(JSON.stringify(r));
@@ -75,13 +75,13 @@ test('Harbour override, reefing, delayed lifting screw and wind vectors survive 
   const moor=stepEmbassy(r,30,{port:true});
   assert.equal(moor.lift,0);close(moor.shaft,1.8);
   assert.equal(stepEmbassy(r,30,{port:false,reef:'half'}).canvas,.5);
-  assert.equal(run('powhatan',beam).last.lift,0);
-  const t=run('powhatan',head).r,copy=JSON.parse(JSON.stringify(t));
+  assert.equal(run('paddle7732',beam).last.lift,0);
+  const t=run('paddle7732',head).r,copy=JSON.parse(JSON.stringify(t));
   for(let i=0;i<12;i++)assert.deepEqual(stepEmbassy(t,60,head),stepEmbassy(copy,60,head));
 });
 
 test('Manual leeway, compensated ground track, relative wind, and lift/drag in SI units',()=>{
-  const hand=run('powhatan',{...beam,auto:false}),auto=run('powhatan',beam);
+  const hand=run('paddle7732',{...beam,auto:false}),auto=run('paddle7732',beam);
   assert.ok(hand.r.x<-300&&hand.last.heel>0&&hand.last.yard>0);
   assert.ok(auto.max<10&&angular(auto.last.course)<.01&&auto.last.heading>2);
   const a=auto.last.vectors;
@@ -90,11 +90,11 @@ test('Manual leeway, compensated ground track, relative wind, and lift/drag in S
   close(a.trueWind.mag,9);close(a.apparentWind.x,a.trueWind.x-a.ground.x);
   close(a.apparentWind.z,a.trueWind.z-a.ground.z);
   close(a.ground.mag,auto.last.sog*KNOT);
-  assert.ok(run('powhatan',{...beam,brace:-60,auto:false}).last.speed<hand.last.speed*.1);
+  assert.ok(run('paddle7732',{...beam,brace:-60,auto:false}).last.speed<hand.last.speed*.1);
 });
 
 test('East/north current drifts a stopped ship and a half-second harbour step respects heading wrap',()=>{
-  const r=embassyRig('kaiyo',359);
+  const r=embassyRig('frigate7280',359);
   const o=stepEmbassy(r,.5,{target:1,port:true,engine:0,currentEast:.8,currentNorth:-.5});
   close(o.east,.4);close(o.north,-.25);close(o.speed,0);close(o.sog,Math.hypot(.8,.5)/KNOT);
   assert.ok(o.heading>359&&o.heading<360);
@@ -103,7 +103,7 @@ test('East/north current drifts a stopped ship and a half-second harbour step re
   close(u.heading,o.heading);
 });
 test('Narrow water uses temporary assistance, the open-water choice survives, and the skiff has no sail',()=>{
-  const r=embassyRig('kanrin');
+  const r=embassyRig('corvette4880');
   const x=stepEmbassy(r,60,{...head,confined:true,upwind:'tack'});
   assert.ok(x.assist&&x.shaft>0);
   assert.equal(r.upwind,'tack');

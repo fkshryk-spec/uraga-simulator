@@ -374,25 +374,12 @@ for side in [-1,1]:
             for shape in parts:
                 face(color,*(bow_paint(side,center+dx+u,3.63+dy+y,lift) for u,y in reversed(shape)))
 
-# Bake contours into the mesh, no font dependency at runtime.
-font=bpy.data.fonts.load('C:/Windows/Fonts/msgothic.ttc')
-for i,letter in enumerate('はたかぜ'):
-    curve=bpy.data.curves.new('paint','FONT')
-    curve.body=letter
-    curve.align_x=curve.align_y='CENTER'
-    curve.size=.86
-    curve.font=font
-    curve.resolution_u=3
-    text=bpy.data.objects.new('paint',curve)
-    bpy.context.collection.objects.link(text)
-    bpy.context.view_layer.update()
-    letters=text.to_mesh()
-    letters.calc_loop_triangles()
-    for tri in letters.loop_triangles:
-        face(0xffffff,*(((i-1.5)*.90+letters.vertices[j].co.x,2.05+letters.vertices[j].co.y,75.015)
-                        for j in tri.vertices))
-    text.to_mesh_clear()
-    bpy.data.objects.remove(text,do_unlink=True)
+# Use the existing transom geometry so rebuilds do not require a local font.
+import json
+paint_file=dest.parents[1]/'data'/'escort150-transom.json'
+mark=json.loads(paint_file.read_text(encoding='utf-8'))
+for triangle in mark['triangles']:
+    face(0xffffff,*((*mark['xy'][i],75.015) for i in triangle))
 emit('escort150')
 bpy.ops.export_scene.gltf(filepath=str(dest/'escort150.glb'),export_format='GLB',export_yup=True,
     export_texcoords=False,export_normals=True,export_materials='EXPORT',

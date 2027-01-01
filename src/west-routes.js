@@ -30,7 +30,7 @@ const hiuchi=[
 ];
 // Stay north of the two western AIS marks when coming from Naka Suido,
 // south of them when coming from Nishi Suido. No segment cuts the B line.
-const naka=reverse(kurushimaTracks.middle).concat([[132.894,34.1603],[132.87,34.155]]);
+const middleTrack=reverse(kurushimaTracks.middle).concat([[132.894,34.1603],[132.87,34.155]]);
 const nishi=reverse(kurushimaTracks.west).concat([[132.894,34.1528],[132.87,34.15]]);
 const aki=[
   [132.805,34.105],[132.745,34.091],[132.648,34.071],
@@ -72,13 +72,13 @@ const kanmon=[
 const route=(name,en,points,westPoints)=>({name,en,points,...(westPoints?{westPoints}:{})});
 export const westRoutes={
   akashiKure:route('明石海峡 → 呉港（備讃・来島）','Akashi to Kure via Bisan and Kurushima',
-    [...approach,...naka,...westCoast],[...approach,...nishi,...westCoast]),
+    [...approach,...middleTrack,...westCoast],[...approach,...nishi,...westCoast]),
   kureKanmon:route('呉港 → 伊予灘 → 関門海峡','Kure to Kanmon via Iyo Nada',
     [...reverse(kure),...reverse(bay),...iyo,...kanmon]),
   akashi:route('明石海峡・西航','Akashi westbound',akashi),
   bisan:route('備讃瀬戸・西航','Bisan Seto westbound',bisan),
-  kurushima:route('来島海峡・西航','Kurushima westbound',naka,nishi),
-  kurushimaEast:route('来島海峡・東航','Kurushima eastbound',reverse(naka),reverse(nishi)),
+  kurushima:route('来島海峡・西航','Kurushima westbound',middleTrack,nishi),
+  kurushimaEast:route('来島海峡・東航','Kurushima eastbound',reverse(middleTrack),reverse(nishi)),
   kanmon:route('関門海峡・西航','Kanmon westbound',kanmon),
   hiroshima:route('広島湾 → 呉港','Hiroshima Bay to Kure',hiroshima),
   ondoKure:ondoRoute,

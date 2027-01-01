@@ -1,6 +1,6 @@
 # 浦賀水道シミュレーター　分野別の詳細資料
 
-索引の対応版　α 01.01.1633　／　Markdown 180件
+索引の対応版　α 01.01.1714　／　Markdown 180件
 入口　https://uraga-sim-dev.github.io/uraga-simulator/llms.txt
 操作は遊び方、出航候補は海域・船一覧、変更時期は更新履歴を先に確認。ここでは質問に関係する資料だけ開く。実航海には使用不可。
 各URLは公開リポジトリの main の本文を直接指す。以後の変更で本文が索引より新しくなる場合がある。索引の版を各資料の動作確認版に読み替えない。
@@ -239,7 +239,7 @@
 
 | ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ASEV.md | ASEV 外観試作 | 試作 | 外観の試作。選船対象外 | 2026-12-31 | 2026-12-27 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ASEV.md |
+| ESCORT190.md | 護衛艦 190m級 外観試作 | 試作 | 外観の試作。選船対象外 | 2026-12-31 | 2026-12-27 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ESCORT190.md |
 | YOKOSUKA-DECK.md | 横須賀の補給岸壁と甲板上の機体 | 試作 | ローカルでの外観比較 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/YOKOSUKA-DECK.md |
 
 ## 案内・更新手順（3件）

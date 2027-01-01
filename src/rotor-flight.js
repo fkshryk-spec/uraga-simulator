@@ -5,25 +5,25 @@ import {regions} from './world.js';
 import {availableSpace} from './limits.js';
 export const decks={
   escort:[.32,5.58,60.72],escort133:[0,5.35,51.24],escort161:[.32,5.80,65.48],
-  escort248:[-4.68,14.50,92],asev:[0,8.60,78.4],
+  escort248:[-4.68,14.50,92],escort190:[0,8.60,78.4],
   // Derived from scripts/guard_large.py afterdeck(), deck-air.js and the
   // game LHA mesh. These are scene coordinates, not landing spot data.
   jplh150:[0,6.21,56.87],jplh140:[0,6.31,53.62],
-  usCarrier:[-22,20.015,85],usCarrierFord:[-22,20.015,85],lha257:[-7.5,20,90]
+  usCarrier:[-22,20.015,85],carrier337:[-22,20.015,85],lha257:[-7.5,20,90]
 };
-export const americanDeck=key=>key==='usCarrier'||key==='usCarrierFord'||key==='lha257';
+export const americanDeck=key=>key==='usCarrier'||key==='carrier337'||key==='lha257';
 export const patrolDeck=key=>key==='jplh150'||key==='jplh140';
 export const civilianPrep=spec=>!!spec&&spec.length>=100&&!spec.naval&&!spec.military&&!spec.patrol&&
   !(spec.carrierPeriod||spec.periodExtra)&&!spec.steam&&!spec.squareRig&&!spec.cadet&&
   ['container','cargo','tanker','passenger'].includes(spec.model)&&
-  !['kurofune','mikasa','liner1912','yamato263','icebreaker'].includes(spec.appearance);
+  !['kurofune','historic132','liner1912','historic263','icebreaker'].includes(spec.appearance);
 // 12 NM is the requested game exclusion radius, not territorial airspace.
 // Reserve the complete orbit plus ship/deck offset within the mapped area.
 const overseasBuffer=12*1852+1550;
 const D=Math.PI/180,TAU=Math.PI*2,R=560,ringHeight=300*.3048;
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x));
 const coastCache=new WeakMap();
-const offshore=new Set(['north','south','inbound','outbound','asev','encounter','pivot','free','cargo','container364']);
+const offshore=new Set(['north','south','inbound','outbound','escort190','encounter','pivot','free','cargo','container364']);
 export function openWater(s,overseas=false){
   const b=s.own,c=s.coast;
   const area=regions[s.mode];
@@ -93,7 +93,7 @@ export function flightLimits({sceneryHeight=ringHeight,range,wind,from,heading,v
   const suggested=known&&wind>=.1&&offshoreOK?wrap(from-5):null;
   // The requested visual track for escorts stays on the port side even
   // at dusk. Other platforms retain the existing alternate aft track.
-  const escort=platform==='asev'||/^escort\d*$/.test(platform);
+  const escort=platform==='escort190'||/^escort\d*$/.test(platform);
   const aft=!escort&&(day<.5||visibility<4000);
   const block=!offshoreOK?'coast':!(visibility>=1200)?'fog':
     !(Math.abs(roll)<=.053&&Math.abs(pitch)<=.035&&wave>=0&&wave<=2.2)?'motion':

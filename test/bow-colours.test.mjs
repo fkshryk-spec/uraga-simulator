@@ -45,7 +45,7 @@ test('only designated domestic ships qualify, definite Japanese flag required on
   assert(!bowColoursAtRest({},{spec,flag:'JP',speed:0}));
   assert(!bowColoursAtRest({},{spec,flag:'JP',moored:true,reference:true}));
   assert(!bowColoursAtRest({},{spec:{...spec,supportKey:'unknown'},flag:'JP',moored:true}));
-  for(const key of ['usCarrier','usCruiser','yukikaze','ferry145','asev']){
+  for(const key of ['usCarrier','usCruiser','destroyer118a','ferry145','escort190']){
     const own={spec:ships[key],navStatus:1};
     assert(!bowColoursAtRest({own},own),key);
   }

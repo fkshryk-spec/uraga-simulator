@@ -59,7 +59,7 @@ export function commandPivot(b,direction){
   }
   return true;
 }
-export function indicated(b){if(b.spec.steam||b.spec.appearance==='hibiki')return Math.round(b.throttle*(b.throttle<0?b.spec.reverseKnots:b.spec.maxKnots)*100)/100;return Math.round(b.throttle*(b.throttle<0?b.spec.reverseKnots:b.spec.maxKnots)*10)/10;}
+export function indicated(b){if(b.spec.steam||b.spec.appearance==='destroyer118b')return Math.round(b.throttle*(b.throttle<0?b.spec.reverseKnots:b.spec.maxKnots)*100)/100;return Math.round(b.throttle*(b.throttle<0?b.spec.reverseKnots:b.spec.maxKnots)*10)/10;}
 export function trialPower(p,kt){
   if(!p.steadyIhp||kt<0)return null;
   for(let i=1;i<p.steadyIhp.length;i++){

@@ -56,7 +56,7 @@ OpenStreetMap 由来の加工データには [Open Database License 1.0](https:/
 
 - 航路の範囲や練習経路は、[海上交通安全法施行令](https://laws.e-gov.go.jp/law/348CO0000000005)、[東京湾海上交通センター利用の手引き](https://www6.kaiho.mlit.go.jp/tokyowan/info/pdf/20250701_tokyowantebiki_jp.pdf)、[関門海峡海上交通センターの案内](https://www6.kaiho.mlit.go.jp/kanmon/info/tab/marine_guide_2026.pdf)などを参照しました。国土交通省 [国土数値情報「航路」1984年版](https://nlftp.mlit.go.jp/ksj/gmlold/datalist/gmlold_KsjTmplt-C20.html)は過去の航路との比較に用いています。
 - 標識・導灯・錨地は[第三管区水路通報](https://www1.kaiho.mlit.go.jp/KAN3/tuho/2018/pdffile/201806.pdf#page=4)、[海上保安庁の灯台表追補](https://www1.kaiho.mlit.go.jp/shoshi/toudai/%282024%291-04txt.pdf)、[米国 NGA の灯台表](https://msi.nga.mil/api/publications/download?key=16694312%2FSFH00000%2FUpdatedPub112bk.pdf&type=view#page=149)、[横浜海上保安部の錨地資料](https://www.kaiho.mlit.go.jp/03kanku/yokohama/koko/202505anchorage.pdf)などを参照しました。座標の変換や灯火表現の簡略化を行っています。
-- 船体は[海上自衛隊の艦艇紹介](https://www.mod.go.jp/msdf/equipment/ships/)、[東京湾フェリーの船体紹介](https://www.tokyowanferry.com/guide/hull/)、[東海汽船の高速ジェット船紹介](https://www.tokaikisen.co.jp/ourship/jetship/)などを参考にモデル化しました。船種別の参照先は `data/ship-sources.json` に記載しています。
+- 船体は公表諸元、[東京湾フェリーの船体紹介](https://www.tokyowanferry.com/guide/hull/)、[東海汽船の高速ジェット船紹介](https://www.tokaikisen.co.jp/ourship/jetship/)などを参考にモデル化しました。船種別の参照先は `data/ship-sources.json` に記載しています。
 - 空の明るさは [NOAA の太陽位置計算](https://gml.noaa.gov/grad/solcalc/solareqns.PDF)を参考にしています。汽笛とラッパの模擬信号はブラウザー内で合成します。
 
 ## 国内・海外の港の近景

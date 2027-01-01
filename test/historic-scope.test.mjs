@@ -22,7 +22,7 @@ const starts=options('westPart');
 for(const value of Object.keys(regions.cubaLoop.starts)){
   if(+value>=3)starts.push({value,dataset:{route:'cubaLoop'}});
 }
-const historic=['kurofune','mikasa'];
+const historic=['kurofune','historic132'];
 const abroad=id=>!!regions[id]&&!regions[id].domestic;
 
 test('The two historic passenger-model warships are domestic only at all departure points',()=>{
@@ -61,18 +61,18 @@ test('The two historic passenger-model warships are domestic only at all departu
 test('Oarai warns on the historical exercise draft without changing chart depth, beam or other vessels',()=>{
   const check=(spec,part=0,en=false)=>entryEstimate('oarai',spec,itineraries.oarai.chart,part,undefined,en);
   for(const part of [0,1,2]){
-    const result=check(ships.mikasa,part);
+    const result=check(ships.historic132,part);
     assert.equal(result.blocked,false);
     assert.equal(result.space.depth,8);
     assert.match(result.message,/歴史演習に限り出航可.*喫水8\.28 m.*水深8 m/);
-    assert.match(check(ships.mikasa,part,true).message,/Historical exercise.*depth warning/);
-    const sim=startWest(ships,'oarai','mikasa','archive',part);
+    assert.match(check(ships.historic132,part,true).message,/Historical exercise.*depth warning/);
+    const sim=startWest(ships,'oarai','historic132','archive',part);
     assert.equal(sim.own.spec.draft,8.28);
     advanceFrame(sim,10);
     assert.equal(sim.ended,null);
   }
-  assert.equal(check({...ships.mikasa,beam:150}).blocked,true);
-  assert.equal(check({...ships.mikasa,appearance:'other'}).blocked,true);
+  assert.equal(check({...ships.historic132,beam:150}).blocked,true);
+  assert.equal(check({...ships.historic132,appearance:'other'}).blocked,true);
   assert.equal(check(ships.container364).blocked,true);
   assert.doesNotMatch(check(ships.kurofune).message,/歴史演習/);
 });

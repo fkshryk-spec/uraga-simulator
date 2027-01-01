@@ -2,7 +2,7 @@ import * as T from 'three';
 import {hullEnamel} from './paint.js';
 
 // Civilian ship-handling simulator. Original exterior silhouette in metres.
-// Published length/beam: https://www.surfpac.navy.mil/Warships/By-Class/Cruiser/
+// Hull dimensions based on published specifications.
 // Deck stations and eye heights are approximate. No moving equipment.
 let geometry;
 const paint=hullEnamel(new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide}));

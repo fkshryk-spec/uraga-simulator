@@ -2,7 +2,6 @@
 Start with winter-tools.glb. Export the replacement outfit and new fittings,
 leaving the hull, lettering, waterline and the rest of the kit untouched.
 Usage: blender -b -t 2 --python-exit-code 1 -P scripts/visit_stern.py [-- review-dir]
-Public reference: https://commons.wikimedia.org/wiki/File:Stern_of_JMSDF_Destroyer_Hatakaze.JPG
 Dimensions and colours are perspective estimates. No textures copied.
 """
 from pathlib import Path

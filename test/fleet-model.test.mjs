@@ -69,10 +69,10 @@ test('Player vessels in both regional styles retain wing visibility and their or
       }
       body.updateMatrixWorld(true);
       assert.ok(Math.abs(new T.Box3().setFromObject(body,true).max.y-airDraft)<.001,id);
-      for(const side of s.cadet||id==='lha257'||id==='usCarrierFord'?[-1,0,1]:[-1,1]){
+      for(const side of s.cadet||id==='lha257'||id==='carrier337'?[-1,0,1]:[-1,1]){
         const eye=bridgePose(s,bridgeLook(side));
         ray.ray.origin.set(eye.x,eye.y,eye.z);
-        for(const angle of id==='lha257'||id==='usCarrierFord'?[-10,-5,0,5,10]:[0]){
+        for(const angle of id==='lha257'||id==='carrier337'?[-10,-5,0,5,10]:[0]){
           ray.ray.direction.set(0,0,-1).applyEuler(new T.Euler(eye.pitch,-eye.yaw+angle*Math.PI/180,0,'YXZ'));
           assert.equal(ray.intersectObject(body,true).length,0,key+' · '+side+' · '+angle);
         }

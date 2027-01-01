@@ -17,7 +17,7 @@ export function setDistancePreference(value){
   try {localStorage.setItem(key,value);return true;} catch {return false;}
 }
 export function useDistanceFor(spec){
-  defaultUnit=spec?.model==='escort'||['mikasa','yamato263','kurofune'].includes(spec?.appearance)?'yd':'nm';
+  defaultUnit=spec?.model==='escort'||['historic132','historic263','kurofune'].includes(spec?.appearance)?'yd':'nm';
 }
 
 // The near-field changeover is a display choice, never a safety threshold.

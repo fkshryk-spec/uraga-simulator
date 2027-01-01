@@ -40,7 +40,7 @@ test('Cuba loads a separate pack, restricts selection and has two complete loops
   assert.deepEqual(combined,coastal);
   assert.deepEqual(start(2).west.path,coastal.toReversed());
   assert.deepEqual(start(63).west.path,start(62).west.path.toReversed());
-  for(const key of ['escort','escort161','escort248','usCarrier','usCruiser','asev']){
+  for(const key of ['escort','escort161','escort248','usCarrier','usCruiser','escort190']){
     assert.ok(excluded('cubaLoop',key));
     assert.throws(()=>startWest(ships,'cubaLoop',key),RangeError);
   }

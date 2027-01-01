@@ -95,7 +95,7 @@ function propulsor(p,tr){
   if(p.shafts===3)return tr('3軸（推力は一括）','Three shafts · combined thrust');
   if(p.twinShaft)return p.propulsion?.includes('cpp')?tr('2軸・可変ピッチ想定','Twin CPP assumed'):tr('2軸','Twin shafts');
   if(p.appearance==='usCruiser')return tr('2軸相当・推力一括','Two shafts · combined thrust');
-  if(p.appearance==='usCarrier'||p.appearance==='usCarrierFord')return tr('4軸相当・推力一括','Four shafts · combined thrust');
+  if(p.appearance==='usCarrier'||p.appearance==='carrier337')return tr('4軸相当・推力一括','Four shafts · combined thrust');
   return tr('推力一括','Combined thrust');
 }
 

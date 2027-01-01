@@ -35,7 +35,7 @@ function plannedSignal(sim,area,p){
     if(mode==='yokosuka'||sim.trip?.yokoLeaving||sim.trip?.yokoExit)return '5';
     // The training continuation for standard northbound starts is Nakanose.
     // No generic signal is assigned to a southbound or free passage.
-    if(['north','inbound','harumiRun','cargo','container364','container400','encounter','asev'].includes(mode))return '4';
+    if(['north','inbound','harumiRun','cargo','container364','container400','encounter','escort190'].includes(mode))return '4';
   }
   if(area==='kanmon'){
     if(mode==='kanmonEast')return 'K-1E';

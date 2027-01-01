@@ -439,11 +439,11 @@ profiles = {
  'vehicleCarrier':(12,12,'r'), 'liner1912':(12.98,11,'h'),
  'pctc':(12,9.5,'r'), 'polarCruise':(7.5,4.7,'r'),
  'escort':(8.55,5.65,'n'), 'escort133':(8.35,5.48,'n'), 'escort161':(9.52,5.8,'n'),
- 'escort248':(11.4,11.6,'n'), 'asev':(9.6,8.6,'n'),
+ 'escort248':(11.4,11.6,'n'), 'escort190':(9.6,8.6,'n'),
  'usCarrier':(14.43,13.52,'n'), 'usCruiser':(8.63,7.55,'n'),
- 'shimakaze':(5.71,3.02,'n'), 'yukikaze':(5.71,3.02,'n'), 'hibiki':(5.71,3.02,'n'),
+ 'destroyer129':(5.71,3.02,'n'), 'destroyer118a':(5.71,3.02,'n'), 'destroyer118b':(5.71,3.02,'n'),
  'patrol':(6.83,5.25,'n'), 'patrolSmall':(2.73,2.31,'n'),
- 'kurofune':(5.75,4.2,'h'), 'mikasa':(7.54,6.04,'h'),
+ 'kurofune':(5.75,4.2,'h'), 'historic132':(7.54,6.04,'h'),
  'utility':(2.61,1.91,'w'), 'tug':(3.61,2.84,'w'), 'fishing':(2.61,1.91,'w'),
  'pleasure':(1.31,1.1,'w')
 }
@@ -473,7 +473,7 @@ def project_fittings(key,pos):
         def eye(y,z,f):
             if panel(steel,y,z,f*.285,f*.72,.024,True):
                 panel(ink,y,z,f*.19,f*.59,.049,True)
-        if key not in ('lng','kurofune','mikasa','pleasure','tug'):
+        if key not in ('lng','kurofune','historic132','pleasure','tug'):
             z=-length*(.411 if key=='usCarrier' else .448)
             h=high*.733
             if panel(trim,h,z,.55*r,.77*r,.05,True):

@@ -256,9 +256,9 @@ export function steamEnsign(g,anchored){
 }
 
 const names={
-  shimakaze:['シマカゼ','ゼカマシ'],
-  yukikaze:['ユキカゼ','ゼカキユ'],
-  hibiki:['ヒビキ','キビヒ']
+  destroyer129:['シマカゼ','ゼカマシ'],
+  destroyer118a:['ユキカゼ','ゼカキユ'],
+  destroyer118b:['ヒビキ','キビヒ']
 };
 // Thin raised strokes follow the amidships side plating. Keeping them in
 // the same vertex buffer makes the lettering independent of local fonts.
@@ -289,8 +289,8 @@ function lettering(g,id){
 export function periodDestroyer(g,id){
   const {box,quad,hull,tube,loft}=g;
   const {post,wire,rail,railing,boat,hoist}=helpers(g);
-  const yuki=id==='yukikaze',hibiki=id==='hibiki';
-  const steel=yuki?0x75808a:hibiki?0x606d79:0x697680;
+  const yuki=id==='destroyer118a',destroyer118b=id==='destroyer118b';
+  const steel=yuki?0x75808a:destroyer118b?0x606d79:0x697680;
   const deck=3.02;
   // Fine bow, raised forecastle with a rounded break and a low, narrow run aft.
   const stations=[[-64.75,.06,6.45,5.41],[-63.4,.85,6.23,4.94],
@@ -299,7 +299,7 @@ export function periodDestroyer(g,id){
     [-17.2,5.6,4.97],[-15.52,5.6,4.52],[-13.85,5.6,3.47],[-12.18,5.6,deck],
     [16,5.6,deck],[31,5.44,deck],[44,5.04,deck],[54,4.44,deck],
     [61.41,3.89,deck,-.73],[63.55,3.37,deck,-1.34],[64.75,2.42,deck,-1.97]];
-  if(hibiki){
+  if(destroyer118b){
     stations[0][2]=7.02;stations[1][2]=6.67;stations[2][2]=6.26;
     stations[0][3]=6.65;stations[1][3]=5.81;
   }else if(yuki){
@@ -308,7 +308,7 @@ export function periodDestroyer(g,id){
   }
   hull(stations,[[-1.33,.31],[-.86,.69,0x712e22],[-.28,.9,0x8b3e32],[.021,.952,0x863629],
     [.095,.983,iron],[.19,.992,base],[.77,1,steel],[.793,1,base],[.953,1,steel],
-    [1,.994,light]],hibiki?0x815d4a:yuki?0x7c5544:0x735346);
+    [1,.994,light]],destroyer118b?0x815d4a:yuki?0x7c5544:0x735346);
   lettering(g,id);
   railing(stations,light);
   for(let j=1;j<stations.length;j++){
@@ -390,7 +390,7 @@ export function periodDestroyer(g,id){
   }
   post(base,0,13.24,-24.08,1.44,1.69,12);
   post(steel,0,14.62,-24.08,.5,1.37,12);
-  if(hibiki){
+  if(destroyer118b){
     post(steel,0,15.09,-24.08,.69,1.28,12);
     post(dark,0,15.76,-24.08,.13,1.39,12);
     for(const s of sides){
@@ -412,7 +412,7 @@ export function periodDestroyer(g,id){
   tube(base,[-2.5,14.52,-24.08],[2.5,14.52,-24.08],.272,9);
   for(const s of sides)box(dark,s*2.41,14.62,-24.08,.43,.55,.72);
   // Raked elliptical funnels and steam pipes, with conspicuous black caps.
-  const funnels=hibiki?[[-11.24,15.71,2.49,3.66],[4.84,14.09,3.88,5.73]]:
+  const funnels=destroyer118b?[[-11.24,15.71,2.49,3.66],[4.84,14.09,3.88,5.73]]:
     yuki?[[-10.92,14.18,4.15,5.95],[5.37,13.1,3.6,4.45]]:
       [[-10.18,14.24,3.89,5.71],[6.22,12.86,3.35,4.86]];
   for(const [z,h,w,l] of funnels){
@@ -437,8 +437,8 @@ export function periodDestroyer(g,id){
     }
   }
   // Shielded groups amidships. Kept in the stowed fore/aft position.
-  const count=hibiki?3:yuki?4:5;
-  for(const z of yuki?[-1.22,17.54]:hibiki?[-2.79,13.44,22.32]:[-.62,14.77,24.05]){
+  const count=destroyer118b?3:yuki?4:5;
+  for(const z of yuki?[-1.22,17.54]:destroyer118b?[-2.79,13.44,22.32]:[-.62,14.77,24.05]){
     const w=count*.747+.31;
     post(dark,0,deck,z,.66,w*.395,14);
     for(let i=-(count-1)*.5;i<=(count-1)*.5;i++){

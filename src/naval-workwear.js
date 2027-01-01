@@ -2,7 +2,7 @@
 // https://www.mod.go.jp/msdf/kbn/column_part44.html
 // https://www.mod.go.jp/msdf/s-tc/contents/diary/r5aki/5.12.4-11tantei.pdf
 // Pattern, scale and colours are original estimates. No image or mark is copied.
-const current=new Set(['escort','escort133','escort150','escort161','escort248','asev']);
+const current=new Set(['escort','escort133','escort150','escort161','escort248','escort190']);
 export const navalWorkwear=spec=>spec?.model==='escort'&&current.has(spec.appearance??spec.model);
 
 const deckParts=new Set(['DeckVest','DeckSleeve','DeckCuff','TrouserSeat','Thigh','Shin','Handler','Sleeves','deckTechnician']);

@@ -20,8 +20,8 @@ function localFleet(){
     if(models[id].selectable!==false)list.push({...models[id],id,name:label.trim()});
   }
   // main.js adds these dynamically, before mounting the atlas.
-  for(const id of ['icebreaker','asev']){
-    if(id==='asev'&&models[id]?.selectable!==true)continue;
+  for(const id of ['icebreaker','escort190']){
+    if(id==='escort190'&&models[id]?.selectable!==true)continue;
     if(!list.some(v=>v.id===id))list.push({...models[id],id});
   }
   return list;
@@ -55,7 +55,7 @@ function shipFor(v,ocean){
   const length=!ocean&&key==='usCruiser'?172.8216:v.length; // 567 ft
   // The ocean and local modes can reuse the same hull key for different ships.
   // Two 190 m bulkers differ in beam, and two 56 m options in regional display names.
-  const history=!ocean&&((v.carrierPeriod||v.periodExtra)||['mikasa','kurofune','shimakaze','yukikaze','hibiki','yamato263'].includes(key));
+  const history=!ocean&&((v.carrierPeriod||v.periodExtra)||['historic132','kurofune','destroyer129','destroyer118a','destroyer118b','historic263'].includes(key));
   const group=history?'history':!ocean&&v.patrol?'patrol':!ocean&&v.model==='escort'?'naval':'civil';
   const id=ocean?['sea',key,length,beam,...(key==='shortsea'?[ocean]:[])].join('-'):
     group==='civil'?key:[group,length,beam,...((v.carrierPeriod||v.periodExtra)?[(v.carrierPeriod||v.periodExtra)]:[])].join('-');

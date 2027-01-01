@@ -1,5 +1,4 @@
-// Generic 150 m class twin-screw escort. Original mesh built from public exterior views.
-// 出典　海上自衛隊ホームページ https://www.mod.go.jp/msdf/equipment/ships/
+// Generic 151 m twin-screw escort. Original mesh based on published dimensions.
 // Length and beam are published dimensions. Heights and deck stations are
 // visual estimates. Deck fittings are static silhouettes without functions.
 export function escort({box,loft,hull,tri,quad,tube}){
@@ -75,27 +74,6 @@ export function escort({box,loft,hull,tri,quad,tube}){
       }
       const inner=(p,w)=>[p[0]-s*w,p[1]+.03,p[2]];
       if(i>1)quad(steel,inner(a,0),inner(a,.43),inner(b,.43),inner(b,0));
-    }
-    // Low-contrast 110 numerals conform to both bow flares, no shadow.
-    // The interpolation follows the very same waterline bands as the hull.
-    const sidePoint=(z,y,bias)=>{
-      const f=(y-.22)/.35;
-      let i=1;
-      const pos=(k,t)=>{
-        const [d,x,h,r=0]=st[k];
-        return [s*(x*(t===.22?.96:.983)+bias),t*h,d+r*(1-t)];
-      };
-      const evalAt=(k,j)=>pos(k,.22).map((v,t)=>v+(pos(k,.57)[t]-v)*j);
-      while(i<st.length-1&&evalAt(i,f)[2]<z)i++;
-      const a=evalAt(i-1,f),b=evalAt(i,f),u=(z-a[2])/(b[2]-a[2]);
-      return a.map((v,t)=>v+(b[t]-v)*u);
-    };
-    { const c=0xadb6ba,o=0,b=.055;
-      const point=(u,v)=>sidePoint(-61-s*(u+o)+.22*v,.56-.32*v-o*.1,b);
-      for(const x of [-2.5,-.66]){
-        for(let j=0;j<8;j++)quad(c,point(x,j/8),point(x+.5,j/8),point(x+.5,(j+1)/8),point(x,(j+1)/8));
-      }
-      arc(c,(t,k)=>point(1.78+(.61+.48*k)*Math.sin(t),.5+(.326+.174*k)*Math.cos(t)));
     }
     for(const [x,z] of [[2.3,-66.5],[3.8,-59],[6.1,-45],[7,-31],[7.5,1],[7.4,22]]){
       const y=station(z)[1];

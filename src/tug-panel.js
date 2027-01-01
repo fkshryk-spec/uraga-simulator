@@ -125,7 +125,7 @@ export function tugPanel(getSim,tr,refresh){
       '<div class="tugRow">'+btn('tugVectors',tr('力の矢印','Forces'),st.vectors)+btn('tugAll',tr('全隻 STOP','Stop all'),null,!st.boats.length)+
         btn('tugDismiss',tr('全隻離脱','Dismiss all'),null,!st.boats.length)+'</div>'+
       '<p>'+tr('方式 → 位置 → 要請 → 出力と指示。反転前は STOP。接近中も予約可。配置・推力・応答時間は推定です。','Choose mode and station, request, then set power and order. STOP before reversing. Positions, thrust and lag are estimated.')+'</p>'+
-      '<small>'+tr('曳船の上限6 kt。対水4 kt以下で要請。4 kt超が4秒続くか、曳船が追従できないと自動離脱。','Tug limit 6 kt. Call at ≤4 kt STW. Release after 4 s above 4 kt or when unable to keep up.')+'</small>'+
+      '<small>'+tr('曳船は低速で作業します。対水4 kt以下で要請。4 kt超が4秒続くか、曳船が追従できないと自動離脱。','Tugs work at low speed. Call at ≤4 kt STW. Release after 4 s above 4 kt or when unable to keep up.')+'</small>'+
       btn('tugGo',tr('操船画面へ','Back to helm'));
     const bind=(id,fn)=>{const target=dialog.querySelector('#'+id);if(target)target.onclick=fn;};
     for(const k of Object.keys(tugMethods))bind('tugMethod-'+k,()=>{

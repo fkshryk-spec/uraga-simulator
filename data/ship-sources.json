@@ -73,26 +73,25 @@
         }
       ]
     },
-    "asev": {
+    "escort190": {
       "name": [
         "護衛艦 190m級（計画）",
         "190 m escort (planned)"
       ],
       "note": [
-        "計画値は全長約190 m。模型の寸法と運動性能は想定で、実測値は未確認です。",
-        "Planned length about 190 m. Dimensions and handling are estimates, actual measurements unverified."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "防衛装備庁・取得計画",
-            "ATLA · acquisition plan"
+            "計画値",
+            "Planned dimensions"
           ],
           "scope": [
-            "全長の計画値",
-            "Planned length"
-          ],
-          "url": "https://www.mod.go.jp/atla/soubiseisaku/project/gaiyo_r080520.pdf#page=171"
+            "全長 190 m　計画概数（実測未確認）",
+            "Length overall 190 m · Approximate planned value, not measured"
+          ]
         }
       ]
     },
@@ -327,30 +326,18 @@
         "138 m icebreaker"
       ],
       "note": [
-        "昭和基地コース専用。操縦性能、氷厚分布、上限19.5 kt、船橋位置は模擬用の推定です。平坦氷1.5 mで連続砕氷3 kt。厚い氷では自動で後退して砕氷します。",
-        "Syowa course only. Handling, ice distribution, the 19.5 kt cap and bridge viewpoint are estimates. Continuous icebreaking at 3 kt in 1.5 m level ice. Automatic ramming in thicker ice."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "海上自衛隊の公表諸元",
-            "JMSDF · published particulars"
+            "公表諸元",
+            "Published specifications"
           ],
-          "url": "https://www.mod.go.jp/msdf/equipment/ships/agb/shirase/",
           "scope": [
-            "全長 138 m。全長・幅・喫水・砕氷方法",
-            "Length overall 138 m. Length, beam, draft and icebreaking methods"
-          ]
-        },
-        {
-          "title": [
-            "国立極地研究所｜第68次隊の接岸",
-            "NIPR · JARE 68 arrival"
-          ],
-          "url": "https://nipr-blog.nipr.ac.jp/jare/20261222post-792.html",
-          "scope": [
-            "年別のラミング回数と接岸の定義",
-            "Recorded ramming counts and the fast-ice mooring"
+            "全長 138 m　公表値",
+            "Length overall 138 m · Published figure"
           ]
         }
       ]
@@ -1075,41 +1062,18 @@
         "151 m escort"
       ],
       "note": [
-        "全長・幅・喫水5.3 m・速力は海上自衛隊の公表値です。旋回・停止性能は、米海軍の駆逐艦に関する公開記事を参考に推定しました。日本の護衛艦の実測値ではありません。操舵機の応答や当て舵は演習用の設定です。",
-        "Length, beam, draft (5.3 m) and speed follow JMSDF figures. Turning and stopping are estimated from published accounts of U.S. Navy destroyers. These are not Japanese ship trials. Steering response and counter-rudder are simulation settings."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "海上自衛隊の公表諸元",
-            "JMSDF · published particulars"
+            "公表諸元",
+            "Published specifications"
           ],
-          "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/",
           "scope": [
-            "全長 151 m。全長・幅、基準排水量、主機、30 kt。喫水5.3 m",
-            "Length overall 151 m. Length, beam, standard displacement, engines and 30 kt. Published draft 5.3 m."
-          ]
-        },
-        {
-          "title": [
-            "米海軍協会誌・操縦性能（1994年10月）",
-            "USNI · ship handling (Oct 1994)"
-          ],
-          "url": "https://www.usni.org/magazines/proceedings/1994/october/handling-arleigh-burkes",
-          "scope": [
-            "旋回径と速力の関係を参考にした推定",
-            "Turning response versus speed"
-          ]
-        },
-        {
-          "title": [
-            "米海軍協会誌・操縦性能、続編（2002年6月）",
-            "USNI · ship handling, part three (Jun 2002)"
-          ],
-          "url": "https://www.usni.org/magazines/proceedings/2002/june/handling-arleigh-burkes-part-three",
-          "scope": [
-            "Flight IIAの停止距離（船長の約3.2倍）を基準船長150 mに適用",
-            "Flight IIA stopping ratio of 3.2 lengths applied to 150 m"
+            "全長 151 m　公表値",
+            "Length overall 151 m · Published figure"
           ]
         }
       ]
@@ -1143,428 +1107,304 @@
         "172.8216 m cruiser"
       ],
       "note": [
-        "公表速力は30 kt超。演習では30 ktを上限とし、舵効きと停止性能は推定しました。 全長表示は567 ft × 0.3048。判定には従来の模型長172.82 mを使用。",
-        "Published speed exceeds 30 kt. The exercise caps it at 30 kt and estimates steering and stopping. Display length converts 567 ft at 0.3048 m/ft. The simulation retains the 172.82 m model."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 判定用の寸法は表示と異なります。",
+        "Model details and handling include estimates for the simulation. The simulation uses a different collision length."
       ],
       "refs": [
         {
           "title": [
-            "米海軍太平洋水上部隊 · Cruiser",
-            "U.S. Navy SURFPAC · Cruiser"
+            "公表諸元",
+            "Published specifications"
           ],
-          "url": "https://www.surfpac.navy.mil/Ships/By-Class/Cruiser",
           "scope": [
-            "全長 172.8216 m。全長・幅・満載排水量・速力",
-            "Length overall 172.8216 m. Length, beam, full-load displacement and speed"
-          ]
-        },
-        {
-          "title": [
-            "米海軍 NAVSEA・巡洋艦（PDF p.1）",
-            "U.S. Navy NAVSEA · cruiser, p.1"
-          ],
-          "url": "https://www.navsea.navy.mil/Portals/103/Documents/TeamShips/SEA21/InactiveShips/Historic/2011/CG47_TICONDEROGA%20DOE_FINAL%2005%2013%2015.pdf#page=1",
-          "scope": [
-            "同艦の最大航海喫水33 ftを参考",
-            "Maximum navigational draft of 33 ft"
+            "全長 172.8216 m　公表値",
+            "Length overall 172.8216 m · Published figure"
           ]
         }
       ]
     },
-    "kongo": {
+    "battleship223": {
       "name": [
         "戦艦 222.7m級",
         "222.7 m battleship"
       ],
       "note": [
-        "1944.10 頃。第二次改装後。最終時の速力は推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
-        "1944.10. Post-refit. Estimated late-period speed. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集",
-            "Ship particulars register"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/Battleships/Japan/Kongo_1913.html",
           "scope": [
-            "全長 222.7 m。",
-            "Overall length 222.7 m."
+            "全長 222.7 m　参考値（公式全長未確認）",
+            "Length overall 222.7 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "akagi": {
+    "carrier261": {
       "name": [
         "航空母艦 260.67m級",
         "260.67 m aircraft carrier"
       ],
       "note": [
-        "1942.06 頃。改修後。飛行甲板長249.17 m。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
-        "1942.06. Post-refit. Flight deck 249.17 m. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "広島市交通科学館・改修後の諸元",
-            "Hiroshima City Transportation Museum · refit"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.vehicle.city.hiroshima.jp/hyperbook_web/model/detail?id=31562",
           "scope": [
-            "全長 260.67 m。",
-            "Overall length 260.67 m."
-          ]
-        },
-        {
-          "title": [
-            "近代～現代艦艇要目集",
-            "Ship particulars register"
-          ],
-          "url": "https://www.kasado.net/AircraftCarriers/Japan/Akagi_1927.html",
-          "scope": [
-            "速力・喫水。",
-            "Speed and draft."
+            "全長 260.67 m　参考値（公式全長未確認）",
+            "Length overall 260.67 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "kaga": {
+    "carrier248": {
       "name": [
         "航空母艦 247.7m級",
         "247.7 m aircraft carrier"
       ],
       "note": [
-        "1942.06 頃。船体全長を採用。飛行甲板込み248.6 m。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
-        "1942.06. Hull length used. 248.6 m including flight deck. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集",
-            "Ship particulars register"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/AircraftCarriers/Japan/Kaga_1928.html",
           "scope": [
-            "全長 247.7 m。",
-            "Overall length 247.7 m."
-          ]
-        },
-        {
-          "title": [
-            "Navypedia・主要目",
-            "Navypedia · particulars"
-          ],
-          "url": "https://www.navypedia.org/ships/japan/jap_cv_kaga.htm",
-          "scope": [
-            "同型艦・主要目の参考。",
-            "Class specifications for comparison."
+            "全長 247.7 m　参考値（公式全長未確認）",
+            "Length overall 247.7 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "ashigara": {
+    "cruiser204a": {
       "name": [
         "重巡洋艦 203.76m級",
         "203.76 m heavy cruiser"
       ],
       "note": [
-        "1941.12 頃。改装後の同型艦から推定。排水量は満載値。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
-        "1941.12. Estimated from a refitted sister. Full-load displacement. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集",
-            "Ship particulars register"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/Cruisers/Japan/Myoko_1928.html",
           "scope": [
-            "全長 203.76 m。",
-            "Overall length 203.76 m."
+            "全長 203.76 m　参考値（公式全長未確認）",
+            "Length overall 203.76 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "atago": {
+    "cruiser204b": {
       "name": [
         "重巡洋艦 203.76m級",
         "203.76 m heavy cruiser"
       ],
       "note": [
-        "1942.06 頃。改装後。喫水は同型艦から推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
-        "1942.06. Post-refit. Draft estimated from a sister. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集",
-            "Ship particulars register"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/Cruisers/Japan/Takao_1932.html",
           "scope": [
-            "全長 203.76 m。",
-            "Overall length 203.76 m."
+            "全長 203.76 m　参考値（公式全長未確認）",
+            "Length overall 203.76 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "maya": {
+    "cruiser204c": {
       "name": [
         "重巡洋艦 203.76m級",
         "203.76 m heavy cruiser"
       ],
       "note": [
-        "1944.10 頃。改装後。喫水は同型艦から推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
-        "1944.10. Post-refit. Draft estimated from a sister. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集",
-            "Ship particulars register"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/Cruisers/Japan/Takao_1932.html",
           "scope": [
-            "全長 203.76 m。",
-            "Overall length 203.76 m."
+            "全長 203.76 m　参考値（公式全長未確認）",
+            "Length overall 203.76 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "suzuya": {
+    "cruiser201": {
       "name": [
         "重巡洋艦 200.6m級",
         "200.6 m heavy cruiser"
       ],
       "note": [
-        "1944.10 頃。幅は参考値。喫水は同型艦から推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
-        "1944.10. Representative beam. Draft estimated from a sister. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "艦艇資料・主要目",
-            "Vessel register · particulars"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://nighthawk.o.oo7.jp/aircraft/data/jpn-hc-suzuya-data.html",
           "scope": [
-            "全長 200.6 m。",
-            "Overall length 200.6 m."
-          ]
-        },
-        {
-          "title": [
-            "日本船舶海洋工学会・造船資料館",
-            "JASNAOE · shipbuilding archive"
-          ],
-          "url": "https://zousen-shiryoukan.jasnaoe.or.jp/item/genre01/category01-03/item-124490/",
-          "scope": [
-            "同型艦の喫水。",
-            "Sister ship draft."
+            "全長 200.6 m　参考値（公式全長未確認）",
+            "Length overall 200.6 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "naka": {
+    "cruiser162a": {
       "name": [
         "軽巡洋艦 162.46m級",
         "162.46 m light cruiser"
       ],
       "note": [
-        "1942.02 頃。同型艦の代表値。排水量は推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
-        "1942.02. Class particulars. Estimated displacement. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集",
-            "Ship particulars register"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/Cruisers/Japan/Sendai_1924.html",
           "scope": [
-            "全長 162.46 m。",
-            "Overall length 162.46 m."
-          ]
-        },
-        {
-          "title": [
-            "艦艇資料・主要目",
-            "Vessel register · particulars"
-          ],
-          "url": "https://nighthawk.o.oo7.jp/aircraft/data/jpn-lc-naka-data.html",
-          "scope": [
-            "同型艦・主要目の参考。",
-            "Class specifications for comparison."
+            "全長 162.46 m　参考値（公式全長未確認）",
+            "Length overall 162.46 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "abukuma": {
+    "cruiser162b": {
       "name": [
         "軽巡洋艦 162.1m級",
         "162.1 m light cruiser"
       ],
       "note": [
-        "1944.10 頃。改装後の級の値。竣工時162.15 m。最終時寸法未確認。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
-        "1944.10. Refitted class. 162.15 m as built. Final dimensions unverified. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集",
-            "Ship particulars register"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/Cruisers/Japan/Nagara_1922.html",
           "scope": [
-            "全長 162.1 m。",
-            "Overall length 162.1 m."
-          ]
-        },
-        {
-          "title": [
-            "艦艇資料・主要目",
-            "Vessel register · particulars"
-          ],
-          "url": "https://www.jyai.net/military/wepon/ship/CL003_nagara.htm",
-          "scope": [
-            "同型艦・主要目の参考。",
-            "Class specifications for comparison."
+            "全長 162.1 m　参考値（公式全長未確認）",
+            "Length overall 162.1 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "agano": {
+    "cruiser175": {
       "name": [
         "軽巡洋艦 174.5m級",
         "174.5 m light cruiser"
       ],
       "note": [
-        "1942.10 頃。竣工時の級の値。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
-        "1942.10. Class particulars on completion. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集",
-            "Ship particulars register"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/Cruisers/Japan/Agano_1942.html",
           "scope": [
-            "全長 174.5 m。",
-            "Overall length 174.5 m."
-          ]
-        },
-        {
-          "title": [
-            "Navypedia・主要目",
-            "Navypedia · particulars"
-          ],
-          "url": "https://www.navypedia.org/ships/japan/jap_cr_agano.htm",
-          "scope": [
-            "同型艦・主要目の参考。",
-            "Class specifications for comparison."
+            "全長 174.5 m　参考値（公式全長未確認）",
+            "Length overall 174.5 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "akizuki": {
+    "destroyer134": {
       "name": [
         "駆逐艦 134.2m級",
         "134.2 m destroyer"
       ],
       "note": [
-        "1942.10 頃。竣工時の級の値。排水量は推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
-        "1942.10. Class particulars on completion. Estimated displacement. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "艦艇資料・主要目",
-            "Vessel register · particulars"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://rikukaigun.org/Nishida/stc0431.html",
           "scope": [
-            "全長 134.2 m。",
-            "Overall length 134.2 m."
-          ]
-        },
-        {
-          "title": [
-            "英語版Wikipedia・主要目",
-            "Wikipedia · particulars"
-          ],
-          "url": "https://en.wikipedia.org/wiki/Japanese_destroyer_Akizuki_%281941%29",
-          "scope": [
-            "同型艦・主要目の参考。",
-            "Class specifications for comparison."
+            "全長 134.2 m　参考値（公式全長未確認）",
+            "Length overall 134.2 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "fubuki": {
+    "destroyer118c": {
       "name": [
         "駆逐艦 118.4m級",
         "118.4 m destroyer"
       ],
       "note": [
-        "1942.08 頃。全長は竣工時。速力は改修後の推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
-        "1942.08. Length as built. Estimated post-refit speed. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "Navypedia・主要目",
-            "Navypedia · particulars"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.navypedia.org/ships/japan/jap_dd_fubuki.htm",
           "scope": [
-            "全長 118.4 m。",
-            "Overall length 118.4 m."
-          ]
-        },
-        {
-          "title": [
-            "艦艇資料・主要目",
-            "Vessel register · particulars"
-          ],
-          "url": "https://jyai.net/military/wepon/ship/DD004_tokugata.htm",
-          "scope": [
-            "改装後速力の目安。",
-            "Approximate post-refit speed."
+            "全長 118.4 m　参考値（公式全長未確認）",
+            "Length overall 118.4 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "usCarrierFord": {
+    "carrier337": {
       "name": [
         "航空母艦 337.1088m級",
         "337.1088 m aircraft carrier"
       ],
       "note": [
-        "個艦資料の全長1,106 ftを換算。艦級資料の1,092 ftとは異なり、測定基準の差は未確認。幅は飛行甲板幅。30 kt超の公表値に対してゲーム上限30 kt。喫水12 m、マスト、船橋視点、灯火、操船応答は推定。国内のみ。",
-        "Individual ship length 1,106 ft. The class summary gives 1,092 ft. The cause of the difference is unverified. Width uses the flight deck. Speed is published as over 30 kt and capped at 30 kt here. Draft 12 m, mast, bridge, lights and handling are estimates. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "米海軍大西洋艦隊航空部隊・航空母艦の個艦諸元",
-            "US Navy · individual carrier facts"
+            "公表諸元",
+            "Published specifications"
           ],
-          "url": "https://www.airlant.usff.navy.mil/Organization/Aircraft-Carriers/USS-Gerald-R-Ford-CVN-78/Command-History/",
           "scope": [
-            "全長337.1088 m、甲板幅256 ft、満載排水量100,000英トン、4軸、30 kt超",
-            "Length overall 337.1088 m, flight deck 256 ft, 100,000 long tons full load, four shafts and 30+ kt"
-          ]
-        },
-        {
-          "title": [
-            "米海軍・海軍航空誌 2022年冬号 p.37",
-            "US Navy · Naval Aviation News, Winter 2022 p.37"
-          ],
-          "url": "https://navalaviationnews.navy.mil/Portals/59/Documents/2022_00Winter.pdf?ver=wkKdGexBw4Ffds0hj-J5jA%3D%3D#page=19",
-          "scope": [
-            "船体幅134 ft。艦級資料の全長は個艦資料と相違",
-            "Hull beam 134 ft. The class length differs from the individual record."
+            "全長 337.1088 m　公表値",
+            "Length overall 337.1088 m · Published figure"
           ]
         }
       ]
@@ -1575,41 +1415,18 @@
         "Amphibious assault ship · 257.2512 m"
       ],
       "note": [
-        "全長844 ft。水線幅106 ft、飛行甲板幅118 ft、計画満載平均喫水28 ftをメートルに換算。公表20 kt超に対してゲーム上限20 kt。船橋、マスト、灯火、軸間隔、後進、旋回、停止応答、係船設備は推定。国内のみ。",
-        "LOA 844 ft. Waterline beam 106 ft, flight deck beam 118 ft and design full-load mean draft 28 ft converted to metres. Speed over 20 kt, capped at 20 kt in the game. Bridge, mast, lights, shaft spacing, astern, turning, stopping and deck gear are estimated. Japan only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "米海軍太平洋水上部隊・強襲揚陸艦諸元 p.2",
-            "US Navy · amphibious assault ship particulars p.2"
+            "公表諸元",
+            "Published specifications"
           ],
-          "url": "https://www.surfpac.navy.mil/portals/54/Documents/LHA/LHA%206%20USS%20America/USS-America-Welcome-Aboard-tri-fold.pdf#page=2",
           "scope": [
-            "全長257.2512 m、水線幅、飛行甲板幅、喫水、速力",
-            "Length overall 257.2512 m, waterline and flight deck beam, draft and speed"
-          ]
-        },
-        {
-          "title": [
-            "米海軍大西洋水上部隊・強襲揚陸艦",
-            "US Navy · amphibious assault ships"
-          ],
-          "url": "https://www.surflant.usff.navy.mil/Organization/Operational-Forces/Amphibious-Ships/Amphibious-Assault-Ship-LHD-LHA-Info-Page/",
-          "scope": [
-            "ガスタービン2基、2軸、満載排水量約45,695 t",
-            "Twin gas turbines, twin shafts and about 45,695 metric tons full load"
-          ]
-        },
-        {
-          "title": [
-            "米海軍・調達資料 p.48",
-            "US Navy · propulsion procurement p.48"
-          ],
-          "url": "https://www.secnav.navy.mil/fmc/fmb/Documents/22pres/OPN_BA1_Book.pdf#page=48",
-          "scope": [
-            "可変ピッチプロペラ",
-            "Controllable-pitch propellers"
+            "全長 257.2512 m　公表値",
+            "Length overall 257.2512 m · Published figure"
           ]
         }
       ]
@@ -1620,142 +1437,62 @@
         "332.85 m aircraft carrier"
       ],
       "note": [
-        "幅には飛行甲板幅を採用。公表速力は30 kt超。上限30 kt、喫水11.9 m、艦橋視点と操縦応答は演習設定です。",
-        "Width is flight deck width. Published speed exceeds 30 kt. The 30 kt cap, 11.9 m draft, eye height and handling are simulation settings."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "米海軍太平洋艦隊航空部隊・航空母艦",
-            "U.S. Navy AIRPAC · aircraft carrier"
+            "公表諸元",
+            "Published specifications"
           ],
-          "url": "https://www.airpac.navy.mil/Organization/Distinguished-Visitor-Info/Important-Links-and-Info/",
           "scope": [
-            "全長 332.85 m。全長・船体幅・飛行甲板幅・速力",
-            "Length overall 332.85 m. Length, hull beam, flight deck width and speed"
-          ]
-        },
-        {
-          "title": [
-            "米海軍・航空母艦の解説",
-            "U.S. Navy · carrier history"
-          ],
-          "url": "https://www.navy.mil/Press-Office/Press-Releases/display-pressreleases/Article/2248168/nimitz-50-years-of-teamwork-and-tradition/",
-          "scope": [
-            "排水量の規模のみを参照",
-            "Order of magnitude of displacement"
+            "全長 332.85 m　公表値",
+            "Length overall 332.85 m · Published figure"
           ]
         }
       ]
     },
-    "yamato263": {
+    "historic263": {
       "name": [
         "大型歴史船 263m級",
         "263 m large historic ship"
       ],
       "note": [
-        "平均喫水10.4 m・蒸気タービン4軸。模型の速力上限27 ktは指定値。26 kt・主舵35°からの縦距589 m、横方向640 m、傾斜約9°は調整目標で、公試記録は未確認。副舵は中央固定。舵応答・針路安定性・外観の細部は推定。操船のみ。",
-        "Mean draft 10.4 m, four turbine shafts. The game caps speed at 27 kt. Targets from 26 kt at 35° helm are 589 m advance, 640 m tactical diameter and about 9° heel. Trial records unverified. Auxiliary rudder amidships. Handling and details are estimated. Sailing only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "呉市海事歴史科学館・主要目",
-            "Kure Maritime Museum · particulars"
+            "公表諸元",
+            "Published specifications"
           ],
-          "url": "https://yamato-museum.com/yamato-data/",
           "scope": [
-            "全長 263 m。全長263 m、幅38.9 m、推進器径5 m。掲載最大速力は27.46 kt。",
-            "Length overall 263 m. Length, beam, propeller diameter. Listed maximum speed 27.46 kt."
-          ]
-        },
-        {
-          "title": [
-            "船の科学館・収蔵資料11760",
-            "Museum of Maritime Science · 11760"
-          ],
-          "url": "https://jmapps.ne.jp/maritime_science/det.html?data_id=11760",
-          "scope": [
-            "平均喫水、排水量、改装後の外観。掲載速力27.3 kt。主機出力の記載は別資料と異なる。",
-            "Mean draft, displacement and refit. Listed speed 27.3 kt. Power figure differs between references."
-          ]
-        },
-        {
-          "title": [
-            "艦船研究資料・主要目",
-            "Ship study group · particulars"
-          ],
-          "url": "https://www7a.biglobe.ne.jp/~kure_chin/data/dock/bb/yamato.html",
-          "scope": [
-            "二次資料。推進器4軸と出力15万馬力の設定に使用。",
-            "Secondary reference for four shafts and 150,000 PS."
+            "全長 263 m　公表値",
+            "Length overall 263 m · Published figure"
           ]
         }
       ]
     },
-    "mikasa": {
+    "historic132": {
       "name": [
         "戦艦 131.7m級",
         "131.7 m battleship"
       ],
       "note": [
-        "公試記事の18.6 ktと旋回円200 ydを参照。演習上限は18.45 kt。旋回の試験条件は不明で、戦術旋回径・機関遅れ・停止は推定です。 保存会の長さ122 mは全長と明記されていません。全長131.7 mは広島市交通科学館掲載の諸元を参照。",
-        "A report records 18.6 kt and a 200 yd circle, without full turning conditions. The exercise caps speed at 18.45 kt and estimates tactical diameter, engine lag and stopping. The preservation society’s 122 m is not identified as overall length. Overall length follows the Hiroshima City Transportation Museum."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "米海軍協会誌 · 1902年3月号 pp.119–120",
-            "USNI Proceedings · Mar 1902, pp.119–120"
+            "公表諸元",
+            "Published specifications"
           ],
-          "url": "https://archive.org/details/sim_united-states-naval-institute-proceedings_1902-03_28_1/page/119/mode/1up",
           "scope": [
-            "試験速力・指示馬力と旋回円",
-            "Trial speeds, indicated power and circle"
-          ]
-        },
-        {
-          "title": [
-            "米海軍情報局 · General Information Series XXI（PDF p.72）",
-            "U.S. ONI · General Information Series XXI, p.72"
-          ],
-          "url": "https://upload.wikimedia.org/wikipedia/commons/4/4a/General_Information_Series_%28United_States._Office_of_Naval_Intelligence%29_No._XXI%2C_1902_%28IA_generalinformati3542unit%29.pdf#page=72",
-          "scope": [
-            "速力と出力の照合",
-            "Cross-check of speed and power"
-          ]
-        },
-        {
-          "title": [
-            "記念艦保存会・主な要目",
-            "Memorial ship preservation society · particulars"
-          ],
-          "url": "https://kinenkan-mikasa.or.jp/kids/mikasa/sobi.html",
-          "scope": [
-            "幅と排水量を比較",
-            "Beam and displacement comparison"
-          ]
-        },
-        {
-          "title": [
-            "広島市交通科学館・諸元",
-            "Hiroshima City Transportation Museum · particulars"
-          ],
-          "url": "https://www.vehicle.city.hiroshima.jp/hyperbook_web/model/detail?id=31284",
-          "scope": [
-            "全長131.7 m、幅23.2 m",
-            "Length overall 131.7 m, beam 23.2 m"
-          ]
-        },
-        {
-          "title": [
-            "艦型資料・1902年建造時",
-            "Ship specifications · as built, 1902"
-          ],
-          "url": "https://www.kasado.net/Battleships/Japan/Mikasa_1902.html",
-          "scope": [
-            "全長 131.7 m。全長・水線長・幅・常備排水量",
-            "Length overall 131.7 m. Length overall, waterline length, beam and displacement"
+            "全長 131.7 m　公表値",
+            "Length overall 131.7 m · Published figure"
           ]
         }
       ]
@@ -1766,176 +1503,84 @@
         "78.3 m paddle steamer"
       ],
       "note": [
-        "通常8 ktは演習設定。前進一杯12 kt。外輪を含む判定幅は20.4 mと仮定。排水量3,824を英トンとみなして換算しました。 市掲載資料の全長を使用。別資料の長さの測定基準との一致は未確認。",
-        "An 8 kt cruise and 20.4 m collision width are assumed. Full ahead is 12 kt. Reported displacement of 3,824 is treated as long tons. Length overall follows the city-hosted document. Other length conventions are unverified."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "Silverstone · The Sailing Navy 1775–1854（p.72）",
-            "Silverstone · The Sailing Navy 1775–1854, p.72"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://lcps-stamps.org/wp-content/uploads/2019/05/TheSailingNavy1775-1854Silverstone-2006.pdf#page=93",
           "scope": [
-            "速力12 kt・指示馬力・排水量",
-            "Speed of 12 kt, indicated power and displacement"
-          ]
-        },
-        {
-          "title": [
-            "米海軍艦歴辞典・外輪船",
-            "U.S. Navy DANFS · paddle steamer"
-          ],
-          "url": "https://www.history.navy.mil/research/histories/ship-histories/danfs/s/susquehanna-i.html",
-          "scope": [
-            "外輪・長さ・喫水の資料（接続に制約あり）",
-            "Paddle wheels, length and draft (access may vary)"
-          ]
-        },
-        {
-          "title": [
-            "横須賀市掲載 · 東京湾フェリー資料（PDF）",
-            "Tokyo Bay Ferry via Yokosuka City (PDF)"
-          ],
-          "url": "https://www.city.yokosuka.kanagawa.jp/2150/nagekomi/documents/release_1.pdf",
-          "scope": [
-            "全長 78.3 m。全長78.3 m",
-            "Length overall 78.3 m. Length of 78.3 m"
+            "全長 78.3 m　参考値（船体との対応未確認）",
+            "Length overall 78.3 m · Reference value, correspondence to hull unverified"
           ]
         }
       ]
     },
-    "shimakaze": {
+    "destroyer129": {
       "name": [
         "駆逐艦 129.5m級",
         "129.5 m destroyer"
       ],
       "note": [
-        "解説資料の全力試験40.37 kt、過負荷試験40.90 ktを参照。演習では最大戦速を40 ktとし、中間段は操作用の設定値で、当時の号令と速力の対応は確認できません。舷側の文字は創作です。 全長は参考資料の値で、公式資料では未確認です。",
-        "A secondary source reports 40.37 kt at full power and 40.90 kt on overload. Flank is set to 40 kt for the exercise. Intermediate settings are for the simulator. Historical order speeds are unverified. Hull lettering is fictional. Overall length is from secondary material, not confirmed in official sources."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "タミヤ・駆逐艦解説（PDF p.1）",
-            "Tamiya · destroyer notes, p.1"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://cdn.simba-dickie-group.de/downloads/300031460/300031460_Shimakaze.pdf#page=1",
           "scope": [
-            "全長 129.5 m。全長・公試時の排水量・速力",
-            "Length overall 129.5 m. Length, trial displacement and speeds"
-          ]
-        },
-        {
-          "title": [
-            "Combined Fleet・駆逐艦",
-            "Combined Fleet · destroyer"
-          ],
-          "url": "https://combinedfleet.com/shimak_c.htm",
-          "scope": [
-            "幅と喫水を換算",
-            "Beam and draft conversions"
-          ]
-        },
-        {
-          "title": [
-            "海軍省『艦内號令詞』昭和6年、89〜95頁",
-            "IJN orders, 1931, pp. 89–95"
-          ],
-          "url": "https://navgunschl2.sakura.ne.jp/tenji/goureishi/goureishi_s06.pdf#page=53",
-          "scope": [
-            "共通の操舵・速力の号令。各艦の速力換算表は未確認。",
-            "Common wheel and engine orders. No verified ship-specific speed mapping."
+            "全長 129.5 m　参考値（公式全長未確認）",
+            "Length overall 129.5 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "yukikaze": {
+    "destroyer118a": {
       "name": [
         "駆逐艦 118.5m級 A",
         "118.5 m destroyer A"
       ],
       "note": [
-        "個艦要目の35.5 ktを上限に採用。新造時35 ktとする別資料あり。中間段、回頭・停止、舷側表記は本作の設定。",
-        "Cap 35.5 kt per ship particulars. Another list gives 35 kt as built. Intermediate speeds, handling and hull text are simulated."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "新造時要目表（個人サイト）",
-            "As-built particulars (private website)"
+            "公表諸元",
+            "Published specifications"
           ],
-          "url": "https://www7a.biglobe.ne.jp/~kure_chin/photo/nagasako/park_nagasako00a/park_nagasako058/zspec_yukikaze.html",
           "scope": [
-            "全長・水線幅・喫水・排水量。新造時速力の異説",
-            "Dimensions and displacement. Alternative as-built speed."
-          ]
-        },
-        {
-          "title": [
-            "海軍省『艦内號令詞』昭和6年、89〜95頁",
-            "IJN orders, 1931, pp. 89–95"
-          ],
-          "url": "https://navgunschl2.sakura.ne.jp/tenji/goureishi/goureishi_s06.pdf#page=53",
-          "scope": [
-            "共通の操舵・速力の号令。各艦の速力換算表は未確認。",
-            "Common wheel and engine orders. No verified ship-specific speed mapping."
-          ]
-        },
-        {
-          "title": [
-            "タミヤ・駆逐艦の解説",
-            "Tamiya · destroyer notes"
-          ],
-          "url": "https://www.tamiya.com/japan/products/78020/index.html",
-          "scope": [
-            "個艦要目の速力35.5 kt",
-            "Listed ship speed 35.5 kt"
-          ]
-        },
-        {
-          "title": [
-            "海上自衛隊 第1術科学校・駆逐艦 2頁",
-            "JMSDF 1st Service School · destroyer, p.2"
-          ],
-          "url": "https://www.mod.go.jp/msdf/onemss/pepakurafuto/yukikaze-zumen.pdf#page=2",
-          "scope": [
-            "全長 118.5 m。主要目",
-            "Length overall 118.5 m. Principal particulars"
+            "全長 118.5 m　公表値",
+            "Length overall 118.5 m · Published figure"
           ]
         }
       ]
     },
-    "hibiki": {
+    "destroyer118b": {
       "name": [
         "駆逐艦 118.5m級 B",
         "118.5 m destroyer B"
       ],
       "note": [
-        "復旧・性能改善後の資料値34.59 ktを上限に採用。中間段、回頭・停止、舷側表記は本作の設定。 全長は参考資料の値で、公式資料では未確認です。",
-        "Cap 34.59 kt based on post-refit specifications. Intermediate speeds, handling and hull text are simulated. Overall length is from secondary material, not confirmed in official sources."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "『船の科学』第17巻第8号（PDF p.112）",
-            "Ship Science, vol. 17 no. 8, PDF p.112"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://zousen-shiryoukan.jasnaoe.or.jp/wp/wp-content/uploads/item/funenokagaku/funenokagaku-vol17-08.pdf#page=112",
           "scope": [
-            "全長 118.5 m。復旧・性能改善後の主要目と公試値",
-            "Length overall 118.5 m. Dimensions and trial figures after improvements"
-          ]
-        },
-        {
-          "title": [
-            "海軍省『艦内號令詞』昭和6年、89〜95頁",
-            "IJN orders, 1931, pp. 89–95"
-          ],
-          "url": "https://navgunschl2.sakura.ne.jp/tenji/goureishi/goureishi_s06.pdf#page=53",
-          "scope": [
-            "共通の操舵・速力の号令。各艦の速力換算表は未確認。",
-            "Common wheel and engine orders. No verified ship-specific speed mapping."
+            "全長 118.5 m　参考値（公式全長未確認）",
+            "Length overall 118.5 m · Reference value, not officially verified"
           ]
         }
       ]
@@ -2104,20 +1749,19 @@
         "248 m escort"
       ],
       "note": [
-        "深さ23.5 m、基準排水量19,950 t、ガスタービン4基・2軸、112,000 PS、30 kt。護衛艦 150m級からの推定。全長比 k＝248/150 で旋回径・停止距離の基準値と反転待ち時間を比例換算。推力の時定数は3秒×k。外形細部と船橋の位置は推定。",
-        "Depth 23.5 m, standard displacement 19,950 t, four gas turbines, two shafts, 112,000 PS, 30 kt. Estimated from the 150 m escort. Turning and braking scales and reversal delay use k = 248/150. Thrust time constant is 3 s × k. Bridge position and exterior details are estimates."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "海上自衛隊の公表諸元",
-            "JMSDF · published particulars"
+            "公表諸元",
+            "Published specifications"
           ],
           "scope": [
-            "全長 248 m。主要目",
-            "Length overall 248 m. Principal particulars"
-          ],
-          "url": "https://www.mod.go.jp/msdf/equipment/ships/ddh/izumo/"
+            "全長 248 m　公表値",
+            "Length overall 248 m · Published figure"
+          ]
         }
       ]
     },
@@ -2127,20 +1771,19 @@
         "150 m escort"
       ],
       "note": [
-        "全長150 m、幅16.4 m、深さ9.8 m、喫水4.8 m。基準排水量4,600 t、ガスタービン4基・2軸、72,000 PS、30 kt。操船性能と船橋位置、甲板上の配置は推定。装備は外観のみ。",
-        "Length 150 m, beam 16.4 m, depth 9.8 m, draught 4.8 m. Standard displacement 4,600 t. Four gas turbines, two shafts, 72,000 PS, 30 kt. Handling, bridge position and deck layout are estimates. Equipment is visual only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "海上自衛隊の公表諸元",
-            "JMSDF · published particulars"
+            "公表諸元",
+            "Published specifications"
           ],
           "scope": [
-            "全長 150 m。寸法・排水量・推進・速力",
-            "Length overall 150 m. Dimensions, displacement, propulsion and speed"
-          ],
-          "url": "https://www.mod.go.jp/msdf/equipment/ships/tv/hatakaze/"
+            "全長 150 m　公表値",
+            "Length overall 150 m · Published figure"
+          ]
         }
       ]
     },
@@ -2150,415 +1793,260 @@
         "161 m escort"
       ],
       "note": [
-        "深さ12 m、基準排水量7,250 t、ガスタービン4基・2軸、100,000 PS、30 kt。護衛艦 150m級からの推定。全長比 k＝161/150 で旋回径・停止距離の基準値と反転待ち時間を比例換算。推力の時定数は3秒×k。外形細部と船橋の位置は推定。",
-        "Depth 12 m, standard displacement 7,250 t, four gas turbines, two shafts, 100,000 PS, 30 kt. Estimated from the 150 m escort. Turning and braking scales and reversal delay use k = 161/150. Thrust time constant is 3 s × k. Bridge position and exterior details are estimates."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "海上自衛隊の公表諸元",
-            "JMSDF · published particulars"
+            "公表諸元",
+            "Published specifications"
           ],
           "scope": [
-            "全長 161 m。主要目",
-            "Length overall 161 m. Principal particulars"
-          ],
-          "url": "https://www.mod.go.jp/msdf/equipment/ships/ddg/kongou/"
+            "全長 161 m　公表値",
+            "Length overall 161 m · Published figure"
+          ]
         }
       ]
     },
-    "zuikaku": {
+    "carrier257a": {
       "name": [
         "航空母艦 257.5m級",
         "257.5 m aircraft carrier"
       ],
       "note": [
-        "1944.10 頃。全長は建造元資料。幅は飛行甲板幅。速力・喫水は資料の代表値で時期別の再現は推定。艦橋・高さ・塗装・旋回・停止・号令応答は模擬。国内での操船のみ。",
-        "1944.10. LOA from builder. Beam is flight deck width. Period speed and draft use representative figures. Bridge, height, finish, handling and orders are simulated. Domestic navigation only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "川崎重工社史・航空母艦（PDF p.16）",
-            "Kawasaki Heavy Industries · corporate history, PDF p.16"
+            "公表諸元",
+            "Published specifications"
           ],
-          "url": "https://www.khi.co.jp/history/pdf/100history_03.pdf#page=16",
           "scope": [
-            "全長 257.5 m。建造元社史。",
-            "Length overall 257.5 m. Builder’s history."
-          ]
-        },
-        {
-          "title": [
-            "近代～現代艦艇要目集・空母時",
-            "Ship particulars · carrier configuration"
-          ],
-          "url": "https://www.kasado.net/AircraftCarriers/Japan/Shokaku_1941.html",
-          "scope": [
-            "全長 257.5 m、4軸、幅・速力・排水量・喫水。",
-            "Length overall 257.5 m and 4 shafts, beam, speed, displacement and draft."
-          ]
-        },
-        {
-          "title": [
-            "米海軍史料室・甲板迷彩 NH 95785",
-            "NHHC · deck camouflage NH 95785"
-          ],
-          "url": "https://www.history.navy.mil/content/history/nhhc/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/NH-95000/NH-95785.html",
-          "scope": [
-            "1944年10月25日の甲板迷彩を資料の説明で確認。模型の模様・色は推定。",
-            "25 October 1944 deck camouflage documented in the caption. Pattern and colors estimated."
+            "全長 257.5 m　公表値",
+            "Length overall 257.5 m · Published figure"
           ]
         }
       ]
     },
-    "shokaku": {
+    "carrier257b": {
       "name": [
         "航空母艦 257.5m級",
         "257.5 m aircraft carrier"
       ],
       "note": [
-        "1941.08 頃。全長は参考値。公式全長未確認。幅は飛行甲板幅。速力・喫水は資料の代表値で時期別の再現は推定。艦橋・高さ・塗装・旋回・停止・号令応答は模擬。国内での操船のみ。",
-        "1941.08. Secondary LOA, not officially verified. Beam is flight deck width. Period speed and draft use representative figures. Bridge, height, finish, handling and orders are simulated. Domestic navigation only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集・空母時",
-            "Ship particulars · carrier configuration"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/AircraftCarriers/Japan/Shokaku_1941.html",
           "scope": [
-            "全長 257.5 m、4軸、幅・速力・排水量・喫水。",
-            "Length overall 257.5 m and 4 shafts, beam, speed, displacement and draft."
+            "全長 257.5 m　参考値（公式全長未確認）",
+            "Length overall 257.5 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "hiyo": {
+    "carrier219a": {
       "name": [
         "航空母艦 219.32m級",
         "219.32 m aircraft carrier"
       ],
       "note": [
-        "1944.06 頃。全長は参考値。公式全長未確認。幅は飛行甲板幅。喫水と排水量は同型の推定。速力・喫水は資料の代表値で時期別の再現は推定。艦橋・高さ・塗装・旋回・停止・号令応答は模擬。国内での操船のみ。",
-        "1944.06. Secondary LOA, not officially verified. Beam is flight deck width. Draft and displacement estimated from sister ship. Period speed and draft use representative figures. Bridge, height, finish, handling and orders are simulated. Domestic navigation only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集・空母時",
-            "Ship particulars · carrier configuration"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/AircraftCarriers/Japan/Hiyo_1942.html",
           "scope": [
-            "全長 219.32 m、2軸、幅・速力・排水量・喫水。",
-            "Length overall 219.32 m and 2 shafts, beam, speed, displacement and draft."
+            "全長 219.32 m　参考値（公式全長未確認）",
+            "Length overall 219.32 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "junyo": {
+    "carrier219b": {
       "name": [
         "航空母艦 219.32m級",
         "219.32 m aircraft carrier"
       ],
       "note": [
-        "1942.05 頃。全長は参考値。公式全長未確認。幅は飛行甲板幅。速力・喫水は資料の代表値で時期別の再現は推定。艦橋・高さ・塗装・旋回・停止・号令応答は模擬。国内での操船のみ。",
-        "1942.05. Secondary LOA, not officially verified. Beam is flight deck width. Period speed and draft use representative figures. Bridge, height, finish, handling and orders are simulated. Domestic navigation only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集・空母時",
-            "Ship particulars · carrier configuration"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/AircraftCarriers/Japan/Hiyo_1942.html",
           "scope": [
-            "全長 219.32 m、2軸、幅・速力・排水量・喫水。",
-            "Length overall 219.32 m and 2 shafts, beam, speed, displacement and draft."
+            "全長 219.32 m　参考値（公式全長未確認）",
+            "Length overall 219.32 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "taiho": {
+    "carrier260": {
       "name": [
         "航空母艦 260.6m級",
         "260.6 m aircraft carrier"
       ],
       "note": [
-        "1944.06 頃。全長は参考値。公式全長未確認。全長には異説あり。幅は飛行甲板幅。速力・喫水は資料の代表値で時期別の再現は推定。艦橋・高さ・塗装・旋回・停止・号令応答は模擬。国内での操船のみ。",
-        "1944.06. Secondary LOA, not officially verified. Sources differ on LOA. Beam is flight deck width. Period speed and draft use representative figures. Bridge, height, finish, handling and orders are simulated. Domestic navigation only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集・空母時",
-            "Ship particulars · carrier configuration"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/AircraftCarriers/Japan/Taiho_1944.html",
           "scope": [
-            "全長 260.6 m、4軸、幅・速力・排水量・喫水。",
-            "Length overall 260.6 m and 4 shafts, beam, speed, displacement and draft."
-          ]
-        },
-        {
-          "title": [
-            "Navypedia・空母要目",
-            "Navypedia · carrier particulars"
-          ],
-          "url": "https://www.navypedia.org/ships/japan/jap_cv_taiho.htm",
-          "scope": [
-            "異説の全長 260 m。",
-            "Alternative LOA 260 m. "
+            "全長 260.6 m　参考値（異説あり・公式全長未確認）",
+            "Length overall 260.6 m · Reference value, disputed and not officially verified"
           ]
         }
       ]
     },
-    "shinano": {
+    "carrier266": {
       "name": [
         "航空母艦 266m級",
         "266 m aircraft carrier"
       ],
       "note": [
-        "1944.11 頃。全長は参考値。公式全長未確認。全長には異説あり。幅は飛行甲板幅。速力・喫水は資料の代表値で時期別の再現は推定。艦橋・高さ・塗装・旋回・停止・号令応答は模擬。国内での操船のみ。",
-        "1944.11. Secondary LOA, not officially verified. Sources differ on LOA. Beam is flight deck width. Period speed and draft use representative figures. Bridge, height, finish, handling and orders are simulated. Domestic navigation only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集・空母時",
-            "Ship particulars · carrier configuration"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/AircraftCarriers/Japan/Shinano_1944.html",
           "scope": [
-            "全長 266 m、4軸、幅・速力・排水量・喫水。",
-            "Length overall 266 m and 4 shafts, beam, speed, displacement and draft."
-          ]
-        },
-        {
-          "title": [
-            "小学館・日本大百科全書「軍艦小事典」",
-            "Shogakukan · Encyclopedia Nipponica"
-          ],
-          "url": "https://kotobank.jp/word/軍艦小事典-1529611",
-          "scope": [
-            "別資料の全長 265.8 m。",
-            "Alternative LOA 265.8 m."
+            "全長 266 m　参考値（異説あり・公式全長未確認）",
+            "Length overall 266 m · Reference value, disputed and not officially verified"
           ]
         }
       ]
     },
-    "zuiho": {
+    "light205a": {
       "name": [
         "軽空母 205.5m級",
         "205.5 m light aircraft carrier"
       ],
       "note": [
-        "1944.10 頃。全長は参考値。公式全長未確認。全長には異説あり。幅は飛行甲板幅。速力・喫水は資料の代表値で時期別の再現は推定。艦橋・高さ・塗装・旋回・停止・号令応答は模擬。国内での操船のみ。",
-        "1944.10. Secondary LOA, not officially verified. Sources differ on LOA. Beam is flight deck width. Period speed and draft use representative figures. Bridge, height, finish, handling and orders are simulated. Domestic navigation only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集・空母時",
-            "Ship particulars · carrier configuration"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/AircraftCarriers/Japan/Shoho_1939.html",
           "scope": [
-            "全長 205.5 m、2軸、幅・速力・排水量・喫水。",
-            "Length overall 205.5 m and 2 shafts, beam, speed, displacement and draft."
-          ]
-        },
-        {
-          "title": [
-            "Navypedia・空母要目",
-            "Navypedia · carrier particulars"
-          ],
-          "url": "https://navypedia.org/ships/japan/jap_cv_zuiho.htm",
-          "scope": [
-            "異説の全長 204.8 m。",
-            "Alternative LOA 204.8 m. "
-          ]
-        },
-        {
-          "title": [
-            "米海軍史料室・甲板迷彩 NH 95471",
-            "NHHC · deck camouflage NH 95471"
-          ],
-          "url": "https://www.history.navy.mil/content/history/nhhc/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/NH-95000/NH-95471.html",
-          "scope": [
-            "1944年10月25日の甲板迷彩を資料の説明で確認。模型の模様・色は推定。",
-            "25 October 1944 deck camouflage documented in the caption. Pattern and colors estimated."
+            "全長 205.5 m　参考値（異説あり・公式全長未確認）",
+            "Length overall 205.5 m · Reference value, disputed and not officially verified"
           ]
         }
       ]
     },
-    "shoho": {
+    "light205b": {
       "name": [
         "軽空母 205.5m級",
         "205.5 m light aircraft carrier"
       ],
       "note": [
-        "1942.05 頃。全長は参考値。公式全長未確認。全長には異説あり。幅は飛行甲板幅。速力・喫水は資料の代表値で時期別の再現は推定。艦橋・高さ・塗装・旋回・停止・号令応答は模擬。国内での操船のみ。",
-        "1942.05. Secondary LOA, not officially verified. Sources differ on LOA. Beam is flight deck width. Period speed and draft use representative figures. Bridge, height, finish, handling and orders are simulated. Domestic navigation only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集・空母時",
-            "Ship particulars · carrier configuration"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/AircraftCarriers/Japan/Shoho_1939.html",
           "scope": [
-            "全長 205.5 m、2軸、幅・速力・排水量・喫水。",
-            "Length overall 205.5 m and 2 shafts, beam, speed, displacement and draft."
-          ]
-        },
-        {
-          "title": [
-            "Navypedia・空母要目",
-            "Navypedia · carrier particulars"
-          ],
-          "url": "https://navypedia.org/ships/japan/jap_cv_zuiho.htm",
-          "scope": [
-            "異説の全長 204.8 m。",
-            "Alternative LOA 204.8 m. "
-          ]
-        },
-        {
-          "title": [
-            "小学館・日本大百科全書「軍艦小事典」",
-            "Shogakukan · Encyclopedia Nipponica"
-          ],
-          "url": "https://kotobank.jp/word/軍艦小事典-1529611",
-          "scope": [
-            "別資料の全長 201.4 m。",
-            "Alternative LOA 201.4 m."
+            "全長 205.5 m　参考値（異説あり・公式全長未確認）",
+            "Length overall 205.5 m · Reference value, disputed and not officially verified"
           ]
         }
       ]
     },
-    "ryuho": {
+    "light216": {
       "name": [
         "軽空母 215.65m級",
         "215.65 m light aircraft carrier"
       ],
       "note": [
-        "1942.11 頃。全長は参考値。公式全長未確認。全長には異説あり。幅は飛行甲板幅。速力・喫水は資料の代表値で時期別の再現は推定。艦橋・高さ・塗装・旋回・停止・号令応答は模擬。国内での操船のみ。",
-        "1942.11. Secondary LOA, not officially verified. Sources differ on LOA. Beam is flight deck width. Period speed and draft use representative figures. Bridge, height, finish, handling and orders are simulated. Domestic navigation only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "空母要目・二次資料",
-            "Aircraft carrier particulars · secondary source"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://nighthawk.o.oo7.jp/aircraft/data/jpn-cv-ryuho-data.html",
           "scope": [
-            "全長 215.65 m、2軸。",
-            "Length overall 215.65 m and 2 shafts."
-          ]
-        },
-        {
-          "title": [
-            "Navypedia・空母要目",
-            "Navypedia · carrier particulars"
-          ],
-          "url": "https://navypedia.org/ships/japan/jap_cv_ryuho.htm",
-          "scope": [
-            "異説の全長 215.6 m。水線幅・甲板幅・喫水・速力・排水量に使用。",
-            "Alternative LOA 215.6 m. Used for waterline and deck widths, draft, speed and displacement."
-          ]
-        },
-        {
-          "title": [
-            "小学館・日本大百科全書「軍艦小事典」",
-            "Shogakukan · Encyclopedia Nipponica"
-          ],
-          "url": "https://kotobank.jp/word/軍艦小事典-1529611",
-          "scope": [
-            "別資料の全長 215.7 m。",
-            "Alternative LOA 215.7 m."
+            "全長 215.65 m　参考値（異説あり・公式全長未確認）",
+            "Length overall 215.65 m · Reference value, disputed and not officially verified"
           ]
         }
       ]
     },
-    "chitose": {
+    "light193a": {
       "name": [
         "軽空母 192.5m級",
         "192.5 m light aircraft carrier"
       ],
       "note": [
-        "1944.10 頃。全長は参考値。公式全長未確認。幅は飛行甲板幅。速力・喫水は資料の代表値で時期別の再現は推定。艦橋・高さ・塗装・旋回・停止・号令応答は模擬。国内での操船のみ。",
-        "1944.10. Secondary LOA, not officially verified. Beam is flight deck width. Period speed and draft use representative figures. Bridge, height, finish, handling and orders are simulated. Domestic navigation only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集・空母時",
-            "Ship particulars · carrier configuration"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/AircraftCarriers/Japan/Chitose_1938.html",
           "scope": [
-            "全長 192.5 m、2軸、幅・速力・排水量。",
-            "Length overall 192.5 m and 2 shafts, beam, speed, displacement."
-          ]
-        },
-        {
-          "title": [
-            "Navypedia・空母改装時",
-            "Navypedia · carrier conversion"
-          ],
-          "url": "https://navypedia.org/ships/japan/jap_cv_chitose.htm",
-          "scope": [
-            "空母化後の喫水 7.51 m。",
-            "Draft after conversion 7.51 m."
-          ]
-        },
-        {
-          "title": [
-            "米海軍史料室・甲板迷彩 NH 82545",
-            "NHHC · deck camouflage NH 82545"
-          ],
-          "url": "https://www.history.navy.mil/content/history/nhhc/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/NH-82000/NH-82545.html",
-          "scope": [
-            "1944年の甲板迷彩を資料の説明で確認。模型の模様・色は推定。",
-            "1944 deck camouflage documented in the caption. Pattern and colors estimated."
+            "全長 192.5 m　参考値（公式全長未確認）",
+            "Length overall 192.5 m · Reference value, not officially verified"
           ]
         }
       ]
     },
-    "chiyoda": {
+    "light193b": {
       "name": [
         "軽空母 192.5m級",
         "192.5 m light aircraft carrier"
       ],
       "note": [
-        "1944.06 頃。全長は参考値。公式全長未確認。幅は飛行甲板幅。速力・喫水は資料の代表値で時期別の再現は推定。艦橋・高さ・塗装・旋回・停止・号令応答は模擬。国内での操船のみ。",
-        "1944.06. Secondary LOA, not officially verified. Beam is flight deck width. Period speed and draft use representative figures. Bridge, height, finish, handling and orders are simulated. Domestic navigation only."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "近代～現代艦艇要目集・空母時",
-            "Ship particulars · carrier configuration"
+            "参考資料",
+            "Reference data"
           ],
-          "url": "https://www.kasado.net/AircraftCarriers/Japan/Chitose_1938.html",
           "scope": [
-            "全長 192.5 m、2軸、幅・速力・排水量。",
-            "Length overall 192.5 m and 2 shafts, beam, speed, displacement."
-          ]
-        },
-        {
-          "title": [
-            "Navypedia・空母改装時",
-            "Navypedia · carrier conversion"
-          ],
-          "url": "https://navypedia.org/ships/japan/jap_cv_chitose.htm",
-          "scope": [
-            "空母化後の喫水 7.51 m。",
-            "Draft after conversion 7.51 m."
+            "全長 192.5 m　参考値（公式全長未確認）",
+            "Length overall 192.5 m · Reference value, not officially verified"
           ]
         }
       ]
@@ -2569,30 +2057,18 @@
         "Transport ship · 80 m"
       ],
       "note": [
-        "全長約80 m、幅約17 m、喫水約3 m、基準排水量約2,400 t、速力約15 kt。艦首扉・歩板と砂浜への乗り上げに対応。推進は2軸を仮定。模型の細部、船橋・マスト高、歩板寸法・動き、積載例、操船性能はゲーム用推定。",
-        "Published approximate figures. Bow doors and ramp for beaching. Twin screws assumed. Model details, heights, ramp geometry and motion, cargo and handling are simulated."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "建造元・輸送艦要目と写真",
-            "Builder · specifications and photos"
+            "公表諸元",
+            "Published specifications"
           ],
-          "url": "https://www.naikaizosen.co.jp/shiplist/others/",
           "scope": [
-            "寸法、速力、排水量、荷役形式",
-            "Dimensions, speed, displacement and cargo arrangements"
-          ]
-        },
-        {
-          "title": [
-            "MAMOR・輸送艦の解説",
-            "MAMOR · transport ships"
-          ],
-          "url": "https://mamor-web.jp/_ct/17748619",
-          "scope": [
-            "乗員の概数",
-            "Approximate complement"
+            "全長 80 m　公表概数",
+            "Length overall 80 m · Approximate published figure"
           ]
         }
       ]
@@ -2603,30 +2079,18 @@
         "Transport ship · 120 m"
       ],
       "note": [
-        "全長約120 m、幅約23 m、喫水約4 m、基準排水量約3,500 t、速力約15 kt。右舷前後の歩板、2機2軸、船首スラスター1基。ビーチングなし。模型の細部、船橋・マスト高、歩板寸法・動き、積載例、操船性能はゲーム用推定。",
-        "Published approximate figures. Two starboard ramps, twin screws and one bow thruster. No beaching. Model details, heights, ramp geometry and motion, cargo and handling are simulated."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "建造元・輸送艦要目と写真",
-            "Builder · specifications and photos"
+            "公表諸元",
+            "Published specifications"
           ],
-          "url": "https://www.naikaizosen.co.jp/shiplist/others/",
           "scope": [
-            "寸法、速力、排水量、荷役形式",
-            "Dimensions, speed, displacement and cargo arrangements"
-          ]
-        },
-        {
-          "title": [
-            "中国四国防衛局広報 第69号",
-            "Regional defence bureau · issue 69"
-          ],
-          "url": "https://www.mod.go.jp/rdb/chushi/pr/publicity/pdf/kouhou69.pdf#page=3",
-          "scope": [
-            "乗員の概数",
-            "Approximate complement"
+            "全長 120 m　公表概数",
+            "Length overall 120 m · Approximate published figure"
           ]
         }
       ]
@@ -2637,52 +2101,18 @@
         "Offshore patrol vessel · 90.5 m"
       ],
       "note": [
-        "全長90.5 m。公表値24 kt以上からゲーム上限を24 ktとした。喫水3.8 m、船橋視点、マスト高、外観細部は模型上の推定。旋回・停止・軸間隔・応答・機関号令はディーゼル2軸の巡視船モデルを参考にした推定。後進上限8 kt、軸反転待ちなし。",
-        "LOA 90.5 m. Game cap 24 kt from a published 24+ kt. Draft (3.8 m), bridge view, mast and details are model estimates. Manoeuvring, shaft spacing and orders use a twin-diesel patrol vessel as a proxy. Reverse capped at 8 kt with no shaft reversal delay."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。 喫水は推定です。",
+        "Model details and handling include estimates for the simulation. Draft is estimated."
       ],
       "refs": [
         {
           "title": [
-            "英国海軍・同型哨戒艦の主要目",
-            "Royal Navy · class particulars"
+            "公表諸元",
+            "Published specifications"
           ],
-          "url": "https://www.royalnavy.mod.uk/news/2019/june/17/190617-hms-medway",
           "scope": [
-            "全長 90.5 m、速力 24 kt以上",
-            "LOA 90.5 m and speed 24+ kt"
-          ]
-        },
-        {
-          "title": [
-            "英国海軍・海上試験の記事",
-            "Royal Navy · sea trials report"
-          ],
-          "url": "https://www.royalnavy.mod.uk/news/2020/september/18/200918-hms-spey-at-sea",
-          "scope": [
-            "排水量 約2,000 t。積載条件未確認。",
-            "Approx. 2,000 t displacement. Load condition unknown."
-          ]
-        },
-        {
-          "title": [
-            "BAE Systems・90 m型一般仕様",
-            "BAE Systems · 90 m design"
-          ],
-          "url": "https://www.baesystems.com/en/product/offshore-patrol-vessels",
-          "scope": [
-            "最大幅13.5 m。長さ・速力は英国海軍資料を優先。",
-            "Beam 13.5 m. Royal Navy figures used for length and speed."
-          ]
-        },
-        {
-          "title": [
-            "Naval News・同型哨戒艦の解説",
-            "Naval News · class profile"
-          ],
-          "url": "https://www.navalnews.com/naval-news/2021/01/final-river-class-batch-2-opv-hms-spey-commissioned-with-royal-navy/",
-          "scope": [
-            "二次資料。ディーゼル2基、可変ピッチプロペラ2軸。",
-            "Secondary source for twin diesels and twin controllable-pitch propellers."
+            "全長 90.5 m　公表値",
+            "Length overall 90.5 m · Published figure"
           ]
         }
       ]
@@ -2693,20 +2123,19 @@
         "133 m escort"
       ],
       "note": [
-        "深さ9 m、基準排水量3,900 t、CODAG・2軸、70,000 PS、約30 kt。護衛艦 150m級からの推定。全長比 k＝133/150 で旋回径・停止距離の基準値と反転待ち時間を比例換算。推力の時定数は3秒×k×1.10（CODAGの応答差は仮定）。喫水は公表資料で補足。外形細部と船橋の位置は推定。",
-        "Depth 9 m, standard displacement 3,900 t, CODAG, two shafts, 70,000 PS, about 30 kt. Estimated from the 150 m escort. Turning and braking scales and reversal delay use k = 133/150. Thrust time constant is 3 s × k × 1.10 (assumed CODAG response). Draft from a separate published table. Bridge position and exterior details are estimates."
+        "模型の細部と操縦性能にはゲーム用の推定を含みます。",
+        "Model details and handling include estimates for the simulation."
       ],
       "refs": [
         {
           "title": [
-            "海上自衛隊の公表諸元",
-            "JMSDF · published particulars"
+            "公表諸元",
+            "Published specifications"
           ],
           "scope": [
-            "全長 133 m。主要目（喫水を除く）",
-            "Length overall 133 m. Principal particulars except draft"
-          ],
-          "url": "https://www.mod.go.jp/msdf/equipment/ships/ffm/mogami/"
+            "全長 133 m　公表値",
+            "Length overall 133 m · Published figure"
+          ]
         }
       ]
     },

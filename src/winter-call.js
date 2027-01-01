@@ -10,22 +10,22 @@ export function toBay(x,d){return {x:faceY4.x+x*C+d*S,z:faceY4.z+x*S-d*C}}
 export function along(b){const x=b.x-faceY4.x,z=b.z-faceY4.z;return {x:x*C+z*S,d:x*S-z*C}}
 export function localPoint(b,x,d){const c=Math.cos(b.heading),s=Math.sin(b.heading);return {x:b.x+c*x+s*d,z:b.z+s*x-c*d}}
 export const stations=[
-  {a:[-9049.63,-4434.66],b:[-8959.81,-4591.16],side:-1,ships:['amagiri']},
-  {a:[-9032.7,-4427.1],b:[-8944.3,-4584.3],side:1,ships:['tokiwa'],reverse:true},
-  {a:[-8910.1,-4301.3],b:[-8812.2,-4473.4],side:-1,ships:['teruzuki','mogami']},
-  {a:[-8892.86,-4296.24],b:[-8797,-4465.1],side:1,ships:['asuka','onami']},
-  {a:[-8892,-4221.8],b:[-8586.9,-3977.8],side:-1,ships:['murasame','yugiri'],at:.275,reverse:true},
-  {a:[-8892,-4221.8],b:[-8586.9,-3977.8],side:-1,ships:['spey'],at:.76},
+  {a:[-9049.63,-4434.66],b:[-8959.81,-4591.16],side:-1,ships:['visitor01']},
+  {a:[-9032.7,-4427.1],b:[-8944.3,-4584.3],side:1,ships:['visitor02'],reverse:true},
+  {a:[-8910.1,-4301.3],b:[-8812.2,-4473.4],side:-1,ships:['visitor04','visitor03']},
+  {a:[-8892.86,-4296.24],b:[-8797,-4465.1],side:1,ships:['visitor05','visitor06']},
+  {a:[-8892,-4221.8],b:[-8586.9,-3977.8],side:-1,ships:['visitor09','visitor08'],at:.275,reverse:true},
+  {a:[-8892,-4221.8],b:[-8586.9,-3977.8],side:-1,ships:['visitor07'],at:.76},
   // The manifest identifies the district, not individual berths. Use water-facing
   // edges in the local coast model and disclose the provisional positions.
-  {zone:'nagaura',a:[-9938.1,-5143.9],b:[-9788.3,-5459.5],side:-1,ships:['uraga'],at:.70},
-  {zone:'nagaura',a:[-9938.1,-5143.9],b:[-9788.3,-5459.5],side:-1,ships:['chichijima'],at:.32},
-  {zone:'funakoshi',a:[-9999,-5731.2],b:[-10105.1,-5625],side:-1,ships:['shonan']},
-  {zone:'nagaura',a:[-10401.5,-5131.7],b:[-10366.6,-5219.6],side:-1,ships:['hirado']},
-  {zone:'funakoshi',a:[-10369.1,-5766.3],b:[-10353.4,-5669.7],side:-1,ships:['ydt03']},
-  {zone:'nagaura',a:[-10350.2,-5212.8],b:[-10385.1,-5124.7],side:-1,ships:['awaji']},
-  {zone:'funakoshi',a:[-10105.1,-5625],b:[-10256.7,-5598.8],side:-1,ships:['nichinan']},
-  {zone:'funakoshi',a:[-10492.9,-5685.7],b:[-10702.6,-5711.3],side:-1,ships:['chiyoda']}
+  {zone:'nagaura',a:[-9938.1,-5143.9],b:[-9788.3,-5459.5],side:-1,ships:['visitor10'],at:.70},
+  {zone:'nagaura',a:[-9938.1,-5143.9],b:[-9788.3,-5459.5],side:-1,ships:['visitor11'],at:.32},
+  {zone:'funakoshi',a:[-9999,-5731.2],b:[-10105.1,-5625],side:-1,ships:['visitor12']},
+  {zone:'nagaura',a:[-10401.5,-5131.7],b:[-10366.6,-5219.6],side:-1,ships:['visitor13']},
+  {zone:'funakoshi',a:[-10369.1,-5766.3],b:[-10353.4,-5669.7],side:-1,ships:['visitor14']},
+  {zone:'nagaura',a:[-10350.2,-5212.8],b:[-10385.1,-5124.7],side:-1,ships:['visitor15']},
+  {zone:'funakoshi',a:[-10105.1,-5625],b:[-10256.7,-5598.8],side:-1,ships:['visitor16']},
+  {zone:'funakoshi',a:[-10492.9,-5685.7],b:[-10702.6,-5711.3],side:-1,ships:['visitor17']}
 ];
 const v=id=>vessels.find(t=>t.id===id);
 export const visitCameraStart=23;
@@ -42,7 +42,7 @@ export function portLayout(){
 export const fleet=portLayout();
 export const unplaced=vessels.filter(i=>!fleet.some(e=>e.id===i.id));
 const clip=(x,max)=>Math.min(max,Math.max(-max,x)),wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
-const pierOut=.69+v('amagiri').beam,nominal=1.1;
+const pierOut=.69+v('visitor01').beam,nominal=1.1;
 const stops=[-44,44];
 // Half breadths sampled through both Blender hulls 2.23 m above the water.
 // These are simulation geometry, not a survey of the ships or equipment.

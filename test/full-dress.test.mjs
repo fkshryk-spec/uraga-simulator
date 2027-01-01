@@ -35,13 +35,13 @@ test('Full dress is opt-in and holiday flags and evening lamps are independent',
   assert.equal(dressKind(ships.escort150,false),null);
   assert.equal(dressKind(ships.usCarrier),null);
   assert.equal(dressKind(ships.container),'civil');
-  assert.equal(dressKind({id:'ydt03',length:30},true,true),'support');
+  assert.equal(dressKind({id:'visitor14',length:30},true,true),'support');
 });
 test('Visitor GLBs anchor wires to mesh peaks, with separate masthead flags & nominal 1 m lamps',()=>{
   const hulls=load('harbor/visit-fleet');
   for(const spec of visit){
     const kind=dressKind(spec,true,true);
-    if(!kind){assert.equal(spec.id,'spey');continue;}
+    if(!kind){assert.equal(spec.id,'visitor07');continue;}
     const hull=hulls.get(spec.id),plan=measureDress(T,hull,spec);
     assert.ok(plan,spec.id);
     const flags=hangFlags(plan,kind);

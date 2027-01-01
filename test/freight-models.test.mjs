@@ -124,7 +124,7 @@ test('Ship envelopes, draft, clear bridge sightlines and wing cameras match the 
 test('Historical and icebreaking ship IDs keep distinct generic bilingual display names',()=>{
   const shell=readFileSync(new URL('../src/shell.html',import.meta.url),'utf8');
   const names=new Set();
-  for(const key of ['icebreaker','mikasa','kurofune','shimakaze','yukikaze','hibiki']){
+  for(const key of ['icebreaker','historic132','kurofune','destroyer129','destroyer118a','destroyer118b']){
     const [ja,en]=sourceLedger.vessels[key].name;
     assert.equal(ships[key].name,ja);
     if(key!=='icebreaker'){
@@ -132,7 +132,7 @@ test('Historical and icebreaking ship IDs keep distinct generic bilingual displa
       assert.equal(civilianReport({name:en}),false);
     }
     for(const name of [ja,en]){
-      assert.doesNotMatch(name,/三笠|サスケハナ|島風|雪風|響|しらせ|mikasa|susquehanna|shimakaze|yukikaze|hibiki|shirase/i);
+      assert.match(name,/[0-9.]+\s*m/i);
       assert.ok(!names.has(name));
       names.add(name);
       if(key!=='icebreaker')assert.ok(shell.includes(name));
@@ -142,13 +142,13 @@ test('Historical and icebreaking ship IDs keep distinct generic bilingual displa
 
 test('Bilingual vessel labels agree with launch options and sourced lengths',()=>{
   const shell=readFileSync(new URL('../src/shell.html',import.meta.url),'utf8');
-  for(const id of ['escort','escort150','escort133','escort161','escort248','yamato263','mikasa','shimakaze','yukikaze','hibiki','usCarrier','usCruiser','kurofune']){
+  for(const id of ['escort','escort150','escort133','escort161','escort248','historic263','historic132','destroyer129','destroyer118a','destroyer118b','usCarrier','usCruiser','kurofune']){
     const source=sourceLedger.vessels[id], [ja,en]=source.name;
     const length=id==='usCruiser'?567*3048/10000:ships[id].length;
     assert.equal(ships[id].name,ja);
     assert.ok(ja.includes(' '+length+'m級'),ja);
     assert.ok(en.startsWith(length+' m '),en);
-    assert.ok(source.refs.some(r=>r.url&&r.scope[0].includes(String(length))),id);
+    assert.ok(source.refs.some(r=>!r.url&&r.scope[0].includes('全長 '+length+' m')),id);
     const options=shell.split('\n').filter(s=>s.includes('<option value="'+id+'"'));
     assert.ok(options.length>0&&options.every(s=>s.includes(ja)&&s.includes(en)),id);
   }

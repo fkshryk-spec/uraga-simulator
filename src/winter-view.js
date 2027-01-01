@@ -77,7 +77,7 @@ export function makeWinterView(T,scene){
     finger.rotation.y=-faceY4.h;
     model('Pier34',finger);
     // Keep one berth in the existing manifest, with the same unmarked mesh as the helm.
-    const hulls=fleet.map(o=>model(o.id==='spey'?'opv90':o.id));
+    const hulls=fleet.map(o=>model(o.id==='visitor07'?'opv90':o.id));
     const arrival=[model('SecondTug'),model('BerthTug')],boat=model('VisitLaunch');
     const guards=[model('Buffer'),model('Buffer')];
     const wash=washField(T,root);

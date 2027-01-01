@@ -158,10 +158,10 @@ def flight():
     for s in sides:box(hullgrey,0,Y-.58,s*(D/2-.045),2*side(s/2),1.16,.09)
     if camo:
         # Independent angular fields. Photo IDs in audit1108/camouflage.md.
-        if key=='zuikaku':bands=[(-.5,-.64,.18),(-.382,-.48,.1),(-.36,-.92,-.46),(-.166,-.43,.35),(-.157,.32,.61),(-.121,.34,.75),(-.077,-.06,.35),(.016,-.35,.12),(.02,-.03,.41),(.159,-.76,-.42),(.22,-.61,-.22),(.28,-.34,.49),(.38,.04,.92),(.5,-.21,.94)]
+        if key=='carrier257a':bands=[(-.5,-.64,.18),(-.382,-.48,.1),(-.36,-.92,-.46),(-.166,-.43,.35),(-.157,.32,.61),(-.121,.34,.75),(-.077,-.06,.35),(.016,-.35,.12),(.02,-.03,.41),(.159,-.76,-.42),(.22,-.61,-.22),(.28,-.34,.49),(.38,.04,.92),(.5,-.21,.94)]
         # NH 82545 catalogue confirms a 1944 paint scheme only.
-        # Chitose's entire pattern below is an illustrative estimate.
-        elif key=='chitose':bands=[(-.5,-.4,.53),(-.382,-.4,.54),(-.38,-.6,-.23),(-.245,-.6,-.22),(-.218,-.3,.39),(-.12,.33,.58),(-.092,-.78,-.56),(.019,-.32,.26),(.104,-.14,.39),(.147,.3,.81),(.217,-.75,-.44),(.31,-.48,-.22),(.312,-.3,.67),(.5,-.42,.42)]
+        # This ship's entire pattern below is an illustrative estimate.
+        elif key=='light193a':bands=[(-.5,-.4,.53),(-.382,-.4,.54),(-.38,-.6,-.23),(-.245,-.6,-.22),(-.218,-.3,.39),(-.12,.33,.58),(-.092,-.78,-.56),(.019,-.32,.26),(.104,-.14,.39),(.147,.3,.81),(.217,-.75,-.44),(.31,-.48,-.22),(.312,-.3,.67),(.5,-.42,.42)]
         else:bands=[(-.5,-.65,-.19),(-.447,-.76,.12),(-.399,-.74,.02),(-.367,-.14,.61),(-.315,-.51,.48),(-.225,-.12,.91),(-.165,-.89,.3),(-.122,-.57,.01),(-.052,.32,.79),(.044,-.63,.06),(.103,-.95,-.61),(.125,-.62,.32),(.214,-.5,.93),(.286,-.84,.33),(.338,-.59,.02),(.412,-.17,.6),(.5,-.41,.12)]
         for idx,((u,a,b),(w,c,e)) in enumerate(zip(bands,bands[1:])):
             # Add a sample at every change of outline so edges follow it.
@@ -189,7 +189,7 @@ def flight():
         panel(ivory,0,D*q,.22,h-.33,.105)
     for i in range(7):
         panel(deep,0,D*.136+i*3.39,F*.74,.1,.098)
-    if key=='zuiho':
+    if key=='light205a':
         for z in [-.13,.065]:
             for i in range(14):
                 cross(ivory,(i-7)*F*.055,D*z+(-1)**i*.93,(i-6)*F*.055,D*z-(-1)**i*.93,.3,.118)
@@ -272,7 +272,7 @@ for key,(L,B,W,d,D,F,Y,forward,eye,X,top,profile,period) in frames.items():
     closed=profile in ('enclosed','broad')
     broad=profile=='broad'
     late=period>=194406
-    camo=key in ('zuikaku','zuiho','chitose')
+    camo=key in ('carrier257a','light205a','light193a')
     H=Y*(.476 if not broad else .542)
     # Reserve the exposed starboard end of each bridge wing as the lookout.
     if X:X=F/2-({'twin':3.82,'liner':4.87,'enclosed':4.87,'broad':5.65}[profile])

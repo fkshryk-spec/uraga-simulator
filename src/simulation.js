@@ -79,6 +79,7 @@ import {settleHelm} from './orders.js';
 import {stepAutomatic,blendOrders,manualControl} from './auto-steering.js';
 import {stepHeading} from './steady.js';
 import {touchesRaft} from './rafts.js';
+import {resumeCpu} from './asd-targets.js';
 import {passengerTraffic,updateSchedule} from './scheduled.js';
 import {advanceCourse,initTrafficTrack,updateTrack} from './traffic-route.js';
 import {radioTick} from './radio.js';
@@ -98,8 +99,8 @@ export const situations={
   bunkerPractice:['bunker95',139.7313333,35.4560556,0,0],
   tugPractice:['container',139.7313333,35.4560556,0,0],
   kurofune:['kurofune',139.781,35.218,0,8],
-  yukikaze:['yukikaze',139.781,35.218,0,12],
-  hibiki:['hibiki',139.781,35.218,0,12],
+  destroyer118a:['destroyer118a',139.781,35.218,0,12],
+  destroyer118b:['destroyer118b',139.781,35.218,0,12],
   escort248:['escort248',139.781,35.218,0,12],
   escort150:['escort150',139.781,35.218,0,12],
   escort161:['escort161',139.781,35.218,0,12],
@@ -108,18 +109,18 @@ export const situations={
   transport120:['transport120',139.781,35.218,0,10],
   opv90:['opv90',139.781,35.218,0,12],
   usCruiser:['usCruiser',139.781,35.218,0,12],
-  usCarrierFord:['usCarrierFord',139.781,35.218,0,12],
+  carrier337:['carrier337',139.781,35.218,0,12],
   lha257:['lha257',139.781,35.218,0,12],
   usCarrier:['usCarrier',139.781,35.218,0,12],
-  yamato263:['yamato263',139.781,35.218,0,12],
+  historic263:['historic263',139.781,35.218,0,12],
   ...Object.fromEntries(periodKeys.map(id=>[id,[id,139.781,35.218,0,12]])),
-  shimakaze:['shimakaze',139.781,35.218,0,12],
-  mikasa:['mikasa',139.68665,35.28822,78,3],
+  destroyer129:['destroyer129',139.781,35.218,0,12],
+  historic132:['historic132',139.68665,35.28822,78,3],
   yoshikura:['ropax',139.65565,35.29592,215,0],
   taura:['ropax',139.64044,35.29839,260,0],
   north:['escort',139.781,35.218,0,12],
   pivot:['escort',139.694,35.095,288,0],
-  asev:['asev',139.781,35.218,0,12],
+  escort190:['escort190',139.781,35.218,0,12],
   yokosuka:['escort',139.781,35.218,0,12],
   inbound:['escort',139.7431,35.0865,14.4,12],
   outbound:['escort',139.773,35.219,194.4,12],
@@ -335,7 +336,7 @@ export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const scenario=mode;
   const [model,lon,lat,hdg,knots]=situations[scenario];
   if(ships[model]?.patrol)mode=patrolRoutes.find(r=>r.scenario===scenario)?.route??mode;
-  if(isPeriodVessel(mode)||['escort248','escort150','escort161','escort133','opv90','transport80','transport120','lha257','usCarrierFord','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
+  if(isPeriodVessel(mode)||['escort248','escort150','escort161','escort133','opv90','transport80','transport120','lha257','carrier337','usCruiser','usCarrier','kurofune','historic263','destroyer129','destroyer118a','destroyer118b'].includes(mode))mode='north';
   const local=alongsideStarts.find(e=>e.scenario===scenario);
   if(local)mode=local.area;
   const merchant=merchantRoutes.find(e=>e.scenario===scenario);
@@ -550,7 +551,9 @@ export function tick(sim,dt=STEP,coastingBoat=null) {
     if(!validContact(t)){t.active=false;continue;}
     const beforeX=t.x,beforeZ=t.z,oldCourse=t.heading;
     const travelDt=dt*(t.giveWayFactor??1);
-    if(t.workDistance!=null&&sim.trafficScene==='works'){
+    if(t.tugRecovery){
+      resumeCpu(t,travelDt,v=>safeAdvance(sim,v,0));
+    }else if(t.workDistance!=null&&sim.trafficScene==='works'){
       moveHopper(t,travelDt);
     }else if(t.line){
       if(!t.routeHeld){

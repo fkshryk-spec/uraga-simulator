@@ -89,7 +89,7 @@ export function entryEstimate(id,ship,chart,part=0,epoch=Date.now(),en=false){
   const aus=['darwin','cairns'].includes(id)?australiaCheck(id,ship,epoch,en):null;
   // One historical exercise may proceed on a depth warning alone.
   // Keep chart dimensions and all other clearance checks intact.
-  const depthAdvisory=id==='oarai'&&ship.appearance==='mikasa'&&
+  const depthAdvisory=id==='oarai'&&ship.appearance==='historic132'&&
     reasons.length===1&&ship.draft>=space.depth;
   const blocked=!!((reasons.length&&!depthAdvisory)||aus?.blocked);
   const note=depthAdvisory?(en?'Historical exercise only · depth warning':'歴史演習に限り出航可・水深に注意'):'';

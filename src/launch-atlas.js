@@ -1,3 +1,4 @@
+import {currentVesselKey} from './vessel-compat.js';
 import {openIsland} from './island-panel.js';
 import {sadoNote} from './sado-ports.js';
 import {beachPart} from './transport-landing.js';
@@ -25,7 +26,7 @@ import {showNavalPicker} from './naval-picker.js';
 import {periodKeys} from './carrier-register.js';
 import {isMerchant} from './dynamics.js';
 // These hulls have a dedicated northbound scenario, not a set of merchant voyages.
-const uragaChoices=merchantRoutes.concat(patrolRoutes,['escort150','escort133','escort161','escort248','opv90','transport80','transport120','lha257','usCarrierFord','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki',...periodKeys].map(key=>({key,scenario:key,route:'north'})),
+const uragaChoices=merchantRoutes.concat(patrolRoutes,['escort150','escort133','escort161','escort248','opv90','transport80','transport120','lha257','carrier337','usCruiser','usCarrier','kurofune','historic263','destroyer129','destroyer118a','destroyer118b',...periodKeys].map(key=>({key,scenario:key,route:'north'})),
   {key:'escort',scenario:'north',route:'north'});
 import {limitNote,historicWarship} from './passage-rules.js';
 import ships from '../data/ships.json' with {type:'json'};
@@ -266,7 +267,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     p.vessels=getFleet(p).filter(v=>!fits(p,v.id)&&(!p.main||uragaChoices.some(r=>r.key===v.id)));
     if(p.dockable&&!p.vessels.some(v=>!fits(p,v.id,'dock')))p.dockable=false;
     p.shipSearch=fold(p.vessels.map(v=>{
-      const category=v.periodExtra?'歴史 日本 軍艦 historical japan '+(v.carrierType==='carrier'?'空母 aircraft carrier':''):v.carrierPeriod?'歴史 日本 軍艦 空母 historical japan aircraft carrier':v.id==='usCarrierFord'?'軍艦 米国 アメリカ 空母 US aircraft carrier':v.id==='lha257'?'軍艦 米国 アメリカ 強襲揚陸艦 US LHA amphibious assault ship':v.transport?'軍艦 日本 輸送艦 Transport Japan':v.id==='opv90'?'軍艦 英国 イギリス 哨戒艦90m級 哨戒艦90.5m級 UK OPV':v.cadet?(v.squareRig?'帆船練習船 sailing cadet ship':'汽船練習船 motor cadet ship'):'';
+      const category=v.periodExtra?'歴史 日本 軍艦 historical japan '+(v.carrierType==='carrier'?'空母 aircraft carrier':''):v.carrierPeriod?'歴史 日本 軍艦 空母 historical japan aircraft carrier':v.id==='carrier337'?'軍艦 米国 アメリカ 空母 US aircraft carrier':v.id==='lha257'?'軍艦 米国 アメリカ 強襲揚陸艦 US LHA amphibious assault ship':v.transport?'軍艦 日本 輸送艦 Transport Japan':v.id==='opv90'?'軍艦 英国 イギリス 哨戒艦90m級 哨戒艦90.5m級 UK OPV':v.cadet?(v.squareRig?'帆船練習船 sailing cadet ship':'汽船練習船 motor cadet ship'):'';
       return [v.name,shipEnglish(v,p.route),v.length,(v.carrierPeriod||v.periodExtra)?'':v.id,category].join(' ');
     }).join(' '));
   }
@@ -309,7 +310,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     const why=p.why||(!v?englishMode()?'No suitable ship. Change the start or length filter.':'この条件で選べる船はありません。開始地点か全長を変更してください。':'');
     $('Reason').textContent=why||(englishMode()?'LOA '+v.length+' m · Beam '+v.beam+' m · Draft '+(v.draft??'—')+' m':'全長 '+v.length+' m　幅 '+v.beam+' m　喫水 '+(v.draft??'未確認')+' m');
     if(!why&&ships[v?.id]?.draftEstimate)$('Reason').textContent+=englishMode()?' (est.)':'（推定）';
-    if(['escort150','opv90','transport80','transport120','lha257','usCarrierFord'].includes(v?.id)&&!why)$('Reason').textContent+=englishMode()?' · Estimated handling':'　操船性能は推定';
+    if(['escort150','opv90','transport80','transport120','lha257','carrier337'].includes(v?.id)&&!why)$('Reason').textContent+=englishMode()?' · Estimated handling':'　操船性能は推定';
     if((v?.carrierPeriod||v?.periodExtra)&&!why)$('Reason').textContent+=englishMode()?' · Period model · Reference dimensions, estimated handling · Japan only':'　歴史模型・諸元は参考値・操船性能は推定・国内限定';
     if(v?.patrol&&!why)$('Reason').textContent+=englishMode()?' · Helm only · pauses before contact. Ghost sharing is unavailable.':'　操船のみ・接触前に一時停止。ゴースト共有は対象外です。';
     $('Hull').disabled=!v||!!p.why;
@@ -511,7 +512,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     state.scope=next;state.group='all';const f=state.filters[next]??{};
     routeOptions(next);
     $('Size').value=f.band||'';$('Course').value=f.course||'';
-    $('Region').value=f.z||'';$('Kind').value=f.kind||'';$('Vessel').value=f.key||'';$('Search').value='';
+    $('Region').value=f.z||'';$('Kind').value=f.kind||'';$('Vessel').value=currentVesselKey(f.key)||'';$('Search').value='';
     map.home(next);filter();tab('Scope',names,next,scope);
   }
   function hide(){root.hidden=true;dialog.classList.remove('atlasOpen');dialog.scrollTop=0;}

@@ -136,11 +136,11 @@ function run(){
   cover.cover=true;
   useSample(cover,ais);cover.traffic=[];cover.feed.references=[];
   const select=$('situation'),group=select.options[0].parentElement;
-  if(ships.asev.selectable===true){
-    const option=new Option('護衛艦 190m級（計画）','asev');
+  if(ships.escort190.selectable===true){
+    const option=new Option('護衛艦 190m級（計画）','escort190');
     Object.assign(option.dataset,{en:'190 m escort (planned)',extra:''});
     $('westShip').append(option);
-    const trip=new Option('護衛艦 190m級（計画）　浦賀水道 北航','asev');
+    const trip=new Option('護衛艦 190m級（計画）　浦賀水道 北航','escort190');
     trip.dataset.en='190 m escort (planned) · Uraga northbound';
     group.append(trip);
   }
@@ -175,7 +175,7 @@ function run(){
   group.label='浦賀水道';
   const extraGroup=document.createElement('optgroup');extraGroup.label='おまけ・東京湾／追加船';extraGroup.dataset.bay='true';
   for(const o of [...group.children]){
-    if((shipRegister[o.value]?.carrierPeriod||shipRegister[o.value]?.periodExtra)||/^(liner1912|escort248|escort150|escort161|escort133|opv90|transport80|transport120|lha257|asev|usCruiser|usCarrier|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
+    if((shipRegister[o.value]?.carrierPeriod||shipRegister[o.value]?.periodExtra)||/^(liner1912|escort248|escort150|escort161|escort133|opv90|transport80|transport120|lha257|escort190|usCruiser|usCarrier|carrier337|historic132|kurofune|historic263|destroyer129|destroyer118a|destroyer118b|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
   }
   select.append(extraGroup);
   let flow='archive',chosenEpoch=presetTime(12),drift=true,previewEpoch=null,sky='fair';
@@ -835,8 +835,8 @@ function run(){
     keepCharts(id);
     if(!sim.west)$('westShip').value=situations[id][0];
     silenceBugle();
-    sim.atPark=id==='mikasa';
-    sim.freeSailing=!!sim.freeSailing||!!sim.west?.route?.shodo?.stop||!!sim.west?.route?.shodo?.quay||!!sim.west?.route?.shodo?.tide||!!sim.west?.route?.nagoya?.face||!!regions[id]?.free||!!regions[id]?.port||['bunkerPractice','anchorPractice','tugPractice','yoshikura','taura','mikasa'].includes(sim.mode);
+    sim.atPark=id==='historic132';
+    sim.freeSailing=!!sim.freeSailing||!!sim.west?.route?.shodo?.stop||!!sim.west?.route?.shodo?.quay||!!sim.west?.route?.shodo?.tide||!!sim.west?.route?.nagoya?.face||!!regions[id]?.free||!!regions[id]?.port||['bunkerPractice','anchorPractice','tugPractice','yoshikura','taura','historic132'].includes(sim.mode);
     sim.filmClock=0;sim.filmStart=null;
     $('parkIntro').hidden=!sim.atPark;
     if(sim.atPark){
@@ -895,8 +895,8 @@ function run(){
     // Start on the water side, clear of the bridge cables and gantry cranes.
     const berth=sim.west?.route.exercise;
     if((berth?.ulcv&&berth.part!==154)||(berth?.part===130&&sim.own.spec.appearance==='ferry199'))view.orbit(245,58);
-    if(id==='yamato263')view.orbit(-338,21);
-    if(['kurofune','shimakaze','yukikaze','hibiki'].includes(id))view.orbit(-185,8);
+    if(id==='historic263')view.orbit(-338,21);
+    if(['kurofune','destroyer129','destroyer118a','destroyer118b'].includes(id))view.orbit(-185,8);
   }
   function leavePark(){
     silenceBugle();
@@ -1767,6 +1767,19 @@ function run(){
     }
   }
   const ghosts=ghostSession($('ghostSettings'),undefined,ghostTide);
+  $('driveNearbyTug').onclick=()=>{
+    const hint=$('tugHint');
+    if(sim.ended||sim.tender||sim.rescue||observing||sim.atPark||launch.isOpen()||sim.ghostRaft){
+      hint.textContent=tr('通常の操船に戻ってから選択してください。','Return to normal navigation first.');
+      return;
+    }
+    if(!tugDrill.nearby(sim,ghosts)){
+      hint.textContent=tr('周囲に対象船がいません。CPU船に近づくか、共有中の船を実体化してください。','No eligible ships nearby. Approach CPU traffic or make a shared ship solid.');
+      return;
+    }
+    if(navMap.active)navMap.close();
+    keys.clear();drag=null;setBow(false);setClean(false);
+  };
   let ghostsDrawn=false;
   // Always leave exactly one pending frame, even when a display callback throws.
   let frameId;
@@ -1786,7 +1799,7 @@ function run(){
   window.addEventListener('pageshow',resumeFrame);
   document.addEventListener('visibilitychange',resumeFrame);
   function tickFrame(now){
-    if(sim.own.spec.patrol||sim.tender||sim.rescue||observing||sim.atPark||launch.isOpen()||sim.ended)ghosts.frame(null);
+    if(!tugDrill.assisting&&(sim.own.spec.patrol||sim.tender||sim.rescue||observing||sim.atPark||launch.isOpen()||sim.ended))ghosts.frame(null);
     if(navMap.active&&(sim.ended||launch.isOpen()||sim.atPark||observing))navMap.close();
     if(observing){marineHUD(sim,en,false);berthHUD(sim,tr,false);nahaHUD(sim,tr,false);pilotHUD.cancel();last=now;return;}
     const activeSeconds=sim.atPark?0:Math.max(0,(now-last)/1000);last=now;

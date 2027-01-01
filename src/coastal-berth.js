@@ -105,7 +105,7 @@ export function updateLines(sim){
   sim.mooring={edge:f.edge,side:f.side,work:{start:sim.time,offset,
     pose:{x:b.x,z:b.z,h:b.heading,speed:Math.max(0,b.speed),travel:Math.max(0,Math.min(2.7,f.gap-.94))},
     drop:Math.max(1.12,.057*b.spec.length)-(f.edge.height??3)-.42+offset}};
-  if(!f.edge.raftId&&b.spec.length>=165&&['passenger','cargo','container','tanker'].includes(b.spec.model)&&!b.spec.military&&!b.spec.naval&&!['mikasa','kurofune','icebreaker'].includes(b.spec.appearance))sim.mooring.work.guardTugs=true;
+  if(!f.edge.raftId&&b.spec.length>=165&&['passenger','cargo','container','tanker'].includes(b.spec.model)&&!b.spec.military&&!b.spec.naval&&!['historic132','kurofune','icebreaker'].includes(b.spec.appearance))sim.mooring.work.guardTugs=true;
   if(sim.tugs){
     sim.tugs.sway=sim.tugs.moment=sim.tugs.sideForce=sim.tugs.axial=0;
     for(const tug of sim.tugs.boats){

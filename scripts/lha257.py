@@ -1,7 +1,6 @@
 """Original unmarked flight deck, Blender 4.5, background only.
 blender -b -t 1 --factory-startup -P scripts/lha257.py
-Dimensions in feet, number of deck spots and lifts from p.2
-https://www.surfpac.navy.mil/portals/54/Documents/LHA/LHA%206%20USS%20America/USS-America-Welcome-Aboard-tri-fold.pdf
+Dimensions and deck arrangement from published specifications.
 Other measurements, deck placement, island, colours, openings and rigging
 are visual estimates. No armament, vehicles, aircraft or identifiers.
 """

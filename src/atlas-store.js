@@ -1,3 +1,4 @@
+import {currentVesselKey} from './vessel-compat.js';
 import {applyCalls} from './amami-calls.js';
 import {restoreShodo} from './shodo-water.js';
 // Named portable checkpoints. Never serialise AIS records, URLs, device paths,
@@ -74,6 +75,12 @@ export function decodeEntry(source){
     return value;
   });
   if(v?.version!==1||typeof v.name!=='string'||v.name.length>48||!numeric(v.at,0,1e13)||!validEntry(v.data))throw Error(text('この航海記録は読み込めません','This voyage cannot be opened'));
+  if(v.data.kind==='bridge'){
+    const oldId=v.data.id;
+    v.data.key=currentVesselKey(v.data.key);
+    v.data.id=currentVesselKey(oldId);
+    if(v.name==='自動保存　'+oldId)v.name='自動保存　'+v.data.id;
+  }
   return v;
 }
 export function saveEntry(data,name,auto=false,profile=shipSlot()){

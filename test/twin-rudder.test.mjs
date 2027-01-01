@@ -17,7 +17,7 @@ function seconds(s,t){
 }
 
 test('Twin · preset slews each blade independently, preserves power and respects the helm limit',()=>{
-  for(const id of ['ropax','ferry144','ferry199','roro','cable','escort','escort248','escort161','escort150','escort133','asev','usCruiser','icebreaker']){
+  for(const id of ['ropax','ferry144','ferry199','roro','cable','escort','escort248','escort161','escort150','escort133','escort190','usCruiser','icebreaker']){
     const s=rig(id),d=s.own.docking;
     const angle=Math.min(35,ships[id].maxRudder);
     assert.equal(d.pitch,id==='icebreaker'?'FPP':'CPP');
@@ -60,7 +60,7 @@ test('Twin · preset slews each blade independently, preserves power and respect
 
 test('Twin · invalid requests leave the helm alone on single, pod, unsupported and anchored vessels',()=>{
   for(const id of ['ferry224','ferry145','container'])assert.equal(rudderPreset(rig(id),'v'),false);
-  for(const id of ['mikasa','shimakaze','yukikaze','hibiki']){
+  for(const id of ['historic132','destroyer129','destroyer118a','destroyer118b']){
     const s=rig(id),d=s.own.docking;
     assert.equal(d.pitch,'FPP');
     assert.equal(d.linked,true);

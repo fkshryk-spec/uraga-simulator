@@ -3,351 +3,175 @@
   "main": {
     "escort": {
       "length": 151,
-      "title": "海上自衛隊の公表諸元",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/",
       "status": "公表値"
     },
     "icebreaker": {
       "length": 138,
-      "title": "海上自衛隊の公表諸元",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/agb/shirase/",
       "status": "公表値"
     },
     "kurofune": {
       "length": 78.3,
-      "title": "横須賀市掲載 · 東京湾フェリー資料（PDF）",
-      "url": "https://www.city.yokosuka.kanagawa.jp/2150/nagekomi/documents/release_1.pdf",
-      "status": "市掲載資料の全長（船体資料との対応未確認）"
+      "status": "参考値（船体との対応未確認）"
     },
-    "yamato263": {
+    "historic263": {
       "length": 263,
-      "title": "呉市海事歴史科学館・主要目",
-      "url": "https://yamato-museum.com/yamato-data/",
       "status": "公表値"
     },
-    "mikasa": {
+    "historic132": {
       "length": 131.7,
-      "title": "広島市交通科学館・諸元",
-      "url": "https://www.vehicle.city.hiroshima.jp/hyperbook_web/model/detail?id=31284",
       "status": "公表値"
     },
-    "shimakaze": {
+    "destroyer129": {
       "length": 129.5,
-      "title": "タミヤ・駆逐艦解説（PDF p.1）",
-      "additional": "https://kotobank.jp/word/軍艦小事典-1529611",
-      "url": "https://cdn.simba-dickie-group.de/downloads/300031460/300031460_Shimakaze.pdf#page=1",
       "status": "参考値（公式全長未確認）"
     },
-    "yukikaze": {
+    "destroyer118a": {
       "length": 118.5,
-      "title": "海上自衛隊 第1術科学校・駆逐艦 2頁",
-      "url": "https://www.mod.go.jp/msdf/onemss/pepakurafuto/yukikaze-zumen.pdf#page=2",
       "status": "公表値"
     },
-    "hibiki": {
+    "destroyer118b": {
       "length": 118.5,
-      "title": "『船の科学』第17巻第8号（PDF p.112）",
-      "url": "https://zousen-shiryoukan.jasnaoe.or.jp/wp/wp-content/uploads/item/funenokagaku/funenokagaku-vol17-08.pdf#page=112",
       "status": "参考値（公式全長未確認）"
     },
     "usCruiser": {
       "length": 172.8216,
-      "title": "米海軍太平洋水上部隊 · Cruiser",
-      "url": "https://www.surfpac.navy.mil/Ships/By-Class/Cruiser",
-      "status": "公表値 567 ft をメートル換算"
+      "status": "公表値"
     },
-    "kongo": {
+    "battleship223": {
       "length": 222.7,
-      "title": "近代～現代艦艇要目集",
-      "url": "https://www.kasado.net/Battleships/Japan/Kongo_1913.html",
-      "status": "1944.10　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "akagi": {
+    "carrier261": {
       "length": 260.67,
-      "title": "広島市交通科学館・改修後の諸元",
-      "url": "https://www.vehicle.city.hiroshima.jp/hyperbook_web/model/detail?id=31562",
-      "status": "1942.06　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "kaga": {
+    "carrier248": {
       "length": 247.7,
-      "title": "近代～現代艦艇要目集",
-      "url": "https://www.kasado.net/AircraftCarriers/Japan/Kaga_1928.html",
-      "status": "1942.06　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "ashigara": {
+    "cruiser204a": {
       "length": 203.76,
-      "title": "近代～現代艦艇要目集",
-      "url": "https://www.kasado.net/Cruisers/Japan/Myoko_1928.html",
-      "status": "1941.12　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "atago": {
+    "cruiser204b": {
       "length": 203.76,
-      "title": "近代～現代艦艇要目集",
-      "url": "https://www.kasado.net/Cruisers/Japan/Takao_1932.html",
-      "status": "1942.06　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "maya": {
+    "cruiser204c": {
       "length": 203.76,
-      "title": "近代～現代艦艇要目集",
-      "url": "https://www.kasado.net/Cruisers/Japan/Takao_1932.html",
-      "status": "1944.10　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "suzuya": {
+    "cruiser201": {
       "length": 200.6,
-      "title": "艦艇資料・主要目",
-      "url": "https://nighthawk.o.oo7.jp/aircraft/data/jpn-hc-suzuya-data.html",
-      "status": "1944.10　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "naka": {
+    "cruiser162a": {
       "length": 162.46,
-      "title": "近代～現代艦艇要目集",
-      "url": "https://www.kasado.net/Cruisers/Japan/Sendai_1924.html",
-      "status": "1942.02　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "abukuma": {
+    "cruiser162b": {
       "length": 162.1,
-      "title": "近代～現代艦艇要目集",
-      "url": "https://www.kasado.net/Cruisers/Japan/Nagara_1922.html",
-      "status": "1944.10　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "agano": {
+    "cruiser175": {
       "length": 174.5,
-      "title": "近代～現代艦艇要目集",
-      "url": "https://www.kasado.net/Cruisers/Japan/Agano_1942.html",
-      "status": "1942.10　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "akizuki": {
+    "destroyer134": {
       "length": 134.2,
-      "title": "艦艇資料・主要目",
-      "url": "https://rikukaigun.org/Nishida/stc0431.html",
-      "status": "1942.10　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "fubuki": {
+    "destroyer118c": {
       "length": 118.4,
-      "title": "Navypedia・主要目",
-      "url": "https://www.navypedia.org/ships/japan/jap_dd_fubuki.htm",
-      "status": "1942.08　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "usCarrierFord": {
+    "carrier337": {
       "length": 337.1088,
-      "title": "米海軍大西洋艦隊航空部隊・航空母艦の個艦諸元",
-      "url": "https://www.airlant.usff.navy.mil/Organization/Aircraft-Carriers/USS-Gerald-R-Ford-CVN-78/Command-History/",
-      "status": "公表値 1,106 ft をメートル換算（個艦資料を採用）"
+      "status": "公表値"
     },
     "lha257": {
       "length": 257.2512,
-      "title": "米海軍太平洋水上部隊・強襲揚陸艦諸元 p.2",
-      "url": "https://www.surfpac.navy.mil/portals/54/Documents/LHA/LHA%206%20USS%20America/USS-America-Welcome-Aboard-tri-fold.pdf#page=2",
-      "status": "公表値 844 ft をメートル換算"
+      "status": "公表値"
     },
     "usCarrier": {
       "length": 332.85,
-      "title": "米海軍太平洋艦隊航空部隊・航空母艦",
-      "url": "https://www.airpac.navy.mil/Organization/Distinguished-Visitor-Info/Important-Links-and-Info/",
       "status": "公表値"
     },
     "escort248": {
       "length": 248,
-      "title": "海上自衛隊の公表諸元",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/ddh/izumo/",
       "status": "公表値"
     },
     "escort150": {
       "length": 150,
-      "title": "海上自衛隊の公表諸元",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/tv/hatakaze/",
       "status": "公表値"
     },
     "escort161": {
       "length": 161,
-      "title": "海上自衛隊の公表諸元",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/ddg/kongou/",
       "status": "公表値"
     },
-    "zuikaku": {
+    "carrier257a": {
       "length": 257.5,
-      "title": "川崎重工社史・航空母艦（PDF p.16）",
-      "url": "https://www.khi.co.jp/history/pdf/100history_03.pdf#page=16",
-      "status": "1944.10　建造元資料"
+      "status": "公表値"
     },
-    "shokaku": {
+    "carrier257b": {
       "length": 257.5,
-      "title": "近代～現代艦艇要目集・空母時",
-      "url": "https://www.kasado.net/AircraftCarriers/Japan/Shokaku_1941.html",
-      "status": "1941.08　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "hiyo": {
+    "carrier219a": {
       "length": 219.32,
-      "title": "近代～現代艦艇要目集・空母時",
-      "url": "https://www.kasado.net/AircraftCarriers/Japan/Hiyo_1942.html",
-      "status": "1944.06　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "junyo": {
+    "carrier219b": {
       "length": 219.32,
-      "title": "近代～現代艦艇要目集・空母時",
-      "url": "https://www.kasado.net/AircraftCarriers/Japan/Hiyo_1942.html",
-      "status": "1942.05　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "taiho": {
+    "carrier260": {
       "length": 260.6,
-      "title": "近代～現代艦艇要目集・空母時",
-      "url": "https://www.kasado.net/AircraftCarriers/Japan/Taiho_1944.html",
-      "status": "1944.06　参考値（異説あり・公式全長未確認）"
+      "status": "参考値（異説あり・公式全長未確認）"
     },
-    "shinano": {
+    "carrier266": {
       "length": 266,
-      "title": "近代～現代艦艇要目集・空母時",
-      "url": "https://www.kasado.net/AircraftCarriers/Japan/Shinano_1944.html",
-      "status": "1944.11　参考値（異説あり・公式全長未確認）"
+      "status": "参考値（異説あり・公式全長未確認）"
     },
-    "zuiho": {
+    "light205a": {
       "length": 205.5,
-      "title": "近代～現代艦艇要目集・空母時",
-      "url": "https://www.kasado.net/AircraftCarriers/Japan/Shoho_1939.html",
-      "status": "1944.10　参考値（異説あり・公式全長未確認）"
+      "status": "参考値（異説あり・公式全長未確認）"
     },
-    "shoho": {
+    "light205b": {
       "length": 205.5,
-      "title": "近代～現代艦艇要目集・空母時",
-      "url": "https://www.kasado.net/AircraftCarriers/Japan/Shoho_1939.html",
-      "status": "1942.05　参考値（異説あり・公式全長未確認）"
+      "status": "参考値（異説あり・公式全長未確認）"
     },
-    "ryuho": {
+    "light216": {
       "length": 215.65,
-      "title": "空母要目・二次資料",
-      "url": "https://nighthawk.o.oo7.jp/aircraft/data/jpn-cv-ryuho-data.html",
-      "status": "1942.11　参考値（異説あり・公式全長未確認）"
+      "status": "参考値（異説あり・公式全長未確認）"
     },
-    "chitose": {
+    "light193a": {
       "length": 192.5,
-      "title": "近代～現代艦艇要目集・空母時",
-      "url": "https://www.kasado.net/AircraftCarriers/Japan/Chitose_1938.html",
-      "status": "1944.10　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
-    "chiyoda": {
+    "light193b": {
       "length": 192.5,
-      "title": "近代～現代艦艇要目集・空母時",
-      "url": "https://www.kasado.net/AircraftCarriers/Japan/Chitose_1938.html",
-      "status": "1944.06　参考値（公式全長未確認）"
+      "status": "参考値（公式全長未確認）"
     },
     "transport80": {
       "length": 80,
-      "title": "建造元公表・輸送艦の概略全長",
-      "url": "https://www.naikaizosen.co.jp/shiplist/others/",
       "status": "公表概数"
     },
     "transport120": {
       "length": 120,
-      "title": "建造元公表・輸送艦の概略全長",
-      "url": "https://www.naikaizosen.co.jp/shiplist/others/",
       "status": "公表概数"
     },
     "opv90": {
       "length": 90.5,
-      "title": "英国海軍・同型哨戒艦の全長（2019年6月17日）",
-      "url": "https://www.royalnavy.mod.uk/news/2019/june/17/190617-hms-medway",
       "status": "公表値"
     },
     "escort133": {
       "length": 133,
-      "title": "海上自衛隊の公表諸元",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/ffm/mogami/",
       "status": "公表値"
     },
-    "asev": {
+    "escort190": {
       "length": 190,
-      "title": "防衛装備庁・取得計画",
-      "url": "https://www.mod.go.jp/atla/soubiseisaku/project/gaiyo_r080520.pdf#page=171",
-      "status": "計画値（約190m、実測未確認）"
-    }
-  },
-  "visit": {
-    "amagiri": {
-      "length": 137,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/asagiri/"
-    },
-    "tokiwa": {
-      "length": 167,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/aoe/towada/"
-    },
-    "mogami": {
-      "length": 133,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/ffm/mogami/"
-    },
-    "teruzuki": {
-      "length": 151,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/akizuki/"
-    },
-    "asuka": {
-      "length": 151,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/ase/asuka/"
-    },
-    "onami": {
-      "length": 151,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/takanami/"
-    },
-    "spey": {
-      "length": 90.5,
-      "title": "英国海軍・同型哨戒艦の全長（2019年6月17日）",
-      "url": "https://www.royalnavy.mod.uk/news/2019/june/17/190617-hms-medway",
-      "typeURL": "https://www.royalnavy.mod.uk/news/2025/february/28/20250228-spey-takes-part-in-ex-komodo"
-    },
-    "yugiri": {
-      "length": 137,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/asagiri/"
-    },
-    "murasame": {
-      "length": 151,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/dd/murasame/"
-    },
-    "uraga": {
-      "length": 141,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/mst/uraga/"
-    },
-    "chichijima": {
-      "length": 60,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/msc/enoshima/"
-    },
-    "shonan": {
-      "length": 103,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/ags/syounan/"
-    },
-    "hirado": {
-      "length": 67,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/mso/awaji/"
-    },
-    "ydt03": {
-      "length": 46,
-      "title": "海上自衛隊・舞鶴地方隊（同型船の主要要目）",
-      "url": "https://www.mod.go.jp/msdf/maizuru/units/",
-      "typeURL": "https://www.mod.go.jp/j/policy/hyouka/yosan_shikko/2022/2022_itaku_seika01.pdf#page=31"
-    },
-    "awaji": {
-      "length": 67,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/mso/awaji/"
-    },
-    "nichinan": {
-      "length": 111,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/ags/nichinan/"
-    },
-    "chiyoda": {
-      "length": 128,
-      "title": "海上自衛隊・艦艇装備資料（主要寸法）",
-      "url": "https://www.mod.go.jp/msdf/equipment/ships/asr/chiyoda/"
+      "status": "計画概数（実測未確認）"
     }
   }
 }
