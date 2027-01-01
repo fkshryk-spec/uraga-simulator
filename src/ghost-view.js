@@ -1,13 +1,13 @@
 import {raftView} from './ghost-raft-view.js';
 import {KNOT} from './units.js';
 import {callLabel} from './ghost-signals.js';
-import {carrierKeys} from './carrier-register.js';
+import {periodKeys} from './carrier-register.js';
 import {gearLabel,gearMarkers} from './ghost-gear.js';
 // Ghosts are draw-only. Never add another player's boat to the AIS list,
 // pilot AI, forecast silhouettes or ship traffic that feeds collision tests.
 const civilian=new Set(('pleasure oceanYacht container cargo container400 container364 liner1912 ferry icebreaker pctc roro cable bunker95 cargoFerry121 ferry73 ferry144 ferry145 ferry199 cruise230 ferry224 coastal499 box499 oil499 cement499 bulk190 cape290 lng tanker jetfoil jetfoil30 passenger polarCruise fishing generalCargo jpCoaster utility tug survey vehicleCarrier shirahama').split(' '));
 const domestic=new Set('kurofune escort escort133 escort150 escort161 escort248 opv90 lha257 usCarrierFord asev usCarrier usCruiser mikasa yamato263 shimakaze yukikaze hibiki'.split(' '));
-for(const id of carrierKeys)domestic.add(id);
+for(const id of periodKeys)domestic.add(id);
 
 // Never accept geometry URLs or material definitions from the network.
 export function ghostShape(model,japan){

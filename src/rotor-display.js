@@ -1,3 +1,4 @@
+import {rotorDanger} from './flight-safety.js';
 import {decks,openWater,harbourCeiling,flightLimits,parked,order,stepFlight,preparation,patrolDeck,civilianPrep,americanDeck} from './rotor-flight.js';
 import {navalOutfit} from './naval-workwear.js';
 
@@ -88,10 +89,16 @@ export function rotorDisplay(T,scene){
   status.onclick=()=>{watching=false;status.hidden=true;};
   const q=parked(),up=new T.Vector3(0,1,0),spot=new T.Vector3(),aim=new T.Vector3();
   let craft,last,owner,watching=false,limits,civil=false,american=false,patrol=false;
+  let lang=false,canView=false;
+  const refresh=()=>{if(limits&&!ui.hidden)renderPanel(lang,canView);};
+  const dialog=ui.closest('dialog');
+  dialog?.addEventListener('toggle',refresh);
+  dialog?.addEventListener('flightorder',refresh);
   act.onclick=()=>{
     if(!limits||ui.hidden||otherAircraft())return;
     if(order(q,limits,task.value,civil?'civil':source.value,american?type.value:'')){
-      ui.dataset.phase=q.phase;act.disabled=true;
+      ui.dataset.phase=q.phase;
+      if(dialog)dialog.dispatchEvent(new Event('flightorder'));else refresh();
     }
   };
   watch.onclick=()=>{
@@ -130,7 +137,7 @@ export function rotorDisplay(T,scene){
     act.disabled=otherAircraft()||(q.phase==='park'?!!limits.block:q.phase!=='prepare'&&(q.returning||!['rise','depart','orbit'].includes(q.phase)));
     act.textContent=civil&&q.phase==='park'?tr('準備開始','Start checks'):q.civil&&preparation(q)?.stage==='done'?tr('終了','Finish'):
       q.phase==='park'?tr('準備して自動発艦','Prepare & launch'):q.phase==='prepare'?tr('準備取消','Cancel prep'):tr('帰投・着艦','Recover');
-    watch.disabled=!canWatch&&!watching;
+    watch.disabled=otherAircraft()||!canWatch&&!watching;
     watch.textContent=watching?tr('通常視点に戻す','Leave camera'):tr('外部視点で追う','Follow in external view');
     const angle=d=>String(Math.round(d+360)%360).padStart(3,'0')+'°';
     const wind=limits.known?(limits.windKt<.01?'—':angle(limits.bearing))+' '+
@@ -169,11 +176,18 @@ export function rotorDisplay(T,scene){
     limits=flightLimits({...weather,platform:own.spec.appearance??own.spec.model,heading:own.heading,
       vx:sim.groundVx??Math.sin(own.heading)*own.speed,vz:sim.groundVz??-Math.cos(own.heading)*own.speed,
       pitch:r.x,roll:r.z,range:openWater(sim,!domestic),overseas:!domestic,sceneryHeight:harbourCeiling(own)});
+    lang=en;canView=!!camera;
+    limits.danger=state=>rotorDanger(sim,state,limits,anchor);
     const previous=q.phase;
     stepFlight(q,limits,sim.time-last);last=sim.time;
+    if(sim.ended==='air'){
+      owner=null;watching=false;status.hidden=ui.hidden=true;ui.dataset.phase='park';
+      if(craft)craft.deck.visible=craft.air.visible=false;
+      return;
+    }
     if(previous!=='park'&&q.phase==='park')source.value='hangar';
     if(ui.dataset.phase!==q.phase)ui.dataset.phase=q.phase;
-    if(ui.hidden||ui.closest('dialog')?.open)renderPanel(en,!!camera);
+    if(ui.hidden||previous!==q.phase||ui.closest('dialog')?.open)renderPanel(en,!!camera);
     if(otherAircraft())act.disabled=true;
     ui.hidden=false;
     if(civil){
@@ -212,5 +226,5 @@ export function rotorDisplay(T,scene){
       camera.fov=40;camera.lookAt(aim);
     }
   }
-  return {draw,dispose(){ui.remove();status.remove();craft?.dispose();}};
+  return {draw,active:()=>!!owner&&q.phase!=='park',dispose(){dialog?.removeEventListener('toggle',refresh);dialog?.removeEventListener('flightorder',refresh);ui.remove();status.remove();craft?.dispose();}};
 }

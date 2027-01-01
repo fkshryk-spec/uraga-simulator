@@ -170,7 +170,7 @@ function run(){
   group.label='浦賀水道';
   const extraGroup=document.createElement('optgroup');extraGroup.label='おまけ・東京湾／追加船';extraGroup.dataset.bay='true';
   for(const o of [...group.children]){
-    if(shipRegister[o.value]?.carrierPeriod||/^(liner1912|escort248|escort150|escort161|escort133|opv90|lha257|asev|usCruiser|usCarrier|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
+    if((shipRegister[o.value]?.carrierPeriod||shipRegister[o.value]?.periodExtra)||/^(liner1912|escort248|escort150|escort161|escort133|opv90|lha257|asev|usCruiser|usCarrier|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
   }
   select.append(extraGroup);
   let flow='archive',chosenEpoch=presetTime(12),drift=true,previewEpoch=null,sky='fair';
@@ -1723,7 +1723,7 @@ function run(){
         passed:sim.trip.exited?tr('東京湾口のE線を通過しました','Cleared Line E'):tr('指定の出口を通過しました','Cleared the assigned gate'),
         lane:tr('指定された航行方向の右側を外れました','Left the assigned lane'),
         shoal:tr('喫水より浅い水域に近づいたため、手前で終了しました','Stopped before water shallower than the vessel’s draft'),
-        ...Object.fromEntries(['ship','raft','land'].map(k=>[k,tr('安全のため、ここで終了しました','Stopped for safety')])) ,
+        ...Object.fromEntries(['ship','raft','land','air'].map(k=>[k,tr('安全のため、ここで終了しました','Stopped for safety')])) ,
         blocked:tr('進入不可の水域に入ったため中断しました','Stopped at the no-entry zone'),
         edge:tr('エリア外に出たため中断しました','Outside the simulated area')};
       t('reason',reasons[sim.ended]);checkpoints.ending();$('ending').hidden=false;keys.clear();
@@ -1877,7 +1877,9 @@ function run(){
         view.draw({...cover,epoch:previewEpoch},false,0,en,true);
       }else{
         if(!navMap.active&&(!sim.ended||atGoal(sim)))view.draw(sim,bow,visualTime,en,clean,readout.interior);
-        if(optics.active)optics.update();
+        if(navMap.active&&running&&!sim.ended)view.stepAir(sim);
+        if(sim.ended==='air'&&navMap.active)navMap.close();
+        if(!sim.ended&&optics.active)optics.update();
         hud();
         document.body.classList.toggle('moored',!!sim.anchor);
         anchors.update();tugs.update();

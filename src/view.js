@@ -130,6 +130,16 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const scene=new T.Scene();
   const drawAircraft=aircraftScene(T,scene,canvas);
   const rotors=rotorDisplay(T,scene),scout=scoutDisplay(T,scene);
+  let flightFrame;
+  function updateFlight(frame){
+    rotors.draw(frame);
+    if(!frame.sim.ended)scout.draw(frame);
+  }
+  function stepAir(sim){
+    if(flightFrame?.sim===sim&&(rotors.active()||scout.active())){
+      updateFlight({...flightFrame,clean:true,camera:null});
+    }
+  }
   const islandRoot=new T.Group();scene.add(islandRoot);
   let polarView,polarLoading=false;
   const loopCentre=project(139.7564,35.63735);
@@ -850,9 +860,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         camera.fov=50;
       }
     }
-    const flightFrame={sim,body:groups.get(ownId),fleet,day,wind,from:from??322,visibility,wave,
+    flightFrame={sim,body:groups.get(ownId),fleet,day,wind,from:from??322,visibility,wave,
       active:!sim.cover&&!parked&&!film,domestic:domestic&&!sim.cover&&!parked&&!film,en,clean,camera:!bow&&!overview?camera:null};
-    rotors.draw(flightFrame);scout.draw(flightFrame);
+    updateFlight(flightFrame);
+    if(sim.ended==='air')return;
     camera.far=overview?100000:40000;
     camera.near=bow ? .075 : Math.max(.26,zoom*.26);
     const hasRange=wx?.visibility!=null||rain>0||mist>0;
@@ -1170,7 +1181,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     return canvas;
   }
-  return {draw,resize,upgrade,defaultWind,windOverride:env.windOverride,nearFleet,
+  return {draw,stepAir,resize,upgrade,defaultWind,windOverride:env.windOverride,nearFleet,
     pickContact,
     pickAid:(x,y)=>pickAid(scene,camera,canvas.getBoundingClientRect(),x,y),
     get visibleContacts(){return labelled.length?labelled:inSight;},

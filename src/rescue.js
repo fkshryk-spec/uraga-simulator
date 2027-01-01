@@ -4,7 +4,7 @@ import {createBoat,setCruise,KNOT} from './dynamics.js';
 import {project,unproject} from './coordinates.js';
 import {patrolIds} from './patrol-register.js';
 import plan from '../data/rescue-turns.json' with {type:'json'};
-import {isHistoricCarrier} from './carrier-register.js';
+import {isPeriodVessel} from './carrier-register.js';
 import registeredShips from '../data/ships.json' with {type:'json'};
 export const deg=Math.PI/180;
 export const norm=a=>(a%360+360)%360;
@@ -50,7 +50,7 @@ export function entrySpeed(p){
   return Math.min(p.maxKnots,p.serviceKnots||Infinity,p.coastal499||p.length<80?10:ferry?15:12);
 }
 export function eligible(key){
-  if(registeredShips[key]?.cutter||patrolIds.includes(key)||isHistoricCarrier(key))return false;
+  if(registeredShips[key]?.cutter||patrolIds.includes(key)||isPeriodVessel(key))return false;
   return !/^(mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|usCruiser|usCarrier|lha257|usCarrierFord|liner1912|icebreaker|jetfoil|jetfoil30)$/.test(key);
 }
 export function station(p){

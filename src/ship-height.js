@@ -8,7 +8,7 @@ import ships from '../data/ships.json' with {type:'json'};
 const metres={
   // Use the highest configuration even with the sail lowered.
   ...Object.fromEntries(Object.entries(ships).filter(([,s])=>s.cutter).map(([id,s])=>[id,s.airDraft])),
-  ...Object.fromEntries(Object.entries(ships).filter(([,s])=>s.guardType||s.carrierPeriod).map(([id,s])=>[id,s.mastHeight])),
+  ...Object.fromEntries(Object.entries(ships).filter(([,s])=>s.guardType||(s.carrierPeriod||s.periodExtra)).map(([id,s])=>[id,s.mastHeight])),
   cadetGinga:28.98,cadetSeiun:29.38,cadetNippon:50,cadetKaiwo:50,
   icebreaker:39,yamato263:43.7,opv90:38.1,lha257:62,usCarrierFord:72,
   patrol428:16.2,bunker95:25.8,roro:35.5,cable:31,pctc:48,

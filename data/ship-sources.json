@@ -1137,6 +1137,370 @@
         }
       ]
     },
+    "kongo": {
+      "name": [
+        "戦艦 222.7m級",
+        "222.7 m battleship"
+      ],
+      "note": [
+        "1944.10 頃。第二次改装後。最終時の速力は推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
+        "1944.10. Post-refit. Estimated late-period speed. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "近代～現代艦艇要目集",
+            "Ship particulars register"
+          ],
+          "url": "https://www.kasado.net/Battleships/Japan/Kongo_1913.html",
+          "scope": [
+            "全長 222.7 m。",
+            "Overall length 222.7 m."
+          ]
+        }
+      ]
+    },
+    "akagi": {
+      "name": [
+        "航空母艦 260.67m級",
+        "260.67 m aircraft carrier"
+      ],
+      "note": [
+        "1942.06 頃。改修後。飛行甲板長249.17 m。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
+        "1942.06. Post-refit. Flight deck 249.17 m. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "広島市交通科学館・改修後の諸元",
+            "Hiroshima City Transportation Museum · refit"
+          ],
+          "url": "https://www.vehicle.city.hiroshima.jp/hyperbook_web/model/detail?id=31562",
+          "scope": [
+            "全長 260.67 m。",
+            "Overall length 260.67 m."
+          ]
+        },
+        {
+          "title": [
+            "近代～現代艦艇要目集",
+            "Ship particulars register"
+          ],
+          "url": "https://www.kasado.net/AircraftCarriers/Japan/Akagi_1927.html",
+          "scope": [
+            "速力・喫水。",
+            "Speed and draft."
+          ]
+        }
+      ]
+    },
+    "kaga": {
+      "name": [
+        "航空母艦 247.7m級",
+        "247.7 m aircraft carrier"
+      ],
+      "note": [
+        "1942.06 頃。船体全長を採用。飛行甲板込み248.6 m。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
+        "1942.06. Hull length used. 248.6 m including flight deck. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "近代～現代艦艇要目集",
+            "Ship particulars register"
+          ],
+          "url": "https://www.kasado.net/AircraftCarriers/Japan/Kaga_1928.html",
+          "scope": [
+            "全長 247.7 m。",
+            "Overall length 247.7 m."
+          ]
+        },
+        {
+          "title": [
+            "Navypedia・主要目",
+            "Navypedia · particulars"
+          ],
+          "url": "https://www.navypedia.org/ships/japan/jap_cv_kaga.htm",
+          "scope": [
+            "同型艦・主要目の参考。",
+            "Class specifications for comparison."
+          ]
+        }
+      ]
+    },
+    "ashigara": {
+      "name": [
+        "重巡洋艦 203.76m級",
+        "203.76 m heavy cruiser"
+      ],
+      "note": [
+        "1941.12 頃。改装後の同型艦から推定。排水量は満載値。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
+        "1941.12. Estimated from a refitted sister. Full-load displacement. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "近代～現代艦艇要目集",
+            "Ship particulars register"
+          ],
+          "url": "https://www.kasado.net/Cruisers/Japan/Myoko_1928.html",
+          "scope": [
+            "全長 203.76 m。",
+            "Overall length 203.76 m."
+          ]
+        }
+      ]
+    },
+    "atago": {
+      "name": [
+        "重巡洋艦 203.76m級",
+        "203.76 m heavy cruiser"
+      ],
+      "note": [
+        "1942.06 頃。改装後。喫水は同型艦から推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
+        "1942.06. Post-refit. Draft estimated from a sister. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "近代～現代艦艇要目集",
+            "Ship particulars register"
+          ],
+          "url": "https://www.kasado.net/Cruisers/Japan/Takao_1932.html",
+          "scope": [
+            "全長 203.76 m。",
+            "Overall length 203.76 m."
+          ]
+        }
+      ]
+    },
+    "maya": {
+      "name": [
+        "重巡洋艦 203.76m級",
+        "203.76 m heavy cruiser"
+      ],
+      "note": [
+        "1944.10 頃。改装後。喫水は同型艦から推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
+        "1944.10. Post-refit. Draft estimated from a sister. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "近代～現代艦艇要目集",
+            "Ship particulars register"
+          ],
+          "url": "https://www.kasado.net/Cruisers/Japan/Takao_1932.html",
+          "scope": [
+            "全長 203.76 m。",
+            "Overall length 203.76 m."
+          ]
+        }
+      ]
+    },
+    "suzuya": {
+      "name": [
+        "重巡洋艦 200.6m級",
+        "200.6 m heavy cruiser"
+      ],
+      "note": [
+        "1944.10 頃。幅は参考値。喫水は同型艦から推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
+        "1944.10. Representative beam. Draft estimated from a sister. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "艦艇資料・主要目",
+            "Vessel register · particulars"
+          ],
+          "url": "https://nighthawk.o.oo7.jp/aircraft/data/jpn-hc-suzuya-data.html",
+          "scope": [
+            "全長 200.6 m。",
+            "Overall length 200.6 m."
+          ]
+        },
+        {
+          "title": [
+            "日本船舶海洋工学会・造船資料館",
+            "JASNAOE · shipbuilding archive"
+          ],
+          "url": "https://zousen-shiryoukan.jasnaoe.or.jp/item/genre01/category01-03/item-124490/",
+          "scope": [
+            "同型艦の喫水。",
+            "Sister ship draft."
+          ]
+        }
+      ]
+    },
+    "naka": {
+      "name": [
+        "軽巡洋艦 162.46m級",
+        "162.46 m light cruiser"
+      ],
+      "note": [
+        "1942.02 頃。同型艦の代表値。排水量は推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
+        "1942.02. Class particulars. Estimated displacement. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "近代～現代艦艇要目集",
+            "Ship particulars register"
+          ],
+          "url": "https://www.kasado.net/Cruisers/Japan/Sendai_1924.html",
+          "scope": [
+            "全長 162.46 m。",
+            "Overall length 162.46 m."
+          ]
+        },
+        {
+          "title": [
+            "艦艇資料・主要目",
+            "Vessel register · particulars"
+          ],
+          "url": "https://nighthawk.o.oo7.jp/aircraft/data/jpn-lc-naka-data.html",
+          "scope": [
+            "同型艦・主要目の参考。",
+            "Class specifications for comparison."
+          ]
+        }
+      ]
+    },
+    "abukuma": {
+      "name": [
+        "軽巡洋艦 162.1m級",
+        "162.1 m light cruiser"
+      ],
+      "note": [
+        "1944.10 頃。改装後の級の値。竣工時162.15 m。最終時寸法未確認。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
+        "1944.10. Refitted class. 162.15 m as built. Final dimensions unverified. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "近代～現代艦艇要目集",
+            "Ship particulars register"
+          ],
+          "url": "https://www.kasado.net/Cruisers/Japan/Nagara_1922.html",
+          "scope": [
+            "全長 162.1 m。",
+            "Overall length 162.1 m."
+          ]
+        },
+        {
+          "title": [
+            "艦艇資料・主要目",
+            "Vessel register · particulars"
+          ],
+          "url": "https://www.jyai.net/military/wepon/ship/CL003_nagara.htm",
+          "scope": [
+            "同型艦・主要目の参考。",
+            "Class specifications for comparison."
+          ]
+        }
+      ]
+    },
+    "agano": {
+      "name": [
+        "軽巡洋艦 174.5m級",
+        "174.5 m light cruiser"
+      ],
+      "note": [
+        "1942.10 頃。竣工時の級の値。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
+        "1942.10. Class particulars on completion. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "近代～現代艦艇要目集",
+            "Ship particulars register"
+          ],
+          "url": "https://www.kasado.net/Cruisers/Japan/Agano_1942.html",
+          "scope": [
+            "全長 174.5 m。",
+            "Overall length 174.5 m."
+          ]
+        },
+        {
+          "title": [
+            "Navypedia・主要目",
+            "Navypedia · particulars"
+          ],
+          "url": "https://www.navypedia.org/ships/japan/jap_cr_agano.htm",
+          "scope": [
+            "同型艦・主要目の参考。",
+            "Class specifications for comparison."
+          ]
+        }
+      ]
+    },
+    "akizuki": {
+      "name": [
+        "駆逐艦 134.2m級",
+        "134.2 m destroyer"
+      ],
+      "note": [
+        "1942.10 頃。竣工時の級の値。排水量は推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
+        "1942.10. Class particulars on completion. Estimated displacement. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "艦艇資料・主要目",
+            "Vessel register · particulars"
+          ],
+          "url": "https://rikukaigun.org/Nishida/stc0431.html",
+          "scope": [
+            "全長 134.2 m。",
+            "Overall length 134.2 m."
+          ]
+        },
+        {
+          "title": [
+            "英語版Wikipedia・主要目",
+            "Wikipedia · particulars"
+          ],
+          "url": "https://en.wikipedia.org/wiki/Japanese_destroyer_Akizuki_%281941%29",
+          "scope": [
+            "同型艦・主要目の参考。",
+            "Class specifications for comparison."
+          ]
+        }
+      ]
+    },
+    "fubuki": {
+      "name": [
+        "駆逐艦 118.4m級",
+        "118.4 m destroyer"
+      ],
+      "note": [
+        "1942.08 頃。全長は竣工時。速力は改修後の推定。全長は公開資料の参考値。公式全長未確認。幅・喫水・速力・排水量は代表値で、該当時期の再現は推定。艦橋・高さ・塗装・操船性能は模擬。国内のみ。",
+        "1942.08. Length as built. Estimated post-refit speed. Public reference length, not officially verified. Period beam, draft, speed and displacement are estimates. Bridge, height, paint and handling simulated. Japan only."
+      ],
+      "refs": [
+        {
+          "title": [
+            "Navypedia・主要目",
+            "Navypedia · particulars"
+          ],
+          "url": "https://www.navypedia.org/ships/japan/jap_dd_fubuki.htm",
+          "scope": [
+            "全長 118.4 m。",
+            "Overall length 118.4 m."
+          ]
+        },
+        {
+          "title": [
+            "艦艇資料・主要目",
+            "Vessel register · particulars"
+          ],
+          "url": "https://jyai.net/military/wepon/ship/DD004_tokugata.htm",
+          "scope": [
+            "改装後速力の目安。",
+            "Approximate post-refit speed."
+          ]
+        }
+      ]
+    },
     "usCarrierFord": {
       "name": [
         "航空母艦 337.1088m級",

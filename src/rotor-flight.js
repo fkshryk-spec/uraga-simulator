@@ -14,7 +14,7 @@ export const decks={
 export const americanDeck=key=>key==='usCarrier'||key==='usCarrierFord'||key==='lha257';
 export const patrolDeck=key=>key==='jplh150'||key==='jplh140';
 export const civilianPrep=spec=>!!spec&&spec.length>=100&&!spec.naval&&!spec.military&&!spec.patrol&&
-  !spec.carrierPeriod&&!spec.steam&&!spec.squareRig&&!spec.cadet&&
+  !(spec.carrierPeriod||spec.periodExtra)&&!spec.steam&&!spec.squareRig&&!spec.cadet&&
   ['container','cargo','tanker','passenger'].includes(spec.model)&&
   !['kurofune','mikasa','liner1912','yamato263','icebreaker'].includes(spec.appearance);
 // 12 NM is the requested game exclusion radius, not territorial airspace.
@@ -176,7 +176,7 @@ function advance(q,limits,dt){
   else if(q.phase==='stow'&&q.t>=4)Object.assign(q,parked());
 }
 export function stepFlight(q,limits,seconds){
-  if(q.phase==='park')return;
+  if(q.phase==='park'||limits.danger?.(q))return;
   if(!(limits.range>=limits.minRange)||limits.block==='coast'){Object.assign(q,parked(),{suspended:true});return;}
   if(!Number.isFinite(seconds)||seconds<=0)return;
   // Simulated time already includes the player's multiplier. Count the whole
@@ -193,5 +193,6 @@ export function stepFlight(q,limits,seconds){
   for(let left=Math.min(seconds,300);left>0&&q.phase!=='park';left-=.1){
     advance(q,limits,Math.min(left,.1));
     if(limits.ceiling>0)q.y=Math.min(q.y,limits.ceiling);
+    if(limits.danger?.(q))return;
   }
 }

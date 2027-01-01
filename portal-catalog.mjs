@@ -6,7 +6,7 @@ import {fleet} from './src/north-voyage.js';
 import {merchantRoutes,patrolRoutes} from './src/simulation.js';
 import {regions} from './src/world.js';
 import models from './data/ships.json' with {type:'json'};
-import {carrierKeys} from './src/carrier-register.js';
+import {periodKeys} from './src/carrier-register.js';
 
 // launch-atlas.js reads the localized westShip options, not all of ships.json.
 // Include route-specific options even when initially hidden. fits resolves them.
@@ -54,10 +54,10 @@ function shipFor(v,ocean){
   const length=!ocean&&key==='usCruiser'?172.8216:v.length; // 567 ft
   // The ocean and local modes can reuse the same hull key for different ships.
   // Two 190 m bulkers differ in beam, and two 56 m options in regional display names.
-  const history=!ocean&&(v.carrierPeriod||['mikasa','kurofune','shimakaze','yukikaze','hibiki','yamato263'].includes(key));
+  const history=!ocean&&((v.carrierPeriod||v.periodExtra)||['mikasa','kurofune','shimakaze','yukikaze','hibiki','yamato263'].includes(key));
   const group=history?'history':!ocean&&v.patrol?'patrol':!ocean&&v.model==='escort'?'naval':'civil';
   const id=ocean?['sea',key,length,beam,...(key==='shortsea'?[ocean]:[])].join('-'):
-    group==='civil'?key:[group,length,beam,...(v.carrierPeriod?[v.carrierPeriod]:[])].join('-');
+    group==='civil'?key:[group,length,beam,...((v.carrierPeriod||v.periodExtra)?[(v.carrierPeriod||v.periodExtra)]:[])].join('-');
   const use=history?'歴史船の操船':group==='patrol'?'浦賀水道・海外海域の操船':group==='naval'?'国内海域の操船':
     /^ferry|^ropax$/.test(key)?'旅客・車両の輸送':ocean&&key==='pleasure'?'ヨットでの遊覧':uses[key]??'用途未確認';
   if(!use||!Number.isFinite(length)||!Number.isFinite(beam))throw Error('Incomplete public vessel '+id);
@@ -76,7 +76,7 @@ function areaDetail(p){
 
 export function portalCatalog(){
   const local=localFleet(),areas=[],seen=new Map(),ocean=new Map();
-  const uraga=new Set([...merchantRoutes.concat(patrolRoutes).map(v=>v.key),'escort150','escort133','escort161','escort248',...carrierKeys]);
+  const uraga=new Set([...merchantRoutes.concat(patrolRoutes).map(v=>v.key),'escort150','escort133','escort161','escort248',...periodKeys]);
   for(const p of atlasCatalogue()){
     if(p.kind==='view')continue;
     if(p.route&&!ocean.has(p.region))ocean.set(p.region,fleet(p.region));

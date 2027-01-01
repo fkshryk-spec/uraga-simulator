@@ -1,5 +1,5 @@
 import {guardHulls} from './patrol-register.js';
-import {carrierKeys} from './carrier-register.js';
+import {periodKeys} from './carrier-register.js';
 import ships from '../data/ships.json' with {type:'json'};
 import {METRES_PER_NM} from './units.js';
 import * as T from 'three';
@@ -17,7 +17,7 @@ export {vesselLighting};
 // Reference length, beam, [local z as fraction of LOA, height at template
 // scale] for forward mast, after mast, sidelights, then stern light height.
 const profile={
-  ...Object.fromEntries(carrierKeys.map(id=>{
+  ...Object.fromEntries(periodKeys.map(id=>{
     const {length,beam,bridgeView:[forward,eye],mastHeight}=ships[id];
     return [id,[length,beam,[-.27,mastHeight*.65],[.26,mastHeight*.87],[-forward/length,eye-.6],eye*.66]];
   })),

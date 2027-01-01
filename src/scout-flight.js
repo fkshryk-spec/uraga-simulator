@@ -115,15 +115,15 @@ function advance(s,dt,c,f){
     s.remaining=Math.max(0,120-t);
     s.stage=Math.min(3,Math.floor(t/30));
     s.z=(water?.28:s.index===6?-.08:.35)*L*Math.min(1,t/60);
-    s.x=water?-width*.20*Math.min(1,t/60):0;
+    s.x=water?(c.railX??-width*.20)*Math.min(1,t/60):0;
     s.yaw=water?-Math.PI*.5*Math.min(1,t/60):0;
     if(!c.allowed){Object.assign(s,parkedScout(s.index),{y:deck,warning:'area'});return;}
     if(t>=120-1e-8){enter(s,'ready');s.warning=held;}
   }else if(s.phase==='launch'){
-    if(held){enter(s,'ready');s.warning=held;s.kt=0;s.x=water?-width*.20:0;s.z=(water?.28:s.index===6?-.08:.35)*L;return;}
+    if(held){enter(s,'ready');s.warning=held;s.kt=0;s.x=water?(c.railX??-width*.20):0;s.z=(water?.28:s.index===6?-.08:.35)*L;return;}
     const u=Math.min(t/run,1);
     s.kt=finalKt*u;
-    if(water)s.x=-width*.20-finalKt*KNOT*run*.5*u*u;
+    if(water)s.x=(c.railX??-width*.20)-finalKt*KNOT*run*.5*u*u;
     else s.z=L*(s.index===6?-.08-.31*u*u:.35-.74*u*u);
     if(u>=1-1e-8){enter(s,'flight');s.vs=f.climb*.7;}
   }else if(s.phase==='flight')fly(s,c,f,dt);
@@ -185,6 +185,7 @@ function advance(s,dt,c,f){
 
 export function stepScout(s,dt,c,command=''){
   const f=scouts[s.index],held=scoutBlock(c,f.float);
+  if(c.danger?.(s,c,f,held))return s;
   if(command==='reset')Object.assign(s,parkedScout(s.index));
   if(s.phase==='park'){
     s.y=c.deck;
@@ -224,6 +225,7 @@ export function stepScout(s,dt,c,command=''){
   while(left>1e-8&&!['park','ready','alongside'].includes(s.phase)){
     const h=Math.min(.1,left);
     advance(s,h,c,f);
+    if(c.danger?.(s,c,f,held))return s;
     left-=h;
   }
   return s;

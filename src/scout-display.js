@@ -1,3 +1,5 @@
+import {scoutDanger} from './flight-safety.js';
+import extra from '../data/period-extra.json' with {type:'json'};
 import frames from '../data/carrier-frames.json' with {type:'json'};
 import {openWater,flightLimits} from './rotor-flight.js';
 import {scouts,parkedScout,stepScout,scoutBlock,scoutStatus,scoutWarning} from './scout-flight.js';
@@ -60,21 +62,45 @@ export function scoutDisplay(T,scene){
     throttle.max=scouts[index].max;throttle.value=scouts[index].cruise;
     disposeTree(craft);craft=null;
   }
-  types.onchange=()=>{if(q.phase==='park')choose(+types.value);};
+  function ensureCraft(fleet){
+    const f=scouts[q.index];
+    if(!craft){
+      craft=airframe(T,q.index,fleet);
+      if(craft){
+        if(!f.float){
+          const hook=new T.Mesh(new T.CylinderGeometry(.053,.063,2.7,6),new T.MeshPhongMaterial({color:0xe9c33d}));
+          hook.position.set(0,.57,f.length*.38-1.19);hook.rotation.x=-1.14;
+          craft.userData.hook=hook;craft.add(hook);
+        }
+        scene.add(craft);
+      }
+    }
+  }
+  const refresh=()=>{if(ctx&&q&&!ui.hidden)controls();};
+  const panel=ui.closest('dialog');
+  panel?.addEventListener('toggle',refresh);
+  panel?.addEventListener('flightorder',refresh);
+  function otherAircraft(){
+    return !!(us&&rotor&&!rotor.hidden&&rotor.dataset.phase&&rotor.dataset.phase!=='park');
+  }
+  types.onchange=()=>{
+    if(ctx&&q.phase==='park'){choose(+types.value);ensureCraft(ctx.fleet);controls();}
+  };
   function controls(){
+    ui.dataset.phase=q.phase;
     const f=scouts[q.index],phase=q.phase,taxi=phase==='taxi',float=f.float;
     const cmd=({park:'prepare',ready:'launch',flight:'return',alongside:'hook'})[phase];
-    const block=scoutBlock(ctx,float);
+    const occupied=otherAircraft(),block=scoutBlock(ctx,float);
     const blocked=phase==='park'?!ctx.allowed:!!block;
     const word=({prepare:tr('準備','Prepare'),launch:float?tr('射出','Launch'):tr('発艦','Take off'),
       return:tr('帰投','Return'),hook:tr('フック掛け','Hook')})[cmd]??scoutStatus(q,en);
-    const cond=!ctx.allowed?tr('港内・沿岸・海域不明・動揺等で発着不可','Port, coast, coverage or motion limit'):
+    const cond=occupied?tr('他機が使用中','Deck occupied'):!ctx.allowed?tr('港内・沿岸・海域不明・動揺等で発着不可','Port, coast, coverage or motion limit'):
       block?scoutWarning({warning:block},en):tr('発着可','Within game limits');
     const relative=tr('相対風 ','Deck wind ')+angle(ctx.bearing)+' / '+ctx.windKt.toFixed(1)+' kt';
     const progress=scoutStatus(q,en)+(phase==='prepare'?' · '+Math.ceil(q.remaining)+' s':'');
     const warning=q.warning?' · '+scoutWarning(q,en):'';
     put(title,tr('偵察飛行 · 訓練用推定','Observation flight · Game estimates'));
-    put(note,stern?tr('艦尾の射出機から発進。着水後は舷側でフックを掛けて揚収します。装備・位置は推定。','Stern catapult. Alight on water, then hook alongside. Estimated arrangement.'):us?tr('非武装の早期警戒機。','Unarmed early warning plane.'):
+    put(note,stern?tr('艦上の射出機から発進。着水後は舷側でフックを掛けて揚収します。装備・位置は推定。','Ship catapult. Alight on water, then hook alongside. Estimated arrangement.'):us?tr('非武装の早期警戒機。','Unarmed early warning plane.'):
       tr('非武装。水上機の射出と揚収は体験用の仮設装備で、各空母の史実とは異なります。','Unarmed. Floatplane equipment is a fictional addition.'));
     types.disabled=phase!=='park';types.setAttribute('aria-label',tr('機種','Aircraft'));
     for(const opt of types.options){const plane=scouts[opt.value];put(opt,(en?plane.en:plane.name)+' · '+(plane.float?tr('水上','Float'):tr('艦上','Deck')));}
@@ -82,7 +108,7 @@ export function scoutDisplay(T,scene){
     for(const button of [order,act]){
       put(button,word);button.disabled=!cmd||blocked||!craft;button.dataset.cmd=cmd??'';
     }
-    put(watch,tr('機体を追う','Follow'));watch.disabled=!ctx.camera||!craft;
+    put(watch,tr('機体を追う','Follow'));watch.disabled=occupied||!ctx.camera||!craft;
     cancel.hidden=!['ready','prepare'].includes(phase);put(cancel,tr('格納','Stow'));
     const wind=tr('風上 ','Upwind ')+angle(ctx.from);
     put(conditions,progress+' · '+relative+' · '+wind+' · '+cond+' · '+
@@ -111,8 +137,14 @@ export function scoutDisplay(T,scene){
     put(climb.previousSibling,tr('昇降 ','V/S ')+climb.value+' m/s');
     put(bank.previousSibling,(taxi?tr('舵 ','Turn '):tr('バンク ','Bank '))+bank.value+'°');
   }
-  order.onclick=act.onclick=e=>{if(ctx&&q){stepScout(q,0,ctx,e.currentTarget.dataset.cmd);controls();}};
-  cancel.onclick=()=>{if(ctx&&q)stepScout(q,0,ctx,'reset');};
+  function request(cmd){
+    if(!ctx||!q||otherAircraft())return;
+    stepScout(q,0,ctx,cmd);
+    ui.dataset.phase=q.phase;
+    if(panel)panel.dispatchEvent(new Event('flightorder'));else controls();
+  }
+  order.onclick=act.onclick=e=>request(e.currentTarget.dataset.cmd);
+  cancel.onclick=()=>request('reset');
   const folded=[];
   function restorePanels(){
     for(const panel of folded)if(panel.classList.contains('folded'))panel.querySelector('.fold')?.click();
@@ -137,9 +169,12 @@ export function scoutDisplay(T,scene){
   function draw({sim,body,fleet,domestic,en:english,camera,clean,...weather}){
     const b=sim.own,key=b.spec.appearance,american=key==='usCarrier'||key==='usCarrierFord',lha=key==='lha257';
     // The battleship's aft recovery axis is 99.44 m abaft centre in its existing GLB.
-    const battleship=key==='yamato263';
+    const station=extra[key]?.[11];
+    const battleship=key==='yamato263'||!!station;
+    const olderCarrier=key==='akagi'||key==='kaga';
     const frame=american?[0,0,0,0,304,68,20.015]:lha?[0,0,0,0,254,35.9664,20]:
-      battleship?[0,0,0,0,99.44/.28,38.9,8.9]:b.spec.carrierPeriod&&frames[key];
+      station?[0,0,0,0,station[2]/.28,extra[key][5],station[1]]:
+      battleship?[0,0,0,0,99.44/.28,38.9,8.9]:olderCarrier?extra[key]:b.spec.carrierPeriod&&frames[key];
     if(!frame||!body||!domestic){if(owner)reset();return;}
     en=english;
     const [,,,,length,width,y]=frame;
@@ -150,12 +185,16 @@ export function scoutDisplay(T,scene){
         return;
       }
       if(!american){
-        if(!stern){deck=scoutDeck(T,length,width);deck.position.y=y;body.add(deck);}
+        if(!stern){
+          deck=scoutDeck(T,length,width);deck.position.y=y;
+          if(key==='akagi')deck.scale.x=-1;
+          body.add(deck);
+        }
         cable=new T.Mesh(new T.CylinderGeometry(.055,.055,1,6),new T.MeshLambertMaterial({color:0x38352e}));
         body.add(cable);cable.visible=false;
       }
       types.replaceChildren();
-      for(const [i,f] of scouts.entries())if((i===6)===us&&(!stern||f.float))types.add(new Option(f.name,String(i)));
+      for(const [i,f] of scouts.entries())if((i===6)===us&&(!stern||f.float)&&(!olderCarrier||!f.float))types.add(new Option(f.name,String(i)));
       choose(us?6:stern?2:0);
     }
     if(lha){
@@ -172,31 +211,23 @@ export function scoutDisplay(T,scene){
     const range=openWater(sim);
     const wx=flightLimits({...weather,heading:b.heading,vx:sim.groundVx??Math.sin(b.heading)*b.speed,
       vz:sim.groundVz??-Math.cos(b.heading)*b.speed,roll:body.rotation.z,pitch:body.rotation.x,range});
-    const busy=us&&rotor&&!rotor.hidden&&rotor.dataset.phase&&rotor.dataset.phase!=='park';
+    const busy=otherAircraft();
     const f=scouts[q.index],dt=Math.max(0,sim.time-last);last=sim.time;
-    ctx={camera,from:weather.from,heading:b.heading,deck:y,length,width,shipKt:b.speed/KNOT,
+    ctx={camera,fleet,danger:(...args)=>scoutDanger(sim,...args),from:weather.from,heading:b.heading,deck:y,length,width,railX:station?.[0],shipKt:b.speed/KNOT,
       windKt:wx.windKt,bearing:wx.bearing,wave:weather.wave,
-      allowed:!busy&&range>=2400&&wx.known&&!['fog','motion','coast'].includes(wx.block),
+      get allowed(){return !otherAircraft()&&range>=2400&&wx.known&&!['fog','motion','coast'].includes(wx.block);},
       throttle:+throttle.value,bank:+bank.value,climb:+climb.value,manual:manual.checked};
     const prev=q.phase;
     stepScout(q,dt,ctx);
+    if(sim.ended==='air'){reset();return;}
     ui.dataset.phase=q.phase;
     if(prev!==q.phase){
       manual.checked=false;
       throttle.value=q.phase==='taxi'?f.max*.25:f.cruise;climb.value=bank.value=0;
     }
     ui.hidden=false;
-    if(!craft){
-      craft=airframe(T,q.index,fleet);
-      if(craft){
-        if(!f.float){
-          const hook=new T.Mesh(new T.CylinderGeometry(.053,.063,2.7,6),new T.MeshPhongMaterial({color:0xe9c33d}));
-          hook.position.set(0,.57,f.length*.38-1.19);hook.rotation.x=-1.14;
-          craft.userData.hook=hook;craft.add(hook);
-        }
-        scene.add(craft);
-      }
-    }
+    const loading=!craft;
+    ensureCraft(fleet);
     if(deck){
       const stowed=q.phase==='park';
       deck.userData.stow(!stowed);
@@ -205,8 +236,8 @@ export function scoutDisplay(T,scene){
     if(cable){
       cable.visible=q.phase==='hoist';
       if(cable.visible){
-        const top=stern?23.4:y+10,low=q.y+2.7;
-        const baseX=stern?0:-width/2-8.8,tip=new T.Vector3(baseX-q.x,top-low,0);
+        const top=station?extra[key][6]+10:stern?23.4:y+10,low=q.y+2.7;
+        const baseX=stern&&!station?0:-width/2-8.8,tip=new T.Vector3(baseX-q.x,top-low,0);
         cable.position.set((baseX+q.x)*.5,(top+low)*.5,q.z);
         cable.scale.y=tip.length();cable.quaternion.setFromUnitVectors(normal,tip.normalize());
       }
@@ -219,7 +250,7 @@ export function scoutDisplay(T,scene){
       if(dock.style.top!==top)dock.style.top=top;
     }
     instruments.hidden=dock.hidden||!cockpit;
-    if(watching||ui.closest('dialog')?.open)controls();
+    if(loading||prev!==q.phase||watching||ui.closest('dialog')?.open)controls();
     if(!craft)return;
     const airborne=['flight','return','approach'].includes(q.phase),parked=q.phase==='park';
     const fixed=['park','prepare','ready','launch','brake'].includes(q.phase);
@@ -254,5 +285,5 @@ export function scoutDisplay(T,scene){
       point.y+=1.55;camera.fov=42;camera.lookAt(point);
     }
   }
-  return {draw,dispose(){reset();gauges.dispose();ui.remove();dock.remove();instruments.remove();}};
+  return {draw,active:()=>!!ctx&&q.phase!=='park',dispose(){panel?.removeEventListener('toggle',refresh);panel?.removeEventListener('flightorder',refresh);reset();gauges.dispose();ui.remove();dock.remove();instruments.remove();}};
 }

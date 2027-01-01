@@ -20,7 +20,7 @@ export const foreign=id=>!!regions[id]&&!regions[id].domestic;
 // The restriction belongs to the whole passage (including return legs),
 // not just to the currently selected start point.
 export const civilianOnly=id=>id==='ondoKure'||foreign(id)||!!regions[id]?.civilOnly;
-export const historicWarship=spec=>[spec?.appearance,spec?.id,spec?.model].some(id=>id==='kurofune'||id==='mikasa'||id==='yamato263'||ships[id]?.carrierPeriod);
+export const historicWarship=spec=>[spec?.appearance,spec?.id,spec?.model].some(id=>id==='kurofune'||id==='mikasa'||id==='yamato263'||(ships[id]?.carrierPeriod||ships[id]?.periodExtra));
 // Check the recorded identity as well as the active hull on voyage restoration.
 export const navalHull=spec=>historicWarship(spec)||spec?.naval===true||
   [spec?.model,spec?.appearance,spec?.id].some(key=>key==='naval'||key==='escort'||key==='opv90'||ships[key]?.model==='escort');

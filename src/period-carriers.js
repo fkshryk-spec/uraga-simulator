@@ -1,4 +1,5 @@
 import frames from '../data/carrier-frames.json' with {type:'json'};
+import extra from '../data/period-extra.json' with {type:'json'};
 // Temporary silhouette only. The one-piece Blender mesh replaces it through
 // fleetModel.apply(), at 1:1 metres, with the same waterline and viewpoint.
 export const periodCarriers=Object.entries(frames).map(([id,[L,B,W,d,deck,width,y,forward,eye,x,top]])=>
@@ -23,6 +24,35 @@ export const periodCarriers=Object.entries(frames).map(([id,[L,B,W,d,deck,width,
     }
     if(x)tube(0x485258,[x,y,z],[x,top,z],.19,5);
   }]]);
+
+// Additional unmarked display hulls. Each GLB includes its own bridge, deck,
+// superstructure and fittings. Preserve the lookout and extremities pre-load.
+for(const [id,[L,B,W,d,D,F,y,forward,eye,x,top,plane]] of Object.entries(extra)){
+  periodCarriers.push([id,[L,B,({hull,box,tube})=>{
+    const freeboard=x?8:y;
+    hull([[-L/2,.1,freeboard+1.7],[-L*.36,B*.311,freeboard+1.25],
+      [-L*.16,B*.5,freeboard],[L*.16,B*.5,freeboard],[L*.36,B*.39,freeboard],
+      [L/2,B*.05,freeboard-.3]],
+      [[-d/freeboard,.393,0x904234],[-.067,W/B,0x904234],[0,W/B,0x252a2f],[1,1,0x596670]],0x7a604d,-d);
+    if(x){
+      box(0x646d78,0,(y+freeboard)/2,0,B*.845,y-freeboard,D*.72);
+      box(0xad9473,0,y-.561,0,F,1.122,D);
+      tube(0x5a646c,[F*.376,y-3,-15],[F*.73,y-8.94,-15],2.3,8);
+      box(0x77848c,-F*.5,y-2.57,22,4.2,1.24,9.81);
+    }else{
+      box(0x606970,0,y+.764,0,B*.583,1.528,L*.346);
+      tube(0x525d64,[0,y,-5],[0,eye,-2],B*.127,8);
+      if(plane){
+        const [u,h,z]=plane;
+        box(0x66727a,u,(h+y)/2,z,5.63,h-y,13.99);
+        tube(0x77848c,[1.132-B/2,y,z],[-B/2-8.8,y+10,z],.341,6);
+        box(0x748086,B/2-.14,y,0,.52,.451,1);
+      }else box(0x66727a,0,y-.46,0,B+.6,.78,1.35);
+    }
+    box(0x69747c,x,(eye+y)/2,-forward+5,Math.min(B*.461,7),eye-y,7.25);
+    tube(0x505961,[x,eye,-forward+6],[x,top,-forward+6],.25,6);
+  }]]);
+}
 
 // Modern aviation ship, separate from the historical flight-deck register.
 // This low-detail shell only appears while the unmarked Blender mesh loads.

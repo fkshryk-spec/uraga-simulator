@@ -56,6 +56,78 @@
       "url": "https://www.surfpac.navy.mil/Ships/By-Class/Cruiser",
       "status": "公表値 567 ft をメートル換算"
     },
+    "kongo": {
+      "length": 222.7,
+      "title": "近代～現代艦艇要目集",
+      "url": "https://www.kasado.net/Battleships/Japan/Kongo_1913.html",
+      "status": "1944.10　参考値（公式全長未確認）"
+    },
+    "akagi": {
+      "length": 260.67,
+      "title": "広島市交通科学館・改修後の諸元",
+      "url": "https://www.vehicle.city.hiroshima.jp/hyperbook_web/model/detail?id=31562",
+      "status": "1942.06　参考値（公式全長未確認）"
+    },
+    "kaga": {
+      "length": 247.7,
+      "title": "近代～現代艦艇要目集",
+      "url": "https://www.kasado.net/AircraftCarriers/Japan/Kaga_1928.html",
+      "status": "1942.06　参考値（公式全長未確認）"
+    },
+    "ashigara": {
+      "length": 203.76,
+      "title": "近代～現代艦艇要目集",
+      "url": "https://www.kasado.net/Cruisers/Japan/Myoko_1928.html",
+      "status": "1941.12　参考値（公式全長未確認）"
+    },
+    "atago": {
+      "length": 203.76,
+      "title": "近代～現代艦艇要目集",
+      "url": "https://www.kasado.net/Cruisers/Japan/Takao_1932.html",
+      "status": "1942.06　参考値（公式全長未確認）"
+    },
+    "maya": {
+      "length": 203.76,
+      "title": "近代～現代艦艇要目集",
+      "url": "https://www.kasado.net/Cruisers/Japan/Takao_1932.html",
+      "status": "1944.10　参考値（公式全長未確認）"
+    },
+    "suzuya": {
+      "length": 200.6,
+      "title": "艦艇資料・主要目",
+      "url": "https://nighthawk.o.oo7.jp/aircraft/data/jpn-hc-suzuya-data.html",
+      "status": "1944.10　参考値（公式全長未確認）"
+    },
+    "naka": {
+      "length": 162.46,
+      "title": "近代～現代艦艇要目集",
+      "url": "https://www.kasado.net/Cruisers/Japan/Sendai_1924.html",
+      "status": "1942.02　参考値（公式全長未確認）"
+    },
+    "abukuma": {
+      "length": 162.1,
+      "title": "近代～現代艦艇要目集",
+      "url": "https://www.kasado.net/Cruisers/Japan/Nagara_1922.html",
+      "status": "1944.10　参考値（公式全長未確認）"
+    },
+    "agano": {
+      "length": 174.5,
+      "title": "近代～現代艦艇要目集",
+      "url": "https://www.kasado.net/Cruisers/Japan/Agano_1942.html",
+      "status": "1942.10　参考値（公式全長未確認）"
+    },
+    "akizuki": {
+      "length": 134.2,
+      "title": "艦艇資料・主要目",
+      "url": "https://rikukaigun.org/Nishida/stc0431.html",
+      "status": "1942.10　参考値（公式全長未確認）"
+    },
+    "fubuki": {
+      "length": 118.4,
+      "title": "Navypedia・主要目",
+      "url": "https://www.navypedia.org/ships/japan/jap_dd_fubuki.htm",
+      "status": "1942.08　参考値（公式全長未確認）"
+    },
     "usCarrierFord": {
       "length": 337.1088,
       "title": "米海軍大西洋艦隊航空部隊・航空母艦の個艦諸元",

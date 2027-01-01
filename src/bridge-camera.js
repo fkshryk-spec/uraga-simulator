@@ -1,3 +1,5 @@
+import periodFrames from '../data/period-extra.json' with {type:'json'};
+
 const rad=Math.PI/180;
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
 function blend(angle,from,to){
@@ -38,9 +40,13 @@ export function bridgePose(spec,look,foilLift=0){
   // once the camera is beyond the transom, even on long, multi-masted ships.
   const wing=blend(angle,12,66);
   const aft=blend(angle,90,148);
-  const side=Math.sign(yaw)*Math.max(yaw>0?outer:0,spec.beam*.55+.4);
-  const x=(spec.bridgeStarboardM??0)*(1-wing)+side*wing*(1-blend(angle,148,180));
   const z=-forward*(1-aft)+(spec.length*.52+1)*aft;
+  // Pass outside the port recovery crane while sweeping aft. The hook is
+  // 8.8 m beyond the rail, at the aircraft station, on these hulls only.
+  const station=yaw<0&&periodFrames[spec.appearance]?.[11];
+  const crane=station?9.3*(1-blend(Math.abs(z-station[2]),9,30)):0;
+  const side=Math.sign(yaw)*Math.max(yaw>0?outer:0,spec.beam*.55+.4,spec.beam/2+crane);
+  const x=(spec.bridgeStarboardM??0)*(1-wing)+side*wing*(1-blend(angle,148,180));
   const y=eye+foilLift;
   return {x,y,z,yaw,pitch:clamp(rise-tilt*rad,-65*rad,84*rad)};
 }

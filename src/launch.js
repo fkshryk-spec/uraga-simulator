@@ -189,7 +189,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(!timeEdited){$('Hour').value=h;$('Minute').value=m;}
     if(!ferry&&!polar)beforeNight=null;
   }
-  const secondary=o=>o.value.startsWith("cutter")||!!vesselSpecs[o.value]?.carrierPeriod||/^(liner1912|escort248|escort150|escort161|escort133|opv90|lha257|asev|usCarrier|usCruiser|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
+  const secondary=o=>o.value.startsWith("cutter")||!!(vesselSpecs[o.value]?.carrierPeriod||vesselSpecs[o.value]?.periodExtra)||/^(liner1912|escort248|escort150|escort161|escort133|opv90|lha257|asev|usCarrier|usCruiser|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
   function section(extra){
     bonus=extra;
     $('Areas').hidden=!extra;
@@ -392,7 +392,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       $('Ship').value==='usCarrierFord'&&tr('全長337.1088 m。操船性能は推定。国内のみ。','LOA 337.1088 m. Estimated handling. Japan only.'),
       $('Ship').value==='lha257'&&tr('全長257.2512 m。操船性能は推定。国内のみ。','LOA 257.2512 m. Estimated handling. Japan only.'),
       $('Ship').value==='opv90'&&tr('全長90.5 m。操船性能は推定。国内のみ。','LOA 90.5 m. Estimated handling. Japan only.'),
-      vesselSpecs[$('Ship').value]?.carrierPeriod&&tr('歴史模型。諸元は参考値、操船性能は推定。国内のみ。','Period model. Reference dimensions, estimated handling. Japan only.'),
+      (vesselSpecs[$('Ship').value]?.carrierPeriod||vesselSpecs[$('Ship').value]?.periodExtra)&&tr('歴史模型。諸元は参考値、操船性能は推定。国内のみ。','Period model. Reference dimensions, estimated handling. Japan only.'),
       drive&&tr('離着岸（6 kt以下・推定）','Dock (≤6 kt, estimated) ')+drive].filter(Boolean).join('　');
     box.hidden=!box.textContent;
     $('Form').classList.toggle('hasPassageNote',!!result?.message||bonus||!!patrol);

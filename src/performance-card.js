@@ -67,7 +67,7 @@ export function performanceTrials(spec){
 
 function propulsor(p,tr){
   if(p.cutter)return tr('櫂12本・帆走併用','Twelve oars and sail');
-  if(p.carrierPeriod)return p.shaftCount===4?tr('蒸気タービン4軸・推力一括','Four turbine shafts · combined thrust'):
+  if((p.carrierPeriod||p.periodExtra))return p.shaftCount===4?tr('蒸気タービン4軸・推力一括','Four turbine shafts · combined thrust'):
     p.propulsion==='steam-turbine-diesel'?tr('蒸気タービン・ディーゼル2軸','Twin shafts · steam turbines and diesel'):
     tr('蒸気タービン2軸','Twin shafts · steam turbines');
   if(p.guardType)return tr(...p.driveLabel)+(p.bowJet?tr('・船首スラスター',' · bow thruster'):'');
@@ -102,11 +102,11 @@ function propulsor(p,tr){
 // supplies its distance preference (a formatter taking metres).
 export function performanceCard(ship,en=false,formatDistance=m=>Math.round(m)+' m'){
   const spec=typeof ship==='string'?ships[ship]:ship?.spec??ship;
-  const id=spec?.carrierPeriod?spec.appearance:Object.keys(ships).find(k=>ships[k]===spec||ships[k].name===spec?.name);
+  const id=(spec?.carrierPeriod||spec?.periodExtra)?spec.appearance:Object.keys(ships).find(k=>ships[k]===spec||ships[k].name===spec?.name);
   const p=id==='ferry199'?configure199(ships[id],spec.propulsion199):ships[id],data=performanceTrials(p);
   if(!data)return '';
   const tr=(ja,english)=>en?english:ja;
-  const name=(sourceLedger.vessels[id]?.name[en?1:0]??p.name)+(p.carrierPeriod?' · '+p.carrierPeriod:'');
+  const name=(sourceLedger.vessels[id]?.name[en?1:0]??p.name)+((p.carrierPeriod||p.periodExtra)?' · '+(p.carrierPeriod||p.periodExtra):'');
   const {turn,compareKnots,compareStop,stopMax}=data;
   const row=(label,value)=>'<tr><th scope="row">'+label+'</th><td>'+value+'</td></tr>';
   const measure=metres=>Number.isFinite(metres)?formatDistance(metres):'—';

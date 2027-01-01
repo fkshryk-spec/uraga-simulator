@@ -11,7 +11,7 @@ const places=new Map(atlasCatalogue().map(p=>[p.uid,p]));
 
 test('each historical carrier period gets a distinct anonymous domestic listing',()=>{
   const carriers=ships.filter(s=>s.group==='history'&&/^(航空母艦|軽空母)/.test(s.name));
-  assert.equal(carriers.length,11);
+  assert.equal(carriers.length,13);
   for(const s of carriers){
     assert.match(s.id,/^history-[\d.]+-[\d.]+-194[1-4]\.\d\d$/);
     assert.ok(entries.get('local.cargo').ships.includes(s.id));

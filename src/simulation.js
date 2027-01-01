@@ -83,7 +83,7 @@ import {passengerTraffic,updateSchedule} from './scheduled.js';
 import {advanceCourse,initTrafficTrack,updateTrack} from './traffic-route.js';
 import {radioTick} from './radio.js';
 import {shipLabel} from './ship-label.js';
-import {carrierKeys,isHistoricCarrier} from './carrier-register.js';
+import {periodKeys,isPeriodVessel} from './carrier-register.js';
 import {coastalAppearanceFor,coastalKeys} from './coastal-fleet.js';
 import {planTraffic} from './giveway.js';
 import {checkHayatomo} from './hayatomo-traffic.js';
@@ -110,7 +110,7 @@ export const situations={
   lha257:['lha257',139.781,35.218,0,12],
   usCarrier:['usCarrier',139.781,35.218,0,12],
   yamato263:['yamato263',139.781,35.218,0,12],
-  ...Object.fromEntries(carrierKeys.map(id=>[id,[id,139.781,35.218,0,12]])),
+  ...Object.fromEntries(periodKeys.map(id=>[id,[id,139.781,35.218,0,12]])),
   shimakaze:['shimakaze',139.781,35.218,0,12],
   mikasa:['mikasa',139.68665,35.28822,78,3],
   yoshikura:['ropax',139.65565,35.29592,215,0],
@@ -333,7 +333,7 @@ export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const scenario=mode;
   const [model,lon,lat,hdg,knots]=situations[scenario];
   if(ships[model]?.patrol)mode=patrolRoutes.find(r=>r.scenario===scenario).route;
-  if(isHistoricCarrier(mode)||['escort248','escort150','escort161','escort133','opv90','lha257','usCarrierFord','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
+  if(isPeriodVessel(mode)||['escort248','escort150','escort161','escort133','opv90','lha257','usCarrierFord','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
   const local=alongsideStarts.find(e=>e.scenario===scenario);
   if(local)mode=local.area;
   const merchant=merchantRoutes.find(e=>e.scenario===scenario);
