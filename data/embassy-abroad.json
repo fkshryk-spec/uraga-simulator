@@ -1,0 +1,86 @@
+{
+  "honolulu": {
+    "year": "1855年頃",
+    "source": "ホノルル錨地図・ハワイ大学マノア校図書館（米議会図書館原図の複製）",
+    "url": "https://digital.library.manoa.hawaii.edu/items/show/23766",
+    "note": "狭い水路の奥に錨地があり、港では砦の撤去と埋立てが進んだ。1860年の埋立て境界や桟橋の位置は推定。"
+  },
+  "sanfrancisco": {
+    "year": "1866年刊（後刷り）",
+    "source": "ミッション通りの桟橋写真・米議会図書館",
+    "url": "https://www.loc.gov/item/2002719259/",
+    "note": "桟橋に帆船が集まり、割った木材が積まれ、馬車が出入りした。6年前の街区や使節の着岸位置は推定。"
+  },
+  "mare": {
+    "year": "1870年代",
+    "source": "メア島海軍工廠の水際写真 NH 68685・米海軍歴史遺産司令部",
+    "url": "https://www.history.navy.mil/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/NH-68000/NH-68685.html",
+    "note": "対岸のヴァレーホと水道を挟んで工廠が並ぶ。1855年に修理ドックの記録がある。1860年の建物や係留船の配置は推定。"
+  },
+  "panama": {
+    "year": "1860年の新聞を基に2024年執筆",
+    "source": "カルドナ「1860年の日本使節パナマ来航」・在パナマ日本大使館掲載",
+    "url": "https://www.panama.emb-japan.go.jp/files/100639142.pdf#page=5",
+    "note": "ナオス島の港から曳船で城壁外のプラヤ・プリエタの桟橋へ。そばに鉄道駅があった。桟橋の形と沖の錨位は推定。"
+  },
+  "colon": {
+    "year": "1855年",
+    "source": "アスピンウォールの米国郵便汽船会社施設の木版画・米議会図書館",
+    "url": "https://www.loc.gov/item/93500287/",
+    "note": "カリブ海側に汽船の施設があり、使節は鉄道を降りて小艇で本船へ移った。駅・桟橋の細部と乗換え地点は推定。"
+  },
+  "washington": {
+    "year": "1861年",
+    "source": "水上から北を望むワシントン海軍造船所の版画 NH 91955・米海軍歴史遺産司令部",
+    "url": "https://www.history.navy.mil/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/NH-91000/NH-91955.html",
+    "note": "アナコスティア川沿いの海軍造船所で使節が上陸。翌年の版画が景観の手掛かり。岸壁線や上陸した桟橋は推定。"
+  },
+  "philadelphia": {
+    "year": "1851・1852年",
+    "source": "デラウェア川対岸からの市街図2点・フィラデルフィア市立図書館 カストナー資料集20巻15頁",
+    "url": "https://libwww.freelibrary.org/digital/item/59049",
+    "note": "対岸のカムデンから見た造船所と教会の塔、帆船と外輪汽船が行き交う川。使節の到着は鉄道経由。岸壁の位置は推定。"
+  },
+  "newyork": {
+    "year": "1860年",
+    "source": "マンハッタン両岸の岸壁・桟橋図・ニューヨーク公共図書館",
+    "url": "https://old-digitalcollections.nypl.org/items/5e66b3e9-24ba-d471-e040-e00a180654d7",
+    "note": "南端のバッテリーからハドソン川、イースト川の両側に桟橋が続いた。使節の到着は汽船。建物の高さや係留船は推定。"
+  },
+  "mindelo": {
+    "year": "1867年訪問・1869年刊",
+    "source": "ハドフィールド『1868年のブラジルとラプラタ川』・Project Gutenberg 公開",
+    "url": "https://www.gutenberg.org/files/52965/52965-h/52965-h.htm",
+    "note": "サン・ヴィセンテ島のポルト・グランデでは石炭庫から艀で汽船へ給炭した。1860年に同じ規模の設備があったかは未確認。"
+  },
+  "luanda": {
+    "year": "1875年刊",
+    "source": "モンテイロ『アンゴラとコンゴ川』第2巻・Project Gutenberg 公開",
+    "url": "https://www.gutenberg.org/cache/epub/68176/pg68176-images.html",
+    "note": "湾の前面を低く細長い砂州が守り、南端の岬にサン・ミゲル要塞があった。15年前の砂州の輪郭と市街の広がりは推定。"
+  },
+  "cape": {
+    "year": "1860年前後（現代の解説）",
+    "source": "ケープ・ポイント旧灯台・南アフリカ国立公園局",
+    "url": "https://www.sanparks.org/parks/table-mountain/explore/heritage/old-cape-point-lighthouse",
+    "note": "喜望峰沖を通過。近くのケープ・ポイントの高所に旧灯台が造られた時期。通過当日の航跡や灯台の見え方は未確認。"
+  },
+  "batavia": {
+    "year": "1862～1868年",
+    "source": "バタビア港水路の見張り塔写真・アムステルダム国立美術館",
+    "url": "https://www.rijksmuseum.nl/en/collection/object/De-Uitkijk-aan-het-Havenkanaal-te-Batavia--683c936e7bcf7227f0825d373b0dec15",
+    "note": "旧港の水路沿いに見張り塔。使節はバタビア港に停泊した。1860年の沖合の停泊位置、倉庫や護岸の配置は推定。"
+  },
+  "onrust": {
+    "year": "1877～1878年（解説は1863～1864年の更新に言及）",
+    "source": "オンルストの浮きドック写真と解説・アムステルダム国立美術館",
+    "url": "https://www.rijksmuseum.nl/en/collection/object/Floating-Dry-Dock--35fca9f817dedd2c731eea8f25430627",
+    "note": "島の造船所で木製ドックを鉄製に替えたのは使節訪問後。1860年の木製設備の位置と形は推定。使節船の接岸は未確認。"
+  },
+  "hongkong": {
+    "year": "1860～1870年頃",
+    "source": "香港を望む港の写真・アムステルダム国立美術館",
+    "url": "https://www.rijksmuseum.nl/nl/collectie/object/Gezicht-over-Hong-Kong--5fd19111ba069d257e86fb38b3d23c13",
+    "note": "ヴィクトリア港に多数の船が集まった時代。市街の範囲、埋立て前の汀線、使節の停泊位置は推定。"
+  }
+}

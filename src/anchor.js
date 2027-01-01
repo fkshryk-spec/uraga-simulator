@@ -12,7 +12,12 @@ export const ANCHOR_CLEARANCE=100*METRES_PER_YARD;
 const rad=Math.PI/180,gravity=9.80665*(1-1025/7850);
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+// 9 m open boats. Estimated bare-hull freeboard ~0.41 m, plus seated
+// crew, partly shielded. Sails act separately in wind-rig.js. The boat
+// gear figures are placeholders for the simulator, not equipment advice.
+const cutter=[10,6,1,.5,2.3,9,1.5];
 const table={
+  cutter9:cutter,cutterWhite:cutter,
   // [stockless anchor kg, chain diameter mm, max shots per side, hawse height,
   //  frontal and side windage m2, displacement tonnes] — exercise estimates
   pleasure:[22,10,3,1.2,6,15,5],escort:[3540,54,10,6,190,1410,5550],

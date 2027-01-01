@@ -1,0 +1,56 @@
+{
+  "kurihama": {
+    "year": "1853年",
+    "source": "国土交通省・久里浜",
+    "url": "https://www.mlit.go.jp/common/001323707.pdf#page=4",
+    "note": "米国使節が上陸した砂浜。浜と低い家並みを想定し、上陸地点の特定はしていない。"
+  },
+  "uraga": {
+    "year": "1850年代",
+    "source": "横須賀市・浦賀奉行所",
+    "url": "https://www.city.yokosuka.kanagawa.jp/2110/bugyousyo/top.html",
+    "note": "入り江に沿った浦賀の町と木造船の船場。奉行所を含む個別の建物と船場の配置は未確定。"
+  },
+  "kannon": {
+    "year": "1869年",
+    "source": "横須賀市・観音埼灯台",
+    "url": "https://www.city.yokosuka.kanagawa.jp/2120/g_info/l100004023.html",
+    "note": "洋式灯台の初点灯は1869年。1860年の岬には置かず、岩場と樹林を推定した。"
+  },
+  "hashirimizu": {
+    "year": "江戸末期",
+    "source": "横須賀市・走水周辺の史跡",
+    "url": "https://www.city.yokosuka.kanagawa.jp/5560/sisetu/documents/hpmeguttemiyou_1.pdf#page=1",
+    "note": "湾口に面した小さな浜と集落。砂浜の幅や家の戸数は推定。"
+  },
+  "saru": {
+    "year": "江戸末期",
+    "source": "CODH・江戸末期海岸線",
+    "url": "https://codh.rois.ac.jp/historical-gis/edo-coast/",
+    "note": "東京湾に浮かぶ小島。近代のれんが造りの要塞は置かず、島影と樹林を推定した。"
+  },
+  "yokosuka": {
+    "year": "1865年以降",
+    "source": "横須賀市・横須賀製鉄所",
+    "url": "https://www.city.yokosuka.kanagawa.jp/2120/seitetsuzyo/main.html",
+    "note": "製鉄所の起工は使節帰国より後。1860年は入り江と集落、後年の比較ではヴェルニーゆかりの工場を模式化。"
+  },
+  "yokohama": {
+    "year": "1859年",
+    "source": "横浜市・象の鼻地区の変遷",
+    "url": "https://www.city.yokohama.lg.jp/kanko-bunka/minato/yokohamako/gaiyo/zonohana/shokai/03.html",
+    "note": "開港直後の東西二つの波止場と運上所。沖の本船と波止場を艀が結んだ。長さと位置は推定。"
+  },
+  "shinagawa": {
+    "year": "1853年以降",
+    "source": "東京港埠頭・台場の歴史",
+    "url": "https://www.tptc.co.jp/park/01_01/history",
+    "note": "沖に築かれた品川台場。土塁は模式表示で、配置と数の一致は未確認。"
+  },
+  "tsukiji": {
+    "year": "1853年",
+    "source": "東京都立図書館・切絵図の書誌",
+    "url": "https://archive.library.metro.tokyo.lg.jp/da/detail?tilcod=0000000013-00042714",
+    "note": "江戸の水際と築地の屋敷地を想定。切絵図は書誌参照のみ。屋根や街路は推定。"
+  }
+}

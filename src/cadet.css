@@ -48,6 +48,12 @@ body #rigSheet button[aria-pressed=true]{background:#85edd6;color:#0c303d;border
 #rigSheet input[type=number]{cursor:text}
 #rigSheet :is(input,select,button):disabled{opacity:.55;cursor:default}
 #rigSheet :focus-visible,#rigToggle:focus-visible{outline:2px solid #ffe0a0;outline-offset:1px}
+@media(min-width:920px){
+  #rigSheet{background:#071f30df}
+  #rigSheet.cutterRig .rigContent{gap:6px;padding:7px}
+  #rigSheet.cutterRig #rigVectors{background:#091f30bf}
+  #rigSheet.cutterRig #rigStatus{font-weight:650}
+}
 @media(max-width:680px){
   #rigSolo{top:99px}
   #rigSheet input[type=number],#rigSheet select{font-size:16px}

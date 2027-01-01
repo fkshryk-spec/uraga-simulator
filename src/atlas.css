@@ -30,7 +30,7 @@
 #departureAtlas #atlasShibaura{grid-column:1/-1;background:#174754;border-color:#3a868b;color:#ccffed;font-size:13px;min-height:48px;white-space:pre-line;line-height:1.5;padding:6px}
 #departureAtlas #atlasShibaura::first-line{font-weight:750;color:#92f9dc;font-size:14px}
 #departureAtlas #atlasShibaura[hidden]{display:none}
-#departureAtlas #atlasCutter,#departureAtlas #atlasPorts{grid-column:1/-1;background:#103d47;border:1px solid #457a80;color:#b8ffff;font-size:13px;min-height:36px;white-space:normal;line-height:1.35}
+#departureAtlas #atlasEmbassy,#departureAtlas #atlasCutter,#departureAtlas #atlasPorts{grid-column:1/-1;background:#103d47;border:1px solid #457a80;color:#b8ffff;font-size:13px;min-height:36px;white-space:normal;line-height:1.35}
 #departureAtlas #atlasY4{grid-column:1/-1;background:#163343;border:1px solid #527581;color:#dfedf2;font-size:13px;min-height:36px;white-space:normal;line-height:1.35}
 #departureAtlas input,#departureAtlas select,#atlasSaveBox input{display:block;width:100%;min-width:0;max-width:none;border:1px solid #3d5d6d;color:#ecf7fa;background:#0b2332;border-radius:7px;font:inherit;font-size:13px;padding:8px 9px;min-height:38px;appearance:auto}
 #departureAtlas input{font-size:15px;min-height:44px}

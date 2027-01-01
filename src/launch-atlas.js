@@ -157,6 +157,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
       <button type="button" id="atlasShibaura"></button>
       <button type="button" id="atlasY4"></button>
       <button type="button" id="atlasPorts"></button>
+      <button type="button" id="atlasEmbassy"></button>
       <button type="button" id="atlasCutter"></button>
       <input id="atlasSearch" type="search" autocomplete="off" placeholder="港・県名・海域・船種　/　Search" aria-label="場所・船種を検索">
       <div class="atlasFields"><select id="atlasRegion" aria-label="地域"></select><select id="atlasKind" aria-label="種類"></select></div>
@@ -380,6 +381,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   }
   function filter(keep=false){
     $('Shibaura').hidden=state.scope==='foreign';
+    $('Embassy').textContent=english()?'1860 · Voyage and coastal history (Japanese)':'幕末航路　1860年の港へ';
     $('Cutter').textContent=english()?'Cutter · 12 oars / sail':'カッター　航路外で漕ぐ・帆走する';
     $('Cutter').hidden=$('Ports').hidden=$('Y4').hidden=state.scope==='foreign';
     $('Ports').textContent=english()?'509 ports · Plan between two ports':'509港・港区　地図で2港を選ぶ';
@@ -478,6 +480,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   };$('Hull').onchange=hullNote;
   $('Plus').onclick=()=>map.zoom(1.65);$('Minus').onclick=()=>map.zoom(1/1.65);$('Reset').onclick=()=>map.home();
   $('List').onclick=hide;
+  $('Embassy').onclick=()=>{location.href='embassy.html'};
   $('Cutter').onclick=()=>{hide();normal({id:'cutter9',part:0,key:'cutter9'});};
   $('Ports').onclick=()=>document.getElementById('passageGuide').dispatchEvent(new Event('open-planner'));
   $('Y4').onclick=()=>{hide();document.getElementById('launchY4').click()};

@@ -1,4 +1,5 @@
 import {mountVectors} from './rig-instruments.js';
+import {rigVectors} from './rig-vectors.js';
 import {editRig} from './wind-rig.js';
 
 // The sail bar shares a row with the autopilot. A separate fallback is used
@@ -21,6 +22,7 @@ export function cadetPanel(getSim,isEnglish,bridge){
   const tr=(ja,en)=>language?en:ja;
   function show(node,t){if(node.textContent!==t)node.textContent=t;}
   function bind(){
+    panel.classList.toggle('cutterRig',!!ship?.spec?.cutter);
     const button=(id,ja,en)=>'<button type="button" id="rig'+id+'">'+tr(ja,en)+'</button>';
     const select=(id,ja,en,choices)=>'<label>'+tr(ja,en)+'<select id="rig'+id+'">'+choices.map(([value,j,e])=>'<option value="'+value+'">'+tr(j,e)+'</option>').join('')+'</select></label>';
     panel.innerHTML=`
@@ -113,8 +115,10 @@ export function cadetPanel(getSim,isEnglish,bridge){
     const box=e=>e?.getBoundingClientRect();
     const rect=box(toggle),ap=box(find('apControl'));
     const top=Math.ceil(Math.max(rect.bottom,ap?.bottom||0,box(find('spanWarning'))?.bottom||0))+5;
-    const width=Math.min(352,innerWidth-16);
-    const left=Math.max(8,Math.min(innerWidth-width-8,innerWidth/2-width/2));
+    // Keep the centre clear so the rig and the boat stay in sight together.
+    const dock=innerWidth>=920;
+    const width=dock?Math.min(352,Math.max(300,Math.floor(innerWidth*.272))):Math.min(352,innerWidth-16);
+    const left=dock?innerWidth-width-12:Math.max(8,Math.min(innerWidth-width-8,innerWidth/2-width/2));
     let bottom=innerHeight-7;
     for(const el of [find('dash'),find('seaTools'),find('bridgeReadout'),find('drivePanel')]){
       const r=box(el);
@@ -157,7 +161,13 @@ export function cadetPanel(getSim,isEnglish,bridge){
     const angle=Math.round(r.yard||0);
     const going=r.maneuver;
     const summary=r.inPort?tr('畳帆','Furled'):going==='failed'?tr('転回失敗','Failed'):going==='tack'?tr('上手回し','Tacking'):going==='wear'?tr('下手回し','Wearing'):percent+'%';
-    show(toggle,b.spec.cutter&&r.mode==='steam'?tr('櫂・帆','Oars / sail')+(open?' ▴':' ▾'):tr('帆 ','Sail ')+summary+(open?' ▴':' ▾'));
+    const sailing=b.spec.cutter&&r.mode==='sail'&&!r.assist&&!r.inPort;
+    const speed=(b.speed/.514444).toFixed(1)+' kt';
+    const wind=Math.round(r.from||0)+'° '+Number(r.ms||0).toFixed(1)+' m/s';
+    const leeway=(sailing?rigVectors(sim)?.leeway.mag??0:0).toFixed(2)+' m/s';
+    const rowLabel=b.spec.cutter&&r.mode==='steam'?tr('櫂・帆','Oars / sail'):tr('帆 ','Sail ')+summary;
+    const reading=sailing&&!open&&innerWidth>=920?tr('帆走 ','Sail ')+summary+' · '+speed+' · '+tr('風 ','Wind ')+wind+' · '+tr('横流れ ','Leeway ')+leeway:rowLabel;
+    show(toggle,reading+(open?' ▴':' ▾'));
     if(!open)return;
     vectors(sim);
     const signed=angle>0?'+'+angle+'°':angle+'°';
@@ -166,7 +176,8 @@ export function cadetPanel(getSim,isEnglish,bridge){
       going==='failed'?tr('転回できません。針路と風向を確認してください。','Turn failed. Check heading and wind.'):
       [going?summary:'',r.assist?tr('補助中','Assisted'):'',tack?tr('風上 ','Windward ')+tack:'',Number.isFinite(b.sailHeel)?tr('傾斜 約','Heel ≈')+Math.abs(b.sailHeel*180/Math.PI).toFixed(1)+'°':''].filter(Boolean).join(' · ');
     const status=find('rigStatus');
-    if(status.textContent!==state){if(!status.textContent||!state)needsLayout=true;show(status,state);}
+    const statusText=sailing?tr('帆走・対水 ','Sailing · STW ')+speed+' · '+tr('横流れ ','Leeway ')+leeway+(state?' · '+state:''):state;
+    if(status.textContent!==statusText){if(!status.textContent||!statusText)needsLayout=true;show(status,statusText);}
     const warning=going==='failed'||r.inPort?'yes':'no';
     if(status.dataset.warning!==warning)status.dataset.warning=warning;
     show(find('rigSummary'),(r.userWind?tr('手動 ','Manual '):'')+Math.round(r.from||0)+'° · '+Number(r.ms||0).toFixed(1)+' m/s · '+percent+'%');

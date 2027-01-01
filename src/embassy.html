@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>幕末航路　万延元年の旅｜浦賀水道シミュレーター</title>
+<style>
+:root{color-scheme:dark;--ink:#0c2230;--edge:#39505b;--mint:#82e4d7;--muted:#a2bac3;--paper:#fff3d1}
+*{box-sizing:border-box}
+body{margin:0;background:#081d2a;color:#f0f7f7;font:14px/1.55 system-ui,"Yu Gothic",sans-serif;overflow:hidden}
+main{height:100vh;height:100dvh;display:flex;flex-direction:column}
+header,footer,.row,nav,.tools,.metric{display:flex;align-items:center;gap:8px}
+header{padding:11px 18px;background:#0c2432;box-shadow:0 1px 0 #fff2;z-index:2}
+h1{font:600 23px "Yu Mincho",serif;letter-spacing:.12em;white-space:nowrap;margin:0 14px 0 2px;color:var(--paper)}
+label,small,.dim{color:var(--muted);font-size:12px}
+select,button,input,a.btn{font:inherit;background:#132f3e;border:1px solid var(--edge);border-radius:6px;color:#f4fbff;min-width:0;padding:8px 11px}
+select,button,a.btn{cursor:pointer}
+button:hover,a.btn:hover{border-color:var(--mint)}
+button:disabled{opacity:.55;cursor:default}
+button.active,button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+button#play,button#next{background:var(--mint);color:#07212e;font-weight:700;min-width:105px}
+a{color:var(--mint);text-underline-offset:3px}
+a.btn{text-decoration:none}
+[hidden]{display:none!important}
+.grow{flex:1;min-width:0}
+#leg{max-width:420px;flex:1}#vessel{max-width:230px}
+#stage{position:relative;flex:1;min-height:0;background:linear-gradient(#487b95,#aec6cf)}
+#sea{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#sea:active{cursor:grabbing}
+#caption{position:absolute;left:18px;top:15px;max-width:min(365px,60%);background:#091e2be8;border-radius:6px;padding:12px 16px;box-shadow:0 5px 18px #10273225;border-left:3px solid #d9b679}
+#caption h2{margin:3px 0;font:600 24px/1.55 "Yu Mincho",serif;letter-spacing:.05em;color:var(--paper)}
+#caption p{font-size:13px;margin:4px 0;line-height:1.65}
+#caption small{color:#edce93}
+#caption a{font-size:12px}
+#location{font-size:11px;letter-spacing:.06em;color:#a8c3ce}
+nav{position:absolute;bottom:14px;left:18px;flex-wrap:wrap;max-width:65%;gap:5px}
+nav button,nav select,.tools button{background:#091e2bdd;padding:7px 10px;border:1px solid #ffffff52}
+.tools{position:absolute;right:17px;top:15px;gap:6px}
+#map{position:absolute;bottom:14px;right:17px;border-radius:7px;border:1px solid #cee2da66;width:232px;max-width:32%;cursor:pointer;background:#092636}
+#maps{width:min(840px,97vw)}
+#big{width:100%;background:#092636;display:block;border-radius:5px;margin:12px 0}
+#scale{font-size:12px}
+#vector{position:absolute;right:22px;top:68px;width:168px;border-radius:6px;background:#081e2add}
+#loading,#black{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:15px;background:#071e2af7;z-index:4}
+#loading strong,#black strong{font:600 24px "Yu Mincho",serif;color:var(--paper);margin-bottom:12px}
+#black{background:black;position:fixed}
+#panel{padding:0 18px 14px;background:#0c2331;border-top:1px solid var(--edge)}
+.metric{justify-content:space-between;gap:14px;border-bottom:1px solid var(--edge);padding:10px 0;margin-bottom:11px}
+.metric div{font-size:11px;color:var(--muted);min-width:75px}
+.metric b{font:600 17px/1.4 system-ui;font-variant-numeric:tabular-nums;display:block;color:#fff;white-space:nowrap}
+#status{font-size:13px;color:var(--mint);font-weight:500}
+#panel .row{flex-wrap:wrap}
+#panel button,#panel select{font-size:13px}
+#panel #helm{width:70px}
+#time{font-size:13px;color:var(--paper)}
+footer{justify-content:space-between;color:#9fb7c1;padding:5px 18px;font-size:11px;gap:12px}
+dialog{width:min(570px,94vw);background:var(--ink);border:1px solid #536e7c;border-radius:10px;color:white;padding:21px;max-height:90dvh;overflow:auto}
+dialog::backdrop{background:#021119aa}
+dialog h2{font:600 21px "Yu Mincho",serif;color:var(--paper);margin:0}
+dialog h3{font-size:15px;color:var(--paper);margin:19px 0 3px}
+dialog p{margin:6px 0 12px}
+#helmBox label{display:flex;align-items:center;gap:15px;margin:12px 0;font-size:14px}
+#helmBox input,#helmBox select{margin-left:auto;width:48%}
+#radio{overflow-wrap:anywhere}#radio button{margin:4px}
+#log{position:absolute;bottom:61px;left:18px;background:#081c29e8;color:var(--paper);padding:7px 11px;border-radius:6px}
+#notes li{margin-bottom:10px}
+@media(max-width:1060px){header{flex-wrap:wrap;gap:6px}#vessel{max-width:200px}#leg{flex-basis:39%}header .grow{display:none}
+.metric{gap:6px}.metric div{min-width:auto}.metric b{font-size:15px}#time{display:none}}
+@media(max-width:740px),(max-height:570px){
+body{font-size:12px}header{padding:6px 9px}h1{font-size:18px;margin:0 auto 0 0}button,select,a.btn{padding:5px 7px}
+#leg{order:4;flex:1 1 55%;max-width:65%}#vessel{order:5;flex:1 1 35%;max-width:42%}
+#caption{top:9px;left:9px;padding:6px 9px;max-width:63%}#caption h2{font-size:17px;line-height:1.3}#caption p,#location,.fine{display:none}#caption small{font-size:10px}
+#caption a{font-size:11px}.tools{right:8px;top:8px;flex-wrap:wrap;max-width:34%;justify-content:flex-end}.tools button{font-size:11px;padding:4px 7px}
+nav{bottom:8px;left:9px;gap:4px}nav button,nav select{padding:5px 6px;font-size:11px}#map{right:8px;bottom:8px}
+#vector{width:108px;right:8px;top:79px}#panel{padding:0 9px 8px}.metric{padding:6px 0;margin-bottom:7px;flex-wrap:wrap}
+.metric b{font-size:13px}#status{font-size:12px;flex-basis:100%}.metric div{font-size:10px}
+#panel .row{gap:4px}#panel button,#panel select,#panel input{padding:5px;font-size:12px}#play,#next{min-width:64px!important}#panel #helm{width:57px}
+footer{padding:2px 9px;font-size:10px}#log{bottom:80px;left:9px}
+}
+@media(max-height:530px){#caption a,#vector,footer,#map{display:none!important}header{flex-wrap:nowrap}#leg,#vessel{max-width:22%}#status{flex-basis:auto}.metric{padding:2px 0}nav{max-width:96%}}
+</style>
+</head>
+<body>
+<main>
+<header><a class="btn" href="index.html" aria-label="通常の操船に戻る">←</a><h1>幕末航路</h1>
+<select id="route" aria-label="航路"><option value="mission">遣米使節の旅</option><option value="kanrin">別航・太平洋横断</option><option value="bay">幕末の東京湾</option></select>
+<select id="leg" aria-label="区間"></select><select id="vessel" aria-label="船型"></select>
+<span class="grow"></span><button id="save">保存</button><button id="resume">再開</button></header>
+<div id="stage">
+<canvas id="sea" aria-label="海上の三次元景観。ドラッグで回転、ホイールで拡大"></canvas>
+<article id="caption"><small id="era"></small><h2 id="place"></h2><div id="location"></div><p id="summary"></p><a id="story" href="#notes">港の記録と出典 →</a></article>
+<div class="tools"><button id="town">港を望む</button><button id="over">俯瞰</button><button id="reset">船へ</button><button id="plus" aria-label="拡大">＋</button><button id="minus" aria-label="縮小">−</button></div>
+<canvas width="336" height="380" id="vector" hidden></canvas>
+<canvas width="464" height="246" id="map" tabindex="0" role="button" aria-label="航路図を開く"></canvas>
+<nav><select id="period" aria-label="景観の年代"><option value="historical">幕末の景観</option><option value="modern">現代の海岸線</option><option value="works">製鉄所起工後</option></select><button id="visit">寄港地を選ぶ</button><button id="sound">AIS・国際VHF・音</button></nav>
+<div id="log" hidden role="status"></div>
+<div id="loading" role="status"><strong id="card">万延元年　1860</strong><span id="blurb">港と船を読み込み中…</span></div>
+</div>
+<section id="panel">
+<div class="metric">
+<div>船首方位<b id="heading"></b></div><div>対地速力<b id="speed"></b></div><div>残りの距離<b id="remain"></b></div><div>真風向・風速<b id="wind"></b></div><div>展帆率・帆桁<b id="canvas"></b></div>
+<span class="grow" id="status" role="status"></span><span id="time"></span>
+</div>
+<div class="row">
+<button id="play">出航</button><button id="next" hidden>次の区間へ</button>
+<select id="rate" aria-label="時間倍率"><option>1</option><option>10</option><option selected>60</option><option>600</option><option>3600</option><option>21600</option><option>86400</option></select>
+<button id="auto" aria-pressed="true">自動操舵</button>
+<input type="number" id="helm" min="0" max="359" aria-label="手動針路" disabled>
+<select id="mode" aria-label="推進"><option value="steam">機走</option><option value="mix">併用</option><option value="sail">帆走</option></select>
+<button id="trim">風・帆・出力</button><button id="chart">航路図</button><span class="grow"></span><button id="info">史料と推定</button>
+</div>
+</section>
+<footer><span>実験版　__VERSION__</span><span>海岸線は年代混在。建物・標高・航跡は推定。水深未収録。実航海には使えません。</span></footer>
+</main>
+<div id="black" hidden><strong>陸路で移動中</strong><span id="travel"></span></div>
+<dialog id="notes"><div class="row"><h2 class="grow">港の記録</h2><button data-close>閉じる</button></div><div id="description"></div>
+<h3>地形の読み方</h3>
+<p>東京湾は江戸末期から明治初期にかけての海岸線。伊能図などの資料を用いた縮尺約20万分の1向けのデータを加工しました。現代との比較は海岸線の概略だけです。</p>
+<p>海外は現代の海岸線を土台に、一部の埋立地や川を推定で補正しました。1860年の測量図ではありません。丘、町並み、船場、樹木は模式的な立体です。海底は復元していません。</p>
+<small><a href="https://codh.rois.ac.jp/historical-gis/edo-coast/" target="_blank" rel="noopener">『江戸末期海岸線／水域データセット』</a>（ROIS-DS人文学オープンデータ共同利用センター作成）doi:10.20676/00000453 切出・簡略化・加工 ／ <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>
+海岸線 <a href="https://www.soest.hawaii.edu/pwessel/gshhg/" target="_blank" rel="noopener">GSHHG 2.3.7</a>（Wessel &amp; Smith）切出・簡略化・推定補正 ／ <a href="https://www.gnu.org/licenses/lgpl-3.0.html" target="_blank" rel="noopener">LGPL v3+</a> ／ <a href="https://github.com/uraga-sim-dev/uraga-simulator/tree/main/data/embassy-coasts" target="_blank" rel="noopener">加工データ</a></small>
+<h3>時代をたどる</h3><ul id="timeline"></ul>
+<p>船の寸法は資料ごとに測り方が異なります。速力、帆の力、転舵、乗換えと航跡はゲーム用の近似です。風は設定値です。</p>
+</dialog>
+<dialog id="harbours"><div class="row"><h2 class="grow">寄港地と沿岸を訪ねる</h2><button data-close>閉じる</button></div><p>選択地点から区間を開きます。航行中の記録は先に保存してください。</p><div id="links" style="display:flex;flex-wrap:wrap;gap:7px"></div></dialog>
+<dialog id="maps"><div class="row"><h2 class="grow">航路図</h2><button id="changeScale">世界／近海</button><button data-close>閉じる</button></div><canvas id="big" width="1400" height="720"></canvas><span id="scale"></span><p id="routeNote"></p><small>緑の点は現在位置、黄線は計画した概略航路。青い三角は取得した現代AIS。世界図の海岸は現代の概略です。<a href="globe-data.md" target="_blank" rel="noopener">背景地図の出典</a></small></dialog>
+<dialog id="helmBox"><div class="row"><h2 class="grow">風と操帆</h2><button data-close>閉じる</button></div>
+<label>風が吹いてくる方位 °<input type="number" id="from" value="280" min="0" max="359"></label><label>真風速 m/s<input type="number" id="ms" value="8" min="0" max="25"></label>
+<label>機関・櫂の出力 ％<input type="range" min="0" max="100" value="100" id="power"><output id="level">100</output></label>
+<label>帆の量<select id="reef"><option value="auto">強風で自動縮帆</option><option value="full">全帆</option><option value="half">半帆</option><option value="low">小帆</option><option value="off">畳帆</option></select></label>
+<label>ヤード角 °<select id="brace"><option value="auto">自動調整</option></select></label>
+<label>風上へ向かう方法<select id="upwind"><option value="tack">間切り</option><option value="engine">機走に切替</option></select></label>
+<label>帆走ベクトルを表示<input id="vectors" type="checkbox" checked></label>
+<p>港の目印から1km以内では帆を畳みます。自動操舵では港から20km以内や次の経由点まで2.5km以内の向かい風で、機関や櫂を使える場合は補助に切り替えます。外洋に出ると選択した推進方法に戻ります。手動では目標針路を入力してください。</p>
+</dialog>
+<dialog id="audio"><div class="row"><h2 class="grow">現代の海上情報と音</h2><button data-close>閉じる</button></div><div id="radio"></div></dialog>
+<script>__SCRIPT__</script>
+</body></html>
