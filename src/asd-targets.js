@@ -7,15 +7,32 @@ export const tugSpec=Object.freeze({model:'tug',length:36,beam:10});
 const dist=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const valid=(v,s)=>[v.x,v.z,v.heading,s?.length,s?.beam].every(Number.isFinite)&&s.length>=2&&s.beam>0&&s.beam<=s.length;
 const available=v=>v.active&&!v.reference&&!v.observed&&!v.netBuoy&&!v.spec?.netBuoy&&valid(v,v.spec);
+// No distress is inferred from low speed, a stopped engine or an AIS label.
+// Exceptions can be assigned explicitly by an authored scenario only.
+export function canTow(v,spec=v?.spec??v){
+  if(!v||!spec||v.fisheryShare?.deployed||v.gearDeployed||v.fishingGear?.deployed||
+     v.gear?.deployed||v.fishery?.deployed||v.fishingRun||v.operatingGear||v.fishingActive)return false;
+  const fishing=spec.model==='fishing'||spec.appearance==='fishing'||!!spec.fishingMethod||
+    v.sceneType==='fishing'||v.model==='fishing'||v.type==='fishing'||Number(v.aisType??v.type)===30;
+  return !fishing||v.towReason==='breakdown'||v.towReason==='rescue';
+}
+const merchant=/^(?:cargo|tanker|container|bulk|lng|roro|ropax|pctc|cruise|passenger|generalCargo|jpCoaster|coastal499|box499|oil499|cement499|cape290|bunker95|ferry|cargoFerry|utility|survey|cable|workboat|work|barge|dredger|izu118)(?:[0-9]+)?$/;
+export function cpuTowable(v){
+  if(!available(v)||!canTow(v))return false;
+  const p=v.spec;
+  if(v.towReason==='breakdown'||v.towReason==='rescue')return true;
+  return !p.naval&&!p.patrol&&!p.jcg&&p.length>=tugSpec.length&&
+    (!!p.workKey||merchant.test(p.model)||merchant.test(p.appearance));
+}
 export function tugTargets(sim,tr){
   const list=[];
   for(const v of sim.ghosts??[]){
-    if(!v.solid||!valid(v,v)||!Number.isFinite(v.vx)||!Number.isFinite(v.vz))continue;
+    if(!v.solid||!canTow(v)||!valid(v,v)||!Number.isFinite(v.vx)||!Number.isFinite(v.vz))continue;
     list.push({ghost:true,id:v.id,ship:v,spec:{model:v.model,length:v.length,beam:v.beam},
       label:tr('実体船','Player')+' · '+(v.alias||tr(v.label,v.enLabel)||tr('船舶','Ship'))});
   }
   for(const v of sim.traffic??[]){
-    if(!available(v))continue;
+    if(!cpuTowable(v))continue;
     list.push({ship:v,spec:v.spec,label:'CPU · '+(v.spec.naval?tr('艦艇','Vessel'):v.name||tr('船舶','Ship'))});
   }
   for(const e of list)e.distance=dist(sim.own,e.ship);
@@ -44,6 +61,7 @@ export function haltTug(s,reason){
 }
 export function tugPeer(s,e,sim,dt){
   const g=sim.ghosts?.find(g=>g.id===e.id&&g.solid);
+  if(g&&!canTow(g)){haltTug(s,'ineligible');return;}
   if(!g||!valid(g,g)||![g.vx,g.vz].every(Number.isFinite)||g.model!==e.spec.model||
     g.length!==e.spec.length||g.beam!==e.spec.beam||g.raft&&g.raft.phase!=='clear'||g.rate!==1){
     haltTug(s,'lost');return;
@@ -64,7 +82,7 @@ export function tugPeer(s,e,sim,dt){
   }
 }
 export function applyCpuMotion(s,e){
-  if(e.ghost||s.stopped)return;
+  if(e.ghost||s.stopped||!cpuTowable(e.ship))return;
   const t=s.target,v=e.ship;
   if(s.contact.force||s.line.tension)e.moved=true;
   if(!e.moved)return;

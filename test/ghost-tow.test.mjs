@@ -67,7 +67,7 @@ function controls(){
   };
   el.parentElement=el;return el;
 }
-async function scenario(t){
+async function scenario(t,receiver=ship,blocked=false){
   let tick=15000;
   const date=Date.now(),channels=new Set(),created=[],packets=[];
   t.mock.method(performance,'now',()=>tick);
@@ -86,36 +86,56 @@ async function scenario(t){
     const old=globalThis[key];globalThis[key]=value;
     t.after(()=>{if(old===undefined)delete globalThis[key];else globalThis[key]=old;});
   }
-  function start(x){
+  function start(x,hull=ship){
     const el=controls(),session=ghostSession(el),q=k=>el.querySelector('[data-ghost-'+k+']');
     const s={own:{...boat(),x},groundVx:0,groundVz:0};
     const pos=()=>{
       const p=s.asdAssist?.tug??s.own;
       return {lat:35-p.z/111195,lon:139+p.x/(111195*Math.cos(35*Math.PI/180))};
     };
-    const frame=()=>session.frame(s,s.asdAssist?spec:ship,pos,0,s.rate??1,!s.paused);
+    const frame=()=>session.frame(s,s.asdAssist?spec:hull,pos,0,s.rate??1,!s.paused);
     frame();q('local').checked=true;q('on').onclick();frame();q('share').checked=true;q('share').onchange();
     return {s,session,frame,q,bar:created.findLast(el=>el.className==='ghostTowHUD')};
   }
-  const a=start(70),b=start(0);
+  const a=start(70),b=start(0,receiver);
   await Promise.resolve();
   const step=(n=1)=>{for(let i=0;i<n;i++){tick+=320;assert.ok(!a.frame());assert.ok(!b.frame());}};
   step(3);
   const own=a.s.ghostSelf.id,other=b.s.ghostSelf.id;
   a.s.solidifyGhost(other);b.s.solidifyGhost(own);
-  a.s.asdAssist={tug:{...tug},id:other,connected:false,stopped:false,contact:{normal:420,shear:0}};
+  a.s.asdAssist={tug:{...tug,x:18+receiver.beam/2,z:-.3*receiver.length},id:other,connected:false,stopped:false,contact:{normal:420,shear:0}};
   step(2);
-  assert.equal(a.s.ghostSelf.id,own);assert.equal(a.s.ghostSelf.x,34);
+  assert.equal(a.s.ghostSelf.id,own);assert.equal(a.s.ghostSelf.x,18+receiver.beam/2);
   assert.equal(a.s.ghosts[0].solid,true);assert.ok(Math.abs(a.s.ghosts[0].x)<.02);
   assert.equal(b.s.ghosts[0].solid,false);
   assert.ok(b.bar.hidden);
   b.s.solidifyGhost(own);step(2);
-  assert.ok(!b.bar.hidden);
+  assert.equal(b.bar.hidden,blocked);
+  if(blocked)assert.ok(!packets.some(p=>p[1]===-2&&p[6]===1));
   assert.equal(b.s.own.harbourSway,0);
   assert.ok(!packets.some(p=>p[1]===-2&&p[9]));
   return {a,b,step,own,other,accept(){b.bar.items[1].onclick();step(3);assert.ok(a.s.ghosts[0].towAccepted);},
     wait(ms){tick+=ms;b.frame();}};
 }
+test('ordinary fishing boats receive no tug offer and cannot receive an impulse',async t=>{
+  const fishing={model:'fishing',length:18,beam:6};
+  const {a,b}=await scenario(t,fishing,true);
+  assert.ok(!a.s.ghosts[0].towAccepted);
+  for(const m of [push,pull])assert.equal(applyTow(b.s.own,fishing,0,v,a.s.asdAssist.tug,m,.1,true),false);
+  assert.equal(b.s.own.harbourSway,0);
+});
+test('consensual towing of a small recreational player remains possible',async t=>{
+  const {b,accept}=await scenario(t,{model:'pleasure',length:18,beam:6});
+  accept();assert.ok(b.s.own.harbourSway<0);
+});
+test('deploying gear cancels permission and protects a formerly assisted player',async t=>{
+  const {a,b,step,accept}=await scenario(t);
+  accept();const before={...b.s.own};
+  b.s.fisheryShare={method:'gill',deployed:true,range:90,buoys:[[10,20]]};
+  step(3);
+  assert.deepEqual(b.s.own,before);
+  assert.ok(b.bar.hidden&&!b.s.ghosts[0].solid&&!a.s.ghosts[0].towAccepted);
+});
 test('share, solidify and permission are separate; line supports a pull and can be refused',async t=>{
   const {a,b,step,accept}=await scenario(t);
   b.bar.items[2].onclick();step(4);

@@ -1774,7 +1774,7 @@ function run(){
       return;
     }
     if(!tugDrill.nearby(sim,ghosts)){
-      hint.textContent=tr('周囲に対象船がいません。CPU船に近づくか、共有中の船を実体化してください。','No eligible ships nearby. Approach CPU traffic or make a shared ship solid.');
+      hint.textContent=tr('周囲に対象船がいません。大型の商船などに近づくか、共有船を実体化してください。通常の漁船は対象外です。','No eligible ships nearby. Approach a merchant ship or make a shared ship solid. Fishing traffic is excluded.');
       return;
     }
     if(navMap.active)navMap.close();

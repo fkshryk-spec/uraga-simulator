@@ -16,6 +16,23 @@ test('nearby list contains only solid crews and active simulated hulls',()=>{
   assert.equal(hullInput(choices[0]).vx,0);
   assert.equal(hullInput(choices[1]).spec,spec);
 });
+test('ordinary and working fishing boats stay physical hazards, never tow targets',()=>{
+  const f=ship({spec:{...spec,model:'fishing'}}),v=ship(),s=createAsd({target:{spec}});
+  const broken={...f,towReason:'breakdown'},rescue={...f,towReason:'rescue'};
+  const cargo=ship(),ferry=ship({spec:{...spec,model:'ferry'}}),works=ship({spec:{...spec,model:'generic',workKey:'hopper'}});
+  assert.deepEqual(nearby([f,{...f,speed:2},broken,rescue,{...rescue,gearDeployed:true},
+    {...broken,fishingRun:{}},ship({aisType:30}),ship({sceneType:'fishing'}),
+    ship({spec:{...spec,length:20}}),ship({spec:{...spec,model:'pleasure'}}),cargo,ferry,works],
+    [player({model:'fishing'}),player({fisheryShare:{deployed:true}})]).map(e=>e.ship),
+    [broken,rescue,cargo,ferry,works]);
+  s.origin=v;
+  assert.equal(checkWorkingArea(s,{ship:v,spec},{traffic:[v,{...f,x:s.tug.x,z:s.tug.z}]}),'impact');
+  const [e]=nearby([rescue]);rescue.gearDeployed=true;s.contact.force=100;s.target.x=1;
+  applyCpuMotion(s,e);assert.equal(rescue.x,0);
+  const g=player(),[peer]=nearby([],[g]);asdLine(s,true);
+  tugPeer(s,peer,{ghosts:[{...g,fisheryShare:{deployed:true}}]},.1);
+  assert.equal(s.stopped,true);assert.equal(s.connected,false);
+});
 test('selecting a vessel never overrides its engine order or speed gate',()=>{
   const v=ship({speed:6.01*KNOT,dz:-6.01*KNOT}),copy={...v};
   const [entry]=nearby([v]), s=createAsd({target:hullInput(entry)});

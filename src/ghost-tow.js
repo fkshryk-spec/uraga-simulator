@@ -1,6 +1,7 @@
 // Optional anonymous tug assistance. Never accept a vector, position,
 // heading, command or collision result from the other player's simulation.
 import {createAsd} from './asd-physics.js';
+import {canTow} from './asd-targets.js';
 import {gl} from './ghost-language.js';
 import {KNOT} from './units.js';
 
@@ -26,7 +27,7 @@ export function readTow(row,a,id,now,wall=Date.now()){
     p.rate!==1||!slow(p,.008)||request<=0||grant<0||kind<0||kind>2||
     station<0||station>=stations.length||Math.abs(side)!==(station?1:0)||
     push<0||push>600||Math.abs(shear)>Math.ceil(.42*push)||pull<0||pull>695||pull&&!station||
-    kind===1&&!isTug(p)||kind===2&&!grant||kind!==1&&station||
+    kind!==0&&!canTow(p)||kind===1&&!isTug(p)||kind===2&&!grant||kind!==1&&station||
     (kind!==1||!grant)&&(push||shear||pull))return false;
   row.tow={time,request,grant,kind,station,side,push,shear,pull,at:now};
   return true;
@@ -35,6 +36,7 @@ export function readTow(row,a,id,now,wall=Date.now()){
 // Reconstruct fender normal, line lead and both lever arms relative to our
 // own hull. Existing local helm/engine integration provides water resistance.
 export function applyTow(boat,ship,heading,v,g,m,dt,showLine=false){
+  if(!canTow(boat,ship)||!canTow(g))return false;
   const {target:b,contact:c,line:l}=createAsd({
     tug:g,target:{spec:ship,heading,...v,yawRate:boat.yawRate||0},
     station:stations[m.station]||'mid',side:m.side||1
@@ -104,12 +106,12 @@ export function towControls(el,signal,notice){
     out=null;
     for(const g of list)g.towAccepted=false;
     const wall=Date.now();
-    const live=(g,r)=>g.solid&&!r.silenced&&g.rate===1&&slow(g,.008)&&
+    const live=(g,r)=>g.solid&&!r.silenced&&canTow(g)&&g.rate===1&&slow(g,.008)&&
       (!g.raft||g.raft.phase==='clear')&&now-r.at<=lease&&Math.abs(wall-g.time)<=maxSkew&&
       g.d<=(ship.length+g.length)/2+32;
     const fresh=m=>m&&now-m.at<=lease&&Math.abs(wall-m.time)<=maxSkew;
     if(!shared||!play||north||rate!==1||!slow(v)||hosted||s.ghostRaft||
-      (a?(!isTug(ship)||a.stopped||!a.id):(s.mooring||s.moored||s.dock||s.anchor||s.ended))){
+      (a?(!isTug(ship)||a.stopped||!a.id):(!canTow(s,ship)||!canTow(s.own,ship)||s.mooring||s.moored||s.dock||s.anchor||s.ended))){
       release();return;
     }
     if(pair&&(pair.sending!==!!a||a&&a.id!==pair.id||peers.get(pair.id)!==pair.row))release();

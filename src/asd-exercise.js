@@ -1,5 +1,5 @@
 import {createAsd,stepAsd,asdOrder,asdLine,asdLevels,syncAsdGeometry} from './asd-physics.js';
-import {tugTargets,trainingTargets,tugSpec,hullInput,tugPeer,haltTug,applyCpuMotion,checkWorkingArea} from './asd-targets.js';
+import {cpuTowable,tugTargets,trainingTargets,tugSpec,hullInput,tugPeer,haltTug,applyCpuMotion,checkWorkingArea} from './asd-targets.js';
 import {unproject} from './coordinates.js';
 
 const deg=n=>String((Math.round(n)+360)%360).padStart(3,'0')+'°';
@@ -13,6 +13,7 @@ const warnings={range:['取付点に近づいてください','Move closer to th
   limit:['曳索接続中 · 低速を維持','Line fast · keep speed low'],impact:['接触の危険','Unsafe approach'],overload:['曳索過負荷','Excessive tension'],
   outside:['作業範囲外','Outside working area'],shore:['岸に近すぎます','Too close to shore'],
   lost:['実体化・等倍・接続状態を確認','Check solid mode, normal speed and connection'],
+  ineligible:['曳船支援の対象外です','Not eligible for tug assistance'],
   released:['相手が支援を解除しました','Assistance declined or ended'],gone:['対象船がいません','Target unavailable']};
 
 // The launch-menu drill is isolated. At sea, an optional tug can assist
@@ -65,7 +66,7 @@ export function tugExercise(cover,tr,invalidate){
     exercise={...scene,own:{...cover.own,spec},frameRemainder:NaN,time:scene.time,asd:s,
       traffic:scene.traffic.filter(v=>v!==entry.ship),ghosts:[],visit:null,mooring:null,anchor:null};
     if(entry.ghost&&!voyage.ghosts?.some(g=>g.id===entry.id&&g.solid))haltTug(s,'lost');
-    if(voyage&&!entry.ghost&&!entry.ship.active)haltTug(s,'gone');
+    if(voyage&&!entry.ghost&&!cpuTowable(entry.ship))haltTug(s,'ineligible');
     const hazard=checkWorkingArea(s,entry,voyage);
     if(hazard)haltTug(s,hazard);
     if(voyage)voyage.asdAssist={id:entry.id,tug:s.tug,load:s.load,connected:false,line:s.line,contact:s.contact,stopped:true};
@@ -138,6 +139,7 @@ export function tugExercise(cover,tr,invalidate){
     find('Toggle').onclick=()=>{manual=!manual;if(!manual&&order==='manual')command('stop');sync();};
     find('Halt').onclick=()=>command('stop');
     find('Line').onclick=()=>{
+      if(voyage&&!entry.ghost&&!cpuTowable(entry.ship))haltTug(s,'ineligible');
       if(!s.connected&&entry.ghost){
         tugPeer(s,entry,voyage,0);
         if(!s.stopped){
@@ -165,6 +167,7 @@ export function tugExercise(cover,tr,invalidate){
     return true;
   },tick(dt){
     if(voyage){
+      if(!entry.ghost&&!s.stopped&&!cpuTowable(entry.ship))haltTug(s,'ineligible');
       Object.assign(voyage.asdAssist,{load:s.load,connected:s.connected,stopped:paused||s.stopped});
       const collision=session.frame(voyage,tugSpec,()=>unproject(s.tug),s.tug.heading,1,!s.stopped&&!paused);
       if(collision)haltTug(s,'impact');
