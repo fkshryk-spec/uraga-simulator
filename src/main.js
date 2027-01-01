@@ -37,6 +37,7 @@ import {navigationLights} from './navigation-lights.js';
 import tokyoShore from '../data/coast.json' with {type:'json'};
 import watchMarks from '../data/marks.json' with {type:'json'};
 import {daylight as observerSun} from './marks.js';
+import {setupPassage} from './passage-guide.js';
 import {setupRouteSignals} from './route-signals.js';
 import {drawVoyage} from './west-chart.js';
 import {noticeHud} from './marine-notices.js';
@@ -420,6 +421,7 @@ function run(){
   const water=waterPanel(()=>sim,tr,()=>{feedClock=-1;mapDirty=true;});
   const refreshEquipment=()=>{feedClock=-1;mapDirty=true;};
   const routeSignals=setupRouteSignals({getSim:()=>sim,tr,refresh:refreshEquipment});
+  const passage=setupPassage(()=>sim,tr,routeSignals.isDay,()=>{keys.clear();routeSignals.cancel();refreshEquipment();});
   const readout=setupBridgeReadout({$,t,tr,view,getSim:()=>sim,isEnglish:()=>en,
     openContact:id=>aisPanel.openFor(id),refresh:refreshEquipment});
   const anchors=anchorPanel(()=>sim,tr,refreshEquipment),tugs=tugPanel(()=>sim,tr,refreshEquipment);
@@ -597,7 +599,7 @@ function run(){
       toggleHold(true);$('hold').blur();
     }
   });
-  const hasModal=()=>!!sim?.tender||$('aidPanel').open||$('instrumentPanel').open||$('graphicsPanel').open||checkpoints.isOpen()||sim.atPark||anchors.dialog.open||tugs.dialog.open||launch.isOpen()||$('voyagePanel').open||manual.open||aisPanel.open||historyPanel.open||forecastDialog.open||water.open||$('hornPanel').open||$('creditPanel').open;
+  const hasModal=()=>passage.open||!!sim?.tender||$('aidPanel').open||$('instrumentPanel').open||$('graphicsPanel').open||checkpoints.isOpen()||sim.atPark||anchors.dialog.open||tugs.dialog.open||launch.isOpen()||$('voyagePanel').open||manual.open||aisPanel.open||historyPanel.open||forecastDialog.open||water.open||$('hornPanel').open||$('creditPanel').open;
   for(const dialog of [$('instrumentPanel'),forecastDialog,water,anchors.dialog,tugs.dialog,historyPanel,$('hornPanel')])dialog.addEventListener('close',()=>{keys.clear();last=performance.now();});
   function toggleHold(on){
     paused=on; keys.clear();

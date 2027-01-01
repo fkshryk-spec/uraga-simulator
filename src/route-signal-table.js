@@ -6,6 +6,7 @@
 const R='--.-', L='--..-', X='----', S='---.', P='---..';
 export const overtakingSignals={starboard:'-.',port:'-..'}; // 施行規則5条
 export const signalAreas={
+  nahaPort:['那覇港','Naha Port'],
   chibaPort:['千葉港','Chiba Port'],
   tokyoPort:['京浜港・東京区','Keihin / Tokyo'],
   kawasakiPort:['京浜港・川崎区','Keihin / Kawasaki'],
@@ -188,6 +189,12 @@ add('yokohamaPort','YOK',[
   ['2ON','第4区・扇島北','Ogishima N · section 4'],
   ['2AU','旭運河','Asahi Canal'],
   ['2SU','境運河','Sakai Canal']
+]);
+add('nahaPort','NAH',[
+  ['2N','那覇ふ頭・那覇軍港','Naha wharf / naval port'],
+  ['2S','新港ふ頭','Shinko wharf'],
+  ['2T','泊ふ頭','Tomari wharf'],
+  ['2U','浦添ふ頭','Urasoe wharf']
 ]);
 export const signalById=new Map(routeSignalTable.map(s=>[s.id,s]));
 

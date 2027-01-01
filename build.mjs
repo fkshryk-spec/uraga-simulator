@@ -139,7 +139,8 @@ for(const kind of ['depth','details']){
 }
 const run=bundleWithAreas((areaModule,roofModule,masks)=>{
   const result=spawnSync(binary,['src/main.js','--bundle','--format=iife','--minify','--charset=utf8','--target=es2022',
-    '--define:OBSERVER_PACK='+JSON.stringify(observer),'--define:NORTH_PACK='+JSON.stringify(north),'--define:OGATA_PACK='+JSON.stringify(ogata),'--define:ATATA_PACK='+JSON.stringify(atata),'--define:SHODO_PORTS='+JSON.stringify(shodoPorts),'--define:SHODO_SIGHTS='+JSON.stringify(shodoSights),'--define:NAGOYA_PACK='+JSON.stringify(nagoya),'--alias:#area-data='+areaModule,
+    '--define:OBSERVER_PACK='+JSON.stringify(observer),'--define:NORTH_PACK='+JSON.stringify(north),'--define:OGATA_PACK='+JSON.stringify(ogata),'--define:ATATA_PACK='+JSON.stringify(atata),
+    '--define:FISHERY_PACK='+JSON.stringify(modelLoader('fisheries','fishery-layer','fisheryLayer',{})),'--define:SHODO_PORTS='+JSON.stringify(shodoPorts),'--define:SHODO_SIGHTS='+JSON.stringify(shodoSights),'--define:NAGOYA_PACK='+JSON.stringify(nagoya),'--alias:#area-data='+areaModule,
     '--define:POLAR_PACK='+JSON.stringify(polar),'--define:YARD_MASKS='+JSON.stringify(masks),
     '--define:SITE_FORM_GLB='+JSON.stringify(Object.fromEntries(['kanmon','kure','tokyo','yokohama','chiba','uraga','haneda','gantry'].map(k=>[k,modelPack(k+'-scenes','surfaces')]))),
     '--define:ARIAKE_GLB='+JSON.stringify(modelPack('ariake','harbor')),
@@ -220,6 +221,8 @@ for(const name of JSON.parse(read('data/atlas-photos.json'))){
   writeFileSync('docs/atlas/'+name+'.webp',readFileSync('assets/atlas/'+name+'.webp'));
 }
 writeFileSync('docs/changelog.html',history);
+writeFileSync('docs/guide-tides.json',readFileSync('data/tide.json'));
+writeFileSync('docs/port-atlas.json',readFileSync('data/port-atlas.json'));
 writeFileSync('docs/reading-extra.json',moreReadings);
 writeFileSync('docs/index.html',html);
 writeFileSync('docs/.nojekyll','');
@@ -230,7 +233,7 @@ for(const file of readdirSync('docs/areas'))
   if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|rescue|mooring|fittings|bunker)|vehicles-[a-zA-Z0-9-]+|ise-scene|harbor-(visit-(fleet|launch|quay|stern)|winter-tools|ise-toba|ise-irago|scene|sakura-ports|ais-white|funako|oppama|yoshikura|tender|verny|service-yard|ariake|ondo|pier|kit|materials|atlantic|coastal|osaka|supply|britain|uraga)|models-scene|surfaces-((tokyo|kanmon|kure|yokohama|chiba|uraga|haneda|gantry)-scenes|marine|navigation(-west|-world)?|landform|iceform)|fleet-[a-zA-Z0-9-]+|cadets-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene|tokyo-port)|tokyo-port-scene|tatsumi-(quay|scene)|ryukyu-(scene|sakura-dem|sakura-nature|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 writeFileSync('docs/'+havana.file,harborCode);
 for(const file of readdirSync('docs/areas'))
-  if(/^(northland-(ne|nw|is|fk|cu|ak|uk|no|me|jp|af|sa|cn)|north-scene|atata-(scene|atata)|ogata-(scene|ogata)|shodoSights-scene|shodosights-sights|shodo-(scene|tonosho|ikeda|sakate|fukuda)|nagoya-(harbor|scene|sorami|kinjo|ncb|tcb|garden))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
+  if(/^(northland-(ne|nw|is|fk|cu|ak|uk|no|me|jp|af|sa|cn)|north-scene|fisheries-scene|atata-(scene|atata)|ogata-(scene|ogata)|shodoSights-scene|shodosights-sights|shodo-(scene|tonosho|ikeda|sakate|fukuda)|nagoya-(harbor|scene|sorami|kinjo|ncb|tcb|garden))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 for(const [file,body] of chartBodies)writeFileSync('docs/'+file,body);
 for(const file of readdirSync('docs/areas'))
   if(/^chart-(depth|details)-[a-f0-9]{16}\.js$/.test(file)&&!chartBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);

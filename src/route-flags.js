@@ -1,6 +1,7 @@
 import {portForm} from './pier-parts.js';
 import {selfIntent,contactIntent} from './route-signal-plan.js';
 import {paintHoist} from './route-flag-paint.js';
+import {drawOwnDress} from './full-dress.js';
 
 // Body geometry and signal textures are reused across contacts. No render
 // objects or live AIS references are retained on the replay state.
@@ -100,7 +101,8 @@ export function drawRouteFlags(T,sim,groups,day,bow,near=sim.traffic){
   const b=sim.own;
   const own=groups.get('own-'+b.spec.model);
   if(own?.visible){
-    const intent=sim.west?.route?.nahaEntry?{flags:sim.west.route.yamato?'2S':'2N'}:selfIntent(sim).row;
+    drawOwnDress(T,own,sim,day,bow);
+    const intent=sim.showIntentFlag?(sim.portHoist??selfIntent(sim).row):null;
     hoist(T,own,day>=.5&&!bow&&!sim.cover?intent:null,sim.time,day,rigs,sim.pilotStation ? .9 : 0);
     // H is a separate hoist. Appending H to a route signal changes its meaning.
     hoist(T,own,sim.pilotStation&&!bow&&!sim.cover?{flags:'H'}:null,sim.time,day,pilots);

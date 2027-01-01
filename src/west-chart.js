@@ -343,6 +343,12 @@ export function westChart(ctx,w,h,sim,en,zoom,full=false){
     for(const p of westernMarks){
       const a=x(p),b=y(p);
       if(a<0||b<0||a>w||b>h)continue;
+      if(p.type==='virtual'){
+        ctx.save();ctx.translate(a,b);ctx.rotate(Math.PI/4);ctx.setLineDash([3,2]);
+        ctx.strokeStyle='#86efff';ctx.strokeRect(-6,-6,12,12);ctx.restore();
+        if(m>.025)label(a,b-10,p.ais,'#86efff',10);
+        continue;
+      }
       ctx.fillStyle=({green:'#53fdac',red:'#ff765f',white:'#fdd984',striped:'#fff5e3'})[p.color];
       ctx.beginPath();ctx.arc(a,b,p.type==='lighthouse'?3.3:2.6,0,Math.PI*2);ctx.fill();
       if(p.color==='striped'){ctx.fillStyle='#fc5347';ctx.fillRect(a-1,b-2.5,2,5);}

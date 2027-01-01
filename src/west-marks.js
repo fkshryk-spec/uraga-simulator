@@ -17,10 +17,15 @@ function projectMark(m){
   return {...m,...project(m.lon,m.lat),light,rangeEstimate:true,baseHeight:m.height?m.height-11.585:0};
 }
 
+// JCG 6th district, Kurushima west entrance. Chart references only, no physical buoys.
+// https://www.kaiho.mlit.go.jp/06kanku/safety/kurushima-keiroshitei.html
+export const westVirtual=[['A',132+53/60+55/3600,34+9/60+24/3600],['B',132+55/60+5/3600,34+9/60+37/3600]]
+  .map(([id,lon,lat])=>({lon,lat,...project(lon,lat),type:'virtual',name:'来島海峡航路西口'+id+'（仮想AIS）',
+      ais:'V/KURUSHIMA-WEST-'+id,en:'V/KURUSHIMA-WEST-'+id}));
 export const westernMarks=[];
 export function prepareWesternMarks(){
   if(inventory.length&&!westernMarks.length)westernMarks.push(
     ...inventory.map(m=>projectMark(localiseOndoTower(m))),
-    ...mizushimaBuoys.map(projectMark),...ondoBuoys.map(projectMark));
+    ...mizushimaBuoys.map(projectMark),...ondoBuoys.map(projectMark),...westVirtual);
 }
 prepareWesternMarks();

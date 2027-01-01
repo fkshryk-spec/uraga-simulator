@@ -1,5 +1,7 @@
 import {raftView} from './ghost-raft-view.js';
 import {KNOT} from './units.js';
+import {callLabel} from './ghost-signals.js';
+import {gearLabel,gearMarkers} from './ghost-gear.js';
 // Ghosts are draw-only. Never add another player's boat to the AIS list,
 // pilot AI, forecast silhouettes or ship traffic that feeds collision tests.
 const civilian=new Set(('pleasure oceanYacht container cargo container400 container364 liner1912 ferry icebreaker pctc roro cable bunker95 cargoFerry121 ferry73 ferry144 ferry145 ferry199 cruise230 ferry224 coastal499 box499 oil499 cement499 bulk190 cape290 lng tanker jetfoil jetfoil30 passenger polarCruise fishing generalCargo jpCoaster utility tug survey vehicleCarrier shirahama').split(' '));
@@ -17,6 +19,7 @@ export function ghostView(T,scene,makeBoat,env,layer,offset,decode){
     prompt?.remove();prompt=null;selected=null;
   }
   function remove(rec){
+    rec.gear?.dispose();
     if(selected===rec)closePrompt();
     rec.boat.removeFromParent();rec.button.remove();
   }
@@ -53,6 +56,12 @@ export function ghostView(T,scene,makeBoat,env,layer,offset,decode){
       const start=action(english?'Come alongside':'目差し横付けを始める','ghostRaft',true);
       start.onclick=()=>{if(selected===rec&&rec.solid)state.beginGhostRaft(rec.id);closePrompt();};
       prompt.append(start);
+    }
+    if(state.silenceGhost){
+      const quiet=action(rec.silenced?(english?'Show signals':'この船の信号を表示'):
+        (english?'Hide signals from this ship':'この船の信号を非表示'),'ghostSilence',false);
+      quiet.onclick=()=>{if(selected===rec)state.silenceGhost(rec.id,!rec.silenced);closePrompt();};
+      prompt.append(quiet);
     }
     document.body.append(prompt);cancel.focus({preventScroll:true});
     return true;
@@ -106,6 +115,11 @@ export function ghostView(T,scene,makeBoat,env,layer,offset,decode){
         remove(rec);rec=null;
       }
       rec??=add(g,model);
+      rec.silenced=g.silenced;
+      if(g.fisheryShare?.deployed&&g.fisheryShare.buoys.length&&distance<3400){
+        rec.gear??=gearMarkers(T,scene);
+        rec.gear.update(x,z,g.fisheryShare.buoys);
+      }else if(rec.gear){rec.gear.dispose();rec.gear=null;}
       const {boat,button,parts}=rec;
       const solid=!!g.solid;
       if(rec.solid!==solid){
@@ -140,23 +154,29 @@ export function ghostView(T,scene,makeBoat,env,layer,offset,decode){
         rec.radius=Math.max(10,.34*g.beam*H*cam.projectionMatrix.elements[5]/Math.max(1,cam.position.distanceTo(boat.position)));
       }
       rec.caption=(g.alias?g.alias+' · ':'')+(english?g.enLabel||model:g.label)+'  ×'+(Number.isFinite(g.rate)?g.rate:1);
-      if(selected===rec&&(rec.caption!==rec.button.textContent||solid!==rec.wasSolid))closePrompt();
+      if(selected===rec&&(rec.caption!==rec.lastCaption||solid!==rec.wasSolid))closePrompt();
+      rec.lastCaption=rec.caption;
       rec.wasSolid=solid;
       v.set(x,.145*g.length+3,z).project(cam);
       button.hidden=true;
       if(hideLabels||v.z<0||v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1)continue;
       // Aliases are checked on both sides and rendered as text only.
-      const text=rec.caption;
+      const call=callLabel(g.signalCode,english),gear=gearLabel(g.fisheryShare,english);
+      const text=rec.caption+(gear?'\n'+gear:'')+(call?'\n'+(['','◖)) ','⚑ ','✦ '][g.signalCode]??'› ')+call:'');
       const title=solid?(english?'Return to ghost':'ゴーストに戻す'):(english?'Review collision settings':'実体化の確認');
       if(button.textContent!==text||button.title!==title){
+        button.style.whiteSpace='pre';
+        button.style.background=call?'#145464f5':gear?'#4c391bf0':'#08263de6';
         button.textContent=text;button.title=title;button.setAttribute('aria-label',text+' · '+title);
       }
-      const half=Math.min(W/2,g.alias?56+g.alias.length*4:61);
+      const half=Math.min(W/2,Math.max(g.alias?56+g.alias.length*4:61,gear||call?96:0));
+      const height=30+17*(Number(!!gear)+Number(!!call));
       const left=Math.round(Math.max(half,Math.min(W-half,(v.x+1)*W/2)));
       let top=Math.round((1-v.y)*H/2)-6;
-      for(let n=0;n<3&&tags.some(([u,w,k])=>Math.abs(left-u)<half+k+8&&Math.abs(top-w)<30);n++)top-=31;
-      if(top<29||tags.some(([u,w,k])=>Math.abs(left-u)<half+k+8&&Math.abs(top-w)<30))continue;
-      tags.push([left,top,half]);button.style.left=left+'px';button.style.top=top+'px';button.hidden=false;
+      const overlaps=([u,w,k,h])=>Math.abs(left-u)<half+k+8&&top>w-h&&top-height<w;
+      for(let n=0;n<3&&tags.some(overlaps);n++)top-=height+1;
+      if(top<height-1||tags.some(overlaps))continue;
+      tags.push([left,top,half,height]);button.style.left=left+'px';button.style.top=top+'px';button.hidden=false;
     }
     for(const [k,rec] of visible)if(!seen.has(k)){remove(rec);visible.delete(k);}
     if(s?.ghostRaft||s?.ghosts?.some(g=>g.raft&&g.raft.phase!=='clear'))rig??=raftView(T,scene,decode);

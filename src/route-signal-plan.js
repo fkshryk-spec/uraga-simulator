@@ -53,6 +53,13 @@ export function inTeachingArea(row,area){
 }
 export function selfIntent(sim){
   const p=unproject(sim.own),area=teachingArea(p);
+  if(sim.west?.route?.nahaEntry&&sim.routeSignalSelection?.area!=='nahaPort'){
+    const yamato=sim.west.route.yamato;
+    return {area:'nahaPort',eligible:true,port:true,row:signalById.get(yamato?'NAH-2S':'NAH-2N')};
+  }
+  if(sim.west?.route?.nahaEntry&&sim.routeSignalSelection?.area==='nahaPort'){
+    return {area:'nahaPort',eligible:true,port:true,choice:sim.routeSignalSelection.id,row:signalById.get(sim.routeSignalSelection.id)};
+  }
   if(!area)return {area:null};
   const selected=sim.routeSignalSelection;
   const choice=selected?.area===area?selected.id:'';

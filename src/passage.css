@@ -1,0 +1,63 @@
+#training #passageOpen,#passageTools{display:block;width:100%;background:#164459;color:#b3f5e8;font:bold 13px/1.4 system-ui;padding:6px;border:1px solid #578e9e66;border-radius:5px}
+#training:has(#passageOpen):not(.folded){overflow-y:auto;max-height:calc(100dvh - 171px)}
+#training.folded #passageOpen{display:none}
+#passageGuide{padding:0;background:#092435;color:#edf8fe;width:min(94vw,830px);height:min(91dvh,845px);max-height:94dvh;max-width:96vw;border:1px solid #56889788;box-shadow:0 30px 100px #001422aa;border-radius:17px;overflow:hidden;color-scheme:dark;font:15px/1.6 system-ui,sans-serif;margin:auto;text-align:left}
+#passageGuide[open]{display:flex;flex-direction:column}
+#passageGuide::backdrop{background:#00172499}
+#passageGuide :is(.pgHeader,.pgNav,.pgFooter,.pgActions,.pgSignal,.pgNumeric,.pgWhen,.pgSwitch,.pgBlasts,.pgSelectors){display:flex;gap:10px;align-items:center}
+#passageGuide .pgHeader{justify-content:space-between;padding:15px 21px 10px}
+#passageGuide h2,#passageGuide h3,#passageGuide p{margin:0}
+#passageGuide h2{font-size:21px;letter-spacing:.04em}
+#passageGuide h3{font-size:16px;margin-top:8px;color:#b0fff3}
+#passageGuide small,#passageGuide .pgNote{font:13px/1.52 system-ui;color:#b4cbd9}
+#passageGuide .pgNav{padding:0 15px;gap:3px;border-bottom:1px solid #355568}
+#passageGuide :where(.pgNav button,.pgHeader button,.pgActions>button,.pgTide button,.pgSelectors select,.pgTide input){font:inherit;color:#e4f3fc;min-height:36px;background:#14374c;border:1px solid #45687c;border-radius:7px;cursor:pointer;padding:6px 10px;line-height:1.4}
+#passageGuide .pgHeader button{width:40px;height:40px;padding:0;font-size:24px}
+#passageGuide .pgNav button{font-weight:650;color:#afcbdc;background:transparent;flex:1;border:0;border-radius:0;border-bottom:3px solid transparent;white-space:nowrap;padding:10px 0}
+#passageGuide .pgNav button[aria-pressed=true]{color:#81f6e2;border-bottom-color:#81f6e2}
+#passageGuide .pgContent{min-height:0;flex:1;overflow:auto;padding:18px 21px;overscroll-behavior:contain;display:block;overflow-wrap:anywhere}
+#passageGuide .pgContent>*,#passageGuide .pgTide>*{margin-bottom:12px}
+#passageGuide .pgSelectors{flex-wrap:wrap;gap:8px}
+#passageGuide .pgSelectors label{display:grid;min-width:110px;flex:1;color:#bad1df;font-size:13px;gap:4px}
+#passageGuide .pgSelectors label:last-child:not(:has(input)){flex:2}
+#passageGuide .pgSelectors :is(select,input){min-width:0;width:100%;max-width:100%;font-size:15px;text-overflow:ellipsis;white-space:nowrap}
+#passageGuide .pgSignal{border:1px solid #346373;border-radius:12px;padding:16px;background:linear-gradient(115deg,#143f53,#0e3043);gap:22px}
+#passageGuide .pgSignal canvas{width:56px;height:auto;border-left:2px solid #839eac;padding-left:3px}
+#passageGuide .pgSignal h3{font-size:19px;margin-top:0}
+#passageGuide .pgBlasts{flex-wrap:wrap;margin:7px 0;gap:8px}
+#passageGuide .pgBlasts div{display:flex;gap:3px}
+#passageGuide .pgBlasts i{font:700 12px/23px system-ui;background:#8bf0dd;color:#052536;text-align:center;border-radius:4px;width:35px}
+#passageGuide .pgBlasts .short{width:20px;border-radius:13px;background:#ffd597}
+#passageGuide details{border-top:1px solid #45637488;padding-top:10px}
+#passageGuide summary{color:#93e7da;font-weight:bold;cursor:pointer}
+#passageGuide details p{white-space:pre-line;margin-top:8px}
+#passageGuide .pgFooter,#passageGuide .pgActions,#passageGuide .pgWhen{flex-wrap:wrap}
+#passageGuide a{font-size:13px;color:#a7dcff;text-decoration:underline;text-underline-offset:3px}
+#passageGuide .pgActions label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+#passageGuide .pgActions input{width:19px;height:19px;accent-color:#87ead3}
+#passageGuide .pgContent .pgActions button.pgApply,#passageGuide .pgTide .pgSwitch button[aria-pressed=true]{color:#092535;background:#8cecd7;font-weight:700}
+#passageGuide .pgNumeric{background:#183a50;padding:10px;border-radius:8px;font-size:14px}
+#passageGuide .pgNumeric canvas{width:46px}
+#passageGuide .pgLibrary{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:7px}
+#passageGuide .pgLibrary div{padding:9px 0;background:#16374b;text-align:center;border-radius:8px;font-size:13px}
+#passageGuide .pgLibrary canvas{width:56px;display:block;margin:0 auto 5px}
+#passageGuide .pgTide strong,#passageGuide .pgSignal strong{display:block;color:#ffd18f;font-size:21px}
+#passageGuide .pgTide canvas{width:100%;border-radius:12px;background:#061d2b}
+#passageGuide .pgExtrema{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:5px;margin-top:12px;font-variant-numeric:tabular-nums}
+#passageGuide .pgExtrema button{text-align:left;font-size:14px}
+#passageGuide .pgSelectors [hidden],#passageGuide [hidden]{display:none!important}
+@media(max-width:600px){
+ #passageGuide{font-size:14px;width:96vw;height:95dvh}
+ #passageGuide .pgHeader,#passageGuide .pgContent{padding:12px}
+ #passageGuide .pgNav{padding:0 5px;gap:0}
+ #passageGuide .pgNav button{font-size:12px}
+ #passageGuide .pgSelectors label{min-width:100%}
+ #passageGuide .pgSignal{padding:10px;gap:12px}
+ #passageGuide .pgSignal h3{font-size:15px}
+ #passageGuide .pgBlasts i{width:26px}
+ #passageGuide .pgLibrary{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #passageGuide .pgLibrary div{font-size:11px}
+ #passageGuide .pgWhen{gap:4px}
+ #passageGuide .pgWhen :is(input,button){padding:4px;font-size:13px}
+}
+@media(max-height:550px){#passageGuide .pgHeader{padding:3px 15px}#passageGuide .pgHeader h2{font-size:16px;display:inline;margin-right:10px}#passageGuide .pgNav button{padding:4px}}

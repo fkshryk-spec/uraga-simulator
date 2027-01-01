@@ -3,6 +3,7 @@ import {connectGhosts,connectLocal} from './ghost-link.js';
 import {gl,labelControls} from './ghost-language.js';
 import {validAlias} from './ghost-alias.js';
 import {meetControls} from './ghost-meet.js';
+import {signalControls} from './ghost-signals.js';
 // No free text or user-selected asset names on the wire.
 const types=[
  ['cargo','貨物船'],['ferry145','フェリー'],['tanker','タンカー'],['container','コンテナ船'],
@@ -123,16 +124,19 @@ export function ghostSession(el,signal,tideAt){
   };
   let locate=null;
   const meeting=meetControls(el,q,()=>locate?.(),signal);
+  const signals=signalControls(el,signal,peers);
   labelControls(el,signal);
   window.addEventListener('uraga-language',()=>{button.textContent=enabled?gl('切断する','Disconnect'):gl('接続する','Connect');},{signal});
   let enabled=false,link=null,online=false,id='',owner,shipRef,lastSent=0,lastNotice='',expires=0,offline=!navigator.onLine;
   function notice(t){toast.textContent=t;toast.hidden=!t;expires=performance.now()+4200;}
   function describe(t){if(t!==lastNotice)status.textContent=lastNotice=t;}
   function detach(){
+    if(owner)delete owner.silenceGhost;
     if(owner){delete owner.solidifyGhost;delete owner.ghosts;delete owner.ghostRaft;delete owner.ghostSelf;delete owner.beginGhostRaft;}
     owner=null;shipRef=null;hud.show(null);reset=lastFrame=hosted=null;
   }
   function retire(){
+    signals.reset();
     document.querySelector?.('.ghostPrompt')?.remove();
     if(link&&id&&lastSent)link.send([id]);
     link?.close();link=null;online=false;id='';lastSent=0;peers.clear();
@@ -141,6 +145,7 @@ export function ghostSession(el,signal,tideAt){
   function receive(a){
     if(!Array.isArray(a)||a[0]===id||!keyOK(a[0]))return;
     if(a.length===1){peers.delete(a[0]);return;}
+    if(a[1]===-1){signals.receive(a);return;}
     const p=positionReport(a,Date.now());if(!p||!owner)return;
     const old=peers.get(p.id),now=performance.now();
     if(!old&&peers.size>=512)return;
@@ -149,12 +154,14 @@ export function ghostSession(el,signal,tideAt){
     if(d>90000){peers.delete(p.id);return;}
     const continuous=old&&p.model===old.next.model&&p.time-old.next.time<=(local.checked?15000:ttl)&&
       relative(old.next,p).d<=50+.045*(p.time-old.next.time)*Math.max(p.rate,old.next.rate);
-    peers.set(p.id,{next:p,prev:continuous?old.next:p,at:now,solid:!!(continuous&&old.solid),last:continuous?old.last:null});
+    peers.set(p.id,Object.assign(continuous?old:{silenced:old?.silenced,limit:old?.limit},
+      {next:p,prev:continuous?old.next:p,at:now,solid:!!(continuous&&old.solid),last:continuous?old.last:null}));
   }
   function connect(){
     if(!enabled||blocked()||link||!owner)return;
     id=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
     link=(local.checked?connectLocal:connectGhosts)(id,receive,v=>{
+      if(!v)signals.reset();
       online=v;if(!v){clearPair(owner?.ghostRaft?.id||hosted);lastFrame=null;peers.clear();if(owner)owner.ghosts=[];notice(gl('共有回線が切れました。単独で操船を続けます。',"Connection lost. Continuing solo."));}
     });
   }
@@ -166,6 +173,7 @@ export function ghostSession(el,signal,tideAt){
   }
   button.onclick=()=>{enabled=!enabled;update();};
   share.onchange=()=>{
+    if(!share.checked)signals.visible(false);
     if(!share.checked)clearPair(owner?.ghostRaft?.id||hosted,gl('共有停止 · 横付け解除','Sharing stopped · Raft released'));
     if(!share.checked&&link&&lastSent)link.send([id]);
     lastSent=0;
@@ -178,7 +186,7 @@ export function ghostSession(el,signal,tideAt){
     if(offline){retire();notice(gl('オフラインのため、取得済みの情報で操船を続けます。',"Offline. Sailing with cached data."));}
     else notice(gl('接続が戻りました。',"Back online."));
   };
-  const stop=()=>{terminate();hud.bar.remove();toast.remove();meeting.dispose();};
+  const stop=()=>{terminate();hud.bar.remove();toast.remove();meeting.dispose();signals.dispose();};
   window.addEventListener('offline',offlineChanged,{signal});
   window.addEventListener('online',offlineChanged,{signal});
   window.addEventListener('pagehide',terminate,{signal});
@@ -202,6 +210,9 @@ export function ghostSession(el,signal,tideAt){
     if(owner!==s||shipRef!==ship){
       if(owner)retire();
       owner=s;shipRef=ship;
+      Object.defineProperty(s,'silenceGhost',{configurable:true,value:(key,silent)=>{
+        const row=peers.get(key);if(row){row.silenced=!!silent;row.call=0;}
+      }});
       Object.defineProperties(s,{ghostRaft:{value:null,writable:true,configurable:true},beginGhostRaft:{value:begin,configurable:true},ghostSelf:{value:{},configurable:true},ghosts:{value:[],writable:true,configurable:true},solidifyGhost:{value:solidifyGhost,configurable:true}});
     }
     anchor=position();
@@ -211,6 +222,7 @@ export function ghostSession(el,signal,tideAt){
     connect();
     if(!online){describe(local.checked?gl('ブラウザー内で接続中','Connecting local tabs'):gl('公開回線に接続中 · 操船は継続できます',"Connecting to the public server · You can continue sailing"));s.ghosts=[];return false;}
     const msg=positionMessage(id,ship,anchor,heading/rad,rate,meeting.alias);
+    signals.visible(share.checked&&!!msg,now);
     meeting.draw(anchor,share.checked&&!!msg,now);
     const list=crewAt(peers,anchor,now,range.value==='all',local.checked?15000:ttl);
     const dt=play&&lastFrame!=null?Math.min(.35,(now-lastFrame)/1000):0;
@@ -247,6 +259,7 @@ export function ghostSession(el,signal,tideAt){
     }
     for(const g of list){
       const row=peers.get(g.id);
+      signals.decorate(g,row,now);
       g.solid=row.solid;
       let protectedPair=s.ghostRaft?.id===g.id&&s.ghostRaft.phase!=='approach';
       if(!s.ghostRaft&&g.solid&&g.raft?.id===id&&g.raft.phase!=='clear'&&(!hosted||hosted===g.id)){
@@ -268,10 +281,14 @@ export function ghostSession(el,signal,tideAt){
     Object.assign(s.ghostSelf,{id,length:ship.length,beam:ship.beam,heading,x:north?0:s.own.x,z:north?0:s.own.z});
     s.ghosts=list;
     const near=list.some(g=>g.d<600);
-    if(share.checked&&msg&&now-lastSent>=(near?300:step)){
+    if(share.checked&&msg&&(signals.pending||now-lastSent>=(near?300:step))){
       const output=shift&&shift!=='lost'?positionMessage(id,ship,anchor,heading/rad,rate,meeting.alias):msg;
       const action=s.ghostRaft?.phase==='depart'?{...s.ghostRaft,phase:'release'}:s.ghostRaft;
-      if(output)link.send(addDetail(output,anchor,v,action??(now<reset?.until?reset:null)));
+      if(output){
+        link.send(addDetail(output,anchor,v,action??(now<reset?.until?reset:null)));
+        const extra=signals.extra(output,s.fisheryShare);
+        if(extra)link.send(extra);
+      }
       lastSent=now;
     }
     const channel=local.checked?gl('ブラウザー内','Local tabs'):gl('公開回線','Public');

@@ -1,3 +1,4 @@
+import {fisheryView} from './fishery.js';
 import {netBuoyDisplay,nearestNetBuoy} from './net-buoys.js';
 import {makeWinterView} from './winter-view.js';
 import {rotorDisplay} from './rotor-display.js';
@@ -5,6 +6,8 @@ import {shodoTide} from './shodo.js';
 import {bayTransit} from './bay-transit.js';
 import {nagoyaTags} from './nagoya-navigation.js';
 import {ghostView} from './ghost-view.js';
+import {jetfoilFinish} from './jetfoil-finish.js';
+import {jetfoilSpray} from './jetfoil-spray.js';
 import {loadParts} from './pier-parts.js';
 import {hoseView} from './bunker-hose.js';
 import {receiverId} from './bunker-service.js';
@@ -334,6 +337,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const shipLights=navigationLights(scene);
   const works=drawWorks(scene,makeBoat);
   const ownWake=wake(scene,env.uniforms);
+  const foilPaint=jetfoilFinish(),foilSpray=jetfoilSpray(T,scene);
   const trails=Array.from({length:6},()=>wake(scene,env.uniforms,36));
   let orbit=0,zoom=1,pitch=0,overview=false;
   const look=bridgeLook();
@@ -421,6 +425,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     body.visible=true;
     const knots=(b.spec.model==='jetfoil30'?b.speed:Math.abs(b.speed))*(b.giveWayFactor??1)/KNOT;
+    if(id==='own-jetfoil30')foilPaint.paint(body);
     const lift=body.userData.setLift?.(knots)??0;
     body.userData.turnPaddles?.(b.speed,t);
     body.userData.setAnchored?.(b.navStatus===1||b.navStatus===5);
@@ -435,6 +440,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
 
   const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere();
   const labels=[],layer=document.getElementById('labels');
+  const fishingMode=fisheryView({scene,loadModelLayer});
   const players=ghostView(T,scene,makeBoat,env,layer,null,async pack=>(await modelTools()).decode(pack,readPack));
   const portsInView=harbourMarkers(layer);
   let inSight=[],labelled=[];
@@ -722,6 +728,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     showMemorial(offset,inBay&&dist(b,site)<9500,parked||b.spec.appearance!=='mikasa');
     env.land.position.y=-offset;
     scene.userData.tideOffset=offset;
+    fishingMode.draw(sim,offset,day,en,clean,!!sim.cover||!!film);
     streaming=shore(b,overview&&!bow,offset,reduced||detail===3,inBay&&!sim.cover);
     streaming=west.update(inBay&&!sim.cover?b:null,offset,sim.epoch+sim.time*1000,day,reduced||detail>=2,wave)||streaming;
     streaming=env.surface.updateYokosuka(inBay&&!sim.cover,b,reduced||detail>=2||(canvas.dataset.quality!=='high'&&Math.min(canvas.clientWidth,canvas.clientHeight)<540))||streaming;
@@ -745,6 +752,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     for(const body of groups.values())body.visible=false;
     const ownId='own-'+b.spec.model;
+    foilPaint.restore();
+    foilPaint.show(foil&&!sim.cover&&!parked,en);
     // Selecting a vessel in setup must not stream its voyage model.
     shipDetail=!sim.cover&&!parked&&!plan&&!renderer.compat;
     if(shipDetail){
@@ -1012,6 +1021,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(works(sim,shipDetail?fleet:null))streaming=true;
     if(sim.tender)ownWake(sim.tender,sim.tender.clock,sim.tender.phase==='ride');
     else ownWake(b,film?film.clock-13:sim.time,!parked);
+    foilSpray.update(foil&&!sim.tender&&!parked&&!sim.cover&&!renderer.compat?b:null,
+      film?film.clock-13:sim.time,reduced||detail>=2||canvas.dataset.quality==='light',groups.get(ownId));
     const near=[];
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -1175,6 +1186,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     },
     dispose(){
       try{
+        foilPaint.dispose();foilSpray.dispose();
         finished=true;rotors.dispose();patrol.dispose();players.dispose();harbor?.dispose?.();equipment?.dispose?.();fleet?.dispose?.();
         shibaura?.dispose?.();
         tokyoWorks?.dispose?.();
@@ -1188,6 +1200,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         osaka?.dispose?.();
         ryukyuHarbors?.dispose?.();
         if(decoder){hullSurface(null);decoder.dispose();}
+        fishingMode.dispose();
         cadets.dispose();
         west.dispose();hose.dispose();fittings.dispose();islandPorts?.dispose();
         portLayer?.dispose();

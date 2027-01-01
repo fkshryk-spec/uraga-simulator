@@ -21,6 +21,7 @@
 <meta name="twitter:image:alt" content="浦賀水道を北航するコンテナ船200m級のゲーム画面">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/src/reading.css">
+<link rel="stylesheet" href="/src/passage.css">
 </head>
 <body>
 <div id="loading">
@@ -283,6 +284,7 @@
  <div id="tideChoice" hidden><span data-en="Kurushima">来島</span><button id="flowarchive" data-en="Forecast">時刻連動</button><button id="flowN">北流</button><button id="flowS">南流</button></div>
  <div id="position" aria-label="緯度・経度"></div><div id="turnStatus"></div><div id="nearby" hidden></div><div id="raftsCue" hidden></div>
  <div id="voyageTools"><button id="radioOpen" data-en="VHF radio">国際VHF</button></div>
+ <button id="passageOpen" type="button" aria-haspopup="dialog" data-en="Passage · Tides · Signals">航路・潮・信号旗</button>
  <div id="hornBox">
   <button id="hornShort" aria-keyshortcuts="B" title="短音 約1秒（B）"><svg viewBox="0 0 24 24"><path d="M3 9h4l7-5v16l-7-5H3zM17 8q4 4 0 8m3-11q6 7 0 14"/></svg><span data-en="Short">汽笛 短音</span></button>
   <button id="hornLong" aria-keyshortcuts="Shift+B" title="長音 4.2秒（Shift+B）" data-en="Long">長音</button>
@@ -516,7 +518,7 @@
    <option value="auto" data-en="Auto · by vessel">自動（船種別）</option>
   </select>
  </div>
- <p id="graphicsInfo"></p><div id="ghostSettings"></div>
+ <p id="graphicsInfo"></p><button type="button" id="passageTools" data-en="Passage · Tides · Signals" aria-haspopup="dialog">航路・潮・信号旗</button><div id="ghostSettings"></div>
  <p data-en="Select a ship or its label to pin the target. Motion and CPA are simulated.">船体かラベルを押すと目標を固定します。相対方位は自船の船首基準です。針路・速力・最接近予測はシミュレーション上の値です。</p>
  <p id="sessionUnits" hidden data-en="Storage is unavailable. This setting lasts until you reload.">保存できないため、再読み込みまでの設定です。</p>
  <p data-en="All vessels start in NM by default. Auto uses NM for civilian vessels and yd for escorts. NM switches to metres below 0.10 NM. Depth, draft and UKC stay in metres.">初期設定は全船とも海里です。自動を選ぶと、民間船は海里、護衛艦はヤードで表示します。海里表示では0.10 NM未満をメートルに切り替えます。水深・喫水・船底余裕は常にメートルです。</p>

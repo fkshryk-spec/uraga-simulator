@@ -378,6 +378,7 @@ export function navigationChart(api){
       depths:layers.depths,numbers:layers.numbers,extra,details,minutes,traffic:layers.traffic,trails:layers.trails,
       full:true,mini:false,selected:target?.selected?target.ship:null};
     const result=drawNavigation(ctx,session,frame);
+    session.fisheryChart?.(ctx,frame);
     hits=result.hits;markHits=result.markHits;
     drawNotices(ctx,session,frame,root.querySelector('.ncBulletins'),isEnglish(),layers.alerts,focusNotices);
     overlays();readouts(result.guide,draft);

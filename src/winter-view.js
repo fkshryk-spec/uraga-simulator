@@ -1,6 +1,7 @@
 import {visitCameraStart,faceY4,toBay,localPoint,fleet,lineState,stationsAlong,fenderStations,skinGap} from './winter-call.js';
 import {tourPoint,tourView} from './winter-tour.js';
 import {winterLights} from './winter-lights.js';
+import {drawDress,dressKind,dressPhase} from './full-dress.js';
 import {applyWinterMarkings} from './winter-markings.js';
 // These are water particles, not solid hulls. The normal wake shader follows
 // the centre track. A separate pair of washes remains visible at zero way.
@@ -117,6 +118,7 @@ export function makeWinterView(T,scene){
       if(solid!==s.solid){
         solid=s.solid;
         guest.children.forEach(m=>{
+          if(!m.material)return;
           m.material.transparent=!solid;m.material.opacity=solid?1:.41;
           m.material.depthWrite=solid;m.material.needsUpdate=true;
         });
@@ -148,7 +150,13 @@ export function makeWinterView(T,scene){
           drape(34+i*2+j,pt(ship,i?3.54:2.10,k,i?5.4:8.85),{...q,y:3.51-offset},.36,.063,0xded8c9);
         }
       }
-      fx(sim,running,(sim.epoch+sim.time*1000-midnight)/1000);
+      const now=sim.epoch+sim.time*1000,yearTime=(now-midnight)/1000;
+      fx(sim,running,yearTime);
+      const scene=dressPhase(sim.dressScene,now,day);
+      // Existing year-end lights already cover the fleet for this interval.
+      const phase=scene==='lamps'&&yearTime>=-10800&&yearTime<3600?'off':scene;
+      fleet.forEach(({spec},i)=>drawDress(T,hulls[i],spec,dressKind(spec,true,true),phase,sim.time));
+      drawDress(T,guest,b.spec,'navy',s.solid?phase:'off',sim.time);
       const u=s.launch;
       pos(boat,u,.11+.065*Math.sin(gs*3),u.heading);
       for(let i=0;i<2;i++){

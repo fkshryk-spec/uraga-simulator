@@ -87,11 +87,11 @@ export function setupRouteSignals({getSim,tr,refresh}){
     const {row,eligible,choice,port}=state;
     const en=tr(false,true);
     const route=sim.zone?.id??sim.west?.bisanLane??sim.west?.channelRule?.id??(sim.west?.tide?.inRoute?'kurushima':null);
-    const key=[state.area,route,choice,row?.id,eligible,port,state.canOvertake,state.twoLong,day>=.5,en,sim.cover,sim.ended].join(':');
+    const key=[sim.portHoist?.flags,sim.portHoist?.ja,sim.showIntentFlag,state.area,route,choice,row?.id,eligible,port,state.canOvertake,state.twoLong,day>=.5,en,sim.cover,sim.ended].join(':');
     if(stamp===key&&previous===sim)return;
     stamp=key;previous=sim;area=state.area;
     cancel();
-    panel.hidden=!area||sim.cover||sim.ended;
+    panel.hidden=(!area&&!sim.portHoist)||sim.cover||sim.ended;
     if(panel.hidden)return;
     reporting.textContent=jpReporting(route,sim.own?.spec?.length,en);
     reporting.hidden=!reporting.textContent;
@@ -103,32 +103,42 @@ export function setupRouteSignals({getSim,tr,refresh}){
       select.add(new Option(flagText(d.flags,en)+'  '+tr(d.ja,d.en),d.id));
     }
     select.add(new Option(tr('該当なし','No matching intent'),'none'));
-    select.value=choice||row?.id||'';
+    if(sim.portHoist)select.add(new Option(tr('港の旗 · ','Port · ')+flagText(sim.portHoist.flags,en),'manual'));
+    select.value=sim.portHoist?'manual':choice||row?.id||'';
     if(!eligible)select.options[0].text=tr('表示対象外','Not applicable');
     select.disabled=!eligible&&area!=='bisan';
-    const name=tr(...signalAreas[row?.area??area]);
+    const name=tr(...(signalAreas[row?.area??area]??['港','Port']));
     const info=tr('行先の練習・掲揚区間は概略','Practice · Approximate display interval');
     const title=[name,info,row?flagText(row.flags,en)+' '+tr(row.ja,row.en):'',
       port?tr('港則法の進路信号は昼のみ','Port hoist by day only'):
         tr('100総トン以上・汽笛あり。総トン数不明時は練習表示','100 GT or above with whistle. Unknown GT is a practice display.')].join(' · ');
     panel.title=title;select.title=title;
     select.setAttribute('aria-label',name+' '+tr('行先信号','Route signal'));
-    canvas.hidden=!daytime||!row;
+    const active=sim.portHoist||row;
+    if(active){
+      const number=Number(active.id)?(en?'No. '+active.id:active.id+'号')+' · ':'';
+      const detail=daytime?flagText(active.flags,en):active.sounds?.length?
+        active.sounds.map(s=>Array.from(s,c=>c==='-'?tr('長','L'):tr('短','S')).join('')).join(' → '):tr('昼のみ','Day only');
+      reporting.textContent=[tr('参考 ','Guide ')+number+tr(active.ja,active.en)+' · '+detail,reporting.textContent].filter(Boolean).join(' / ');
+      reporting.hidden=false;
+    }
+    canvas.hidden=!daytime||!active;
     if(!canvas.hidden){
-      paintHoist(canvas,row.flags);
-      canvas.setAttribute('aria-label',flagText(row.flags,en)+' '+tr(row.ja,row.en));
+      paintHoist(canvas,active.flags);
+      canvas.setAttribute('aria-label',flagText(active.flags,en)+' '+tr(active.ja,active.en));
     }
     sounds.replaceChildren();
-    const list=availableSounds(state,day);
+    const list=availableSounds(sim.portHoist?{...state,row:null}:state,day);
     for(const {pattern,label} of list)sounds.add(new Option(tr(...label)+'  '+soundText(pattern),pattern));
     sounds.parentElement.hidden=!list.length;
-    if(!daytime&&port)label.textContent=tr('昼旗のみ','Day only');
+    if(!daytime&&(port||sim.portHoist))label.textContent=tr('昼旗のみ','Day only');
     sounds.setAttribute('aria-label',tr('汽笛信号を選択','Select whistle signal'));
     sounds.title=tr('━ 長音　● 短音。練習用。追越しの可否は別途確認','━ Long　● Short. Practice only. Check passing restrictions.');
     play.title=tr('選んだ汽笛信号を再生','Sound selected signal');
   }
   select.addEventListener('change',()=>{
     const sim=getSim();
+    sim.portHoist=null;
     sim.routeSignalSelection={area,id:select.value};
     update();refresh();
   });
@@ -139,6 +149,6 @@ export function setupRouteSignals({getSim,tr,refresh}){
   });
   for(const id of ['hornShort','hornLong'])document.getElementById(id)?.addEventListener('click',cancel,true);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
-  return {update,cancel};
+  return {update,cancel,isDay:()=>light>=.5};
 }
 

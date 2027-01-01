@@ -34,6 +34,10 @@ function prepare(s){
   return {name:s.name,lon:s.lon,lat:s.lat,mslCm:s.mslCm,time,value,slope};
 }
 const stations=[];
+export function stationReader(station){
+  const curve=prepare(station);
+  return ms=>ms>=start&&ms<=end?interpolate(curve,(ms-start)/60000).cm:null;
+}
 
 function interpolate({time,value,slope},minute){
   let i=0,j=time.length-1;

@@ -24,8 +24,8 @@ test('H旗は掲揚側が白、反対側が赤の等幅。旗幅は船型で決�
   assert(widths.every((width,i)=>width>0&&(!i||width>widths[i-1])));
 });
 
-test('施行規則別表第二43項、港則法の水島10・関門34・京浜40・千葉7種類',()=>{
-  assert.equal(signalById.size,134);
+test('施行規則別表第二43項、港則法の水島10・関門34・京浜40・千葉7・那覇4種類',()=>{
+  assert.equal(signalById.size,138);
   const counts={};
   for(const d of routeSignalTable){
     counts[d.area]=(counts[d.area]||0)+1;
@@ -34,7 +34,7 @@ test('施行規則別表第二43項、港則法の水島10・関門34・京浜40
     if(!isNaN(+d.id))assert.ok(d.sounds.length);
     else assert.equal(d.sounds.length,0);
   }
-  assert.deepEqual(counts,{tokyo:10,irago:3,akashi:4,bisan:22,kurushima:4,mizushima:10,kanmon:34,chibaPort:7,tokyoPort:11,kawasakiPort:14,yokohamaPort:15});
+  assert.deepEqual(counts,{tokyo:10,irago:3,akashi:4,bisan:22,kurushima:4,mizushima:10,kanmon:34,chibaPort:7,tokyoPort:11,kawasakiPort:14,yokohamaPort:15,nahaPort:4});
   assert.deepEqual(routeSignalTable.slice(17,39).map(s=>s.flags),
     '1P 1P 1S 1P 1P 1S 1S 1P 1C 2P 1C 1CS 1S 1S 1S 1P 1P 1P 1P 1P 1C 1C'.split(' '));
   assert.deepEqual(signalById.get('29').sounds,['----','--.-']);
@@ -92,6 +92,9 @@ test('3Dの旗は自船と他船に取り付け、日没で降ろし、翌日と
   const before=globalThis.document;
   try{
     globalThis.document={createElement:()=>canvas};
+    drawRouteFlags(T,sim,groups,1,false);
+    assert.equal(own.getObjectByName('routeHoist'),undefined);
+    sim.showIntentFlag=true;
     drawRouteFlags(T,sim,groups,1,false);
     assert.equal(own.getObjectByName('routeHoist').userData.flags,'1S');
     assert.equal(cpu.getObjectByName('routeHoist').userData.flags,'1P');
