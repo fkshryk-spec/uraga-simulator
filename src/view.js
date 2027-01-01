@@ -1,3 +1,4 @@
+import {readFinish} from './quay-finish.js';
 import {fisheryView} from './fishery.js';
 import {netBuoyDisplay,nearestNetBuoy} from './net-buoys.js';
 import {makeWinterView} from './winter-view.js';
@@ -19,6 +20,8 @@ import {kimitsuShed} from './kimitsu-shed.js';
 import {bayLandmarks} from './bay-landmarks.js';
 import {ariakeWaterfront} from './ariake.js';
 import {harbourMarkers} from './harbour-guide.js';
+import {islandMarkers} from './island-labels.js';
+import * as islandPanel from './island-panel.js';
 import {aircraftScene} from './air-scene.js';
 import {openRenderer,releaseRenderer,renderRatio,sailingBuffers,tryFullRenderer} from './webgl.js';
 import {makeCompatRenderer} from './compat-view.js';
@@ -128,6 +131,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const tools=document.getElementById('seaTools');
   let streaming=false;
   const scene=new T.Scene();
+  scene.userData.quayFinish={};
   const drawAircraft=aircraftScene(T,scene,canvas);
   const rotors=rotorDisplay(T,scene),scout=scoutDisplay(T,scene);
   let flightFrame;
@@ -455,6 +459,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   const fishingMode=fisheryView({scene,loadModelLayer});
   const players=ghostView(T,scene,makeBoat,env,layer,null,async pack=>(await modelTools()).decode(pack,readPack));
   const portsInView=harbourMarkers(layer);
+  const islandsInView=islandMarkers(layer,islandPanel);
   let inSight=[],labelled=[];
   // Use the hull's projected centre line for touch hits even on a single-pixel
   // silhouette. Never hit a ship behind the camera or outside the frustum.
@@ -509,7 +514,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
   document.getElementById('labels').append(locator);
   const updateTracks=seaTracks(scene,env.uniforms);
   const updateOwnTrack=ownSeaTracks(scene,env.uniforms);
-  function markers(candidates,sim,en,bow,yoko,{minutes,pending,available,count},guide) {
+  function markers(candidates,sim,en,bow,yoko,{minutes,pending,available,count},guide,visibility) {
     const own=sim.own;
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
@@ -664,13 +669,22 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       w,h,bow,plan,drawn,rects,panels:[status,ocean,contact],
       bottom:mobile?bottom:controls.getBoundingClientRect().top
     });
-    portsInView(sim,vector,vp,w,h,drawn,rects,blocked,mobile?bottom:controls.getBoundingClientRect().top,en,bow);
+    const base=mobile?bottom:controls.getBoundingClientRect().top;
+    portsInView(sim,vector,vp,w,h,drawn,rects,blocked,base,en,bow);
+    islandsInView.draw(sim,vector,vp,{w,h,drawn,rects,blocked,bottom:base,en,bow,plan,camera,visibility,candidates,marks:projectedMarks});
   }
 
   const drawNetBuoys=netBuoyDisplay(T,scene);
   const poseAt=renderPoses();
   let lastFleet=null;
   function draw(sim,bow,time,en,clean=false,showInterior=false) {
+    // The ordinary Izu voyage ends east of Mikura, facing south into open
+    // water. Frame the island only while the destination dialog is active.
+    // Do not change the saved helm view, ship position or navigation.
+    const mikura=sim.mode==='izuRun'&&sim.west?.arrived&&!sim.freeSailing&&
+      sim.west.route.chart?.toLocal(139+36/60+7/3600,33+52/60+28/3600);
+    if(mikura)bow=false;
+    readFinish(document,scene.userData.quayFinish,reduced||detail===3||document.getElementById('graphicsQuality')?.value==='light');
     lastSpec=sim.own.spec;
     const {own,traffic}=sim,wx=own.rig?.userWind?{...sim.feed.weather,wind:own.rig.ms,from:own.rig.from}:sim.feed.weather;
     const film=sim.atPark?departure(sim.filmClock??0,own,site):null;
@@ -681,7 +695,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const forced=sim.anchor?.override?sim.anchor.wind:own.rig?.userWind?null:env.windOverride;
     const from=sim.anchor?.override?sim.anchor.from:wx?.from;
     const wind=env.setWind(forced??wx?.wind??defaultWind,forced==null&&wx?wave:null,from,forced==null?wx:null);
-    const plan=overview&&!bow;
+    const plan=overview&&!bow&&!mikura;
     const inBay=!sim.west||sim.west.geography.mode==='bay';
     const wet=clamp(Math.sqrt(rain/18),0,1);
     const mist=1-T.MathUtils.smoothstep(visibility,500,8500);
@@ -781,7 +795,13 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const side=bow&&!film&&!clean?sightLabel(look,en):'';
     const direction=cabin?[side,en?'Bridge · estimated layout':'船橋 · 推定配置'].filter(Boolean).join(' · '):side;
     if(sight.textContent!==direction){sight.textContent=direction;sight.hidden=!direction;}
-    if(film){
+    if(mikura&&!film){
+      const yaw=Math.atan2(mikura.x-b.x,b.z-mikura.z);
+      const radius=Math.max(90,b.spec.length*2.25)*Math.max(1,1/camera.aspect);
+      camera.position.set(b.x-radius*Math.sin(yaw),10+radius*.095,b.z+radius*Math.cos(yaw));
+      camera.rotation.set(-.009,-yaw,0,'YXZ');
+      camera.fov=43;
+    }else if(film){
       const yaw=h+film.yaw*RAD;
       const radius=film.range*Math.max(1,1.4/camera.aspect);
       const d=radius*Math.cos(film.elevation);
@@ -1143,9 +1163,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     channelGuide(sim,camera,canvas,en,clean,plan,guide);
     nagoyaTags(sim,T,project,camera,canvas,en,clean);
     if(!clean) {
-      markers(near,sim,en,bow,offersWestExit(sim.mode),tracks,guide);
+      markers(near,sim,en,bow,offersWestExit(sim.mode),tracks,guide,visibility);
       if(sim.west)for(const node of locations)node.hidden=true;
-    }
+    }else islandsInView.hide();
   }
   // Keep the camera, hulls, clock and controls in this view. Render one
   // complete normal frame before replacing a working fallback canvas.
@@ -1220,7 +1240,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         osaka?.dispose?.();
         ryukyuHarbors?.dispose?.();
         if(decoder){hullSurface(null);decoder.dispose();}
-        fishingMode.dispose();
+        fishingMode.dispose();islandsInView.dispose();
         cadets.dispose();
         west.dispose();hose.dispose();fittings.dispose();islandPorts?.dispose();
         portLayer?.dispose();

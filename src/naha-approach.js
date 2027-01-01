@@ -6,7 +6,7 @@ export const yamatoPart=229;
 export const yamatoTitle=['那覇港　防波堤外側 → 倭口 → 新港ふ頭沖','Naha · offshore → Yamatokuchi → off Shinko Wharf'];
 export const yamatoNote=['新港第1防波堤の北側。オネベ瀬に注意。新港ふ頭沖までの推定経路。水深未確認・実航海不可。','North of Shinko No. 1. Onebe-se nearby. Simulated approach only. Depth unknown · not for navigation.'];
 export const isYamato=(id,part)=>id==='ryukyu'&&part===yamatoPart;
-export const fitsYamato=ship=>!!ship?.coastal499||ship?.appearance==='ferry73';
+export const fitsYamato=ship=>!!ship?.coastal499||ship?.appearance==='ferry73'||!!ship?.patrol&&ship.length<=73&&ship.draft<5;
 export const isNahaEntry=(id,part)=>id==='ryukyu'&&(part===nahaPart||part===yamatoPart);
 export const nahaFlags=[
   ['2N','那覇ふ頭','Naha Wharf'],['2T','泊ふ頭','Tomari Wharf'],['2S','新港ふ頭','Shinko Wharf'],

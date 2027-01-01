@@ -44,7 +44,7 @@ test('setup keeps the 200 m cover scenario and moves late-arriving civilian opti
 test('all playable ships appear in extras while the primary Uraga menu leads with civilian options',()=>{
   const primary=launchShips(fleet,false).map(o=>o.value);
   assert.deepEqual(primary,['container','cadetGinga','cadetSeiun','cadetNippon','cadetKaiwo',
-    'container364','container400','lng','cape290','roro','bunker95','cable','coastal499','box499','oil499','cement499','cargoFerry121','jetfoil30','ferry73','ropax','ferry144','ferry145','cruise230','ferry199','ferry224','tanker','vlcc','pleasure','patrol428','jplh150','jplh140','jpl120','jpl95','jpl89','jpm72','jpm56','jps46','jps50','jpc35','jpc30','jpc23','jcl20','usnsc','usopc','usfrc','escort']);
+    'container364','container400','lng','cape290','roro','bunker95','cable','coastal499','box499','oil499','cement499','izu118','cargoFerry121','jetfoil30','ferry73','ropax','ferry144','ferry145','cruise230','ferry199','ferry224','tanker','vlcc','pleasure','patrol428','jplh150','jplh140','jpl120','jpl95','jpl89','jpm72','jpm56','jps46','jps50','jpc35','jpc30','jpc23','jcl20','usnsc','usopc','usfrc','escort']);
   const playable=new Set(Object.values(situations).map(([id])=>id));
   playable.delete('asev');
   const extras=launchShips(fleet,true);

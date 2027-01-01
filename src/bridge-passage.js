@@ -53,7 +53,8 @@ function meshOverlap(b,p,height){
 // prohibit departure from a different bay just because a bridge is nearby.
 function restriction(b,p,boat,air,limit){
   if(b.nagoya)return nagoyaRestriction(air,b.nagoya,p.x,p.w);
-  if(b.ondo&&!ondoCivilian(boat.spec))return 'civil';
+  if(b.ondo&&!ondoCivilian(boat.spec)&&
+    !(boat.spec.model==='servicePatrol'&&boat.spec.patrol))return 'civil';
   if(b.entry!=null){
     // Stop deep models before reaching the strait's design depth band.
     if(boat.spec.draft>5)return 'draft';
@@ -170,7 +171,7 @@ export function crossingText(c,tr){
   const label=stop?tr('自動停止','Stopped'):tr('この先は通れません','Passage blocked ahead');
   const why=b.nagoya&&reason==='outside'?tr('模擬通航幅の外・橋脚注意','Outside model opening · Check piers'):
     b.nagoya==='central'&&reason==='height'?tr('高さ超過・客船は金城80・81の適合を確認','Too high · Check Kinjo 80 / 81 for cruise ships'):
-    reason==='civil'?tr('音戸瀬戸は民間船のみ','Ondo · civilians only'):
+    reason==='civil'?tr('音戸瀬戸は民間船・巡視船のみ','Ondo · civilians and patrol vessels only'):
     reason==='draft'?tr('本航路の整備水深 5 m','Design depth 5 m'):
     reason==='outside'?tr('公表幅の外','Outside published width'):
     reason==='leaf'?tr('開放中の橋の端','Open bridge leaf'):

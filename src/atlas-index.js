@@ -1,3 +1,5 @@
+import {sadoSites,sadoFits,sadoSite,sadoNote} from './sado-ports.js';
+import {izuSites,izuFits,izuPort} from './izu-ports.js';
 import {bayTrialLine} from './bay-trial-line.js';
 import {shodoStarts,shodoStart,shodoFits,shodoNote} from './shodo.js';
 import {nagoyaStarts,nagoyaStart,nagoyaGuide,nagoyaFit} from './nagoya-berths.js';
@@ -123,6 +125,16 @@ export function atlasCatalogue(){
       kind:port?'port':kindOf(p.name,zoneInfo?.route||p.name.includes('→')?'route':'area'),
       name:home?'浦賀水道':p.name,main:home,port});
   }
+  for(const s of sadoSites){
+    const [lon,lat]=s.line.at(-1);
+    add({uid:'local.sado-'+s.part,id:'sadoRun',part:s.part,portId:'sado-'+s.key,kind:'route',port:false,lon,lat,
+      name:s.name,en:s.en,full:'新潟県 佐渡島 佐渡 さど Sado '+s.name+' '+s.en,line:s.line,sado:s});
+  }
+  for(const s of izuSites){
+    const [lon,lat]=s.line.at(-1);
+    add({uid:'local.izu-'+s.key,id:'izuRun',part:s.part,portId:'izu-'+s.key,kind:'port',port:true,lon,lat,
+      name:s.name,en:s.en,full:'東京都 伊豆諸島 伊豆 いず Izu Islands '+(s.key==='aoga'?'小型船':'貨客船 118m 竹芝航路'),line:s.line,izu:s});
+  }
   for(const s of shodoStarts.filter(x=>!x.near&&!x.quay)){
     const [lon,lat]=s.tide?s.points[0]:s.points.at(-1);
     if(s.atata){
@@ -192,22 +204,28 @@ export function fits(item,key,mode='auto'){
   if(key.startsWith('cutter'))return '浦賀水道航路外の専用練習から選択';
   if((item.both||item.z&&item.z!=='jp')&&navalHull(ships[key]))return '軍艦は国内海域のみ選択できます';
   if(item.route){
+    if(ships[key]?.patrol&&['ne','nw'].includes(item.region))return '北極海航路の対象船外';
     const ship=fleet(item.region).find(s=>s.id===key);
     if(!ship)return '航路の対象船外';
     const port=item.terminal||(mode==='dock'?item.dockPort:null);
-    return apronIssue(port,ship)||limits({...item.defaults,ship},item.track).error||'';
+    // A patrol starts on the route, not on a dedicated oil or LNG berth.
+    const apron=ship.patrol&&mode!=='dock'&&apronLimits(port);
+    const offshore=(apron?.oil||apron?.gas)&&!(ship.draft>=port?.berth?.depth);
+    return (!offshore&&apronIssue(port,ship))||limits({...item.defaults,ship},item.track).error||'';
   }
   const ship=ships[key];
   if(!ship)return 'この航路の対象船外';
   if(item.main)return '';
+  if(!sadoFits(sadoSite(item.id,item.part),ship))return '佐渡・模擬岸壁の対象船外';
+  if(!izuFits(izuPort(item.id,item.part),ship))return '伊豆諸島・模擬岸壁の対象船外';
   const shodo=shodoStart(item.id,item.part);
   if(!shodoFits(shodo,key))return shodo.atata?'この便の対象船外':shodo.tide?'小型艇から鑑賞':'小豆島の練習船型を選択';
   if(!nagoyaFit(nagoyaStart(item.id,item.part),ship))return '模擬岸壁に対し全長・喫水超過';
-  if(isIseFerry(item.id,item.part))return key==='ferry73'?'':'73m級カーフェリー専用';
+  if(isIseFerry(item.id,item.part))return ship.patrol||key==='ferry73'?'':'73m級カーフェリー専用';
   if(isTane(item.id,item.part))return fitsTane(ship,item.part)?'':ships[taneShip(item.part)].name+'専用';
   if(isSakura(item.id,item.part)&&!fitsSakura(ship))return '桜島の模擬経路は全長175 m以下';
   if(item.portId==='uragaPort'&&!inletFits(ship))return '浦賀港は全長30 m・喫水2.5 m以下（模擬）';
-  if(item.alongside)return (['ropax','coastal499','escort','escort150'].includes(key)||item.id==='yoshikura'&&['cruise230','escort161','escort133'].includes(key))?'':'この地点では選べない船型です';
+  if(item.alongside)return ship.patrol||(['ropax','coastal499','escort','escort150'].includes(key)||item.id==='yoshikura'&&['cruise230','escort161','escort133'].includes(key))?'':'この地点では選べない船型です';
   if(item.portId==='tatsumi'&&!fitsTatsumi(ship))return '辰巳の模擬着岸範囲を超過';
   if(['ashibe','izuhara'].includes(item.portId)&&key==='cargoFerry121')return '芦辺経由の121 m級は選択不可';
   if(item.portId==='chiba'&&item.part===127&&!ship.coastal499)return '499総トン型限定';
@@ -218,7 +236,10 @@ export function fits(item,key,mode='auto'){
 }
 const isShukutsu=p=>p.terminal?.berth?.code==='shukutsu'||p.dockPort?.berth?.code==='shukutsu';
 export function detailsFor(p){
-  if(p.portId==='naha')return {size:'倭口練習は内航499総トン型・73m級カーフェリー',depth:'水深未確認・浅礁あり',
+  if(p.sado)return {size:sadoNote(p.sado,false),depth:'水深未確認',law:'進入線と岸壁は練習用の推定。実航海不可。',routeNote:'港内は手動操船。',source:'SADO-PORTS'};
+  if(p.izu)return {size:p.izu.key==='aoga'?'三宝港・物揚場54 m。小型船のみ':'伊豆諸島型貨客船ほか・模擬岸壁',
+    depth:'進入経路の水深未確認',law:'入港許否・港内規則は未確認。実航海不可。',routeNote:'手動で横付け。進入線と係留位置は推定。',source:'IZU-PORTS'};
+  if(p.portId==='naha')return {size:'倭口練習は内航499総トン型・73m級カーフェリー・小型の巡視船艇',depth:'水深未確認・浅礁あり',
     law:'進路表示は目的地別の模擬表示。実管制との接続なし。',routeNote:'唐口は那覇ふ頭へ、倭口は新港ふ頭沖へ。北側の従来コースは港内から。',source:'NAHA-ENTRY'};
   if(isShukutsu(p))return {size:shukutsu.practice,depth:shukutsu.reference,portNote:shukutsu.plan,routeNote:p.route?.note,
     law:'入出港条件・進入路水深は未確認。実航海不可。',source:'MURORAN'};
@@ -228,9 +249,9 @@ export function detailsFor(p){
   if(nagoyaStart(p.id,p.part))return {size:nagoyaStart(p.id,p.part).size||'航路通航',depth:'進入路水深未確認',law:'管制は模擬',routeNote:nagoyaGuide(nagoyaStart(p.id,p.part),false),source:'NAGOYA-BERTHS'};
   if(isCall(p.id,p.part))return {size:'8,000トン級・岸壁190 m（県資料）',depth:'岸壁 −9 m、進入路は未確認',
     law:'海象による変更を想定。運航可否・通報条件は未確認',routeNote:'経路・導灯位置は推定。実航海不可。',source:'AMAMI-CALLS'};
-  if(isTane(p.id,p.part))return {size:ships[taneShip(p.part)].name+'専用（模擬）',depth:'着岸地点の水深未確認',
+  if(isTane(p.id,p.part))return {size:ships[taneShip(p.part)].name+'・巡視船艇（模擬）',depth:'着岸地点の水深未確認',
     law:'出入港時の規制・運航可否は未確認',routeNote:'推定経路・港内は手動操船。岸壁位置は概略。',source:'TANE-PORTS'};
-  if(isIseFerry(p.id,p.part))return {size:'73m級カーフェリー専用（模擬）',depth:'港内水深未確認',law:'航路船を避航。横断時は対水12 kt制限の対象外。',routeNote:'経路は推定・大型船は模擬交通',source:'ISE-FERRY'};
+  if(isIseFerry(p.id,p.part))return {size:'73m級カーフェリー・巡視船艇（模擬）',depth:'港内水深未確認',law:'航路船を避航。横断時は対水12 kt制限の対象外。',routeNote:'経路は推定・大型船は模擬交通',source:'ISE-FERRY'};
   const f=p.place?harbourFacts(p.place).fields:{},dims=waterDimensions[p.id];
   const terminal=p.terminal,b=apronLimits(terminal),spec=terminal?.gulf?gulfDimensions[terminal.key]:terminal?.berth??null;
   const berth=b&&[b.gas?'LNG船のみ':b.oil?'タンカーのみ':'',b.buoy?'沖合一点係留':b.width?'模擬岸壁 '+b.width+' m':'',
@@ -248,6 +269,8 @@ const pierPhotos={"ドーバー":"pier-uk-calais-0","ティルベリー":"pier-u
 // Only provide dimensions for a specified reference. Free-text Japanese
 // quay descriptions may contain multiple berths with different limits.
 export function englishRows(p){
+  if(p.sado)return [['Passage',sadoNote(p.sado,true)],['Approach','Manual · estimated track and berth. Depth unverified.']];
+  if(p.izu)return [['Landing',p.izu.key==='aoga'?'54 m landing · small vessels only':'Simulated berth'],['Depth','Unverified'],['Approach','Manual · estimated track and berth. Not for navigation.']];
   if(p.portId==='naha')return [['Tokuchi','Naha Wharf · simulated traffic signal'],['Yamatokuchi','Off Shinko Wharf · 499 GT coaster or 73 m car ferry'],['North start','Already inside the port'],['Depth','Reefs · depth unverified. Simulated tracks. Not for navigation.']];
   if(isShukutsu(p))return [['Berth',hokkaidoLabels[shukutsu.practice]],['Reference',hokkaidoLabels[shukutsu.reference]],
     ['Development',hokkaidoLabels[shukutsu.plan]],['Tide','Current local level unverified'],

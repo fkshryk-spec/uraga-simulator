@@ -17,7 +17,12 @@ const civilian=[
  ['ferry','旅客フェリー',145,24,6.3,19,'ferry145'],['roro','RORO船',170,26,7.1,18,'roro'],
  ['whale','観鯨船',26,7,2.3,11,'utility'],['bulk','ばら積み船',190,30,10,14,'bulk190']
 ];
+import {seaPatrols} from './patrol-register.js';
 export function fleet(region){
+  const regular=civilFleet(region);
+  return polar(region)?regular:regular.concat(seaPatrols);
+}
+function civilFleet(region){
   if(region==='gulf')return [
     {id:'crude',name:'原油タンカー180m級',length:180,beam:32.2,draft:11,speed:15.3,model:'tanker'},
     {id:'lng',name:'LNG船290m級',length:289.5,beam:49,draft:11.9,speed:19.5,model:'lng'},
@@ -25,7 +30,7 @@ export function fleet(region){
   ];
   if(region==='me')return [
     {id:'shortsea',name:'沿岸貨物船',length:56,beam:10,draft:3.5,speed:12,model:'jpCoaster'},
-    ...fleet('gulf').filter(v=>v.id!=='crude'),
+    ...civilFleet('gulf').filter(v=>v.id!=='crude'),
     {...windLNG},
     {id:'suezmax',name:'スエズマックス原油船',length:274,beam:48,draft:16,speed:15,model:'tanker'},
     {id:'aframax',name:'アフラマックス原油船',length:245,beam:44,draft:14.7,speed:15,model:'tanker'},
@@ -33,7 +38,7 @@ export function fleet(region){
     {id:'product',name:'プロダクトタンカー',length:180,beam:32,draft:10.5,speed:14,model:'tanker'},
     {id:'container',name:'コンテナ船',length:200,beam:32,draft:11,speed:19,model:'cargo'}
   ];
-  if(region==='no')return [...fleet('ak').filter(v=>['cargo','cruise','tour','ferry','trawler'].includes(v.id)),{...iceShips.breaker,model:'icebreaker'}];
+  if(region==='no')return [...civilFleet('ak').filter(v=>['cargo','cruise','tour','ferry','trawler'].includes(v.id)),{...iceShips.breaker,model:'icebreaker'}];
   if(polar(region))return Object.entries(iceShips).filter(([id])=>region==='nw'?!['lng','bulk','tanker'].includes(id):id!=='supply')
     .map(([id,s])=>({...s,id,model:model[id]}));
   const local=region==='jp'?[['tuna','まぐろ漁船',25,5.4,2.1,10,'fishing'],['shortsea','小型貨物船',56,10,3.5,12,'jpCoaster'],['cruise230','クルーズ船230m級',230,29.8,6.7,20,'cruise230'],...civilian]:civilian;
@@ -42,7 +47,7 @@ export function fleet(region){
     .map(([id,name,length,beam,draft,speed,model])=>({id,name,length,beam,draft,speed,model}))
     .concat(['af','cn','sa','ak','uk'].includes(region)?[{...windLNG}]:[]);
 }
-export const shape=ship=>({pleasure:'oceanYacht',cruise:'polarCruise',tour:'polarCruise'})[ship.id]||ship.model||model[ship.id]||'generalCargo';
+export const shape=ship=>ship.patrol?ship.appearance:({pleasure:'oceanYacht',cruise:'polarCruise',tour:'polarCruise'})[ship.id]||ship.model||model[ship.id]||'generalCargo';
 export function offset(a,b){
   const x=wrap(b.lon-a.lon)*Math.cos((a.lat+b.lat)*.5*rad)*m,z=(a.lat-b.lat)*m;
   return {x,z,d:Math.hypot(x,z),heading:(Math.atan2(x,-z)/rad+360)%360};
@@ -99,6 +104,7 @@ export function limits(s,track){
   const {region,ship}=s;
   let {start,end}=s;
   const id=track.route.id;
+  if(ship.patrol&&polar(track.route.region))return {end,error:'北極海航路の対象船外'};
   if(/^jp-(miura|misaki)/.test(id)&&ship.length>40)return {end,error:'三崎・諸磯は小型船と漁船（40 m以下の模擬制限）。大型船は沖合で航行してください。'};
   if(region==='nw'&&ship.id==='container'&&!['nw-deep','nw-nome'].includes(id))return {end,error:'コンテナ船は北側の深い代替路とノーム沖だけの模擬設定です。'};
   if(/^(jp-(hario|lagoon)|af-(nile|niger))$/.test(id)&&ship.length>30)return {end,error:'狭い水路は全長30 m以下の小型船に限定（模擬）。'};
@@ -108,7 +114,7 @@ export function limits(s,track){
     const offshore=track.stages.findIndex(p=>p.name==='メキシコ湾');
     if(ship.id==='vlcc'&&track.route.key!=='loop'&&start<offshore)
       return {end,error:'喫水20 m級は港内対象外。海上原油港か、メキシコ湾以遠から出航してください。'};
-    if(track.route.exit==='west'&&end===track.stages.length-1&&ship.id!=='crude')
+    if(track.route.exit==='west'&&end===track.stages.length-1&&ship.id!=='crude'&&!ship.patrol)
       return {end,note:'この船型はコロン沖まで。模擬運河の旧閘門の寸法を超えます。'};
   }
   if(region==='fk'&&(ship.length>165||ship.beam>26||ship.draft>5.5)){

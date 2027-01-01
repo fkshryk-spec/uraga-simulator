@@ -7,6 +7,7 @@ import {apronShader} from './chiba-apron.js';
 import {addMarks} from './marks.js';
 import {fitLightGround} from './light-ground.js';
 import {baySea} from './uraga-sea.js';
+import {waterFinish,waterLight} from './quay-water.js';
 import {clamp} from './simulation.js';
 
 // A seamless, seeded height field. RG stores slopes and BA carries two
@@ -275,6 +276,7 @@ uniform float cloudCover;
 varying vec3 wp;
 varying vec2 normalSlope;
 ${baySea}
+${waterLight}
 void main() {
   vec3 eye=cameraPosition-wp;
   float d=length(eye);
@@ -352,6 +354,7 @@ void main() {
   deep=mix(deep,mix(vec3(.053,.43,.46),vec3(.18,.55,.493),banks.r),min(.78,banks.g*.64+banks.r*.78));
 #endif
 #endif
+  deep=transmittedBed(deep,p,slope,d,crestLight,overcast,rough);
   deep*=.9+.2*gust.b;
   deep=mix(deep,vec3(.118,.239,.261),.43*rough*rough+.24*overcast);
   deep*=mix(vec3(.11,.149,.224),vec3(1.),daylight);
@@ -397,6 +400,7 @@ void main() {
   col+=vec3(.007,.095,.078)*transmitted*(.30+.76*rough)*daylight;
   float shine=clamp(dot(r,sun),0.,1.);
   col+=surfaceSun(shine,r.y,rough,obscured,overcast,d,fres,chop.a,port);
+  col+=sunFlecks(shine,ripple.a,chop.a,d,overcast,obscured,rough);
   // White water forms on compressed crests and breaks into short patches,
   // becoming visible around 6 m/s. Coarse mip levels suppress far sparkle.
   float breaking=max(smoothstep(5.6,11.2,wind),smoothstep(.48,1.55,waveHeight));
@@ -603,10 +607,12 @@ void main(){
 }`;
 
 export function environment(scene,terrain,coast) {
+  const finish=waterFinish(T);
   const raw=typeof location==='undefined'?null:new URLSearchParams(location.search).get('wind');
   const param=raw?.trim()?Number(raw):NaN;
   let windSpeed=Number.isFinite(param)&&param>=0?clamp(param,0,30):8;
   const uniforms={
+    ...finish.uniforms,
     moonDir:{value:new T.Vector3()},
     tex:{value:makeSurfaceTexture()},spectral:{value:waveTile()},shore:{value:shoreTint(coast)},
     time:{value:0},hull:{value:new T.Vector4()},
@@ -636,6 +642,7 @@ export function environment(scene,terrain,coast) {
   const water=new T.Mesh(sheet,
     new T.ShaderMaterial({vertexShader:seaVertex,fragmentShader:sea,uniforms}));
   water.rotation.x=-Math.PI/2;
+  water.material.addEventListener('dispose',finish.dispose);
   scene.add(skyBox,water);
 
   let land,lightY,surface;
@@ -724,6 +731,7 @@ export function environment(scene,terrain,coast) {
   }
   return {uniforms,updateSky,lightY,skyBox,water,land,surface,motion,setWind,setDaylight,windOverride:Number.isFinite(param)&&param>=0?windSpeed:null,get wind(){return windSpeed;},
     update(camera,b,time,tender) {
+    finish.update(scene.userData.quayFinish,camera.position);
     const contact=uniforms.tenderWater.value;
     if(tender){
       const q=tender;

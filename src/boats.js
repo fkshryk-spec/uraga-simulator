@@ -21,6 +21,8 @@ import {civilFerry} from './civil-ferries.js';
 import {islandFerry} from './ferry145.js';
 import {cruise230} from './cruise230.js';
 import {overnightFerry} from './ferry199.js';
+import {izu118} from './izu118.js';
+import {transportHull,transportParts} from './transport.js';
 import {cargoFerry121} from './cargo-ferry121.js';
 import {hydrofoilMotion} from './jetfoil-view.js';
 import {hullEnamel,finishHull,topsidePaint} from './paint.js';
@@ -763,6 +765,8 @@ const models = new Map([
   ['escort133', [133, 16.3, escort133]],
   ...periodCarriers,
   // Preserve length, beam and air draft until the single Blender mesh arrives.
+  ['transport80',[80,17,g=>transportHull(g,false)]],
+  ['transport120',[120,23,g=>transportHull(g,true)]],
   ['opv90',[90.5,13.5,({hull,tube})=>{
     hull([[-45.25,.05,7.4,3],[-39,3.9,6.8],[-22,6.75,6.2],[8,6.75,5.3],[41,6.5,5.2],[45.25,5.8,5.2]],
       [[-.24,.78],[.03,.95,0x484f54],[1,1,0x838f99]],0x626e76);
@@ -851,6 +855,7 @@ const civilModels=new Map([
   ['passenger', [90, 18, ferry]],
   ['liner1912', [269.1,28.2,oceanLiner]],
   ['ferry', [79, 18, g => bayFerry(g, false)]],
+  ['izu118',[118,17,izu118]],
   ['cargoFerry121',[121,16.5,cargoFerry121]],
   // Small silhouette while the full Blender mesh streams in, also used offline
   // if a content pack is missing. Same envelope and air draft as the GLB.
@@ -1009,7 +1014,7 @@ for(const [target,list] of Object.entries({
   'traffic-tanker':'tanker fuel118 product180 icefuel175 suez274 afra245 vlcc330 jpVlcc bunker95',
   'traffic-vehicle':'vehicleCarrier pctc roro roropax170',
   'traffic-bulk':'bulk190 icebulk190 cape290',
-  'traffic-ferry':'ferry ferry73 ferry144 ferry145 ferry199 ferry224 cargoFerry121 shirahama passenger cruise230 polarCruise cruise279 icecruise129 whale26 liner1912 jetfoil jetfoil30',
+  'traffic-ferry':'ferry ferry73 ferry144 ferry145 ferry199 ferry224 izu118 cargoFerry121 shirahama passenger cruise230 polarCruise cruise279 icecruise129 whale26 liner1912 jetfoil jetfoil30',
   'traffic-cargo':'generalCargo general98 reefer105 coast56 icecargo109',
   'traffic-generic':'utility pleasure cable survey supply67 research72 research83',
   'traffic-gas':'lng lpg225 icegas299',
@@ -1060,6 +1065,7 @@ export function makeBoat(kind, length, beam, variant = 0) {
   const sx = beam > 0 ? beam / b : 1, sz = length > 0 ? length / l : 1;
   mesh.scale.set(sx, Math.sqrt(sx * sz), sz);
   group.add(mesh);
+  if(kind==='transport80'||kind==='transport120')transportParts(THREE,group,builder,paint,kind==='transport120');
   if(kind==='kurofune'){
     const flags=[false,true].map(anchored=>{
       const key=anchored?'sternEnsign':'gaffEnsign';

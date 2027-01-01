@@ -1,3 +1,7 @@
+import {openIsland} from './island-panel.js';
+import {sadoNote} from './sado-ports.js';
+import {beachPart} from './transport-landing.js';
+import {izuPreferred} from './izu-ports.js';
 import {bayTrialLine} from './bay-trial-line.js';
 import {planLegs} from './passage-plan.js';
 import {openPassageReview} from './passage-review.js';
@@ -21,7 +25,7 @@ import {showNavalPicker} from './naval-picker.js';
 import {periodKeys} from './carrier-register.js';
 import {isMerchant} from './dynamics.js';
 // These hulls have a dedicated northbound scenario, not a set of merchant voyages.
-const uragaChoices=merchantRoutes.concat(patrolRoutes,['escort150','escort133','escort161','escort248','opv90','lha257','usCarrierFord','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki',...periodKeys].map(key=>({key,scenario:key,route:'north'})),
+const uragaChoices=merchantRoutes.concat(patrolRoutes,['escort150','escort133','escort161','escort248','opv90','transport80','transport120','lha257','usCarrierFord','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki',...periodKeys].map(key=>({key,scenario:key,route:'north'})),
   {key:'escort',scenario:'north',route:'north'});
 import {limitNote,historicWarship} from './passage-rules.js';
 import ships from '../data/ships.json' with {type:'json'};
@@ -44,6 +48,8 @@ const url='https://github.com/uraga-sim-dev/uraga-simulator/blob/main/docs/globe
 const options=(el,set,top)=>el.replaceChildren(...(top?[new Option(tr(top),'')]:[]),...Object.entries(set).map(([k,v])=>new Option(tr(v),k)));
 const starts=p=>{
   if(p.kind==='view')return {'view':'鑑賞'};
+  if(p.sado)return englishMode()?{auto:'Full crossing',approach:'Enter harbour',quay:'Mooring practice'}:{auto:'出港から',approach:'入港から',quay:'岸壁前から係留練習'};
+  if(p.izu)return {auto:englishMode()?'Harbour approach':'港外から入港',quay:englishMode()?'Alongside practice':'岸壁前から係留練習',...(p.izu.key==='niijima'&&p.vessels.some(s=>s.id==='transport80')?{beach:englishMode()?'80 m · beach exercise':'輸送艦80m級・模擬着浜'}:{})};
   const sd=shodoStart(p.id,p.part);
   if(sd?.atata)return sd.stop?{auto:englishMode()?sd.en:sd.ja}:{auto:englishMode()?'Departure':'出港から',mid:englishMode()?'On approach':'入港手前から'};
   if(sd?.returning)return {auto:englishMode()?'Depart Shodoshima':'小豆島の港から',mid:englishMode()?'Near destination':'到着港の手前から'};
@@ -76,6 +82,8 @@ const starts=p=>{
   return modes;
 };
 function preferred(p){
+  if(p.sado)return p.sado.preferred;
+  if(p.izu)return izuPreferred(p.izu);
   if(shodoStart(p.id,p.part))return shodoStart(p.id,p.part).ship;
   if(nagoyaStart(p.id,p.part))return nagoyaStart(p.id,p.part).ship;
   if(isIseFerry(p.id,p.part))return 'ferry73';
@@ -88,6 +96,7 @@ function preferred(p){
     auckland:'ropax',wellington:'ropax',aomori:'ferry144',hakodate:'ferry144'})[p.id]??(['tatsumi','chiba','kimitsu'].includes(p.portId)?'coastal499':p.portId==='shibaura'?'ferry199':'container');
 }
 function title(p){
+  if(p.izu||p.sado)return englishMode()?p.en:p.name;
   if(regions[p.id]?.nz)return regions[p.id].label[englishMode()?1:0];
   if(shodoStart(p.id,p.part))return englishMode()?p.en:p.name;
   if(nagoyaStart(p.id,p.part))return englishMode()?p.en:p.name;
@@ -161,7 +170,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
       <button type="button" id="atlasCutter"></button>
       <input id="atlasSearch" type="search" autocomplete="off" placeholder="港・県名・海域・船種　/　Search" aria-label="場所・船種を検索">
       <div class="atlasFields"><select id="atlasRegion" aria-label="地域"></select><select id="atlasKind" aria-label="種類"></select></div>
-      <select id="atlasVessel" aria-label="船で絞り込む"></select>
+      <div class="atlasFields" id="atlasShipFilter"><select id="atlasVessel" aria-label="船で絞り込む"></select><button type="button" id="atlasPatrol" aria-pressed="false">巡視船のみ</button></div>
       <div class="atlasFields atlasBands"><select id="atlasSize" aria-label="選択する船の全長"></select><select id="atlasCourse" aria-label="標準航路の有無"></select></div>
       <nav id="atlasGroup" aria-label="保存と履歴"></nav>
      </div>
@@ -170,7 +179,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     </aside>
     <div class="atlasMap">
       <canvas id="atlasCanvas" aria-label="港と航路の地図。検索結果のボタンでも選択できます。"></canvas>
-      <div class="atlasZoom"><button id="atlasPlus" aria-label="拡大">＋</button><button id="atlasMinus" aria-label="縮小">−</button><button id="atlasReset">全域</button></div>
+      <div class="atlasZoom"><button type="button" id="atlasIslands">島名</button><button id="atlasPlus" aria-label="拡大">＋</button><button id="atlasMinus" aria-label="縮小">−</button><button id="atlasReset">全域</button></div>
       <span id="atlasTip" hidden></span>
       <small><a href="${url}" target="_blank" rel="noopener">Natural Earth</a>　模擬航路・実航海不可</small>
     </div>
@@ -219,12 +228,14 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   }
   const filterKey=(p,v)=>p.route?'sea.'+v.id+'@'+v.length:v.id;
   const getFleet=p=>p.kind==='view'?[]:p.route?ocean.get(p.region):vessels;
+  let patrolOnly=false;
   const matching=(p,v)=>{
+    if(patrolOnly&&!v.patrol)return false;
     const mode=$('Start').value,band=$('Size').value;
     if(band&&sizeBand(v.length)!==band)return false;
     if(p.portId==='naha'&&mode==='yamato'&&!fitsYamato(v))return false;
     if(p.route&&mode==='dock'&&fits(p,v.id,mode))return false;
-    if(mode==='dock'&&['chiba','kimitsu'].includes(p.portId)&&!v.coastal499)return false;
+    if(mode==='dock'&&['chiba','kimitsu'].includes(p.portId)&&!v.coastal499&&!(v.patrol&&v.length<=80&&v.draft<5))return false;
     if(p.main)return uragaChoices.some(r=>r.key===v.id&&r.route===(mode==='auto'?'north':mode));
     return true;
   };
@@ -232,7 +243,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     p.vessels=getFleet(p).filter(v=>!fits(p,v.id)&&(!p.main||uragaChoices.some(r=>r.key===v.id)));
     if(p.dockable&&!p.vessels.some(v=>!fits(p,v.id,'dock')))p.dockable=false;
     p.shipSearch=fold(p.vessels.map(v=>{
-      const category=v.periodExtra?'歴史 日本 軍艦 historical japan '+(v.carrierType==='carrier'?'空母 aircraft carrier':''):v.carrierPeriod?'歴史 日本 軍艦 空母 historical japan aircraft carrier':v.id==='usCarrierFord'?'軍艦 米国 アメリカ 空母 US aircraft carrier':v.id==='lha257'?'軍艦 米国 アメリカ 強襲揚陸艦 US LHA amphibious assault ship':v.id==='opv90'?'軍艦 英国 イギリス 哨戒艦90m級 哨戒艦90.5m級 UK OPV':v.cadet?(v.squareRig?'帆船練習船 sailing cadet ship':'汽船練習船 motor cadet ship'):'';
+      const category=v.periodExtra?'歴史 日本 軍艦 historical japan '+(v.carrierType==='carrier'?'空母 aircraft carrier':''):v.carrierPeriod?'歴史 日本 軍艦 空母 historical japan aircraft carrier':v.id==='usCarrierFord'?'軍艦 米国 アメリカ 空母 US aircraft carrier':v.id==='lha257'?'軍艦 米国 アメリカ 強襲揚陸艦 US LHA amphibious assault ship':v.transport?'軍艦 日本 輸送艦 Transport Japan':v.id==='opv90'?'軍艦 英国 イギリス 哨戒艦90m級 哨戒艦90.5m級 UK OPV':v.cadet?(v.squareRig?'帆船練習船 sailing cadet ship':'汽船練習船 motor cadet ship'):'';
       return [v.name,shipEnglish(v,p.route),v.length,(v.carrierPeriod||v.periodExtra)?'':v.id,category].join(' ');
     }).join(' '));
   }
@@ -260,7 +271,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     const why=p.why||(!v?englishMode()?'No suitable ship. Change the start or length filter.':'この条件で選べる船はありません。開始地点か全長を変更してください。':'');
     $('Reason').textContent=why||(englishMode()?'LOA '+v.length+' m · Beam '+v.beam+' m · Draft '+(v.draft??'—')+' m':'全長 '+v.length+' m　幅 '+v.beam+' m　喫水 '+(v.draft??'未確認')+' m');
     if(!why&&ships[v?.id]?.draftEstimate)$('Reason').textContent+=englishMode()?' (est.)':'（推定）';
-    if(['escort150','opv90','lha257','usCarrierFord'].includes(v?.id)&&!why)$('Reason').textContent+=englishMode()?' · Estimated handling':'　操船性能は推定';
+    if(['escort150','opv90','transport80','transport120','lha257','usCarrierFord'].includes(v?.id)&&!why)$('Reason').textContent+=englishMode()?' · Estimated handling':'　操船性能は推定';
     if((v?.carrierPeriod||v?.periodExtra)&&!why)$('Reason').textContent+=englishMode()?' · Period model · Reference dimensions, estimated handling · Japan only':'　歴史模型・諸元は参考値・操船性能は推定・国内限定';
     if(v?.patrol&&!why)$('Reason').textContent+=englishMode()?' · Helm only · pauses before contact. Ghost sharing is unavailable.':'　操船のみ・接触前に一時停止。ゴースト共有は対象外です。';
     $('Hull').disabled=!v||!!p.why;
@@ -276,12 +287,18 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     showNavalPicker($('Naval'),$('Hull').disabled||p.route?[]:p.vessels.filter(v=>matching(p,v)),$('Hull'),englishMode());
     $('Nearby').hidden=!p.terminal||p.vessels.length>0;
     const alt=callSites.find(s=>s.port===p.portId||s.key===p.portId);
-    if(alt){
+    if(p.sado){
+      $('Trip').textContent=sadoNote(p.sado,englishMode())+'\n'+(englishMode()?'Manual at both ports · estimated track':'両港の出入港は手動・経路と岸壁は推定');
+    }else if(p.izu&&$('Start').value==='beach'){
+      $('Trip').textContent=englishMode()?'Estimated beach exercise · stopped ship, open ramp to unload':'模擬着浜・停船からランプ展開と荷役。浜の形状・水深は推定';
+    }else if(p.izu){
+      $('Trip').textContent=(p.izu.key==='aoga'?(englishMode()?'Small craft only · 54 m landing':'物揚場54 m・小型船のみ'):(englishMode()?'Izu Islands · manual berthing':'伊豆諸島・手動接岸'))+'\n'+(englishMode()?'Estimated approach · depth unverified':'進入線・係留位置は推定。水深未確認');
+    }else if(alt){
       const other=(alt.key===p.portId)!==($('Start').value==='change'),i=alt.part-227,ix=englishMode()?1:0;
       $('Trip').textContent=other?callStarts[alt.part][ix]+'\n'+callInfo[i][ix]:
         regions.ryukyu.starts[140+i][ix]+'\n'+(ix?'Simulated approach · depth unverified':'推定経路・水深未確認');
     }else if(p.portId==='naha'&&$('Start').value==='yamato')$('Trip').textContent=yamatoTitle[englishMode()?1:0]+'\n'+
-      (englishMode()?'499 GT coasters or 73 m car ferry · Onebe-se · depth unknown':'内航499総トン型・73m級カーフェリー用。オネベ瀬に注意・水深未確認');
+      (englishMode()?'499 GT coasters, 73 m car ferry or small patrol boats · Onebe-se · depth unknown':'内航499総トン型・73m級カーフェリー・小型巡視船艇用。オネベ瀬に注意・水深未確認');
     else if(p.portId==='naha'&&$('Start').value==='tokuchi')$('Trip').textContent=nahaTitle[englishMode()?1:0]+'\n'+
       (englishMode()?'Simulated inbound signal · depth unverified':'入航信号は模擬・水深未確認');
     else if(regions[p.id]?.nz)$('Trip').textContent=nzHint[englishMode()?1:0];
@@ -302,7 +319,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
   function hullOptions(){
     const p=selected;
     if(!p)return;
-    const vs=p.vessels.filter(v=>matching(p,v));
+    const vs=p.vessels.filter(v=>matching(p,v)&&($('Start').value!=='beach'||v.id==='transport80'));
     const keepPatrol=p.main&&vs.find(v=>v.patrol&&v.id===$('Hull').value);
     const first=vs.find(v=>v.id===(p.portId==='naha'&&$('Start').value==='yamato'?'coastal499':preferred(p)))??vs[0];
     if(first)vs.splice(0,0,...vs.splice(vs.indexOf(first),1));
@@ -342,6 +359,14 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     }
     $('Info').hidden=p.kind==='view';
     options($('Start'),starts(p));
+    if(patrolOnly){
+      const control=$('Start');
+      for(const opt of control.options){
+        control.value=opt.value;
+        opt.disabled=!p.vessels.some(v=>matching(p,v));
+      }
+      control.value=[...control.options].find(o=>!o.disabled)?.value||'';
+    }
     if(p.portId==='naha'){
       const q=fold($('Search').value);
       if(/倭口|ヤマトクチ|やまとくち|yamatokuchi|新港ふ頭|那覇新港/.test(q))$('Start').value='yamato';
@@ -380,6 +405,11 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     }
   }
   function filter(keep=false){
+    $('Islands').textContent=english()?'Islands':'島名';
+    $('Islands').onclick=()=>openIsland(null,english(),row=>{if(state.scope!=='jp')scope('jp');map.focus({...row,port:true});});
+    $('Patrol').textContent=english()?'Patrol only':'巡視船のみ';
+    $('Patrol').title=english()?'Japan and abroad, excluding polar voyages. Local size limits apply.':'国内・海外に対応。北極・南極を除く。港ごとに船の大きさに制限があります。';
+    $('Patrol').setAttribute('aria-pressed',String(patrolOnly));
     $('Shibaura').hidden=state.scope==='foreign';
     $('Embassy').textContent=english()?'1860 · Voyage and coastal history (Japanese)':'幕末航路　1860年の港へ';
     $('Cutter').textContent=english()?'Cutter · 12 oars / sail':'カッター　航路外で漕ぐ・帆走する';
@@ -393,6 +423,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     cluster=null;
     list=all.filter(p=>(state.scope==='all'||p.both||p.kind==='view'||(p.z==='jp')===(state.scope==='jp'))&&
       (!z||p.z===z||z==='jp'&&p.both)&&(!kind||p.kind===kind)&&(!chosen||chosen.includes(p.uid))&&
+      (!patrolOnly||p.vessels.some(v=>v.patrol&&(!key||filterKey(p,v)===key)&&(!band||sizeBand(v.length)===band)))&&
       (!band||p.vessels.some(v=>sizeBand(v.length)===band))&&(!course||p.kind!=='view'&&p.hasStandard===(course==='yes'))&&
       q.every(t=>p.search.includes(t)||p.shipSearch.includes(t)));
     for(const p of list){
@@ -407,7 +438,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     const retain=keep&&selected&&list.includes(selected);
     const start=$('Start').value,ship=$('Hull').value;
     renderRows();select(retain?selected:list[0],false);
-    if(retain&&[...$('Start').options].some(o=>o.value===start)){
+    if(retain&&[...$('Start').options].some(o=>o.value===start&&!o.disabled)){
       $('Start').value=start;hullOptions();
       if([...$('Hull').options].some(o=>o.value===ship))$('Hull').value=ship;
       hullNote();
@@ -428,7 +459,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
 
     options($('Region'),Object.fromEntries(Object.entries(zones).filter(([z])=>next==='all'||(z==='jp')===(next==='jp'))),'地域');
     const choices=Object.entries(shipKeys).filter(([key])=>all.some(p=>
-      (next==='all'||p.both||(p.z==='jp')===(next==='jp'))&&p.vessels.some(v=>key===filterKey(p,v))));
+      (next==='all'||p.both||(p.z==='jp')===(next==='jp'))&&p.vessels.some(v=>(!patrolOnly||v.patrol)&&key===filterKey(p,v))));
     options($('Vessel'),Object.fromEntries(choices.sort(([a],[b])=>pickerRank(a)-pickerRank(b))),'船で絞り込む');
   }
   function scope(next){
@@ -444,6 +475,13 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     if(reset)scope('jp');else filter(true);
     dialog.scrollTop=0;
   }
+  $('Patrol').onclick=()=>{
+    patrolOnly=!patrolOnly;
+    const region=$('Region').value;
+    routeOptions(state.scope);
+    $('Region').value=region;
+    filter(true);
+  };
   $('Nearby').onclick=()=>{
     const p=all.find(q=>q.route===selected.route&&!q.port);
     if(!p)return;
@@ -491,6 +529,9 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     if(!p||$('Next').disabled)return;
     state.recent=[p.uid,...state.recent.filter(r=>r!==p.uid)].slice(0,24);persist();hide();
     if(p.kind==='view'){observe();return;}
+    if(p.sado){normal({id:p.id,part:p.part+(mode==='quay'?40:mode==='approach'?20:0),key:v.id});return;}
+    if(p.izu&&mode==='beach'){normal({id:p.id,part:beachPart,key:'transport80'});return;}
+    if(p.izu){normal({id:p.id,part:p.part+(mode==='quay'?20:0),key:v.id});return;}
     const alt=callSites.find(s=>s.port===p.portId||s.key===p.portId);
     if(alt){
       const other=(alt.key===p.portId)!==(mode==='change');

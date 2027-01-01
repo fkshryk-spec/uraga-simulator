@@ -54,7 +54,8 @@ test('Nine US energy origins connect to two different gates on the chart',async(
   }
 });
 test('No ULCV or military hull, no deep VLCC inland and no bypass to the historic locks',()=>{
-  assert.deepEqual(hulls.map(h=>h.id),['crude','lng','vlcc']);
+  assert.equal(hulls.filter(h=>h.patrol&&h.model==='servicePatrol').length,17);
+  assert.deepEqual(hulls.filter(h=>!h.patrol).map(h=>h.id),['crude','lng','vlcc']);
   for(const ship of hulls){
     const file=readFileSync(new URL('../assets/fleet/'+shape(ship)+'.glb',import.meta.url));
     assert.equal(file.toString('ascii',0,4),'glTF');

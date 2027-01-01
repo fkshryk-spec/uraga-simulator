@@ -90,6 +90,7 @@ export function setupBridgeInterior(button,notice,refresh,host=globalThis){
 
 // Both the phone buttons and the departure screens use one device setting.
 // Keep it separate from the voyage record, including when storage is blocked.
+import {quayControls} from './quay-finish.js';
 export function setupGraphics({$,t,tr,view,refresh},host=globalThis){
   const quality=$('graphicsQuality'),qualityKey='uraga.graphics.quality';
   const options=Array.from(quality.options);
@@ -137,6 +138,7 @@ export function setupBridgeReadout({$,t,tr,getSim,isEnglish,openContact,refresh,
   const dialog=$('instrumentPanel'),units=$('distanceUnits');
   const interior=setupBridgeInterior($('bridgeInterior'),$('interiorSession'),refresh);
   const updateQuality=setupGraphics({$,t,tr,view,refresh});
+  if(typeof document!=='undefined'&&document.querySelectorAll)quayControls(document,refresh);
   let targetId;
   const help=document.querySelectorAll('[data-distances]');
   function sync(){

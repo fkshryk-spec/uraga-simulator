@@ -46,9 +46,9 @@ test('the portal exposes only departure options, retaining directions, mode vari
   assert.equal(entries.get('local.yoshikura').main,false);
   assert.equal(entries.get('local.syowa').scope,'both');
   assert.deepEqual(entries.get('local.syowa').ships,['icebreaker']);
-  assert.deepEqual(entries.get('local.tobaFerry').ships,['ferry73']);
-  assert.deepEqual(entries.get('local.iragoFerry').ships,['ferry73']);
-  assert.deepEqual(entries.get('local.kagoshimaSouth').ships,['jetfoil30']);
+  assert.deepEqual(entries.get('local.tobaFerry').ships,['ferry73',...patrol.map(p=>p.id)]);
+  assert.deepEqual(entries.get('local.iragoFerry').ships,['ferry73',...patrol.map(p=>p.id)]);
+  assert.deepEqual(entries.get('local.kagoshimaSouth').ships,['jetfoil30',...patrol.map(p=>p.id)]);
   assert.ok(!entries.get('local.panama').ships.includes('container400'));
   assert.ok(!models.has('asev')&&!models.has('jetfoil'));
 });

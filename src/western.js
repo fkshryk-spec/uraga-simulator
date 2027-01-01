@@ -1,4 +1,5 @@
 import {atataMessage,atataPier} from './atata-route.js';
+import {approachPatrol} from './patrol-register.js';
 import {shodoStart,shodoFits} from './shodo.js';
 import {shodoPolygons,shodoTrip} from './shodo-water.js';
 import {shodoCurrent} from './shodo-current.js';
@@ -17,6 +18,9 @@ import {isNahaEntry,nahaEntry,isYamato,fitsYamato,yamatoNote,yamatoReefs} from '
 import {isTane,taneShip,taneCrossing,fitsTane} from './tane-route.js';
 import {viaAshibe} from './offshore.js';
 import {ikiAids} from './iki-ports.js';
+import {sadoSite,sadoApproach} from './sado-ports.js';
+import {beachPart,landingExercise} from './transport-landing.js';
+import {izuPort,izuApproach} from './izu-ports.js';
 import {prepareOffshore,initOffshore,offshoreZone,offshoreInfo,seedPassage,groupDeparture} from './passage-ocean.js';
 import {savedWeather} from './preset.js';
 import {westWeather as weather,westCoast as raw,world} from '#area-data';
@@ -188,7 +192,7 @@ function currents(sim,ms,x,z){
       if(fraction>=v.quarter/4&&fraction<(v.quarter+1)/4)v.quarter++;
       v.started=v.quarter>3;
     }
-    if(sim.mode!=='ikiTsushima'&&sim.mode!=='ryukyu'&&!sim.freeSailing&&!regions[sim.mode].port&&(!v.loop||v.started)&&
+    if(!v.route.izu&&!v.route.sado&&sim.mode!=='ikiTsushima'&&sim.mode!=='ryukyu'&&!sim.freeSailing&&!regions[sim.mode].port&&(!v.loop||v.started)&&
       (v.loop||v.nav.i===v.path.length-1)&&dist(own,v.path.at(-1))<(v.route.iseFerry?80:220))v.arrived=true;
     const i=v.nav.i,a=v.path[i-1],b=v.path[i];
     const along=course(a,b);
@@ -324,7 +328,7 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
     const terminal=nagoyaStart(mode,part);
     if(terminal)route=nagoyaRoute(route,terminal,ships[ship]);
     else if(isIseFerry(mode,part)){
-      if(ship!=='ferry73')throw new RangeError('73m級カーフェリー専用です');
+      if(ship!=='ferry73'&&!ships[ship].patrol)throw new RangeError('73m級カーフェリー専用です');
       route=iseCrossing(route,part);
     }else if(part===nagoyaDeparture.part){
       route={...route,name:nagoyaDeparture.ja,en:nagoyaDeparture.en,fromNagoya:true,
@@ -339,7 +343,7 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   if(exercise)route=alongsideRoute(route,exercise,ships[ship]);
   const chibaQuay=mode==='chiba'&&part===127;
   if(chibaQuay){
-    if(!ships[ship].coastal499)throw new RangeError('千葉中央ふ頭の接岸開始点は内航499型用です');
+    if(!ships[ship].coastal499&&!approachPatrol(ships[ship]))throw new RangeError('千葉中央ふ頭の接岸開始点は内航499型用です');
     // Follow the OSM waterfront in the same local metric plane as collision.
     const dezu=scene==='dezu'&&ship==='oil499';
     const a=dezu?project(140.10546,35.59346):project(140.101652,35.593919);
@@ -355,7 +359,7 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   }
   const kimitsu=mode==='bayKisarazu'&&part===kisarazuPart;
   if(kimitsu){
-    if(!ships[ship].coastal499)throw new RangeError('木更津港・全天候岸壁の開始地点は内航499型用です');
+    if(!ships[ship].coastal499&&!approachPatrol(ships[ship]))throw new RangeError('木更津港・全天候岸壁の開始地点は内航499型用です');
     route={...route,points:kisarazuApproach,kimitsu:true};
   }
   // Keep the same coast and unchanged launch positions for original starts.
@@ -372,7 +376,18 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
     if(mode==='ikiTsushima'&&viaAshibe(part)){
       chart={...chart,...chart.ashibe,viaAshibe:true};
     }
-    const points=part===17&&chart.fromDjibouti||part===18&&chart.fromMandeb||part===1&&chart.alternate||chart.route;
+    if(mode==='izuRun'&&part===beachPart){
+      if(ship!=='transport80')throw new RangeError('着浜練習は輸送艦80m級のみ');
+      route={...route,izu:landingExercise(voyageProjection(mode)),name:'新島・模擬着浜',en:'Niijima · practice beach'};
+    }
+    const site=izuPort(mode,part);
+    if(site){
+      const izu=izuApproach(site,part,ships[ship],voyageProjection(mode));
+      route={...route,izu,name:site.name,en:site.en};
+    }
+    const sa=sadoSite(mode,part);
+    if(sa)route={...route,sado:sadoApproach(sa,part,ships[ship],voyageProjection(mode)),name:sa.name,en:sa.en};
+    const points=route.sado?.points||route.izu?.points||part===17&&chart.fromDjibouti||part===18&&chart.fromMandeb||part===1&&chart.alternate||chart.route;
     route={...route,points,chart:{...chart,original:chart.route,route:points,showLanes:true,toLocal:voyageProjection(mode).local}};
   }
   const {geography,index}=route.chart?chartCoast(route.chart,mode):sd?shodoCoast(sd.atata):westCoast();
@@ -442,7 +457,7 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   const limit=mode==='suez'||mode==='redSea'&&part===1?(ships[ship].model==='tanker'&&ships[ship].draft>44*.3048?14:16)/1.852:
     mode==='bosporus'||mode==='dardanelles'||mode==='redSea'&&part===2||mode==='blacksea'&&route.points[j][1]<=41.2257?10:null;
   if(mode==='aden'&&part<2)epoch=Math.floor(epoch/86400000)*86400000+60000*groupDeparture(part,groupKnots);
-  const knots=sd?(sd.tide||sd.quay||sd.stop?0:sd.near||sd.returning?4:sd.atata?3:8):route.nagoya?(route.nagoya.face?0:5):route.iseFerry?(part>=185?13:4):route.sakura?3:route.tane?(ship==='jetfoil30'?3:4):mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
+  const knots=route.sado?(route.sado.quay?0:3):route.izu?(route.izu.quay?0:route.izu.site.key==='aoga'?2:4):sd?(sd.tide||sd.quay||sd.stop?0:sd.near||sd.returning?4:sd.atata?3:8):route.nagoya?(route.nagoya.face?0:5):route.iseFerry?(part>=185?13:4):route.sakura?3:route.tane?(ship==='jetfoil30'?3:4):mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
   const startHeading=route.initialHeading??heading;
   const own=setCruise(createBoat(ships[ship],pos.x,pos.z,startHeading),mode==='syowa'?[6,5,6.65,0,3][part]:kimitsu?2:exercise?.approach?2:chibaQuay||exercise?0:knots);
   if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;

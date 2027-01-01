@@ -13,6 +13,7 @@ import {watchMap} from './watch-map.js';
 import {cubaStops,cubaFit,cubaBounds,nearCuba,inCuba,cubaClear} from './watch-cuba.js';
 import {camera,clamp,mercator,latitude,longitude,wrap,metres,motion,trackPoints} from './watch-geo.js';
 import {prepareHull,visibleHulls,pickHull,drawHulls,drawNames,drawTrack,labels,colors} from './watch-vessels.js';
+import {islandMap,islandHit,openIsland} from './island-panel.js';
 import {watchScene} from './watch-scene.js';
 import {automatic,openRecords} from './atlas-store.js';
 import {worldControls} from './world-voyage.js';
@@ -97,7 +98,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   tr.html(root,tr=>`
   <canvas id="obsCanvas" tabindex="0" aria-label="${tr('世界の船舶・観賞モード','World vessel viewer')}"></canvas>
   <div id="obsArea" class="glass row"><b>${sailing?tr('世界航行','World sailing'):tr('世界の海','Oceans')}</b>
-   ${sailing?'':'<button id="obsEarth">'+tr('地球儀','Globe')+'</button><button id="obsTour" aria-pressed="false">'+tr('海峡ツアー','Tour')+'</button>'}
+   ${sailing?'':'<button id="obsIslands">'+tr('島名','Islands')+'</button><button id="obsEarth">'+tr('地球儀','Globe')+'</button><button id="obsTour" aria-pressed="false">'+tr('海峡ツアー','Tour')+'</button>'}
    <select id="obsPlace" aria-label="${tr('海域','Area')}"></select>
    <button id="obsMove">${tr('移動','Go to')}</button><button id="obsRefresh" title="${tr('この範囲でAISを再取得','Refresh visible AIS')}">↻</button>
    ${sailing?'':'<button id="obsHistory">'+tr('AIS履歴','Replay')+'</button><button id="obsAirRoutes">'+tr('世界空路','Air routes')+'</button>'}
@@ -199,7 +200,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   }
   const minimum=()=>globe?earthZoom(canvas.clientWidth,canvas.clientHeight):Math.max(1,Math.log2(canvas.clientWidth/512)+.1);
   const departures=globeAreas.concat(points.filter(p=>p.major&&p.id));
-  let idle=!!globe,selectedPlace,projection,labelAt,launchPlace,tour=-1,tourDue=0;
+  let idle=!!globe,selectedPlace,projection,labelAt,islLabels,launchPlace,tour=-1,tourDue=0;
   let blockers=[],lastLayout='',lastLayoutAt=0,backgroundState;
   const path=[0,10,15,16,17,24,25,9,4,7,...points.filter(p=>p.id&&!p.major).map(p=>p.i)];
   function stopTour(){
@@ -412,6 +413,8 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
         lastLayout=layout;lastLayoutAt=now;
       }
       const avoid=hits.filter(p=>p.length>10).map(p=>[p.x-14,p.y-14,p.x+14,p.y+14]);
+      islLabels=islandMap(ctx,{lon:longitude(cam.x),lat:latitude(cam.y),w:cam.width,h:cam.height,
+        scale:256*2**cam.zoom/360,xy:proj,en,avoid:blockers.concat(avoid),outlines:!mode3});
       cameraBadge(ctx,proj,marineSite,avoid);
       labelAt=placeLabels(ctx,cam,proj,labelPoints,[...aids,...map.marks()],en,blockers.concat(avoid),selectedPlace?.name===gulfOverview?null:selectedPlace);
       text('JST',new Date(clock+32400000).toISOString().slice(5,10).replace('-','/')+'  '+stamp(clock+32400000)+' JST');
@@ -646,6 +649,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   stops.forEach((s,i)=>el('Place').add(new Option(s[+en],String(i))));
   el('Place').onchange=e=>{if(+e.target.value>=0)place(+e.target.value);else {marine?.();more(true);}};
   if(globe){
+    el('Islands').onclick=()=>{stopTour();openIsland(null,en,r=>moveTo(r.lon,r.lat,12));};
     el('Earth').onclick=()=>{stopTour();overview();};
     el('Tour').onclick=()=>{
       if(tour>=0){stopTour();transition=null;queue();return;}
@@ -751,7 +755,9 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   canvas.onpointerup=e=>{
     if(gesture&&!gesture.moved&&!gesture.pair&&!gesture.rotate){
       const pin=globe&&labelAt?.(e.clientX,e.clientY);
-      if(pin){if(pin.light)moveTo(pin.p.lon,pin.p.lat,16);else place(pin.p.i);}
+      const island=globe&&islandHit(islLabels,e.clientX,e.clientY);
+      if(island)openIsland(island,en,r=>moveTo(r.lon,r.lat,12));
+      else if(pin){if(pin.light)moveTo(pin.p.lon,pin.p.lat,16);else place(pin.p.i);}
       else if(pilot&&!pilot.own)startHere(ground(e.clientX,e.clientY));else choose(hit(e));
     }
     pointers.delete(e.pointerId);gesture=null;

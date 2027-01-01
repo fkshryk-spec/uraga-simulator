@@ -258,6 +258,17 @@ export function createDisplay(terrain,coast,freeze,refresh){
     frameTime(seconds){
       if(!offline&&!engine?.reduced&&!previewing()&&!document.hidden)quality.sample(seconds);
     },
+    // The full chart skips draw(). Keep its aircraft clock on the active
+    // renderer without calling a lost context or replaying a 3D frame.
+    stepAir(sim){
+      if(offline||!engine)return;
+      try{
+        if(engine.isLost()){lost('webgl');return;}
+        engine.stepAir(sim);
+      }catch(error){
+        lost(engine.isLost()?'webgl':'draw',error);
+      }
+    },
     retry:rebuild,
     get windOverride(){return engine?.windOverride??null;},
     get defaultWind(){return engine?.defaultWind??8;},

@@ -40,7 +40,7 @@ export const taneApproach=part=>stages.get(part)?.approach;
 export const tanePort=(part,end=false)=>taneBerths[stages.get(part)?.keys[end?1:0]];
 export function fitsTane(ship,part){
   if(!ship||!stages.has(part))return false;
-  return ship.appearance===taneShip(part);
+  return ship.appearance===taneShip(part)||!!ship.patrol;
 }
 // Bay guides share the original Kagoshima New Port departure at 055 degrees.
 const shinko=[[130.566888,31.580784],[130.56986,31.58257],[130.5711,31.58277],[130.57253,31.5826],

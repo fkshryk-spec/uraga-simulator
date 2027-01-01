@@ -20,6 +20,7 @@
 .ncSpace{flex:1}
 #navigationChart button[data-do=back]{color:var(--accent);border-color:currentColor}
 .ncMap{position:relative;overflow:hidden}
+.ncPaused{position:absolute;top:22%;left:50%;transform:translateX(-50%);padding:6px 12px;pointer-events:none;border-radius:6px;background:#44351fea;color:#ffdf98;font-weight:700;white-space:nowrap}
 #navigationChart .ncMap canvas{display:block;position:absolute;inset:0;touch-action:none;width:100%;height:100%;cursor:crosshair;outline:none;pointer-events:auto}
 .ncTools{position:absolute;left:13px;top:32px;display:grid;gap:5px;filter:drop-shadow(0 2px 4px #0002)}
 #navigationChart .ncTools button{padding:0;width:44px;height:39px;background:var(--bg);font-size:22px}

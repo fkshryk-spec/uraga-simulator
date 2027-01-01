@@ -14,8 +14,8 @@ const square=x=>x*Math.abs(x);
 const groups={
   cadetGinga:['single',150],cadetSeiun:['single',150],
   jetfoil30:['jet',2060],
-  ferry73:['twin',195],ferry:['twin',210],ferry144:['twin',150],bunker95:['twin',190],patrol428:['twin',275],roro:['twin',135],cable:['twin',165],
-  ferry145:['singleDual',145],ferry224:['pod',120,130],
+  transport120:['twin',170],ferry73:['twin',195],ferry:['twin',210],ferry144:['twin',150],bunker95:['twin',190],patrol428:['twin',275],roro:['twin',135],cable:['twin',165],
+  ferry145:['singleDual',145],ferry224:['pod',120,130],izu118:['pod',155,165],
   cargoFerry121:['single',170],container:['single',100],container364:['single',80],container400:['single',76],
   tanker:['single',100],lng:['single',85],bulk190:['single',100],cape290:['single',80],pctc:['single',95]
 };
@@ -23,7 +23,7 @@ const groups={
 // independent rudders. Leave single-rudder and pod vessels on their own gear.
 const unassistedTwins={
   cadetNippon:170,cadetKaiwo:170,
-  escort:180,escort248:135,escort150:180,escort161:165,escort133:185,opv90:180,lha257:130,asev:150,usCruiser:155,icebreaker:110
+  escort:180,escort248:135,escort150:180,escort161:165,escort133:185,transport80:180,opv90:180,lha257:130,asev:150,usCruiser:155,icebreaker:110
 };
 export const DOCK_ENTRY_KT=6;
 export function dockingGear(spec){
@@ -51,7 +51,7 @@ export function dockingGear(spec){
       maxRudder:rudderRange(spec),rpm:spec.maxKnots>25?250:125,podRpm:0};
   }
   const [kind,rpm,podRpm=0]=groups[id];
-  return {kind,bow:true,stern:id!=='patrol428'&&id!=='bunker95'&&id!=='ferry73'&&(kind==='twin'||kind==='singleDual'),maxRudder:kind==='pod'?0:rudderRange(spec),
+  return {kind,bow:true,stern:id!=='patrol428'&&id!=='bunker95'&&id!=='ferry73'&&id!=='transport120'&&(kind==='twin'||kind==='singleDual'),maxRudder:kind==='pod'?0:rudderRange(spec),
     ...screwProfile(spec),
     rpm:id==='tanker'&&spec.length>300?75:rpm,podRpm};
 }

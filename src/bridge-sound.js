@@ -6,7 +6,7 @@ import {alarms,priorities,patterns,makeEffects,telegraphCue,telegraphTime} from 
 
 const key='uraga.bridgeAudio.v1';
 const defaults={enabled:true,volume:32,telegraph:true,telegraphLevel:75,auto:false,whistle:true,alarm:true,
-  call:true,watch:false,watchMinutes:3,ambient:true,ambientLevel:22};
+  call:true,watch:false,watchMinutes:3,ambient:true,ambientLevel:22,foilTurbine:true,foilJet:true};
 const minutes=[3,6,9,12];
 export function soundOptions(stored){
   const settings={...defaults};
@@ -25,7 +25,8 @@ function load(){
 const sections={
   telegraph:['機関テレグラフ','Engine telegraph'],whistle:['汽笛・号鐘','Whistle & bell'],
   alarm:['船橋警報','Bridge alerts'],call:['呼出','Calls'],
-  watch:['当直警報','Watch alarm'],ambient:['環境音','Ambience']
+  watch:['当直警報','Watch alarm'],ambient:['環境音','Ambience'],
+  foilTurbine:['水中翼船・タービン','Jetfoil · turbines'],foilJet:['水中翼船・噴射','Jetfoil · waterjets']
 };
 const calls={phone:['電話','Telephone'],call:['機関室呼出','Engine room']};
 const watchNames=[['当直確認','Watch check'],['船橋','Bridge'],['船長など','Master / backup'],['他の要員','Further crew']];

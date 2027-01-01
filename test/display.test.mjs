@@ -63,6 +63,43 @@ function setup(t,initError){
   return state;
 }
 
+test('a running full chart forwards every flight tick without drawing a 3D frame or pausing the voyage',t=>{
+  const s=setup(t),sim={time:0},ticks=[];
+  s.renderer.stepAir=v=>{assert.equal(v,sim);ticks.push(v.time);};
+  s.view.draw(sim);
+  for(let i=1;i<=5;i++){sim.time=i;s.view.stepAir(sim);}
+  assert.deepEqual(ticks,[1,2,3,4,5]);
+  assert.equal(s.frames.length,1);
+  assert.equal(s.held,0);
+});
+
+test('a chart remains usable without 3D and rebinds flight ticks to the restored renderer',t=>{
+  const s=setup(t),sim={time:0};
+  s.view.draw(sim);
+  s.renderer.stepAir=()=>assert.fail('lost renderer must not run');
+  s.lose();
+  s.nodes.chartOnly.onclick();
+  assert.equal(s.view.chartMode,true);
+  s.view.stepAir(sim);
+  s.view.retry();
+  let resumed;
+  s.renderer.stepAir=v=>{resumed=v;};
+  s.view.stepAir(sim);
+  assert.equal(resumed,sim);
+});
+
+test('an aircraft display fault on the chart uses visible recovery instead of stopping the frame loop',t=>{
+  const s=setup(t),sim={time:9};
+  s.view.draw(sim);
+  s.renderer.stepAir=()=>{throw Error('chart flight fault');};
+  assert.doesNotThrow(()=>s.view.stepAir(sim));
+  assert.equal(s.nodes.graphicsPanel.open,true);
+  assert.equal(s.held,1);
+  assert.match(s.nodes.graphicsStatus.textContent,/chart flight fault/);
+  assert.doesNotThrow(()=>s.view.stepAir(sim));
+  assert.equal(s.held,1);
+});
+
 function title(t){
   const s=setup(t),frames=[];
   s.preview=true;

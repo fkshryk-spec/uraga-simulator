@@ -14,9 +14,10 @@ const profiles={
   cargoFerry121:rightCpp,ferry145:rightCpp,
   ferry73:outward,
   ferry:inward,bunker95:inward,patrol428:inward,roro:inward,cable:inward,ferry144:inward,
-  escort:inward,asev:inward,usCruiser:inward,escort248:inward,escort150:inward,escort161:inward,escort133:inward,opv90:inward,lha257:inward,usCarrierFord:{pitch:'quad'},
+  escort:inward,asev:inward,usCruiser:inward,escort248:inward,escort150:inward,escort161:inward,escort133:inward,transport80:outward,transport120:outward,opv90:inward,lha257:inward,usCarrierFord:{pitch:'quad'},
   icebreaker:outward,yamato263:{pitch:'quad'},mikasa:outward,shimakaze:outward,yukikaze:outward,hibiki:outward,
   liner1912:{pitch:'triple'},usCarrier:{pitch:'quad'},ferry224:{pitch:'pod'},
+  izu118:{pitch:'pod',motorLag:3.7,podLag:1.8,podRate:9,jetScale:1.18,jetLag:1.17},
   pleasure:{pitch:'outboard'},kurofune:{pitch:'paddle'},jetfoil:{pitch:'jet'},
   jetfoil30:{pitch:'jet',motorLag:1.25,jetLag:1.1}
 };

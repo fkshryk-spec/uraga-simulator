@@ -3,6 +3,7 @@
 // Pairing crossings along the cut also preserves disconnected headlands.
 import * as T from 'three';
 import {project} from './coordinates.js';
+import {reliefPeaks,keepPeaks,rimHeight} from './relief-peaks.js';
 import {inletFrames} from './alternate-inlets.js';
 import {cityBlock,facade} from './city.js';
 import {roofStream} from './roof-stream.js';
@@ -82,6 +83,13 @@ function partition(geo){
   const terrain=geo.terrainCount==null?geo.polygons:geo.polygons.slice(0,geo.terrainCount);
   const rings=terrain.map(r=>r.map(([x,z])=>[x,z,true,true]));
   split(rings,x,z,Math.ceil((east-dx)/size)-x,Math.ceil((south-dz)/size)-z);
+  for(const p of reliefPeaks(geo,geo.toLocal??project)){
+    const tile=tiles.find(t=>p.x>t.x&&p.z>t.z&&p.x<t.x+size&&p.z<t.z+size);
+    if(tile)(tile.peaks??=[]).push(p);
+    if(p.surveyed)for(const t of tiles){
+      if(p.x>t.x-512&&p.x<t.x+size+512&&p.z>t.z-512&&p.z<t.z+size+512)(t.rim??=[]).push(p);
+    }
+  }
   return tiles;
 }
 
@@ -128,7 +136,8 @@ function build(tile,height,mode,detail,forms){
     const key=(x-tile.x)*16384+(z-tile.z);
     if(!edge&&grid.has(key))return grid.get(key);
     const i=xyz.length/3;
-    xyz.push(x,p[4]??height(x,z,edge),z);
+    const value=p[4]??height(x,z,edge);
+    xyz.push(x,tile.rim&&!edge?rimHeight(tile.rim,x,z,value):value,z);
     if(!edge)grid.set(key,i);
     return i;
   };
@@ -158,11 +167,13 @@ function build(tile,height,mode,detail,forms){
     if(!rings.length)return;
     if(w===256&&d===256)fine=mode==='gibraltar'?
       Math.abs(x-463000)<2600&&Math.abs(z+14500)<3900:chalkCoast(x,z,256)||kanmon.cell(x,z)||kure.cell(x,z)||(!mode&&ondoCell(x,z));
-    const cell=detail?detail.spacing(x,z,w,d):!mode&&w<=256&&d<=256&&ondoCell(x,z)?16:['izuRun','iwoto','ogasawara','minamitori'].includes(mode)?128:fine?(mode?64:32):256;
+    const rim=tile.rim?.some(p=>Math.abs(p.x-x-w/2)<w/2+380&&Math.abs(p.z-z-d/2)<d/2+380);
+    const cell=detail?detail.spacing(x,z,w,d):rim?32:!mode&&w<=256&&d<=256&&ondoCell(x,z)?16:['izuRun','iwoto','ogasawara','minamitori'].includes(mode)?128:fine?(mode?64:32):256;
     if(w<=cell&&d<=cell){for(const ring of rings)patch(ring);return;}
     const left=[],right=[],axis=w>d?0:1;
     const line=axis?z+d/2:x+w/2;
-    const stitch=detail?.boundary&&w<=256&&d<=256?detail.boundary:null;
+    const stitch=detail?.boundary&&w<=256&&d<=256?detail.boundary:
+      tile.rim&&rim&&w<=128&&d<=128?(u,v)=>!tile.rim.some(p=>Math.abs(u-p.x)<380&&Math.abs(v-p.z)<380):null;
     for(const ring of rings)cut(ring,axis,line,left,right,fine||stitch?height:null,stitch);
     if(axis){
       descend(left,x,z,w,d/2,fine);descend(right,x,line,w,d/2,fine);
@@ -171,6 +182,7 @@ function build(tile,height,mode,detail,forms){
     }
   }
   descend(tile.rings,tile.x,tile.z,size,size);
+  if(tile.peaks&&!detail)keepPeaks(tile.peaks,xyz,triangles);
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   geometry.setIndex(triangles);
@@ -180,9 +192,11 @@ function build(tile,height,mode,detail,forms){
     const normals=geometry.getAttribute('normal');
     for(let i=0;i<xyz.length;i+=3){
       const x=xyz[i],z=xyz[i+2],y=xyz[i+1],slope=Math.abs(normals.getY(i/3));
-      const bare=slope<.78||y>280||y<3;
+      const wooded=mode==='izuRun'||mode==='sadoRun'||mode==='ryukyu'||mode==='ogasawara';
+      const bare=slope<(wooded?.61:.78)||y<3||y>(wooded?1250:650);
       const white=chalkCoast(x,z)&&slope<.97&&y>=2;
-      c.set(desert?(y<2.15?0xba905e:0xe9c78c):white?0xfffaef:bare?0xb6aa91:0x728958);
+      c.set(desert?(y<2.15?0xba905e:0xe9c78c):white?0xfffaef:bare?(wooded?0x7e776c:0xb6aa91):
+        wooded&&y>18?(y>80?0x446643:0x608251):0x728958);
       const grain=Math.sin(.0052*x+.001*z)+Math.cos(.012*z-.003*x)+.45*Math.sin(.061*x-.003*z);
       c.multiplyScalar(.96+.082*grain);
       detail?.tint?.(c,x,y,z,slope);
@@ -259,10 +273,25 @@ export function westLand(scene,geo,material){
         shader.fragmentShader.replace('#include <color_fragment>',`
           #include <color_fragment>
           vec4 sampleField=texture2D(groundRelief,terrainLocal.xz/12.);
+          // Project from the two sides on steep cliffs. A horizontal UV
+          // map alone stretches one texel through a whole sea cliff.
+          vec3 faceWeight=abs(cross(dFdx(terrainLocal),dFdy(terrainLocal)));
+          vec3 surface=faceWeight/max(.000001,length(faceWeight));
+          float cliff=(1.-smoothstep(.27,.91,surface.y))*smoothstep(3.,24.,terrainLocal.y);
+          vec4 east=texture2D(groundRelief,terrainLocal.zy/12.);
+          vec4 north=texture2D(groundRelief,terrainLocal.xy/12.);
+          float mixAxis=surface.x/max(.0001,surface.x+surface.z);
+          sampleField=mix(sampleField,mix(north,east,mixAxis),cliff);
+          vec2 wallUV=vec2(dot(terrainLocal.xz,vec2(.69,.72)),terrainLocal.y);
+          float beds=bankField(wallUV*vec2(.011,.045));
+          float seams=bankField(wallUV*vec2(.063,.119)+beds);
+          diffuseColor.rgb*=1.+cliff*(.29*beds+.24*seams);
           float hillside=smoothstep(.016,.105,diffuseColor.g-diffuseColor.r);
           float grains=mix(sampleField.b,sampleField.r,hillside);
           diffuseColor.rgb*=1.+groundReady*(grains-.5)*.25;
-          diffuseColor.rgb=bankFinish(diffuseColor.rgb,terrainLocal,length(fwidth(terrainLocal)));
+          vec3 patina=terrainLocal;
+          patina.xz+=terrainLocal.y*vec2(.71,-.69)*cliff;
+          diffuseColor.rgb=bankFinish(diffuseColor.rgb,patina,length(fwidth(terrainLocal)));
         `);
     };
   }

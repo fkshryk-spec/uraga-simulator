@@ -32,6 +32,11 @@ function portData(sim){
   for(const p of chart?.ports??[])if(Number.isFinite(p.lon+p.lat))ports.push(map(p.lon,p.lat));
   for(const [p] of chart?.wharfEdges??[])ports.push(map(...p));
   if(chart?.berth)ports.push(map(chart.berth.lon,chart.berth.lat));
+  if(sim.mode==='izuRun'||sim.mode==='sadoRun')for(const {face,key,side} of chart?.ports??[]){
+    if(!face)continue;
+    const [{x,z},{x:u,z:v}]=face.map(p=>map(...p)),l=Math.hypot(u-x,v-z);
+    piers.push({key:(sim.mode==='izuRun'?'izu-':'sado-')+key,x,z,u,v,nx:side*(z-v)/l,nz:side*(u-x)/l,height:3});
+  }
   if(islands)for(const [key,{a,b,height}] of Object.entries(ikiPorts)){
     const {x,z}=map(...a),{x:u,z:v}=map(...b),l=Math.hypot(u-x,v-z);
     ports.push({x,z});
@@ -47,6 +52,7 @@ export function edgeDistance(p,e){
 export function nearbyQuays(sim,range=800){
   const p=sim.own;
   if(!sim.coast?.nearbyEdges)return [];
+  if(sim.west?.route.izu?.beach&&Math.hypot(sim.west.path[0].x-p.x,sim.west.path[0].z-p.z)<350)return [];
   const old=cache.get(sim);
   if(old&&old.coast===sim.coast&&old.range>=range&&Math.hypot(p.x-old.x,p.z-old.z)<80)return old.list;
   const {ports,piers}=portData(sim);
@@ -58,6 +64,7 @@ export function nearbyQuays(sim,range=800){
       if(l<30||edgeDistance(p,e)>range+120)continue;
       const a=(x+u)/2,b=(z+v)/2;
       if(piers.some(q=>edgeDistance({x:a,z:b},q)<4||
+        (sim.mode==='izuRun'||sim.mode==='sadoRun')&&edgeDistance({x:(q.x+q.u)/2,z:(q.z+q.v)/2},e)<3&&Math.abs((dx*q.nx+dz*q.nz)/l)<.04||
         (sim.west?.route?.nagoya?.face||sim.west?.route?.shodoQuay)&&Math.abs((dx*q.nx+dz*q.nz)/l)<.04&&edgeDistance(p,q)<250&&
         Math.abs((a-q.x)*q.nx+(b-q.z)*q.nz)<5))continue;
       let nx=dz/l,nz=-dx/l;

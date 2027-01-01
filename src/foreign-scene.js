@@ -1,6 +1,9 @@
+import {addPracticeBeach} from './landing-shore.js';
 import {portForm} from './pier-parts.js';
 import {inletFrames} from './alternate-inlets.js';
 import {addBlackTerminals} from './black-terminals.js';
+import {izuLandmarks} from './izu-landmarks.js';
+import {shoreNeighborhood} from './shore-neighborhood.js';
 import {harbourGeometry,harbourMaterial} from './harbour-buildings.js';
 import * as T from 'three';
 import {portPaint} from './paint.js';
@@ -176,7 +179,7 @@ function harborDetail(group,land,districts){
       for(const row of rows){
         const {w,d,h}=row;
         const dist=Math.hypot(row.x-x,row.z-z)-(selected.has(row)?85:0);
-        if(dist>1150||land.detailedAt?.(row.x,row.z)||land.iragoOccupied?.(row.x,row.z)||land.sakuraOccupied?.(row.x,row.z))continue;
+        if(dist>1150||row.cliff||row.stepped||land.detailedAt?.(row.x,row.z)||land.iragoOccupied?.(row.x,row.z)||land.sakuraOccupied?.(row.x,row.z))continue;
         const width=Math.max(w,d),depth=Math.min(w,d);
         const seed=Math.abs(Math.sin(row.x*.19+row.z*.44)*9743.7)%1;
         const name=kit.fit(width,depth,h,seed);
@@ -209,12 +212,15 @@ function harborDetail(group,land,districts){
 }
 export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
   const inlets=mode==='ryukyu'?inletFrames(chart):[];
+  const izu=mode==='izuRun'||mode==='sadoRun'?izuLandmarks(T,chart,group,land,coast,chart.toLocal??project):null;
+  const streamed=!!chart.elevation||mode==='ryukyu';
   const cells=new Map(),part=new T.Object3D();
   const stone=[0xddd4c4,0xb7b9b9,0xe1dacb,0xc8bdb1,0xaaa9a6];
   // Approximate sun-faded plaster near Havana, distinct from industrial quays.
   const plaster=[0xe4cab2,0xc5d1c9,0xe1dacb,0xdcb99e,0xc9b9ac,0xb5c9d3,0xe3d0a9];
   for(const [lon,lat,w,d,h,bearing] of chart.buildings??[]){
     const {x,z}=(chart.toLocal??project)(lon,lat);
+    if(izu?.replaces(x,z))continue;
     if(inlets.some(p=>p.inside(x,z)))continue;
     if(!coast.inland(x,z))continue;
     const key=Math.floor(x/1200)+','+Math.floor(z/1200);
@@ -229,7 +235,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
     const mesh=new T.InstancedMesh(harbourGeometry(),harbourMaterial(daylight),rows.length);
     rows.forEach(({x,z,w,d,h,bearing,palette},i)=>{
       // On the island passage most terrain tiles do not exist at departure.
-      part.position.set(x,(mode==='ryukyu'?0:land.ground(x,z))+h/2-.4,z);
+      part.position.set(x,(streamed?0:land.ground(x,z))+h/2-.4,z);
       part.scale.set(w,h+.8,d);
       part.rotation.y=(90-bearing)*Math.PI/180;
       part.updateMatrix();mesh.setMatrixAt(i,part.matrix);
@@ -241,14 +247,17 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
       matrix:mesh.instanceMatrix.array.slice(),rgb:mesh.instanceColor.array.slice()});
   }
   const detail=harborDetail(group,land,districts);
-  function update({x,z},low,kit,camera){
-    detail.update(low?null:kit,camera??{x,z});
+  const scenery=shoreNeighborhood(T,group,chart,mode,chart.toLocal??project,land,coast,cells);
+  function update({x,z},low,kit,camera,quayFinish,tideOffset){
+    scenery?.(camera??{x,z},low);
+    izu?.update(camera??{x,z},low,quayFinish,{x,z},tideOffset);
+    // Ground before selecting detailed GLBs, including on the first frame.
+    // A rigid kit cannot replace a stepped foundation on a hillside.
     for(const district of districts){
-      const {mesh,rows,matrix,rgb}=district;
-      const range=Math.hypot(rows[0].x-x,rows[0].z-z);
+      const {mesh,rows,matrix}=district;
       // Sample each port after westLand has built its triangles, once. A
       // building at a distant destination must not inherit the 2.1 m fallback.
-      if(mode==='ryukyu'&&(!district.grounded||district.reliefRevision!==land.reliefRevision)){
+      if(streamed&&(!district.grounded||district.reliefRevision!==land.reliefRevision)){
         const eye=camera??{x,z};
         if(Math.hypot(rows[0].x-eye.x,rows[0].z-eye.z)>13700){
           mesh.visible=false;
@@ -256,13 +265,39 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
         }
         for(let i=0;i<rows.length;i++){
           const row=rows[i];
-          matrix[i*16+13]=land.ground(row.x,row.z)+row.h/2-.4;
+          const base=land.ground(row.x,row.z);
+          let lowPoint=base,highPoint=base;
+          row.cliff=false;
+          row.stepped=false;
+          matrix[i*16+5]=row.h+.8;
+          if(izu&&base>3){
+            const j=i*16;
+            for(const a of [-.5,.5])for(const b of [-.5,.5]){
+              const y=land.ground(row.x+a*matrix[j]+b*matrix[j+8],row.z+a*matrix[j+2]+b*matrix[j+10]);
+              lowPoint=Math.min(lowPoint,y);highPoint=Math.max(highPoint,y);
+            }
+            // Extend the foundation down to the lowest corner. The roof
+            // stays level even where the terrain cuts across the footprint.
+            // A coarse building envelope on a cliff can represent several
+            // stepped units. Suppress a footprint that cannot sit upright.
+            row.cliff=highPoint-lowPoint>Math.min(7,Math.max(4,row.h*.9));
+            row.stepped=highPoint-lowPoint>1.35;
+            highPoint=Math.min(highPoint,base+row.h*.35);
+            matrix[j+5]=row.h+.8+highPoint-lowPoint;
+          }
+          matrix[i*16+13]=(lowPoint+highPoint+row.h)/2-.4;
         }
         district.dirty=true;
         district.grounded=true;
         district.reliefRevision=land.reliefRevision;
         mesh.boundingSphere=null;
       }
+    }
+    detail.update(low?null:kit,camera??{x,z});
+    for(const district of districts){
+      const {mesh,rows,matrix,rgb}=district;
+      const range=Math.hypot(rows[0].x-x,rows[0].z-z);
+      if(streamed&&(!district.grounded||district.reliefRevision!==land.reliefRevision))continue;
       // Streamed footprints replace just the corresponding low-detail
       // district instances. Restore them on eviction or loss of coverage.
       if(district.dirty||district.revision!==land.revision||district.yards!==land.iragoOccupied||district.ferry!==land.sakuraOccupied){
@@ -273,7 +308,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
         let n=0,tall=0;
         for(let i=0;i<rows.length;i++){
           const r=rows[i];
-          if(detail.has(r)||land.detailedAt?.(r.x,r.z)||land.iragoOccupied?.(r.x,r.z)||land.sakuraOccupied?.(r.x,r.z))continue;
+          if(r.cliff||detail.has(r)||land.detailedAt?.(r.x,r.z)||land.iragoOccupied?.(r.x,r.z)||land.sakuraOccupied?.(r.x,r.z))continue;
           mesh.instanceMatrix.array.set(matrix.subarray(i*16,i*16+16),n*16);
           mesh.instanceColor.array.set(rgb.subarray(i*3,i*3+3),n*3);
           if(r.h>=15)tall++;
@@ -308,6 +343,7 @@ export function foreignScene(scene,line,suspension){
       const group=new T.Group(),routes=new T.Group(),land=westLand(scene,v.geography);
       const shore=chart.waterLevels?new T.Group():group;
       if(shore!==group)group.add(shore);
+      if(v.route.izu?.beach)addPracticeBeach(T,shore,v.geography.toLocal);
       const {bridges,ports,lines,marks}=foreignFeatures(chart);
       for(const b of bridges)group.add(b.structure==='suspension'?
         suspension({...b,bearing:b.heading,length:b.length??b.span*2,clearance:b.height,tower:b.tower??210}):crossing(b));
@@ -345,7 +381,7 @@ export function foreignScene(scene,line,suspension){
       active.quays(camera.position);
     }
     active.buildings??=waterfront(chart,active.shore,active.land,sim.coast,scene.userData.daylight,sim.mode);
-    active.buildings(sim.own,low,plan||camera.position.y>1200?null:scene.userData.harborKit,camera.position);
+    active.buildings(sim.own,low,plan||camera.position.y>1200?null:scene.userData.harborKit,camera.position,scene.userData.quayFinish,scene.userData.tideOffset);
     active.blackTerminals?.(sim.own,low);
     active.locks?.(v,sim.own);
     active.group.userData.updateLights?.(sim.time,camera,sim.epoch+sim.time*1000,sim.feed?.weather);

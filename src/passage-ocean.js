@@ -50,7 +50,7 @@ export function nearestShore(geo,p,hit=null){
   return Math.sqrt(best);
 }
 export function prepareOffshore(mode,path,part,chart){
-  if(!part)return 0;
+  if(!part||mode==='izuRun'&&part>=301||mode==='sadoRun'&&part>=401)return 0;
   if(mode==='ikiTsushima'||mode==='syowa'||mode==='ryukyu')return chart.starts[part]??0;
   if(mode==='redSea')return chart.zones[part===1?'suez':'dardanelles'][0];
   const starts={blackFree:[4,12],sadoRun:[0,2],tsushimaRun:[4,5],izuRun:[0,7],ogasawara:[7,9],iwoto:[2,3]};
@@ -67,6 +67,10 @@ export function initOffshore(sim,part){
 // The general offshore pilot looks 430 m ahead. Release it before the
 // tight harbour turns, leaving the helm and engine to the player.
 function manualApproach(sim){
+  if(sim.west.route.sado)return sim.west.route.sado.quay||sim.west.route.sado.short||Math.min(dist(sim.own,sim.west.path[0]),dist(sim.own,sim.west.path.at(-1)))<1500;
+  if(sim.west.route.sado&&manualApproach(sim))return tr(sim.west.route.name+'・港内手動（推定）',sim.west.route.en+' · manual harbour (est.)');
+  if(sim.west.route.izu?.beach)return tr('新島・模擬着浜（推定）','Niijima · simulated beach');
+  if(sim.west.route.izu)return true;
   if(sim.mode==='ryukyu')return dist(sim.own,sim.west.path.at(-1))<1800||dist(sim.own,sim.west.path[0])<1800;
   if(sim.mode==='ikiTsushima'&&sim.west.route.chart.viaAshibe)
     return dist(sim.own,sim.west.path.at(-1))<1550||sim.west.toIzuhara&&dist(sim.own,sim.west.path[0])<1550;
@@ -201,6 +205,7 @@ export function offshoreInfo(sim,tr){
   }
   if(o.zone==='suez')return tr('北航船団・大苦湖で待機可','Northbound convoy · hold at Great Bitter Lake');
   if(o.zone==='bosporus')return tr('北航・一方通航演習','Northbound · one-way exercise');
+  if(sim.west.route.izu)return tr(sim.west.route.name+'・手動接岸（推定）',sim.west.route.en+' · manual berthing (est.)');
   if(o.pilot)return tr('参考線に追従中','Following exercise track');
   return '';
 }

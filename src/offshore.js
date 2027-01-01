@@ -1,3 +1,5 @@
+import {sadoStarts} from './sado-ports.js';
+import {izuStarts} from './izu-ports.js';
 import {callStarts} from './amami-calls.js';
 import {taneStarts} from './tane-route.js';
 import {nahaPart,nahaTitle,yamatoPart,yamatoTitle} from './naha-approach.js';
@@ -34,8 +36,8 @@ export const offshore={
     {0:['郷ノ浦経由 · 博多出港','Via Gonoura · Hakata'],1:['郷ノ浦新港入港','Gonoura approach'],2:['郷ノ浦経由 · 厳原入港','Via Gonoura · Izuhara'],
       144:['芦辺経由 · 博多出港','Via Ashibe · Hakata'],145:['芦辺港入港','Ashibe approach'],146:['芦辺経由 · 厳原入港','Via Ashibe · Izuhara']},
     {direction:['島の貨物便','Island freight']}),
-  sadoRun:course(['佐渡島コース','Sado'],['新潟 → 両津・小木','Niigata → Ryotsu or Ogi'],[['新潟 → 両津','Niigata → Ryotsu'],['新潟 → 小木','Niigata → Ogi'],['両津湾口','Ryotsu Bay']]),
-  izuRun:course(['伊豆諸島コース','Izu Islands'],['大島 → 三宅島 → 御蔵島','Oshima → Miyake → Mikura'],[tokyo,['横須賀沖','Yokosuka'],['大島沖','Off Oshima']]),
+  sadoRun:course(['佐渡島コース','Sado'],['新潟 ↔ 両津・直江津 ↔ 小木','Niigata ↔ Ryotsu / Naoetsu ↔ Ogi'],Object.assign([['新潟 → 両津','Niigata → Ryotsu'],['新潟 → 小木（自由練習）','Niigata → Ogi (practice)'],['両津湾口','Ryotsu Bay']],sadoStarts)),
+  izuRun:course(['伊豆諸島コース','Izu Islands'],['大島 → 三宅島 → 御蔵島','Oshima → Miyake → Mikura'],Object.assign([tokyo,['横須賀沖','Yokosuka'],['大島沖','Off Oshima']],izuStarts,{350:['新島・模擬着浜（輸送艦80m級）','Niijima · beach exercise (80 m transport)']})),
   ogasawara:course(['小笠原コース','Ogasawara'],['東京 → 父島 → 母島','Tokyo → Chichijima → Hahajima'],[tokyo,sea,['父島沖','Chichijima']]),
   iwoto:course(['硫黄島コース','Ioto'],['父島 → 硫黄島沖','Chichijima → off Ioto'],[['父島沖','Chichijima'],sea,approach],{civilOnly:true}),
   minamitori:course(['南鳥島・最果てコース','Minamitorishima'],['東京 → 南鳥島沖','Tokyo → Minamitorishima'],[tokyo,sea,approach],{civilOnly:true}),

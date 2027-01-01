@@ -24,7 +24,7 @@ import {seas} from './coastal-regions.js';
 import {localWater} from './coastal-water.js';
 const regions={...seas,ne:'北東航路',nw:'北西航路',is:'アイスランド',fk:'フォークランド',cu:'キューバ',gulf:'米国湾岸'};
 const names={...seas,ne:'ロシア北岸',nw:'カナダ北極諸島',is:'アイスランド一周',fk:'Falkland Islands / Islas Malvinas',cu:'カリブ海・メキシコ湾',gulf:'米国湾岸・エネルギー航路'};
-const gulfNote='海外民間船のみ。超大型原油船は海上原油港・沖合から。旧閘門へ接続できるのは180m級のみ。新閘門と欧州の到着港は未収録。';
+const gulfNote='民間船と巡視船。超大型原油船は海上原油港・沖合から。旧閘門へ接続できるのは180m級のみ。新閘門と欧州の到着港は未収録。';
 
 const storage='uraga.ocean.v1';
 const utc=t=>new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC';
@@ -521,7 +521,7 @@ export function openNorth(T,tools){
       s.ghostSelf.level=Number.isFinite(w.level)?w.level:null;
       s.ghostSelf.crossWind=w.windMS*.018*s.windage*Math.sin((s.heading-w.windDir)*Math.PI/180);
     }
-    if(ghosts.frame(s.done?null:s,ghostShip,()=>s,s.heading*Math.PI/180,s.appliedRate??s.rate,!s.paused&&!s.done,true)){
+    if(!s.ship.patrol&&ghosts.frame(s.done?null:s,ghostShip,()=>s,s.heading*Math.PI/180,s.appliedRate??s.rate,!s.paused&&!s.done,true)){
       s.paused=true;setHelm();$('ghostEnd').showModal();
     }
     if(hidden)return;
@@ -553,6 +553,8 @@ export function openNorth(T,tools){
       scene=await newScene(T,tools,$('expSea'),$('expPrecip'),st,$('tripQuality').value);
       if(signal.aborted){closeScene();return;}
       s=st;ghostShip={...s.ship,model:shape(s.ship)};
+      $('oceanGhost').hidden=!!s.ship.patrol;
+      if(s.ship.patrol)ghosts.terminate();
       assistControls();
       if(!resume){
         const {w}=sampleState(s,feeds);

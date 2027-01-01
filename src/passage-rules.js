@@ -28,7 +28,7 @@ export const navalHull=spec=>historicWarship(spec)||spec?.naval===true||
 export const syowaBlocked=(en=false)=>en?'Icebreakers only':'砕氷船以外は入れません';
 export const civilianNotice=(mode,en=false)=>mode==='syowa'?(en?'Syowa is an icebreaker-only course in this simulator.':'昭和基地コースは砕氷船専用です（ゲーム内の制限）'):foreign(mode)
   ?(en?'Overseas · civilian vessels and coast guard patrol vessels only.':'海外海域では民間船と巡視船のみ選択できます')
-  :mode==='ondoKure'||regions[mode]?.civilOnly?(en?'Civilian vessels only':'この海域では民間船のみ選択できます'):'';
+  :mode==='ondoKure'||regions[mode]?.civilOnly?(en?'Civilian and patrol vessels only':'民間船・巡視船のみ選択できます'):'';
 export const cubaRoute=mode=>mode==='cubaLoop'||regions[mode]?.pack==='cuba';
 export function cubaNotice(mode,en=false){
   if(!cubaRoute(mode))return null;
@@ -52,19 +52,20 @@ export function excluded(mode,id,en=false){
   // Only the explicitly registered non-naval coast guard models get this
   // exception. The naval OPV, other naval hulls and AIS filters are unchanged.
   const patrol=ships[id]?.patrol&&ships[id].model==='servicePatrol'&&!navalHull(ships[id]);
-  if(patrol&&!foreign(mode))return ['north','south','free',id,id+'-south',id+'-free'].includes(mode)?
-    '':en?'Uraga Channel or overseas chart only':'浦賀水道または海外チャートのみ';
+  if(patrol&&['ne','nw'].includes(mode))return en?'Arctic passages unavailable':'北極海航路の対象船外';
   if(id==='icebreaker')return en?'Syowa course only':'昭和基地コース専用';
   if(id==='pctc')return mode==='irago'?'':en?'Nagoya passage only':'伊良湖水道・名古屋港コース専用';
   // Only these small civilian game models are offered. This is not a real
   // vessel clearance test or a legal restriction on other ship types.
   if(mode==='ondoKure'){
-    if(!civilian.has(id)&&!coastalKeys.includes(id))return civilianNotice(mode,en);
+    if(!patrol&&!civilian.has(id)&&!coastalKeys.includes(id))return civilianNotice(mode,en);
+    if(patrol&&ships[id].draft>5)return en?'Draft exceeds 5 m':'音戸瀬戸の整備水深5mを超過';
     const air=shipHeight(id).height;
     if(air==null)return en?'Vessel height unknown':'水面上高は未確認';
     if(air>=jpClearances['音戸大橋'].height)return en?'Too tall for Ondo Bridge':'音戸大橋の高さ制限';
-    return id==='pleasure'||coastalKeys.includes(id)?'':en?'Small civilian models only':'音戸瀬戸は小型の民間船のみ';
+    return patrol||id==='pleasure'||coastalKeys.includes(id)?'':en?'Small civilian models only':'音戸瀬戸は小型の民間船のみ';
   }
+  if(ships[id]?.transport&&regions[mode]?.civilOnly)return civilianNotice(mode,en);
   if(ships[id]?.domesticOnly)return foreign(mode)||mode==='world'?domesticNote(en):'';
   if(id==='bulk190'&&mode!=='djibouti')return en?'Djibouti only':'ジブチ港限定';
   // This bulker has a single, fully loaded condition. Filter against
@@ -88,8 +89,8 @@ export function excluded(mode,id,en=false){
     names[k]+' '+values[k]+' > '+Number(max.toFixed(3))+' m').join(' / ');
 }
 export function limitNote(mode,en=false){
-  if(mode==='ondoKure')return en?'Civilian only · Ondo 23.5 m / Second Ondo 39.0 m · design 60 m wide, 5 m deep. Actual depths, currents and headroom unknown.':
-    '民間船のみ　音戸大橋 23.5 m・第二音戸大橋 39.0 m　整備幅60 m・水深5 m　現況水深・潮流・余裕高は未確認';
+  if(mode==='ondoKure')return en?'Civilian and patrol vessels · Ondo 23.5 m / Second Ondo 39.0 m · design 60 m wide, 5 m deep. Actual depths, currents and headroom unknown.':
+    '民間船・巡視船　音戸大橋 23.5 m・第二音戸大橋 39.0 m　整備幅60 m・水深5 m　現況水深・潮流・余裕高は未確認';
   if(!civilianOnly(mode))return '';
   const cap=envelopes[mode];
   const head=civilianNotice(mode,en)+(regions[mode].commercial?(en?' · Merchant or coast guard vessels':'（この港は商船と巡視船のみ）'):'');

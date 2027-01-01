@@ -1,0 +1,15 @@
+.islandPanel{box-sizing:border-box;width:min(430px,96vw);padding:16px 18px 20px;background:#082534;color:#e7f7ff;border:1px solid #486878;border-radius:13px;max-height:90dvh;overflow:auto;font:14px/1.55 system-ui;box-shadow:0 12px 60px #00101dc9}
+.islandPanel::backdrop{background:#01121aa3}
+.islandPanel header,.islandPanel>label{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.islandPanel strong{font-size:19px}
+.islandPanel :is(input,button,select){box-sizing:border-box;font:inherit;border-radius:7px;border:1px solid #517585;color:#e9faff;background:#163949;min-height:38px;padding:6px 12px;cursor:pointer}
+.islandPanel button:hover,.islandPanel button:focus-visible{color:#082534;background:#88f4da}
+.islandPanel input{width:100%;background:#061a25;cursor:text}
+.islandPanel .islRows{display:grid;gap:4px;margin-top:8px;max-height:144px;overflow:auto}
+.islandPanel .islRows button{text-align:left}
+.islandPanel canvas{position:static;width:100%;height:auto;background:#041c29;border-radius:9px}
+.islandPanel h3{color:#84efd5;margin:14px 0 5px}
+.islandPanel p{margin:6px 0}
+.islandPanel small,.islandPanel a{display:block;color:#adcdd9;margin:8px 0;word-break:break-word}
+.islandPanel a{color:#76deee}
+#departureAtlas #atlasIslands{padding:4px 9px}

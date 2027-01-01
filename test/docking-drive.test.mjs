@@ -11,7 +11,7 @@ import {tick,advanceFrame} from '../src/simulation.js';
 import {snapshot,restore} from '../src/voyage-log.js';
 
 const twin=['ropax','ferry144','ferry199','roro','cable'];
-const withoutJets=['akizuki','fubuki','opv90','lha257','cadetNippon','cadetKaiwo','escort','escort248','escort161','escort150','escort133','asev','usCruiser','icebreaker',
+const withoutJets=['akizuki','fubuki','opv90','transport80','lha257','cadetNippon','cadetKaiwo','escort','escort248','escort161','escort150','escort133','asev','usCruiser','icebreaker',
   'mikasa','shimakaze','yukikaze','hibiki','shoho','zuiho','ryuho','chitose','chiyoda','hiyo','junyo'];
 const single=['cadetGinga','cadetSeiun','cargoFerry121','container','container364','container400','tanker','vlcc','lng','bulk190','cape290','pctc'];
 function trial(key,order={},kt=0){
@@ -33,7 +33,7 @@ function quay(key){
 }
 test('Dock · gear follows the vessel. The 499 GT joystick and unpaired historic ships are isolated',()=>{
   for(const [id,p] of Object.entries(ships)){
-    const kind=p.guardType?(p.pitch==='jet'?'jet':'twin'):id==='patrol428'||id==='bunker95'||id==='ferry73'||twin.includes(id)||withoutJets.includes(id)?'twin':single.includes(id)?'single':id==='ferry224'?'pod':id==='ferry145'?'singleDual':id==='cruise230'?'electric':id==='jetfoil30'?'jet':undefined;
+    const kind=p.guardType?(p.pitch==='jet'?'jet':'twin'):id==='patrol428'||id==='bunker95'||id==='ferry73'||id==='transport120'||twin.includes(id)||withoutJets.includes(id)?'twin':single.includes(id)?'single':['ferry224','izu118'].includes(id)?'pod':id==='ferry145'?'singleDual':id==='cruise230'?'electric':id==='jetfoil30'?'jet':undefined;
     const gear=dockingGear(p);
     assert.equal(gear?.kind,kind,id);
     assert.equal(!!gear?.stern,twin.includes(id)||id==='ferry145',id);

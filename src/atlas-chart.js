@@ -1,3 +1,4 @@
+import {islandMap,islandHit,openIsland} from './island-panel.js';
 import coast from '../data/atlas-land.json' with {type:'json'};
 import {atlasText,atlasEnglish} from './atlas-en.js';
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),wrap=v=>v-360*Math.floor((v+180)/360);
@@ -17,6 +18,8 @@ const globalNames=[['太平洋',-154,6],['大西洋',-34,24],['インド洋',74,
 export function createChart(canvas,tip,choose,describe){
   const c=canvas.getContext('2d'),land=outlines(coast.world),jp=outlines(coast.jp);
   let w=0,h=0,scale=1,basis=1,lon,lat,scope='jp',items=[],selection,selectedLine,marks=[],tracks=[],hover;
+  let islands=[];
+  window.addEventListener('uraga-islands',()=>schedule());
   let pointers=new Map(),span=0,drag=false,frame=null;
   const sy=()=>scope==='jp'?1.18:1;
   const xy=(x,y)=>[w/2+scale*wrap(x-lon),h/2+(lat-y)*scale*sy()];
@@ -79,6 +82,7 @@ export function createChart(canvas,tip,choose,describe){
     }
     c.stroke();c.font='600 13px system-ui';c.fillStyle='#bbe6ec77';
     for(const [txt,x,y] of scale>7?jpNames:globalNames){const [a,b]=xy(x,y);c.fillText(atlasText(txt),a,b);}
+    islands=scope==='foreign'?[]:islandMap(c,{lon,lat,w,h,scale,xy,en:atlasEnglish(),outlines:true});
     tracks=[];marks=[];
     function course(p,hot=false){
       if(p.line.length<2||!p.hasStandard&&!hot)return;
@@ -169,7 +173,11 @@ export function createChart(canvas,tip,choose,describe){
   canvas.onpointerup=e=>{
     pointers.delete(e.pointerId);if(drag)return;
     const matches=hit(e.offsetX,e.offsetY);
-    if(!matches.length)return;
+    if(!matches.length){
+      const entry=islandHit(islands,e.offsetX,e.offsetY);
+      if(entry)openIsland(entry,atlasEnglish(),r=>focus({...r,port:true}));
+      return;
+    }
     tip.hidden=true;hover=null;
     if(matches.length>1){
       [lon,lat]=anchor(matches[0]);zoom(3);

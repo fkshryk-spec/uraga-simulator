@@ -35,7 +35,7 @@ const uses={
   roro:'車両・トレーラーの輸送',pctc:'完成車の輸送',bunker95:'船舶への燃料補給',
   cable:'海底ケーブルの敷設',coastal499:'鋼材・一般貨物の内航輸送',box499:'コンテナの内航輸送',
   oil499:'化学品・油の内航輸送',cement499:'セメント・石灰石の輸送',bulk190:'ばら積み貨物輸送',
-  cargoFerry121:'離島への貨物輸送',jetfoil30:'水中翼による高速旅客輸送',
+  izu118:'伊豆諸島の旅客・コンテナ輸送',cargoFerry121:'離島への貨物輸送',jetfoil30:'水中翼による高速旅客輸送',
   tanker:'油類の輸送',vlcc:'原油の大量輸送',pleasure:'沿岸の遊覧',liner1912:'歴史客船での航海',
   cruise230:'クルーズ旅行',icebreaker:'南極への補給・砕氷',cargo:'一般貨物の輸送',
   trawler:'底引き網漁',squid:'イカ釣り漁',tuna:'まぐろ漁',reefer:'冷凍貨物の輸送',
@@ -49,6 +49,7 @@ const limits={
 };
 const rank={civil:0,patrol:1,naval:2,history:3};
 function shipFor(v,ocean){
+  if(v.patrol)ocean=null; // One public entry for the same hull on both chart types.
   const {id:key,name,beam}=v;
   // Use the published overall length in the reference table, keeping the simulation dimensions unchanged.
   const length=!ocean&&key==='usCruiser'?172.8216:v.length; // 567 ft
@@ -58,7 +59,7 @@ function shipFor(v,ocean){
   const group=history?'history':!ocean&&v.patrol?'patrol':!ocean&&v.model==='escort'?'naval':'civil';
   const id=ocean?['sea',key,length,beam,...(key==='shortsea'?[ocean]:[])].join('-'):
     group==='civil'?key:[group,length,beam,...((v.carrierPeriod||v.periodExtra)?[(v.carrierPeriod||v.periodExtra)]:[])].join('-');
-  const use=history?'歴史船の操船':group==='patrol'?'浦賀水道・海外海域の操船':group==='naval'?'国内海域の操船':
+  const use=history?'歴史船の操船':group==='patrol'?'国内・海外の操船（北極海航路と昭和基地を除く）':group==='naval'?'国内海域の操船':
     /^ferry|^ropax$/.test(key)?'旅客・車両の輸送':ocean&&key==='pleasure'?'ヨットでの遊覧':uses[key]??'用途未確認';
   if(!use||!Number.isFinite(length)||!Number.isFinite(beam))throw Error('Incomplete public vessel '+id);
   const limit=ocean?'遠洋モードの対象区間で選択':group==='patrol'?'操船のみ・接触前に一時停止。ゴースト共有は対象外。':group!=='civil'||v.domesticOnly?'国内のみ':limits[key];
@@ -68,7 +69,7 @@ function shipFor(v,ocean){
 function areaDetail(p){
   const kind=p.port?'港・開始地点':p.route||p.name.includes('→')?'航路':kinds[p.kind];
   const specific=p.main?'浦賀水道・東京湾':p.alongside?'目差し係留':
-    p.portId==='naha'?'倭口は内航499総トン型・73m級カーフェリーのみ':
+    p.portId==='naha'?'倭口は内航499総トン型・73m級カーフェリー・全長73m以下かつ喫水5m未満の巡視船艇':
     p.terminal?.berth?.code==='shukutsu'?'模擬岸壁 370 m・水深10 m':
     p.route&&p.port?p.route.name:p.route?'遠洋モード':regions[p.id]?.pack==='bay'?'東京湾':null;
   return [zones[p.z],kind,specific].filter(Boolean).join(' · ');

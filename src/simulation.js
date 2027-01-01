@@ -104,6 +104,8 @@ export const situations={
   escort150:['escort150',139.781,35.218,0,12],
   escort161:['escort161',139.781,35.218,0,12],
   escort133:['escort133',139.781,35.218,0,12],
+  transport80:['transport80',139.781,35.218,0,10],
+  transport120:['transport120',139.781,35.218,0,10],
   opv90:['opv90',139.781,35.218,0,12],
   usCruiser:['usCruiser',139.781,35.218,0,12],
   usCarrierFord:['usCarrierFord',139.781,35.218,0,12],
@@ -135,9 +137,9 @@ export const situations={
   harumi:['pleasure',139.771,35.642,55,0]
 };
 export const alongsideStarts=[];
-const commonHosts=['escort','escort150','coastal499'];
+const commonHosts=['escort','escort150','coastal499',...patrolIds];
 // A dedicated Uraga helm. Do not advertise these as merchant routes.
-export const patrolRoutes=patrolIds.flatMap(key=>['north','south','free'].map(route=>{
+export const patrolRoutes=patrolIds.flatMap(key=>['north','south','free','inbound','outbound','harumiRun'].map(route=>{
   const scenario=route==='north'?key:key+'-'+route;
   situations[scenario]=[key,...situations[route].slice(1)];
   return {scenario,key,route};
@@ -321,7 +323,7 @@ export function readTraffic(snapshot,ships,own,observed=false,references=null) {
 
 // Keep each civilian ship independent of the geographic exercise.
 export const merchantRoutes=[];
-for(const [id,key] of [['cargo','container'],['cadetGinga','cadetGinga'],['cadetSeiun','cadetSeiun'],['cadetNippon','cadetNippon'],['cadetKaiwo','cadetKaiwo'],['container364','container364'],['container400','container400'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],['bunker95','bunker95'],...coastalKeys.map(id=>[id,id]),['jetfoil30','jetfoil30'],['ferry73','ferry73'],['ropax','ropax'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry199','ferry199'],['cruise230','cruise230'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
+for(const [id,key] of [['cargo','container'],['cadetGinga','cadetGinga'],['cadetSeiun','cadetSeiun'],['cadetNippon','cadetNippon'],['cadetKaiwo','cadetKaiwo'],['container364','container364'],['container400','container400'],['lng','lng'],['cape290','cape290'],['roro','roro'],['cable','cable'],['bunker95','bunker95'],...coastalKeys.map(id=>[id,id]),['jetfoil30','jetfoil30'],['ferry73','ferry73'],['ropax','ropax'],['izu118','izu118'],['cargoFerry121','cargoFerry121'],['ferry144','ferry144'],['ferry145','ferry145'],['ferry199','ferry199'],['cruise230','cruise230'],['ferry224','ferry224'],['tanker','tanker'],['vlcc','vlcc'],['liner1912','liner1912']]){
   for(const route of ['north','south','inbound','outbound','harumiRun']){
     if(route==='harumiRun'&&!['cargo','ropax',...coastalKeys].includes(id))continue;
     const scenario=route==='north'?id:id+'-'+route;
@@ -332,8 +334,8 @@ for(const [id,key] of [['cargo','container'],['cadetGinga','cadetGinga'],['cadet
 export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
   const scenario=mode;
   const [model,lon,lat,hdg,knots]=situations[scenario];
-  if(ships[model]?.patrol)mode=patrolRoutes.find(r=>r.scenario===scenario).route;
-  if(isPeriodVessel(mode)||['escort248','escort150','escort161','escort133','opv90','lha257','usCarrierFord','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
+  if(ships[model]?.patrol)mode=patrolRoutes.find(r=>r.scenario===scenario)?.route??mode;
+  if(isPeriodVessel(mode)||['escort248','escort150','escort161','escort133','opv90','transport80','transport120','lha257','usCarrierFord','usCruiser','usCarrier','kurofune','yamato263','shimakaze','yukikaze','hibiki'].includes(mode))mode='north';
   const local=alongsideStarts.find(e=>e.scenario===scenario);
   if(local)mode=local.area;
   const merchant=merchantRoutes.find(e=>e.scenario===scenario);
@@ -389,6 +391,7 @@ export function setWater(sim,epoch,currentAt){
 // therefore affects only the new frame. Round away sub-nanostep noise at
 // integer boundaries so that e.g. 144 frames still give 60 ticks per second.
 import {departureStep} from './unberth.js';
+import {landingStep} from './transport-landing.js';
 export function advanceFrame(sim,wallSeconds,rate=1,log=null,guardedFree=false){
   if(sim.tender||sim.rescue?.done||sim.ended || !(wallSeconds>0) || !(rate>0))return 0;
   // Keep the lock sequence visible even on a fast passage.
@@ -451,6 +454,7 @@ export function tick(sim,dt=STEP,coastingBoat=null) {
     else if(coast.ground(own))sim.ended='land';
     return;
   }
+  const landing=landingStep(sim,dt);
   if(sim.visit)visitStep(sim,dt);
   if(sim.automatic)stepAutomatic(sim,dt);
   if(!sim.departure&&sim.mooring?.work?.pilotSecured&&sim.mooring.work.release==null&&own.throttle)own.throttle=0;
@@ -458,7 +462,7 @@ export function tick(sim,dt=STEP,coastingBoat=null) {
   sim.berthFace=own.spec.patrol?null:landingAt(sim);
   if(own.spec.model==='jetfoil30')sim.draft=foilDraft(own.speed/KNOT);
   const guided=sim.west?.locks&&stepLock(sim,dt);
-  const assisted=serviceStep(sim,dt);
+  const assisted=landing||serviceStep(sim,dt);
   if(own.docking&&(sim.anchor||guided||sim.ocean?.pilot))setDocking(sim,false);
   if(sim.ocean)oceanStep(sim);
   if(own.spec.squareRig)stepRig(sim,dt);

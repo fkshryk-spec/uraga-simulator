@@ -48,7 +48,9 @@ test('Coast guard handling · Uraga and overseas access, with naval and icebreak
     assert.ok(merchantGear(p)&&p.patrol&&p.handlingEstimate);
     assert.ok(p.name.includes(String(p.length))&&p.name.includes(p.guardType));
     for(const mode of ['singaporeStrait','north','auckland','aden'])assert.equal(excluded(mode,key),'',mode+' '+key);
-    for(const mode of ['syowa','ondoKure'])assert.ok(excluded(mode,key),mode+' '+key);
+    for(const mode of ['syowa','ne','nw'])assert.ok(excluded(mode,key),mode+' '+key);
+    const insideOndo=['jpm56','jps46','jps50','jpc35','jpc30','jpc23','jcl20','usfrc'].includes(key);
+    assert.equal(!excluded('ondoKure',key),insideOndo,'Ondo bridge height and draft '+key);
     assert.equal(records.vessels[key].name[0],p.name);
     assert.ok(records.vessels[key].refs.every(r=>new URL(r.url).protocol==='https:'));
     assert.equal(dockingGear(p).bow,p.bowJet);

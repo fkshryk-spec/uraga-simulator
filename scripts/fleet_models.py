@@ -591,6 +591,51 @@ def expedition():
     mast(23.25,-26,7,5.5)
 
 def outfit(key,pos):
+    if key in ('transport80','transport120'):
+        # Cleats, vent louvres and radar brackets on the two transports.
+        large=key=='transport120'
+        bf,roof,beam=(17,17.7,10.36) if large else (10,16.6,7.36)
+        for s in sides:
+            for z in (bf+3,bf+6,bf+17):
+                for i in range(6):
+                    box(trim,s*beam,roof-3.3-i*.142,z,.055,.06,1.16)
+            for x,z,y in ((6.1,-40,13.8),(10,41,6.6)) if large else ((6.11,-27,11.2),(7,35,5.9)):
+                for dz in (-.47,.47):
+                    rod(trim,(s*x,y,z+dz),(s*x,y+.48,z+dz),.166)
+                    rod(grey,(s*x,y+.48,z+dz),(s*x,y+.55,z+dz),.224)
+            rod(grey,(s*1.66,roof+1.17,bf+3.14),(s*1.66,roof+3.33,bf+3.14),.054)
+        return
+    if key=='izu118':
+        # Near model: lashing rails, hatch ribs, cargo blocks, rescue craft
+        # and promenade furniture. No operator marks or copied hull artwork.
+        for s in sides:
+            for z in (6.93,10.47):
+                rod(white,(s*4.98,12.11,z),(s*5.52,14.01,z),.1)
+                rod(white,(s*5.52,14.01,z),(s*6.43,14.65,z),.1)
+                rod(dark,(s*6.43,14.54,z),(s*6.43,14.26,z),.115)
+            for z in (4.8,14.1,26.5,38.1):
+                for i in range(16):
+                    def rim(j):
+                        a=tau*j/16
+                        return (s*7.84,9.95+.36*sin(a),z+.36*cos(a))
+                    rod(white if i%4==0 else safety,rim(i),rim(i+1),.066)
+            for x in (1.84,4.55):
+                for z in (36,39.1,42.2):
+                    box(trim,s*x,12.42,z,.74,.11,2.62)
+                    for dz in (-1,1):
+                        box(white,s*x,12.2,z+dz,.58,.36,.11)
+            for z in (-43.9,-43.34):
+                rod(trim,(s*4.75,20.38,z),(s*4.75,21.88,z),.05)
+                rod(trim,(s*4.75,20.35,z),(s*3.71,20.35,z),.12)
+            for i in range(16):
+                box(white,s*5.54,8.48,-39.31+.77*i,.07,2.2,.085)
+            for j in range(8):
+                box(trim,s*3.4,17+.34*j,26.55,.08,.109,4.52)
+            for x in (1.52,4.37):
+                rod(white,(s*x,15.02,-20.34),(s*x,15.96,-20.34),.18)
+                rod(white,(s*x,15.93,-20.34),(s*x,15.93,-21.2),.29,10)
+                rod(glass,(s*x,15.93,-21.2),(s*x,15.93,-21.24),.228,10)
+        return
     if key=='ferry73':
         sys.dont_write_bytecode=True
         sys.path.insert(0, str(root / 'scripts'))

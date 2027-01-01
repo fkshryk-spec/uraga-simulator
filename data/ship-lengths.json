@@ -230,6 +230,18 @@
       "url": "https://www.kasado.net/AircraftCarriers/Japan/Chitose_1938.html",
       "status": "1944.06　参考値（公式全長未確認）"
     },
+    "transport80": {
+      "length": 80,
+      "title": "建造元公表・輸送艦の概略全長",
+      "url": "https://www.naikaizosen.co.jp/shiplist/others/",
+      "status": "公表概数"
+    },
+    "transport120": {
+      "length": 120,
+      "title": "建造元公表・輸送艦の概略全長",
+      "url": "https://www.naikaizosen.co.jp/shiplist/others/",
+      "status": "公表概数"
+    },
     "opv90": {
       "length": 90.5,
       "title": "英国海軍・同型哨戒艦の全長（2019年6月17日）",

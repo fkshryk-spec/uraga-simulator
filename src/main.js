@@ -1,4 +1,7 @@
 import {nearestNetBuoy} from './net-buoys.js';
+import {sadoSite,sadoFits,sadoStarts} from './sado-ports.js';
+import {landingPanel,beachPart} from './transport-landing.js';
+import {izuStarts,izuPort,izuFits} from './izu-ports.js';
 import {shodoStart,shodoFits} from './shodo.js';
 import {panel as callPanel,callStarts,isCall} from './amami-calls.js';
 import {bayInfo} from './bay-rules.js';
@@ -57,6 +60,7 @@ import {configure199} from './ferry199-drive.js';
 import {ulcvStart,ulcvHud,isUlcv} from './ulcv.js';
 import {fitsTatsumi,tatsumiPart} from './tatsumi.js';
 import {nagoyaStart,nagoyaFit} from './nagoya-berths.js';
+import {approachPatrol} from './patrol-register.js';
 import {isIseFerry} from './ise-ferry.js';
 import {isSakura,fitsSakura} from './sakura-route.js';
 import {isTane,taneStarts,fitsTane,taneShip} from './tane-route.js';
@@ -170,7 +174,7 @@ function run(){
   group.label='浦賀水道';
   const extraGroup=document.createElement('optgroup');extraGroup.label='おまけ・東京湾／追加船';extraGroup.dataset.bay='true';
   for(const o of [...group.children]){
-    if((shipRegister[o.value]?.carrierPeriod||shipRegister[o.value]?.periodExtra)||/^(liner1912|escort248|escort150|escort161|escort133|opv90|lha257|asev|usCruiser|usCarrier|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
+    if((shipRegister[o.value]?.carrierPeriod||shipRegister[o.value]?.periodExtra)||/^(liner1912|escort248|escort150|escort161|escort133|opv90|transport80|transport120|lha257|asev|usCruiser|usCarrier|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
   }
   select.append(extraGroup);
   let flow='archive',chosenEpoch=presetTime(12),drift=true,previewEpoch=null,sky='fair';
@@ -190,6 +194,12 @@ function run(){
     $('situation').append(group);
   }
   $('situation').value=sim.mode;
+  for(const [id,[ja,en]] of Object.entries({...izuStarts,...sadoStarts,[beachPart]:regions.izuRun.starts[beachPart]})){
+    const option=new Option(ja,id);
+    Object.assign(option.dataset,{route:sadoStarts[id]?'sadoRun':'izuRun',ja,en});
+    option.hidden=option.disabled=true;
+    $('westPart').append(option);
+  }
   for(const id of [144,145,146]){
     const [ja,en]=regions.ikiTsushima.starts[id],option=new Option(ja,id);
     Object.assign(option.dataset,{route:'ikiTsushima',ja,en});
@@ -520,6 +530,7 @@ function run(){
   },continueSailing:()=>{
     previewEpoch=null;continueAfterGoal(sim);keys.clear();toggleHold(false);last=performance.now();mapDirty=true;
   }});
+  const cargoPanel=landingPanel();
   const ambience=setupAmbience(tr);
   const updateRig=cadetPanel(()=>sim,()=>en,()=>setBow(true));
   const bridgeSounds=setupBridgeSounds({getSim:()=>sim,english:()=>en});
@@ -546,6 +557,7 @@ function run(){
     if(!Object.hasOwn(ships,key)||![...select.options].some(o=>o.value===id)||
        (isYamato(id,a.part)&&!fitsYamato(ships[key]))||
        !shodoFits(shodoStart(id,a.part),key)||
+       id==='izuRun'&&+a.part===beachPart&&key!=='transport80'||!sadoFits(sadoSite(id,a.part),ships[key])||!izuFits(izuPort(id,a.part),ships[key])||
        (isTane(id,a.part)&&!fitsTane(ships[key],a.part))||
        (itineraries[id]?excluded(id,key):situations[id]?.[0]!==key)||
        ![...$('westPart').options].some(o=>+o.value===a.part&&(!o.dataset.route||o.dataset.route===id)))
@@ -644,7 +656,7 @@ function run(){
     for(const o of $('westPart').options)if(+o.value<3)o.textContent=starts?tr(...starts[+o.value]):regions[sim.mode]?.port?
       portStart(sim.mode,+o.value,en):en?o.dataset.en:o.dataset.ja;
     for(const option of $('westPart').querySelectorAll('[data-route]'))option.hidden=option.disabled=option.dataset.route!==sim.mode||
-      ['126','127'].includes(option.value)&&!sim.own.spec.coastal499||ulcvStart(option.value)&&!isUlcv(sim.own)||tatsumiPart(option.value)&&!fitsTatsumi(sim.own.spec)||inletPart(option.value)&&!inletFits(sim.own.spec)||isSakura(sim.mode,+option.value)&&!fitsSakura(sim.own.spec);
+      ['126','127'].includes(option.value)&&!sim.own.spec.coastal499&&!approachPatrol(sim.own.spec)||ulcvStart(option.value)&&!isUlcv(sim.own)||tatsumiPart(option.value)&&!fitsTatsumi(sim.own.spec)||inletPart(option.value)&&!inletFits(sim.own.spec)||isSakura(sim.mode,+option.value)&&!fitsSakura(sim.own.spec);
     $('tideChoice').hidden=!v?.westPath;
     pressed('flowarchive',flow==='archive');pressed('flowN',flow==='N');pressed('flowS',flow==='S');
     t('flowN',tr('模擬 北流','Sim N'));t('flowS',tr('模擬 南流','Sim S'));
@@ -758,14 +770,18 @@ function run(){
     if(ulcvStart($('westPart').value)&&(id!=='bayTokyo'||$('westShip').value!=='container400'))$('westPart').value='0';
     if(tatsumiPart($('westPart').value)&&(id!=='bayTokyo'||!fitsTatsumi(ships[$('westShip').value])))$('westPart').value='0';
     if(inletPart($('westPart').value)&&(id!=='bayTokyo'||!inletFits(ships[$('westShip').value])))$('westPart').value='0';
-    if(['126','127'].includes($('westPart').value)&&(id!==$('westPart').selectedOptions[0]?.dataset.route||!ships[$('westShip').value]?.coastal499))$('westPart').value='0';
+    if(['126','127'].includes($('westPart').value)&&(id!==$('westPart').selectedOptions[0]?.dataset.route||!ships[$('westShip').value]?.coastal499&&!approachPatrol(ships[$('westShip').value])))$('westPart').value='0';
     const part=+$('westPart').value;
-    const pilot=isYamato(id,part)&&!fitsYamato(ships[$('westShip').value])?
-      {blocked:true,message:tr('倭口練習は内航499総トン型・73m級カーフェリーを選択。','Select a 499 GT coaster or the 73 m car ferry.')}:
+    const pilot=id==='izuRun'&&part===beachPart&&$('westShip').value!=='transport80'?
+      {blocked:true,message:tr('着浜練習は輸送艦80m級のみ','80 m transport required')}:
+      !sadoFits(sadoSite(id,part),ships[$('westShip').value])||!izuFits(izuPort(id,part),ships[$('westShip').value])?
+      {blocked:true,message:tr('模擬岸壁の対象船外。小さい船を選択。','Select a smaller ship for this berth.')}:
+      isYamato(id,part)&&!fitsYamato(ships[$('westShip').value])?
+      {blocked:true,message:tr('倭口は内航499総トン型、73m級カーフェリー、全長73m以下かつ喫水5m未満の巡視船艇を選択。','Select a 499 GT coaster, the 73 m car ferry or a patrol craft up to 73 m with draft under 5 m.')}:
       !shodoFits(shodoStart(id,part),$('westShip').value)?{blocked:true,message:tr('小豆島の対象船を選んでください。','Choose a vessel for Shodoshima.')} :isTane(id,part)&&!fitsTane(ships[$('westShip').value],part)?
       {blocked:true,message:tr('このコースの指定船型を選んでください。','Select the vessel for this crossing.')}:
-      isIseFerry(id,part)&&$('westShip').value!=='ferry73'?
-      {blocked:true,message:tr('この横断便は73m級カーフェリー専用です。','Select the 73 m car ferry for this crossing.')}:
+      isIseFerry(id,part)&&$('westShip').value!=='ferry73'&&!ships[$('westShip').value]?.patrol?
+      {blocked:true,message:tr('73m級カーフェリーまたは巡視船艇を選択。','Select the 73 m car ferry or a patrol vessel.')}:
       isSakura(id,+$('westPart').value)&&!fitsSakura(ships[$('westShip').value])?
       {blocked:true,message:tr('桜島の模擬経路は全長175 m以下です。','Simulated Sakurajima crossing · LOA ≤175 m.')}:
       pilotCheck(id,$('westShip').value,departure,+$('westPart').value);
@@ -918,10 +934,10 @@ function run(){
     const sd=shodoStart(sim.mode,$('westPart').value);
     if(sd&&!shodoFits(sd,$('westShip').value))$('westShip').value=sd.ship;
     const ng=nagoyaStart(sim.mode,$('westPart').value);
-    if(ng&&(id==='westPart'||!nagoyaFit(ng,ships[$('westShip').value])))$('westShip').value=ng.ship;
-    if(id==='westPart'&&isIseFerry(sim.mode,+$('westPart').value))$('westShip').value='ferry73';
+    if(ng&&(id==='westPart'&&!ships[$('westShip').value]?.patrol||!nagoyaFit(ng,ships[$('westShip').value])))$('westShip').value=ng.ship;
+    if(id==='westPart'&&!ships[$('westShip').value]?.patrol&&isIseFerry(sim.mode,+$('westPart').value))$('westShip').value='ferry73';
     if(id==='westPart'&&isYamato(sim.mode,+$('westPart').value)&&!fitsYamato(ships[$('westShip').value]))$('westShip').value='coastal499';
-    if(id==='westPart'&&isTane(sim.mode,+$('westPart').value))$('westShip').value=taneShip(+$('westPart').value);
+    if(id==='westPart'&&!ships[$('westShip').value]?.patrol&&isTane(sim.mode,+$('westPart').value))$('westShip').value=taneShip(+$('westPart').value);
     if(id==='westPart'&&sim.mode==='ikiTsushima'){
       const k=+$('westPart').value;
       if(request.nightFerry)request.at=ikiEpoch(k);
@@ -1890,6 +1906,7 @@ function run(){
     drawWinter(clean||navMap.active||hasModal()||sim.cover, en);
     updateRig(clean||!!sim.visit||sim.atPark||navMap.active||previewEpoch!==null||hasModal());
     autoHUD(clean||!!sim.visit||sim.atPark||navMap.active||previewEpoch!==null||hasModal());
+    cargoPanel(sim,!clean&&!sim.atPark&&!navMap.active&&previewEpoch===null&&!hasModal()&&!sim.ended,en);
     berthHUD(sim,tr,!clean&&!sim.atPark&&!navMap.active&&previewEpoch===null&&!paused&&!hasModal());
     marineHUD(sim,en,!clean&&!sim.atPark&&!sim.ended&&!navMap.active&&previewEpoch===null&&!hasModal());
     nahaHUD(sim,tr,!clean&&!sim.atPark&&!navMap.active&&previewEpoch===null&&!hasModal()&&!launch.isOpen());

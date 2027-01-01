@@ -34,7 +34,7 @@ const effects={
 const wave=t=>Math.sin(t*2*Math.PI);
 // Effect profiles for the simulator. Neither frequency nor timing is a
 // recording or a manufacturer's specification. Direction never changes tone.
-const ferries=new Set(['ferry73','ferry','cargoFerry121','ferry144','ferry145','ferry199','ferry224']);
+const ferries=new Set(['ferry73','ferry','izu118','cargoFerry121','ferry144','ferry145','ferry199','ferry224']);
 export const telegraphCue=spec=>ferries.has(spec?.appearance)?'ferryBell':'telegraph';
 export const telegraphTime=name=>name==='ferryBell'?.38:.34;
 function buzzer(name,rate){

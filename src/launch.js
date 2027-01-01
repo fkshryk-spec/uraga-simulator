@@ -1,3 +1,7 @@
+import {approachPatrol} from './patrol-register.js';
+import {sadoSite,sadoFits} from './sado-ports.js';
+import {beachPart} from './transport-landing.js';
+import {izuPort,izuFits,izuPreferred} from './izu-ports.js';
 import {shodoStart,shodoStarts,shodoFits,shodoNote} from './shodo.js';
 import {nagoyaAdvice} from './nagoya-bridge.js';
 import {nagoyaStarts,nagoyaStart,nagoyaGuide,nagoyaFit} from './nagoya-berths.js';
@@ -189,7 +193,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(!timeEdited){$('Hour').value=h;$('Minute').value=m;}
     if(!ferry&&!polar)beforeNight=null;
   }
-  const secondary=o=>o.value.startsWith("cutter")||!!(vesselSpecs[o.value]?.carrierPeriod||vesselSpecs[o.value]?.periodExtra)||/^(liner1912|escort248|escort150|escort161|escort133|opv90|lha257|asev|usCarrier|usCruiser|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
+  const secondary=o=>o.value.startsWith("cutter")||!!(vesselSpecs[o.value]?.carrierPeriod||vesselSpecs[o.value]?.periodExtra)||/^(liner1912|escort248|escort150|escort161|escort133|opv90|transport80|transport120|lha257|asev|usCarrier|usCruiser|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
   function section(extra){
     bonus=extra;
     $('Areas').hidden=!extra;
@@ -355,7 +359,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     const noFit=berthStart&&!nagoyaFit(berthStart,vesselSpecs[$('Ship').value]);
     const sd=shodoStart(id,$('Part').value);
     const yamato=isYamato(id,+$('Part').value);
-    const oversize=yamato&&!fitsYamato(vesselSpecs[$('Ship').value])||!shodoFits(sd,$('Ship').value)||noFit||tane&&!fitsTane(vesselSpecs[$('Ship').value],+$('Part').value)||ise&&$('Ship').value!=='ferry73'||sakura&&!fitsSakura(vesselSpecs[$('Ship').value])||inlet&&!inletFits(vesselSpecs[$('Ship').value])||!!heavy&&$('Ship').value!=='container400'||atTatsumi&&!fitsTatsumi(vesselSpecs[$('Ship').value]);
+    const izu=izuPort(id,$('Part').value);
+    const oversize=id==='izuRun'&&+$('Part').value===beachPart&&$('Ship').value!=='transport80'||!sadoFits(sadoSite(id,$('Part').value),vesselSpecs[$('Ship').value])||!izuFits(izu,vesselSpecs[$('Ship').value])||yamato&&!fitsYamato(vesselSpecs[$('Ship').value])||!shodoFits(sd,$('Ship').value)||noFit||tane&&!fitsTane(vesselSpecs[$('Ship').value],+$('Part').value)||ise&&$('Ship').value!=='ferry73'&&!vesselSpecs[$('Ship').value]?.patrol||sakura&&!fitsSakura(vesselSpecs[$('Ship').value])||inlet&&!inletFits(vesselSpecs[$('Ship').value])||!!heavy&&$('Ship').value!=='container400'||atTatsumi&&!fitsTatsumi(vesselSpecs[$('Ship').value]);
     const box=$('Restrictions'),button=$('Start'),blocked=invalid||oversize||!!result?.blocked||
       (region!=='tokyo'&&(!$('Ship').value||!!excluded(id,$('Ship').value)));
     const gear=thrusterControls(vesselSpecs[$('Ship').value],tr);
@@ -378,10 +383,10 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       electric:tr('電気推進・双ポッド・船首スラスター','Twin electric pods · bow thruster'),
       singleDual:tr('単軸・船首船尾スラスター','Single screw · bow and stern thrusters'),
       pod:tr('主軸・CRPポッド・船首スラスター','Main · CRP pod · bow thruster'),single:tr('単軸・船首スラスター','Single screw · bow thruster')})[type];
-    const guidance=yamato?tr('倭口は内航499総トン型・73m級カーフェリー用。浅礁注意。実管制なし。','Yamatokuchi exercise · 499 GT coasters or 73 m car ferry. Reefs. No live control.'):sd?shodoNote(sd,english()):berthStart?(noFit?tr('模擬岸壁に対し全長または喫水が過大。別の船を選択。','Too long or too deep for the exercise. Choose another ship.'):nagoyaGuide(berthStart,english())):isCall(id,+$('Part').value)?tr(...callInfo[+$('Part').value-227]):isNahaEntry(id,+$('Part').value)?tr('防波堤外側から干ノ瀬と浅ノ瀬の間を通り、那覇ふ頭へ。管制は模擬、水深未確認。','Outside the breakwaters, through Tokuchi to Naha Wharf. Simulated control, depth unverified.'):tane?(taneShip(+$('Part').value)==='jetfoil30'?
-      tr('ジェットフォイル30m級専用。対水15 ktから浮上、25 ktで離水、35 ktで翼走。港内は艇走。','30 m hydrofoil only. Lift at 15 kt STW, hull clear at 25 kt, foilborne at 35 kt. Hullborne in port.'):
-      tr('貨物フェリー121m級専用。低速で船首スラスターを使えます。','121 m cargo ferry only. Bow thruster available at low speed.')):
-      ise&&oversize?tr('73m級カーフェリーを選択してください。','Choose the 73 m car ferry.'):sakura?tr('桜島の模擬経路は全長175 m以下。防波堤の開口部に注意。水深未確認。','Simulated crossing · LOA ≤175 m. Watch the breakwater openings. Depth unverified.'):inlet?tr('浦賀港は小型船専用（模擬、全長30 m・喫水2.5 m以下）。渡船に注意。水深未確認。','Uraga Harbour · simulated approach, LOA ≤30 m, draft ≤2.5 m. Watch for the ferry. Depth unverified.'):
+    const guidance=izu?(izu.key==='aoga'?tr('三宝港・小型船専用。模擬係留、港内水深未確認。','Sanpo · small boats only. Estimated berth, depth unverified.'):tr('手動で入港・横付け。進入線と係留位置は推定、水深未確認。','Manual approach. Simulated track and berth. Depth unverified.')):yamato?tr('倭口は内航499総トン型・73m級カーフェリー・全長73m以下かつ喫水5m未満の巡視船艇用。浅礁注意。実管制なし。','Yamatokuchi · 499 GT coasters, 73 m car ferry, patrol craft up to 73 m with draft under 5 m. Reefs. No live control.'):sd?shodoNote(sd,english()):berthStart?(noFit?tr('模擬岸壁に対し全長または喫水が過大。別の船を選択。','Too long or too deep for the exercise. Choose another ship.'):nagoyaGuide(berthStart,english())):isCall(id,+$('Part').value)?tr(...callInfo[+$('Part').value-227]):isNahaEntry(id,+$('Part').value)?tr('防波堤外側から干ノ瀬と浅ノ瀬の間を通り、那覇ふ頭へ。管制は模擬、水深未確認。','Outside the breakwaters, through Tokuchi to Naha Wharf. Simulated control, depth unverified.'):tane&&patrol?tr('巡視船艇の操船。模擬航路・水深未確認。','Patrol vessel · simulated track, depths unknown.'):tane?(taneShip(+$('Part').value)==='jetfoil30'?
+      tr('ジェットフォイル30m級。対水15 ktから浮上、25 ktで離水、35 ktで翼走。港内は艇走。','30 m hydrofoil. Lift at 15 kt STW, hull clear at 25 kt, foilborne at 35 kt. Hullborne in port.'):
+      tr('貨物フェリー121m級。低速で船首スラスターを使えます。','121 m cargo ferry. Bow thruster available at low speed.')):
+      ise&&oversize?tr('73m級カーフェリーまたは巡視船艇を選択してください。','Choose the 73 m car ferry or a patrol vessel.'):sakura?tr('桜島の模擬経路は全長175 m以下。防波堤の開口部に注意。水深未確認。','Simulated crossing · LOA ≤175 m. Watch the breakwater openings. Depth unverified.'):inlet?tr('浦賀港は小型船専用（模擬、全長30 m・喫水2.5 m以下）。渡船に注意。水深未確認。','Uraga Harbour · simulated approach, LOA ≤30 m, draft ≤2.5 m. Watch for the ferry. Depth unverified.'):
       heavy?(oversize?tr('400m級コンテナ船を選んでください。','Select the 24,000 TEU ship.'):ulcvGuide(heavy,english())):atTatsumi?(oversize?tr('辰巳の接岸体験は全長80 m以下・喫水5 m未満の船を選択してください。','For this exercise select a ship up to 80 m with draft under 5 m.'):
       +$('Part').value===150?shibauraCue(vesselSpecs[$('Ship').value],tr):
       tr('青い上屋が目印。岸壁の公表水深は5 m。接岸位置・水深の適用範囲は推定。','Look for the blue shed. Published quay depth 5 m. Berth position and depth coverage estimated.')):
@@ -391,6 +396,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       $('Ship').value==='escort150'&&tr('操船性能・外観は推定。装備は外観のみ。','Handling and appearance estimated. Equipment is visual only.'),
       $('Ship').value==='usCarrierFord'&&tr('全長337.1088 m。操船性能は推定。国内のみ。','LOA 337.1088 m. Estimated handling. Japan only.'),
       $('Ship').value==='lha257'&&tr('全長257.2512 m。操船性能は推定。国内のみ。','LOA 257.2512 m. Estimated handling. Japan only.'),
+      vesselSpecs[$('Ship').value]?.transport&&tr('全長は公表概数。操船性能は推定。国内のみ。','Approximate LOA. Estimated handling. Japan only.'),
       $('Ship').value==='opv90'&&tr('全長90.5 m。操船性能は推定。国内のみ。','LOA 90.5 m. Estimated handling. Japan only.'),
       (vesselSpecs[$('Ship').value]?.carrierPeriod||vesselSpecs[$('Ship').value]?.periodExtra)&&tr('歴史模型。諸元は参考値、操船性能は推定。国内のみ。','Period model. Reference dimensions, estimated handling. Japan only.'),
       drive&&tr('離着岸（6 kt以下・推定）','Dock (≤6 kt, estimated) ')+drive].filter(Boolean).join('　');
@@ -621,23 +627,29 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   };
   $('Drive199').onchange=check;
   $('Ship').onchange=()=>{
-    if(coasterPart()&&!vesselSpecs[$('Ship').value]?.coastal499)$('Part').value='0';
+    if(coasterPart()&&!vesselSpecs[$('Ship').value]?.coastal499&&!approachPatrol(vesselSpecs[$('Ship').value]))$('Part').value='0';
     if(region==='tokyo')routes($('Ship').value);
     conditions(mode);check();
   };
   $('Route').onchange=()=>{remembered.set(region,$('Route').value);parts();conditions(mode);loadSelection();};
   $('Part').onchange=()=>{
     const start=nagoyaStart($('Route').value,$('Part').value);
-    if(start)$('Ship').value=start.ship;
+    const chosen=vesselSpecs[$('Ship').value];
+    if(start&&(!chosen?.patrol||!nagoyaFit(start,chosen)))$('Ship').value=start.ship;
     const sd=shodoStart($('Route').value,$('Part').value);
     if(sd&&!shodoFits(sd,$('Ship').value))$('Ship').value=sd.ship;
     if(sd?.stop){
       $('Date').value='2026-12-31';$('Hour').value=sd.h;$('Minute').value=sd.m;
       dateEdited=true;timeEdited=true;mode='fixed';$('Weather').value='fair';
     }
-    if(isIseFerry($('Route').value,+$('Part').value))$('Ship').value='ferry73';
+    if(!chosen?.patrol&&isIseFerry($('Route').value,+$('Part').value))$('Ship').value='ferry73';
     if(isYamato($('Route').value,+$('Part').value)&&!fitsYamato(vesselSpecs[$('Ship').value]))$('Ship').value='coastal499';
-    if(isTane($('Route').value,+$('Part').value))$('Ship').value=taneShip(+$('Part').value);
+    const izu=izuPort($('Route').value,$('Part').value);
+    if($('Route').value==='izuRun'&&+$('Part').value===beachPart)$('Ship').value='transport80';
+    const sa=sadoSite($('Route').value,$('Part').value);
+    if(sa&&!sadoFits(sa,vesselSpecs[$('Ship').value]))$('Ship').value=sa.preferred;
+    if(izu&&!izuFits(izu,vesselSpecs[$('Ship').value]))$('Ship').value=izuPreferred(izu);
+    if(!chosen?.patrol&&isTane($('Route').value,+$('Part').value))$('Ship').value=taneShip(+$('Part').value);
     else if($('Route').value==='ryukyu'&&['ropax','ferry145'].includes($('Ship').value))
       $('Ship').value=isSakura('ryukyu',+$('Part').value)?'ropax':'ferry145';
     if($('Route').value==='ikiTsushima'&&['ropax','cargoFerry121'].includes($('Ship').value))
@@ -645,9 +657,9 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if($('Route').value==='bayTokyo'&&$('Part').value==='132')$('Ship').value='ferry145';
     if($('Route').value==='bayTokyo'&&ulcvStart($('Part').value))$('Ship').value='container400';
     if($('Route').value==='bayTokyo'&&tatsumiPart($('Part').value)&&!fitsTatsumi(vesselSpecs[$('Ship').value]))$('Ship').value='coastal499';
-    if($('Route').value==='bayTokyo'&&inletPart($('Part').value))$('Ship').value='pleasure';
+    if($('Route').value==='bayTokyo'&&inletPart($('Part').value)&&!(chosen?.patrol&&inletFits(chosen)))$('Ship').value='pleasure';
     nightClock();
-    if(coasterPart()&&!vesselSpecs[$('Ship').value]?.coastal499)$('Ship').value='coastal499';
+    if(coasterPart()&&!vesselSpecs[$('Ship').value]?.coastal499&&!approachPatrol(vesselSpecs[$('Ship').value]))$('Ship').value='coastal499';
     conditions(mode);check();
   };
   $('GroupSpeed').onchange=()=>conditions(mode);

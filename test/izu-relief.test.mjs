@@ -1,0 +1,60 @@
+import {registerHooks} from 'node:module';
+import * as T from '../vendor/three.module.min.js';
+import ships from '../data/ships.json' with {type:'json'};
+import {startWest} from '../src/western.js';
+const h=registerHooks({resolve(id,context,next){return id==='three'?{shortCircuit:true,url:new URL('../vendor/three.module.min.js',import.meta.url).href}:next(id,context);}});
+const {westLand}=await import('../src/west-land.js');
+const {waterfront}=await import('../src/foreign-scene.js');
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+h.deregister();
+test('Izu rendered land retains each DEM summit or GSI control point and grounds streamed harbour detail',()=>{
+const s=startWest(ships,'izuRun',undefined,'archive',0),chart=s.west.route.chart;
+const land=westLand(new T.Scene(),s.west.geography);
+const data={oshima:758,miyake:775,mikura:851};
+for(const r of chart.elevation.grids){
+ const local=chart.toLocal,p=local(r.lon[0],r.lat[0]),q=local(r.lon.at(-1),r.lat.at(-1));
+ land({position:{...p,y:70}},s.own,true,false);
+ let max=0,n=0;
+ for(const {mesh} of land.tiles){
+   if(!mesh?.visible)continue;
+   const a=mesh.geometry.attributes.position;
+   for(let i=0;i<a.count;i++)if(a.getX(i)>=p.x&&a.getX(i)<=q.x&&a.getZ(i)>=p.z&&a.getZ(i)<=q.z){max=Math.max(max,a.getY(i));n++}
+ }
+ assert.ok(n>0);
+ assert.equal(max,data[r.island]??Math.max(...r.h),r.island);
+}
+const group=new T.Group(),update=waterfront(chart,group,land,s.coast,null,'izuRun');
+for(const key of ['motomachi','miike','mikura']){
+ const port=chart.ports.find(p=>p.key===key),eye=chart.toLocal(port.lon,port.lat);
+ land({position:{...eye,y:20}},s.own,true,false);
+ update(eye,false,null,eye);
+ const cluster=group.getObjectByName('shore-neighborhood');
+ if(key==='mikura'){
+   // The rectangular footprint across this slope covers a >10 m drop.
+   // A loaded building kit must not bring the rejected envelope back.
+   const cliff=chart.toLocal(139.593538,33.896028);
+   assert.ok(chart.buildings.some(([x,y])=>x===139.593538&&y===33.896028));
+   const check=(x,z)=>assert.ok(Math.hypot(x-cliff.x,z-cliff.z)>.4,'cliff-spanning envelope must not be drawn');
+   let neighbors=0;
+   for(const mesh of group.children.filter(m=>m.isInstancedMesh))for(let j=0;j<mesh.count;j++){
+     const a=mesh.instanceMatrix.array,off=j*16;
+     check(a[off+12],a[off+14]);
+     if(Math.hypot(a[off+12]-cliff.x,a[off+14]-cliff.z)<250)neighbors++;
+   }
+   assert.ok(neighbors>1);
+   const plots=[];
+   update(eye,false,{fit:()=> 'mock',batch:(_,rows)=>{plots.push(...rows);return null;}},cliff);
+   for(const {x,z} of plots)check(x,z);
+ }
+ assert.ok(cluster?.visible,key);
+ assert.ok(cluster.getObjectByName('RdCL')?.geometry.index.count>0,key);
+ assert.ok(cluster.getObjectByName('shore-Canopy')?.count>0,key);
+ const street=cluster.getObjectByName('RdCL').geometry.attributes.position;
+ for(let i=0;i<street.count;i+=25)assert.ok(Math.abs(street.getY(i)-land.ground(street.getX(i),street.getZ(i))-.15)<.22,key);
+ update(eye,true,null,eye);
+ assert.equal(cluster.visible,false);
+}
+update.dispose();
+land.dispose();
+});

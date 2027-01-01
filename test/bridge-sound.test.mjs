@@ -59,8 +59,8 @@ test('single manual whistle groups and distinct finite mono cues without startin
   for(const [i,a] of samples.entries())for(const b of samples.slice(i+1))assert.notDeepEqual(a,b);
 });
 
-test('ferry order and reply has one cue on all seven ferry profiles, including on a helm-only pilot',()=>{
-  const ids=['ferry73','ropax','cargoFerry121','ferry144','ferry145','ferry199','ferry224'];
+test('ferry order and reply has one cue on all eight ferry and passenger freighter profiles, including on a helm-only pilot',()=>{
+  const ids=['ferry73','ropax','izu118','cargoFerry121','ferry144','ferry145','ferry199','ferry224'];
   const selected=Object.keys(ships).filter(id=>telegraphCue(ships[id])==='ferryBell');
   assert.deepEqual(selected.sort(),ids.sort());
   for(const spec of Object.values(ships)){

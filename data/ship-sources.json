@@ -501,6 +501,40 @@
         }
       ]
     },
+    "izu118": {
+      "name": [
+        "伊豆諸島型貨客船118m級",
+        "Izu islands · 118 m passenger freighter"
+      ],
+      "note": [
+        "主軸と電動アジマスを縦に並べた二重反転方式。離着岸は船首2基を一括操作し、船尾の旋回推進器を別操作。航走中は等価推力。20 ktは航海速力を使った上限。船型細部、操船応答、旋回・停止は推定。",
+        "Tandem counter-rotating drive. In docking mode the two bow thrusters share one control, with separate aft azimuth controls. The 20 kt cap is service speed. Details, response, turning and stopping are estimates."
+      ],
+      "refs": [
+        {
+          "title": [
+            "運航者・竣工資料（2020年6月）",
+            "Operator · delivery release, June 2020"
+          ],
+          "url": "https://www.tokaikisen.co.jp/wordpress/wp-content/uploads/2020/06/f6cab1897fc55f533e346bf2fa31012a-1.pdf",
+          "scope": [
+            "全長118 m、幅17 m、喫水5.4 m、6,099 GT、航海20 kt、ディーゼル1軸と電動旋回推進器、船首スラスター2基。",
+            "Dimensions, draft, tonnage, service speed, diesel shaft, electric azimuth propulsor and twin bow thrusters."
+          ]
+        },
+        {
+          "title": [
+            "運航者・船体写真と船内図",
+            "Operator · ship photographs and deck plan"
+          ],
+          "url": "https://www.tokaikisen.co.jp/ourship/sandaime-saruvia-map/",
+          "scope": [
+            "沿海区域1,343名・近海区域639名、コンテナ38個。外形と配置の参考。",
+            "1,343 coastal or 639 near-sea passengers, 38 containers. Outline and arrangement reference."
+          ]
+        }
+      ]
+    },
     "cargoFerry121": {
       "name": [
         "貨物フェリー121m級",
@@ -2525,6 +2559,74 @@
           "scope": [
             "空母化後の喫水 7.51 m。",
             "Draft after conversion 7.51 m."
+          ]
+        }
+      ]
+    },
+    "transport80": {
+      "name": [
+        "輸送艦 80m級",
+        "Transport ship · 80 m"
+      ],
+      "note": [
+        "全長約80 m、幅約17 m、喫水約3 m、基準排水量約2,400 t、速力約15 kt。艦首扉・歩板と砂浜への乗り上げに対応。推進は2軸を仮定。模型の細部、船橋・マスト高、歩板寸法・動き、積載例、操船性能はゲーム用推定。",
+        "Published approximate figures. Bow doors and ramp for beaching. Twin screws assumed. Model details, heights, ramp geometry and motion, cargo and handling are simulated."
+      ],
+      "refs": [
+        {
+          "title": [
+            "建造元・輸送艦要目と写真",
+            "Builder · specifications and photos"
+          ],
+          "url": "https://www.naikaizosen.co.jp/shiplist/others/",
+          "scope": [
+            "寸法、速力、排水量、荷役形式",
+            "Dimensions, speed, displacement and cargo arrangements"
+          ]
+        },
+        {
+          "title": [
+            "MAMOR・輸送艦の解説",
+            "MAMOR · transport ships"
+          ],
+          "url": "https://mamor-web.jp/_ct/17748619",
+          "scope": [
+            "乗員の概数",
+            "Approximate complement"
+          ]
+        }
+      ]
+    },
+    "transport120": {
+      "name": [
+        "輸送艦 120m級",
+        "Transport ship · 120 m"
+      ],
+      "note": [
+        "全長約120 m、幅約23 m、喫水約4 m、基準排水量約3,500 t、速力約15 kt。右舷前後の歩板、2機2軸、船首スラスター1基。ビーチングなし。模型の細部、船橋・マスト高、歩板寸法・動き、積載例、操船性能はゲーム用推定。",
+        "Published approximate figures. Two starboard ramps, twin screws and one bow thruster. No beaching. Model details, heights, ramp geometry and motion, cargo and handling are simulated."
+      ],
+      "refs": [
+        {
+          "title": [
+            "建造元・輸送艦要目と写真",
+            "Builder · specifications and photos"
+          ],
+          "url": "https://www.naikaizosen.co.jp/shiplist/others/",
+          "scope": [
+            "寸法、速力、排水量、荷役形式",
+            "Dimensions, speed, displacement and cargo arrangements"
+          ]
+        },
+        {
+          "title": [
+            "中国四国防衛局広報 第69号",
+            "Regional defence bureau · issue 69"
+          ],
+          "url": "https://www.mod.go.jp/rdb/chushi/pr/publicity/pdf/kouhou69.pdf#page=3",
+          "scope": [
+            "乗員の概数",
+            "Approximate complement"
           ]
         }
       ]

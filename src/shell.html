@@ -60,6 +60,7 @@
 <link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/cadet.css"><link rel="stylesheet" href="/src/ais-panel.css">
 <link rel="stylesheet" href="/src/launch.css">
 <link rel="stylesheet" href="/src/atlas.css">
+<link rel="stylesheet" href="/src/island-panel.css">
 <link rel="stylesheet" href="/src/bridge-sound.css">
 <link rel="stylesheet" href="/src/docking-panel.css">
 <link rel="stylesheet" href="/src/radio-panel.css">
@@ -169,6 +170,8 @@
  <option value="escort150" data-en="150 m escort · Uraga northbound">護衛艦 150m級　浦賀水道 北航</option>
  <option value="escort161" data-en="161 m escort · Uraga northbound">護衛艦 161m級　浦賀水道 北航</option>
  <option value="escort133" data-en="133 m escort · Uraga northbound">護衛艦 133m級　浦賀水道 北航</option>
+ <option value="transport80" data-label-en="Uraga northbound" data-en="Transport ship · 80 m · Uraga northbound">輸送艦 80m級　浦賀水道 北航</option>
+ <option value="transport120" data-label-en="Uraga northbound" data-en="Transport ship · 120 m · Uraga northbound">輸送艦 120m級　浦賀水道 北航</option>
  <option value="opv90" data-label-en="Uraga northbound" data-en="Offshore patrol vessel · 90.5 m · Uraga northbound">哨戒艦 90.5m級　浦賀水道 北航</option>
  <option value="kongo" data-label-en="Uraga northbound" data-en="222.7 m battleship · 1944.10 · Uraga northbound">戦艦 222.7m級 · 1944.10　浦賀水道 北航</option>
  <option value="akagi" data-label-en="Uraga northbound" data-en="260.67 m aircraft carrier · 1942.06 · Uraga northbound">航空母艦 260.67m級 · 1942.06　浦賀水道 北航</option>
@@ -229,6 +232,7 @@
  <option value="oil499" data-en="Coastal · 499 GT chemical / oil tanker">内航499総トン型　ケミカル・油タンカー</option>
  <option value="cement499" data-en="Coastal · 499 GT cement / limestone">内航499総トン型　セメント・石灰石</option>
  <option value="bulk190" data-route="djibouti" data-en="190 m bulk carrier" hidden disabled>ばら積み船190m級</option>
+ <option value="izu118" data-en="Izu islands · 118 m passenger freighter">伊豆諸島型貨客船118m級</option>
  <option value="cargoFerry121" data-en="Cargo ferry · 121 m">貨物フェリー121m級</option>
  <option value="jetfoil30" data-en="Jetfoil (30 m class)">ジェットフォイル30m級</option>
  <option value="ferry73" data-en="73 m car ferry">カーフェリー73m級</option>
@@ -266,6 +270,8 @@
  <option value="escort150" data-extra data-en="150 m escort">護衛艦 150m級</option>
  <option value="escort161" data-extra data-en="161 m escort">護衛艦 161m級</option>
  <option value="escort133" data-extra data-en="133 m escort">護衛艦 133m級</option>
+ <option value="transport80" data-extra data-en="Transport ship · 80 m">輸送艦 80m級</option>
+ <option value="transport120" data-extra data-en="Transport ship · 120 m">輸送艦 120m級</option>
  <option value="opv90" data-extra data-en="Offshore patrol vessel · 90.5 m">哨戒艦 90.5m級</option>
  <option value="mikasa" data-extra data-en="131.7 m battleship · historical exercise">戦艦 131.7m級 · 歴史演習</option>
  <option value="yamato263" data-extra data-en="263 m large historic ship">大型歴史船 263m級</option>
@@ -562,6 +568,17 @@
    </select>
   </div>
   <div id="qualityChoices" role="group" aria-labelledby="qualityTitle"></div>
+  <details id="quayEffects"><summary data-en="Sea and waterfront detail">海面と岸壁の質感</summary>
+   <div>
+    <label><input type="checkbox" id="quay_shade" data-quay="shade" checked><span data-en="Moving shade">揺れる木陰</span></label>
+    <label><input type="checkbox" id="quay_sparkle" data-quay="sparkle" checked><span data-en="Water glints">水面の光</span></label>
+    <label><input type="checkbox" id="quay_depthColor" data-quay="depthColor" checked><span data-en="Depth tint">水深による色</span></label>
+    <label><input type="checkbox" id="quay_paving" data-quay="paving" checked><span data-en="Paving tones">舗装の色むら</span></label>
+    <label><input type="checkbox" id="quay_wet" data-quay="wet" checked><span data-en="Wet edges">濡れ跡</span></label>
+    <label><input type="checkbox" id="quay_plants" data-quay="plants" checked><span data-en="Foliage motion">植栽の揺れ</span></label>
+   </div>
+   <p data-en="Disabled on low. Pier detail in the Izu area, trees at Takeshiba. Depth tint uses available model data.">低画質ではすべてオフ。舗装・濡れ跡は伊豆コース、植栽と木陰は竹芝、水深色は水深データのある海域で表示します。</p>
+  </details>
   <p id="qualityHint" aria-live="polite"></p>
   <small id="qualitySession" hidden data-en="Storage unavailable. This choice lasts until reload.">保存できないため、再読み込みまでの設定です。</small>
  </div>

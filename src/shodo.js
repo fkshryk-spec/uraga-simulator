@@ -1,3 +1,4 @@
+import {patrolIds} from './patrol-register.js';
 import {atataStarts} from './atata-route.js';
 import {shodoRoutes,shodoReturns} from './shodo-routes.js';
 export const sandCentre=[134.18860,34.47713];
@@ -19,7 +20,7 @@ export const shodoStarts=[...atataStarts,...trips,...approach,...alongside,...['
 }))];
 export const shodoStart=(id,part)=>(id==='bisan'||id==='hiroshima')?shodoStarts.find(r=>r.mode===id&&r.part===+part):undefined;
 export function shodoFits(s,key){
-  return !s||s.ship===key||!s.tide&&((key==='jetfoil30'&&s.port==='tonosho')||key==='pleasure');
+  return !s||s.ship===key||patrolIds.includes(key)||!s.tide&&((key==='jetfoil30'&&s.port==='tonosho')||key==='pleasure');
 }
 export function shodoNote(r,en){
   if(r.atata)return r.stop?(en?'Seasonal scene · based on 31 December. Times and movements simulated.':'12月31日を想定。人物・車列の動きは推定。'):(en?'Published service 9.65 km · 35 min · 5 weekday returns. Stand-in ferry, estimated track.':'公表9.65 km・35分・平日5往復。汎用の代用船型・推定経路。');

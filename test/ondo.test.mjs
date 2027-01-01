@@ -127,18 +127,19 @@ test('Ondo · bridge axes, posted heights, design depths and unverified clearanc
   assert.equal(depthAt(site),null);
 });
 
-test('Ondo · western and Kure packs, civilian fleet, all three starts',()=>{
+test('Ondo · western and Kure packs, civilian and patrol fleet, all three starts',()=>{
   assert.deepEqual(routePacks('ondoKure'),['west','kure']);
   assert.equal(civilianOnly('ondoKure'),true);
   assert.equal(startWest(ships,'ondoKure').own.spec,ships.pleasure);
   const ids=Object.keys(ships);
-  assert.deepEqual(ids.filter(id=>!excluded('ondoKure',id)).sort(),boats.slice().sort());
-  for(const id of ids.filter(id=>!boats.includes(id))){
+  const allowed=[...boats,'jcl20','jpc23','jpc30','jpc35','jpm56','jps46','jps50','patrol428','usfrc'];
+  assert.deepEqual(ids.filter(id=>!excluded('ondoKure',id)).sort(),allowed.slice().sort());
+  for(const id of ids.filter(id=>!allowed.includes(id))){
     assert.throws(()=>startWest(ships,'ondoKure',id),RangeError,id);
   }
   const starts=[[132.53746,34.18905],[132.53746,34.19335],[132.53260,34.23192]];
   assert.equal(ondoStarts.length,starts.length);
-  for(const id of boats)for(const [part,point] of starts.entries()){
+  for(const id of allowed)for(const [part,point] of starts.entries()){
     const s=startWest(ships,'ondoKure',id,'archive',part),b=s.own;
     assert.equal(b.spec,ships[id]);
     assert.equal(b.speed,6*KNOT);

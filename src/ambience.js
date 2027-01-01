@@ -1,5 +1,6 @@
 import {seaConditions} from './weather.js';
-import {bridgeOutput} from './bridge-mix.js';
+import {foilLift} from './jetfoil.js';
+import {bridgeGain,bridgeOutput} from './bridge-mix.js';
 import {KNOT} from './dynamics.js';
 
 const clamp=(x,max=1)=>Math.min(max,Math.max(0,x));
@@ -26,6 +27,27 @@ function machinery(boat){
   return {rpm,pulse:rpm*pulses/60,load};
 }
 
+// 2,060 rpm is the waterjet pump's nominal speed; the higher bands below
+// are a synthetic compressor impression, not measured engine frequencies.
+function foilMachinery(b,sea,way){
+  const actual=b.docking?.kind==='jet'&&b.docking.actual;
+  const demand=Math.sqrt(clamp(Math.abs(b.thrust||0)));
+  const port=actual?clamp(Math.abs(actual.port||0)):demand;
+  const starboard=actual?clamp(Math.abs(actual.starboard||0)):demand;
+  const load=(port+starboard)/2,rpm=2060*load;
+  const knots=Math.max(0,b.speed/KNOT);
+  const lift=foilLift(knots),stable=clamp((knots-25)/10);
+  const opening=stable*stable*(3-2*stable);
+  const transition=4*lift*(1-lift);
+  const wash=(.045+.19*Math.sqrt(sea/5)+.055*way)*(1-.72*lift-.10*opening);
+  return {rpm,pulse:rpm/60,load,port,starboard,wash,lift,transition,
+    foilHz:hzFor(port),foilHz2:hzFor(starboard)*1.008,
+    jetHz:460+850*load+600*lift+260*opening,
+    jetGain:Math.sqrt(load)*(.108+.042*load+.07*transition+.035*opening),
+    jetMist:.078*load*transition};
+}
+const hzFor=load=>490+1380*load**.82;
+
 export function ambientState(sim,defaultWind=8,windOverride=null){
   const b=sim.own,wx=sim.feed?.weather;
   const anchor=sim.anchor?.override?sim.anchor:null;
@@ -44,6 +66,7 @@ export function ambientState(sim,defaultWind=8,windOverride=null){
   // Match the visual swell wavelength in environment.js. Audio runs in
   // wall-clock seconds even at 200×; way adds a little more frequent wash.
   const period=Math.sqrt(2*Math.PI*(35+12*sea)/9.81)/(1+.35*way);
+  if(b.spec.model==='jetfoil30')return {wave:sea,period,rain,wet,wind:relative,air,...foilMachinery(b,sea,way)};
   if(b.spec.cutter)return {wave:sea,period,wash:.08+.14*way+.05*sea,rain:0,wet:0,wind:0,air:0,rpm:0,pulse:1,load:0,stroke:oarSplash(b)};
   return {wave:sea,period,wash:.045+.19*Math.sqrt(sea/5)+.055*way,
     rain,wet,wind:relative,air,...machinery(b)};
@@ -142,6 +165,29 @@ export function createAmbience(ctx){
   modulate(vibration.gain,.66,.09);modulate(vibration.gain,1.18,.06);
   motor.connect(filter('highpass',31)).connect(filter('lowpass',380)).connect(vibration).connect(engine);
   loop(air,.58,5.25).connect(rumble).connect(gain(2.6)).connect(engine);
+  // Lazy creation keeps the regular fleet's audio footprint unchanged.
+  let foil;
+  function startFoil(){
+    const turbines=channel(),jet=channel(),mist=gain(0);
+    const rotor=(phase,offset)=>{
+      const whine=oscillator(490),voice=gain(0);
+      modulate(whine.detune,phase,3.3);
+      modulate(whine.detune,phase*5.3,1.6);
+      const band=filter('bandpass',490,5.5);
+      loop(air,.90+phase/10,offset).connect(band).connect(gain(2.9)).connect(voice);
+      whine.connect(gain(.24)).connect(voice);
+      voice.connect(turbines);
+      return {whine,voice,band};
+    };
+    const a=rotor(.32,.55),b=rotor(.51,4.37);
+    const plume=filter('bandpass',460,1.22),surge=gain(0),pulse=gain(.87);
+    modulate(pulse.gain,1.48,.086);modulate(pulse.gain,.46,.092);
+    loop(air,1.03,2.1).connect(plume).connect(pulse).connect(surge);
+    surge.connect(jet);
+    loop(air,.66,.33).connect(filter('bandpass',226,.97)).connect(gain(.84)).connect(surge);
+    loop(air,1.1,4.1).connect(filter('bandpass',3270,1.27)).connect(mist).connect(jet);
+    return {a,b,turbines,jet,plume,surge,mist};
+  }
   master.connect(bridgeOutput(ctx,'ambient'));
   const targets=new Map();
   let closed=false;
@@ -174,7 +220,24 @@ export function createAmbience(ctx){
     target(rain.gain,.15*s.wet,.075);
     target(patter.playbackRate,.68+.64*s.wet);
     target(spray.frequency,5100+3000*s.wet);
-    target(engine.gain,.138*Math.sqrt(s.load),.13);
+    target(engine.gain,s.foilHz?0:.138*Math.sqrt(s.load),.13);
+    if(s.foilHz&&!foil)foil=startFoil();
+    if(foil){
+      // Ambient remains the parent bus. These switches gate sublayers,
+      // never applying master volume twice.
+      target(foil.turbines.gain,s.foilHz&&bridgeGain('foilTurbine')>0?1:0,.04);
+      target(foil.jet.gain,s.foilHz&&bridgeGain('foilJet')>0?1:0,.04);
+      if(s.foilHz){
+        for(const [node,hz,demand]of [[foil.a,s.foilHz,s.port],[foil.b,s.foilHz2,s.starboard]]){
+          target(node.whine.frequency,hz,.29);
+          target(node.band.frequency,hz*1.14,.23);
+          target(node.voice.gain,.058*Math.sqrt(demand),.19);
+        }
+        target(foil.plume.frequency,s.jetHz,.11);
+        target(foil.surge.gain,s.jetGain,.13);
+        target(foil.mist.gain,s.jetMist,.09);
+      }
+    }
     target(motor.frequency,Math.max(2,s.pulse),.12);
     target(rumble.frequency,65+Math.min(220,6*s.pulse),.15);
   }

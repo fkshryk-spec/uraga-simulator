@@ -1,5 +1,7 @@
 // Full chart view. Every control delegates to the bridge. No timers advance the simulation here.
 import {drawNotices} from './marine-notices.js';
+import {islandLevel,nearbyIslands,islandTitle,openIsland} from './island-panel.js';
+import {chartIslands,islandQuery} from './island-labels.js';
 import {readPack} from './area-loader.js';
 import {drawNavigation,palettes,contours,autoContour,ruler,isTokyo,isCuba,syowaIslands} from './chart-portrayal.js';
 import {chartDepthAt} from './chart-bathy.js';
@@ -50,6 +52,7 @@ function structure(t){
     '<div class="ncSpace"></div>'+seg('theme',[t('昼','Day'),t('夕方','Dusk'),t('夜','Night')])+
     btn('instruments',t('計器','Data'))+btn('pause','Ⅱ')+btn('back',t('操船に戻る','Bridge')+' ↗','G / Esc')+'</div>'+
     '<div class="ncMap"><canvas tabindex="0" aria-label="'+t('航海図・ドラッグで移動、ホイールで拡大縮小','Drag to pan, scroll to zoom')+'"></canvas>'+
+    '<div class="ncPaused" role="status" hidden>'+t('一時停止中　▶ で再開','Paused · ▶ to resume')+'</div>'+
     '<div class="ncTools">'+btn('plus','＋',t('拡大','Zoom in'))+btn('minus','−',t('縮小','Zoom out'))+
     btn('follow',icon('M12 1V6 M12 18V23 M1 12H6 M18 12H23 M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12Z')+t('自船','Ship'),t('自船を追従','Follow own ship'))+
     btn('measure',icon('M3 16 16 3 21 8 8 21Z M7 12 10 15 M10 9 12 11 M13 6 16 9')+t('計測','Rule'),t('2点間の距離と方位','Range and bearing'))+'</div>'+
@@ -82,6 +85,8 @@ export function navigationChart(api){
   const {getSim,tr:t,isEnglish}=api;
   const openBtn=document.getElementById('navMapOpen');
   let root,canvas,ctx,frame,hits=[],markHits=[],theme=0,mode=1,layers=layerPreset(1),minutes=3;
+  let islandHits=[];
+  const queryIslands=islandQuery(nearbyIslands);
   let session,area,extra,details,loading=false,active=false,revision=0,previousFocus;
   let span=6,center=null,drag=null,pointer,measure=null,mark=null,dirty=true,last=-Infinity;
   const $=s=>root.querySelector(s),button=k=>$('[data-do="'+k+'"]');
@@ -115,6 +120,10 @@ export function navigationChart(api){
     }
     const pick=a=>a.map(o=>[o,Math.hypot(p.x-o.x,p.y-o.y)]).filter(r=>r[1]<17).sort((a,b)=>a[1]-b[1])[0]?.[0];
     const target=pick(hits);
+    if(!target&&!pick(markHits)&&islandLevel()&&layers.names){
+      const hit=islandHits.find(b=>Math.abs(p.x-b.x)<=b.dx&&Math.abs(p.y-b.y)<=b.dy);
+      if(hit){openIsland(hit.row,isEnglish());return;}
+    }
     mark=target?null:pick(markHits)?.mark;
     if(!mark)selectContact(session,target?.ship.id);
     else if(mark.type!=='virtual')showAid(mark,isEnglish());
@@ -222,7 +231,7 @@ export function navigationChart(api){
     [extra,details]=data;loading=false;setLayers();dirty=true;
   }
   function start(){
-    session=getSim();area=chartArea(session);center=null;measure=mark=pointer=drag=frame=null;
+    session=getSim();area=chartArea(session);center=null;measure=mark=pointer=drag=frame=null;islandHits=[];
     span=isCuba(session)?4.2:5.25;
     // Miami shares a depth pack with Cuba, but not the playable map bounds.
     const list=session.mode==='miami'?[]:places[area]??[];
@@ -334,9 +343,12 @@ export function navigationChart(api){
     if($('.ncFoot a').textContent!==attribution)$('.ncFoot a').textContent=attribution;
     put('credit',area==='syowa'&&layers.names?t('島名概略 · SCAR / AADC','Labels approx. · SCAR / AADC'):
       layers.bottom&&details?.bottomSource?t('底質  九都県市 R5','Sediment 2023'):'');
-    const rate=(api.paused()?'▶  ':'Ⅱ  ')+api.rate()+'×';
+    const paused=api.paused(),rate=(paused?'▶  ':'Ⅱ  ')+api.rate()+'×';
+    const pausedNote=$('.ncPaused');
+    if(pausedNote.hidden===paused)pausedNote.hidden=!paused;
     if(button('pause').textContent!==rate)button('pause').textContent=rate;
-    button('pause').title=api.paused()?t('再開','Resume'):t('一時停止','Pause');
+    button('pause').title=paused?t('再開','Resume'):t('一時停止','Pause');
+    button('pause').setAttribute('aria-label',button('pause').title);
     const legend=$('.ncLegend'),mid=frame.contour??10,third=[30,50,100,200].find(d=>d>mid);
     legend.hidden=!layers.depths;
     if(legend.dataset.key!==theme+'/'+mid){
@@ -379,6 +391,10 @@ export function navigationChart(api){
       geo,local:west?.route?.chart?.toLocal??project,occupied:[],contour,
       depths:layers.depths,numbers:layers.numbers,extra,details,minutes,traffic:layers.traffic,trails:layers.trails,
       full:true,mini:false,selected:target?.selected?target.ship:null};
+    islandHits=[];
+    if(!measure)frame.paintIslands=reserve=>{
+      islandHits=chartIslands(ctx,session,frame,reserve,queryIslands,islandLevel(),islandTitle);
+    };
     const result=drawNavigation(ctx,session,frame);
     session.fisheryChart?.(ctx,frame);
     hits=result.hits;markHits=result.markHits;

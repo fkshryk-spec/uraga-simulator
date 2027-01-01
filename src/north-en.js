@@ -2,7 +2,10 @@
 // route identifiers, chart coordinates and save records language-neutral.
 import {northPlaces} from './north-places.js';
 
+import {seaPatrols} from './patrol-register.js';
 const terms={
+  ...Object.fromEntries(seaPatrols.map(v=>[v.name,v.en+' · '+v.length+' m'])),
+  '北極海航路の対象船外':'Not available on the Arctic passages',
   "URAGA　/　OCEAN PASSAGES": "URAGA CHANNEL",
   "　━ 情報不足（模擬判定）": "  ━ Insufficient data (sim.)",
   " · Copernicus Marine / ECMWF / NOAA / DWD · ECCC GeoMet · GSHHG / GEBCO　": " · Copernicus Marine / ECMWF / NOAA / DWD · ECCC GeoMet · GSHHG / GEBCO · ",
@@ -82,7 +85,7 @@ const terms={
   "アイスランド一周": "Around Iceland",
   "カリブ海・メキシコ湾": "Caribbean and Gulf of Mexico",
   "米国湾岸・エネルギー航路": "US Gulf energy routes",
-  "海外民間船のみ。超大型原油船は海上原油港・沖合から。旧閘門へ接続できるのは180m級のみ。新閘門と欧州の到着港は未収録。": "Civilian ships only. Start a VLCC at the offshore oil port or at sea. Only the 180 m class can continue via the original locks. This passage does not include the new locks or European arrival ports.",
+  "民間船と巡視船。超大型原油船は海上原油港・沖合から。旧閘門へ接続できるのは180m級のみ。新閘門と欧州の到着港は未収録。": "Merchant and coast guard vessels. Start a VLCC at the offshore oil port or at sea. Only the 180 m class can continue via the original locks. This passage does not include the new locks or European arrival ports.",
   "倍": "×",
   "耐氷コンテナ船": "Ice-class container ship",
   "砕氷LNG船": "Icebreaking LNG carrier",

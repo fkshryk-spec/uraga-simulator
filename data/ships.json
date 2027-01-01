@@ -841,6 +841,65 @@
       "pivotAheadThrust": 0.3
     }
   },
+  "izu118": {
+    "name": "伊豆諸島型貨客船118m級",
+    "model": "passenger",
+    "appearance": "izu118",
+    "color": "#164279",
+    "length": 118,
+    "beam": 17,
+    "draft": 5.4,
+    "draftEstimate": false,
+    "draftSource": "https://www.tokaikisen.co.jp/wordpress/wp-content/uploads/2020/06/f6cab1897fc55f533e346bf2fa31012a-1.pdf",
+    "gt": 6099,
+    "passengerCapacity": 1343,
+    "containerCount": 38,
+    "propulsion": "tandem-hybrid",
+    "shafts": 1,
+    "bowThrusters": 2,
+    "bridgeView": [
+      24.7,
+      14,
+      6
+    ],
+    "bridgeStarboardM": 1.6,
+    "serviceKnots": 20,
+    "maxKnots": 20,
+    "reverseKnots": 8,
+    "maxRudder": 35,
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        9,
+        12,
+        16,
+        20
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5
+    },
+    "handlingEstimate": true,
+    "turnRatio": 3.2,
+    "rudderExponent": 0.66,
+    "stopRatio": 3.6,
+    "thrustLag": 6.1,
+    "shiftDelay": 2.5,
+    "yawLag": 7.3,
+    "rudderRate": 3,
+    "followLag": 0.45,
+    "flowLag": 0.1,
+    "aheadGain": 1.45,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "rudderOrders": "merchant"
+  },
   "cargoFerry121": {
     "name": "貨物フェリー121m級",
     "model": "passenger",
@@ -4210,6 +4269,142 @@
     "asternGain": 1.5,
     "washout": 1.6,
     "lowSpeedGain": 0
+  },
+  "transport80": {
+    "name": "輸送艦 80m級",
+    "draft": 3,
+    "draftEstimate": false,
+    "draftSource": "https://www.naikaizosen.co.jp/shiplist/others/",
+    "model": "escort",
+    "appearance": "transport80",
+    "transport": true,
+    "naval": true,
+    "domesticOnly": true,
+    "maxRudder": 35,
+    "color": "#798899",
+    "length": 80,
+    "beam": 17,
+    "displacementTons": 2400,
+    "crew": 30,
+    "propulsion": "diesel-twin",
+    "shafts": 2,
+    "bowThrusters": 0,
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 6.7,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "referenceLength": 80,
+    "bridgeView": [
+      -8.9,
+      16.5,
+      3.3
+    ],
+    "bridgeStarboardM": 1.85,
+    "mastHeight": 26,
+    "maxKnots": 15,
+    "reverseKnots": 6,
+    "telegraph": {
+      "ahead": [
+        2,
+        4,
+        6,
+        9,
+        12,
+        15
+      ],
+      "astern": [
+        1,
+        2,
+        4,
+        6
+      ],
+      "steerageKt": 2.5,
+      "speedDisplay": "numeric"
+    },
+    "turnRatio": 3.45,
+    "rudderExponent": 0.68,
+    "stopRatio": 4.75,
+    "thrustLag": 4.8,
+    "shiftDelay": 3,
+    "yawLag": 5.5,
+    "rudderRate": 3.5,
+    "followLag": 0.45,
+    "flowLag": 0.1,
+    "aheadGain": 1.34,
+    "asternGain": 1.42,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "handlingEstimate": true
+  },
+  "transport120": {
+    "name": "輸送艦 120m級",
+    "draft": 4,
+    "draftEstimate": false,
+    "draftSource": "https://www.naikaizosen.co.jp/shiplist/others/",
+    "model": "escort",
+    "appearance": "transport120",
+    "transport": true,
+    "naval": true,
+    "domesticOnly": true,
+    "maxRudder": 35,
+    "color": "#798899",
+    "length": 120,
+    "beam": 23,
+    "displacementTons": 3500,
+    "crew": 40,
+    "propulsion": "diesel-twin",
+    "shafts": 2,
+    "bowThrusters": 1,
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 9.8,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "referenceLength": 120,
+    "bridgeView": [
+      -15.9,
+      17.6,
+      3.3
+    ],
+    "bridgeStarboardM": 1.85,
+    "mastHeight": 30,
+    "maxKnots": 15,
+    "reverseKnots": 6,
+    "telegraph": {
+      "ahead": [
+        2,
+        4,
+        6,
+        9,
+        12,
+        15
+      ],
+      "astern": [
+        1,
+        2,
+        4,
+        6
+      ],
+      "steerageKt": 2.5,
+      "speedDisplay": "numeric"
+    },
+    "turnRatio": 3.7,
+    "rudderExponent": 0.68,
+    "stopRatio": 4.75,
+    "thrustLag": 5.4,
+    "shiftDelay": 3,
+    "yawLag": 7.23,
+    "rudderRate": 3.5,
+    "followLag": 0.45,
+    "flowLag": 0.1,
+    "aheadGain": 1.34,
+    "asternGain": 1.42,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "handlingEstimate": true
   },
   "opv90": {
     "name": "哨戒艦 90.5m級",

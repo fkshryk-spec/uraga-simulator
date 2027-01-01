@@ -234,6 +234,7 @@ export function harbourMarkers(layer){
         btn.style.setProperty('--pin',Math.min(46,Math.abs(b-y)-15)+'px');
         btn.hidden=false;reserved.push({x,y});used++;
       }
+      drawn.push(...reserved);
     }
     for(let n=used;n<tags.length;n++)tags[n].hidden=true;
   };

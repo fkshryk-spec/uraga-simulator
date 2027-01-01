@@ -225,6 +225,7 @@ for(const name of JSON.parse(read('data/atlas-photos.json'))){
 }
 writeFileSync('docs/changelog.html',history);
 writeFileSync('docs/guide-tides.json',readFileSync('data/tide.json'));
+writeFileSync('docs/islands-jp.json',readFileSync('data/islands-jp.json'));
 writeFileSync('docs/port-atlas.json',readFileSync('data/port-atlas.json'));
 writeFileSync('docs/reading-extra.json',moreReadings);
 writeFileSync('docs/index.html',html);

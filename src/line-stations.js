@@ -22,6 +22,9 @@ export function lineEnds(b,{edge:e,side},offset,transform){
   const layout=coasterLayouts[appearance];
   const gear=e.raftId!=null&&appearance==='ferry'?[[.384*B,7.65,-.439*L],[.407*B,7.58,.434*L]]:
     e.raftId!=null?[[.41*B,deckLevel(b.spec)+.38,-.28*L],[.44*B,deckLevel(b.spec)+.38,.33*L]]:
+    appearance==='transport80'?[[6.11,11.59,-27.47],[7,6.29,35.47]]:
+    appearance==='transport120'?[[6.1,14.19,-40.47],[10,6.99,41.47]]:
+    appearance==='izu118'?[[5.55,7.23,-45.15],[6.96,6.78,54.35]]:
     appearance==='cargoFerry121'?[[6.35,8.55,-43.39],[7.2,8.55,52.39]]:
     layout?[[B/2-.57,layout.deck+.36,-.30*L-.35],[B/2-.57,layout.deck+.36,.318*L+.35]]:
     [[.35*B,Math.max(1.12,.057*L),-.37*L],[.42*B,Math.max(1.12,.057*L),.4*L]];

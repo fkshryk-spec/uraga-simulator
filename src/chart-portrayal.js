@@ -318,6 +318,7 @@ export function drawNavigation(ctx,sim,f){
       label(u,v+21,en?'Set':'流向',c.trail,11,true,true);
     }
   }
+  if(L.names)f.paintIslands?.(reserve);
   const hits=drawChartMotion(ctx,sim,f);
   compassScale(ctx,f);ctx.restore();
   return {hits,markHits,guide};

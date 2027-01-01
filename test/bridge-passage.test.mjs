@@ -117,9 +117,9 @@ test('Suez open leaves allow the channel between them, both in local and long vo
   }
 });
 
-test('Ondo is civilian-only at either entrance and both bridges, including short naval vessels',()=>{
+test('Ondo admits civilian and patrol craft within limits, excluding short naval vessels',()=>{
   const banned=new Set(['patrol428','jplh150','jplh140','jpl120','jpl95','jpl89','jpm72','jpm56','jps46','jps50','jpc35','jpc30','jpc23','jcl20','usnsc','usopc','usfrc','escort','asev','escort248','escort161','escort150','escort133','hibiki','yukikaze',
-    'shimakaze','mikasa','yamato263','kurofune','usCruiser','usCarrier','lha257','usCarrierFord','opv90',
+    'shimakaze','mikasa','yamato263','kurofune','usCruiser','usCarrier','lha257','usCarrierFord','opv90','transport80','transport120',
     'kongo','akagi','kaga','ashigara','atago','maya','suzuya','naka','abukuma','agano','akizuki','fubuki',
     'shokaku','zuikaku','shoho','zuiho','ryuho','chitose','chiyoda','hiyo','junyo','taiho','shinano']);
   for(const [id,spec] of Object.entries(ships)){
@@ -127,12 +127,12 @@ test('Ondo is civilian-only at either entrance and both bridges, including short
     for(const b of japanSpans.filter(b=>b.ondo)){
       const gate=b.entry!=null,side=b.entry===1?-1:1;
       const label=b.name+' '+(gate?'entry ':'')+id;
-      const reason=banned.has(id)?'civil':gate?(spec.draft>5?'draft':null):
+      const reason=banned.has(id)&&!spec.patrol?'civil':gate?(spec.draft>5?'draft':null):
         shipHeight(spec).height>=(b.name==='音戸大橋'?23.5:39)?'height':null;
       const r=probe(b,spec,null,{side});
       checkStep(r,!!reason,label);
       if(reason)assert.equal(r.c.reason,reason,label);
-      if(gate&&banned.has(id))checkStep(probe(b,spec,null,{side:-side}),false,label+' exit');
+      if(gate&&banned.has(id)&&!spec.patrol)checkStep(probe(b,spec,null,{side:-side}),false,label+' exit');
     }
   }
 });

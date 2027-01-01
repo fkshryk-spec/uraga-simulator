@@ -5,6 +5,7 @@ import ships from '../data/ships.json' with {type:'json'};
 const terms={
   current:['現代','Modern'],historical:['歴史','Historical'],planned:['計画','Planned'],
   jp:['日本','Japan'],uk:['英国','United Kingdom'],us:['米国','United States'],
+  transport:['輸送艦','Transport ship'],
   assault:['強襲揚陸艦','Amphibious assault ship'],patrol:['哨戒艦','Offshore patrol vessel'],escort:['護衛艦','Escort'],
   carrier:['航空母艦','Aircraft carrier'],cruiser:['巡洋艦','Cruiser'],
   lightCarrier:['軽空母','Light aircraft carrier'],
@@ -13,6 +14,7 @@ const terms={
   battleship:['戦艦','Battleship'],large:['大型歴史船','Large historic ship']
 };
 const classes={
+  transport80:['current','jp','transport'],transport120:['current','jp','transport'],
   usCarrierFord:['current','us','carrier'],lha257:['current','us','assault'],opv90:['current','uk','patrol'],usCarrier:['current','us','carrier'],usCruiser:['current','us','cruiser'],
   asev:['planned','jp','escort'],kurofune:['historical','us','paddle'],
   mikasa:['historical','jp','battleship'],yamato263:['historical','jp','large'],
