@@ -10,7 +10,8 @@ const available=v=>v.active&&!v.reference&&!v.observed&&!v.netBuoy&&!v.spec?.net
 // No distress is inferred from low speed, a stopped engine or an AIS label.
 // Exceptions can be assigned explicitly by an authored scenario only.
 export function canTow(v,spec=v?.spec??v){
-  if(!v||!spec||v.fisheryShare?.deployed||v.gearDeployed||v.fishingGear?.deployed||
+  // Match the navigation indicator even when a report has no fishing hull type.
+  if(!v||!spec||v.navStatus===7||v.fisheryShare?.deployed||v.gearDeployed||v.fishingGear?.deployed||
      v.gear?.deployed||v.fishery?.deployed||v.fishingRun||v.operatingGear||v.fishingActive)return false;
   const fishing=spec.model==='fishing'||spec.appearance==='fishing'||!!spec.fishingMethod||
     v.sceneType==='fishing'||v.model==='fishing'||v.type==='fishing'||Number(v.aisType??v.type)===30;

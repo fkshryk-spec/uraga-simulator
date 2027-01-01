@@ -33,6 +33,19 @@ test('ordinary and working fishing boats stay physical hazards, never tow target
   tugPeer(s,peer,{ghosts:[{...g,fisheryShare:{deployed:true}}]},.1);
   assert.equal(s.stopped,true);assert.equal(s.connected,false);
 });
+test('an active fishing report overrides a generic hull, including during rescue',()=>{
+  const unknown=ship({spec:{model:'utility',length:50,beam:10},navStatus:7});
+  const rescue={...unknown,towReason:'rescue'};
+  assert.deepEqual(nearby([unknown,rescue],[player({navStatus:7})]),[]);
+  rescue.navStatus=0;
+  const [entry]=nearby([rescue]);
+  assert.equal(entry.ship,rescue);
+  const s=createAsd({target:hullInput(entry)});
+  s.contact.force=100;s.target.x=3;
+  rescue.navStatus=7;
+  applyCpuMotion(s,entry);
+  assert.equal(rescue.x,0);
+});
 test('selecting a vessel never overrides its engine order or speed gate',()=>{
   const v=ship({speed:6.01*KNOT,dz:-6.01*KNOT}),copy={...v};
   const [entry]=nearby([v]), s=createAsd({target:hullInput(entry)});
