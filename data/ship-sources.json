@@ -1622,6 +1622,62 @@
         }
       ]
     },
+    "opv90": {
+      "name": [
+        "哨戒艦 90.5m級",
+        "Offshore patrol vessel · 90.5 m"
+      ],
+      "note": [
+        "全長90.5 m。公表値24 kt以上からゲーム上限を24 ktとした。喫水3.8 m、船橋視点、マスト高、外観細部は模型上の推定。旋回・停止・軸間隔・応答・機関号令はディーゼル2軸の巡視船モデルを参考にした推定。後進上限8 kt、軸反転待ちなし。",
+        "LOA 90.5 m. Game cap 24 kt from a published 24+ kt. Draft (3.8 m), bridge view, mast and details are model estimates. Manoeuvring, shaft spacing and orders use a twin-diesel patrol vessel as a proxy. Reverse capped at 8 kt with no shaft reversal delay."
+      ],
+      "refs": [
+        {
+          "title": [
+            "英国海軍・同型哨戒艦の主要目",
+            "Royal Navy · class particulars"
+          ],
+          "url": "https://www.royalnavy.mod.uk/news/2019/june/17/190617-hms-medway",
+          "scope": [
+            "全長 90.5 m、速力 24 kt以上",
+            "LOA 90.5 m and speed 24+ kt"
+          ]
+        },
+        {
+          "title": [
+            "英国海軍・海上試験の記事",
+            "Royal Navy · sea trials report"
+          ],
+          "url": "https://www.royalnavy.mod.uk/news/2020/september/18/200918-hms-spey-at-sea",
+          "scope": [
+            "排水量 約2,000 t。積載条件未確認。",
+            "Approx. 2,000 t displacement. Load condition unknown."
+          ]
+        },
+        {
+          "title": [
+            "BAE Systems・90 m型一般仕様",
+            "BAE Systems · 90 m design"
+          ],
+          "url": "https://www.baesystems.com/en/product/offshore-patrol-vessels",
+          "scope": [
+            "最大幅13.5 m。長さ・速力は英国海軍資料を優先。",
+            "Beam 13.5 m. Royal Navy figures used for length and speed."
+          ]
+        },
+        {
+          "title": [
+            "Naval News・同型哨戒艦の解説",
+            "Naval News · class profile"
+          ],
+          "url": "https://www.navalnews.com/naval-news/2021/01/final-river-class-batch-2-opv-hms-spey-commissioned-with-royal-navy/",
+          "scope": [
+            "二次資料。ディーゼル2基、可変ピッチプロペラ2軸。",
+            "Secondary source for twin diesels and twin controllable-pitch propellers."
+          ]
+        }
+      ]
+    },
     "escort133": {
       "name": [
         "護衛艦 133m級",

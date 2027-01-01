@@ -1,0 +1,211 @@
+[
+  {
+    "id": "uraga",
+    "name": [
+      "浦賀水道航路",
+      "Uraga Suido Traffic Route"
+    ],
+    "sources": [
+      {
+        "title": "海上交通安全法施行令（e-Gov）",
+        "url": "https://laws.e-gov.go.jp/law/348CO0000000005",
+        "edition": "2021-07-01施行・令和3年政令第179号による改正",
+        "page": "別表第一・第二（第2条・第3条関係）",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "国土交通省 東京湾口航路事務所「浦賀水道航路と中ノ瀬航路」",
+        "url": "https://www.pa.ktr.mlit.go.jp/wankou/sea-lane/index2.htm",
+        "edition": "Web版・更新日記載なし",
+        "page": "「航行ルール」下の幅員・延長・計画水深表",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "海上保安庁「東京湾海上交通センター 利用の手引き」",
+        "url": "https://www6.kaiho.mlit.go.jp/tokyowan/info/pdf/20250701_tokyowantebiki_jp.pdf",
+        "edition": "2025年7月版",
+        "page": "本文 pp.4–5、11–12（PDF pp.7–8、14–15）",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "海上交通安全法施行規則（e-Gov）",
+        "url": "https://laws.e-gov.go.jp/law/348M50000800009",
+        "edition": "2023-05-01施行・令和5年国土交通省令第40号による改正",
+        "page": "第4条・第6条、別表第二（一・四・五）",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "海上保安庁「本州南・東岸水路誌」追補第3",
+        "url": "https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/101/101-2020-03.pdf#page=19",
+        "edition": "書誌第101号追・2022-01-28発行",
+        "page": "本誌 p.176「第2海堡付近」「中ノ瀬」（追補PDF p.19）",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "第三管区海上保安本部「三管区水路通報」",
+        "url": "https://www1.kaiho.mlit.go.jp/KAN3/tuho/2018/pdffile/201806.pdf#page=4",
+        "edition": "2018年第6号",
+        "page": "PDF p.4 第113項",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "第三管区海上保安本部「三管区水路通報」",
+        "url": "https://www1.kaiho.mlit.go.jp/KAN3/tuho/2021/pdffile/202143.pdf#page=12",
+        "edition": "2021年第43号",
+        "page": "PDF p.12 第1096項",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "第三管区海上保安本部「三管区水路通報」",
+        "url": "https://www1.kaiho.mlit.go.jp/KAN3/tuho/2017/pdffile/201706.pdf#page=12",
+        "edition": "2017年第6号",
+        "page": "PDF p.12 第121・122項",
+        "accessed": "2027-01-01"
+      }
+    ],
+    "facts": {
+      "entrance": [
+        "南口は法令上の海獺島灯標から090°に2,900mと4,650mの2点を結ぶ線。北口は第二海堡灯台の北西側。[1]",
+        "The south gate connects points 2,900 and 4,650 m on 090° from the statutory Ashikajima light-beacon datum. The north gate lies NW of Daini Kaiho Lighthouse. [1]"
+      ],
+      "bearing": [
+        "中央より右側を通航。中央第1→2号の方位は約000°、第2→6号は約325°。通報当時の標識位置からの概算で、指定針路ではない。[3][6][7][8]",
+        "Keep right of centre. Estimated bearings along the reported buoy positions are about 000° from No. 1 to 2, then 325° towards No. 6. These are not prescribed courses. [3][6][7][8]"
+      ],
+      "width": [
+        "幅員1,400～1,750m。南口の法定境界線は1,750m。[1][2]",
+        "Width 1,400–1,750 m. The statutory south gate spans 1,750 m. [1][2]"
+      ],
+      "depth": [
+        "計画水深は−23m。現況の最浅水深・潮位補正は未確認。[2]",
+        "Design level −23 m. Current controlling depth and tidal correction unverified. [2]"
+      ],
+      "shoals": [
+        "北口東方の第一海堡と第二海堡の間は浅水域。水路誌追補は第二海堡灯台の赤光分弧がこの範囲を示すと記載。[5]",
+        "Shallows between the first and second sea forts lie east of the north gate. The supplement identifies a red sector of Daini Kaiho Lighthouse there. [5]"
+      ],
+      "lights": [
+        "区域の基準となる観音埼灯台は35°15′22″N 139°44′43″E、第二海堡灯台は35°18′42″N 139°44′29″E。法令上の基準位置。[1]",
+        "Statutory lighthouse reference positions are Kannon Saki at 35°15′22″N 139°44′43″E and Daini Kaiho at 35°18′42″N 139°44′29″E. [1]"
+      ],
+      "buoys": [
+        "中央第1～6号灯浮標。第1号は35°12′43″N 139°46′36″E。通報記載時の位置で現況は未確認。[6][7][8]",
+        "Centreline light buoys Nos. 1–6. The notices place No. 1 at 35°12′43″N 139°46′36″E. Current positions unverified. [6][7][8]"
+      ],
+      "leading": null,
+      "control": [
+        "東京湾海上交通センター「とうきょうマーチス」。呼出・応答はVHF 16・13ch。長さ160m以上などの対象船は前日正午までに航路通報。航路に沿う船の対水速力は原則12kt以下。[3][4]",
+        "Tokyo MARTIS monitors VHF 16 and 13 for calls and replies. Reporting vessels, including those at least 160 m long, must report by noon the previous day. Normally 12 kt through water or less along the route. [3][4]"
+      ],
+      "signals": [
+        "AIS作動船は仕向港と進路の記号を送信。100総トン以上の例として、北航し西側から横須賀港の指定区域へ出る場合は昼間に第1代表旗・P旗、夜間は所定の各時点で長長短短長。[3][4]",
+        "Active AIS transmits port and route codes. For ships of 100 GT or more leaving northbound through the west side for the specified Yokosuka area, the daytime hoist is First Substitute over P. At night the prescribed stages use two long, two short and one long blast. [3][4]"
+      ]
+    },
+    "note": [
+      "模擬線を照合。区域7頂点は別表第二と同じ基準点・方位・距離を局所平面に近似。中央浮標6基を結ぶ判定軸は14.847kmで、公表延長約15kmより約0.15km短い。定義が異なるため位置誤差を示す値ではない。[1][2][6][7][8]",
+      "Simulation comparison. The seven boundary vertices use the statutory offsets in a local approximation. The model axis linking six buoys measures 14.847 km, about 0.15 km shorter than the quoted approximate 15 km. The definitions differ, so this is not a position error. [1][2][6][7][8]"
+    ]
+  },
+  {
+    "id": "nakanose",
+    "name": [
+      "中ノ瀬航路",
+      "Naka-no-Se Traffic Route"
+    ],
+    "sources": [
+      {
+        "title": "海上交通安全法施行令（e-Gov）",
+        "url": "https://laws.e-gov.go.jp/law/348CO0000000005",
+        "edition": "2021-07-01施行・令和3年政令第179号による改正",
+        "page": "別表第一・第二（第2条・第3条関係）",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "国土交通省 東京湾口航路事務所「浦賀水道航路と中ノ瀬航路」",
+        "url": "https://www.pa.ktr.mlit.go.jp/wankou/sea-lane/index2.htm",
+        "edition": "Web版・更新日記載なし",
+        "page": "「航行ルール」下の幅員・延長・計画水深表",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "海上保安庁「東京湾海上交通センター 利用の手引き」",
+        "url": "https://www6.kaiho.mlit.go.jp/tokyowan/info/pdf/20250701_tokyowantebiki_jp.pdf",
+        "edition": "2025年7月版",
+        "page": "本文 pp.4–5、11–12（PDF pp.7–8、14–15）",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "海上交通安全法施行規則（e-Gov）",
+        "url": "https://laws.e-gov.go.jp/law/348M50000800009",
+        "edition": "2023-05-01施行・令和5年国土交通省令第40号による改正",
+        "page": "第4条・第6条、別表第二（一・四・五）",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "海上保安庁「本州南・東岸水路誌」追補第3",
+        "url": "https://www1.kaiho.mlit.go.jp/shoshi/tsuiho/pdf/101/101-2020-03.pdf#page=19",
+        "edition": "書誌第101号追・2022-01-28発行",
+        "page": "本誌 p.176「第2海堡付近」「中ノ瀬」（追補PDF p.19）",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "第三管区海上保安本部「三管区水路通報」",
+        "url": "https://www1.kaiho.mlit.go.jp/KAN3/tuho/2018/pdffile/201830.pdf#page=12",
+        "edition": "2018年第30号",
+        "page": "PDF p.12 第661項",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "第三管区海上保安本部「三管区水路通報」",
+        "url": "https://www1.kaiho.mlit.go.jp/KAN3/tuho/2017/pdffile/201717.pdf#page=17",
+        "edition": "2017年第17号",
+        "page": "PDF p.17 第349項",
+        "accessed": "2027-01-01"
+      }
+    ],
+    "facts": {
+      "entrance": [
+        "南口は第二海堡灯台から280°・320mの点と320°・2,600mの点を結ぶ。浦賀水道航路の第2点・第1点と共通。[1]",
+        "The south gate joins 280° at 320 m and 320° at 2,600 m from Daini Kaiho Lighthouse. These are Uraga vertices 2 and 1. [1]"
+      ],
+      "bearing": [
+        "北航一方通航。北部の両側境界はそれぞれ021°へ7,200m。南口から全区間を同一針路とはしない。[1][3]",
+        "Northbound only. The two northern edges extend 7,200 m on 021°. This bearing does not describe the entire route from the south gate. [1][3]"
+      ],
+      "width": [
+        "幅員700～2,400m。南口側が広く、北部で狭まる。[1][2]",
+        "Width 700–2,400 m, wider at the southern entrance and narrower to the north. [1][2]"
+      ],
+      "depth": [
+        "計画水深−23m。喫水20m以上は中ノ瀬航路の航行義務を免除。現況の最浅水深は未確認。[2][3]",
+        "Design level −23 m. Vessels drawing at least 20 m are exempt from compulsory use of Nakanose. Current controlling depth unverified. [2][3]"
+      ],
+      "shoals": [
+        "中ノ瀬の浅瀬に15m以下の浅所が点在。水路誌追補の浅瀬北端12.1mは航路の計画水深とは別の値。航路東方にも浅水域。[5]",
+        "Nakanose Bank has scattered depths of 15 m or less. The supplement gives 12.1 m at the northern end of the bank, separate from the route design depth. Shallow water also lies east of the route. [5]"
+      ],
+      "lights": [
+        "第二海堡灯台（35°18′42″N 139°44′29″E）が航路区域の法令上の基準点。[1]",
+        "Daini Kaiho Lighthouse at 35°18′42″N 139°44′29″E is the statutory reference for the boundary. [1]"
+      ],
+      "buoys": [
+        "第1～8号は固定の灯標。第1号は35°20′53″N 139°44′29″E。通報当時の位置。航路の灯浮標は未確認。[6][7]",
+        "Nos. 1–8 are fixed light beacons. The notices place No. 1 at 35°20′53″N 139°44′29″E. Floating light buoys unverified. [6][7]"
+      ],
+      "leading": null,
+      "control": [
+        "東京湾海上交通センター「とうきょうマーチス」。呼出・応答はVHF 16・13ch。長さ160m以上などの対象船は前日正午までに航路通報。航路に沿う船の対水速力は原則12kt以下。[3][4]",
+        "Tokyo MARTIS monitors VHF 16 and 13 for calls and replies. Reporting vessels, including those at least 160 m long, must report by noon the previous day. Normally 12 kt through water or less along the route. [3][4]"
+      ],
+      "signals": [
+        "AIS作動船は仕向港と進路の記号を送信。100総トン以上で浦賀から中ノ瀬北口へ抜ける別表第二の四の場合、昼間は第2代表旗・N旗。東側から木更津港に入る同表一の場合は第1代表旗・N旗・S旗。[3][4]",
+        "Active AIS transmits port and route codes. For ships of 100 GT or more from Uraga, Table 2 case 4 uses Second Substitute over N by day via the north gate. Case 1 via the east side to Kisarazu uses First Substitute over N over S. [3][4]"
+      ]
+    },
+    "note": [
+      "模擬線を照合。南口両端は浦賀側と同一座標で接合差0m。区域の対応辺の中点を結ぶ軸は10.369kmで公表延長約11kmより約0.63km短い。北部軸は約021°。軸の採り方が異なるため長さの差は位置誤差ではない。[1][2]",
+      "Simulation comparison. Both south-gate endpoints coincide with Uraga, giving a zero-metre join gap. The midpoint axis is 10.369 km, about 0.63 km shorter than the published approximate 11 km, with a northern leg near 021°. Different axis definitions preclude treating this difference as position error. [1][2]"
+    ]
+  }
+]

@@ -2,6 +2,7 @@
 // inputs. All coordinates below are metres in the main chart's local plane.
 import * as T from 'three';
 import {depth} from '#area-data';
+import {bayDepth,inBayGrid} from './bay-depth.js';
 
 const cell=80,margin=18;
 
@@ -52,13 +53,17 @@ function edgeTable({polygons,bounds:[w,n,e,s]}){
   };
 }
 
-// GEBCO 2026 grid centres. Blur the *colour weight* only. Ignore invalid
+// Sample GtTM on the existing coarse texture, keeping GEBCO beyond the tile. Blur the *colour weight* only. Ignore invalid
 // depths, gently fading to the preexisting coast tint where no data exists.
 function tint(){
   const grid=depth.grids.find(g=>g.name==='tokyo');
   const {width,height,depth:values,col,row}=grid,N=depth.cellsPerDegree;
   const a=new Uint8Array(width*height),temp=new Uint8Array(a.length);
-  for(let i=0;i<a.length;i++)if(values[i]>0)a[i]=Math.round(255*Math.exp(-values[i]/18));
+  for(let i=0;i<a.length;i++){
+    const p={lon:(col+i%width+.5)/N-180,lat:90-(row+Math.floor(i/width)+.5)/N};
+    const h=inBayGrid(p)?bayDepth(p):values[i];
+    if(h>0)a[i]=Math.round(255*Math.exp(-h/18));
+  }
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
     const i=y*width+x;
     temp[i]=(a[i-(x>0?1:0)]+2*a[i]+a[i+(x<width-1?1:0)]+2)>>2;

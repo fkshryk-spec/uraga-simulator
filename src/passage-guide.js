@@ -74,7 +74,8 @@ function paintLibrary(box,tr){
 }
 export function setupPassage(getSim,tr,isDay,refresh){
   const dialog=add(document.body,'dialog');dialog.id='passageGuide';dialog.setAttribute('aria-labelledby','pgTitle');
-  let tab=0,dispose,sim,port='関門港',district='',target,route,selected,arrival,day;
+  const endpoints={};
+  let planning=false,savedTab=0,tab=0,dispose,sim,port='関門港',district='',target,route,selected,arrival,day;
   function clear(){
     dispose?.();dispose=null;dialog.replaceChildren();
   }
@@ -91,10 +92,11 @@ export function setupPassage(getSim,tr,isDay,refresh){
     const tabs=[tr('進路信号','Signals'),tr('港と旗','Ports'),tr('潮流・潮汐','Tides'),tr('標準航路','Routes'),tr('旗一覧','Flags')];
     tabs.forEach((t,i)=>{
       const b=action(nav,t,()=>{if(tab!==i){tab=i;paint();dialog.querySelectorAll('.pgNav button')[i].focus();}});
+      b.hidden=planning&&i!==2&&i!==3;
       b.setAttribute('aria-pressed',String(i===tab));
     });
     const box=add(dialog,'section',null,'pgContent');
-    if(tab===3){dispose=mountPortAtlas(add(box,'div'),{sim,en});return;}
+    if(tab===3){dispose=mountPortAtlas(add(box,'div'),{sim,en,endpoints,planning});return;}
     if(tab===2){mountTides(box,{sim,tr,arrival});return;}
     if(tab===4){mountDressOptions(box,sim,en);paintLibrary(box,tr);return;}
     const tools=add(box,'div',null,'pgSelectors');
@@ -191,7 +193,16 @@ export function setupPassage(getSim,tr,isDay,refresh){
     refresh();paint();dialog.showModal();
   }
   dialog.addEventListener('arrival-tides',e=>{arrival=e.detail;tab=2;paint();});
-  dialog.addEventListener('close',clear);
+  dialog.addEventListener('open-planner',()=>{
+    if(dialog.open)return;
+    savedTab=tab;planning=true;tab=3;arrival=null;
+    sim={epoch:Date.now(),time:0,own:{x:0,z:0,heading:0}};
+    paint();dialog.showModal();
+  });
+  dialog.addEventListener('close',()=>{
+    if(planning){tab=savedTab;planning=false;}
+    clear();
+  });
   dialog.addEventListener('keydown',e=>e.stopPropagation());
   for(const id of ['passageOpen','passageTools'])document.getElementById(id).onclick=open;
   return dialog;

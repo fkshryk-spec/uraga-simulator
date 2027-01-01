@@ -1,5 +1,5 @@
 import {copyRadio,restoreRadio} from './radio.js';
-import {civilianOnly,civilianNotice,historicWarship,foreign,excluded} from './passage-rules.js';
+import {civilianOnly,civilianNotice,navalHull,foreign,excluded} from './passage-rules.js';
 import {domesticHull,domesticNote} from './coastal-fleet.js';
 import {screenRestoredTraffic} from './merchant-port.js';
 import {soloSyowa} from './syowa.js';
@@ -55,9 +55,10 @@ export function resumeRestriction(sim,entry,en=false){
   if(domesticHull(saved.own.spec)&&[saved,sim].some(state=>
     [state.mode,state.own.chartKey,state.west?.route?.chart?.key].some(id=>foreign(id)||id==='world')))
     return domesticNote(en);
-  if(!historicWarship(saved.own.spec))return '';
+  if(!navalHull(saved.own.spec))return '';
   for(const state of [saved,sim]){
-    const mode=[state.mode,state.own?.chartKey,state.west?.route?.chart?.key].find(civilianOnly);
+    const mode=[state.mode,state.own?.chartKey,state.west?.route?.chart?.key].find(k=>k==='world'||civilianOnly(k));
+    if(mode==='world')return en?'Civilian vessels only in world sailing':'世界航行では民間船のみ選択できます';
     if(mode)return civilianNotice(mode,en);
   }
   return '';

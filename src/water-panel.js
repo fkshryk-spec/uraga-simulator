@@ -1,6 +1,7 @@
 import {tideAt} from './tide.js';
 import {estimateDepth} from './shore-depth.js';
-import {soundings,depthWarning,depthEvidence} from './depth.js';
+import {inBayGrid,bayDepth} from './bay-depth.js';
+import {soundings,depthWarning,depthEvidence,coarseDepth} from './depth.js';
 export {soundings};
 import {unproject,timeFmt,dateFmt} from './coordinates.js';
 import {formatDistance} from './distance.js';
@@ -139,6 +140,14 @@ export function waterPanel(getSim,tr,refresh){
       estimated?['想定水深（補正後）','Adjusted depth',num(depth)]:['推算水深','Est. depth',num(depth)],
       ['公表水深と喫水の差','Published depth minus draft',depthEvidence(pos)?num(depthEvidence(pos).depth-(sim.draft??sim.own.spec.draft)):tr('水深未確認','Depth unverified')]
     ];
+    if(inBayGrid(pos)&&!kisarazu&&!au&&!ondo&&sim.mode!=='irago'){
+      const fine=bayDepth(pos),legacy=coarseDepth(pos);
+      const unknown=tr('未確認','Unknown');
+      cells[1]=['防災科研 GtTM · 2″','NIED GtTM · 2″',fine==null?unknown:num(fine)];
+      cells.splice(0,1,['GEBCO · 15″ 比較用','GEBCO · 15″ comparison',legacy==null?unknown:num(legacy)]);
+      if(estimated)cells.push(['ゲーム上の基準水深','Model bed depth',num(bottom)]);
+      $('depthNote').textContent=tr('東京湾・浦賀水道の推定水深。GtTM（2020年、約51×62 m）を使用し、GEBCO（2026年、約379×463 m）を比較表示。水深未確認。欠測・陸との境界には格子値を補いません。指定水域には航行用の補正があり、座礁判定は公表水深のある区間に限ります。実航海不可。','Estimates only. Depth unverified. GtTM 2020 (~51 × 62 m), with GEBCO 2026 (~379 × 463 m) for comparison. Masked cells stay blank. Model corrections may apply. Only published berth depths can trigger grounding. Not for navigation.');
+    }
     const chiba=pos.lon>=140.088&&pos.lon<=140.102&&pos.lat>=35.591&&pos.lat<=35.595;
     if(sim.mode==='irago'){
       dialog.querySelector('h2').textContent=tr('名古屋港・航路の公表値','Nagoya · published dimensions');

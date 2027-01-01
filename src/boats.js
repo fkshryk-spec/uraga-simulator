@@ -759,6 +759,12 @@ const models = new Map([
   ['escort150', [150, 16.4, escort150Base]],
   ['escort161', [161, 21, escort161]],
   ['escort133', [133, 16.3, escort133]],
+  // Preserve length, beam and air draft until the single Blender mesh arrives.
+  ['opv90',[90.5,13.5,({hull,tube})=>{
+    hull([[-45.25,.05,7.4,3],[-39,3.9,6.8],[-22,6.75,6.2],[8,6.75,5.3],[41,6.5,5.2],[45.25,5.8,5.2]],
+      [[-.24,.78],[.03,.95,0x484f54],[1,1,0x838f99]],0x626e76);
+    tube(0x77828b,[0,5,-10],[0,38.1,-10],.23,6);
+  }]],
   ['escort', [151, 17.4, escort]],
   ['patrol',[105,14.6,patrolLarge]],
   ['patrolSmall',[30,6.5,patrolSmall]],

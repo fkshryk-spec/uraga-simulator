@@ -1,0 +1,138 @@
+[
+  {
+    "id": "bering",
+    "name": [
+      "ベーリング海峡・東西の双方向航路",
+      "Bering Strait · eastern and western routes"
+    ],
+    "sources": [
+      {
+        "title": "NOAA · US Coast Pilot 9, Ch. 8",
+        "url": "https://www.nauticalcharts.noaa.gov/publications/coast-pilot/files/cp9/CPB9_C08_WEB.pdf#page=2",
+        "edition": "44th ed. 2026 · 2026-12-27",
+        "page": "p. 417 §§3, 5",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "NOAA · US Coast Pilot 9, Ch. 9",
+        "url": "https://nauticalcharts.noaa.gov/publications/coast-pilot/files/cp9/CPB9_C09_WEB.pdf#page=5",
+        "edition": "44th ed. 2026 · 2026-12-27",
+        "page": "pp. 467–468 §§41–51",
+        "accessed": "2027-01-01"
+      }
+    ],
+    "facts": {
+      "entrance": [
+        "ダイオミード諸島の東は警戒区域B–C、西はD–Eを結ぶ。東側区間は北緯65°05.00′から66°26.57′まで。 [1][2]",
+        "Routes B–C and D–E pass east and west of the Diomedes respectively. B–C runs from 65°05.00′ to 66°26.57′ N. [1][2]"
+      ],
+      "bearing": [
+        "B–CとD–Eの縦辺は経線に沿う。区間軸は真方位000°／180°相当。 [1]",
+        "Both legs have meridional sides. Their local axes run approximately 000°/180° true. [1]"
+      ],
+      "width": [
+        "北緯66°で東側約3.8海里、西側約4.0海里。公表境界の経度差から概算した双方向の全幅。 [1]",
+        "At 66° N the full two-way widths are about 3.8 NM east and 4.0 NM west, calculated from boundary longitudes. [1]"
+      ],
+      "depth": [
+        "ウェールズ沖の錨地は海岸から0.8海里で10尋（約18.3 m）。航路全体の最浅水深は未確認。 [2]",
+        "The anchorage 0.8 NM off Wales has 10 fathoms (about 18.3 m). Route-wide least depth unverified. [2]"
+      ],
+      "shoals": [
+        "プリンス・オブ・ウェールズ岬から北北東へ約35海里に砂の浅堆。浅堆上は3.5〜5尋（約6.4〜9.1 m）。 [2]",
+        "Prince of Wales Shoal extends about 35 NM NNE from the cape, with 3.5–5 fathoms (about 6.4–9.1 m) over the ridge. [2]"
+      ],
+      "lights": [
+        "プリンス・オブ・ウェールズ岬灯は季節点灯。灯高20 ft、赤白のひし形昼標。 [2]",
+        "Cape Prince of Wales Light operates seasonally at 20 ft above water, with a red and white diamond daymark. [2]"
+      ],
+      "buoys": [
+        "同浅堆は氷況と遠隔地のため無標示。海峡全域の浮標配置は未確認。 [2]",
+        "The shoal is unmarked due to ice and remoteness. Strait-wide buoy coverage unverified. [2]"
+      ],
+      "leading": null,
+      "control": [
+        "IMOの双方向航路・警戒区域・避航区域は総トン数400以上に推奨。個別の管制手順は未確認。 [1]",
+        "IMO routeing measures are recommended for vessels of 400 GT and above. Local traffic control procedures unverified. [1]"
+      ],
+      "signals": null
+    },
+    "note": [
+      "北西側の海峡点（北緯65.86°）を西経168.58°から168.4171°へ変更。旧点はB–C西縁の約2.1海里西。境界の中間を結ぶゲーム用の線で、ノーム側はキング島の避航区域の南に回る。北東側は変更なし。北緯66.31°・西経169.25°の点はD–E区間外。実航海用ではない。 [1]",
+      "The NW waypoint at 65.86° N moved from 168.58° W (about 2.1 NM west of B–C) to 168.4171° W. This game approximation uses the midpoint longitude and passes south of the King Island avoidance area towards Nome. The unchanged NE waypoint at 66.31° N, 169.25° W lies outside leg D–E. Not for navigation. [1]"
+    ]
+  },
+  {
+    "id": "nwp",
+    "name": [
+      "北西航路・カナダ北極諸島",
+      "Northwest Passage · Canadian Arctic Archipelago"
+    ],
+    "sources": [
+      {
+        "title": "Canadian Hydrographic Service · ARC 402 Eastern Arctic",
+        "url": "https://publications.gc.ca/collections/collection_2026/mpo-dfo/Fs74-39-2026-4-eng.pdf#page=84",
+        "edition": "2026/04",
+        "page": "pp. 6-6–6-7 §§91–104",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "Canadian Hydrographic Service · ARC 403 Western Arctic",
+        "url": "https://publications.gc.ca/collections/collection_2026/mpo-dfo/Fs74-40-2026-4-eng.pdf",
+        "edition": "2026/04",
+        "page": "pp. 1-8 §139, 2-1 §§3–4, 5-1 §§1–3, 7-7 §§88–92, 8-18–19 §§258–260, 10-1 §2, 10-8 §116",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "Transport Canada · Vessel Traffic Services Zones Regulations",
+        "url": "https://tc.canada.ca/en/marine-transportation/marine-safety/ship-safety-bulletins/coming-force-vessel-traffic-services-zones-regulations-sor-2025-275-ssb-no-06-2026",
+        "edition": "SSB 06/2026 · 2026-05-27",
+        "page": "HTML · Scope, Background",
+        "accessed": "2027-01-01"
+      }
+    ],
+    "facts": {
+      "entrance": [
+        "南側のベロー海峡はサマセット島とマーチソン岬の間。北側の別経路はピール岬とラッセル岬の間からプリンス・オブ・ウェールズ海峡に入る。 [1][2]",
+        "Bellot Strait separates Somerset Island and Murchison Promontory. The northern alternative enters Prince of Wales Strait between Peel and Russell Points. [1][2]"
+      ],
+      "bearing": [
+        "ベロー海峡東口のロング島見通し線は西航時の後方方位100°。全区間の針路には使えない。 [1]",
+        "The Long Island range at the eastern entrance to Bellot bears 100° astern when westbound. This is a local alignment only. [1]"
+      ],
+      "width": [
+        "ベロー海峡で2組の見通し線が交わる付近は、20 m等深線間が約0.2海里。 [1]",
+        "In Bellot Strait, the 20 m contours narrow to 0.2 NM near the intersection of the two ranges. [1]"
+      ],
+      "depth": [
+        "ベロー海峡の中央・西部の水路中央は35〜380 m。東クイーン・モード湾からシンプソン海峡の航路で既知最浅7.3 m。全行程の保証水深は未確認。 [1][2]",
+        "Bellot mid-channel depths in its central and western sections are 35–380 m. The eastern Queen Maud Gulf–Simpson Strait fairway has a known minimum of 7.3 m. No through clearance verified. [1][2]"
+      ],
+      "shoals": [
+        "マグパイ岩の北北西0.4海里に4.3 mの浅所。ジェームズ・ロス海峡東口にも広い浅所。 [1][2]",
+        "A 4.3 m patch lies 0.4 NM NNW of Magpie Rock. Extensive shoaling also affects the eastern entrance to James Ross Strait. [1][2]"
+      ],
+      "lights": [
+        "プレン島の山頂に灯火2503。航行期には同所のレーダービーコンがモールスGを発する。 [2]",
+        "Pullen Island summit light 2503 has a seasonal radar beacon identifying as Morse G. [2]"
+      ],
+      "buoys": [
+        "ケンブリッジ湾支線ではアリーティマーク北方の浅所北側とナパティクリック南東の狭水路に灯浮標。現況未確認。 [2]",
+        "On the Cambridge Bay branch, lit buoys mark the shoal north of Aliitimaaq and the channel SE of Napatiklik. Current deployment unverified. [2]"
+      ],
+      "leading": [
+        "ベロー海峡の268.5°見通し標は位置の参考用。マグパイ岩の西0.5海里で延長線が危険域に入る。ケンブリッジ湾の第1導灯は095.5°。 [1][2]",
+        "Bellot’s 268.5° day range is for reference only. Its extension meets danger 0.5 NM west of Magpie Rock. Cambridge Bay lighted range 1 bears 095.5°. [1][2]"
+      ],
+      "control": [
+        "北部VTSのNORDREG対象海域では管制通報が必要。2026年3月31日発効の統合規則は総トン数300以上の船、合計500以上の曳航・押航船、所定の危険物等の輸送船などが対象。 [2][3]",
+        "NORDREG reporting applies within the northern VTS zone. Consolidated rules from 31 March 2026 cover vessels of 300+ GT, towing or pushing combinations of 500+ GT, and specified cargo cases. [2][3]"
+      ],
+      "signals": null
+    },
+    "note": [
+      "南側はベロー、ジェームズ・ロス、レイ各海峡を経由するゲーム例。模擬喫水上限8・8・7.5 mは公称水深ではない。北側はバイカウント・メルビル海峡経由。どちらも全線の測深・通年の通航可否は未確認。 [1][2]",
+      "The southern game route uses Bellot, James Ross and Rae Straits. Its 8, 8 and 7.5 m draft caps are simulated. The northern example uses Viscount Melville Sound. Full survey coverage and year-round passage are unverified. [1][2]"
+    ]
+  }
+]

@@ -1,6 +1,7 @@
 // Only the controls and the lazy loader are resident in normal play.
 import {unproject} from './coordinates.js';
 import {makeBoat} from './boats.js';
+import {depthAt} from './depth.js';
 
 export function fisheryView({loadModelLayer}){
   const root=document.createElement('section'),note=document.createElement('output');
@@ -8,7 +9,8 @@ export function fisheryView({loadModelLayer}){
   root.style.cssText='margin:8px 0;padding:10px;border:1px solid #65d3cb4d;border-radius:12px;text-align:left;line-height:1.6';
   root.innerHTML=`<label style="display:flex;align-items:center;gap:7px"><input type="checkbox" style="width:1.1em;min-width:1.1em" id="fisheryMode"><strong></strong></label>
     <div hidden><label class="instrument-choice"><span></span><select id="fisheryDisplay"><option value="surface"></option><option value="depth"></option><option value="off"></option></select></label>
-    <label class="instrument-choice"><span></span><select id="fisheryMethod"></select></label><small></small></div>
+    <label class="instrument-choice"><span></span><select id="fisheryMethod"></select></label><small></small>
+    <div id="fisheryCatch" style="background:#0e4354a8;color:#c3fffa;padding:6px 9px;border-radius:8px;overflow-wrap:anywhere"></div></div>
     <small role="status"></small>`;
   const $=s=>root.querySelector(s),switcher=$('#fisheryMode'),display=$('#fisheryDisplay'),method=$('#fisheryMethod'),panel=$('div'),status=$('[role=status]');
   note.id='fisheryNotice';
@@ -19,7 +21,8 @@ export function fisheryView({loadModelLayer}){
   let live,layer,pending,failed=false,closed=false,lang,lastShip,falseStart=false,lastState;
   const set=(el,s)=>{if(el.textContent!==s)el.textContent=s;};
   function stop(){
-    if(live){delete live.fisheryShare;delete live.fisheryChart;}
+    if(live){delete live.fisheryShare;delete live.fisheryChart;delete live.fisheryRisk;}
+    set($('#fisheryCatch'),'');
     note.hidden=true;layer?.stop();lastState=null;
   }
   function copy(){
@@ -70,8 +73,10 @@ export function fisheryView({loadModelLayer}){
       if(falseStart)return;
       try{
         const run=()=>{
-          const cfg={mode:display.value,method:fishing?method.value:'',en,day,makeBoat,position:unproject(s.own)};
+          const cfg={mode:display.value,method:fishing?method.value:'',en,day,makeBoat,position:unproject(s.own),depth:p=>depthAt(unproject(p))};
           lastState=layer.draw(s,cfg);
+          s.fisheryRisk=lastState.risk;
+          set($('#fisheryCatch'),lastState.stock);
           if(lastState.share)s.fisheryShare=lastState.share;else delete s.fisheryShare;
           note.hidden=!!clean||!lastState.notice;
           if(!note.hidden)set(note,lastState.notice);

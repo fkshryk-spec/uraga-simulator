@@ -3,7 +3,7 @@ import {portForm,portRound} from './pier-parts.js';
 // Each site is built only when in range and emitted in a few instanced batches.
 import * as T from '../vendor/three.module.min.js';
 import {portPaint} from './paint.js';
-import {chibaYard} from './chiba-finishes.js';
+import {atChiba,chibaYard} from './chiba-finishes.js';
 import {fittingAt,pierLedges} from './equipment-points.js';
 import {project} from './coordinates.js';
 import {tokyoForm,siteArea,gantryForms} from './site-forms.js';
@@ -461,7 +461,7 @@ export function bayLandmarks(scene){
   const berths=sites.filter(s=>s.type==='terminal'&&s.row[1]!=='lights');
   const material=new T.MeshLambertMaterial({vertexColors:true});
   const chiba=chibaYard(scene,material);
-  const surface=site=>site.row[0]==='千葉中央'?chiba:material;
+  const surface=site=>site.type==='terminal'&&atChiba(site)?chiba:material;
   const root=new T.Group();root.name='東京湾・沿岸の目印';scene.add(root);
   const stats=scene.userData.bayScenery={sites:0,terminals:0};
   scene.userData.bayFittings=(x,z)=>berths.some(b=>{

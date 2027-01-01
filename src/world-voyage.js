@@ -1,7 +1,7 @@
 import {boatFrame} from './atlas-store.js';
 import {createBoat,setCruise,stepBoat,KNOT} from './dynamics.js';
 import {commandSpeed,commandHelm} from './orders.js';
-import {historicWarship} from './passage-rules.js';
+import {navalHull} from './passage-rules.js';
 import {domesticHull,domesticNote} from './coastal-fleet.js';
 import {latitude,longitude,metres,wrap,rad,clamp} from './watch-geo.js';
 
@@ -9,7 +9,7 @@ import {latitude,longitude,metres,wrap,rad,clamp} from './watch-geo.js';
 // the scripted passages. No scenario, speed gate, traffic collision or UKC.
 export function newVoyage(spec,point,heading){
   if(domesticHull(spec))throw new RangeError(domesticNote(false));
-  if(historicWarship(spec))throw new RangeError('世界航行では民間船のみ選択できます');
+  if(navalHull(spec))throw new RangeError('世界航行では民間船のみ選択できます');
   const b=createBoat(spec,0,0,heading*rad);
   setCruise(b,10);
   const own={...point,id:'own',name:'',kind:'container',length:spec.length,beam:spec.beam,heading,sog:10};

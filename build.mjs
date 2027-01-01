@@ -154,6 +154,7 @@ const run=bundleWithAreas((areaModule,roofModule,masks)=>{
     '--define:WINTER_WOOD_GLB='+JSON.stringify(modelPack('visit-wood','harbor')),
     '--define:WINTER_BUILDINGS_GLB='+JSON.stringify(modelPack('visit-buildings','harbor')),
     '--define:SHORE_EDGES_GLB='+JSON.stringify(modelPack('visit-edges','harbor')),
+    '--define:WINTER_OPV_GLB='+JSON.stringify(ships.opv90),
     '--define:WINTER_FLEET_GLB='+JSON.stringify(modelPack('visit-fleet','harbor')),
     '--define:WINTER_LAUNCH_GLB='+JSON.stringify(modelPack('visit-launch','harbor')),
     '--define:WINTER_QUAY_GLB='+JSON.stringify(modelPack('visit-quay','harbor')),

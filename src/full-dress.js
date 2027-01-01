@@ -56,7 +56,7 @@ export function dressKind(spec,domestic=true,visiting=false){
     return spec.id==='ydt03'?'support':'navy';
   }
   if(spec.model==='escort'){
-    if(!domestic||/^(us|shimakaze|yukikaze|hibiki)/.test(spec.appearance??''))return null;
+    if(!domestic||/^(us|opv90|shimakaze|yukikaze|hibiki)/.test(spec.appearance??''))return null;
     return 'navy';
   }
   if(spec.naval||spec.model==='naval')return null;

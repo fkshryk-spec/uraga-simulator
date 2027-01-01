@@ -1,21 +1,38 @@
 // Chiba Chuo (140.095316 E, 35.594231 N), in the Tokyo Bay metre grid.
 // Appearance only. Keep the chart mesh, instance matrices and occupancy intact.
-const centre=[31424,-38210],radius=970;
-export const atChiba=({x,z})=>Math.hypot(x-centre[0],z-centre[1])<radius;
+// A materials mask along the east shore of Tokyo Bay. This does not draw a
+// municipal boundary or place any structures outside the surveyed footprints.
+const eastEdge=4500, northEdge=-49950, southEdge=-5100;
+export const atChiba=({x,z})=>z>=northEdge&&z<southEdge&&x>eastEdge+Math.max(0,-z-31000)*.69&&x<39500;
 
 // The regular roof tiles use display RGB rather than linear Lambert shading.
 export const chibaFacade=`
-  if(distance(wp.xz,vec2(${centre[0]}.,${centre[1]}.))<${radius}. && id>=0.){
+  if(wp.z>=${northEdge}. && wp.z<${southEdge}. && wp.x<39500. && wp.x>${eastEdge}.+max(0.,-wp.z-31000.)*.69){
     float weight=1.-smoothstep(550.,1330.,dist);
     float base=smoothstep(.0,2.6,st.y);
     float variation=fract(id*53.);
-    if(N.y>.5){
+    if(id<0.){
+      // Ring welds, a sun-faded shoulder and runoff streaks below the rim.
+      float span=max(.001,fwidth(st.y));
+      float seam=band((st.y+.45)/2.4,.021,span/2.4);
+      float runoff=rand2(floor(wp.xz*1.7))*exp(-abs(h-st.y)*.4);
+      float rim=smoothstep(h-2.2,h-.45,st.y);
+      vec3 enamel=mix(vec3(.86,.94,1.04),vec3(1.05,1.01,.895),variation);
+      if(N.y>.5)c*=mix(vec3(1.),enamel*(.87+.072*band(st.x*.25,.06,metre.x*.25)),weight);
+      else c*=mix(vec3(1.),enamel*(1.-.14*seam-.15*rim-.19*runoff*closeFace),weight);
+    }else if(N.y>.5){
       vec3 coat=mix(vec3(.79,.92,1.),vec3(1.08,.97,.87),variation);
-      c*=mix(vec3(1.),coat*(.92+.13*sun),weight);
+      float rib=band(st.x*.4,.06,metre.x*.4);
+      float bay=band(st.y*.1,.018,metre.y*.1);
+      c*=mix(vec3(1.),coat*(.92+.13*sun+closeFace*(.058*rib-.135*bay)),weight);
     }else{
       float eave=1.-smoothstep(.15,1.4,h-st.y);
       c*=1.-weight*(.16*(1.-base)+.15*eave);
-      if(id>2.)c*=mix(vec3(1.),mix(vec3(.95,1.,1.03),vec3(1.1,1.04,.96),variation),weight);
+      if(id>2.){
+        float seam=band(st.x/8.,.014,metre.x/8.);
+        float salt=rand2(vec2(floor(st.x*.63),floor(id*127.)))*(1.-smoothstep(.15,3.,st.y));
+        c*=mix(vec3(1.),mix(vec3(.95,1.,1.03),vec3(1.1,1.04,.96),variation)*(1.-closeFace*(.2*seam+.16*salt)),weight);
+      }
     }
   }
 `;

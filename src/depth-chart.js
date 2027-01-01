@@ -5,6 +5,7 @@ import {project,unproject} from './coordinates.js';
 import {bowPoint} from './anchor.js';
 import {shallowHull} from './safety.js';
 import {depthAt} from './depth.js';
+import {bayChartGrid,inBayGrid} from './bay-depth.js';
 import {isDry,nearPassage} from './waterways.js';
 
 const cache=new WeakMap(),tau=Math.PI*2;
@@ -98,9 +99,22 @@ function fineGrid({bounds,step}){
 }
 const origin=project(0,0),unit=project(1/grid.cellsPerDegree,1/grid.cellsPerDegree);
 const cellRadius=Math.hypot(unit.x-origin.x,unit.z-origin.z)/2;
+// Sample only native cells which could cross the 10 m line. The simulated
+// channel floor still affects the minimap, never the independent chart.
+function regionalContours(){
+  const g=bayChartGrid(1),{width,height,values,dlon:du,dlat:dv,lon0,lat0}=g;
+  const north=lat0+(height-1)*dv,depth=new Float32Array(width*height);
+  for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+    const v=values[(height-1-j)*width+i];
+    if(!v)continue;
+    const p={lon:lon0+i*du,lat:north-j*dv};
+    depth[j*width+i]=v<=10?(depthAt(p)??0):v;
+  }
+  return contours({bounds:[lon0,lat0,lon0+(width-1)*du,north],local:true,width,height,du,dv,depth,mixed:[]});
+}
 function contours(g){
   if(cache.has(g))return cache.get(g);
-  const {depth:q,width:w,height:h}=g,masked=new Set(g.mixed),rows=[];
+  const {depth:q,width:w,height:h}=g,masked=new Set(g.mixed),rows=g.name==='tokyo'?regionalContours():[];
   const valid=k=>q[k]>0&&q[k+1]>0&&q[k+w]>0&&q[k+w+1]>0&&!masked.has(k);
   const [west,south,east,north]=g.bounds,step=grid.cellsPerDegree;
   const nw=project(west,north),se=project(east,south);
@@ -113,6 +127,7 @@ function contours(g){
       const a=q[k]-10,b=q[k+1]-10,c=q[k+w+1]-10,d=q[k+w]-10;
       if(Math.min(a,b,c,d)>0||!valid(k))continue;
       const lon=g.local?west+i*g.du:(g.col+i+.5)/step-180;
+      if(g.name==='tokyo'&&inBayGrid({lon:lon+.5/step,lat:lat-.5/step}))continue;
       // A modelled channel can cross even a wholly shallow coarse cell.
       // The new floors can only raise depths, so refine valid cells with
       // shallow corners only. Keep the 10 m port grid and use 16 m elsewhere.

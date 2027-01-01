@@ -11,7 +11,7 @@ import {tick,advanceFrame} from '../src/simulation.js';
 import {snapshot,restore} from '../src/voyage-log.js';
 
 const twin=['ropax','ferry144','ferry199','roro','cable'];
-const withoutJets=['cadetNippon','cadetKaiwo','escort','escort248','escort161','escort150','escort133','asev','usCruiser','icebreaker',
+const withoutJets=['opv90','cadetNippon','cadetKaiwo','escort','escort248','escort161','escort150','escort133','asev','usCruiser','icebreaker',
   'mikasa','shimakaze','yukikaze','hibiki'];
 const single=['cadetGinga','cadetSeiun','cargoFerry121','container','container364','container400','tanker','vlcc','lng','bulk190','cape290','pctc'];
 function trial(key,order={},kt=0){
@@ -117,7 +117,9 @@ test('Dock · separate lateral force and yaw factors combine with speed, with no
 test('Dock · speed and shallow-water losses act on tunnel jets, not the main shaft or rudder',()=>{
   const motion=(order,ratio)=>{
     const s=startWest(ships,'bayKisarazu','container364');
-    const depth=soundings(unproject(s.own),s.epoch,s.own.spec.draft).depth;
+    // Use the depth before the draft-dependent passage allowance. The test
+    // then imposes its own draft to isolate the two depth/draft ratios.
+    const depth=soundings(unproject(s.own),s.epoch,0).depth;
     assert.ok(depth>0);
     s.draft=depth/ratio;
     setCruise(s.own,1.4);
@@ -138,7 +140,7 @@ test('Dock · speed and shallow-water losses act on tunnel jets, not the main sh
   const s=startWest(ships,'bayKisarazu','container364');
   setCruise(s.own,2.25);
   assert.ok(setDocking(s,true));
-  s.draft=soundings(unproject(s.own),s.epoch,s.own.spec.draft).depth/1.2;
+  s.draft=soundings(unproject(s.own),s.epoch,0).depth/1.2;
   assert.ok(dockingOrder(s,{bow:1}));
   tick(s);
   assert.ok(Math.abs(s.own.docking.gain-.35)<.001);

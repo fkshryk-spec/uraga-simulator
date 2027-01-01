@@ -1,3 +1,4 @@
+import {bayTrialLine} from './bay-trial-line.js';
 import {shodoStarts,shodoStart,shodoFits,shodoNote} from './shodo.js';
 import {nagoyaStarts,nagoyaStart,nagoyaGuide,nagoyaFit} from './nagoya-berths.js';
 import {approaches,isCall,callStarts} from './amami-calls.js';
@@ -11,7 +12,7 @@ import {shukutsu,hokkaidoLabels} from './hokkaido-ports.js';
 import {harbours,harbourFacts} from './harbour-directory.js';
 import {waterDimensions,fitReasons} from './harbour-dimensions.js';
 import {regions} from './world.js';
-import {hiddenShip,excluded} from './passage-rules.js';
+import {hiddenShip,excluded,navalHull} from './passage-rules.js';
 import {fitsTatsumi} from './tatsumi.js';
 import {inletFits,inletWaypoints} from './uraga-inlet.js';
 import {routes,ports,notes} from './north-routes.js';
@@ -117,7 +118,7 @@ export function atlasCatalogue(){
     const place=harbours.find(h=>h.id===p.portId);
     const zoneInfo=regions[id];
     const crossing=isSakura(id,p.part),ise=isIseFerry(id,p.part);
-    const line=ise?iseTrack(p.part):crossing?sakuraTrack(p.part):home?[[139.781,35.218],[139.763,35.258],[139.744,35.303],[139.756,35.343]]:p.portId==='uragaPort'?inletWaypoints():lines[id];
+    const line=ise?iseTrack(p.part):crossing?sakuraTrack(p.part):home?bayTrialLine('auto'):p.portId==='uragaPort'?inletWaypoints():lines[id];
     add({...p,id,uid:'local.'+(p.portId||id),full:ise?iseStarts[p.part].join(" ")+" 伊勢湾フェリー 伊良湖水道 横断 鳥羽港 伊良湖港 Isewan Ferry":crossing?zoneInfo.starts[p.part].join(" "):zoneInfo?.route?.join(' '),place,line,
       kind:port?'port':kindOf(p.name,zoneInfo?.route||p.name.includes('→')?'route':'area'),
       name:home?'浦賀水道':p.name,main:home,port});
@@ -188,6 +189,7 @@ export function atlasCatalogue(){
 }
 export function fits(item,key,mode='auto'){
   if(!key||item.kind==='view')return '';
+  if((item.both||item.z&&item.z!=='jp')&&navalHull(ships[key]))return '軍艦は国内海域のみ選択できます';
   if(item.route){
     const ship=fleet(item.region).find(s=>s.id===key);
     if(!ship)return '航路の対象船外';

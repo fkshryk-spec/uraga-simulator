@@ -1,6 +1,6 @@
 # 浦賀水道シミュレーター　分野別の詳細資料
 
-索引の対応版　α 01.01.1108　／　Markdown 176件
+索引の対応版　α 01.01.1231　／　Markdown 178件
 入口　https://uraga-sim-dev.github.io/uraga-simulator/llms.txt
 操作は遊び方、出航候補は海域・船一覧、変更時期は更新履歴を先に確認。ここでは質問に関係する資料だけ開く。実航海には使用不可。
 各URLは公開リポジトリの main の本文を直接指す。以後の変更で本文が索引より新しくなる場合がある。索引の版を各資料の動作確認版に読み替えない。
@@ -37,7 +37,7 @@
 | FLEET.md | 船舶別の出典と操縦性能 | 古い資料 | 冒頭の22船型は当時の対象数。現在の船一覧を優先 | 2026-12-31 | 2026-12-31 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/FLEET.md |
 | HAKODATE-DRIVE.md | 函館・岸壁前のスラスターとCPPフェリーの舵効き | 調査中 | 船の寸法・性能または造形の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-31 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/HAKODATE-DRIVE.md |
 | ISE-FERRY-SHIP.md | 鳥羽・伊良湖のカーフェリー73m級 | 実装済み | 73m級の選択 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ISE-FERRY-SHIP.md |
-| JETFOIL30-MODEL.md | ジェットフォイル30m級の外形 | 調査中 | 船の寸法・性能または造形の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/JETFOIL30-MODEL.md |
+| JETFOIL30-MODEL.md | ジェットフォイル30m級の外形 | 調査中 | ヘッダー未確認 | 2027-01-01 | — | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/JETFOIL30-MODEL.md |
 | JETFOIL30.md | ジェットフォイル30m級 | 実装済み | 30m級の選択 | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/JETFOIL30.md |
 | SHIP-HEIGHTS.md | 橋をくぐるときの船の高さ | 調査中 | 船の寸法・性能または造形の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | — | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SHIP-HEIGHTS.md |
 | WIND-LNG.md | 硬翼帆2基搭載LNG運搬船 | 調査中 | 船の寸法・性能または造形の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-30 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/WIND-LNG.md |
@@ -250,7 +250,7 @@
 | README.md | 浦賀水道シミュレーター · Uraga Channel Simulator | 実装済み | 公開ページと主要資料への入口 | 2026-12-31 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/README.md |
 | src/portal-rules.md | AIへの回答指示 | 実装済み | 回答指示・試作と制限の区分 | 2026-12-31 | — | — | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/src/portal-rules.md |
 
-## 未分類（5件）
+## 未分類（7件）
 
 | ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -259,3 +259,5 @@
 | HISTORIC-263.md | 歴史船　大型歴史船 263m級 | 調査中 | ヘッダー未確認 | 未確認 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/HISTORIC-263.md |
 | NEW-ZEALAND.md | ニュージーランドの4港 | 調査中 | ヘッダー未確認 | 2026-12-31 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/NEW-ZEALAND.md |
 | PORT-ATLAS.md | 沿岸の試算と試走 | 調査中 | ヘッダー未確認 | 未確認 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/PORT-ATLAS.md |
+| ROUTING-PUBLICATIONS.md | 標準航路の資料と確認範囲 | 調査中 | ヘッダー未確認 | 未確認 | — | 有 | — | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/ROUTING-PUBLICATIONS.md |
+| STRAIT-ESTIMATES.md | 潮流パネルの4地点の推定値 | 調査中 | ヘッダー未確認 | 未確認 | — | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/STRAIT-ESTIMATES.md |

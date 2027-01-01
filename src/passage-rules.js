@@ -21,6 +21,9 @@ export const foreign=id=>!!regions[id]&&!regions[id].domestic;
 // not just to the currently selected start point.
 export const civilianOnly=id=>id==='ondoKure'||foreign(id)||!!regions[id]?.civilOnly;
 export const historicWarship=spec=>[spec?.appearance,spec?.id,spec?.model].some(id=>id==='kurofune'||id==='mikasa'||id==='yamato263');
+// Check the recorded identity as well as the active hull on voyage restoration.
+export const navalHull=spec=>historicWarship(spec)||spec?.naval===true||
+  [spec?.model,spec?.appearance,spec?.id].some(key=>key==='naval'||key==='escort'||key==='opv90'||ships[key]?.model==='escort');
 // Selection rule for this simulator course only. Avoid latitude tests in world sailing.
 export const syowaBlocked=(en=false)=>en?'Icebreakers only':'砕氷船以外は入れません';
 export const civilianNotice=(mode,en=false)=>mode==='syowa'?(en?'Syowa is an icebreaker-only course in this simulator.':'昭和基地コースは砕氷船専用です（ゲーム内の制限）'):foreign(mode)
@@ -41,6 +44,7 @@ export function operatingDraft(mode,id){
   return mode==='panama'&&id==='container'?12:ships[id]?.draft;
 }
 export function excluded(mode,id,en=false){
+  if(mode==='world'&&navalHull(ships[id]))return en?'Civilian vessels only in world sailing':'世界航行では民間船のみ選択できます';
   if(mode==='koyoKure'&&id==='container400')return en?'The 400 m hull overlaps land at the course start (simulation only).':'コース開始地点で400 m級の船体が陸地に重なるため選択不可（模擬上の制限）';
   if(mode==='panama'&&id==='container400')return en?'Too long even for the new locks (370.33 m).':'新閘門でも全長上限370.33 mを超えるため通航不可';
   if(mode==='syowa')return id==='icebreaker'?'':syowaBlocked(en)+(ships[id]?.domesticOnly?
@@ -92,6 +96,7 @@ export function limitNote(mode,en=false){
     (en?' · Suez regular transit':' · スエズ運河の通常枠'));
 }
 export function hiddenShip(mode,id){
+  if(mode==='world'&&navalHull(ships[id]))return true;
   if(ships[id]?.patrol)return mode!=null&&!!excluded(mode,id);
   if(id==='pctc')return mode!=='irago';
   if(mode==='syowa'||id==='icebreaker')return mode!=='syowa'||id!=='icebreaker';

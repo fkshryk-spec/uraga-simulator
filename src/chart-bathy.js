@@ -3,6 +3,7 @@
 // Never let tide, draft, fairway floors or gameplay UKC modify the grid.
 import {depth} from '#area-data';
 import {project,unproject} from './coordinates.js';
+import {bayChartGrid,inBayGrid} from './bay-depth.js';
 import {gridDepth} from './depth.js';
 import {kimitsuBasin} from './kisarazu.js';
 
@@ -18,7 +19,9 @@ function prepare(raw){
   if(!raw.values&&g.lon0<139.861&&g.lon0+g.width*g.dlon>139.84&&
     g.lat0>35.3461&&g.lat0+g.height*g.dlat<35.3654){
     for(let j=0;j<g.height;j++)for(let i=0;i<g.width;i++){
-      if(!kimitsuBasin({lon:g.lon0+i*g.dlon,lat:g.lat0+j*g.dlat}))continue;
+      const p={lon:g.lon0+i*g.dlon,lat:g.lat0+j*g.dlat};
+      if(inBayGrid(p)){g.excluded.add(j*g.width+i);continue;}
+      if(!kimitsuBasin(p))continue;
       for(const y of [j-1,j])for(const x of [i-1,i])if(x>=0&&y>=0)g.excluded.add(y*g.width+x);
     }
   }
@@ -192,7 +195,7 @@ function numbers(ctx,sim,v,f){
       const px=x+i*dx,py=y+j*dy;
       if(px<16||px>f.w-16||py<12||py>f.h-12)continue;
       if(!f.mini&&(px>f.w-72&&py<80||px<197&&py>f.h-53||px<67&&py<257))continue;
-      const value=g.values[k],text=String(value),r=5+text.length*3.5;
+      const value=g.values[k],text=String(g.regional?Math.round(value*10)/10:value),r=5+text.length*3.5;
       if(occupied.some(p=>(p.x-px)**2+(p.y-py)**2<(p.r+r)**2))continue;
       // Skip vertices whose neighbouring shoreline mask makes the cursor
       // readout unavailable at this zoom. Never label a masked part of a bay.
@@ -210,7 +213,12 @@ function numbers(ctx,sim,v,f){
 
 export function drawChartBathymetry(ctx,sim,frame){
   if(frame.layers)frame={...frame,depths:frame.depths??frame.layers.depths,numbers:frame.numbers??frame.layers.numbers};
-  const list=(localGrid(sim,frame.extra)?depth.grids:samples(frame.extra)).map(prepare);
+  const localDepth=localGrid(sim,frame.extra);
+  const list=(localDepth?depth.grids:samples(frame.extra)).map(prepare);
+  if(localDepth&&frame.m>0){
+    const grid=bayChartGrid(frame.m);
+    if(visible(grid,frame.local??sim.west?.route?.chart?.toLocal??project,frame))list.push(grid);
+  }
   if(!list.length||!(frame.m>0))return;
   const local=frame.local??sim.west?.route?.chart?.toLocal??project;
   ctx.save();

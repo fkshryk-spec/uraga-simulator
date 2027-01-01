@@ -67,7 +67,7 @@ const ships={...shipRegister};
 import ais from 'uraga-traffic';
 import {createOptics} from './optics.js';
 import {crossingText} from './bridge-passage.js';
-import {limitText,limitNote,restrictSelect,estimatedAir,cubaNotice,civilianNotice,historicWarship,excluded,syowaBlocked} from './passage-rules.js';
+import {limitText,limitNote,restrictSelect,estimatedAir,cubaNotice,civilianNotice,navalHull,excluded,syowaBlocked} from './passage-rules.js';
 import {preflight,kanmonRoute} from './pilotage.js';
 import {publicEdition} from './edition.js';
 import {skipLock} from './locks.js';
@@ -170,7 +170,7 @@ function run(){
   group.label='浦賀水道';
   const extraGroup=document.createElement('optgroup');extraGroup.label='おまけ・東京湾／追加船';extraGroup.dataset.bay='true';
   for(const o of [...group.children]){
-    if(/^(liner1912|escort248|escort150|escort161|escort133|asev|usCruiser|usCarrier|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
+    if(/^(liner1912|escort248|escort150|escort161|escort133|opv90|asev|usCruiser|usCarrier|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun'))extraGroup.append(o);
   }
   select.append(extraGroup);
   let flow='archive',chosenEpoch=presetTime(12),drift=true,previewEpoch=null,sky='fair';
@@ -881,7 +881,7 @@ function run(){
     const id=select.value,revision=++bridgeChoice,status=$('areaStatus');
     if(id==='syowa'&&sim.own.spec!==ships.icebreaker)return stopPolarSwitch();
     const restriction=civilianNotice(id,en);
-    if(restriction&&historicWarship(sim.own.spec)){
+    if(restriction&&navalHull(sim.own.spec)){
       select.value=sim.scenario??sim.mode;
       status.hidden=false;
       status.textContent=restriction+tr('。民間船に変更してから出航してください。',' Select a civilian vessel before departure.');

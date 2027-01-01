@@ -1,3 +1,4 @@
+import {bayDepth,inBayGrid} from './bay-depth.js';
 // GEBCO Bathymetric Compilation Group 2026, GEBCO_2026 Grid.
 // https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa
 // Coarse simulation estimates only. Never use for navigation or grounding.
@@ -90,6 +91,10 @@ export function missingHullDepth({x,z,heading,spec}){
   return missing;
 }
 export function gridDepth(point){
+  return inBayGrid(point)?bayDepth(point):coarseDepth(point);
+}
+// The unmodified 15″ interpolation is also available for source comparison.
+export function coarseDepth(point){
   if(kimitsuBasin(point))return null;
   const lon=point?.lon,lat=point?.lat;
   if(!Number.isFinite(lon)||!Number.isFinite(lat))return null;

@@ -1,4 +1,5 @@
 // All sites are examples generated for the local area. They are never AIS tracks.
+import {initStock,updateStock} from './fishery-stock.js';
 export const names={
   set:['定置網','Set net'],gill:['刺網','Gillnet'],longline:['はえ縄','Longline'],pots:['蛸壺','Pots'],
   trawl:['底びき網','Bottom trawl'],pair:['船びき網・2隻','Pair trawl'],purse:['まき網','Purse seine'],
@@ -117,10 +118,18 @@ function clear(coast,p){
   }
   return p.g.boats.every(b=>wet(coast,localToWorld(p,[b.x,b.z])));
 }
-export function localGrounds(s,position,night){
+export function fitTrawl(p,sample){
+  if(!sample||p.g.method!=='trawl')return;
+  const depth=sample(p,[0,210]);
+  if(Number.isFinite(depth)&&depth>2){
+    p.g.depth=Math.min(115,Math.max(1,depth-.35));
+    if(p.school){p.school.depth=Math.max(.6,p.g.depth-1);p.school.bed=depth;}
+  }
+}
+export function localGrounds(s,position,night,sample){
   const a=s.own,where=region(position),month=new Date((s.epoch||0)+9*3600000).getUTCMonth()+1;
   const result=[];
-  const temp=s.feed?.weather?.seaTemperature,course=s.feed?.weather?.currentTo;
+  const course=s.feed?.weather?.currentTo;
   const candidates=methods(where,night,month);
   for(let k=0;k<candidates.length;k++){
     const method=candidates[k],g=gear(method);
@@ -130,10 +139,14 @@ export function localGrounds(s,position,night){
       const h=method==='drift'&&Number.isFinite(course)?(course-90)*Math.PI/180:brg+Math.PI;
       const p={x:a.x+radius*Math.sin(brg),z:a.z-radius*Math.cos(brg),h,g};
       if(distance(p,a)<150||result.some(b=>distance(p,b)<150||distance(b,p)<150)||!clear(s.coast,p))continue;
-      const school={x:g.school[0],z:g.school[1],radius:17,depth:g.method==='trawl'?11:4,
-        heading:Number.isFinite(course)?course*Math.PI/180:h,speed:.42,density:Number.isFinite(temp)&&temp>16?.84:.55,
-        species:Number.isFinite(temp)&&temp>16?'pelagic':'coastal'};
-      result.push({...p,start:s.time,home:p,school});break;
+      // These are habitat limits of this coastal exercise, not legal zones.
+      const bed=sample?.(p,g.school);
+      const span={trawl:[5,115],raft:[3,50],set:[6,70],dive:[2,26],pots:[3,60]}[method];
+      if(span&&Number.isFinite(bed)&&(bed<span[0]||bed>span[1]))continue;
+      const site={...p,start:s.time,home:p};
+      fitTrawl(site,sample);
+      initStock(site,where,s,sample);
+      result.push(site);break;
     }
   }
   return result;
@@ -163,8 +176,7 @@ export function advance(p,s){
     p.moving=true;
   }
   const sh=p.school,near=distance(p,s.own)<100;
-  sh.density=Math.max(.23,Math.min(1,sh.density+(near?-.05:.012)*Math.max(0,Math.min(5,t-(sh.last??t)))));
-  sh.last=t;
+  updateStock(p,s,near);
   sh.x=g.school[0]+Math.cos(sh.heading+t*sh.speed/12)*(near?28:10);
   sh.z=g.school[1]+Math.sin(sh.heading+t*sh.speed/12)*(near?26:10);
 }

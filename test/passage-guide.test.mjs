@@ -51,8 +51,9 @@ test('JST daily extrema, direction and crossing state from a single time scale',
   assert(events.some(e=>e.minute===270&&e.v===0));
   const s=at(epoch+minute*60000);
   assert.deepEqual([0,90,180].map(c=>relativeFlow(s,c)),['foul','cross','fair']);
-  assert.equal(straits.filter(name=>streamAt(name,epoch)).length,7);
-  assert.equal(streamAt('浦賀水道',epoch),null);
+  assert.equal(straits.filter(name=>streamAt(name,epoch)).length,11);
+  assert.equal(streamAt('浦賀水道',epoch).model,'SMOC');
+  assert.equal(streamAt('浦賀水道',epoch).forecast,false);
   assert.equal(streamAt('関門海峡',epoch).forecast,false);
 });
 test('Tide station maxima and minima stay at the published time',()=>{

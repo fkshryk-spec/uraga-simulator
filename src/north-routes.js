@@ -385,4 +385,19 @@ import {gulfRoutes} from './gulf-routes.js';
 ports.push(...gulfPorts);
 routes.push(...gulfRoutes(routes.find(r=>r.id==='cu-gulf').points));
 addCoasts(routes,ports,notes);
+// Keep every Bering leg on the same model axis, including the reverse
+// Nome–Kotzebue supply leg. NOAA Coast Pilot 9, Ch 8 §3 (27 Dec 2026):
+// midpoint of B–C's longitude limits. Unnamed approach points leave the
+// stage order intact. South of B, bend clear of the King Island ATBA.
+const beringWest=-(168+(20.30+29.75)/120);
+for(const r of routes.filter(r=>r.region==='nw')){
+  const i=r.points.findIndex(p=>p[2]==='ベーリング海峡');
+  if(i<0)continue;
+  const sector=[beringWest,r.points[i][1],r.points[i][2]];
+  const north=[beringWest,66.5],south=[[beringWest,65],[beringWest,64.76]];
+  const towardsNome=r.points[i+1]?.[1]<sector[1];
+  const viaNome=r.points[i-1]?.[1]<sector[1];
+  r.points.splice(i,1,...(viaNome?south.reverse():i?[north]:[]),sector,
+    ...(towardsNome?south:viaNome?[north]:[]));
+}
 registerBerths(routes,ports);

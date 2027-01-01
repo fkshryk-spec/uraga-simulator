@@ -58,6 +58,7 @@ function through(sim,row,h){
 // and other traffic. Never change a target's track or suppress collision.
 function openLeg(sim,rows,row,h,knots){
   const b=sim.own,speed=Math.max(Math.abs(b.speed),knots*KNOT),lane=sim.zone;
+  if(sim.fisheryRisk&&gearHazard(sim,h,speed))return false;
   for(let sec=5;sec<=80;sec+=5){
     const p={x:b.x+sec*speed*Math.sin(h),z:b.z-sec*speed*Math.cos(h),heading:h,speed,spec:b.spec};
     if(!safeWater(sim,b,p,5))return false;
@@ -73,6 +74,38 @@ function openLeg(sim,rows,row,h,knots){
   });
 }
 
+// This callback only exists while the optional fishing layer is active.
+// It measures distance to net perimeters, anchored lines and towing areas
+// without introducing simulated objects into AIS or the saved traffic list.
+function gearHazard(sim,h,speed){
+  const b=sim.own,margin=Math.max(24,b.spec.beam*.5+15);
+  const look=Math.min(1150,Math.max(140,speed*90+b.spec.length));
+  for(let m=0;m<=look;m+=margin*.85){
+    const gap=sim.fisheryRisk({x:b.x+m*Math.sin(h),z:b.z-m*Math.cos(h)});
+    if(gap<margin)return {m,gap,margin};
+  }
+}
+function avoidGear(sim,state,rows){
+  const base=state.speed,leg=state.course;
+  const speed=Math.max(Math.abs(sim.own.speed),base*KNOT);
+  if(!(speed>0))return;
+  const hit=gearHazard(sim,leg*rad,speed);
+  if(!hit)return;
+  let turn=0;
+  if(state.mode==='avoid'&&hit.m>speed*8){
+    for(const a of [20,35,-20,-35]){
+      if(openLeg(sim,rows,null,(leg+a)*rad,base)){turn=a;break;}
+    }
+  }
+  const knots=turn?Math.max(0,base*.65):0;
+  const reason=turn?[turn>0?'漁具推定範囲・右転減速':'漁具推定範囲・左転減速',
+    turn>0?'Estimated gear · starboard and slow':'Estimated gear · port and slow']:
+    ['漁具推定範囲・停止指令','Estimated gear · stop ordered'];
+  return {target:'fishery',kind:'stationary',type:'fishing',through:false,range:hit.m,
+    bearing:leg,relativeSpeed:speed/KNOT,cpa:hit.gap,tcpa:hit.m/speed,motion:'closing',
+    margin:hit.margin,turn,leg,heading:(360+leg+turn)%360,knots,reason,
+    emergency:hit.m<speed*8,role:'give-way',keep:false,reduction:base-knots,phase:turn?'turn':'stop'};
+}
 
 // A decision refers to the heading before the encounter. The course
 // follower may ask for a return as soon as the ship is off its track.
@@ -298,6 +331,9 @@ export function assessTraffic(sim,state){
   if(result){
     contacts.set(ship,result);
     state.standOn=null;
+  }else if(sim.fisheryRisk){
+    result=avoidGear(sim,state,rows)??null;
+    if(result)state.standOn=null;
   }
   previous.set(state,{sim,time:sim.time,contacts});
   return result;

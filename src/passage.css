@@ -1,6 +1,24 @@
 #training #passageOpen,#passageTools{display:block;width:100%;background:#164459;color:#b3f5e8;font:bold 13px/1.4 system-ui;padding:6px;border:1px solid #578e9e66;border-radius:5px}
 #training:has(#passageOpen):not(.folded){overflow-y:auto;max-height:calc(100dvh - 171px)}
 #training.folded #passageOpen{display:none}
+#passageGuide .pgNav button[hidden]{display:none}
+#passageGuide .pmPicker{border:1px solid #345c70;border-radius:10px;background:#0c2c3d;min-width:0}
+#passageGuide .pmPicker>summary{font:bold 14px/1.3 system-ui;padding:9px 12px;color:#bff6ec}
+#passageGuide .pmPanel{padding:0 9px 9px;display:grid;gap:7px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#passageGuide .pmPanel :is(input,button,select){font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#passageGuide .pmSide,#passageGuide .pmFilters,#passageGuide .pmList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#passageGuide .pmFilters{grid-template-columns:1.2fr 1fr 1.25fr 1fr}
+#passageGuide .pmList{grid-template-columns:minmax(0,1fr) auto}
+#passageGuide .pmSide button[aria-pressed=true]{background:#68e4d2;color:#042836;font-weight:700}
+#passageGuide .pmSide button:last-child[aria-pressed=true]{background:#ffcf85}
+#passageGuide .pmView{position:relative}
+#passageGuide .pmView canvas{touch-action:none;cursor:grab;width:100%;height:clamp(225px,37dvh,355px);border:1px solid #375b6c;box-sizing:border-box}
+#passageGuide .pmView canvas:active{cursor:grabbing}
+#passageGuide .pmTools{position:absolute;top:8px;right:8px;display:grid;gap:4px}
+#passageGuide .pmTools button{background:#092434e8;padding:5px;font-weight:700;min-width:36px}
+#passageGuide .pmTools button:disabled{opacity:.6}
+#passageGuide .pmPanel small{font-size:12px}
+@media(max-width:580px){#passageGuide .pmFilters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #passageGuide{padding:0;background:#092435;color:#edf8fe;width:min(94vw,830px);height:min(91dvh,845px);max-height:94dvh;max-width:96vw;border:1px solid #56889788;box-shadow:0 30px 100px #001422aa;border-radius:17px;overflow:hidden;color-scheme:dark;font:15px/1.6 system-ui,sans-serif;margin:auto;text-align:left}
 #passageGuide[open]{display:flex;flex-direction:column}
 #passageGuide::backdrop{background:#00172499}

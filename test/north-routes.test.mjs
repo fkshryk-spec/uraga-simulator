@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {routes,ports,marks,notes} from '../src/north-routes.js';
 import {loadLand,isLand} from '../src/north-land.js';
 import {chart} from '../src/north-voyage.js';
+import arctic from '../data/fairway-arctic.json' with {type:'json'};
+import original from '../src/coastal-voyages.json' with {type:'json'};
 
 const find=id=>routes.find(r=>r.id===id);
 const stops=id=>find(id).points.map(p=>p[2]).filter(Boolean);
@@ -88,4 +90,47 @@ test('no reference track runs across the rendered land polygons',async()=>{
     }
   }
   assert.deepEqual(bad,[]);
+});
+
+test('Eastern Bering legs share one axis and pass south of the King Island avoidance area',()=>{
+  const east=-(168+20.30/60),west=-(168+29.75/60);
+  const names=rows=>rows.filter(p=>p[2]).map(p=>p.slice(2));
+  for(const id of ['nw','nw-deep','nw-nome','nw-alaska']){
+    const route=find(id),p=route.points.find(p=>p[2]==='ベーリング海峡');
+    assert.ok(Math.abs(p[0]-(east+west)/2)<1e-8);
+    assert.equal(p[1],65.86);
+    for(const [x,y] of route.points.filter(p=>p[1]>=65.085&&p[1]<=66.44&&p[0]<-166)){
+      assert.ok(x>west&&x<east,id+' '+x+' '+y);
+    }
+    if(id!=='nw-deep'){
+      const turn=route.points.find(([lon,lat])=>lon===p[0]&&lat<65);
+      assert.ok(turn[1]<64+51.01/60);
+    }
+    if(original[id]){
+      assert.deepEqual(names(route.points),names(original[id]));
+      assert.deepEqual(route.points.filter(p=>p[2]&&p[2]!=='ベーリング海峡'),original[id].filter(p=>p[2]&&p[2]!=='ベーリング海峡'));
+    }
+  }
+  assert.deepEqual(find('nw').points.slice(-find('nw-nome').points.length),find('nw-nome').points);
+  assert.deepEqual(find('ne').points.find(p=>p[2]==='ベーリング海峡'),[-169.47,65.88,'ベーリング海峡']);
+  assert.deepEqual(find('nw').points.filter(p=>p[3]).map(p=>p[3]),[8,8,7.5]);
+});
+
+test('Arctic route notes only reference the identified documents',()=>{
+  assert.deepEqual(arctic.map(r=>r.id),['bering','nwp']);
+  for(const row of arctic){
+    assert.equal(row.facts.signals,null);
+    assert.equal(Object.keys(row.facts).length,10);
+    for(const s of row.sources){
+      assert.ok(s.page&&s.edition&&s.title&&s.accessed==='2027-01-01');
+      assert.equal(new URL(s.url).protocol,'https:');
+    }
+    for(const pair of [...Object.values(row.facts),row.note].filter(Boolean)){
+      assert.equal(pair.length,2);
+      for(const s of pair){
+        assert.match(s,/\[\d+\]$/);
+        for(const [,n] of s.matchAll(/\[(\d+)\]/g))assert.ok(row.sources[Number(n)-1]);
+      }
+    }
+  }
 });

@@ -80,6 +80,12 @@
       "url": "https://www.mod.go.jp/msdf/equipment/ships/ddg/kongou/",
       "status": "公表値"
     },
+    "opv90": {
+      "length": 90.5,
+      "title": "英国海軍・同型哨戒艦の全長（2019年6月17日）",
+      "url": "https://www.royalnavy.mod.uk/news/2019/june/17/190617-hms-medway",
+      "status": "公表値"
+    },
     "escort133": {
       "length": 133,
       "title": "海上自衛隊の公表諸元",

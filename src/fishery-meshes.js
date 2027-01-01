@@ -8,6 +8,7 @@ export function fishingMeshes(T,root,p,makeBoat,mode,night){
     const node=new T.Group();node.name=name;parent.add(node);return node;
   }
   const zone=group(root,kind),detail=group(zone,'submerged');
+  const underwater=group(detail,'gear');
   const orange=0xe99827,nav=0x65e3e9;
   const basic=(color,opacity=1)=>keep(new T.MeshBasicMaterial({color,side:T.DoubleSide,
     transparent:opacity<1,opacity,depthWrite:opacity===1}));
@@ -104,7 +105,7 @@ export function fishingMeshes(T,root,p,makeBoat,mode,night){
     batch(zone,new T.SphereGeometry(kind==='raft'?.39:.21,6,4),floats,kind==='raft'?0x32546d:WHITE);
     batch(zone,new T.SphereGeometry(.23,6,4),lamps,0xffda74);
     segments(zone,sticks,0xcba577,.96);
-    panels(detail,net,nav,.27);segments(detail,cords,0xffd781,.79);
+    panels(underwater,net,nav,.27);segments(underwater,cords,0xffd781,.79);
   }
   const trawl=kind==='pair'||kind==='trawl';
   const boats=g.boats.slice();
@@ -163,6 +164,7 @@ export function fishingMeshes(T,root,p,makeBoat,mode,night){
     update(t,dist){
       zone.position.set(p.x,0,p.z);zone.rotation.y=-p.h;
       detail.visible=shown&&(deep||dist<110);
+      underwater.scale.y=g.depth/d;
       vessels.forEach(run=>run(t));
       if(shadow){
         const sh=p.school;

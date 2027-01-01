@@ -189,7 +189,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(!timeEdited){$('Hour').value=h;$('Minute').value=m;}
     if(!ferry&&!polar)beforeNight=null;
   }
-  const secondary=o=>/^(liner1912|escort248|escort150|escort161|escort133|asev|usCarrier|usCruiser|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
+  const secondary=o=>/^(liner1912|escort248|escort150|escort161|escort133|opv90|asev|usCarrier|usCruiser|mikasa|kurofune|yamato263|shimakaze|yukikaze|hibiki|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
   function section(extra){
     bonus=extra;
     $('Areas').hidden=!extra;
@@ -389,6 +389,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     box.textContent=[fit?.speedNote&&tr(...fit.speedNote),patrol&&tr('操船のみ・接触前に一時停止。ゴースト共有は対象外です。','Helm only · pauses before contact. Ghost sharing is unavailable.'),
       box.dataset.note,result?.message,berthNote,guidance,docking,
       $('Ship').value==='escort150'&&tr('操船性能・外観は推定。装備は外観のみ。','Handling and appearance estimated. Equipment is visual only.'),
+      $('Ship').value==='opv90'&&tr('全長90.5 m。操船性能は推定。国内のみ。','LOA 90.5 m. Estimated handling. Japan only.'),
       drive&&tr('離着岸（6 kt以下・推定）','Dock (≤6 kt, estimated) ')+drive].filter(Boolean).join('　');
     box.hidden=!box.textContent;
     $('Form').classList.toggle('hasPassageNote',!!result?.message||bonus||!!patrol);

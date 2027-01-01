@@ -126,4 +126,23 @@ for line in ports:line[4]=number(line[4])
 E=sorted(set(tuple(sorted((number(a),number(b)))) for a,b in sorted(edges)))
 print('size',len(nodes),len(E))
 assert all(ok(np.array(nodes)[np.array(E)[:,0]],np.array(nodes)[np.array(E)[:,1]]))
-json.dump(dict(ports=ports,nodes=nodes,edges=E,coast=coast),open(sys.argv[2] if len(sys.argv)>2 else ROOT/'data/port-atlas.json','w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
+# Compute the minimum distance to the full-resolution shore, not the
+# simplified display polygons. Separate rings must never be joined by an
+# artificial segment. Store only distances within 200 m, to whole metres.
+outline=np.array(S.get_parts(S.boundary(land)))
+xy,ring=S.get_coordinates(outline,return_index=True)
+shore=np.stack([xy[:-1],xy[1:]],axis=1)[ring[1:]==ring[:-1]]
+legs=np.array(nodes)[np.array(E)]
+mid=legs[:,:,1].mean(axis=1)
+clearance={}
+for band in np.unique(np.floor(mid)):
+ selected=np.nonzero((mid>=band)&(mid<band+1))[0]
+ coastband=shore[(shore[:,:,1].min(axis=1)<band+1.1)&(shore[:,:,1].max(axis=1)>band-.1)]
+ if not len(coastband): continue
+ scale=np.array([111320*np.cos(np.radians(band+.5)),111110.])
+ tree=S.STRtree(S.linestrings(coastband*scale))
+ (near,_),metres=tree.query_nearest(S.linestrings(legs[selected]*scale),max_distance=200,return_distance=True,all_matches=False)
+ for idx,distance in zip(near,metres):
+  if distance<=200:clearance[int(selected[idx])]=int(distance)
+print('shore within 200m',len(clearance))
+json.dump(dict(ports=ports,nodes=nodes,edges=E,coast=coast,clearance=clearance),open(sys.argv[2] if len(sys.argv)>2 else ROOT/'data/port-atlas.json','w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))

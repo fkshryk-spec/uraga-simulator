@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.min.js';
 import {fisheryLayer} from '../src/fishery-layer.js';
+import {composition,initStock,updateStock,schoolText} from '../src/fishery-stock.js';
+import {assessTraffic} from '../src/auto-avoid.js';
+import {fitTrawl} from '../src/fishery-grounds.js';
 import {names,gear,localGrounds,advance,distance,localToWorld,sharedGear} from '../src/fishery-grounds.js';
 const sample=()=>({time:0,epoch:Date.UTC(2026,2,1),own:{x:150,z:700,heading:1,speed:1,spec:{length:26,beam:6}}});
 const pos={lat:34.2,lon:133};
@@ -54,7 +57,7 @@ test('Three layer display changes preserve occupancy and cleanup',()=>{
     assert.equal(underwater.visible,mode!=='off');
     if(mode==='depth'){
       assert.ok(underwater.children.length);
-      underwater.children.forEach(o=>assert.equal(o.material.depthTest,false));
+      underwater.traverse(o=>{if(o.material)assert.equal(o.material.depthTest,false)});
     }
     let count=0;const ctx=new Proxy({measureText:()=>({width:6})},{get:(obj,k)=>obj[k]||(()=>count++)});
     layer.chart(ctx,{x:p=>p.x,y:p=>p.z,m:2,full:true});
@@ -72,4 +75,30 @@ test('ghost simulation reports gear only when deployed',()=>{
   assert.match(layer.draw(s,cfg).notice,/共有.*範囲内/);
   s.ghosts[0].fisheryShare.deployed=false;assert.equal(layer.draw(s,cfg).notice,'');
   layer.dispose();
+});
+test('species percentages follow season, region, gear and water temperature',()=>{
+  const a=composition('seto',5,18,'drift');
+  assert.equal(a[0].key,'mackerel');assert.equal(a.reduce((n,v)=>n+v.pct,0),100);
+  assert.notDeepEqual(a,composition('tokyo',11,14,'drift'));
+  assert.equal(composition('sagami',7,20,'pots')[0].key,'octopus');
+});
+test('catch is elapsed-time based and escape reduces density, depth follows the available grid',()=>{
+  const s=sample(),p={mine:true,g:gear('trawl')};initStock(p,'tokyo',s,()=>29);
+  fitTrawl(p,()=>32);assert.equal(p.g.depth,31.65);assert.equal(p.school.depth,30.65);
+  const initial=p.school.density;s.time+=60;updateStock(p,s,true);
+  const kg=p.school.kg;assert.ok(kg>0&&p.school.density<initial);
+  updateStock(p,s,true);assert.equal(p.school.kg,kg);
+  assert.match(schoolText(p,false),/kg.*60秒/);
+  const after=p.school.density;s.time+=180;updateStock(p,s,false);
+  assert.ok(p.school.density>after);
+});
+test('ordinary operation has no fishing target. Active gear detours or stops when boxed in',()=>{
+  const s=sample(),order={mode:'avoid',course:0,speed:10};
+  Object.assign(s,{dx:0,dz:-5});Object.assign(s.own,{heading:0,speed:5});
+  assert.equal(assessTraffic(s,order),null);
+  s.fisheryRisk=q=>Math.hypot(q.x-150,q.z-490);
+  const turn=assessTraffic(s,order);assert.equal(turn.type,'fishing');assert.ok(turn.turn>0);
+  s.fisheryRisk=q=>Math.abs(q.z-490);
+  assert.equal(assessTraffic(s,order).knots,0);
+  delete s.fisheryRisk;assert.equal(assessTraffic(s,order),null);
 });

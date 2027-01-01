@@ -1,6 +1,7 @@
 import {extraStrait,straitSources} from './extra-strait.js';
 import {straitFlow} from './strait-flow.js';
 import {kurushima} from './kurushima.js';
+import {nearbyStream} from './nearby-streams.js';
 
 const sites={'関門海峡':[130.9593,33.9614],'鳴門海峡':[134.651,34.239],
   '友ヶ島水道':[134.99089,34.275],'明石海峡':[135.01,34+37.4/60]};
@@ -18,7 +19,7 @@ export function streamAt(name,ms){
   }else if(!r&&sites[name]){
     const [lon,lat]=sites[name];r=straitFlow({lon,lat,epoch:ms});
   }
-  if(!r)return null;
+  if(!r)return nearbyStream(name,ms);
   const v=r.stationKnots*('NW'.includes(r.flow)?1:-1);
   return {v,bearing:r.bearing,forecast:r.forecast,flow:r.flow};
 }

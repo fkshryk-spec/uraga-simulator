@@ -24,7 +24,7 @@ function context(){
     fillText(label,x,y){this.texts.push({label,x,y})}};
 }
 
-test('Tokyo chart uses the GEBCO grid and never the widened fairway or draft floor',()=>{
+test('Tokyo chart uses the unadjusted terrain grid and never the widened fairway or draft floor',()=>{
   for(const [lon,lat] of [[139.77,35.22],[139.65,35.40]]){
     const d=chartDepthAt({draft:25},project(lon,lat));
     assert.ok(d>0);

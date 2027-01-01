@@ -2520,6 +2520,72 @@
     "displacementBasis": "standard",
     "handlingEstimate": true
   },
+  "opv90": {
+    "name": "哨戒艦 90.5m級",
+    "draft": 3.8,
+    "draftEstimate": true,
+    "model": "escort",
+    "maxRudder": 30,
+    "color": "#8b9aa4",
+    "length": 90.5,
+    "beam": 13.5,
+    "displacementTons": 2000,
+    "propulsion": "diesel-cpp",
+    "pitch": "CPP",
+    "shafts": 2,
+    "twinShaft": {
+      "maxEntryKt": 3,
+      "spacingM": 5.94,
+      "yawRadiusRatio": 0.25,
+      "pivotAheadThrust": 0.3
+    },
+    "referenceLength": 90.5,
+    "bridgeView": [
+      20.4,
+      16.2,
+      5.2
+    ],
+    "bridgeStarboardM": 0,
+    "maxKnots": 24,
+    "reverseKnots": 8,
+    "speedBasis": "min",
+    "telegraph": {
+      "ahead": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        21,
+        24
+      ],
+      "astern": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "steerageKt": 2.5,
+      "speedDisplay": "numeric"
+    },
+    "turnRatio": 3.78,
+    "rudderExponent": 0.68,
+    "stopRatio": 6.25,
+    "thrustLag": 5.434,
+    "shiftDelay": 0,
+    "yawLag": 5.7105,
+    "rudderRate": 4,
+    "followLag": 0.4,
+    "flowLag": 0.11,
+    "aheadGain": 1.38,
+    "asternGain": 1.5,
+    "washout": 0.6,
+    "lowSpeedGain": 0.45,
+    "appearance": "opv90",
+    "mastHeight": 38.1,
+    "handlingEstimate": true
+  },
   "escort133": {
     "name": "護衛艦 133m級",
     "draft": 4.7,

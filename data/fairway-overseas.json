@@ -1,0 +1,149 @@
+[
+  {
+    "id": "dover",
+    "name": [
+      "ドーバー海峡",
+      "Dover Strait"
+    ],
+    "sources": [
+      {
+        "title": "Maritime and Coastguard Agency · MGN 364 (M+F) Amendment 2",
+        "url": "https://www.gov.uk/government/publications/mgn-364-mf-amendment-2-navigation-safety-traffic-separation-schemes-application-of-rule-10-and-navigation-in-the-dover-strait/mgn-364-mf-amendment-2-navigation-safety-traffic-separation-schemes-application-of-rule-10-and-navigation-in-the-dover-strait",
+        "edition": "Amendment 2 · 2024-12-03",
+        "page": "HTML §§2.25, 3.2–3.11, 4.11–4.18",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "UK Hydrographic Office · DS6 The Varne Check-Lines",
+        "url": "https://assets.publishing.service.gov.uk/media/62287ea5e90e0747a6d19edc/The_Varne_Check-lines_-_Deep_Water_Route_-_Area_DS6_2019.pdf#page=5",
+        "edition": "2019 assessment · HI1654",
+        "page": "PDF pp. 2, 5 §5.3",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "Trinity House · Dungeness Lighthouse",
+        "url": "https://www.trinityhouse.co.uk/lighthouses-and-lightvessels/dungeness-lighthouse",
+        "edition": "HTML · undated",
+        "page": "Dungeness Lighthouse · Character, Range of light",
+        "accessed": "2027-01-01"
+      }
+    ],
+    "facts": {
+      "entrance": [
+        "南西航の通報境界はノースフォアランド灯台（51°23′N 1°27′E）と仏白国境（51°05′N 2°33′E）を結ぶ線。北東航の境界はバシュレル灯浮標（50°32.8′N 0°57.8′E）を通る。 [1]",
+        "The SW reporting line joins North Foreland Light (51°23′N 1°27′E) to the French–Belgian border (51°05′N 2°33′E). The NE line runs through Bassurelle buoy (50°32.8′N 0°57.8′E). [1]"
+      ],
+      "bearing": [
+        "分離通航方式。北東航の主通航路はサンデティエ堆の南東側。北西側の深水航路は喫水16 m以上の船を想定。南西航はヴァーン堆の両側を通航できる。 [1]",
+        "The main NE lane passes southeast of Sandettié Bank. The NW deep-water route is intended for drafts of 16 m or more. SW traffic can pass on either side of the Varne. [1]"
+      ],
+      "width": null,
+      "depth": [
+        "ヴァーン堆の2019年調査で最浅3.7 m（海図基準面）。浅堆の調査値であり、通航路の最小水深は未確認。 [2]",
+        "The 2019 survey recorded 3.7 m at the shallowest point on the Varne Bank, relative to chart datum. Minimum lane depth is unverified. [2]"
+      ],
+      "shoals": [
+        "南西航路内のヴァーン堆は避航対象。北東航路ではサンデティエ堆に注意。 [1]",
+        "The Varne is an area to avoid within the SW lane. Sandettié Bank separates the NE routes. [1]"
+      ],
+      "lights": [
+        "ケント州南端のダンジネス灯台は10秒ごとに閃光。公称光達距離21海里。 [3]",
+        "Dungeness Lighthouse in southern Kent flashes once every 10 seconds. Listed range 21 NM. [3]"
+      ],
+      "buoys": [
+        "ヴァーン堆には方位標識、北端には灯船。CS4灯浮標の周囲は半径3ケーブルの避航区域。 [1]",
+        "Cardinal marks identify the Varne, with a lightship at its north end. CS4 light buoy has a three-cable avoidance radius. [1]"
+      ],
+      "leading": null,
+      "control": [
+        "英仏共同のChannel VTS。CALDOVREPは300総トン以上などが対象。南西航は境界通過までにDover Coastguard（VHF 11）、北東航は境界の2海里手前でGris-Nez Traffic（13）に通報。 [1]",
+        "Joint Channel VTS. CALDOVREP covers ships of 300 GT and above and certain smaller vessels. SW reports go to Dover Coastguard (VHF 11) by the boundary, NE to Gris-Nez Traffic (13) two miles before it. [1]"
+      ],
+      "signals": null
+    },
+    "note": [
+      "収録線は北東18点（各区間約017～050°）と南西14点（約207～235°）。方向は一致するが、北東航は単一路線で喫水別の分岐がない。区間方位は収録座標から計算し、公式の指定針路とは未照合。 [1]",
+      "The model uses 18 NE points (legs about 017–050°) and 14 SW points (207–235°). Directions agree, but the NE line has no draft-dependent branch. Bearings calculated from model coordinates are not verified official courses. [1]"
+    ]
+  },
+  {
+    "id": "losangeles",
+    "name": [
+      "ロサンゼルス港",
+      "Port of Los Angeles"
+    ],
+    "sources": [
+      {
+        "title": "NOAA · United States Coast Pilot 7, Chapter 4",
+        "url": "https://nauticalcharts.noaa.gov/publications/coast-pilot/files/cp7/CPB7_WEB.pdf#page=229",
+        "edition": "58th ed. · 2026-12-27",
+        "page": "pp. 223–225, 227 · §§248, 259–261, 283–284, 289–291, 297, 318",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "Los Angeles Port Police · Hazardous Weather Conditions",
+        "url": "https://kentico.portoflosangeles.org/getmedia/50726b3e-9248-463a-bf57-2c9f31092c3d/special-order-23-01-notification-and-approval-process-for-marine-operations-in-hazardous-weather-conditions#page=1",
+        "edition": "Special Order 23-01",
+        "page": "PDF p. 1 · reduced visibility",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "Port of Los Angeles · Official Statement",
+        "url": "https://kentico.portoflosangeles.org/getmedia/c45d9abb-30a1-48fd-966d-0cb11bf48bca/official_statement_2024_a-1-a-2-b-1-b-2-c-bonds#page=95",
+        "edition": "2024",
+        "page": "PDF p. 95 · Port description",
+        "accessed": "2027-01-01"
+      },
+      {
+        "title": "USCG · Light List Vol. VI, Pacific Coast",
+        "url": "https://navcen.uscg.gov/sites/default/files/pdf/lightLists/weeklyUpdates/v6WeeklyChanges.pdf#page=23",
+        "edition": "Weekly · local light register 2026-12-23",
+        "page": "pp. 23–24 · LLNR 3105–3109, 3115–3118, 3122–3123",
+        "accessed": "2027-01-01"
+      }
+    ],
+    "facts": {
+      "entrance": [
+        "サンペドロ防波堤東端の灯台と中央防波堤西端の間がロサンゼルス側の入口。 [1]",
+        "The Los Angeles entrance lies between the light at the east end of San Pedro Breakwater and the west end of Middle Breakwater. [1]"
+      ],
+      "bearing": [
+        "主航路は防波堤東側から約1海里北西へ進み、北へ転じて内港回頭水域に至る。 [1]",
+        "The main channel runs NW for about 1 NM from the entrance, then north to the inner turning basin. [1]"
+      ],
+      "width": [
+        "港湾警察は視程の目安として主航路幅を約¼マイルと記載。浚渫幅と港口幅は未確認。 [2]",
+        "Port Police use roughly ¼ mile as a visibility reference for the main channel. Dredged and entrance widths remain unverified. [2]"
+      ],
+      "depth": [
+        "港の主航路公称値は53 ft（約16.15 m）。防波堤～大型タンカー航路分岐の計画値は45 ft。現況の最小水深は未確認。 [1][3]",
+        "The port lists 53 ft (about 16.15 m) for the main channel. The project depth to the Super Tanker branch is 45 ft. Current controlling depth is unverified. [1][3]"
+      ],
+      "shoals": [
+        "ポイントファーミン灯台の東に、最浅2 ftの岩を含む浅所が南へ約0.3海里延びる。サンペドロ防波堤内側には潜堤を伴う浅場。 [1]",
+        "Rocks east of Point Fermin Light shoal to 2 ft in an area extending about 0.3 NM south. A submerged dike encloses shallows inside San Pedro Breakwater. [1]"
+      ],
+      "lights": [
+        "ロサンゼルス灯台は33°42′31″N 118°15′06″W。黒帯のある白塔で灯高73 ft。 [1]",
+        "Los Angeles Light (33°42′31″N 118°15′06″W) stands 73 ft above water on a white tower with black stripes. [1]"
+      ],
+      "buoys": [
+        "第3号灯笛浮標付近が通常の水先人乗船地点。進入航路の第5号は緑、第6号は赤。港口の第8号灯と、主航路の第10・11号灯浮標で位置を照合。[1][4]",
+        "Pilots usually board near whistle buoy 3. Approach buoys 5 and 6 are green and red. Entrance light 8 and main buoys 10 and 11 were also checked. [1][4]"
+      ],
+      "leading": [
+        "主航路の導灯方位は295.8°。 [1]",
+        "The main channel has a 295.8° lighted range. [1]"
+      ],
+      "control": [
+        "防波堤の外はSan Pedro Traffic（VHF 14）、内側はLos Angeles Pilots（73）。 [1]",
+        "Outside the breakwater use San Pedro Traffic (VHF 14). Inside, Los Angeles Pilots use 73. [1]"
+      ],
+      "signals": null
+    },
+    "note": [
+      "旧線は灯台の約1.02 km西を北上。新しい模擬線は港口灯間を抜け、導灯方位295.8°に沿う区間から北上する。変針点と出港時の逆行線は推定。現況水深と通航可否は未確認。[1][4]",
+      "The previous track passed about 1.02 km west of the lighthouse. The revised simulated line crosses between entrance lights, follows 295.8° for a stretch, then turns north. Turns and the reversed departure are estimates. Depths and passage clearance remain unverified. [1][4]"
+    ]
+  }
+]

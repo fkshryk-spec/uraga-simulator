@@ -17,6 +17,7 @@ export {vesselLighting};
 const profile={
   ...Object.fromEntries(Object.entries(coasterLayouts).map(([key,{length,beam,fore,eye,bridge,deck}])=>
     [key,[length,beam,[-.423,fore],[(bridge+4)/length,eye+7.4],[(bridge+2)/length,eye-.8],deck+1.17]])),
+  opv90:[90.5,13.5,[-.225,18.5],[-.108,35],[-.185,15.1],5.2],
   escort248:[248,38,[-.15,31],[.12,43],[-.13,17],15.1],
   escort150:[150,16.4,[-.22,18],[-.09,35],[-.18,13],5],
   escort161:[161,21,[-.21,22],[-.09,45],[-.18,16],6.3],

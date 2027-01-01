@@ -53,7 +53,7 @@ export function makeWinterView(T,scene){
   const root=new T.Group();root.name='Y4';scene.add(root);
   let pending=false,paint=null,failed=false;
   const prepare=async()=>{
-    const packs=await Promise.all([WINTER_TOOLS_GLB,WINTER_FLEET_GLB,WINTER_LAUNCH_GLB,WINTER_QUAY_GLB,WINTER_STERN_GLB].map(p=>scene.userData.decodeLandmark(p)));
+    const packs=await Promise.all([WINTER_TOOLS_GLB,WINTER_FLEET_GLB,WINTER_LAUNCH_GLB,WINTER_QUAY_GLB,WINTER_STERN_GLB,WINTER_OPV_GLB].map(p=>scene.userData.decodeLandmark(p)));
     const catalog=new Map();
     for(const group of packs)group.traverse(mesh=>{
       if(mesh.isMesh&&applyWinterMarkings(T,mesh)){
@@ -73,7 +73,8 @@ export function makeWinterView(T,scene){
     const tip=toBay(0,-faceY4.half),finger=fixture(tip.x,0,tip.z);
     finger.rotation.y=-faceY4.h;
     model('Pier34',finger);
-    const hulls=fleet.map(o=>model(o.id));
+    // Keep one berth in the existing manifest, with the same unmarked mesh as the helm.
+    const hulls=fleet.map(o=>model(o.id==='spey'?'opv90':o.id));
     const arrival=[model('SecondTug'),model('BerthTug')],boat=model('VisitLaunch');
     const guards=[model('Buffer'),model('Buffer')];
     const wash=washField(T,root);
