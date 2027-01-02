@@ -145,7 +145,10 @@ export function makeSignals(){
         point.applyMatrix4(camera.projectionMatrix);
         const x=(point.x+1)*w*.5,y=(1-point.y)*h*.5;
         const sampleDepth=d*(geo.attributes.lampDepth?.getX(i)??1);
-        if(x<0||x>=w||y<0||y>=h||depth&&depth[Math.floor(y)*w+Math.floor(x)]*(sampleDepth-3)>1)continue;
+        // Ship lamps already include a small housing allowance. A second
+        // three-metre bias here could show a lamp through a small boat.
+        const allowance=geo.attributes.lampDepth?0:3;
+        if(x<0||x>=w||y<0||y>=h||depth&&depth[Math.floor(y)*w+Math.floor(x)]*(sampleDepth-allowance)>1)continue;
         ctx.fillStyle='rgb('+Math.round(255*r)+','+Math.round(255*g)+','+Math.round(255*b)+')';
         const size=Math.min(3,.95+330/d);
         for(const k of [4,2,1]){

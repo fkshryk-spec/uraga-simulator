@@ -44,6 +44,11 @@ const unset='未確認';
 const names={jp:'国内',foreign:'国外',all:'すべて'};
 const groups={all:'すべて',recommended:'おすすめ',recent:'最近使った場所',favourites:'お気に入り'};
 const placeName=p=>p.main?tr('浦賀水道・東京湾'):englishMode()&&p.en?p.en:p.name;
+// null restores the original pin line, including its no-course styling.
+export function atlasSelectionLine(p,mode){
+  return mode==='mid'&&p?.route&&p.track.stages.length>2
+    ?p.route.points.slice(atlasLeg(p,mode).point):null;
+}
 const subtitle=p=>[p.both?'日本発・国外':zones[p.z]??'世界',kinds[p.kind]].map(tr).join('  /  ');
 const nm=x=>x>=100?Math.round(x).toLocaleString('ja-JP'):x.toFixed(1);
 const coords=p=>Math.abs(p.lat).toFixed(3)+'°'+(p.lat<0?'S':'N')+'　'+Math.abs(p.lon).toFixed(3)+'°'+(p.lon<0?'W':'E');
@@ -123,7 +128,7 @@ function reviewTrack(p,mode,v){
   if(mode==='free'||!p.hasStandard)return [];
   if(p.main)return bayTrialLine(mode,v?.id);
   if(p.route&&mode==='mid'){
-    return p.route.points.slice(atlasLeg(p,mode).point);
+    return atlasSelectionLine(p,mode)??[];
   }
   if(mode==='auto'||mode==='out')return p.line;
   return [];
@@ -304,7 +309,9 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     }));
     $('Breakdown').scrollTop=0;$('Cluster').hidden=false;
     $('ClusterClose').focus({preventScroll:true});
-  },p=>routeLabel(p,p.vessels.find(v=>v.id===preferred(p))));
+  },p=>p===selected&&p.route&&$('Start').value==='mid'
+    ?routeLabel(p,hull(),'mid')
+    :routeLabel(p,p.vessels.find(v=>v.id===preferred(p))));
   $('ClusterClose').onclick=closeCluster;
   $('Canvas').addEventListener('pointerdown',closeCluster);
   $('Canvas').addEventListener('wheel',closeCluster,{passive:true});
@@ -420,6 +427,7 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
       }
       control.value=[...control.options].find(o=>!o.disabled)?.value||'';
     }
+    if(p.route&&$('Start').value==='mid')map.update(list,p,atlasSelectionLine(p,'mid'));
     if(p.portId==='naha'){
       const q=fold($('Search').value);
       if(/倭口|ヤマトクチ|やまとくち|yamatokuchi|新港ふ頭|那覇新港/.test(q))$('Start').value='yamato';
@@ -497,7 +505,9 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
       else map.home(state.scope);
     }
     if(retain&&[...$('Start').options].some(o=>o.value===start&&!o.disabled)){
-      $('Start').value=start;hullOptions();
+      $('Start').value=start;
+      if(selected.route)map.update(list,selected,atlasSelectionLine(selected,start));
+      hullOptions();
       if([...$('Hull').options].some(o=>o.value===ship))$('Hull').value=ship;
       hullNote();
     }
@@ -574,6 +584,9 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
       if(pin){map.update(list,pin);map.focus(pin);}
     }
     if(selected?.portId==='naha')showNahaTrack();
+    else if(selected?.route&&selected.track.stages.length>2){
+      map.update(list,selected,atlasSelectionLine(selected,$('Start').value));
+    }
     hullOptions();
   };$('Hull').onchange=hullNote;
   $('ClearFilters').onclick=()=>{

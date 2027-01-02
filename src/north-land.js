@@ -2,10 +2,25 @@
 // independent regional packages, licences and calibration are in NORTH-LAND.md.
 import {shinkoEdge} from './shinko-edge.js';
 import island from '../data/kudako-inset.json' with {type:'json'};
+import northPort from '../data/wakayama-shore.json' with {type:'json'};
 const M=111195,rad=Math.PI/180,wrap=x=>x-360*Math.floor((x+180)/360);
 const key=(x,y)=>y*360+wrap(x);
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
 let active={region:null,tiles:new Map()},serial=0;
+
+// Wakayama north port: the older offshore ring leaves part of the
+// industrial apron in the water. Splice the N03 edge between two fixed
+// vertices only on the matching coastline. Do not snap a future survey.
+function northPortEdge(rings){
+  const pin=(xy,i,u,v)=>Math.round((xy[2*i]-135)*65535)===u&&Math.round((xy[2*i+1]-34)*65535)===v;
+  const coast=rings.find(({xy})=>xy.length===3244&&pin(xy,529,7699,16191)&&pin(xy,552,5461,17012));
+  if(!coast)return;
+  coast.xy=Float64Array.of(...coast.xy.subarray(0,530*2),...northPort.edge.flat(),...coast.xy.subarray(552*2));
+  // Only the detached segment present in the local pack is represented here.
+  const x=northPort.wall.map(p=>p[0]),y=northPort.wall.map(p=>p[1]);
+  rings.push({xy:Float64Array.from(northPort.wall.flat()),minX:Math.min(...x),maxX:Math.max(...x),
+    minY:Math.min(...y),maxY:Math.max(...y)});
+}
 
 export function decodeLand(region,raw){
   const tiles=new Map(),detail=new Map(),view=new DataView(raw);
@@ -52,6 +67,7 @@ export function decodeLand(region,raw){
       }
       rings.push({xy,minX,minY,maxX,maxY});
     }
+    if(region==='jp'&&x===135&&y===34)northPortEdge(rings);
     tiles.set(key(x,y),{x,y,rings,heights});
   }
   return {region,tiles,overview,detail};

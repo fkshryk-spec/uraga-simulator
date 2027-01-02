@@ -1,3 +1,4 @@
+import {airLights} from './air-lights.js';
 import {flightPositions} from './air-traffic.js';
 import {addHaneda} from './haneda.js';
 import {project,unproject} from './coordinates.js';
@@ -118,8 +119,8 @@ export function aircraftScene(T,scene,canvas){
     });
     obj.add(m);
     const tip=type==='heli'?[D*.5,0,-L*.2]:[B*.5,.27*D,sweep-.076*L], [tx,ty,tz]=tip;
+    const nav=airLights(T,obj,[tx+.04,ty,tz],[0,0,.50*L+.04]);
     const lamps=[
-      [-tx,ty,tz,0xff2824],[tx,ty,tz,0x30ff70],[0,0,.50*L,0xfffcea],
       [0,.55*D,0,0xff3523],[0,-.55*D,0,0xff3523],[-.98*tx,ty,tz,0xffffff],[.98*tx,ty,tz,0xffffff]];
     const lights=lamps.map(([x,y,z,c])=>{
       const p=new T.Points(new T.BufferGeometry().setFromPoints([new T.Vector3()]),new T.PointsMaterial({
@@ -133,7 +134,7 @@ export function aircraftScene(T,scene,canvas){
     // Landing gear, controllable flaps, spinning discs and lamps remain
     // independent of the fixed airframe at both detail levels.
     const fixed=m.children.filter(o=>o.isMesh&&!o.name.startsWith('flap')&&o.geometry.type!=='CircleGeometry');
-    return {obj,m,lights,plume,surfaces,gear:m.getObjectByName('gear'),flaps,fixed};
+    return {obj,m,lights,nav,plume,surfaces,gear:m.getObjectByName('gear'),flaps,fixed};
   }
   function airframe(row,type,d,fleet){
     const reach=Math.max(1050,classes[type][1]*64);
@@ -190,7 +191,8 @@ export function aircraftScene(T,scene,canvas){
         flap.quaternion.copy(hinge);
         if(a.flaps)flap.rotateX(f.climb>0?.20:.49);
       }
-      const alpha=smooth(.003,.12,trans)*smooth(.009,.105,day);
+      // Retain depth occlusion by the night silhouette for beacon and strobe light.
+      const alpha=smooth(.003,.12,trans);
       m.visible=alpha>.001;
       if(m.visible)airframe(row,f.type,d,fleet);
       for(const [mat,base,blend] of row.surfaces){
@@ -199,13 +201,13 @@ export function aircraftScene(T,scene,canvas){
         mat.opacity=base*alpha;
       }
       const phase=sim.time+.37*i;
-      const rel=f.heading-Math.atan2(camera.position.x-f.x,f.z-camera.position.z);
+      const sector=row.nav.update(camera,day,visibility);
       for(const [j,p] of lights.entries()){
-        const flash=j>4?phase%1.24<.085||(phase+.2)%1.24<.065:j>=3?phase%1.35<.17:true;
-        const face=j===0?Math.sin(rel)>0:j===1?Math.sin(rel)<0:j===2?Math.cos(rel)<-.2:true;
+        const flash=j>1?phase%1.24<.085||(phase+.2)%1.24<.065:phase%1.35<.17;
+        const face=j<2||!!(sector&(j===2?1:2));
         p.visible=face&&flash&&day<.98;
         p.material.opacity=trans*(1-smooth(.06,.98,day))*Math.min(1.4,1.6/(1+d/39000));
-        p.material.size=(j>4?5:3)*Math.min(1.4,.62+6000/(d+1));
+        p.material.size=(j>1?5:3)*Math.min(1.4,.62+6000/(d+1));
       }
       plume.visible=f.y>5500&&day>.1;
       if(plume.visible){
@@ -213,7 +215,7 @@ export function aircraftScene(T,scene,canvas){
         plume.position.z=length*.5+classes[f.type][0]*.5;
         plume.scale.set(14,length,1);plume.material.opacity=.4*day*trans;
       }
-      if(m.visible||lights.some(p=>p.visible))hits.push({x:rect.left+(scratch.x+1)*rect.width/2,y:rect.top+(1-scratch.y)*rect.height/2,text:f.code+' · '+Math.round(f.y)+' m · '+Math.round(f.speed*1.94384)+' kt'});
+      if(m.visible||row.nav.lamps.some(p=>p.visible)||lights.some(p=>p.visible))hits.push({x:rect.left+(scratch.x+1)*rect.width/2,y:rect.top+(1-scratch.y)*rect.height/2,text:f.code+' · '+Math.round(f.y)+' m · '+Math.round(f.speed*1.94384)+' kt'});
     }
   }
   return draw;

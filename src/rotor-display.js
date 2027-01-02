@@ -1,3 +1,4 @@
+import {airLights} from './air-lights.js';
 import {rotorDanger} from './flight-safety.js';
 import {decks,openWater,harbourCeiling,flightLimits,parked,order,stepFlight,preparation,patrolDeck,civilianPrep,americanDeck} from './rotor-flight.js';
 import {navalOutfit} from './naval-workwear.js';
@@ -42,7 +43,10 @@ function models(T,parts){
       m.quaternion.setFromUnitVectors(unit,b.sub(a).normalize());deck.add(m);
     }
   }
-  return {air,deck,main,tail,crew,dispose(){
+  // deckair.py model origin is shifted aft by 1.67 m in the airborne group.
+  const nav=airLights(T,air,[1.26,1.55,-.53],[0,4,12.1]);
+  return {air,deck,main,tail,crew,nav,dispose(){
+    nav.dispose();
     air.removeFromParent();deck.removeFromParent();
     for(const part of [frame,main,tail])part.geometry.dispose();
     outfit.dispose();mat.dispose();strap.dispose();cable.dispose();
@@ -213,6 +217,7 @@ export function rotorDisplay(T,scene){
       air.rotation.set(0,r.y+q.yaw,q.bank,'YXZ');
       air.quaternion.slerp(body.quaternion,contact);
       const run=!prep||prep.remaining<30;
+      craft.nav.update(null,run?weather.day:1,weather.visibility);
       main.rotation.y=run?sim.time*23:0;tail.rotation.x=run?-sim.time*110:0;
     }
     status.hidden=!(camera&&watching&&!clean);

@@ -1,4 +1,8 @@
 {
+  "備讃瀬戸と伊良湖水道で潮流パネルの時系列を操船に反映しました。津軽・スンダ・ホルムズ・シンガポールの一部にも期間限定の推定表層流を加えました。": "Linked local currents in Bisan Seto and Irago to the tide panel series. Added time-limited surface current estimates in parts of the Tsugaru, Sunda, Hormuz and Singapore straits.",
+  "途中から出航するときの地図の選択線と説明欄を、選択した区間に合わせました。": "The highlighted track and description now follow the selected leg when starting partway along a route.",
+  "和歌山北港の埋立地と防波堤を遠洋の岸線に反映し、志布志航路の往復とノルウェー沿岸の模擬経路点を調整しました。": "Updated reclaimed land and a breakwater at Wakayama North Port. Adjusted simulated waypoints in both directions on the Shibushi route and off Norway.",
+  "船の航海灯が積荷越しに見える描画を修正し、航空機とヘリの位置灯を観察方向に合わせました。": "Reduced ship lights showing through cargo and adjusted the visibility of aircraft and helicopter position lights by viewing angle.",
   "クダコ島の東西や怒和島水道などに局地流の推定を加え、島の両側を通る模擬船の経路を分けました。実際の推薦航路や潮流予報とは異なります。": "Added estimated local currents around Kudako and Nuwa and separate paths for simulated traffic on both sides of Kudako. These are simulations, not official tracks or tide predictions.",
   "遠洋で専用の商船航路から離れた沖合でも、周辺条件に応じて模擬船が現れるようにしました。": "Simulated traffic can now appear in open water away from dedicated shipping tracks where local conditions permit.",
   "小樽などで、船幅や変針時の船首尾を考慮して模擬経路の一部を調整しました。大型船では岸に近すぎる箇所が残ります。": "Adjusted simulated tracks near Otaru and other ports for beam and bow and stern swing during turns. Some stretches remain too close to shore for larger vessels.",

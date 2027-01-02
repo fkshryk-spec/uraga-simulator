@@ -37,7 +37,10 @@ const profile={
   escort190:[190,25,[-.20,25.2],[-.10,49],[-.17,17.5],8.2],
   container364:[364,51,[-.452,38.1],[-.15,61],[-.15,45.8],23],
   container400:[400,61.3,[-.451,43],[-.15,68.4],[-.15,52],27],
-  cargo:[200,32,[-.455,26],[.30,45.1],[.26,30],15.8],
+  // Estimate for the 200 m template. At the forward end of bay two,
+  // just outboard of its outer row and clear of the lower, narrower
+  // first bay. The old bridge station, capped at 19.5 m, was behind cargo.
+  cargo:[200,32,[-.455,26],[.30,45.1],[-66.6/200,18.9,15.02],15.8],
   bulk190:[189.99,32.26,[-.442,18.5],[.332,35],[.327,13.8],5.6],
   cape290:[292,45,[-.44,24],[.35,46],[.34,30],7.4],
   roro:[180.3,27,[-76/180.3,19.5],[56/180.3,30],[-50/180.3,14.6],8.5],
@@ -250,17 +253,10 @@ export function navigationLights(scene){
       }
       const aspect=navigationAspect(Math.atan2(dx,-dz)-b.heading);
       const across=Math.cos(b.heading),along=Math.sin(b.heading);
-      const mid=offset*beam/B,ahead=dx*along-dz*across,transverse=dx*across+dz*along-mid;
-      // A point at the mast axis is inside the pole; containers can also
-      // hide both sidelights dead ahead. For the glow alone, sample depth at
-      // the near face of this ship's envelope. Ray/box entry is the latest
-      // crossing of its three slabs. Other ships and land still occlude it.
-      // Cameras on board retain the normal depth test.
-      const beamLimit=.51*beam,bowLimit=.505*l;
-      const outside=Math.abs(transverse)>beamLimit||Math.abs(ahead)>bowLimit;
-      function entry(eye,offset,half){
-        return eye>half?(eye-half)/(eye-offset):eye< -half?(eye+half)/(eye-offset):0;
-      }
+      const mid=offset*beam/B;
+      // Only clear the lamp housing or pole. Testing at the observer-facing
+      // hull envelope used to pull lights through the entire cargo stack.
+      const outside=Math.abs(dx*across+dz*along-mid)>.51*beam||Math.abs(dx*along-dz*across)>.505*l;
       function lamp(x,y,z,tint,nm,brightness=1){
         if(distance>nm||!Number.isFinite(y))return;
         point.set(x,y+(mesh?.position.y??0),z*l);
@@ -268,10 +264,9 @@ export function navigationLights(scene){
         else point.set(b.x+x*across-z*l*along,point.y,b.z+x*along+z*l*across);
         positions.setXYZ(i,point.x,point.y,point.z);
         colors.setXYZ(i,...tint);
-        const above=camera.position.y;
-        const depth=outside?Math.max(entry(transverse,x-mid,beamLimit),entry(ahead,-z*l,bowLimit),
-          entry(above,point.y,Math.max(roof,point.y+.5))):1;
-        depths.setX(i,Math.min(1,depth));
+        const allowance=x===0?.35:.12;
+        const d2=(camera.position.x-point.x)**2+((camera.position.y??0)-point.y)**2+(camera.position.z-point.z)**2;
+        depths.setX(i,outside?1-allowance/Math.sqrt(Math.max(1,d2)):1);
         levels.setX(i++,s*brightness*(1-.24*distance/nm));
       }
       const all=plan.allRange,gap=l<20?1.1:2.1;
@@ -290,7 +285,6 @@ export function navigationLights(scene){
       const forward=plan.anchor||!aft||(b.navStatus??b.spec.navStatus)===7||plan.shapes==='V';
       const signalZ=forward?foreZ:aft[0];
       const signalY=forward?foreY:aftY;
-      const roof=Math.max(foreY+gap*(plan.foreCount-1),aft?aftY:foreY,signalY+gap*plan.special.length)+1;
       const heave=mesh?.position.y??0;
       if(showShapes&&plan.shapes&&range<3200&&body){
         dayShapes.stack(plan.shapes,body,signalZ*l,signalY+heave,range,l);

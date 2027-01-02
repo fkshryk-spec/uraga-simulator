@@ -92,7 +92,9 @@ for(const [a,b,...via] of adjustments){
 // berth markers. Keep the same turn for routes sharing a location, both
 // directions. Estimated from the packaged shoreline and swept rectangle.
 const trackOffsets=new Map([
-  ['jp:135.105809,34.253',[135.10505794,34.25248065]],
+  // Keep both Shibushi directions offshore past Wakayama's north works.
+  // The previous eastward detour entered the industrial apron.
+  ['jp:135.105809,34.253',[135.0568,34.253]],
   ['jp:141.032062,43.185853',[141.03184829,43.18561106]],
   ['jp:129.280421,34.34397',[129.2797849,34.3435468]],
   ['jp:129.673776,33.114',[129.6744869,33.11368316]],
@@ -144,6 +146,8 @@ const trackOffsets=new Map([
   ['uk:-0.027971,51.502705',[-0.02809066,51.50298298]],
   ['uk:1.293717,51.947456',[1.29360568,51.9475393]],
   ['uk:-6.387211,58.20275',[-6.38721189,58.20264208]],
+  // Norwegian coast: keep the moving bow and stern clear between turns.
+  ['no:11.460519,65.616113',[11.46082066,65.61628934]],
   ['no:18.35804547,59.40252968',[18.35803066,59.40131562]],
   ['no:18.61141743,59.54952566',[18.61039208,59.54909565]],
   ['no:6.10821,58.937499',[6.10822208,58.93771475]],

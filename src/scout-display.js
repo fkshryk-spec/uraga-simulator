@@ -1,3 +1,4 @@
+import {airLights} from './air-lights.js';
 import {scoutDanger} from './flight-safety.js';
 import extra from '../data/period-extra.json' with {type:'json'};
 import frames from '../data/carrier-frames.json' with {type:'json'};
@@ -15,7 +16,7 @@ function disposeTree(tree){
   if(!tree)return;
   tree.removeFromParent();
   const resources=new Set();
-  tree.traverse(m=>{if(m.isMesh){resources.add(m.geometry);resources.add(m.material);}});
+  tree.traverse(m=>{if(m.isMesh||m.isPoints){resources.add(m.geometry);resources.add(m.material);}});
   for(const resource of resources)resource.dispose();
 }
 function airframe(T,i,fleet){
@@ -54,6 +55,7 @@ export function scoutDisplay(T,scene){
   instruments.style.cssText='position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:min(22vh,195px);width:min(89vw,490px);pointer-events:none';
   document.body.append(dock,instruments);
   const gauges=scoutPanel(instruments);
+  let nav;
   let owner,last=0,en=false,us=false,stern=false,q,ctx,craft,deck,cable,watching=false,cockpit=false;
   const tr=(ja,eng)=>en?eng:ja;
   function choose(index){
@@ -72,6 +74,14 @@ export function scoutDisplay(T,scene){
           hook.position.set(0,.57,f.length*.38-1.19);hook.rotation.x=-1.14;
           craft.userData.hook=hook;craft.add(hook);
         }
+        // Use the unscaled mesh extents: the root already scales the second variant.
+        const v=(craft.getObjectByName('airframe')??craft).geometry.attributes.position;
+        let tip=0,tail=0;
+        for(let i=1;i<v.count;i++){
+          if(v.getX(i)>v.getX(tip))tip=i;
+          if(v.getZ(i)>v.getZ(tail))tail=i;
+        }
+        nav=airLights(T,craft,[v.getX(tip)+.04,v.getY(tip),v.getZ(tip)],[0,v.getY(tail),v.getZ(tail)+.04]);
         scene.add(craft);
       }
     }
@@ -273,6 +283,7 @@ export function scoutDisplay(T,scene){
     if(craft.userData.counter)craft.userData.counter.rotation.z=-propeller.rotation.z;
     if(gear)gear.visible=!airborne||q.phase==='approach';
     if(craft.userData.hook)craft.userData.hook.visible=q.phase==='approach'||q.phase==='brake';
+    nav.update(null,craft.visible&&q.phase!=='prepare'?weather.day:1,weather.visibility);
     gauges.draw(q,f,en,b.heading,dt,!instruments.hidden);
     if(!watching)return;
     if(cockpit){

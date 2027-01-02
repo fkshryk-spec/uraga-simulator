@@ -43,6 +43,7 @@ import {westRoutes,westBridges} from './west-routes.js';
 import {awajiRoutes} from './awaji.js';
 import {kurushima,hashihamaExit,kurushimaLimits,kurushimaSignals,tideYaw} from './kurushima.js';
 import {hayatoAdvice} from './pilotage.js';
+import {passageCurrent} from './passage-current-field.js';
 import {islandStream} from './seto-streams.js';
 import {straitFlow} from './strait-flow.js';
 import {project,unproject,fixedEpoch} from './coordinates.js';
@@ -230,6 +231,8 @@ function currents(sim,ms,x,z){
       v.nav.bearing=courseOf(own,b);
       return floridaCurrent(pos,ms);
     }
+    const current=passageCurrent(pos.lon,pos.lat,ms);
+    if(current)return current;
     const currentMode=sim.ocean?offshoreZone(sim):sim.mode;
     const kt=flowAlong(currentMode,sim.time,pos.lon,pos.lat);
     const direction=(sim.mode==='gibraltar'?270:along)+(kt<0?180:0);
@@ -248,6 +251,7 @@ function currents(sim,ms,x,z){
   const current=local||(coastal&&shodoCurrent(pos.lon,pos.lat,ms))||k;
   const gradient=v.westPath&&v.inKuru&&!local&&!sim.driftOff?
     tideYaw(pos.lon,pos.lat,own.heading,own.spec.length,v.flow,sim.time,ms):0;
+  const field=!local&&!coastal&&!v.inKuru&&passageCurrent(pos.lon,pos.lat,ms);
   const speed=current.knots*KNOT, direction=current.bearing;
   v.path=v.westPath&&k.required==='west'?v.westPath:v.main;
   // A new tide may change the recommended side after clearing the passage.
@@ -263,6 +267,7 @@ function currents(sim,ms,x,z){
   if(nav.i>1)v.started=true;
   if(nav.i===v.path.length-1&&nav.distance<220&&(!v.loop||v.started)&&!v.route.shodo?.quay&&!v.route.shodo?.tide&&!v.route.shodo?.stop)v.arrived=true;
   v.nav=nav;
+  if(field)return {...field,time:ms,station:pos,gradient};
   return {vx:speed*Math.sin(direction*RAD),vz:-speed*Math.cos(direction*RAD),speed,direction,gradient,
     time:ms,station:pos,source:(local?.forecast||(!local&&k.forecast&&v.inKuru))?'海上保安庁推算値を補間・局地流は模擬':'シミュレーション用の潮流モデル / Simulated current'};
 }
