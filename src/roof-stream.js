@@ -14,7 +14,35 @@ const normal=[3900,7900,13000],reduced=[1100,3300,4250];
 const gap=(a,b,side)=>Math.max(0,Math.abs(a-b)-side/2);
 const distance=(p,t)=>Math.hypot(gap(p.x,t.x,t.side),gap(p.z,t.z,t.side));
 
-export function roofStream(kind,group,build){
+// Merge only sections already selected for this frame and the same LOD.
+// Keep the original 950 m visibility cells, independent loading and tank
+// membership. A changed edge of the view should only rebuild local batches.
+export function roofBatches(parts,old,discard){
+  const next=new Map(),heads=new Map();
+  for(const part of parts){
+    const key=(Math.floor(part.x/1900)*4096+Math.floor(part.z/1900))*2+Number(part.detailed);
+    let head=heads.get(key);
+    if(!head||head.corners+part.corners>2450){
+      head={parts:[],corners:0,range:part.range,detailed:part.detailed,level:part.level};
+      heads.set(key,head);next.set(part,head);
+    }
+    head.parts.push(part);head.corners+=part.corners;
+    head.level=Math.max(part.level,head.level);
+    head.range=Math.min(part.range,head.range);
+  }
+  for(const [key,head] of next){
+    const before=old.get(key);
+    if(before&&before.detailed===head.detailed&&before.parts.length===head.parts.length&&
+        head.parts.every((p,i)=>p===before.parts[i])){
+      head.mesh=before.mesh;
+    }
+  }
+  for(const [key,batch] of old)if(batch.mesh&&next.get(key)?.mesh!==batch.mesh)discard(batch);
+  return next;
+}
+
+export function roofStream(kind,group,build,packed=false){
+  let batches=packed?new Map():null;
   const entries=tilesFor(kind).map(meta=>({meta,parts:[],range:Infinity}));
   group.userData.roofFootprints=()=>entries.filter(e=>e.data).map(e=>e.meta);
   if(kind==='bay')kind='tokyo';
@@ -90,19 +118,24 @@ export function roofStream(kind,group,build){
     if(dirty){
       dirty=false;queue=[];
       const reach=low?reduced:normal;
+      const visible=batches?[]:null;
       for(const e of entries)for(const part of e.parts){
         part.range=distance(boat,part);
         const detailed=!low&&!plan&&part.range<3400;
         const wanted=part.range<reach[part.level]&&(!plan||part.level>0);
         if(!wanted||part.detailed!==detailed)clear(part);
-        if(wanted&&!part.mesh){part.detailed=detailed;queue.push(part);}
+        if(wanted&&!part.mesh){part.detailed=detailed;(visible??queue).push(part);}
+      }
+      if(batches){
+        batches=roofBatches(visible,batches,clear);
+        for(const batch of batches.values())if(!batch.mesh)queue.push(batch);
       }
       queue.sort((a,b)=>b.range-a.range||a.level-b.level);
       group.userData.roofTiles=entries.filter(e=>e.data).length;
     }
     for(let i=0;queue.length&&i<(low?1:3)&&performance.now()<until;i++){
       const part=queue.pop();
-      part.mesh=build(part.rows,part.detailed,siteTanks);
+      part.mesh=build(part.rows??part.parts.flatMap(p=>p.rows),part.detailed,siteTanks);
       part.mesh.layers.enable(12);
       group.add(part.mesh);
     }

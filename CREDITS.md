@@ -99,3 +99,9 @@ Copyright (c) 2026 VENUS003. [MIT License](LICENSE). 2027年1月2日受領。ご
 - クダコ島周辺は国土地理院の[標高タイル DEM10B](https://maps.gsi.go.jp/development/demtile.html)と[最適化ベクトルタイル](https://github.com/gsi-cyberjapan/optimal_bvmap)を加工して作成。標高を再標本化し一部に推定の灯台基盤を設け、建物を簡略化しました。収録先は `data/west-coast.json` と `data/west-buildings.json`。[国土地理院コンテンツ利用規約](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html) に従い、利用・加工・再配布時に出典と加工を表示してください。
 - 上記の地理資料は同日取得、各地点の測量年は未確認。加工した地理データを含む配信用の地域別ファイルにも当該条件が適用されます。
 - 西日本の追加灯台周辺も同じ国土地理院標高タイルを再標本化。基礎の平場は推定で、灯高を地表高に流用していません。遠洋版クダコ島は国土交通省[国土数値情報・行政区域データ2025年版](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）を簡略化した近海版輪郭を再量子化して `assets/north/jp.gz` の該当1島に使用し、上記標高と組み合わせた描画地形を `data/kudako-inset.json` に収録。他の海岸線・標高データには [従来の個別の条件](NORTH-LAND.md) が適用されます。
+
+### 西日本の地形・局地流と横浜の岸辺（2027-01-02）
+
+- 国土地理院 [標高タイル DEM5A・DEM10B](https://maps.gsi.go.jp/development/demtile.html) を加工し、西日本の灯標付近の描画用地形に使用（data/west-coast.json、測量年は地点別に未確認）。[最適化ベクトルタイル](https://github.com/gsi-cyberjapan/optimal_bvmap) は照合のみ。[国土地理院コンテンツ利用規約](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html) に従う。支持部は既存の灯標情報からの推定。
+- 海上保安庁 [潮汐表第1巻・平成29年及び30年修正版 pp.409–410](https://www1.kaiho.mlit.go.jp/KAN1/tuho/2017/tide_rp0412.pdf#page=13) の地点別の差と流向を参考に、既存の Open-Meteo / Copernicus Marine SMOC と [六管区の推算](https://www1.kaiho.mlit.go.jp/KAN6/2_kaisyo_new/tidal-current/tidalc_forecast.html) を加工したゲーム用推定（src/seto-streams.js）。範囲と制約は [STRAIT-ESTIMATES.md](STRAIT-ESTIMATES.md) を参照。
+- 海上保安庁 [来島西口の指定経路](https://www.kaiho.mlit.go.jp/06kanku/safety/kurushima-keiroshitei.html)・[2024年26号279項](https://www1.kaiho.mlit.go.jp/KAN6/tuho/bkn/2024/2426.pdf#page=4) は照合用。模擬船の線は独自設定。横浜市 [新港ふ頭](https://www.city.yokohama.lg.jp/kanko-bunka/minato/yokohamako/gaiyo/sinko.html)・[みなとみらい21](https://ymm21.jp/database/post_55-3/) の説明を参考に、護岸・園路等を独自に推定生成。原図・写真の収録なし。原資料の権利は各提供者に帰属。

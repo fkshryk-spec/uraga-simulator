@@ -344,7 +344,7 @@ function applyNavForms(scene,kit,area){
   }
 }
 // Install physical aids once and return the label height above Kannonzaki.
-export function addMarks(scene,land,inventory=bayMarks,tidal=false,root=scene,area='navigation'){
+export function addMarks(scene,land,inventory=bayMarks,tidal=false,root=scene,area='navigation',shore=null){
   if(scene.isScene)scene.userData.useNavForms=load=>{
     if(typeof load==='function')scene.userData.loadNavForms=load;
   };
@@ -379,7 +379,7 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false,root=scene,ar
     if(!buckets.has(key))buckets.set(key,[]);
     buckets.get(key).push({m,x,y,z});
   }
-  const profiles=new Map(),bases=[];
+  const profiles=new Map(),bases=[],footings=new Map();
   for(const [key,rows] of buckets){
     const {m}=rows[0];
     const bayDetail=inventory===bayMarks&&!m.bayAid;
@@ -446,6 +446,17 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false,root=scene,ar
         else if(!isTower(m)&&lamp)
           fittingAt(mesh,m.type==='buoy'?'BuoyBraces':'BeaconBraces',a,y+(lamp.height-.96)*sy,b,0,1,sy,1);
       }
+      // A tower on a documented mole may lie outside the generalised
+      // shoreline. Model only the immediate footing, not a speculative wall.
+      if(shore&&m.type==='lighthouse'&&m.tower&&/\b(breakwater|jetty|pier|mole|quay|dike|revetment)\b|防波堤/i.test(m.name)){
+        if(!geometry.boundingBox)geometry.computeBoundingBox();
+        const bottom=y+geometry.boundingBox.min.y*sy;
+        if(bottom>0&&bottom<=7&&!shore.inland(x,z)){
+          const cell=Math.floor(x/8192)+':'+Math.floor(z/8192);
+          if(!footings.has(cell))footings.set(cell,[]);
+          footings.get(cell).push({m,x,z,top:bottom+.22});
+        }
+      }
       const focal=m.focusHeight??(y+lamp.height*sy);
       const towerTop=profile==='timberWest'?0.23:3;
       mesh.userData.aidTargets.push({item:m,x,z,base:y,top:focal+sy*(isTower(m)?towerTop:2.3),radius:isTower(m)?2.4:1.6});
@@ -465,6 +476,30 @@ export function addMarks(scene,land,inventory=bayMarks,tidal=false,root=scene,ar
     bases.forEach((a,i)=>support.setMatrixAt(i,a));
     (scene.userData.fixedMarks??=[]).push(support);
     scene.add(support);
+  }
+  if(footings.size){
+    // Estimated caisson, chamfered cap and splash zone. Use the same tide
+    // offset and culling as the towers. Never add these to coast or targets.
+    const {tier,finish}=shape();
+    tier(0x494f4b,-1,0,1.12,1,8,0,0,false);
+    tier(0x676862,0,.22,1,.96,8,0,0,false);
+    tier(i=>i%2?0x938f86:0x898980,.22,.89,.96,.93,8,0,0,false);
+    tier(0x77746e,.89,.93,.93,1,8,0,0,false);
+    tier(0xaaa79e,.93,1,1,.98,8);
+    const geo=finish();
+    for(const parts of footings.values()){
+      const support=new T.InstancedMesh(geo,material,parts.length);
+      const {x,z}=parts[0];
+      support.userData.footings=parts;
+      let extent=0;
+      for(const [i,p] of parts.entries()){
+        extent=Math.max(extent,Math.hypot(p.x-x,p.z-z));
+        support.setMatrixAt(i,new T.Matrix4().makeScale(3.9,p.top,3.9).setPosition(p.x,0,p.z));
+      }
+      (scene.userData.fixedMarks??=[]).push(support);
+      (scene.userData.aidModels??=[]).push({x,z,reach:5000+extent,mesh:support});
+      scene.add(support);
+    }
   }
   installSignals(scene,lamps);
   if(inventory===bayMarks&&area==='navigation')scene.userData.tokyoAids=tokyoAids(T,scene);

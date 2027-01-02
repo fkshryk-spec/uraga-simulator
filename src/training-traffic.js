@@ -78,6 +78,26 @@ export function westernFleet(sim,scheduled){
       }
     }
   }
+  // A long transit can outlast every ship in the initial 25 km window.
+  // Stage two through sailings on the incoming Iyo leg at departure only.
+  // They follow the same calendar, route checks and motion as local traffic.
+  const feeder=lanes.find(l=>l.id==='sue-matsue');
+  if(feeder){
+    const line=feeder.points.map(p=>project(...p)),end=line.at(-1);
+    const distance=Math.hypot(end.x-sim.own.x,end.z-sim.own.z);
+    if(distance>25000&&distance<50000){
+      for(const j of [2,1]){
+        const a=line.at(-j-1),b=line.at(-j),f=j===2?.72:.16;
+        const x=a.x+f*(b.x-a.x),z=a.z+f*(b.z-a.z),heading=Math.atan2(b.x-a.x,a.z-b.z);
+        const pos={x,z},spec={model:'cargo',length:93,beam:15};
+        if(Math.hypot(x-sim.own.x,z-sim.own.z)<25000||occupied.some(t=>Math.hypot(t.x-x,t.z-z)<1100)||
+           sim.coast.outside(pos)||sim.coast.ground({...pos,spec,heading}))continue;
+        const id='W'+String(fleet.length+1).padStart(3,'0');
+        fleet.push({id:'sim-'+id,name:'SIM '+id,spec,pos,course:(heading*180/Math.PI+360)%360,knots:11.5,exercisePort:'imabari'});
+        occupied.push(pos);
+      }
+    }
+  }
   return fleet;
 }
 export default {features:[],exerciseFleet};

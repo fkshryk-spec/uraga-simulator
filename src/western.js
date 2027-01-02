@@ -43,6 +43,7 @@ import {westRoutes,westBridges} from './west-routes.js';
 import {awajiRoutes} from './awaji.js';
 import {kurushima,hashihamaExit,kurushimaLimits,kurushimaSignals,tideYaw} from './kurushima.js';
 import {hayatoAdvice} from './pilotage.js';
+import {islandStream} from './seto-streams.js';
 import {straitFlow} from './strait-flow.js';
 import {project,unproject,fixedEpoch} from './coordinates.js';
 import {createBoat,setCruise,KNOT} from './dynamics.js';
@@ -240,7 +241,7 @@ function currents(sim,ms,x,z){
   const k=kurushima({...pos,heading:own.heading/RAD,travel:v.travel,flow:v.flow,seconds:sim.time,epoch:ms,entry:v.tide?.entry,stw:own.speed/KNOT,hashihama:v.hashihama});
   v.tide=k;
   v.inKuru=Math.abs(pos.lon-132.992)<.113&&Math.abs(pos.lat-34.12)<.077;
-  const local=straitFlow({...pos,seconds:sim.time,epoch:ms,reverse:false});
+  const local=straitFlow({...pos,seconds:sim.time,epoch:ms,reverse:false})??islandStream(pos.lon,pos.lat,ms);
   v.local=local;
   const island=v.route.shodo;
   const coastal=v.islandRev===2&&!island.tide&&!island.quay&&!island.near;

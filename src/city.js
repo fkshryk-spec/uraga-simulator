@@ -902,7 +902,7 @@ function advance(job,until,limit){
 import {bayTransitOccupied} from './bay-transit.js';
 import {shedOccupied} from './kimitsu-shed.js';
 
-export function makeShore(scene,terrain,rendered=false){
+export function makeShore(scene,terrain,rendered=false,packed=false){
   const group=new T.Group(),material=facade(scene.userData.daylight);
   scene.userData.uragaCity={group,material,terrainAt:()=>ground,occupied:(x,z)=>inVerny(x,z)||martisRoof(x,z)||bayTransitOccupied(x,z)||shedOccupied(x,z)||shibauraShed(x,z)};
   group.name='浦賀・東京湾岸の建物';
@@ -920,7 +920,7 @@ export function makeShore(scene,terrain,rendered=false){
     if(icons.length)m.userData.measuredIcons=icons;
     m.layers.enable(12);
     return m;
-  });
+  },packed);
   const coastMesh=scene.userData.coastMesh;
   const headland=coastMesh?capeForest(scene,group):null;
   function* index(){ground=yield* terrainSampler(coastMesh??terrain,rendered||!!coastMesh);}

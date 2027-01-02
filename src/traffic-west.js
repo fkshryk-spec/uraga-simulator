@@ -183,6 +183,20 @@ function network(north){
   link('iyoe','kurae','伊予灘・安芸灘方面');
   link('etae','iyow','広島湾・伊予灘方面',[[132.469,34.04]]);
   link('iyoe','etaw','伊予灘・広島湾方面',[[132.475,34.043]]);
+  // Simulated branches only. Neither the historic nor the later published
+  // heading is a verified centreline for the entire approach.
+  paired([[132.804,34.111],[132.745,34.09],[132.674,34.066],[132.612,34.017]],
+    165,[[0,'akiw','akie'],[3,'islandSW','islandNE']],['安芸灘島しょ部・模擬']);
+  for(const [id,label,arc] of [
+    ['kudako','クダコ島西方',[[132.576,33.99],[132.563,33.976],[132.551,33.961]]],
+    ['heya','部屋ノ瀬戸',[[132.582,33.986],[132.572,33.969],[132.564,33.96]]]
+  ]){
+    paired([[132.612,34.017],...arc,[132.55,33.954]],[165,120,95,110,125],
+      [[0,'islandSW','islandNE'],[2,id+'SW',id+'NE'],[4,'futagamiSW','futagamiNE']],
+      [label+'北・模擬',label+'南・模擬']);
+  }
+  paired([[132.55,33.954],[132.519,33.946],[132.487,33.936],[132.47,33.902]],125,
+    [[0,'futagamiSW','futagamiNE'],[3,'matsuw','matsue']],['伊予灘東部・模擬']);
   port('matsuyama','松山',[132.646,33.903],[['matsuw','matsue'],['matsue','matsuw']],[[132.551,33.881]]);
   port('tokuyama','徳山',[131.784,33.968],[['suw','sue'],['sue','suw']],[[131.9,33.794],[131.79,33.897],[131.782,33.94]]);
   port('ube','宇部',[131.249,33.914],[['ubew','ubee'],['ubee','ubew']]);

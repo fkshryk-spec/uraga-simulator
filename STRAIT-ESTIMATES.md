@@ -26,3 +26,7 @@
 ## 海上保安庁の案内
 
 [横須賀港沖・旧第三海堡](https://www6.kaiho.mlit.go.jp/tokyowan/currenttide.html) と [伊良湖水道](https://www6.kaiho.mlit.go.jp/isewan/currenttide.html) は各センターの現況案内を直接参照できます。表の推定には使っていません。特に伊良湖は格子の流向が[海保の伊良湖水道資料](https://www1.kaiho.mlit.go.jp/KAN1/tuho/2017/tide_rp0412.pdf#page=5) の北西・南東方向と違い、水道中央の流れを再現できません。[早崎瀬戸の調査資料](https://www1.kaiho.mlit.go.jp/kenkyu/report/rhr39/rhr39-03.pdf) と [瀬戸内海の参考資料](https://www.kaiho.mlit.go.jp/seisaku/10hsetonaka.pdf) も対象日の時刻別推算ではありません。
+
+## 忽那諸島・伊予灘の局地補間（2027-01-02）
+
+海上保安庁 [平成29年及び30年潮汐表修正版](https://www1.kaiho.mlit.go.jp/KAN1/tuho/2017/tide_rp0412.pdf#page=13) の最強時の時差、強さの比と流向を参考にした独自のゲーム用近似。釣島側13点には上記の SMOC 釣島相当格子の軸成分、南側6点には既存の速吸瀬戸の時系列を利用。最強時の差だけを位相に適用し、転流ごとの時間差、潮目、海底地形に沿った流れは未再現。楕円の広がりは推定し、距離の二乗の逆数と境界減衰でベクトルを合成。補正後の参照時刻が各データ期間外ならその点は使わない。現行の局地予報、実測値、操船の目安としては使えない。

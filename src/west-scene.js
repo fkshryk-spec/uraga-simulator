@@ -128,7 +128,7 @@ export function westernScene(scene,env){
       land=westLand(scene,v.geography,env.land.material);
     }
     if(!updateTransits){
-      addMarks(root,null,westernMarks,false,scene,'navigationWest');
+      addMarks(root,null,westernMarks,false,scene,'navigationWest',v.geography.mode?null:sim.coast);
       for(const b of bridges)fixed.add(b.name==='関門橋'?kanmonBridge(b):suspension(b));
       updateTransits=addTransits(fixed);
       for(const mark of kanmonTransits){

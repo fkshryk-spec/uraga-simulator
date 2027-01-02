@@ -43,7 +43,7 @@ export function roadstead(scene,terrain,decode){
     const hill=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
     hill.name='Yokohama • local relief';root.add(hill);
     // This mesh already has a sea-level datum and the 2.1 m display apron.
-    shore=makeShore(root,local,true);
+    shore=makeShore(root,local,true,true);
     icons=bayLandmarks(root,s=>s.x>=-13650&&s.x< -4200&&s.z< -18200&&s.z> -26400);
   }
   const update=(s,day,low)=>{

@@ -1,5 +1,6 @@
 // GSHHG shoreline polygons and 2 arc-minute GMT/GEBCO elevations. The
 // independent regional packages, licences and calibration are in NORTH-LAND.md.
+import {shinkoEdge} from './shinko-edge.js';
 import island from '../data/kudako-inset.json' with {type:'json'};
 const M=111195,rad=Math.PI/180,wrap=x=>x-360*Math.floor((x+180)/360);
 const key=(x,y)=>y*360+wrap(x);
@@ -291,6 +292,7 @@ function coverage(lon,lat,dx,dy,n,halo){
 // shoreline triangles are only needed in the two nearest levels of detail.
 // Clip in local metres before triangulation, not at the date line.
 function beach(T,lon,lat,dx,dy,L,H,vertices,colors,indices,base,colour){
+  const shinko=active.region==='jp'&&lon<139.648&&lon+dx>139.639&&lat>35.452&&lat-dy<35.458;
   function clip(poly,axis,bound,greater){
     const result=[];
     if(!poly.length)return result;
@@ -326,6 +328,12 @@ function beach(T,lon,lat,dx,dy,L,H,vertices,colors,indices,base,colour){
       vertices.push(a.x,-5,a.y,b.x,-5,b.y);
       colors.push(.03,.033,.035,.03,.033,.035);
       indices.push(i,k+j,k+last,i,i+1,k+j);
+      if(shinko){
+        const x=lon+dx*(a.x+b.x)*.5/L,y=lat-dy*(a.y+b.y)*.5/H;
+        if(x>139.639&&x<139.647&&y>35.4526&&y<35.4576){
+          shinkoEdge(a,b,y<35.456,base,vertices,colors,indices);
+        }
+      }
     }
   });
 }

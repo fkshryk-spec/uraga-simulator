@@ -32,13 +32,14 @@ export function kudakoTiles(geo,tiles,size){
   if(geo.mode||!tiles.length)return;
   const island=geo.elevation?.kudako?.patches??[];
   const relief=geo.elevation?.lightRelief?.patches??[];
-  if(!island.length&&!relief.length)return;
+  const headlands=geo.elevation?.headlands?.patches??[];
+  if(!island.length&&!relief.length&&!headlands.length)return;
   const towers=island.length?westMarks.filter(m=>names[m.source]).map(m=>({...project(m.lon,m.lat),y:towerDimensions(m).y})):[];
   for(const p of relief)if(p.pad){
     const [x,z,y]=p.pad;
     towers.push({x,z,y});
   }
-  const all=[...relief,...island];
+  const all=[...relief,...island,...headlands];
   // Include a rim of one coarse cell to agree on spacing across tile seams.
   for(const tile of tiles){
     const patches=all.filter(p=>inside(p,tile.x-256,tile.z-256,size+512,size+512));

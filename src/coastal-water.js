@@ -1,5 +1,6 @@
 import {chart,kt,offset} from './north-voyage.js';
-import {routes} from './north-routes.js';
+import {ports,routes} from './north-routes.js';
+import {nearestShore} from './north-land.js';
 import {britishTide} from './british-landmarks.js';
 const routesById=new Map(routes.map(r=>[r.id,r]));
 const cache=new Map();
@@ -22,9 +23,31 @@ const box={id:'container',model:'cargo',length:270,beam:39};
 const gas={id:'lng',model:'lng',length:290,beam:49};
 const oil={id:'product',model:'tanker',length:225,beam:37};
 const pax={id:'tour',model:'passenger',length:220,beam:31};
+// Only the regions formerly reserved wholesale may gain extra contacts.
+export function requiresOpenWater(s){
+  return s.region==='jp'&&s.lon>134.9 || s.region==='uk'&&s.lon>-.5&&s.lat<51.75 ||
+    s.region==='me'&&s.lat>24 || s.region==='cn';
+}
+export function offshorePoint(p){
+  return !ports.some(q=>Math.abs(p.lat-q.lat)<.06&&offset(p,q).d<6000)&&
+    !nearestShore(p.lon,p.lat,1800);
+}
+// Reserve the whole commercial corridor, including gaps between scheduled ships.
+function laneNearby(s,t){
+  let a=offset(s,t.points[0]);
+  for(let i=1;i<t.points.length;i++){
+    const b=offset(s,t.points[i]),dx=b.x-a.x,dz=b.z-a.z;
+    const f=Math.max(0,Math.min(1,-(a.x*dx+a.z*dz)/(dx*dx+dz*dz||1)));
+    if(Math.hypot(a.x+f*dx,a.z+f*dz)<=6700)return true;
+    a=b;
+  }
+  return false;
+}
+const protectedRoutes=new Set(['jp-hario','jp-lagoon','jp-tempo','jp-yard','jp-yard-back','jp-bulk','jp-ice','jp-ice-back']);
 export function commercialTraffic(s,show,wet,time){
   if(s.dock)return true;
   const lines=crossings(s.id,s.region);
+  let served=false;
   for(const [i,id] of lines.entries()){
     const t=lane(id),space=s.region==='cn'?3800:8600;
     const ferry=/calais|dunkirk|wight|beppu/.test(id);
@@ -34,10 +57,18 @@ export function commercialTraffic(s,show,wet,time){
       if(j+phase>=t.length)break;
       const p=t.position(j+phase),d=offset(s,p);
       if(d.d>6700||d.d<Math.max(spec.length,s.ship.length)||!wet(p))continue;
+      served=true;
       show('lane-'+id+'-'+(j/space%4),spec,d.x,d.z,p.heading,time);
     }
   }
-  return lines.length>0&&(!['jp','uk','me'].includes(s.region)||s.region==='uk'&&s.lon>-.5&&s.lat<51.75||s.region==='jp'&&s.lon>134.9||s.region==='me'&&s.lat>24);
+  if(!lines.length||!requiresOpenWater(s))return false;
+  const route=routesById.get(s.id);
+  const drift=s.region==='jp'&&(s.season==='drift'||s.lat>42.15&&s.lon>141.6&&new Date(s.epoch+9*3600e3).getUTCMonth()<4);
+  if(served||drift||!route||route.quay||protectedRoutes.has(s.id)||lines.includes(s.id)||
+     s.pivoting||s.rejoining||s.done||s.tender)return true;
+  const t=lane(s.id);
+  if(!(s.at>=6000&&t.length-s.at>=6000)||!offshorePoint(s))return true;
+  return lines.some(id=>laneNearby(s,lane(id)));
 }
 function duration(id,knots){
   const nm=Math.round(lane(id).length/1852);

@@ -1,4 +1,9 @@
 {
+  "クダコ島の東西や怒和島水道などに局地流の推定を加え、島の両側を通る模擬船の経路を分けました。実際の推薦航路や潮流予報とは異なります。": "Added estimated local currents around Kudako and Nuwa and separate paths for simulated traffic on both sides of Kudako. These are simulations, not official tracks or tide predictions.",
+  "遠洋で専用の商船航路から離れた沖合でも、周辺条件に応じて模擬船が現れるようにしました。": "Simulated traffic can now appear in open water away from dedicated shipping tracks where local conditions permit.",
+  "小樽などで、船幅や変針時の船首尾を考慮して模擬経路の一部を調整しました。大型船では岸に近すぎる箇所が残ります。": "Adjusted simulated tracks near Otaru and other ports for beam and bow and stern swing during turns. Some stretches remain too close to shore for larger vessels.",
+  "西日本の一部の灯台周辺で地形を細かくし、防波堤の灯火に推定の基礎を加えました。": "Refined terrain around selected lights in western Japan and added estimated supports under breakwater lights.",
+  "横浜の新港地区に護岸と緑地の起伏を加え、市街地の屋根をまとめて描画するようにしました。": "Added waterfront and park relief in the Shinko district of Yokohama and batched city roofs for rendering.",
   "タブを切り替えた後などに古い描画処理が遅れて届くと、経過時間を重複して加算する場合がある不具合を修正しました。": "Fixed an issue where a late frame after switching tabs could count the same elapsed time twice.",
   "操船画面の航路、海図、気象・AIS、時間倍率などを最初は折りたたみ、船と海面を見やすくしました。": "Route, chart, weather, AIS and time controls now start collapsed to keep the ship and water in view.",
   "別のタブやウィンドウから戻るときの航海時間を小刻みに進めます。端末が処理を止めた場合は実時間で最大2分まで補い、手動の一時停止は維持します。": "Voyages advance in small steps when returning from another tab or window. After a suspension the game catches up by up to two minutes of real time. Manual pause stays on.",

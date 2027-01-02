@@ -1,4 +1,4 @@
-import {commercialTraffic} from './coastal-water.js';
+import {commercialTraffic,requiresOpenWater,offshorePoint} from './coastal-water.js';
 import {isLand} from './north-land.js';
 import {move,offset,rad,kt} from './north-voyage.js';
 
@@ -13,6 +13,8 @@ const regular=fleet(),iceland=fleet('is'),falklands=fleet('fk');
 export function voyageTraffic(s,track,ice,show,time){
   const ambient=s.region==='is'?iceland:s.region==='fk'?falklands:regular;
   if(!commercialTraffic(s,show,p=>!isLand(p.lon,p.lat),time)&&!s.dock&&(!ice||s.region==='nw'&&ice.conc<3)){
+    const guarded=requiresOpenWater(s);
+    const nearby=guarded?[{x:0,z:0,radius:Math.hypot(s.ship.length,s.ship.beam)/2}]:null;
     for(const [j,b] of ambient.entries()){
       if(ice&&j!==2)continue;
       // Model opposing traffic in route coordinates. Changing the player's
@@ -25,7 +27,14 @@ export function voyageTraffic(s,track,ice,show,time){
       const a=routePos.heading*rad,dist=225+j*126;
       const p=move(routePos,dist*Math.cos(a),dist*Math.sin(a));
       const {x,z,d}=offset(s,p);
-      if(d>s.ship.beam+b.beam&&!isLand(p.lon,p.lat))show('ambient'+j,b,x,z,routePos.heading+180,time);
+      if(!(d>s.ship.beam+b.beam)||isLand(p.lon,p.lat))continue;
+      if(guarded){
+        const radius=Math.hypot(b.length,b.beam)/2;
+        if(ice||s.at+along<6000||s.at+along>track.length-6000||!offshorePoint(p)||
+          nearby.some(a=>Math.hypot(a.x-x,a.z-z)<a.radius+radius+50))continue;
+        nearby.push({x,z,radius});
+      }
+      show('ambient'+j,b,x,z,routePos.heading+180,time);
     }
   }
 }
