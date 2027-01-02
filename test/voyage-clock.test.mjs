@@ -145,3 +145,20 @@ test('ocean pilot and accelerated passage replay the existing quarter-second fra
   near(s.elapsed,140);
   for(const field of ['epoch','at','lat','lon','heading','speed'])near(s[field],ref[field]);
 });
+
+test('a frame queued before a 4.3 s main-thread stall must not charge both clocks',()=>{
+  for(const refocus of [true,false]){
+    let now=0,elapsed=0;
+    const clock=voyageClock(.2,()=>now,()=>now);
+    const run=t=>clock.spend(clock.read(t),dt=>{elapsed+=dt;});
+    clock.background(true);
+    now=200;run(200);
+    now=4500;
+    if(refocus)clock.background(false);
+    run(216);
+    near(clock.last,4500);
+    now+=17;run(now);
+    near(elapsed,4.517);
+    near(clock.pending,0);
+  }
+});

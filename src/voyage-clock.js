@@ -12,7 +12,10 @@ export function voyageClock(maxStep=.2,monotonic=()=>performance.now(),wall=()=>
   }
   function read(now){
     // rAF timestamps can precede a timer in this same turn. Never rewind.
-    const at=Math.max(now,last),calendar=wall();
+    // A queued rAF may carry the time from BEFORE a long task. Pair the
+    // wall observation with the clock at dispatch, or the next timer will
+    // charge the same interval a second time as elapsed monotonic time.
+    const at=Math.max(now,last,inactive||recover?monotonic():last),calendar=wall();
     let ms=at-last;
     // On some devices performance.now() also sleeps during a screen lock.
     // Ignore small jitter as well as backwards calendar corrections.
