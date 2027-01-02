@@ -15,6 +15,8 @@ const rules={
   af:'通常時の民間航路。港ごとに事前通報・水先・VTSを確認。バラスト水・排出の規制と現地の入港許可判定は未再現。'
 };
 const details={
+ 'jp-yokohama':'浦賀水道の北航側から中ノ瀬の西を経て、横浜航路から大さん橋へ向かう模擬経路。港の管制・進路信号は未再現、水深未確認。',
+ 'jp-yokohama-back':'大さん橋から横浜航路を出て、中ノ瀬の西から浦賀水道の南航側へ入る模擬経路。港の管制・進路信号は未再現、水深未確認。',
  'jp-muroran':'標準航路なし・港内自由航行（推定）。白鳥大橋の下を通って入江地区へ。航路水深・白鳥大橋の橋下余裕は未確認。',
  'jp-tomakomai':'標準航路なし・港内自由航行（推定）。太平洋航路の西港区。信号管制は未再現。水深未確認。',
  'jp-tomakomai-east':'標準航路なし・港内自由航行（推定）。東港区の防波堤開口から周文ふ頭へ。水深未確認。',
@@ -68,9 +70,10 @@ const titles={
  me:'ホルムズ海峡・出航','me-in':'ホルムズ海峡・入航','me-gulf':'ペルシャ湾','me-doraleh':'ドラレ・タジュラ湾','me-red':'紅海・アデン湾',cn:'黄海・東シナ海','cn-south':'華南・珠江河口',sa:'ブラジル東岸','sa-panama':'パナマ運河・旧閘門','sa-neo':'パナマ運河・新閘門','sa-west':'太平洋岸','sa-galapagos':'ガラパゴス','sa-magellan':'マゼラン海峡','sa-beagle':'ビーグル水道','sa-amazon':'アマゾン川',af:'喜望峰経由','af-suez':'スエズ経由','af-south':'南部アフリカ','af-east':'東アフリカ','af-west':'西アフリカ','af-north':'地中海・北アフリカ','af-islands':'インド洋の島々','af-atlantic':'大西洋の島々','af-helena':'セントヘレナ島','nw-alaska':'アラスカ北岸補給','jp-tempo':'天保山・安治川','jp-oki':'隠岐航路','jp-bay':'別府湾','jp-lagoon':'境水道・中海','jp-tsushima':'対馬一周'
 };
 
+// Only symmetric pairs belong here. Both Yokohama directions have explicit tracks.
 const whole=new Set([
  'jp-tomakomai-east','jp-muroran-aomori','jp-west-hachinohe','jp-west-sendai','jp-west-oarai','jp-west-nagoya','jp-east-akita','jp-east-niigata','jp-east-tsuruga','jp-east-tsuruga-via',
- 'jp-tomakomai','jp-muroran','jp-yokohama','jp-kobe','jp-hakata','jp-ice','jp-hidaka','jp-hokkaido','jp-yard','ak-valdez','ak-cordova','uk-calais','uk-dunkirk','uk-wight','jp-beppu','jp-oita','jp-shibushi','jp-oki']);
+ 'jp-tomakomai','jp-muroran','jp-kobe','jp-hakata','jp-ice','jp-hidaka','jp-hokkaido','jp-yard','ak-valdez','ak-cordova','uk-calais','uk-dunkirk','uk-wight','jp-beppu','jp-oita','jp-shibushi','jp-oki']);
 const anchors=/レッドドッグ|ウェインライト|プルドー湾|カクトヴィク|ウトキアグヴィク|コツェビュー|クグルクトゥク|ミナ・アル・ファハル|バスラ沖/;
 const sea=/洋$|ロフォーテン諸島$|港外$|灘$|北口$|南口$|航路$|瀬戸$|沖$|方面|海峡|水道$|海$|湾$|海流|河口|水路|半島|東航|出航|入航|浅瀬|海峡|ナローズ|フィヨルド$|ベル[ト]$|ノールカップ|スカゲラク|カテガット|喜望峰|岬$|タワー|クレブラ|閘門|ガトゥン湖|ハンバー|海$|ナイル川|ラプラタ川|アマゾン川|中海|デルタ|三角州|島々|九十九島|弓ヶ浜|安治川|浚渫/;
 const industry=/ホーマー|ドゥクム|ソハール|アンカレッジ|ティーズ|イミンガム|グランジマウス|ミルフォード|キルケネス|ハンメル|釧路・西港|前畑|ングクラ|バルク|サルダーニャ|リチャーズ|レッキ|アパパ|サラテ/;

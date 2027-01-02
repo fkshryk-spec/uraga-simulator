@@ -8,7 +8,7 @@ import {fittingAt} from './equipment-points.js';
 // illustrative. Headings for cranes point towards the water.
 export function commercialQuays(equipment,group,frame,land,coast){
   const ivory=0xe5e0cd,steel=0x526675,blue=0x20678b,orange=0xc65b36,cement=0xbba390;
-  const parts=[];
+  const parts=[],vesselUpdates=[];
   function attach(item,reach){
     item.layers.enable(12);
     group.add(item);parts.push({item,reach});
@@ -66,9 +66,12 @@ export function commercialQuays(equipment,group,frame,land,coast){
   function vessels(rows,grain){
     if(!rows.length)return;
     const origin=project(rows[0].lon,rows[0].lat);
-    const forms=[],caps=[];
+    const forms=[],caps=[],centres=[];
+    const reach=grain?7200:5200;
+    const visible=new Uint8Array(rows.length).fill(1),batches=[];
     for(const p of rows){
       const {x,z}=project(p.lon,p.lat),ground=land.ground(x,z);
+      centres.push({x,z});
       const dx=x-origin.x,dz=z-origin.z,r=p.diameter/2,h=p.height;
       forms.push([dx,ground+h/2-1,dz,r,h+2,grain?0xd5c5a4:ivory]);
       forms.push([dx,ground+h-.5,dz,r+.2,1,grain?steel:cement]);
@@ -86,8 +89,37 @@ export function commercialQuays(equipment,group,frame,land,coast){
       if(!grain&&items===caps)for(const [dx,y,dz,r] of caps){
         fittingAt(mesh,'TankRail',dx,y+.04,dz,0,r/9.3,1,r/9.3);
       }
-      attach(mesh,grain?7200:5200);
+      mesh.layers.enable(12);
+      group.add(mesh);
+      batches.push({mesh,stride:items.length/rows.length,rails:mesh.userData.portFittings,
+        matrices:mesh.instanceMatrix.clone(),colors:mesh.instanceColor.clone()});
     }
+    // The local origin is only for precision. A port can have several tank
+    // farms kilometres apart. Test their own centres, keeping two draw calls
+    // and uploading new instance buffers only on a visibility change.
+    vesselUpdates.push((x,z)=>{
+      let changed=false;
+      for(let i=0;i<centres.length;i++){
+        const p=centres[i],show=Math.hypot(x-p.x,z-p.z)<reach?1:0;
+        if(visible[i]!==show){visible[i]=show;changed=true;}
+      }
+      if(!changed)return;
+      for(const {mesh,stride,matrices,colors,rails} of batches){
+        let count=0;
+        for(let i=0;i<visible.length;i++)if(visible[i]){
+          for(let j=0;j<stride;j++){
+            mesh.instanceMatrix.copyAt(count,matrices,i*stride+j);
+            mesh.instanceColor.copyAt(count,colors,i*stride+j);
+            count++;
+          }
+        }
+        if(rails)mesh.userData.portFittings=rails.filter((_,i)=>visible[i]);
+        mesh.count=count;
+        mesh.visible=count>0;
+        mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
+        mesh.boundingBox=mesh.boundingSphere=null;
+      }
+    });
   }
   vessels(equipment.silos,true);
   vessels(equipment.tanks,false);
@@ -112,6 +144,7 @@ export function commercialQuays(equipment,group,frame,land,coast){
     }),4800);
   }
   return ({x,z})=>{
+    for(const update of vesselUpdates)update(x,z);
     for(const {item,reach} of parts)item.visible=Math.hypot(x-item.position.x,z-item.position.z)<reach;
   };
 }

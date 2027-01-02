@@ -29,7 +29,7 @@ test('A street remains open through both LOD thresholds, even without any tall b
       assert.equal(step(x,low),2);
       assert.deepEqual(mesh.instanceMatrix.array,matrix);
     }
-    assert.equal(mesh.geometry.attributes.position.count/3,14);
+    assert.equal(mesh.geometry.index.count/3,14);
     const profile=mesh.geometry;
     assert.equal(step(600+(low?2300:4500)-110,low),2);
     assert.equal(mesh.geometry,profile);

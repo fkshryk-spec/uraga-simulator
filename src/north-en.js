@@ -438,6 +438,8 @@ const terms={
   "スエズ経由。地中海とジブラルタル海峡を経て北海へ。": "Via Suez, the Mediterranean and Gibraltar to the North Sea.",
   "崎戸から佐世保湾の港内へ。立神と倉島の間を通る港内景観。": "Sakito to Sasebo Bay via Tategami and Kurashima.",
   "西海橋のある針尾瀬戸は強潮流。小型船で大村湾方面へ。潮待ち・航行規制を再現しない自由航行。": "Strong tides below Saikai Bridge in Hario Strait. Small craft to Omura Bay. Free sailing without tide waits or traffic restrictions.",
+  "浦賀水道の北航側から中ノ瀬の西を経て、横浜航路から大さん橋へ向かう模擬経路。港の管制・進路信号は未再現、水深未確認。": "Simulated northbound passage via Uraga Channel, west of Naka-no-Se and through Yokohama Passage to Osanbashi. Port control and destination signals are not simulated. Depths are unverified.",
+  "大さん橋から横浜航路を出て、中ノ瀬の西から浦賀水道の南航側へ入る模擬経路。港の管制・進路信号は未再現、水深未確認。": "Simulated departure from Osanbashi through Yokohama Passage, west of Naka-no-Se to the southbound side of Uraga Channel. Port control and destination signals are not simulated. Depths are unverified.",
   "港則法・海上衝突予防法。瀬戸内海では海上交通安全法の指定航路に注意。港長の信号・通報、潮流、桁下高、可航水深は照合未了。": "Japanese port and collision rules apply. Designated routes in the Seto Inland Sea. Signals, reporting, tides, bridge clearances and depths not fully checked.",
   "西大分から別府湾、日出、杵築、国東半島へ。": "Nishi-Oita via Beppu Bay, Hiji and Kitsuki to the Kunisaki Peninsula.",
   "境港から隠岐の島前・島後を回る模擬経路。": "Simulated Sakaiminato route via Dozen and Dogo in the Oki Islands.",

@@ -55,14 +55,16 @@ export function harbourMaterial(daylight,profile=false){
 // a filled hull around several lots: preserve even narrow gaps between rows.
 // Long axis X. The vertex shader lowers the eaves but keeps the ridge level.
 export function rooflineGeometry(){
-  const xyz=[],normals=[];
+  const xyz=[],normals=[],indices=[];
   const a=[-.5,-.5,-.5],b=[.5,-.5,-.5],c=[.5,-.5,.5],d=[-.5,-.5,.5];
   const top=([x,,z])=>[x,.5,z];
   const [A,B,C,D]=[a,b,c,d].map(top),L=[-.5,.5,0],R=[.5,.5,0];
   function face(n,...v){
-    for(let i=2;i<v.length;i++){
-      xyz.push(...v[0],...v[i-1],...v[i]);normals.push(...n,...n,...n);
-    }
+    // Share vertices within a face only. A wall and its roof must keep
+    // separate normals and facade coordinates at the same eave.
+    const start=xyz.length/3;
+    for(const p of v){xyz.push(...p);normals.push(...n)}
+    for(let i=2;i<v.length;i++)indices.push(start,start+i-1,start+i);
   }
   face([0,0,-1],a,A,B,b);
   face([0,0,1],d,c,C,D);
@@ -73,6 +75,7 @@ export function rooflineGeometry(){
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+  g.setIndex(indices);
   g.computeBoundingSphere();
   return g;
 }

@@ -314,7 +314,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     if(portLayer?.source!==source||portLayer.vessel!==sim.own){
       portLayer?.dispose();
       portLayer=portFactory({Group,CanvasTexture,Vector4,ShaderMaterial,MeshLambertMaterial,Object3D,
-        Color,BoxGeometry,CylinderGeometry,InstancedMesh,SphereGeometry:T.SphereGeometry,BufferGeometry:T.BufferGeometry},
+        Color,BoxGeometry,CylinderGeometry,InstancedMesh,SphereGeometry:T.SphereGeometry,BufferGeometry:T.BufferGeometry,
+        Matrix4:T.Matrix4,Float32BufferAttribute:T.Float32BufferAttribute,DoubleSide:T.DoubleSide},
         {scene,env,source,sim,coast,unproject,project,cityBlock,
           detail:cuba&&havanaFactory?ctx=>havanaFactory({...ctx,hull:groups.get('own-'+sim.own.spec.model),
             T:{Group,CanvasTexture,Vector4,ShaderMaterial,MeshLambertMaterial,Object3D,Color,BoxGeometry,

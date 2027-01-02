@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {routes,ports,marks,notes} from '../src/north-routes.js';
-import {loadLand,isLand} from '../src/north-land.js';
-import {chart} from '../src/north-voyage.js';
+import {loadLand,isLand,nearestShore,shoreCrosses} from '../src/north-land.js';
+import {chart,initial} from '../src/north-voyage.js';
 import arctic from '../data/fairway-arctic.json' with {type:'json'};
 import original from '../src/coastal-voyages.json' with {type:'json'};
 
@@ -78,14 +78,17 @@ function crosses(a,b,tiles){
   }
   return false;
 }
-test('no reference track runs across the rendered land polygons',async()=>{
+test('reference tracks, default beam and waypoint discs clear the rendered shoreline',async()=>{
   const bad=[];
   for(const region of Object.keys(notes)){
     const pack=await loadLand(region,id=>readFileSync(new URL('../assets/north/'+id+'.gz',import.meta.url),'base64'),{[region]:region});
     for(const r of routes.filter(r=>r.region===region)){
-      const {points}=chart(r);
-      for(const [i,p] of points.entries()){
-        if(isLand(p.lon,p.lat)||i&&crosses(points[i-1],p,pack.tiles))bad.push([r.id,i,p.lon,p.lat]);
+      const t=chart(r),half=initial(t).ship.beam/2;
+      assert.ok(half>0,r.id);
+      for(const [i,p] of t.points.entries()){
+        if(isLand(p.lon,p.lat)||i&&crosses(t.points[i-1],p,pack.tiles))bad.push([r.id,i,'centre']);
+        if(i&&shoreCrosses(t.points[i-1],p,half))bad.push([r.id,i,'beam']);
+        if(nearestShore(p.lon,p.lat,half+1)?.distance<=half)bad.push([r.id,i,'waypoint']);
       }
     }
   }
