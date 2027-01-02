@@ -109,6 +109,11 @@ function foilRecordings(ctx,bus){
   if(!foilBuffers.has(ctx))foilBuffers.set(ctx,new Map());
   const buffers=foilBuffers.get(ctx),requested=new Set(),loops=new Map();
   const cancel=new AbortController();
+  // The floor recording is bass-heavy. Lift the mechanical and spray bands
+  // for small speakers without boosting the low-frequency cabin vibration.
+  const presence=ctx.createBiquadFilter();
+  presence.type='highshelf';presence.frequency.value=320;presence.gain.value=5;
+  presence.connect(bus);
   let airborne=false,shot=null;
   async function prepare(key){
     if(buffers.has(key)||requested.has(key))return;
@@ -124,8 +129,8 @@ function foilRecordings(ctx,bus){
     if(!buffers.has(key))return null;
     const voice=ctx.createBufferSource(),level=ctx.createGain();
     voice.buffer=buffers.get(key);voice.loop=loop;
-    level.gain.value=loop?0:.26;
-    voice.connect(level).connect(bus);
+    level.gain.value=loop?0:.5;
+    voice.connect(level).connect(presence);
     voice.onended=()=>{
       voice.disconnect();level.disconnect();
       if(shot?.voice===voice)shot=null;
@@ -136,7 +141,7 @@ function foilRecordings(ctx,bus){
   function bed(key,value){
     let row=loops.get(key);
     if(value>0&&!row){
-      if(!buffers.has(key)){prepare(key);return;}
+      if(!buffers.has(key)){prepare(key);return false;}
       row=play(key,true);
       loops.set(key,row);
     }
@@ -144,6 +149,7 @@ function foilRecordings(ctx,bus){
       row.level.setTargetAtTime(value,ctx.currentTime,.22);
       row.value=value;
     }
+    return !!row&&value>0;
   }
   function fade({voice,level}){
     const now=ctx.currentTime;
@@ -160,10 +166,10 @@ function foilRecordings(ctx,bus){
   function update(s,audible){
     // The cabin recording contains both the turbine and waterjets. If either
     // is disabled, leave only the selected synthetic layer audible.
-    if(!audible){if(airborne||shot||loops.size)silence();return;}
-    const drive=clamp(s.foilKnots/9)*Math.sqrt(s.load);
-    bed('hull',.21*drive*Math.sqrt(1-s.lift));
-    bed('flight',.19*drive*Math.sqrt(s.lift));
+    if(!audible){if(airborne||shot||loops.size)silence();return 0;}
+    const drive=Math.sqrt(clamp(s.foilKnots/9)*s.load);
+    const hull=bed('hull',.91*drive*Math.sqrt(1-s.lift));
+    const flight=bed('flight',.88*drive*Math.sqrt(s.lift));
     // Preload on reaching foilborne speed. A delayed decode never replays
     // an old splash. Require full lift again before a second touchdown.
     if(s.lift>=.95){
@@ -173,6 +179,9 @@ function foilRecordings(ctx,bus){
       airborne=false;
       if(!shot)shot=play('landing',false);
     }
+    // Only make room for an actually playing layer. An absent, slow or
+    // undecodable file keeps its full synthesized substitute.
+    return (hull?1-s.lift:0)+(flight?s.lift:0);
   }
   return {update,stop(){cancel.abort();silence();}};
 }
@@ -287,10 +296,15 @@ export function createAmbience(ctx){
       target(fog.level.gain,.115*(s.fog?.gain??0),.04);
     }
     target(splash.gain,(s.stroke??0)*.32,.035);
-    target(sea.gain,s.wash);
+    const turbine=!!s.foilHz&&bridgeGain('foilTurbine')>0;
+    const jet=!!s.foilHz&&bridgeGain('foilJet')>0;
+    const audible=turbine&&jet&&level>0&&bridgeGain('ambient')>0;
+    if(audible&&s.foilKnots>0&&!recordings)recordings=foilRecordings(ctx,master);
+    const live=recordings?.update(s,audible)??0;
+    target(sea.gain,s.wash*(1-.26*live));
     target(wash.frequency,600+200*s.wave);
     target(swellRate,1/s.period);target(crestRate,1.23/s.period);
-    target(wind.gain,.245*s.air**1.12);
+    target(wind.gain,.245*s.air**1.12*(1-.32*live));
     target(windBand.frequency,310+910*s.air);
     target(rain.gain,.15*s.wet,.075);
     target(patter.playbackRate,.68+.64*s.wet);
@@ -300,12 +314,8 @@ export function createAmbience(ctx){
     if(foil){
       // Ambient remains the parent bus. These switches gate sublayers,
       // never applying master volume twice.
-      target(foil.turbines.gain,s.foilHz&&bridgeGain('foilTurbine')>0?1:0,.04);
-      target(foil.jet.gain,s.foilHz&&bridgeGain('foilJet')>0?1:0,.04);
-      const audible=!!s.foilHz&&level>0&&bridgeGain('ambient')>0&&
-        bridgeGain('foilTurbine')>0&&bridgeGain('foilJet')>0;
-      if(audible&&s.foilKnots>0&&!recordings)recordings=foilRecordings(ctx,master);
-      recordings?.update(s,audible);
+      target(foil.turbines.gain,turbine?1-.65*live:0,turbine?.19:.04);
+      target(foil.jet.gain,jet?1-.63*live:0,jet?.19:.04);
       if(s.foilHz){
         for(const [node,hz,demand]of [[foil.a,s.foilHz,s.port],[foil.b,s.foilHz2,s.starboard]]){
           target(node.whine.frequency,hz,.29);
