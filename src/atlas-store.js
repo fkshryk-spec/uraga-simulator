@@ -1,6 +1,8 @@
 import {currentVesselKey} from './vessel-compat.js';
 import {applyCalls} from './amami-calls.js';
 import {restoreShodo} from './shodo-water.js';
+import {rigDefaults} from './wind-rig.js';
+import {rigInPort} from './rig-port.js';
 // Named portable checkpoints. Never serialise AIS records, URLs, device paths,
 // shared charts, executable state, the live ship registry or camera references.
 import {requestPersistence,persistenceStatus,settingsFile,applySettings,uniqueSaveId,shipKey,shipSlot} from './device-store.js';
@@ -17,11 +19,37 @@ const ownKeys='entered exited crossedE offSide outside earlyExit normal wrong ar
 const tripKeys=[...ownKeys,'yokoLeaving','yokoExit'];
 const westKeys=[...ownKeys,'islandRev'];
 const oceanKeys='lat lon at until epoch heading order speed helm rudder yaw driftX driftZ snow icing elapsed index pilot start end rate goal segment weather phenomenon season rejoining pilot pivoting tender heel windage addedMass done dock'.split(' ');
+// Optional v1 extension for the dedicated pinnace exercise. Keep only controls
+// and the current trim. Commands in progress, assistance and port state are local.
+const pinnaceEntry=a=>a.kind==='bridge'&&a.id==='pinnace'&&a.key==='pinnace';
+const pinnaceBoat=b=>b.spec?.model==='pinnace'&&b.spec.cutter&&b.spec.squareRig;
+function pinnaceTrim(r){
+  if(!r||Array.isArray(r)||!['sail','steam'].includes(r.mode))return;
+  const sailing=r.mode==='sail',wind=numeric(r.from,0,360)&&r.from<360&&numeric(r.ms,0,25);
+  const trim={mode:r.mode,reef:['auto','full','half','low','off'].includes(r.reef)?r.reef:'auto',
+    upwind:r.upwind==='engine'?'engine':'tack',brace:numeric(r.brace,-65,65)?r.brace:'auto',
+    canvas:sailing&&numeric(r.canvas,0,1)?r.canvas:0,yard:sailing&&numeric(r.yard,-65,65)?r.yard:0,
+    userWind:wind&&r.userWind===true};
+  if(wind){trim.from=r.from;trim.ms=r.ms;}
+  return trim;
+}
+function portableTrim(entry){
+  if(!pinnaceEntry(entry)||!Object.hasOwn(entry,'rig'))return entry;
+  const {rig,...data}=entry;
+  const trim=pinnaceTrim(rig);
+  if(trim)data.rig=trim;
+  return data;
+}
 export function boatFrame(boat){return subset(boat,stateKeys);}
 export function gameEntry(s,{id,key,part,weather,drift}){
-  return {kind:'bridge',id,key,part:+part,weather,drift,epoch:s.epoch,time:s.time,
+  const entry={kind:'bridge',id,key,part:+part,weather,drift,epoch:s.epoch,time:s.time,
     drive:s.own.spec.propulsion199,own:boatFrame(s.own),trip:subset(s.trip,tripKeys),
     west:subset(s.west,s.west?.callBase?[...ownKeys,'callMask','ryukyuLeg']:westKeys),wx:subset(s.feed?.weather,wxKeys),free:!!s.freeSailing};
+  if(pinnaceEntry(entry)&&pinnaceBoat(s.own)){
+    const trim=pinnaceTrim(s.own.rig);
+    if(trim)entry.rig=trim;
+  }
+  return entry;
 }
 export function restoreGame(s,entry){
   const a=entry.own;
@@ -48,12 +76,20 @@ export function restoreGame(s,entry){
     s.feed.weather=Object.freeze(Number.isFinite(wx.weatherFetched)?wx:{...s.feed.weather,...wx});
   }
   s.trail=[{x:a.x,z:a.z}];s.freeSailing=!!entry.free;
+  if(pinnaceEntry(entry)&&pinnaceBoat(s.own)){
+    const trim=pinnaceTrim(entry.rig);
+    if(trim){
+      const r=s.own.rig={...rigDefaults(trim.mode),...trim,inPort:rigInPort(s)};
+      if(r.inPort){r.mode='steam';r.canvas=r.yard=0;}
+      if(r.mode==='sail'){s.own.throttle=0;s.own.routeSpeed=false;}
+    }
+  }
 }
 export function seaEntry(s,opts){
   // The approach can be resumed on open water. Mooring is re-established on arrival.
   return {kind:'ocean',id:s.id,key:s.ship.id,epoch:s.epoch,options:subset(opts,
       'start end season formation role mode manual weather phenomenon easy rate permit lightSnow water'.split(' ')),
-    state:subset(s,oceanKeys),iceState:subset(s.iceState,['timer','release','channel'])};
+    state:subset(s,oceanKeys),...(s.transfer?{transfer:subset(s.transfer,['seconds','leaving','sailed'])}:{}),iceState:subset(s.iceState,['timer','release','channel'])};
 }
 export function validEntry(a){
   if(!a||typeof a!=='object'||!/^[a-zA-Z0-9_-]{1,100}$/.test(a.id)||!/^[a-zA-Z0-9_-]{1,60}$/.test(a.key)||!numeric(a.epoch,-2209080000000,4102444800000))return false;
@@ -79,13 +115,14 @@ export function decodeEntry(source){
     const oldId=v.data.id;
     v.data.key=currentVesselKey(v.data.key);
     v.data.id=currentVesselKey(oldId);
+    v.data=portableTrim(v.data);
     if(v.name==='自動保存　'+oldId)v.name='自動保存　'+v.data.id;
   }
   return v;
 }
 export function saveEntry(data,name,auto=false,profile=shipSlot()){
   if(!validEntry(data))throw Error(text('航行中に保存してください','Save while underway'));
-  const at=Date.now(),record=JSON.stringify({version:1,at,data,name:String(name||data.id).trim().slice(0,48)});
+  const at=Date.now(),record=JSON.stringify({version:1,at,data:portableTrim(data),name:String(name||data.id).trim().slice(0,48)});
   const slot=shipKey(prefix+(auto?'auto.'+data.kind:'user.'+at+'.'+uniqueSaveId()),profile);
   try{localStorage.setItem(slot,record);}catch{throw Error(text('保存できません。空き容量とサイトの保存設定を確認してください。','Could not save. Check available space and site storage permissions.'));}
   return slot;

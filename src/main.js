@@ -1565,7 +1565,7 @@ function run(){
     const mark=Math.round(10*(Math.abs(power)-Math.abs(orderBase)));
     $('steamDial').hidden=!b.spec.steam;
     if(b.spec.steam){$('steamDial').firstChild.style.width=(b.draught*100)+'%';$('steamDial').title=tr('強圧通風の立上がり（演習値）','Forced draught build-up · model');}
-    t('engineAction',b.spec.cutter?(b.rig?.mode==='sail'&&!b.rig.assist?tr('帆走','Sailing'):tr('三段引き','Three pulls')):b.rig?.mode==='sail'&&!b.rig.assist?tr('帆走・機関停止','Sail · engine stopped'):b.pivot?(b.pivot>0?tr('左前進・右後進','P FWD · S REV'):tr('左後進・右前進','P REV · S FWD')):b.routeSpeed?tr('航路設定 · ','Route · ')+engineResponse(b,en):o.cargo?engineResponse(b,en):choice&&o.navy&&!b.spec.telegraph?.speedDisplay?tr(choice.ja,choice.en)+' · '+trimName(mark):tr('指示速力','ORDER'));
+    t('engineAction',b.spec.cutter?(b.rig?.assist?tr('櫂で補助','Oar assist'):b.rig?.mode==='sail'?tr('帆走','Sailing'):tr('三段引き','3-stage pull')):b.rig?.mode==='sail'&&!b.rig.assist?tr('帆走・機関停止','Sail · engine stopped'):b.pivot?(b.pivot>0?tr('左前進・右後進','P FWD · S REV'):tr('左後進・右前進','P REV · S FWD')):b.routeSpeed?tr('航路設定 · ','Route · ')+engineResponse(b,en):o.cargo?engineResponse(b,en):choice&&o.navy&&!b.spec.telegraph?.speedDisplay?tr(choice.ja,choice.en)+' · '+trimName(mark):tr('指示速力','ORDER'));
     for(const btn of $('orders').querySelectorAll('button')){
       const {rudder,knots,trim,pivot,routeSpeed}=btn.dataset;
       const selected=independent?false:routeSpeed!==undefined?!!b.routeSpeed&&power===Number(routeSpeed)&&!b.pivot:pivot!==undefined?Number(pivot)===b.pivot:rudder!==undefined?!b.steady&&Number(rudder)===(b.helm||0):knots!==undefined?!b.pivot&&!b.routeSpeed&&Number(knots)===(b.spec.cutter&&b.rig?.mode==='sail'&&!b.rig.assist?0:orderBase):mark===Number(trim);

@@ -1,10 +1,19 @@
 import {northText} from './north-en.js';
 import {rad,m,clamp,offset,move,polar} from './north-voyage.js';
 import {wrap} from './north-weather.js';
-import {ports,marks} from './north-routes.js';
+import {ports,marks,routes} from './north-routes.js';
 import {drawLand,isLand} from './north-land.js';
+import {laneChart} from './hormuz-watch.js';
 import {laneOverlay} from './coastal-water.js';
 import {gulfTarget} from './gulf-targets.js';
+import {gulfAids} from './gulf-marks.js';
+import {gulfTraffic,gulfTrip} from './gulf-traffic.js';
+
+function routesForBuoy(t){
+  if(t.route.id==='me'||t.route.id==='me-japan'||t.route.id==='me-yanbu')return t.points[0];
+  const point=routes.find(s=>s.id==='me')?.points[0];
+  return point&&{lon:point[0],lat:point[1]};
+}
 
 // Stereographic projection centred on the pole keeps local angles and has
 // no cut at the date line. The mini chart is true north up at own ship.
@@ -89,6 +98,7 @@ export function chartView(canvas,track,centre,scope,ready,active,ice){
   if(ready){
     g.save();drawLand(g,proj,lon0,lat0,big?12000000:Math.hypot(w,h)/scale);g.restore();
   }
+  laneChart(g,proj,track);
   laneOverlay(g,proj,track,northText);
   // Flight along each leg is linear in wrapped longitude and latitude.
   g.beginPath();g.moveTo(...draw(points[0]));
@@ -144,10 +154,21 @@ export function chartView(canvas,track,centre,scope,ready,active,ice){
   }
   if(active){
     vessel(centre,true);
+    if(gulfTrip(centre))gulfTraffic(centre,(_key,spec,p)=>vessel(p,false),Math.hypot(w,h)/scale);
     for(const v of ice?.ships??[]){
       if(v.own)continue;
       const p=escort(track,centre,v);
       if(p)vessel(p,false);
+    }
+    if(gulfTrip(centre)&&scope>0&&scope<=20){
+      const departure=routesForBuoy(track);
+      if(departure)for(const v of gulfAids(departure,track.route.id)){
+        const [x,y]=draw(v);
+        if(!visible(x,y)||ships.some(([u,v,r])=>Math.hypot(x-u,y-v)<r+3))continue;
+        g.fillStyle=v.chart;g.strokeStyle='#172e40';g.lineWidth=1;
+        g.beginPath();g.arc(x,y,3.2,0,2*Math.PI);g.fill();g.stroke();
+        if(scope<=5)text(v.code,x+5,y-2,v.chart);
+      }
     }
     for(const [x,y,r] of ships)boxes.push([x-r-1,y-r-1,x+r+1,y+r+1]);
   }

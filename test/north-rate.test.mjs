@@ -15,15 +15,15 @@ async function voyage(id,start=0,rate=2000){
 }
 
 test('ocean rate options and saved voyages from before the 2000x cap',()=>{
-  assert.deepEqual(rates,[1,5,20,100,600,1000,2000]);
+  assert.deepEqual(rates,[1,5,20,100,600,1000,2000,3000]);
   for(const v of rates)assert.equal(savedRate(v),v);
   assert.equal(savedRate(3600),2000);
   assert.equal(savedRate(14400),2000);
   assert.equal(savedRate(1234),null);
 });
 
-test('Arctic offshore stages retain both high rates in convoy and respect pause',async()=>{
-  for(const [id,start] of [['ne',2],['nw',1]])for(const rate of [1000,2000]){
+test('Arctic offshore stages retain all three high rates in convoy and respect pause',async()=>{
+  for(const [id,start] of [['ne',2],['nw',1]])for(const rate of [1000,2000,3000]){
     const {s,t}=await voyage(id,start,rate);
     const at=s.at,epoch=s.epoch;
     for(let i=0;i<10;i++)voyageFrame(s,t,{},.25);
@@ -59,6 +59,11 @@ test('harbour, narrow water, manual turns and steering at 1x',async()=>{
   assert.equal(limitRate({...free,pilot:false,helm:10}).rate,20);
   assert.equal(limitRate({...free,pilot:false,helm:0}).rate,2000);
   assert.equal(limitRate({...free,rate:1},25).rate,1);
+  assert.equal(limitRate({...free,rate:3000,pilot:false,helm:0}).rate,3000);
+  assert.equal(limitRate({...free,rate:3000,pilot:false,helm:1}).rate,20);
+  assert.equal(limitRate({...free,rate:3000},149).rate,5);
+  assert.equal(limitRate({...free,rate:3000},595).rate,100);
+  assert.equal(limitRate({...s,rate:3000}).rate,5);
 });
 
 test('traffic is sampled within a long frame and requested speed returns after passage',async()=>{

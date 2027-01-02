@@ -187,3 +187,46 @@ html:lang(en) #observer.expedition #expRadio{top:26%;max-width:75vw;text-align:c
  #observer.expedition #expMini{height:clamp(56px,calc(35vh - 180px),108px)}
  #observer.expedition #expCaution{font-size:10px}
 }
+
+/* Optional crude loading is contained in the existing ocean console. */
+#oilSetup{display:grid;gap:5px}
+#observer.expedition #oilStart,#observer.expedition #expSail #castOff{background:#f5d08b;color:#152737;border-color:#fff3c4}
+#oilHUD{display:grid;gap:4px;padding:3px 0 6px}
+#oilHUD>div{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center;justify-content:space-between}
+#oilStage,#oilTons{color:#ffe0a7}
+#oilLevel{width:100%;height:8px;accent-color:#ffcc73;border-radius:5px;overflow:hidden}
+#oilLevel::-webkit-progress-bar{background:#354b5c}
+#oilLevel::-webkit-progress-value{background:#f5c36d}
+#observer.expedition #straitAlert{color:#ffdfce;background:#471f24d9;border-left:3px solid #ff766a;padding:3px 8px;line-height:1.4}
+@media(max-height:510px),(max-width:640px){#oilHUD{font-size:12px;gap:2px;padding:1px}#oilLevel{height:5px}}
+
+/* Keep the berth and deck exposed between the mobile instruments. */
+@media(max-width:900px) and (min-height:561px){
+ #observer.expedition #expSail.oilVoyage #expData{top:117px}
+ #expSail.oilVoyage #expTop{max-width:calc(100% - 168px)}
+ #expSail.oilVoyage #expLocation{font-size:13px;line-height:1.3}
+ #expSail.oilVoyage #mapPocket{width:min(45vw,210px)}
+}
+@media(max-height:560px) and (min-width:550px){
+ #observer.expedition #expSail.oilVoyage #expData{top:8px;max-width:36vw;max-height:31vh;font-size:11px}
+ #observer.expedition #expSail.oilVoyage #expData:has(details[open]){max-height:69vh;max-width:47vw}
+ #expSail.oilVoyage #expTop{left:min(174px,25vw);max-width:calc(62vw - min(174px,25vw));line-height:1.25}
+ #expSail.oilVoyage #expLocation{font-size:13px}
+ #expSail.oilVoyage #expConsole{width:calc(100% - 188px);max-width:880px;gap:3px 9px;
+    grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:5px 8px;line-height:1.25;
+    font-size:11px;overflow-y:auto;max-height:44vh;bottom:6px;right:6px}
+ #expSail.oilVoyage #expConsole>*{grid-column:1/-1}
+ #expSail.oilVoyage #expConsole #straitAlert{grid-column:1;grid-row:2;padding:2px 4px}
+ #expSail.oilVoyage #expConsole #gulfTraffic{grid-column:2;grid-row:2;max-width:28vw}
+ #expSail.oilVoyage #expConsole #expMotion{grid-row:3}
+ #expSail.oilVoyage #expConsole #expCommands{grid-row:4}
+ #expSail.oilVoyage #expConsole #manualHelm{grid-row:5}
+ #expSail.oilVoyage #expConsole #oilHUD{grid-row:1;gap:2px 9px;align-items:center;
+    grid-template-columns:1fr 1fr}
+ #expSail.oilVoyage #oilHUD>div{gap:2px 6px}
+ #expSail.oilVoyage #oilLevel{grid-column:1/-1;grid-row:2}
+ #expSail.oilVoyage #expKnots{font-size:14px}
+ #expSail.oilVoyage #mapPocket{bottom:6px;left:6px}
+ #expSail.oilVoyage #expMini{height:min(20vh,94px)}
+ #expSail.oilVoyage #expConsole small{font-size:10px}
+}

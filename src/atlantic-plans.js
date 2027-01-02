@@ -64,7 +64,7 @@ export function apronIssue(port,ship){
   if(port.berth&&ship.draft>=port.berth.depth)return '資料水深以下の余裕なし · '+port.berth.depth+' m';
   if(b.gas&&!['lng','windlng'].includes(ship.id))return 'LNG岸壁はLNG船のみ（模擬）';
   if(b.oil&&ship.model!=='tanker')return (b.buoy?'沖合原油ブイ':'石油岸壁')+'はタンカーのみ（模擬）';
-  if(b.oil&&!b.buoy&&ship.id==='vlcc')return '超大型原油船は沖合原油ブイのみ（模擬）';
+  if(b.oil&&!b.buoy&&(ship.id==='vlcc'||ship.id==='vlccBlack'))return '超大型原油船は沖合原油ブイのみ（模擬）';
   if(b.maxLength!=null&&ship.length>b.maxLength)
     return '模擬岸壁 '+b.width+' m'+(b.arm?'・アーム位置から全長 '+b.maxLength+' m まで':'')+'、船の全長 '+ship.length+' m は超過';
   return '';

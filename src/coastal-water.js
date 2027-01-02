@@ -2,6 +2,7 @@ import {chart,kt,offset} from './north-voyage.js';
 import {ports,routes} from './north-routes.js';
 import {nearestShore} from './north-land.js';
 import {britishTide} from './british-landmarks.js';
+import {gulfTraffic,gulfTrip} from './gulf-traffic.js';
 const routesById=new Map(routes.map(r=>[r.id,r]));
 const cache=new Map();
 function lane(id){
@@ -46,6 +47,10 @@ function laneNearby(s,t){
 const protectedRoutes=new Set(['jp-hario','jp-lagoon','jp-tempo','jp-yard','jp-yard-back','jp-bulk','jp-ice','jp-ice-back']);
 export function commercialTraffic(s,show,wet,time){
   if(s.dock)return true;
+  if(gulfTrip(s)){
+    gulfTraffic(s,(key,spec,p,d)=>{if(wet(p))show(key,spec,d.x,d.z,p.heading,time);});
+    return true;
+  }
   const lines=crossings(s.id,s.region);
   let served=false;
   for(const [i,id] of lines.entries()){

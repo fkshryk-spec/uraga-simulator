@@ -528,7 +528,12 @@ body:is(.clean,.watching,.launching,.parked) .pilotCaption,body:has(#notice:not(
   border:1px solid #8eabbc8c;border-radius:7px;color:#f2f6fb;background:#102e41;font:600 15px/1.45 system-ui,sans-serif;cursor:pointer;padding:10px
 }
 #launchForm .launchMore button{min-height:46px}
-#launchEvent small{color:#f5d598;font-size:inherit}
+#launchForm .launchMore small{color:#f5d598;font-size:inherit}
+#launchForm .launchMore{grid-template-columns:repeat(2,minmax(0,1fr))}
+#launchForm #launchOil,#launchForm #launchYanbu{display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;gap:2px}
+#launchOil b,#launchYanbu b{display:block}
+#launchForm #launchOil small,#launchForm #launchYanbu small{font-size:clamp(11px,2.9vw,14px);line-height:1.35}
+#launchForm .launchMore button:focus-visible{outline:2px solid var(--launchSea);outline-offset:2px}
 #launchExtras{margin:auto;max-width:min(92vw,490px);width:100%;padding:clamp(14px,3vw,26px);border:1px solid #7093a7;border-radius:14px;background:#092236;color:#fff;max-height:91dvh;overscroll-behavior:contain}
 #launchExtras::backdrop{background:#031421a6}
 #launchExtras .launchExtraTop{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
@@ -575,7 +580,7 @@ body:is(.clean,.watching,.launching,.parked) .pilotCaption,body:has(#notice:not(
 @media(max-width:540px){
   #launchDialog.directStart .launchHomeView{padding-inline:5vw}
   #launchDialog.directStart #launchStart{font-size:clamp(22px,6.6vw,30px)}
-  #launchDialog.directStart .launchMore{gap:7px;grid-template-columns:1.9fr 1fr}
+  #launchDialog.directStart .launchMore{gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
   #launchDialog .launchMore button,#launchForm #launchEdge button{font-size:clamp(12px,3.45vw,15px);padding:7px 5px}
   #launchDialog.directStart #launchEdge{gap:6px}
 }
@@ -584,7 +589,7 @@ body:is(.clean,.watching,.launching,.parked) .pilotCaption,body:has(#notice:not(
   #launchDialog.directStart #launchForm{gap:8px;width:min(61vw,450px)}
   #launchDialog.directStart #launchStart{font-size:27px;min-height:58px}
   #launchDialog.directStart .launchMore{margin-top:0}
-  #launchDialog.directStart .launchMore button{min-height:38px;padding:7px}
+  #launchDialog.directStart .launchMore button{min-height:44px;padding:7px}
   #launchDialog.directStart #launchEdge{bottom:10px}
   #launchDialog.directStart #releaseLink{top:6px;left:9px}
 }
@@ -612,6 +617,17 @@ body.launchSetup:has(#launchDialog.directStart) #scene{transform:translateY(-24%
   #launchDialog.directStart #launchEdge{left:0;right:auto;transform:none;width:100%;bottom:max(8px,env(safe-area-inset-bottom))}
   #launchDialog.directStart #launchEdge button{font-size:12px;padding:6px 9px;min-height:34px}
   #launchDialog:not(.directStart) #launchForm{align-content:start}
+}
+
+/* Leave the first sailing action and both special voyages in view on short phones. */
+@media(max-height:410px) and (orientation:landscape){
+  #launchDialog.directStart .launchHomeView{padding-block:max(38px,env(safe-area-inset-top)) max(47px,calc(39px + env(safe-area-inset-bottom)))}
+  #launchDialog.directStart #releaseLink{flex-direction:row;min-height:30px;padding:4px 8px;gap:8px}
+  #launchDialog.directStart #launchForm{gap:5px;width:min(100%,450px)}
+  #launchDialog.directStart #launchDirect button{font-size:13px;padding-block:3px}
+  #launchDialog.directStart #launchStart{padding-block:8px}
+  #launchDialog.directStart .launchMore{gap:6px}
+  #launchDialog.directStart .launchMore button{font-size:13px;padding:5px}
 }
 
 /* The drill occupies the same canvas. Keep the controls off the line lead. */

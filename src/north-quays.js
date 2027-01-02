@@ -540,6 +540,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
   function draw(s,time){
     for(const p of sites){
       if(p.region!==s.region)continue;
+      if((s.id==='me'||s.id==='me-japan')&&s.start===0&&['vlcc','vlccBlack'].includes(s.ship.id)&&!s.dock&&p.key==='me-ラス・タヌラ')continue;
       let a=active.get(p);
       const distance=offset(s,p).d;
       if(distance>17000){

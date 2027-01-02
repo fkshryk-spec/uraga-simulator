@@ -66,7 +66,8 @@ export function performanceTrials(spec){
 }
 
 function propulsor(p,tr){
-  if(p.cutter)return tr('櫂12本・帆走併用','Twelve oars and sail');
+  if(p.model==='pinnace')return tr('櫂14本／帆走（2本マスト・4枚帆）','14 oars or four sails on two masts');
+  if(p.cutter)return tr('櫂12本／帆走','12 oars or sail');
   if((p.carrierPeriod||p.periodExtra))return p.shaftCount===4?tr('蒸気タービン4軸・推力一括','Four turbine shafts · combined thrust'):
     p.propulsion==='steam-turbine-diesel'?tr('蒸気タービン・ディーゼル2軸','Twin shafts · steam turbines and diesel'):
     tr('蒸気タービン2軸','Twin shafts · steam turbines');

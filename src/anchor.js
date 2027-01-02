@@ -18,6 +18,7 @@ const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const cutter=[10,6,1,.5,2.3,9,1.5];
 const table={
   cutter9:cutter,cutterWhite:cutter,
+  pinnace:[12,6,1,.95,3.3,12,3.6], // loaded open boat, estimates excluding canvas
   // [stockless anchor kg, chain diameter mm, max shots per side, hawse height,
   //  frontal and side windage m2, displacement tonnes] — exercise estimates
   pleasure:[22,10,3,1.2,6,15,5],escort:[3540,54,10,6,190,1410,5550],

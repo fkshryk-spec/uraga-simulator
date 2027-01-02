@@ -1,4 +1,53 @@
 {
+  "pinnace": {
+    "name": "ピンネス 9.3m（2本マスト・4枚帆）",
+    "model": "pinnace",
+    "color": "#f2eee1",
+    "cutter": true,
+    "squareRig": true,
+    "sailArea": 44.9,
+    "sailAreaEstimate": false,
+    "length": 9.3,
+    "beam": 2.6,
+    "draft": 0.6,
+    "draftEstimate": true,
+    "displacementTons": 3.6,
+    "airDraft": 9.1,
+    "propulsion": "oars",
+    "maxKnots": 7,
+    "reverseKnots": 2,
+    "turnRatio": 2.6,
+    "rudderExponent": 0.78,
+    "stopRatio": 5,
+    "thrustLag": 0.28,
+    "shiftDelay": 0,
+    "yawLag": 0.24,
+    "rudderRate": 18,
+    "followLag": 0.12,
+    "flowLag": 0.06,
+    "aheadGain": 1.12,
+    "asternGain": 0.57,
+    "washout": 0,
+    "lowSpeedGain": 1,
+    "telegraph": {
+      "ahead": [
+        1.5,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "astern": [
+        1,
+        2
+      ],
+      "speedDisplay": "numeric",
+      "steerageKt": 1.5
+    },
+    "appearance": "pinnace",
+    "crew": 16
+  },
   "cutter9": {
     "name": "カッター 9m（14名）",
     "model": "cutter9",

@@ -49,7 +49,7 @@ export function cadetPanel(getSim,isEnglish,bridge){
         <div class="rigTriple" id="rigViews">${button('Wheel','船尾舵輪','Wheel')}${button('Windward','風上側','Windward')}${button('Bridge','船橋','Bridge')}</div>
       </div>`;
     if(ship?.spec.cutter){
-      find('rigMode').options[0].textContent=tr('櫂 · 三段引き','Oars · 3 pulls');
+      find('rigMode').options[0].textContent=tr('櫂走','Oars');
       find('rigMode').options[2].remove();
       find('rigUpwind').options[1].textContent=tr('櫂','Oars');
       find('rigWheel').textContent=tr('艇尾','Stern');
@@ -165,14 +165,21 @@ export function cadetPanel(getSim,isEnglish,bridge){
     const speed=(b.speed/.514444).toFixed(1)+' kt';
     const wind=Math.round(r.from||0)+'° '+Number(r.ms||0).toFixed(1)+' m/s';
     const leeway=(sailing?rigVectors(sim)?.leeway.mag??0:0).toFixed(2)+' m/s';
-    const rowLabel=b.spec.cutter&&r.mode==='steam'?tr('櫂・帆','Oars / sail'):tr('帆 ','Sail ')+summary;
+    const rowLabel=b.spec.cutter&&r.assist?tr('櫂で補助','Oar assist'):
+      b.spec.cutter&&r.mode==='steam'?tr('櫂・帆','Oars / sail'):tr('帆 ','Sail ')+summary;
     const reading=sailing&&!open&&innerWidth>=920?tr('帆走 ','Sail ')+summary+' · '+speed+' · '+tr('風 ','Wind ')+wind+' · '+tr('横流れ ','Leeway ')+leeway:rowLabel;
     show(toggle,reading+(open?' ▴':' ▾'));
     if(!open)return;
     vectors(sim);
     const signed=angle>0?'+'+angle+'°':angle+'°';
     const tack=r.tack>0?tr('左舷','PORT'):r.tack<0?tr('右舷','STBD'):'';
-    const state=b.spec.cutter&&(r.inPort||r.mode==='steam'||r.assist)?tr('漕手12名・艇指揮1名・艇長1名。櫂は速力ボタンで操作。航路の外で練習。','12 rowers, one commander and one cox. Set pace with speed buttons. Stay outside the traffic route.'):r.inPort?tr('港内・離着岸操作中は機走のみ。','In port or docking · engine only.'):
+    const crew=b.spec.model==='pinnace'?tr('演習では16名のうち漕手14名。','Exercise crew of 16, including 14 rowers. '):
+      tr('漕手12名・艇指揮1名・艇長1名。','12 rowers, one commander and one cox. ');
+    const state=b.spec.cutter&&(r.inPort||r.mode==='steam'||r.assist)?
+      crew+(r.assist?tr('自動操舵が櫂で補助中。','Autopilot is using the oars. '):
+        tr('速力ボタンで三段引きの強さを調整。','Use the speed buttons to set the rowing pace. '))+
+      tr('航路の外で練習。','Stay outside the traffic route.'):
+      r.inPort?tr('港内・離着岸操作中は機走のみ。','In port or docking · engine only.'):
       going==='failed'?tr('転回できません。針路と風向を確認してください。','Turn failed. Check heading and wind.'):
       [going?summary:'',r.assist?tr('補助中','Assisted'):'',tack?tr('風上 ','Windward ')+tack:'',Number.isFinite(b.sailHeel)?tr('傾斜 約','Heel ≈')+Math.abs(b.sailHeel*180/Math.PI).toFixed(1)+'°':''].filter(Boolean).join(' · ');
     const status=find('rigStatus');

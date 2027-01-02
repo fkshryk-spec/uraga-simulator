@@ -115,3 +115,43 @@ Copyright (c) 2026 VENUS003. [MIT License](LICENSE). 2027年1月2日受領。ご
 ## パナマ運河の従来閘門
 
 [地理データ、閘門の設計資料、操作棟の写真と利用範囲](PANAMA.md) にまとめました。写真の複製や加工画像の収録はありません。湖と運河の地理データは © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)、ODbL 1.0 です。
+
+## 原油タンカーの特別編とピンネス（2027年1月2日）
+
+### 船体と航程
+
+- 原油タンカーとピンネスは独自の立体モデルです。船体、塗装、艤装や動きには推定を含みます。船名・会社の標章・第三者の模型データや写真は含みません。プログラムのMITライセンスとは別に、下記のデータごとに原提供者の条件が適用されます。
+- 西岸の地理は [NGA Pub.172](https://msi.nga.mil/api/publications/download?key=16694491%2FSFH00000%2FPub172bk.pdf&type=view#page=117)、ハニシュ・バブ・エル・マンデブの分離通航方式は [IMO MSC 76/23/Add.1 附属書10](https://www.dimar.mil.co/sites/default/files/informes/Informe%2076%20Periodo%20de%20Sesiones.PDF#page=209)、アデン湾の国際推奨航路は [IMO SN.1/Circ.281](https://wwwcdn.imo.org/localresources/en/OurWork/Security/Documents/SN.1-Circ.281.pdf#page=3) を参照。ゲームでは東航側と西航側の間にある緩衝帯を示しています。
+- 東岸は [ラス・タヌラの精製施設](https://saudipedia.com/en/ras-tannurah-refinery)、[原油輸送路の概要](https://www.eia.gov/international/content/analysis/special_topics/world_oil_transit_chokepoints/wotc.pdf)、[ロンボク海峡の経路指定資料](https://ppid.dephub.go.id/fileupload/informasi-berkala/20250223013320.20200729115236.KM_129_TAHUN_2020_TENTANG_PENETAPAN_SISTEM_RUTE_DI_SELAT_LOMBOK.pdf#page=8) を参考にしました。マラッカ・シンガポール海峡は [Singapore Port Information](https://www.mpa.gov.sg/who-we-are/newsroom-resources/publications/singapore-port-information) を参照。両航海の通過点は海岸形状に合わせたゲーム用の推定です。海図、実船の航跡や運航計画の転載はありません。
+- 出航時の初期配置、外部受信できない場合の補完は [遠洋航海](OCEAN.md) を参照。海岸・海陸判定は [GSHHG等の出典と加工条件](NORTH-LAND.md) を参照。
+- 9.3 mピンネスの2本のマストと4枚の帆は [日本航海学会誌17巻、62頁](https://www.jstage.jst.go.jp/article/jina/17/0/17_KJ00004747353/_pdf#page=2) の1957年の記録を基礎にしました。現代の例は [東京海洋大学『拓海』43号、27頁](https://www.kaiyodai.ac.jp/overview/upload-file/ac7dddc85d4ea8006d7699db9570785859121079.pdf#page=27) を参照。帆の平面積は計44.90 m²。乗員16人の役割分担、船体の細部、帆の断面、漕走時の動きと性能はゲーム用の推定です。
+
+ヤンブーの原油桟橋と沿岸は [港湾資料 §1.5](https://www.aramco.com/-/media/downloads/working-with-us/ports-and-terminals-july-2025/10--yanbu-industrial-port-compressed.pdf#page=4)、Saudipedia の[工業港の航空写真](https://saudipedia.com/en/what-is-the-handling-capacity-of-king-fahd-industrial-port-in-yanbu)、[製油所](https://saudipedia.com/en/yanbu-refinery)、[紅海沿岸平野](https://saudipedia.com/en/red-sea-plains)を参考に独自作図。配置と寸法はゲーム用の推定。写真の転載なし。
+
+### 遠洋ホルムズ海峡とUAE東岸の景観
+
+海岸線、建物外形と一部の階数、住宅地、護岸・桟橋の原データは [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。[Overpass API](https://overpass-api.de/)で取得し、表示用に簡略化しました。加工データ `musandam.bin.gz` は [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) で提供します。標高は [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) の Mapzen Skadi を使用しています。SRTM and GMTED2010 terrain data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data courtesy of the National Oceanic and Atmospheric Administration. [標高配布元の帰属表示](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
+
+ホルムズ海峡の岩島6か所は、英国図書館所蔵の1932年版 [Persian Gulf Pilot p.92](https://www.qdl.qa/en/archive/81055/vdc_100023623198.0x000096) と [p.93](https://www.qdl.qa/en/archive/81055/vdc_100023623198.0x000097) の記載高と地貌を参照して補正。フジャイラのモスクは [The National の取材記事](https://www.thenationalnews.com/uae/fujairah-mosque-worthy-of-sheikh-zayed-s-great-name-1.641009) に記載された尖塔の本数と高さを参照しました。地層の見え方、建築の細部、低層街区の密度と未確認の建物高は海上視点向けの推定です。参照写真や地図画像は収録していません。本データは映像表示専用で、実際の海図・航行資料には使用できません。
+
+### 紅海からアデン湾への航海における陸上地形
+
+このモジュールはゲームの陸上景観専用です。操船・航法、衝突判定、警報、速度制限、海図、海面は既存のデータと計算を使います。実際の航海、測量、潮位・水深の判断には使えません。施設の配置は別の描画モジュールが担当します。
+
+#### 画面に使用した資料
+
+- produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+[Copernicus DEM の利用条件](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)および[AWS Open Data](https://registry.opendata.aws/copernicus-dem/)、[配布データ仕様](https://copernicus-dem-30m.s3.amazonaws.com/readme.html)を参照。Copernicus Digital Elevation Model (DEM) was accessed on 2027-01-02 from https://registry.opendata.aws/copernicus-dem. 約30mの地表面標高から稜線、谷底、勾配、陰影を抽出し、海岸の三角形メッシュに加工しました。建物や植生の高さを含み得る地表面モデルです。
+
+© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
+
+[Zanaga et al. (2022) ESA WorldCover 10 m 2021 v200](https://doi.org/10.5281/zenodo.7254221) を[ESAの指定表示と配布条件](https://esa-worldcover.org/en/data-access)に従い、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で使用。土地被覆分類の永久水面との境界を抽出し、孤立画素の整理、輪郭の簡略化、分割、三角形化を行いました。植生・市街地・裸地の割合も着色の参考にしました。現地の岸線は潮位、時期、干潟・浅瀬の分類により異なります。
+
+#### 色と地形を検討した際の参考資料
+
+- [米国スミソニアン協会の Hanish 火山資料](https://volcano.si.edu/volcano.cfm?vn=221022)で、ハニシュの火山錐が連なる稜線、玄武岩類と溶岩の分布の特徴を参照。
+- [NASA/JPL ASTER の海峡解説](https://asterweb.jpl.nasa.gov/gallery-detail.asp?name=strait)および[NASA のジブチと紅海南部](https://science.nasa.gov/earth/earth-observatory/djibouti-and-the-southern-red-sea-85400/)で海峡と島々の位置関係を照合。
+- [ヤンブーの地質研究](https://jksus.org/microtremor-measurements-in-yanbu-city-of-western-saudi-arabia-a-tool-for-seismic-microzonation/)と[紅海沿岸の地形概説](https://faculty.ksu.edu.sa/sites/default/files/seismic_hazard_assessment_for_yanbu_metropolitan_area_western_saudi_arabia.pdf)を、海岸平野の砂や堆積物を表す配色の参考に使用。
+
+配色、岩の割れ目、砂地、波打ち際の明暗、小さな岩の補間高さはゲーム用の推定です。研究資料の図版・画像や衛星画像、標高ラスタ本体は収録していません。既存のゲームに含まれる GSHHG の海岸は独立した比較検査のみに使い、本モジュールの地形へ転載していません。提供元はゲームの内容や経路設定を承認していません。

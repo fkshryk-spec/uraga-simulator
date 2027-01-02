@@ -1,3 +1,14 @@
+import {gulfMarks} from './gulf-marks.js';
+import {skiffBoat} from './gulf-skiff.js';
+import {gulfMirror} from './gulf-water.js';
+import {carrierFinish} from './crude-light.js';
+import {oilIsland} from './oil-island.js';
+import {maritimeCurtains} from './hormuz-watch.js';
+import {hasOilBerth,oilStatus,secured} from './crude-transfer.js';
+import {loadMusandam,musandam} from './musandam.js';
+import {redSea,redSeaElevation} from './red-sea.js';
+import {yanbu} from './yanbu.js';
+import {rasTanura} from './ras-tanura.js';
 import {muroran} from './muroran.js';
 import {tomakomai} from './tomakomai.js';
 import {osakaLandmarks} from './osaka-landmarks.js';
@@ -15,7 +26,8 @@ import {shape,clamp,rad,offset,polar,move,kt} from './north-voyage.js';
 import {balticRoute} from './nordic-ice.js';
 import {floes,weatherGlass} from './north-effects.js';
 import {waterfront} from './north-quays.js';
-import {ports} from './north-routes.js';
+import {ports,routes} from './north-routes.js';
+import {chart} from './north-voyage.js';
 import {oceanQuality} from './north-quality.js';
 import {setTowSignals} from './north-signals.js';
 
@@ -46,6 +58,31 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
   const yokohama=start.region==='jp'?tools.roadstead?.(scene,pack=>runtime.decode(pack,readPack)):null;
   const profiles=harbourProfiles(T,scene,start.region);
   const hokkaido=start.region==='jp'?[muroran(T,ctx),tomakomai(T,ctx)]:[];
+  const west=start.id==='me-yanbu';
+  const gulf=start.region==='me'&&['me','me-japan','me-yanbu','me-in','me-oman','me-gulf'].includes(start.id);
+  let high=preset==='high';
+  const mirror=gulf?gulfMirror(T,scene,env,renderer):null;
+  let shore=gulf&&!west?rasTanura(T,scene):null;
+  const edges=gulf?maritimeCurtains(T,scene,west):null;
+  let relief,island,lightsAtSea;
+  if(west){
+    const track=chart(routes.find(r=>r.id===start.id));
+    relief=redSea(T,scene,{readPack});
+    shore=yanbu(T,scene,track,redSeaElevation);
+    lightsAtSea=gulfMarks(T,scene,track.points[0],false,start.id);
+    if(hasOilBerth(start)&&!start.dock)island=oilIsland(T,scene,start,track,edges);
+  }else if(gulf){
+    // Render-only data. A network problem must leave the original relief in place.
+    try{
+      const bytes=Uint8Array.from(atob(await readPack(STRAIT_RELIEF)),c=>c.charCodeAt(0));
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      loadMusandam(await new Response(stream).arrayBuffer());
+      relief=musandam(T,scene);
+    }catch(e){console.warn('Ocean terrain fallback',e);}
+    const terminal=chart(routes.find(r=>r.id==='me'));
+    lightsAtSea=gulfMarks(T,scene,terminal.points[0],!!relief);
+    if(hasOilBerth(start)&&!start.dock)island=oilIsland(T,scene,start,terminal,edges);
+  }
   const surface=runtime.loadSurface();
   const snow={value:0},icing={value:0},side={value:0};
   function coat(material){
@@ -75,6 +112,7 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
     material.needsUpdate=true;
   }
   coat(mat);
+  const carrier=start.ship.id==='vlccBlack'?carrierFinish(T,coat):null;
   const rig=start.ship.id==='windlng'?windRig(T,runtime,readPack,WIND_LNG_MODEL,()=>closed):null;
   if(polar(start.region)||start.id==='no-bothnia'||start.ship.id==='breaker'){
     runtime.decode(BREAKER_MODEL,readPack).then(model=>{
@@ -115,6 +153,7 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
       pitch=.32;
     }
   }
+  if(secured(start)){yaw=-2.28;pitch=.18;zoom=1.06;}
   if(start.dock){yaw=start.dock.buoy?.82:1.03;pitch=.52;zoom=1.32;}
   if(polarSky&&start.season==='aurora'){yaw=-.41;pitch=.118;zoom=1.98;}
   const controls=new AbortController(),signal=controls.signal;
@@ -143,6 +182,7 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
   canvas.addEventListener('lostpointercapture',()=>drag=null,{signal});
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(.001*e.deltaY),.67,13);},{signal,passive:false});
   const vessels=new Map(),wakeBoat=wake(scene,u);
+  let lastOrigin=null;
   // Share the main renderer and its angular sectors, keeping voyage physics untouched.
   const drawSignals=tools.navigationLights(scene),hulls=new Map();
   const signals={own:null,traffic:[],feed:{}};
@@ -163,16 +203,20 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
     let rec=vessels.get(key);
     const style=shape(spec);
     if(!rec){
-      const boat=makeBoat(style,spec.length,spec.beam);
-      const body=boat.children[0];body.material=mat;body.castShadow=isOwn;body.receiveShadow=true;
+      const local=style==='skiff'||style==='dhow';
+      const black=isOwn&&spec.id==='vlccBlack';
+      const boat=local?skiffBoat(T,spec):makeBoat(black?'crude330':style,spec.length,spec.beam);
+      const body=boat.children[0];if(!local)body.material=mat;body.castShadow=isOwn;body.receiveShadow=true;
       boat.userData.length=spec.length;
+      if(black)body.material=carrier.metal;
       const light={id:key,active:true,spec:{...spec,appearance:style},underSail:spec.underSail===true};
       rec={boat,body,style,light};vessels.set(key,rec);scene.add(boat);hulls.set(key,boat);
     }
     const {boat,body}=rec;
     if(style==='icebreaker'&&breakerModel&&!rec.loaded){
       const copy=breakerModel.clone();copy.scale.copy(body.scale);boat.add(copy);body.visible=false;rec.loaded=true;
-    }else if(style!=='icebreaker')fleet.apply(boat,isOwn?null:Math.hypot(x,z));
+    }else if(style!=='icebreaker'&&style!=='dhow'&&style!=='skiff')fleet.apply(boat,
+      isOwn||gulf&&Math.hypot(x,z)<(high?3700:2000)?null:Math.hypot(x,z));
     const h=angle*rad,mt=env.motion(x,z,time,spec.length,h);
     const light=rec.light;
     light.x=x;light.z=z;light.heading=h;
@@ -182,7 +226,7 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
     else signals.traffic.push(light);
     boat.visible=true;boat.position.set(x,mt.y,z);
     const roll=isOwn?start.heel*rad:0;
-    if(isOwn&&start.dock){boat.position.y=0;boat.rotation.set(0,-h,0,'YXZ');return boat;}
+    if(isOwn&&(start.dock||secured(start))){boat.position.y=secured(start)?oilStatus(start).lift:0;boat.rotation.set(0,-h,0,'YXZ');return boat;}
     boat.rotation.set(mt.pitch,-h,mt.roll+roll,'YXZ');
     return boat;
   }
@@ -209,12 +253,16 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
     u.extraHaze.value=Math.max(0,2.8/w.visibility-.00021);
     u.weatherFog.value.set(.66*day+.055,.70*day+.09,.71*day+.13);
     scene.fog.color.setRGB(.1+.62*day,.15+.68*day,.2+.72*day,T.SRGBColorSpace);
-    scene.fog.density=Math.max(.000067,1.72/w.visibility);
+    const clearCoast=gulf&&w.kind==='晴れ'&&w.visibility>=22000;
+    scene.fog.density=clearCoast?Math.max(.000034,1.11/w.visibility):Math.max(.000067,1.72/w.visibility);
     sun.position.set(light.x,Math.max(.10,light.y),light.z).multiplyScalar(380);
     sun.intensity=.12+day*2.48*(1-.68*w.cloud*.01)*(1-.92*veil);
     hemi.intensity=.39+1.52*day+(lights?.gain??0)*.23;
     snow.value=s.snow;icing.value=s.icing;side.value=Math.sin(w.windDir*rad-h);
+    if(west)relief.draw(s,day,detail,time,w);
     land.update(s.lon,s.lat,s.snow);
+    shore?.draw(s,day,detail,time);if(!west)relief?.draw(s,day,detail,time);edges?.draw(s);
+    lightsAtSea?.draw(s,day,time);
     profiles.draw(s);
     yokohama?.(s,day,detail>=2);
     nearPort(s);pier?.draw(s,time);
@@ -222,7 +270,9 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
     for(const {boat} of vessels.values())boat.visible=false;
     signals.traffic.length=0;signals.feed.weather=w;
     const self=show('own',s.ship,0,0,s.heading,time,true);
-    signals.own.moored=s.dock?.lines>0;
+    carrier?.apply(self,day,secured(s));
+    signals.own.moored=s.dock?.lines>0||secured(s)&&oilStatus(s).lines>0;
+    island?.draw(s,day,time,show);
     signals.own.motorSailing=s.ship.id==='windlng'&&s.wing?.extent>.001&&s.order>0;
     if(s.tender&&s.done)signals.own.navStatus=1;
     rig?.(self,s);
@@ -253,7 +303,7 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
       const d=35+(clock-started)*3;
       if(d<1100)show('tender',tender,-d,d*.15,262,time);
     }
-    const range=(focus?(s.dock.buoy?len*.62:s.dock.linesOnly?clamp(len*.82,24,55):44):Math.max(60,len))*zoom*Math.max(1,.86/camera.aspect);
+    const range=(focus?(s.dock.buoy?len*.62:s.dock.linesOnly?clamp(len*.82,24,55):44):Math.max(60,len))*zoom*Math.max(1,(gulf&&s.ship.id==='vlccBlack'?1.12:.86)/camera.aspect);
     const clip=bridge?1.18:clamp(range*.022,1.6,12);
     if(clip!==camera.near){camera.near=clip;camera.updateProjectionMatrix();}
     if(bridge){
@@ -264,8 +314,9 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
         s.ship.id==='windlng'?-90:s.ship.id==='cruise230'?81.3:(cargo?-.20:.32)*len,
         s.ship.id==='windlng'?40:s.ship.id==='cruise230'?30.65:Math.max(s.ship.id==='pleasure'?3.5:8,Math.min(68,len*(cargo?.195:.225)))
       ];
-      camera.position.set(Math.sin(h)*fwd,height,-Math.cos(h)*fwd);
-      camera.lookAt(camera.position.x+Math.sin(h+look)*100,height-9-tilt*100,camera.position.z-Math.cos(h+look)*100);
+      const eye=height+(secured(s)?oilStatus(s).lift:0);
+      camera.position.set(Math.sin(h)*fwd,eye,-Math.cos(h)*fwd);
+      camera.lookAt(camera.position.x+Math.sin(h+look)*100,eye-9-tilt*100,camera.position.z-Math.cos(h+look)*100);
     }else{
       camera.position.set(-Math.sin(h+yaw)*range*Math.cos(pitch),range*Math.sin(pitch)+len*.085,
         Math.cos(h+yaw)*range*Math.cos(pitch));
@@ -277,21 +328,40 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
         camera.position.x+=x;camera.position.z+=z;
         camera.position.y+=y-len*.085;
         camera.lookAt(x,y,z);
-      }else camera.lookAt(0,len*.089,0);
+      }else{
+        const rise=gulf&&s.ship.id==='vlccBlack'?(H<=560?.088:W<=900?.055:0):0;
+        camera.lookAt(0,len*.089-range*rise,0);
+      }
     }
     drawSignals(signals,camera,hulls,'own',day,false,renderer.getPixelRatio());
-    env.update(camera,own,time);wakeBoat(own,time);
+    env.update(camera,own,time);
+    const shift=gulf&&lastOrigin?offset(s,lastOrigin):null;
+    if(gulf){
+      lastOrigin={lon:s.lon,lat:s.lat};
+      for(const [id,rec] of vessels){
+        if(id==='own')continue;
+        const light=rec.light;
+        const visible=rec.boat.visible&&light.speed>.18&&Math.hypot(light.x,light.z)<(detail>1?1800:5400);
+        if(visible&&!rec.wake)rec.wake=wake(scene,u,28);
+        rec.wake?.(light,time,visible,0,null,shift);
+      }
+    }
+    wakeBoat(own,time,true,0,null,shift);
     players.draw(s,camera,canvas,fleet,time,s.region==='jp',w.visibility,document.documentElement.lang==='en');
+    mirror?.draw(camera,high&&detail===0);
     renderer.render(scene,camera);glassFX.draw(s,w,bridge,time,detail);
     return lights;
   }
   const reset=()=>{if(focus){focus=false;yaw=start.dock?.buoy?.82:1.03;pitch=.52;zoom=1.32;}};
   const traffic=()=>Array.from(vessels,([key,{boat}])=>key!=='own'&&boat.visible?[boat.position.x,boat.position.z]:null).filter(Boolean);
   return {draw,traffic,resetFocus:reset,focus:()=>{bridge=false;if(focus)reset();else{focus=true;zoom=1.1;yaw=start.dock.buoy?-1.36:start.dock.linesOnly?-1.05:-.42;pitch=.5;}return focus;},view:()=>{reset();look=0;tilt=start.season==='aurora'?-.11:0;return bridge=!bridge;},wiper:glassFX.wiper,
-    setQuality:quality.set,
+    setQuality(mode){high=mode==='high';quality.set(mode);},
     dispose(){
-      closed=true;yokohama?.dispose();for(const district of hokkaido)district.dispose();players.dispose();rig?.dispose();locations?.dispose();controls.abort();profiles.dispose();land.dispose();pier?.dispose();
-      for(const {boat} of vessels.values())boat.removeFromParent();
+      closed=true;lightsAtSea?.dispose();mirror?.dispose();carrier?.dispose();island?.dispose();edges?.dispose();shore?.dispose();relief?.dispose();yokohama?.dispose();for(const district of hokkaido)district.dispose();players.dispose();rig?.dispose();locations?.dispose();controls.abort();profiles.dispose();land.dispose();pier?.dispose();
+      for(const {boat,body,style} of vessels.values()){
+        if(style==='dhow'||style==='skiff'){body.geometry.dispose();body.material.dispose();}
+        boat.removeFromParent();
+      }
       breakerModel?.traverse(o=>o.geometry?.dispose());
       fleet.dispose();runtime.dispose();mat.dispose();sun.shadow.dispose();
       scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose();});

@@ -886,7 +886,7 @@ export function wake(scene,uniforms,segments=70) {
   mat.forceSinglePass=true;
   scene.add(ribbon);
   let track=[],last=0,previous;
-  return function update(b,time,show=true,datum=0,exit=null){
+  return function update(b,time,show=true,datum=0,exit=null,originShift=null){
     ribbon.visible=show && Math.abs(b.speed)*(b.giveWayFactor??1)>.18;
     if(!ribbon.visible) {track=[];return;}
     drive.value=Math.min(1,Math.abs(b.speed)*(b.giveWayFactor??1)/Math.max(4,Math.sqrt(b.spec.length)*.55));
@@ -894,6 +894,9 @@ export function wake(scene,uniforms,segments=70) {
     dimensions.value.set(w,l,step*segments);
     const h=b.heading+(b.speed<0?Math.PI:0), c=Math.cos(h),s=Math.sin(h);
     const tip={x:b.x+l*.481*s,z:b.z-l*.481*c,c,s};
+    // Ocean voyages recenter the world on the ship. Preserve the wake in
+    // water coordinates through turns, rather than dragging it with the camera.
+    if(originShift)for(const p of track){p.x+=originShift.x;p.z+=originShift.z;}
     if(!track.length||time<last||b!==previous||Math.hypot(track[0].x-tip.x,track[0].z-tip.z)>step*segments){
       track=Array.from({length:segments+2},(_,i)=>({...tip,x:tip.x-i*s*step,z:tip.z+i*c*step}));
     }

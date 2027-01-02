@@ -1,5 +1,7 @@
 // GSHHG shoreline polygons and 2 arc-minute GMT/GEBCO elevations. The
 // independent regional packages, licences and calibration are in NORTH-LAND.md.
+import {redSeaTile} from './red-sea.js';
+import {musandamTile} from './musandam.js';
 import {shinkoEdge} from './shinko-edge.js';
 import island from '../data/kudako-inset.json' with {type:'json'};
 import northPort from '../data/wakayama-shore.json' with {type:'json'};
@@ -405,9 +407,10 @@ function reliefPatch(T,lon,lat,dx,dy,n,material,forms){
   const {dist,width,xstep,zstep}=mask;
   const points=new Float32Array((n+1)**2*3),colors=new Float32Array(points.length);
   const faces=[],stride=n+1,step=Math.min(xstep,zstep),coast={detail:0};
-  const tropical=active.region==='cu',basalt=active.region==='is',tussock=active.region==='fk';
-  const dry=active.region==='me'||active.region==='af'&&lat>15||active.region==='sa'&&lat< -10&&lat> -32&&lon< -68;
-  const green=['jp','uk','cn','sa','af','ak','no'].includes(active.region);
+  const eastPassage=active.region==='me'&&lon>=68;
+  const tropical=active.region==='cu'||eastPassage&&lat<24,basalt=active.region==='is',tussock=active.region==='fk';
+  const dry=active.region==='me'&&!eastPassage||active.region==='af'&&lat>15||active.region==='sa'&&lat< -10&&lat> -32&&lon< -68;
+  const green=eastPassage&&!tropical||['jp','uk','cn','sa','af','ak','no'].includes(active.region);
   const low=dry?[.49,.315,.151]:green?[.087,.158,.073]:tropical?[.083,.19,.054]:basalt?[.153,.19,.113]:tussock?[.26,.23,.118]:[.171,.17,.138];
   const rock=dry?[.31,.19,.107]:tropical?[.2,.24,.127]:basalt?[.092,.105,.11]:[.13,.137,.145];
   for(let z=0,k=0;z<=n;z++)for(let x=0;x<=n;x++,k+=3){
@@ -604,6 +607,7 @@ export function northLand(T,scene,forms){
       const k=cos*M;
       mesh.position.set(wrap(x-lon)*k,0,(lat-y)*M);
       mesh.scale.x=k/(M*Math.cos(y*rad));
+      if(active.region==='me')mesh.visible=!musandamTile(x,y)&&!redSeaTile(x,y);
     }
   }
   return {update,dispose(){if(displayed?.tiles===cache)displayed=null;clear();material.dispose();}};

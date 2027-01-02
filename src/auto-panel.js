@@ -171,7 +171,8 @@ export function autoPanel(getSim,tr,refresh){
       show(hint,courseHint(sim,options,tr));
       show(note,(options.includes('berth')?
         tr('仮想岸壁へ。強風時は中止・待機。','Simulated quay. Hold in high wind. '):'')+
-        tr('舵・機関・スラスターで手動に戻ります。','Steer or use engines or thrusters to take over.'));
+        (sim.own.spec.cutter?tr('舵か速力ボタンで手動に戻ります。','Steer or use the speed buttons to take over.'):
+          tr('舵・機関・スラスターで手動に戻ります。','Steer or use engines or thrusters to take over.')));
     }
     const d=s?.danger??s?.standOn;
     encounter.hidden=maneuver.hidden=!d;

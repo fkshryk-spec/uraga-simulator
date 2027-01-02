@@ -97,7 +97,7 @@ import {patrolIds} from './patrol-register.js';
 import {periodKeys} from './carrier-register.js';
 const tokyoScenarios=new Set('cadetGinga cadetSeiun cadetNippon cadetKaiwo cargo container364 container400 lng cape290 roro cable bunker95 coastal499 box499 oil499 cement499 north south inbound outbound encounter harumiRun kurofune historic263 destroyer118a destroyer118b patrol428 opv90 transport80 transport120 lha257 carrier337 escort197 escort248 escort150 escort161 escort133 usCruiser usCarrier destroyer129 escort190 jetfoil30 ferry73 ropax izu118 cargoFerry121 ferry144 ferry145 ferry199 cruise230 ferry224 tanker vlcc liner1912 free pivot outside ferry vhfFerry fast'.split(' '));
 for(const key of patrolIds)for(const suffix of ['','-south','-free'])tokyoScenarios.add(key+suffix);
-for(const key of [...periodKeys,'cutter9','cutterWhite'])tokyoScenarios.add(key);
+for(const key of [...periodKeys,'cutter9','cutterWhite','pinnace'])tokyoScenarios.add(key);
 export function rulesFor(mode){
   const id=mode?.split('-').at(-1);
   return registry[aliases[id]??id]??(tokyoScenarios.has(id)?registry.uraga:normalizeAudit(id??'—'));

@@ -9,7 +9,7 @@ import {oceanStep,riverGate} from './passage-ocean.js';
 import {polarStep} from './syowa.js';
 import {iceContact} from './manual-ice.js';
 import {patrolIds} from './patrol-register.js';
-import {stepRig} from './wind-rig.js';
+import {rigDefaults,stepRig} from './wind-rig.js';
 import {windStep} from './wind-drift.js';
 import {departureCurrent} from './weather.js';
 import {coastSpec} from './ais-coast.js';
@@ -126,6 +126,7 @@ export const situations={
   yokosuka:['escort',139.781,35.218,0,12],
   inbound:['escort',139.7431,35.0865,14.4,12],
   outbound:['escort',139.773,35.219,194.4,12],
+  pinnace:['pinnace',139.788,35.246,0,0],
   cutterWhite:['cutterWhite',139.788,35.246,0,0],
   cutter9:['cutter9',139.788,35.246,0,0],
   outside:['pleasure',139.788,35.246,0,0],
@@ -364,6 +365,7 @@ export function startSim(ships,snapshot,coast,mode=DEFAULT_MODE) {
     yokoLeaving:false,yokoExit:false};
   if(foilTrack(mode,model))trip.foilWest=true;
   const sim={ships,coast,own,traffic,scenario,mode,trip,trail:[{x,z}],zone:zone(own),time:0,frameRemainder:0,over:false,ended:null};
+  if(own.spec.model==='pinnace')own.rig=rigDefaults('sail');
   if(own.spec.cutter||own.spec.patrol&&mode==='free')sim.freeSailing=true;
   if(mode==='bunkerPractice'){
     const spec=ships.ferry145;

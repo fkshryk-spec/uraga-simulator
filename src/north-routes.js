@@ -385,6 +385,19 @@ import {gulfRoutes} from './gulf-routes.js';
 ports.push(...gulfPorts);
 routes.push(...gulfRoutes(routes.find(r=>r.id==='cu-gulf').points));
 addCoasts(routes,ports,notes);
+import eastbound from './gulf-japan.json' with {type:'json'};
+// The common export leg ends offshore, before the separate Fujairah approach.
+const eastExit=routes.find(r=>r.id==='me').points.slice(0,19).map(p=>[...p]);
+eastExit.at(-1)[2]='オマーン湾';
+routes.push({id:'me-japan',region:'me',coastal:true,defaultShip:'vlccBlack',
+  name:'ラス・タヌラ → 東京湾口（ロンボク経由）',
+  note:'平時を想定した模擬航海。ホルムズ海峡からアラビア海へ出て、マラッカ海峡を迂回し、ロンボク・マカッサル海峡経由で日本へ。現況・通航可否は未確認。',
+  points:[...eastExit,...eastbound]});
+import viaRedSea from './yanbu-japan.json' with {type:'json'};
+routes.push({id:'me-yanbu',region:'me',coastal:true,defaultShip:'vlccBlack',
+  name:'ヤンブー → 東京湾口（紅海・マラッカ経由）',
+  note:'平時を想定した模擬航海。紅海を南下してバブ・エル・マンデブ海峡からアデン湾の推奨航路を東へ。マラッカ・シンガポール海峡経由で日本へ。現況・通航可否は未確認。',
+  points:viaRedSea});
 // Keep every Bering leg on the same model axis, including the reverse
 // Nome–Kotzebue supply leg. NOAA Coast Pilot 9, Ch 8 §3 (27 Dec 2026):
 // midpoint of B–C's longitude limits. Unnamed approach points leave the

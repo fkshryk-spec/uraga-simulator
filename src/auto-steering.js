@@ -213,7 +213,8 @@ export function stepAutomatic(sim,dt){
           b.routeSpeed=false;
           const drive=adjustCanvas(sim,s.targetKnots);
           s.engineKnots=drive;
-          s.reason=b.rig.assist?['機走補助','Engine assist']:b.rig.tack?['間切り','Tacking']:['帆走・風向追従','Sailing'];
+          s.reason=b.rig.assist?(b.spec.cutter?['櫂で補助','Oar assist']:['機走補助','Engine assist']):
+            b.rig.tack?['間切り','Tacking']:['帆走・風向追従','Sailing'];
           if(s.mode==='hold')commandSpeed(b,drive);
         }else delete s.engineKnots;
       }

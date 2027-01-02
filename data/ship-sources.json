@@ -1,10 +1,44 @@
 {
-  "recorded": "2026-12-31",
+  "recorded": "2027-01-02",
   "notice": [
     "船の諸元はインターネットで公開された資料を参考にしています。操縦性能には推定値と演習用の調整を含みます。",
     "Vessel specifications draw on publicly accessible online sources. Handling includes estimates and simulation adjustments."
   ],
   "vessels": {
+    "pinnace": {
+      "name": [
+        "ピンネス 9.3m（2本マスト・4枚帆）",
+        "9.3 m pinnace · Two masts, four sails"
+      ],
+      "note": [
+        "演習では乗員16名のうち14名が漕ぎます。役割分担、櫂の本数、排水量、帆装時の水面上高、艇の応答と速力上限はゲーム用の推定です。喫水は記録の船首側の値を艇全体に用いています。",
+        "The exercise assigns 14 of the 16 crew to the oars. Crew roles, oar count, displacement, rigged height above water, handling and the speed cap are estimates. The model uses the recorded forward draft throughout."
+      ],
+      "refs": [
+        {
+          "title": [
+            "「帆艇の荒天運用、その他」1957年、62頁",
+            "1957 pinnace voyage report, p. 62"
+          ],
+          "url": "https://www.jstage.jst.go.jp/article/jina/17/0/17_KJ00004747353/_pdf#page=2",
+          "scope": [
+            "記録の艇は9.3 m、幅2.60 m、喫水は船首0.60 m・船尾0.50 m。前後のマストは7.20 mと7.40 m。帆4枚で計44.90 m²、乗員16名。",
+            "The boat measured 9.3 × 2.60 m and drew 0.60 m forward and 0.50 m aft. Mast lengths were 7.20 m forward and 7.40 m aft. Four sails totalled 44.90 m². The crew numbered 16."
+          ]
+        },
+        {
+          "title": [
+            "『拓海』第43号「学生の課外活動報告」27頁",
+            "Takumi, vol. 43, student activity report, p. 27"
+          ],
+          "url": "https://www.kaiyodai.ac.jp/overview/upload-file/ac7dddc85d4ea8006d7699db9570785859121079.pdf#page=27",
+          "scope": [
+            "現代のピンネスの活動例。櫂での練習と、約15人で4枚の帆を扱う帆走を紹介。",
+            "A contemporary account of rowing practice and a crew of about 15 handling four sails on a pinnace."
+          ]
+        }
+      ]
+    },
     "cutter9": {
       "name": [
         "カッター 9m",

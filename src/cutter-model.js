@@ -14,6 +14,7 @@ import {finishHull,hullEnamel} from './paint.js';
 // https://www.jmets.ac.jp/tateyama/education/contents.html
 // https://www.mod.go.jp/msdf/s-tc/contents/diary/r6aki/6.11.6-12.5tantei.pdf#page=5
 // Same local metres as boats.js, -Z forward. No simulation state is written.
+import {pinStations,pinOutline} from './pinnace.js';
 import {pullCenters} from './cutter-stroke.js';
 const models=new WeakMap();
 const ivory=0xf3f2e8,ash=0xd3d9d7,oak=0xab7244,wood=0x5e3826,iron=0x455158;
@@ -224,40 +225,54 @@ function sailingRig(g,add){
   return {spar,main,jib};
 }
 
-export function createCutter(T,civil=false){
+export function createCutter(T,civil=false,pin=false){
   const group=new T.Group(),g=builder(T);
   const material=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:11});
   hullEnamel(material);
-  group.name=civil?'CutterWhite':'Cutter9';
-  Object.assign(group.userData,{length:9,beam:2.45,fleetKey:civil?'cutterWhite':'cutter9'});
+  group.name=pin?'Pinnace':civil?'CutterWhite':'Cutter9';
+  Object.assign(group.userData,pin?{length:9.3,beam:2.6,fleetKey:'pinnace'}:{length:9,beam:2.45,fleetKey:civil?'cutterWhite':'cutter9'});
   function add(name,n){
     const obj=n?new T.InstancedMesh(g.bake(),material,n):new T.Mesh(g.bake(),material);
     obj.name=name;
     if(n){obj.instanceMatrix.setUsage(T.DynamicDrawUsage);obj.frustumCulled=false;}
     group.add(obj);return obj;
   }
-  const stations=shell(g,civil);
-  bodies(g,stations);add('CutterHull');
+  const stations=pin?pinStations():shell(g,civil);
+  const count=stations.length+2;
+  const outline=pin?pinOutline(T,g,material):null;
+  if(pin)group.add(outline.group);
+  bodies(g,stations);add(pin?'PinnaceLegs':'CutterHull');
   g.bar(iron,[0,-.19,0],[0,.99,0],.04);
   g.box(ash,0,-.065,.132,.053,.63,.267);
   g.bar(wood,[0,.98,0],[0,.98,-1.085],.028);
   const tiller=add('CutterTiller');
-  tiller.position.z=4.49;
-  const shirt=civil?ivory:0x182d52;
-  torso(g,shirt);const bodiesMesh=add('CutterCrew',14);
-  head(g,civil);const heads=add('CutterHeads',14);
-  sweep(g);const oars=add('CutterOars',12);
+  tiller.position.z=pin?4.64:4.49;
+  const shirt=pin?0x264467:civil?ivory:0x182d52;
+  torso(g,shirt);const bodiesMesh=add('CutterCrew',count);
+  if(pin){
+    // Sleeveless flotation vests share each rower's pose, including the
+    // two people aft. Leave the moving shoulders clear of the collar.
+    g.oval(ivory,0,.302,0,.218,.240,.151);
+    for(const t of sides)g.box(ivory,t*.102,.355,.083,.136,.292,.114);
+    g.oval(iron,0,.211,0,.220,.044,.158);
+    const vests=add('PinnaceVests',count);
+    vests.instanceMatrix=bodiesMesh.instanceMatrix;
+    const colours=[0xf26037,0xfcbd34,0xf47b29,0x3675a5,0xe84224,0xf4b01b];
+    for(let i=0;i<count;i++)vests.setColorAt(i,new T.Color(colours[(i*5+Math.floor(i/2))%colours.length]));
+  }
+  head(g,civil);const heads=add('CutterHeads',count);
+  sweep(g);const oars=add('CutterOars',stations.length);
   g.bar(shirt,[0,0,0],[0,.62,0],.072);
   g.bar(skin,[0,.62,0],[0,1,0],.053);
   g.oval(shirt,0,0,0,.073,.20,.073);
-  const upper=add('CutterSleeves',28);
+  const upper=add('CutterSleeves',count*2);
   g.bar(skin,[0,0,0],[0,1,0],.047);
   g.oval(skin,0,.012,0,.054,.16,.054);
   g.oval(skin,0,1,0,.054,.182,.056);
-  const lower=add('CutterForearms',28);
-  const rig=sailingRig(g,add);
+  const lower=add('CutterForearms',count*2);
+  const rig=pin?outline:sailingRig(g,add);
   g.oval(0xd7f9f7,0,0,0,.027,.04,.027);
-  const drops=add('CutterSpray',36);
+  const drops=add('CutterSpray',stations.length*3);
   const state={stations,bodies:bodiesMesh,heads,tiller,oars,upper,lower,drops,rig};
   models.set(group,animate(T,state));
   updateCutter(group,{});
@@ -283,7 +298,7 @@ function animate(T,{stations,bodies,heads,tiller,oars,upper,lower,drops,rig}){
     axis.subVectors(target,base);
     const dist=axis.length();
     axis.normalize();
-    bend.set(.56*s,-.67,i<12?-.63:.63);
+    bend.set(.56*s,-.67,i<stations.length?-.63:.63);
     bend.addScaledVector(axis,-bend.dot(axis)).normalize();
     elbow.lerpVectors(base,target,.5).addScaledVector(bend,Math.sqrt(Math.max(0,.33**2-dist**2/4)));
     limb(upper,n,base,elbow);limb(lower,n,elbow,target);
@@ -301,14 +316,17 @@ function animate(T,{stations,bodies,heads,tiller,oars,upper,lower,drops,rig}){
     const bite=power?smooth(phase,0,.094)*(1-smooth(phase,.606,.68)):0;
     const pitch=.555*reach;
     const roll=(1-bite)*1.38;
-    rig.spar.visible=sail;
-    for(const mesh of [rig.main,rig.jib]){
-      mesh.visible=canvas>.001;
-      mesh.scale.y=Math.max(.001,canvas);
+    if(rig.trim)rig.trim(boat);
+    else{
+      rig.spar.visible=sail;
+      for(const mesh of [rig.main,rig.jib]){
+        mesh.visible=canvas>.001;
+        mesh.scale.y=Math.max(.001,canvas);
+      }
+      const yard=Math.max(-65,Math.min(65,r?.yard||0));
+      rig.main.rotation.y=-yard*rad;
+      rig.jib.rotation.y=yard*.28*rad;
     }
-    const yard=Math.max(-65,Math.min(65,r?.yard||0));
-    rig.main.rotation.y=-yard*rad;
-    rig.jib.rotation.y=yard*.28*rad;
     drops.visible=bite>.012;
     // Look toward the caller while hinging about the hips.
     neck.makeRotationX(-pitch*.76).setPosition(0,.552,0).multiply(shift);
@@ -348,14 +366,15 @@ function animate(T,{stations,bodies,heads,tiller,oars,upper,lower,drops,rig}){
     }
     const rudder=Math.max(-35,Math.min(35,boat.actualRudder||0))*rad;
     tiller.rotation.y=rudder;
+    const helm=stations.length,caller=helm+1;
     body.makeRotationZ(rudder*.45).multiply(m.makeRotationY(pi)).setPosition(-.274,.81,3.31);
-    bodies.setMatrixAt(12,body);heads.setMatrixAt(12,body);
-    arm(12,-1,grip.set(-Math.sin(rudder),.98,4.49-Math.cos(rudder)));
-    arm(12,1,grip.set(-.445,.921,3.025));
+    bodies.setMatrixAt(helm,body);heads.setMatrixAt(helm,body);
+    arm(helm,-1,grip.set(-Math.sin(rudder),.98,tiller.position.z-Math.cos(rudder)));
+    arm(helm,1,grip.set(-.445,.921,3.025));
     body.makeRotationY(pi).setPosition(.24,.81,3.945);
-    bodies.setMatrixAt(13,body);heads.setMatrixAt(13,body);
-    arm(13,-1,grip.set(.334,1.392,3.746));
-    arm(13,1,grip.set(-.12,1.16+power*.344*Math.cos(phase*pi*2),3.53));
+    bodies.setMatrixAt(caller,body);heads.setMatrixAt(caller,body);
+    arm(caller,-1,grip.set(.334,1.392,3.746));
+    arm(caller,1,grip.set(-.12,1.16+power*.344*Math.cos(phase*pi*2),3.53));
     for(const mesh of [oars,bodies,heads,upper,lower,drops])mesh.instanceMatrix.needsUpdate=true;
   };
 }

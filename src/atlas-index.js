@@ -210,7 +210,7 @@ export function atlasLeg(item,mode){
 }
 export function fits(item,key,mode='auto'){
   if(!key||item.kind==='view')return '';
-  if(key.startsWith('cutter'))return '浦賀水道航路外の専用練習から選択';
+  if(ships[key]?.cutter||key.startsWith('cutter'))return '浦賀水道航路外の専用練習から選択';
   if((item.both||item.z&&item.z!=='jp')&&navalHull(ships[key]))return '軍艦は国内海域のみ選択できます';
   if(item.route){
     if(ships[key]?.patrol&&['ne','nw'].includes(item.region))return '北極海航路の対象船外';

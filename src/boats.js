@@ -1012,6 +1012,33 @@ for(const row of variantHulls){
   }
 }
 
+// This livery has a narrower aft house, lower mast and different bridge
+// station than the stock VLCC. Do not overwrite the common 330 x 60 alias.
+// Match the waterline, mast, wing supports and funnel while its GLB loads.
+const blackCarrier=['crude330','tanker',330,60,20,13,58.52,41.6,96,'crude','202733'];
+civilModels.set('crude330',[330,60,({hull,box,tube})=>{
+  hull([[-165,.24,18,17],[-154,17,15.8,6],[-128,28,13.5],[-103,30,13],
+    [101,30,13],[132,29.6,13],[156,26,13],[165,19,13]],
+    [[-1.54,.84],[.045,.985,red],[.988,1,0x202733],[1,1,pearl]],0x908f86,-20);
+  box(white,0,15.7,114,23,5.4,25);
+  box(white,0,28.3,113,17.5,20,17.6);
+  box(white,0,39.2,108.83,21.24,2.9,9.64);
+  box(glass,0,41.53,108.83,21.86,1.77,10.22);
+  box(white,0,42.65,108.83,22.38,.5,10.85);
+  box(white,0,39.45,108,59.6,2,4.7);
+  for(const side of sides){
+    box(white,side*27,25.82,108,1.18,25.64,2.4);
+    tube(white,[side*8.52,23.42,108],[side*23.68,38.82,108],.86);
+    box(pearl,side*3.84,13.7,-13.2,.66,1.34,178);
+  }
+  tube(white,[0,42.9,109],[0,blackCarrier[6],109],.27);
+  box(white,0,20.8,130,12,15.6,11);
+  box(0xd29a49,0,33.6,131,9.4,10,9.2);
+  box(white,0,39.15,131.9,8.8,1.1,8.5);
+  box(0x1d232d,0,41.2,132.4,8.6,3,8.3);
+  for(const side of sides)tube(0x1d232d,[side*1.98,42.7,132.65],[side*1.98,44.75,132.65],1.27);
+},blackCarrier]);
+
 // Preserve each template's native dimensions while sharing the compact
 // distance silhouettes. Never borrow a fully detailed hull at this range.
 const silhouetteMap=new Map();
@@ -1049,8 +1076,8 @@ export function boatIdentity(kind,length,beam,variant=0){
 
 export function makeBoat(kind, length, beam, variant = 0, standby=false) {
   kind=boatIdentity(kind,length,beam,variant);
-  if(kind==='cutter9'||kind==='cutterWhite'){
-    const boat=createCutter(THREE,kind==='cutterWhite');
+  if(kind==='cutter9'||kind==='cutterWhite'||kind==='pinnace'){
+    const boat=createCutter(THREE,kind!=='cutter9',kind==='pinnace');
     boat.userData.stroke=state=>updateCutter(boat,state);
     return boat;
   }

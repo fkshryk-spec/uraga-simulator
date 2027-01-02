@@ -1,5 +1,6 @@
 // The GLBs use metres and a waterline origin. Decode once per design, but
 // keep moving parts independent for every ship (including translucent guests).
+import {pinRig} from './pinnace.js';
 const rad=Math.PI/180;
 const finite=n=>Number.isFinite(n)?n:0;
 function rigParts(model){
@@ -68,6 +69,7 @@ export function cadetModels(T,scene,canvas,packs=typeof CADET_GLB==='undefined'?
       if(closed){if(model)release(model);return;}
       try{
         if(entry.bark)rigParts(model);
+        if(key==='pinnace')pinRig(T,model);
         let count=0;
         model.traverse(o=>{
           if(!o.isMesh)return;
@@ -113,13 +115,15 @@ export function cadetModels(T,scene,canvas,packs=typeof CADET_GLB==='undefined'?
         o.castShadow=hull.castShadow&&!ghost&&!reduced;
         o.receiveShadow=hull.receiveShadow&&!reduced;
       });
-      instance={key,model,rig:entry.bark?rigParts(model):null};
+      instance={key,model,rig:entry.bark?rigParts(model):null,
+        pin:key==='pinnace'?pinRig(T,model):null};
       instances.set(body,instance);
       body.add(model);
       ready.add(key);
       if(canvas?.dataset)canvas.dataset.cadet=[...ready].join(' ');
     }
     if(instance.rig)trim(instance.rig,b);
+    instance.pin?.(b);
     instance.model.visible=true;
     hull.visible=false;
     body.userData.fleetReady=key;

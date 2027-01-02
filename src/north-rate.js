@@ -4,7 +4,7 @@ import {ports} from './north-routes.js';
 import {advance,offset,sampleState} from './north-voyage.js';
 import {closestTraffic} from './north-traffic.js';
 
-export const rates=[1,5,20,100,600,1000,2000];
+export const rates=[1,5,20,100,600,1000,2000,3000];
 export const savedRate=value=>rates.includes(value)?value:[3600,14400].includes(value)?2000:null;
 
 // Transitions in the regional GEBCO mask, west to east from the North Pole.

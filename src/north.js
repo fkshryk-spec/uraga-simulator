@@ -17,6 +17,10 @@ import {shape,chart,initial,polar,fleet,embark,limits,sampleState,status,offset,
 import {forecast,loadWeather} from './north-weather.js';
 import {chartView} from './north-map.js';
 import {gulfTarget} from './gulf-targets.js';
+import {secured,hasOilBerth,beginTransfer,isCargoRecord,advanceCargo,oilStatus,letGo,transferLabels} from './crude-transfer.js';
+import {straitNotice} from './hormuz-watch.js';
+import {gulfCount,gulfTrip,placeGulf} from './gulf-traffic.js';
+import {gulfCredit,readDeparture} from './gulf-snapshot.js';
 import {newScene} from './north-scene.js';
 import {wingReadout,wingStep} from './wind-lng.js';
 import {hokkaido,loadJMA,packText,fogDisplay} from './hokkaido-weather.js';
@@ -86,6 +90,11 @@ const setup=`
     </details>
     <div id="brief"></div>
     <div id="tripError" role="status"></div>
+    <small id="gulfReception" hidden>出航時の公開AISで初期配置。受信範囲外は模擬交通です。</small>
+    <section id="oilSetup" hidden>
+      <button type="button" id="oilStart">原油を積んで出航</button>
+      <small id="oilSite"></small>
+    </section>
     <button id="departNorth">おすすめ設定で出航</button>
     <section id="dockSetup" hidden>
       <button id="dockStart">接岸・係留・接続を試す</button>
@@ -111,14 +120,21 @@ const helm=`
  ${select('expQuality','操船時の画質',qualityOptions)}
  <div id="oceanGhost"></div>
  ${select('underway','天候変更', {live:'実天候優先',estimate:'推定天候',...Object.fromEntries(['晴れ','曇り','霧','雨','みぞれ','降雪','地吹雪','吹雪','凍雨'].map(k=>[k,'手動 · '+k]))})}
- <div id="expMore"></div><small id="solarSource" hidden><a href="https://www.swpc.noaa.gov/products/aurora-30-minute-forecast" target="_blank" rel="noopener">NOAA SWPC</a> · <a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/AURORA.md" target="_blank" rel="noopener">オーロラの出典と推定 ↗</a></small><small id="hokkaidoSource" hidden><a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">気象庁アメダス</a> · <a href="https://www.jma.go.jp/bosai/seawarning/" target="_blank" rel="noopener">海上警報・予報</a> · 海上は推定</small><small>${attribution}</small></details></div>
+ <div id="expMore"></div><small id="gulfRights" hidden>${gulfCredit}</small><small id="solarSource" hidden><a href="https://www.swpc.noaa.gov/products/aurora-30-minute-forecast" target="_blank" rel="noopener">NOAA SWPC</a> · <a href="https://github.com/uraga-sim-dev/uraga-simulator/blob/main/AURORA.md" target="_blank" rel="noopener">オーロラの出典と推定 ↗</a></small><small id="hokkaidoSource" hidden><a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">気象庁アメダス</a> · <a href="https://www.jma.go.jp/bosai/seawarning/" target="_blank" rel="noopener">海上警報・予報</a> · 海上は推定</small><small>${attribution}</small></details></div>
  <div id="expRadio" role="status"></div>
  <div id="mapPocket" class="frost"><canvas id="expMini"></canvas><div><button id="mapLess">縮小</button><button id="mapAll">全航路</button><button id="mapMore">拡大</button></div></div>
  <div id="expConsole" class="frost">
+ <section id="oilHUD" hidden>
+   <div><b id="oilStage" role="status"></b><span id="oilTime"></span></div>
+   <progress max="1" value="0" id="oilLevel" aria-labelledby="oilStage"></progress>
+   <div><strong id="oilTons"></strong><span id="oilFlow"></span><button type="button" id="castOff" hidden>離桟・前進 4 kt</button></div>
+ </section>
+ <small id="straitAlert" hidden></small>
+ <small id="gulfTraffic" hidden></small>
  <div id="dockHUD" hidden><small>自動接岸・離岸（模擬）</small><strong id="dockStatus"></strong><span id="dockGap"></span><button id="dockCam">接続を見る</button><button type="button" id="dockLeave" hidden>離岸</button></div>
- <div class="expRow"><strong id="expKnots"></strong><b id="expCourse"></b><span id="expRemain"></span><button id="gulfPanama" hidden>運河から太平洋へ</button></div>
+ <div class="expRow" id="expMotion"><strong id="expKnots"></strong><b id="expCourse"></b><span id="expRemain"></span><button id="gulfPanama" hidden>運河から太平洋へ</button></div>
  <small id="expRateGuard" hidden></small>
- <div class="expRow"><button id="pilotToggle">自動航行</button><button type="button" id="dockAssist" hidden>接岸アシスト</button><button id="expPause">一時停止</button><select id="expRate" aria-label="設定倍率（接近時に自動減速）">${options(timeOptions)}</select>
+ <div class="expRow" id="expCommands"><button id="pilotToggle">自動航行</button><button type="button" id="dockAssist" hidden>接岸アシスト</button><button id="expPause">一時停止</button><select id="expRate" aria-label="設定倍率（接近時に自動減速）">${options(timeOptions)}</select>
  <button id="viewTrip">船橋</button><button id="tripWiper" hidden>ワイパー</button>
  <button id="saveTrip">保存</button><button id="changeTrip">出航設定</button></div>
  <div class="expRow" id="manualHelm"><label>機関 <input type="range" min="-5" max="20" step=".5" id="power"><output id="powerOut"></output></label>
@@ -181,6 +197,7 @@ export function openNorth(T,tools){
       const v=JSON.parse(localStorage.getItem(shipKey(storage))),a=v?.state;
       const route=routes.find(r=>r.id===a?.id&&r.region===a?.region);
       if(v?.version===1&&route&&a.ship?.id===v.options?.ship?.id&&a.id===v.options.id&&a.region===v.options.region&&
+         (!a.transfer||(hasOilBerth(a)&&isCargoRecord(a.transfer)))&&
          [a.start,a.end,a.index].every(Number.isInteger)&&a.start>=0&&a.start<a.end&&
          a.end<chart(route).stages.length&&a.index>=0&&a.index<route.points.length-1&&
          fleet(groupFor(route)).some(h=>h.id===a.ship.id)&&[a.at,a.lat,a.lon,a.epoch,a.heading,a.speed].every(Number.isFinite)){
@@ -246,10 +263,10 @@ export function openNorth(T,tools){
     for(const k of ['formation','role','mode','manual','weather','phenomenon','rate'])$(k).value=opts[k];
     for(const k of ['easy','permit'])$(k).value=opts[k]?'yes':'no';
     for(const k of ['lightSnow','water'])$(k).checked=opts[k];
-    put('areaTitle',names[group]);put('expGuide',route.note+(region==='cu'?'　© OpenStreetMap contributors · ODbL':''));
+    put('areaTitle',names[group]);put('expGuide',route.note+(['cu','me'].includes(region)?'　© OpenStreetMap contributors · ODbL':''));
     $('nordicSource').hidden=region!=='no';
     $('gulfSource').hidden=!route.gulf;
-    put('expCaution',(route.gulf?'岸壁・係留・接続は模擬　水深は資料参照':'地形・航路・交通は模擬')+'　実航海不可　GSHHG · GEBCO'+(region==='cu'?' · © OpenStreetMap contributors · ODbL':''));
+    put('expCaution',(route.gulf?'岸壁・係留・接続は模擬　水深は資料参照':'地形・航路・交通は模擬')+'　実航海不可　GSHHG · GEBCO'+(['cu','me'].includes(region)?' · © OpenStreetMap contributors · ODbL':''));
     put('expRule',region==='no'?nordicRule(route):route.gulf?gulfNote:polar(region)?notes[region]+' '+iceLaw(region)+'　初めての航海には9月がおすすめです。冬は海峡が閉じることがあります。':notes[region]);
     put('expPorts',ports.filter(p=>p.region?groupFor(p)===group:track.points.some(q=>offset(p,q).d<150000))
       .map(p=>[p.name,posText(p),p.note].filter(Boolean).join('　')).join('\n')||'岸壁と水深は未確認。入港位置は模擬用です。');
@@ -317,7 +334,12 @@ export function openNorth(T,tools){
     put('departNorth',locked?'準備中…':!changed&&ice?'おすすめ設定で出航':'この設定で出航');
     $('loadTrip').disabled=locked;
     const port=portFor(opts);
-    $('dockSetup').hidden=!port;
+    const canLoad=hasOilBerth(st);
+    if(canLoad)put('oilSite',st.id==='me-yanbu'?'ヤンブー沖の模擬桟橋　原油27万t・荷役は約21時間（初期2,000倍）':'ラス・タヌラ沖の模擬桟橋　原油27万t・荷役は約21時間（初期2,000倍）');
+    $('gulfReception').hidden=!gulfTrip(st);
+    $('oilSetup').hidden=!canLoad;
+    $('oilStart').disabled=!canLoad||$('departNorth').disabled;
+    $('dockSetup').hidden=!port||canLoad;
     if(port){
       const buoy=port.kind==='loop';
       const unavailable=port.gulf&&opts.start?'最初の出航地を選んでください。':apronIssue(port,v);
@@ -405,6 +427,10 @@ export function openNorth(T,tools){
       for(const k of ['lat','lon','at','epoch','heading','order','speed','helm','rudder','yaw','driftX','driftZ','snow','icing','elapsed','index','pilot','rate','segment','weather','phenomenon','season','rejoining','pivoting','heel','windage','addedMass']){
         if(typeof a[k]===typeof base[k])base[k]=a[k];
       }
+      if(hasOilBerth(base)&&saved.transfer&&isCargoRecord(saved.transfer)){
+        base.transfer={...saved.transfer};
+        if(secured(base)){base.pilot=false;base.order=base.speed=base.helm=base.rudder=0;}
+      }
       if(v.id==='windlng'&&typeof a.wing?.armed==='boolean'){
         base.wing.armed=a.wing.armed;
         for(const [key,lo,hi]of [['extent',0,1],['angle',-90,90],['leeway',-.35,.35]]){
@@ -419,6 +445,7 @@ export function openNorth(T,tools){
   if(saved&&!resumeEntry)put('tripError','現在の海域では記録を復元できません。');
   if(requested?.mode==='dock')$('dockStart').focus();
   if(resumeEntry)queueMicrotask(()=>launch(resumeEntry.base));
+  else if(requested?.mode==='oil'&&['me-japan','me-yanbu'].includes(planned.id))queueMicrotask(()=>launch(null,false,true));
   $('gulfPanama').onclick=()=>{
     const id=s&&panamaHandoff(s,track);
     if(id)tools.openPanama(id);
@@ -435,7 +462,29 @@ export function openNorth(T,tools){
     $('turn').disabled=s.pilot;$('midTrip').disabled=s.pilot;
     put('expPause',s.paused?'再開':'一時停止');$('expRate').value=s.rate;
   }
+  function cargoPanel(){
+    const show=secured(s);
+    $('oilHUD').hidden=!show;
+    if(!show)return;
+    const p=oilStatus(s);
+    const fmt=n=>Math.round(n).toLocaleString('en-US');
+    put('oilStage',transferLabels[p.phase]);
+    put('oilTons',fmt(p.tonnes)+' / 270,000 t');
+    $('oilLevel').value=p.fraction;
+    $('castOff').hidden=p.phase!=='ready';
+    $('castOff').disabled=s.paused;
+    const left=Math.ceil(p.timeLeft/60);
+    put('oilTime',p.timeLeft?'残り約 '+Math.floor(left/60)+' h '+(left%60)+' min':'');
+    put('oilFlow',p.phase==='ready'?'':fmt(p.tonnesHour)+' t/h');
+  }
   function info(w,i){
+    cargoPanel();
+    const notice=straitNotice(s);
+    $('straitAlert').hidden=!notice;
+    if(notice)put('straitAlert',notice);
+    $('gulfTraffic').hidden=!gulfTrip(s);
+    $('gulfRights').hidden=!gulfCount(s);
+    if(gulfTrip(s))put('gulfTraffic',gulfCount(s)?'初期配置 Open Waters AIS（ODbL）＋模擬交通':'模擬交通（AIS初期配置なし）');
     $('expRateGuard').hidden=!s.rateReason;
     if(s.rateReason)put('expRateGuard','適用 '+s.appliedRate+'倍　'+s.rateReason+'で自動減速中');
     $('wingHUD').hidden=s.ship.id!=='windlng';
@@ -444,7 +493,7 @@ export function openNorth(T,tools){
       put('wingSwitch',s.wing.armed?'帆を格納':s.wing.reason?'外洋で自動展開':'帆を展開');
       $('wingSwitch').setAttribute('aria-pressed',String(s.wing.armed));
     }
-    put('expLocation',regions[groupFor(track.route)]+'　'+s.segment);
+    put('expLocation',(s.id==='me-japan'||s.id==='me-yanbu')?(s.done?s.goal:s.segment+' → '+s.goal):regions[groupFor(track.route)]+'　'+s.segment);
     put('expTime',utc(s.epoch));put('expPos',posText(s)+'　水深未確認');
     put('expWx',fmtWx(w)+'　波 '+w.wave.toFixed(1)+' m　視程 '+(w.visibility/1000).toFixed(1)+' km');
     put('expIce',i?fmtIce(i)+'　'+i.status:packText(w.pack));
@@ -495,13 +544,22 @@ export function openNorth(T,tools){
   function advanceVoyage(wall){
     const dt=wall*s.rate;
     const before={lon:s.lon,lat:s.lat,epoch:s.epoch};
-    const assisted=!!s.dock;
+    const loadingOil=secured(s),assisted=!!s.dock;
+    if(loadingOil){
+      const cap=s.transfer.leaving?20:rates.at(-1);
+      s.appliedRate=Math.min(s.rate,cap);s.rateReason=s.rate>cap?'離桟中':'';
+      advanceCargo(s,wall*s.appliedRate);
+      if(!secured(s)){
+        assistControls();setHelm();lastUI=lastMap=0;
+        message('離桟・前進 4 kt　手動操船中');
+      }
+    }
     if(assisted){
       s.appliedRate=s.rate;s.rateReason='';
       stepBerth(s,dt);
       if(!s.dock)finishAssist();
     }
-    const {w,ice}=assisted?sampleState(s,feeds):voyageFrame(s,track,feeds,wall);
+    const {w,ice}=assisted||loadingOil?sampleState(s,feeds):voyageFrame(s,track,feeds,wall);
     if(assisted&&s.ship.id==='windlng')wingStep(s,w,dt,ports);
     if(s.ghostSelf&&s.epoch>before.epoch){
       const delta=offset(before,s),seconds=(s.epoch-before.epoch)/1000;
@@ -572,17 +630,21 @@ export function openNorth(T,tools){
       chartView($('expMini'),track,s,full?0:[.5,1.5,5,20,80,300][zoom],true,true,ice);lastMap=now;
     }
   }
-  async function launch(resume,docking=false){
+  async function launch(resume,docking=false,loadOil=false){
     if(locked||signal.aborted)return;
     locked=true;$('expSetup').inert=true;check();
     try{
       await loading;
       if(signal.aborted)return;
-      if(!landReady){retryLaunch=[resume,docking];return;}
+      if(!landReady){retryLaunch=[resume,docking,loadOil];return;}
       const st=resume??embark(opts,track);
       st.rate=savedRate(st.rate)??1;
       if(st.dock)st.rate=Math.min(20,st.rate);
       if(!resume&&!docking&&manualStart)st.pilot=false;
+      if(loadOil){
+        if(resume||docking||!beginTransfer(st))return;
+        st.rate=2000;
+      }
       if(resume)st.ship=opts.ship; // Restore the current catalogue entry, not stale dimensions.
       if(!resume&&(limits(opts,track).error||sampleState(st,feeds).ice?.blocked))return;
       if(docking){
@@ -590,9 +652,12 @@ export function openNorth(T,tools){
         if(!plan||plan.error){message(plan?.error||'岸壁データを取得できません。');return;}
         startBerth(st,plan);
       }
+      const departure=!resume&&gulfTrip(st)?readDeparture(st.id):null;
       scene=await newScene(T,tools,$('expSea'),$('expPrecip'),st,$('tripQuality').value);
+      const cells=departure?await departure:[];
       if(signal.aborted){closeScene();return;}
-      s=st;ghostShip={...s.ship,model:shape(s.ship)};
+      if(cells.length)placeGulf(st,cells);
+      s=st;$('expSail').classList.toggle('oilVoyage',s.id==='me-japan'||s.id==='me-yanbu'||hasOilBerth(s));ghostShip={...s.ship,model:shape(s.ship)};
       $('oceanGhost').hidden=!!s.ship.patrol;
       if(s.ship.patrol)ghosts.terminate();
       assistControls();
@@ -615,16 +680,23 @@ export function openNorth(T,tools){
       locked=false;$('expSetup').inert=false;check();if(!s&&performance.now()<until)put('tripError',radio);
     }
   }
+  $('oilStart').onclick=()=>launch(null,false,true);
+  $('castOff').onclick=()=>{
+    if(!letGo(s))return;
+    sailing.reset();assistControls();setHelm();lastUI=0;
+  };
   $('departNorth').onclick=()=>launch();
   $('dockStart').onclick=()=>launch(null,true);
   function assistControls(){
     const active=!!s.dock;
     $('expSail').classList.toggle('docking',active);
     $('dockHUD').hidden=!active;
-    $('manualHelm').hidden=$('pilotToggle').hidden=active;
-    $('dockAssist').hidden=active||!availableBerths(s,ports).length;
+    const oil=secured(s);
+    $('manualHelm').hidden=$('pilotToggle').hidden=active||oil;
+    $('dockAssist').hidden=active||oil||!availableBerths(s,ports).length;
+    cargoPanel();
     $('expPause').disabled=false;
-    for(const o of $('expRate').options)o.disabled=active&&+o.value>20;
+    for(const o of $('expRate').options)o.disabled=(active||oil&&s.transfer.leaving)&&+o.value>20;
     put('dockCam','接続を見る');
   }
   function finishAssist(){
@@ -633,7 +705,7 @@ export function openNorth(T,tools){
     message(s.alert||'手動操船に戻りました。機関と舵で自由に航行できます。');
   }
   $('dockAssist').onclick=()=>{
-    if(!s||s.dock)return;
+    if(!s||s.dock||secured(s))return;
     const d=assistBerth(s,ports,track);
     if(d.error){message(d.error);lastUI=0;return;}
     sailing.reset();s.paused=false;
@@ -661,7 +733,7 @@ export function openNorth(T,tools){
     refresh(s,true);lastUI=0;
   };
   $('expRate').onchange=()=>{s.rate=savedRate(+$('expRate').value)??1;lastUI=0;};
-  $('expPause').onclick=()=>{sailing.reset();s.paused=!s.paused;setHelm();};
+  $('expPause').onclick=()=>{sailing.reset();s.paused=!s.paused;setHelm();cargoPanel();};
   $('saveTrip').onclick=()=>{
     try{
       saveShipValue(storage,JSON.stringify({version:1,state:s,options:opts}));
@@ -688,6 +760,7 @@ export function openNorth(T,tools){
     lastUI=0;
   };
   $('pilotToggle').onclick=()=>{
+    if(secured(s))return;
     delete s.hold;
     if(s.done)return;
     if(s.pilot){s.pilot=false;s.rejoining=false;s.helm=0;
@@ -708,7 +781,7 @@ export function openNorth(T,tools){
   window.addEventListener('keydown',e=>{
     if(!s||$('ghostEnd').open||e.target?.matches('input,select')||e.metaKey||e.ctrlKey||e.altKey)return;
     if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Space'].includes(e.code))return;
-    if(s.dock&&e.code!=='Space')return;
+    if((s.dock||secured(s))&&e.code!=='Space')return;
     if(e.code==='Space')$('expPause').click();
     else{
       const power=['ArrowUp','ArrowDown'].includes(e.code);

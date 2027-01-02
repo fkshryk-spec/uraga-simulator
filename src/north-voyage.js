@@ -31,6 +31,7 @@ function civilFleet(region){
   if(region==='me')return [
     {id:'shortsea',name:'沿岸貨物船',length:56,beam:10,draft:3.5,speed:12,model:'jpCoaster'},
     ...civilFleet('gulf').filter(v=>v.id!=='crude'),
+    {...civilFleet('gulf').find(v=>v.id==='vlcc'),id:'vlccBlack',name:'超大型原油船330m級・黒色船体'},
     {...windLNG},
     {id:'suezmax',name:'スエズマックス原油船',length:274,beam:48,draft:16,speed:15,model:'tanker'},
     {id:'aframax',name:'アフラマックス原油船',length:245,beam:44,draft:14.7,speed:15,model:'tanker'},

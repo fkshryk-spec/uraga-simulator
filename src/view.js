@@ -440,7 +440,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     body.userData.drawTier=draw?.tier;
     // The first placement can start a model request after the frame's pending check.
     // Keep the stationary departure preview drawing until the hull can be swapped.
-    if(b.spec.cadet){
+    if(b.spec.cadet||b.spec.model==='pinnace'){
       if(cadets.apply(body,b,distance,!shipDetail))streaming=true;
     }else if(b.spec.coastKey&&distance!==null){
       if(!renderer.compat&&patrol.apply(body,b.spec,Math.hypot(camera.position.x-b.x,camera.position.y,camera.position.z-b.z),detail===3))streaming=true;
@@ -856,17 +856,19 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       camera.fov=optics===1?normal:opticFov(normal,optics);
     } else {
       const cutter=b.spec.cutter&&!overview;
-      const yaw=h-(cutter?58:escort?28:17)*RAD+orbit;
+      const pin=cutter&&b.spec.model==='pinnace';
+      const yaw=h-(pin?73:cutter?58:escort?28:17)*RAD+orbit;
       const lowSea=sim.mode==='havana'&&civil&&!overview;
       const sailView=cutter?Math.min(1,(b.rig?.canvas||0)*4):0;
-      const a=clamp((cutter?.435:(escort||civil) ? .248 : .245)+pitch+Math.log(zoom)*.145,lowSea?-.025:.10,1.44);
+      const a=clamp((pin?.212:cutter?.435:(escort||civil) ? .248 : .245)+pitch+Math.log(zoom)*.145,lowSea?-.025:.10,1.44);
       const shortView=!overview&&canvas.clientHeight<530;
       const framing=shortView?(controls?.classList.contains('folded')?1.08:1.45):1;
-      const r=cutter?framing*(14.7+sailView*2.1)*Math.max(1,1.08/camera.aspect)*zoom:framing*(19.4*zoom+(escort?1.46*b.spec.length:civil?1.425*b.spec.length:0)*Math.sqrt(zoom))*(1+(Math.max(1,Math.min(1.6,Math.pow(1/camera.aspect,.57)))-1)*clamp(2-zoom/100,0,1));
+      const r=pin?framing*21.9*Math.max(1,.966/camera.aspect)*zoom:
+        cutter?framing*(14.7+sailView*2.1)*Math.max(1,1.08/camera.aspect)*zoom:framing*(19.4*zoom+(escort?1.46*b.spec.length:civil?1.425*b.spec.length:0)*Math.sqrt(zoom))*(1+(Math.max(1,Math.min(1.6,Math.pow(1/camera.aspect,.57)))-1)*clamp(2-zoom/100,0,1));
       const d=Math.cos(a)*r;
-      const height=.55+(escort?6:foil?5+groups.get(ownId).children[0].position.y:civil?11:0)+r*Math.sin(a);
+      const height=(pin?3.3:.55)+(escort?6:foil?5+groups.get(ownId).children[0].position.y:civil?11:0)+r*Math.sin(a);
       camera.position.set(b.x-d*Math.sin(yaw),lowSea?Math.max(3.6,height):height,b.z+d*Math.cos(yaw));
-      camera.rotation.set(-a+(cutter?-.047+.114*sailView:(escort||civil) ? -.038 : .038),-yaw,0,'YXZ');
+      camera.rotation.set(-a+(pin?0:cutter?-.047+.114*sailView:(escort||civil) ? -.038 : .038),-yaw,0,'YXZ');
       camera.fov=47;
       // Frame the whole tidal crossing on arrival. Blend to the ordinary
       // chase camera as the boat leaves, or the player rotates or zooms.
@@ -1112,7 +1114,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       const pose=poseAt(t,sim);
       const draw=projectionPool[contactQueue.length]??={};
       draw.t=pose;draw.distance=d;draw.identity=null;draw.rank=10;
-      if(shipDetail&&!t.reference&&!t.spec.cadet&&!t.spec.coastKey&&!t.workSite){
+      if(shipDetail&&!t.reference&&!t.spec.cadet&&t.spec.model!=='pinnace'&&!t.spec.coastKey&&!t.workSite){
         const identity=trafficIdentity(t,domestic);
         if(vesselLodStyle(identity)){
           draw.identity=identity;

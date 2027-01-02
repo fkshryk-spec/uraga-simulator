@@ -62,7 +62,7 @@ function modelPack(name,family='polar',format='glb'){
 function modelLoader(family,src,entry,assets){
   const result=spawnSync(binary,['src/'+src+'.js','--bundle','--format=cjs','--minify',
     '--external:three','--target=es2022','--loader:.css=text',...Object.entries(assets).map(([key,value])=>
-      '--define:'+key+'='+JSON.stringify(value))],{encoding:'utf8'});
+      '--define:'+key+'='+JSON.stringify(value))],{encoding:'utf8',maxBuffer:8*1024*1024});
   if(result.status!==0)throw result.error||Error(result.stderr);
   const notice=family==='models'?'/*\n'+read('node_modules/meshoptimizer/LICENSE.md')+'\n*/\n':'';
   // Keep esbuild's short names (including "T") out of the loader's scope.
@@ -75,7 +75,7 @@ const ships=Object.fromEntries(readdirSync('assets/fleet').filter(n=>/^[a-z0-9-]
 }));
 // Articulated school ships must keep the Blender hierarchy through decoding.
 // Share the hashed file format, but never hand a bark to the single-mesh loader.
-const cadets=Object.fromEntries(['cadetGinga','cadetSeiun','cadetNippon','cadetKaiwo'].map(key=>[key,modelPack(key,'cadets')]));
+const cadets=Object.fromEntries(['cadetGinga','cadetSeiun','cadetNippon','cadetKaiwo','pinnace'].map(key=>[key,modelPack(key,'cadets')]));
 ships.icebreaker=modelPack('icebreaker');
 for(const key of ['harborTug36','airProp','airBusiness','airTurbo','airNarrow','airWide','airQuad','airHeli','traffic','deckair',...vesselLodPacks]){
   ships[key]=modelPack(key,'vehicles');
@@ -126,6 +126,8 @@ const north=modelLoader('north','north','openNorth',{
   ATLANTIC_GLB:modelPack('atlantic','harbor'),
   WIND_LNG_MODEL:modelPack('wind-lng'),
   BREAKER_MODEL:modelPack('icebreaker'),
+  RED_SEA_RELIEF:polarPack('red-sea','document.currentScript.areaData="'+readFileSync('data/red-sea.bin.gz').toString('base64')+'";','north'),
+  STRAIT_RELIEF:polarPack('relief','document.currentScript.areaData="'+readFileSync('data/musandam.bin.gz').toString('base64')+'";','north'),
   NORTH_LAND:regionPacks
 });
 // Independent, versioned packs. No chart downloads until the chart is opened.
@@ -245,7 +247,7 @@ for(const file of readdirSync('docs/areas'))
   if(/^(polar-(icebreaker|syowa|scene|wind-lng)|crew-(scene|rescue|mooring|fittings|bunker)|vehicles-[a-zA-Z0-9-]+|ise-scene|harbor-(visit-(fleet|launch|quay|stern)|winter-tools|ise-toba|ise-irago|scene|sakura-ports|ais-white|funako|oppama|yoshikura|tender|verny|service-yard|ariake|ondo|pier|kit|materials|atlantic|coastal|osaka|supply|britain|uraga)|models-scene|surfaces-((tokyo|kanmon|kure|yokohama|chiba|uraga|haneda|gantry)-scenes|marine|navigation(-west|-world)?|landform|iceform)|fleet-[a-zA-Z0-9-]+|cadets-[a-zA-Z0-9-]+|equipment-(kit|scene)|shibaura-(loop|scene|tokyo-port)|tokyo-port-scene|tatsumi-(quay|scene)|ryukyu-(scene|yoshinobu|yoshinobu-dem|sakura-dem|sakura-nature|kagoshima|naze|kametoku|wadomari|yoron|motobu|naha))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 writeFileSync('docs/'+havana.file,harborCode);
 for(const file of readdirSync('docs/areas'))
-  if(/^(northland-(ne|nw|is|fk|cu|ak|uk|no|me|jp|af|sa|cn)|north-scene|fisheries-scene|atata-(scene|atata)|ogata-(scene|ogata)|shodoSights-scene|shodosights-sights|shodo-(scene|tonosho|ikeda|sakate|fukuda)|nagoya-(harbor|scene|sorami|kinjo|ncb|tcb|garden))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
+  if(/^(northland-(ne|nw|is|fk|cu|ak|uk|no|me|jp|af|sa|cn)|north-(scene|relief|red-sea)|fisheries-scene|atata-(scene|atata)|ogata-(scene|ogata)|shodoSights-scene|shodosights-sights|shodo-(scene|tonosho|ikeda|sakate|fukuda)|nagoya-(harbor|scene|sorami|kinjo|ncb|tcb|garden))-[a-f0-9]{16}\.js$/.test(file)&&!polarBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);
 for(const [file,body] of chartBodies)writeFileSync('docs/'+file,body);
 for(const file of readdirSync('docs/areas'))
   if(/^chart-(depth|details)-[a-f0-9]{16}\.js$/.test(file)&&!chartBodies.has('areas/'+file))unlinkSync('docs/areas/'+file);

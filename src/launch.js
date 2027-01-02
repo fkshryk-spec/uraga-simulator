@@ -42,7 +42,7 @@ export const launchParts=(items,route)=>[...items].filter(o=>!o.dataset.route||o
 // Port-specific ships are omitted entirely outside their own chart.
 const extraShip=o=>o.dataset.extra!==undefined;
 export const launchShips=(items,bonus,route)=>[...items].filter(o=>
-  (bonus||!extraShip(o))&&(!o.dataset.route||(!route&&o.value.startsWith('cutter'))||bonus&&o.dataset.route===route)&&
+  (bonus||!extraShip(o))&&(!o.dataset.route||(!route&&(o.value.startsWith('cutter')||vesselSpecs[o.value]?.cutter))||bonus&&o.dataset.route===route)&&
   !hiddenShip(route,o.value)).sort((a,b)=>pickerRank(a.value)-pickerRank(b.value));
 export function createLaunch({start,continueSailing,english,preview,prepareDeparture,prepareArea,observe,resume,checkPassage}){
   const byId=id=>document.getElementById(id);
@@ -158,6 +158,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
         <div class="launchMore">
           <button id="launchEvent" type="button"><small></small><b></b></button>
           <button type="button" id="launchExtraTitle" aria-haspopup="dialog"></button>
+          <button id="launchOil" type="button"><small></small><b></b></button>
+          <button id="launchYanbu" type="button"><small></small><b></b></button>
         </div>
       </form>
     </div>
@@ -173,6 +175,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       <div class="launchChoices">
         <button type="button" id="launchRescue"></button>
         <button type="button" id="launchCutter"></button>
+        <button type="button" id="launchPinnace"></button>
         <button type="button" id="launchTug"></button>
         <button type="button" id="launchFishing"></button>
         <button type="button" id="launchGhost"></button>
@@ -236,7 +239,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     if(!timeEdited){$('Hour').value=h;$('Minute').value=m;}
     if(!ferry&&!polar)beforeNight=null;
   }
-  const secondary=o=>o.value.startsWith("cutter")||!!(vesselSpecs[o.value]?.carrierPeriod||vesselSpecs[o.value]?.periodExtra)||/^(liner1912|escort197|escort248|escort150|escort161|escort133|opv90|transport80|transport120|lha257|escort190|usCarrier|carrier337|usCruiser|historic132|kurofune|historic263|destroyer129|destroyer118a|destroyer118b|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
+  const secondary=o=>vesselSpecs[o.value]?.cutter||o.value.startsWith("cutter")||!!(vesselSpecs[o.value]?.carrierPeriod||vesselSpecs[o.value]?.periodExtra)||/^(liner1912|escort197|escort248|escort150|escort161|escort133|opv90|transport80|transport120|lha257|escort190|usCarrier|carrier337|usCruiser|historic132|kurofune|historic263|destroyer129|destroyer118a|destroyer118b|tugPractice|anchorPractice|taura|yoshikura|pivot|harumi)/.test(o.value)||o.value.endsWith('-harumiRun');
   function section(extra){
     bonus=extra;
     set('Settings',extra?'出航準備':'浦賀水道・東京湾',extra?'Prepare to sail':'Uraga Channel · Tokyo Bay');
@@ -637,11 +640,18 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
     set('Fine','時刻・天候・画質・音を調整','Time, weather, graphics and sound');
     $('Event').firstElementChild.textContent=tr('特別編：','Special · ');
     $('Event').lastElementChild.textContent=tr('幕末航路 1860','1860 Voyage');
+    $('Oil').firstElementChild.textContent=tr('タンカー・サウジ東岸発','Tanker · East coast');
+    $('Oil').lastElementChild.textContent=tr('ホルムズから日本へ','Hormuz to Japan');
+    $('Yanbu').firstElementChild.textContent=tr('タンカー・サウジ西岸発','Tanker · West coast');
+    $('Yanbu').lastElementChild.textContent=tr('紅海から日本へ','Red Sea to Japan');
+    $('Yanbu').title=tr('ヤンブーで積み込み、紅海・アデン湾を通って日本へ','Load in Yanbu and sail to Japan via the Red Sea and Gulf of Aden');
+    $('Oil').title=tr('ラス・タヌラの積み込み桟橋から出航','Start at the loading jetty in Ras Tanura');
     set('ExtraTitle','おまけ','Extras');
     set('ViewTitle','見るだけモード','Watch');
     set('Saved','セーブ・再開','Saves');
     set('Rescue','溺者救助','Man overboard');
     set('Cutter','カッター','Rowing cutter');
+    set('Pinnace','ピンネス・4枚帆','Pinnace · Four sails');
     set('Tug','曳船を操船','Drive a tug');
     set('Y4','横須賀 Y-4','Yokosuka Y-4');
     set('Period','歴史船','Historic ships');
@@ -828,6 +838,7 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
       byId(field)?.scrollIntoView({block:'center'});
     };
   }
+  $('Pinnace').onclick=()=>locate({id:'pinnace',part:0,key:'pinnace'});
   for(const [key,target] of Object.entries({Event:'atlasEmbassy',Camera:'atlasCameras',Saved:'atlasSaves',Rescue:'rescueOpen',Cutter:'atlasCutter'})){
     $(key).onclick=()=>byId(target).click();
   }
@@ -842,6 +853,8 @@ export function createLaunch({start,continueSailing,english,preview,prepareDepar
   $('Observe').onclick=()=>{close();observe();};
   $('World').onclick=()=>{close();observe(true);};
   $('North').onclick=()=>{close();observe('north');};
+  $('Yanbu').onclick=()=>{close();observe('north',{id:'me-yanbu',mode:'oil'});};
+  $('Oil').onclick=()=>{close();observe('north',{id:'me-japan',mode:'oil'});};
   dialog.oncancel=e=>e.preventDefault();
   function locate({id,part,key,shibaura=false}){
     setupScreen();
