@@ -956,6 +956,8 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     bayRail(sim,camera,day,offset,plan,reduced||renderer.compat);
     kimitsu(sim,camera,day,offset,plan,reduced||renderer.compat);
     quayRoot.visible=!plan&&!sim.cover;
+    // Preserve close hardware on approach, in binoculars and on full quality.
+    quayRoot.userData.smallGearLOD=(reduced||canvas.dataset.quality==='light')&&camera.fov>=32&&!overview;
     quayRoot.userData.landingVisible=west.landingVisible;
     if(rescue(sim,camera,day))streaming=true;
     hose.update(sim,groups.get(ownId),groups.get(receiverId));

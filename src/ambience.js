@@ -40,7 +40,7 @@ function foilMachinery(b,sea,way){
   const opening=stable*stable*(3-2*stable);
   const transition=4*lift*(1-lift);
   const wash=(.045+.19*Math.sqrt(sea/5)+.055*way)*(1-.72*lift-.10*opening);
-  return {rpm,pulse:rpm/60,load,port,starboard,wash,lift,transition,
+  return {rpm,pulse:rpm/60,load,port,starboard,wash,lift,transition,foilKnots:knots,
     foilHz:hzFor(port),foilHz2:hzFor(starboard)*1.008,
     jetHz:460+850*load+600*lift+260*opening,
     jetGain:Math.sqrt(load)*(.108+.042*load+.07*transition+.035*opening),
@@ -100,6 +100,81 @@ function noiseBuffers(ctx){
   const pair={air,drops};
   sounds.set(ctx,pair);
   return pair;
+}
+
+// Cache only successful decodes on the shared Web Audio context. A muted,
+// paused or departed ship must never start playing from a late fetch.
+const foilBuffers=new WeakMap();
+function foilRecordings(ctx,bus){
+  if(!foilBuffers.has(ctx))foilBuffers.set(ctx,new Map());
+  const buffers=foilBuffers.get(ctx),requested=new Set(),loops=new Map();
+  const cancel=new AbortController();
+  let airborne=false,shot=null;
+  async function prepare(key){
+    if(buffers.has(key)||requested.has(key))return;
+    requested.add(key);
+    try{
+      const response=await fetch('./audio/foil-'+key+'.mp3',{signal:cancel.signal});
+      if(!response.ok)return;
+      const samples=await ctx.decodeAudioData(await response.arrayBuffer());
+      if(!cancel.signal.aborted&&samples?.duration>0)buffers.set(key,samples);
+    }catch{/* The independent synthesized layers remain available offline. */}
+  }
+  function play(key,loop){
+    if(!buffers.has(key))return null;
+    const voice=ctx.createBufferSource(),level=ctx.createGain();
+    voice.buffer=buffers.get(key);voice.loop=loop;
+    level.gain.value=loop?0:.26;
+    voice.connect(level).connect(bus);
+    voice.onended=()=>{
+      voice.disconnect();level.disconnect();
+      if(shot?.voice===voice)shot=null;
+    };
+    voice.start();
+    return {voice,level:level.gain};
+  }
+  function bed(key,value){
+    let row=loops.get(key);
+    if(value>0&&!row){
+      if(!buffers.has(key)){prepare(key);return;}
+      row=play(key,true);
+      loops.set(key,row);
+    }
+    if(row&&row.value!==value){
+      row.level.setTargetAtTime(value,ctx.currentTime,.22);
+      row.value=value;
+    }
+  }
+  function fade({voice,level}){
+    const now=ctx.currentTime;
+    level.cancelScheduledValues(now);
+    level.setTargetAtTime(0,now,.009);
+    voice.stop(now+.06);
+  }
+  function silence(){
+    airborne=false;
+    if(shot){fade(shot);shot=null;}
+    for(const row of loops.values())fade(row);
+    loops.clear();
+  }
+  function update(s,audible){
+    // The cabin recording contains both the turbine and waterjets. If either
+    // is disabled, leave only the selected synthetic layer audible.
+    if(!audible){if(airborne||shot||loops.size)silence();return;}
+    const drive=clamp(s.foilKnots/9)*Math.sqrt(s.load);
+    bed('hull',.21*drive*Math.sqrt(1-s.lift));
+    bed('flight',.19*drive*Math.sqrt(s.lift));
+    // Preload on reaching foilborne speed. A delayed decode never replays
+    // an old splash. Require full lift again before a second touchdown.
+    if(s.lift>=.95){
+      if(!airborne)prepare('landing');
+      airborne=true;
+    }else if(airborne&&s.lift<=.45){
+      airborne=false;
+      if(!shot)shot=play('landing',false);
+    }
+  }
+  return {update,stop(){cancel.abort();silence();}};
 }
 
 // One stereo mix per active voyage. All envelopes and modulation are native
@@ -166,7 +241,7 @@ export function createAmbience(ctx){
   motor.connect(filter('highpass',31)).connect(filter('lowpass',380)).connect(vibration).connect(engine);
   loop(air,.58,5.25).connect(rumble).connect(gain(2.6)).connect(engine);
   // Lazy creation keeps the regular fleet's audio footprint unchanged.
-  let foil;
+  let foil,recordings;
   function startFoil(){
     const turbines=channel(),jet=channel(),mist=gain(0);
     const rotor=(phase,offset)=>{
@@ -227,6 +302,10 @@ export function createAmbience(ctx){
       // never applying master volume twice.
       target(foil.turbines.gain,s.foilHz&&bridgeGain('foilTurbine')>0?1:0,.04);
       target(foil.jet.gain,s.foilHz&&bridgeGain('foilJet')>0?1:0,.04);
+      const audible=!!s.foilHz&&level>0&&bridgeGain('ambient')>0&&
+        bridgeGain('foilTurbine')>0&&bridgeGain('foilJet')>0;
+      if(audible&&s.foilKnots>0&&!recordings)recordings=foilRecordings(ctx,master);
+      recordings?.update(s,audible);
       if(s.foilHz){
         for(const [node,hz,demand]of [[foil.a,s.foilHz,s.port],[foil.b,s.foilHz2,s.starboard]]){
           target(node.whine.frequency,hz,.29);
@@ -244,6 +323,7 @@ export function createAmbience(ctx){
   function stop(){
     if(closed)return;
     closed=true;
+    recordings?.stop();
     const now=ctx.currentTime;
     master.gain.cancelScheduledValues(now);
     master.gain.setTargetAtTime(0,now,.012);

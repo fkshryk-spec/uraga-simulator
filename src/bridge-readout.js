@@ -134,6 +134,18 @@ export function setupGraphics({$,t,tr,view,refresh},host=globalThis){
   return update;
 }
 
+// Apply defaults only on a fresh departure. A resize or a language switch
+// must not undo panels opened deliberately during the voyage.
+export function resetSailingPanels(panels,find,phone,automatic){
+  automatic.clear();
+  for(const [id] of panels){
+    const core=id==='views'||id==='dash';
+    const panel=find(id);
+    panel.classList.toggle('folded',!core||phone);
+    panel.scrollTop=0;
+    if(core&&phone)automatic.add(id);
+  }
+}
 export function setupBridgeReadout({$,t,tr,getSim,isEnglish,openContact,refresh,view}){
   const dialog=$('instrumentPanel'),units=$('distanceUnits');
   const interior=setupBridgeInterior($('bridgeInterior'),$('interiorSession'),refresh);

@@ -1,4 +1,11 @@
 {
+  "操船画面の航路、海図、気象・AIS、時間倍率などを最初は折りたたみ、船と海面を見やすくしました。": "Route, chart, weather, AIS and time controls now start collapsed to keep the ship and water in view.",
+  "別のタブやウィンドウから戻るときの航海時間を小刻みに進めます。端末が処理を止めた場合は実時間で最大2分まで補い、手動の一時停止は維持します。": "Voyages advance in small steps when returning from another tab or window. After a suspension the game catches up by up to two minutes of real time. Manual pause stays on.",
+  "横浜・大さん橋から見える街並みと、青森・函館・ホニアラの建物分布や街路を見直しました。": "We revised the view from Osanbashi Pier in Yokohama and the streets and building layouts in Aomori, Hakodate and Honiara.",
+  "西日本の灯台周辺の地形と、近海・遠洋で異なっていたクダコ島の輪郭と起伏を見直しました。局地的な潮流や対向船の再現は未完成です。": "We refined the ground around lights in western Japan and aligned the shape and relief of Kudako Shima across coastal and ocean views. Local tidal streams and opposing traffic remain incomplete.",
+  "志布志・ヨーテボリ・カサブランカなどの模擬経路を船幅と旋回時の船首尾の動きに合わせて調整しました。一部の経路や船型では岸に重なる箇所が残ります。": "We adjusted simulated tracks in Shibushi, Gothenburg, Casablanca and other areas for ship beam and bow and stern sweep. Some tracks and ships still overlap the shore.",
+  "ジェットフォイルの艇走・翼走・着水に実際の音を加えました。貴重な録音をご提供いただき、ありがとうございます。": "Jetfoils now use real recordings of hullborne travel, foilborne travel and touchdown. Thank you for sharing these sounds.",
+  "地図で途中から出航するときに、説明の区間と実際の設定が異なる不具合を修正しました。": "The route description for a mid-route start on the map now matches the selected leg.",
   "横浜・大さん橋から浦賀水道北口までの復路を往路と分け、浦賀水道の南航側を通るようにしました。": "Departures from Osanbashi Pier in Yokohama now follow a separate route into the southbound side of the Uraga Channel.",
   "遠洋の模擬経路で標準船の幅が岸線と重なる区間を修正し、津軽海峡の大間埼沖で北航・南航の間隔を見直しました。水深や旋回余地は未確認です。": "We adjusted simulated passages where the default ship overlapped the shoreline and revised the spacing between the two tracks off Oma in the Tsugaru Strait. Depths and turning room remain unverified.",
   "タンク・サイロの表示距離を設備ごとに判定し、岸壁の詳細描画で起きるエラーを修正しました。遠景の屋根は形を保ちながら重複する頂点を減らしました。": "Tanks and silos now appear according to their individual distances from the camera. We fixed a rendering error at close range along the quays and removed duplicate vertices from distant buildings while preserving their rooflines.",

@@ -13,7 +13,8 @@ import {isIseFerry,iseStarts} from './ise-ferry.js';
 import {isSakura} from './sakura-route.js';
 import {isTane,taneShip,taneApproach,taneStarts} from './tane-route.js';
 import {nahaPart,nahaTitle,nahaTrack,yamatoPart,yamatoTitle,yamatoTrack,fitsYamato} from './naha-approach.js';
-import {atlasCatalogue,kinds,zones,fold,detailsFor,englishRows,photo,fits,sizeBand} from './atlas-index.js';
+import {northEnglish} from './north-en.js';
+import {atlasLeg,atlasCatalogue,kinds,zones,fold,detailsFor,englishRows,photo,fits,sizeBand} from './atlas-index.js';
 import {createChart} from './atlas-chart.js';
 import {atlasEnglish as englishMode,atlasText as tr,bindAtlasLabels,atlasShip,shipEnglish} from './atlas-en.js';
 import {openRecords} from './atlas-store.js';
@@ -122,8 +123,7 @@ function reviewTrack(p,mode,v){
   if(mode==='free'||!p.hasStandard)return [];
   if(p.main)return bayTrialLine(mode,v?.id);
   if(p.route&&mode==='mid'){
-    const stage=p.track.stages[Math.floor((p.track.stages.length-1)/2)];
-    return p.route.points.slice(p.track.points.indexOf(stage));
+    return p.route.points.slice(atlasLeg(p,mode).point);
   }
   if(mode==='auto'||mode==='out')return p.line;
   return [];
@@ -147,7 +147,15 @@ function uragaPlan(mode,v,p){
   const leg=!len?'':en?' · Track '+nm(len)+' NM':'・参考線 約'+nm(len)+' NM';
   return (en?'Simulated route':'模擬航路')+leg+'\n'+routes[mode][+en]+'\n'+note;
 }
-function routeLabel(p,v){
+function routeLabel(p,v,mode){
+  if(p.route&&mode==='mid'){
+    const leg=atlasLeg(p,mode),en=englishMode(),knots=Math.max(1,Math.min(12,v?.speed??12));
+    const label=name=>en?northEnglish(name):name;
+    const hours=leg.nm/knots,minutes=Math.max(1,Math.round(hours*60));
+    return [en?p.en:p.name,label(leg.from)+' → '+label(leg.to),
+      en?'Approx. '+nm(leg.nm)+' NM at '+knots+' kt · '+(hours<1?minutes+' min':nm(hours)+' h'):
+        '約 '+nm(leg.nm)+' NM　'+knots+' kt換算 '+(hours<1?minutes+'分':nm(hours)+'時間')].join('\n');
+  }
   if(shodoStart(p.id,p.part))return title(p)+'\n'+shodoNote(shodoStart(p.id,p.part),englishMode());
   if(nagoyaStart(p.id,p.part))return nagoyaGuide(nagoyaStart(p.id,p.part),englishMode());
   if(isIseFerry(p.id,p.part))return (englishMode()?p.en:p.name)+'\n'+title(p)+'\n'+(englishMode()?'Service 23.2 km · 55 min · simulated track':'公称23.2 km・55分／ゲームの経路は推定');
@@ -347,8 +355,8 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
       (englishMode()?'Simulated inbound signal · depth unverified':'入航信号は模擬・水深未確認');
     else if(regions[p.id]?.nz)$('Trip').textContent=nzHint[englishMode()?1:0];
     else if(p.main&&v)$('Trip').textContent=uragaPlan($('Start').value,v,p);
-    else if(englishMode())$('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'Simulated route\n':p.alongside?'No set route · Simulated mooring\n':'No set route · Estimated track\n')+routeLabel(p,v).split('\n').slice(1).join('\n')+(p.near>.5?'\nPort is about '+nm(p.near)+' NM from the starting waypoint':'');
-    else $('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'模擬航路\n':p.alongside?'コースなし・係留船は模擬\n':'コースなし・周辺の推定経路\n')+routeLabel(p,v).split('\n').slice(1).join('\n')+(p.near>.5?'\n区間の基準点から港まで約 '+nm(p.near)+' NM':'');
+    else if(englishMode())$('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'Simulated route\n':p.alongside?'No set route · Simulated mooring\n':'No set route · Estimated track\n')+routeLabel(p,v,$('Start').value).split('\n').slice(1).join('\n')+($('Start').value!=='mid'&&p.near>.5?'\nPort is about '+nm(p.near)+' NM from the starting waypoint':'');
+    else $('Trip').textContent=(p.kind==='view'?'':p.hasStandard?'模擬航路\n':p.alongside?'コースなし・係留船は模擬\n':'コースなし・周辺の推定経路\n')+routeLabel(p,v,$('Start').value).split('\n').slice(1).join('\n')+($('Start').value!=='mid'&&p.near>.5?'\n区間の基準点から港まで約 '+nm(p.near)+' NM':'');
     $('Plan').textContent=englishMode()?'Passage estimate & sources':'航程・根拠資料を確認';
     $('Plan').hidden=p.kind==='view';
     $('Plan').onclick=()=>{
@@ -618,9 +626,8 @@ export function mountAtlas({dialog,normal,go,observe,english,resume}){
     }
     if(p.alongside){normal({id:p.id+(v.id==='ropax'?'':'-'+v.id),part:0,key:v.id});return;}
     if(p.route){
-      const defaults={...p.defaults,ship:v};
-      if(mode==='mid')defaults.start=Math.max(0,Math.floor((p.track.stages.length-1)/2)),defaults.end=p.track.stages.length-1;
-      if(mode==='dock'&&p.route.gulf)defaults.start=0;
+      const {start,end}=atlasLeg(p,mode);
+      const defaults={...p.defaults,ship:v,start,end};
       go({id:p.id,defaults,mode});return;
     }
     const id=p.main?uragaChoices.find(r=>r.key===v.id&&r.route===(mode==='auto'?'north':mode)).scenario:p.id;

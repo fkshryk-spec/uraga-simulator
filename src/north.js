@@ -1,3 +1,4 @@
+import {voyageClock,watchVoyage} from './voyage-clock.js';
 import {oceanLabels} from './north-en.js';
 import {requestPersistence,shipKey,saveShipValue} from './device-store.js';
 import {ghostSession} from './ghost-session.js';
@@ -149,7 +150,8 @@ export function openNorth(T,tools){
   const $=id=>root.querySelector('#'+id),put=(id,value)=>labels.write($(id),value);
   let track,opts,s,scene,landReady=false,loading=Promise.resolve(),serial=0,feedID=0,currentFetch,lastFetch=0,feeds={},hits=[];
   let gulfZoom=false,solar,lights,fetchingAurora,lastSolar=-Infinity;
-  let stored=null,frame,last=0,lastUI=0,lastMap=0,zoom=2,full=false,changed=false,locked=false,radio='',until=0;
+  const sailing=voyageClock(.25);
+  let stored=null,frame,lastUI=0,lastMap=0,zoom=2,full=false,changed=false,locked=false,radio='',until=0;
   const message=text=>{radio=text;until=performance.now()+3600;};
   const record=()=>s&&!s.done?seaEntry(s,opts):null;
   const autoRecord=automatic(record,signal);
@@ -171,7 +173,7 @@ export function openNorth(T,tools){
   };
   $('ghostBack').onclick=()=>{$('ghostEnd').close();$('changeTrip').click();};
   $('ghostEnd').oncancel=e=>e.preventDefault();
-  $('ghostAgain').onclick=()=>{$('ghostEnd').close();s.rate=1;s.paused=false;setHelm();};
+  $('ghostAgain').onclick=()=>{$('ghostEnd').close();s.rate=1;sailing.reset();s.paused=false;setHelm();};
   const closeScene=()=>{ghosts.terminate();autoRecord();fetchingAurora?.abort();fetchingAurora=null;lights=null;cancelAnimationFrame(frame);scene?.dispose();scene=null;s=null;};
   signal.addEventListener('abort',()=>{++serial;currentFetch?.abort();closeScene();root.remove();},{once:true});
   function restoreButton(){
@@ -482,21 +484,16 @@ export function openNorth(T,tools){
     $('gulfPanama').hidden=!panamaHandoff(s,track);
     if(s.done){put('expRemain',s.goal+'　到着');$('expPause').disabled=true;}
   }
-  let background;
-  document.addEventListener('visibilitychange',()=>{
-    clearInterval(background);
-    if(!document.hidden||!ghosts.sharing)return;
-    background=setInterval(()=>{
-      if(!s||!document.hidden||!ghosts.sharing||s.done||s.rate!==1){clearInterval(background);return;}
-      run(performance.now(),true);
-    },300);
-  },{signal});
-  signal.addEventListener('abort',()=>clearInterval(background),{once:true});
-  function run(now,hidden=false){
+  watchVoyage(sailing,now=>{
+    if(s&&!signal.aborted)safeAdvance(now);
+  },()=>{
     if(!s||signal.aborted)return;
-    const wall=s.done||s.paused?0:Math.max(0,Math.min(.25,(now-last)/1000));last=now;
+    cancelAnimationFrame(frame);
+    lastUI=lastMap=0;
+    frame=requestAnimationFrame(run);
+  },signal);
+  function advanceVoyage(wall){
     const dt=wall*s.rate;
-    if(!s.paused&&!s.done)refresh(s);
     const before={lon:s.lon,lat:s.lat,epoch:s.epoch};
     const assisted=!!s.dock;
     if(assisted){
@@ -506,15 +503,6 @@ export function openNorth(T,tools){
     }
     const {w,ice}=assisted?sampleState(s,feeds):voyageFrame(s,track,feeds,wall);
     if(assisted&&s.ship.id==='windlng')wingStep(s,w,dt,ports);
-    if(northern(s.region)&&s.season==='today'&&!fetchingAurora&&now-lastSolar>=5*60000){
-      const c=fetchingAurora=new AbortController(),timer=setTimeout(()=>c.abort(),11000);
-      fetchAurora(c.signal).then(value=>{
-        if(c===fetchingAurora){
-          if(value.oval||!solar||Date.now()-solar.at>=20*60000)solar=value;
-          lastSolar=now;
-        }
-      }).finally(()=>{clearTimeout(timer);if(c===fetchingAurora)fetchingAurora=null;});
-    }
     if(s.ghostSelf&&s.epoch>before.epoch){
       const delta=offset(before,s),seconds=(s.epoch-before.epoch)/1000;
       s.ghostSelf.overGround={vx:delta.x/seconds,vz:delta.z/seconds};
@@ -524,13 +512,65 @@ export function openNorth(T,tools){
     if(!s.ship.patrol&&ghosts.frame(s.done?null:s,ghostShip,()=>s,s.heading*Math.PI/180,s.appliedRate??s.rate,!s.paused&&!s.done,true)){
       s.paused=true;setHelm();$('ghostEnd').showModal();
     }
-    if(hidden)return;
+    return {w,ice};
+  }
+  function updateVoyage(now){
+    const elapsed=sailing.read(now);
+    if(s.paused||s.done){
+      sailing.reset(now);
+      return advanceVoyage(0);
+    }
+    refresh(s);
+    let state;
+    sailing.spend(elapsed,wall=>{
+      state=advanceVoyage(wall);
+      return !s.paused&&!s.done;
+    });
+    return state??advanceVoyage(0);
+  }
+  function safeAdvance(now){
+    try{return updateVoyage(now);}
+    catch(error){
+      if(!s.paused)console.error('Ocean voyage paused',error);
+      s.paused=true;sailing.reset();setHelm();
+      message(document.documentElement.lang==='en'?'Simulation error. Voyage paused.':'操船計算エラーのため一時停止中。');
+      put('expRadio',radio);
+      return null;
+    }
+  }
+  let displayFailed=false;
+  function run(now){
+    if(!s||signal.aborted)return;
+    try{
+      if(document.hidden)return;
+      const state=safeAdvance(now);
+      if(!state)return;
+      paintVoyage(now,state);
+      displayFailed=false;
+    }catch(error){
+      if(locked)throw error; // launch handles initial WebGL failure and closes this scene
+      if(!displayFailed)console.warn('Ocean display retry',error);
+      displayFailed=true;
+      put('expRadio',document.documentElement.lang==='en'?'Display error. Retrying.':'画面更新に失敗しました。再試行します。');
+    }finally{
+      if(s&&!signal.aborted)frame=requestAnimationFrame(run);
+    }
+  }
+  function paintVoyage(now,{w,ice}){
+    if(northern(s.region)&&s.season==='today'&&!fetchingAurora&&now-lastSolar>=5*60000){
+      const c=fetchingAurora=new AbortController(),timer=setTimeout(()=>c.abort(),11000);
+      fetchAurora(c.signal).then(value=>{
+        if(c===fetchingAurora){
+          if(value.oval||!solar||Date.now()-solar.at>=20*60000)solar=value;
+          lastSolar=now;
+        }
+      }).finally(()=>{clearTimeout(timer);if(c===fetchingAurora)fetchingAurora=null;});
+    }
     lights=scene.draw(s,track,w,ice,now/1000,solar);
     if(now-lastUI>180||!lastUI){info(w,ice);lastUI=now;}
     if(now-lastMap>(full?1300:450)||!lastMap){
       chartView($('expMini'),track,s,full?0:[.5,1.5,5,20,80,300][zoom],true,true,ice);lastMap=now;
     }
-    frame=requestAnimationFrame(run);
   }
   async function launch(resume,docking=false){
     if(locked||signal.aborted)return;
@@ -567,7 +607,7 @@ export function openNorth(T,tools){
       $('tripWiper').hidden=true;put('viewTrip','船橋');
       if(resume){s.ship=opts.ship;s.paused=true;refresh(s,true);}
       setHelm();zoom=s.dock?0:track.route.gulf&&!s.start?1:2;full=false;lastMap=lastUI=until=0;
-      last=performance.now();run(last);
+      sailing.reset();run(sailing.last);
     }catch(e){
       console.error('Ocean sailing',e);closeScene();$('expSetup').hidden=false;$('expSail').hidden=true;
       message('3Dの初期化に失敗しました。ブラウザーのWebGL設定を確認してください。');
@@ -596,13 +636,13 @@ export function openNorth(T,tools){
     if(!s||s.dock)return;
     const d=assistBerth(s,ports,track);
     if(d.error){message(d.error);lastUI=0;return;}
-    s.paused=false;
+    sailing.reset();s.paused=false;
     assistControls();setHelm();zoom=d.distance>1800?3:1;full=false;lastUI=lastMap=0;
     message(d.target+'への自動接岸（模擬）　水深・他船は未確認');
   };
   $('dockLeave').onclick=()=>{
     if(!s||!releaseBerth(s))return;
-    s.paused=false;
+    sailing.reset();s.paused=false;
     if(!s.dock)finishAssist();
     else{setHelm();lastUI=until=0;}
   };
@@ -621,13 +661,13 @@ export function openNorth(T,tools){
     refresh(s,true);lastUI=0;
   };
   $('expRate').onchange=()=>{s.rate=savedRate(+$('expRate').value)??1;lastUI=0;};
-  $('expPause').onclick=()=>{s.paused=!s.paused;setHelm();};
+  $('expPause').onclick=()=>{sailing.reset();s.paused=!s.paused;setHelm();};
   $('saveTrip').onclick=()=>{
     try{
       saveShipValue(storage,JSON.stringify({version:1,state:s,options:opts}));
       requestPersistence();restoreButton();
       message('この端末に保存しました　'+nm(s.at));
-      s.paused=true;setHelm();openRecords(record);
+      sailing.reset();s.paused=true;setHelm();openRecords(record);
     }catch{message('端末に保存できません。ブラウザーの保存設定を確認してください。');}
   };
   $('changeTrip').onclick=()=>{

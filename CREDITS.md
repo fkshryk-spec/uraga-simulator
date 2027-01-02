@@ -86,3 +86,16 @@ OpenStreetMap 由来の加工データには [Open Database License 1.0](https:/
 ## 沿岸地形と船影　2027年1月2日
 
 国土地理院 [基盤地図情報に基づく標高タイル](https://maps.gsi.go.jp/development/ichiran.html)（DEM5A、DEM10B）を加工して吉信崎の地形を作成。マタンサスの灯台位置は [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（ODbL）を参照。調達資料・施設写真は形状や年代の照合用で、図版・写真・録音は収録していません。[対象と加工内容](VISUAL-SOURCES.md)を参照してください。護衛艦197m級は公表諸元に基づく独自模型で、艤装と運動特性は推定です。
+
+## ジェットフォイルの走行音
+
+ジェットフォイル走行音提供：[VENUS003（@Saphir_AIRLINES）](https://x.com/Saphir_AIRLINES) さん。艇走・翼走・着水の貴重な録音をご提供いただき、ありがとうございます。
+
+Copyright (c) 2026 VENUS003. [MIT License](LICENSE). 2027年1月2日受領。ご本人の許諾に基づき、抜粋、帯域・音量の調整、ループ又はフェード処理と符号化を行いました。対象は `assets/audio/` と `docs/audio/` の `foil-hull.mp3`、`foil-flight.mp3`、`foil-landing.mp3` です。改変・商用利用・再配布に際しては著作権表示とライセンス表示を残してください。
+
+## 港と沿岸地形の更新（2027年1月2日）
+
+- 青森・函館・ホニアラの街区は [OpenFreeMap](https://openfreemap.org/) · © [OpenMapTiles](https://openmaptiles.org/) · [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) の20261227_080001_ptを使用。建物の選択・外形と高さの近似、道路と土地利用の簡略化を行い、`data/aomori.json`、`data/hakodate.json`、`data/honiara.json` に収録。OSM由来の加工データベースは [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 。商用利用・加工・再配布時は帰属表示や継承等の条件に従ってください。
+- クダコ島周辺は国土地理院の[標高タイル DEM10B](https://maps.gsi.go.jp/development/demtile.html)と[最適化ベクトルタイル](https://github.com/gsi-cyberjapan/optimal_bvmap)を加工して作成。標高を再標本化し一部に推定の灯台基盤を設け、建物を簡略化しました。収録先は `data/west-coast.json` と `data/west-buildings.json`。[国土地理院コンテンツ利用規約](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html) に従い、利用・加工・再配布時に出典と加工を表示してください。
+- 上記の地理資料は同日取得、各地点の測量年は未確認。加工した地理データを含む配信用の地域別ファイルにも当該条件が適用されます。
+- 西日本の追加灯台周辺も同じ国土地理院標高タイルを再標本化。基礎の平場は推定で、灯高を地表高に流用していません。遠洋版クダコ島は国土交通省[国土数値情報・行政区域データ2025年版](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）を簡略化した近海版輪郭を再量子化して `assets/north/jp.gz` の該当1島に使用し、上記標高と組み合わせた描画地形を `data/kudako-inset.json` に収録。他の海岸線・標高データには [従来の個別の条件](NORTH-LAND.md) が適用されます。

@@ -8,7 +8,9 @@ export const portalJa={
   CURRENT:'現在の版',LAST:'最終更新',UPDATES:'最近の更新',RECENTLABEL:'最近の更新',HISTORY:'全更新履歴を見る',ALL:'全更新履歴',
   DELAY:'更新情報の掲載が遅れることがあります。',HELP:'遊び方を調べる',
   HINT:'遊び方が分からないときは、下の説明書のURLをAIに渡して質問できます。',
-  GUIDE:'AI向け説明書',MANUAL:'AI向け説明書を開く',RIGHTSLABEL:'権利関係',
+  GUIDE:'AI向け説明書',MANUAL:'AI向け説明書を開く',RIGHTSLABEL:'クレジットと権利関係',
+  FOILCREDIT:'ジェットフォイル走行音提供：',FOILBY:'VENUS003（@Saphir_AIRLINES）',
+  FOILTHANKS:'艇走・翼走・着水の貴重な録音をご提供いただき、ありがとうございます。',
   MIT:'MITライセンス全文',SOURCES:'出典一覧',LENGTHS:'全長表示と推定の範囲',
   EDITION:'　個人制作・α版',BACK:'上へ'
 };
@@ -22,6 +24,8 @@ export const portalEn={
   DELAY:'There may be a delay before updates appear here. ',HELP:'How to play',
   HINT:'For help, share the guide URL below with an AI assistant and ask your question.',
   GUIDE:'Guide for AI assistants (Japanese)',MANUAL:'Open the guide (Japanese)',RIGHTSLABEL:'Licensing and credits',
+  FOILCREDIT:'Jetfoil recordings by ',FOILBY:'VENUS003 (@Saphir_AIRLINES)',
+  FOILTHANKS:'Thank you for sharing the sounds of hullborne and foilborne travel and the return to the water.',
   MIT:'Read the MIT licence',SOURCES:'Sources (Japanese)',LENGTHS:'Vessel lengths and estimates (Japanese)',
   EDITION:' · Independent project · Alpha',BACK:'Back to top'
 };

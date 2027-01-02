@@ -93,3 +93,20 @@ test('The English portal translates every recent release and its accessibility t
     assert.match(page,/href="index.html"/);
   }
 });
+
+test('Jetfoil contributor is linked in Japanese and English, without embedding a third party feed',()=>{
+  const docs=renderPortal([entry],null,[]);
+  for(const lang of ['portal.html','portal-en.html']){
+    const credit=docs[lang].match(/<p id="jetfoil-credit">(.*?)<\/p>/)[1];
+    assert.ok(credit.includes('href="https://x.com/Saphir_AIRLINES"'));
+    assert.ok(credit.includes('rel="noopener noreferrer"'));
+    assert.ok(credit.includes('VENUS003')&&credit.includes('@Saphir_AIRLINES'));
+    assert.ok(credit.includes(lang==='portal.html'?'ありがとうございます':'Thank you'));
+  }
+  for(const phase of ['hull','flight','landing']){
+    const clip='audio/foil-'+phase+'.mp3';
+    const source=readFileSync('assets/'+clip);
+    assert.ok(source.length>5000&&source.length<200000);
+    assert.deepEqual(readFileSync('docs/'+clip),source);
+  }
+});

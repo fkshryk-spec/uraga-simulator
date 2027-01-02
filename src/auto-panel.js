@@ -72,6 +72,16 @@ export function autoPanel(getSim,tr,refresh){
   const root=el('div','apControl',document.getElementById('spanStack'));
   const bar=el('div','apBar',root),trigger=el('button','apToggle',bar);
   const back=el('button','apManual',bar),readout=el('div','apData',root);
+  // Passage pilots are independent of the local autopilot. Delegate to
+  // the existing track command so taking over also resets acceleration.
+  const oceanBack=el('button','apOceanManual',bar);
+  oceanBack.type='button';oceanBack.hidden=true;
+  oceanBack.onclick=()=>{
+    const sim=getSim();
+    if(!sim.ocean?.pilot||sim.ended)return;
+    document.getElementById('trackPilot').click();
+    close();refresh();update();
+  };
   const dismiss=el('button','apDismiss',bar),handover=el('div','apHandover',root);
   handover.setAttribute('role','status');
   const set=el('strong','apOrders',readout),encounter=el('div','apEncounter',readout);
@@ -126,7 +136,10 @@ export function autoPanel(getSim,tr,refresh){
       expires=performance.now()+(notice?.danger?9000:2400);
     }
     const takingOver=!!notice&&!s&&!refusal&&performance.now()<expires;
-    root.hidden=hidden||!!sim.ended||(!s&&!takingOver&&options.length===1);
+    const following=!!sim.ocean?.pilot;
+    root.hidden=hidden||!!sim.ended||(!s&&!takingOver&&!following&&options.length===1);
+    oceanBack.hidden=!following;
+    if(following)show(oceanBack,tr('航路追従中　手動へ','Tracking · Take over'));
     if(root.hidden){close();return;}
     root.classList.toggle('hasOrders',!!(s||refusal||takingOver));
     const caution=tr('試作・実航海不可','Trial · not for navigation');

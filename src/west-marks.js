@@ -1,5 +1,6 @@
 import {westMarks as inventory} from '#area-data';
 import {project} from './coordinates.js';
+import {kudakoTower} from './kudako-terrain.js';
 import {mizushimaBuoys} from './bisan-ports.js';
 import {localiseOndoTower,ondoBuoys} from './ondo-aids.js';
 
@@ -25,7 +26,7 @@ export const westVirtual=[['A',132+53/60+55/3600,34+9/60+24/3600],['B',132+55/60
 export const westernMarks=[];
 export function prepareWesternMarks(){
   if(inventory.length&&!westernMarks.length)westernMarks.push(
-    ...inventory.map(m=>projectMark(localiseOndoTower(m))),
+    ...inventory.map(m=>projectMark(kudakoTower(localiseOndoTower(m)))),
     ...mizushimaBuoys.map(projectMark),...ondoBuoys.map(projectMark),...westVirtual);
 }
 prepareWesternMarks();

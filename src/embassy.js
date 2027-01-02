@@ -4,6 +4,7 @@ import abroad from '../data/embassy-abroad.json';
 import {makeBoundary} from './embassy-boundary.js';
 import {makeScene} from './embassy-scene.js';
 import {ringsAt} from './embassy-land.js';
+import {voyageClock,watchVoyage} from './voyage-clock.js';
 import {begin,advance,remaining} from './embassy-run.js';
 import {voyages,getCourse} from './embassy-route.js';
 import {embassyRig} from './embassy-sail.js';
@@ -29,12 +30,13 @@ Object.keys(lng).forEach((id,i)=>$('vessel').add(new Option(names[i]+' '+lng[id]
 for(const o of $('rate').options){o.value=o.text;o.text='× '+Number(o.text).toLocaleString('ja-JP')}
 for(let i=-65;i<=65;i+=5)$('brace').add(new Option(i+'°',i));
 let route='mission',index=0,leg,a,out,site,rings,auto=true,playing=false,loading=false,world=false,seq=0,scene,radio;
-let boundary,completed=[],notice,frame=0,drawTime=0,lastPanel=0,lastTick=0,cameraClock=0;
+let boundary,completed=[],notice,raf=0,drawTime=0,lastPanel=0,lastTick=0,cameraClock=0;
+const clock=voyageClock(.25);
 const controls=['mode','from','ms','power','reef','brace','upwind','helm','rate'];
 const number=(id,lo,hi)=>Math.max(lo,Math.min(hi,num(id)||0));
 const degrees=n=>String((Math.round(n)+360)%360).padStart(3,'0')+'°';
 const nm=m=>(m/1852).toLocaleString('ja-JP',{maximumFractionDigits:2})+' NM';
-const pause=()=>{playing=false;set('play',leg?.rail?'陸路を進む':a?.seconds?'航行を続ける':'出航')};
+const pause=()=>{playing=false;clock.reset();set('play',leg?.rail?'陸路を進む':a?.seconds?'航行を続ける':'出航')};
 const tell=text=>{clearTimeout(notice);set('log',text);$('log').hidden=false;notice=setTimeout(()=>$('log').hidden=true,3300)};
 const id=()=>route+'-'+index;
 const place=label;
@@ -152,23 +154,36 @@ function refresh(){
     set('scale',label(leg.from)+' → '+label(leg.to)+'　'+(leg.rail?'陸路':nm(left))+'　経由点 '+a.index+' / '+leg.via.length);
   }
 }
-function draw(t){
-  const dt=Math.max(0,Math.min(.25,(t-frame)/1000));frame=t;
-  if(!loading&&a){
-    if(playing&&!leg.rail){
-      out=advance(a,leg,dt*num('rate'),input());
+function moveVoyage(t){
+  if(loading||!a||!playing||leg.rail||(site&&!boundary)){clock.reset(t);return}
+  clock.spend(clock.read(t),dt=>{
+    // At high replay rates a single tick can span an entire port.
+    const settings=input();
+    for(let left=dt*num('rate');left>0;left-=180){
+      out=advance(a,leg,Math.min(left,180),settings);
       if(out.blocked){pause();tell('推定海岸線の手前で停止しました。針路を変更してください。')}
       if(a.done)arrive();
-      if(locate()!==site)scenery().catch(fail);
+      if(locate()!==site){
+        const run=seq;
+        scenery().catch(e=>{if(run===seq)fail(e)});
+        if(site)return false; // wait for the historical shoreline
+        settings.boundary=null;
+      }
+      if(!playing)return false;
     }
+  });
+}
+function draw(t){
+  try{
+    if(document.hidden||loading||!a)return;
+    moveVoyage(t);
     if(t-lastTick>1000){radio.tick();lastTick=t}
     if(t-lastPanel>160){refresh();lastPanel=t}
     if(t-drawTime>32){
       const delta=Math.min(.25,(t-drawTime)/1000);drawTime=t;cameraClock+=delta;
       scene.draw(a,out,cameraClock,playing?delta:0);
     }
-  }
-  requestAnimationFrame(draw);
+  }catch(e){fail(e)}finally{raf=requestAnimationFrame(draw)}
 }
 $('play').onclick=async()=>{
   if(loading||a.done)return;
@@ -183,7 +198,7 @@ $('play').onclick=async()=>{
     $('black').hidden=true;return;
   }
   if(get('period')!=='historical'){$('period').value='historical';await scenery()}
-  playing=true;set('play','一時停止');
+  clock.reset();playing=true;set('play','一時停止');
 };
 $('next').onclick=()=>load(route,(index+1)%voyages[route].length);
 $('route').onchange=()=>load(get('route'),0);
@@ -239,11 +254,13 @@ $('changeScale').onclick=()=>{world=!world;refresh()};
 $('town').onclick=()=>scene.town();
 $('over').onclick=()=>scene.overhead();$('plus').onclick=()=>scene.zoom(.75);
 $('minus').onclick=()=>scene.zoom(1.33);$('reset').onclick=()=>scene.reset();
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 try{
   scene=makeScene($('sea'));
   radio=setupHistoricRadio($('radio'),()=>({lat:a.lat,lon:a.lon,seconds:a.seconds,
     speed:out.sog,heading:out.heading,id:a.rig.id,length:+lng[a.rig.id]}));
   load('mission',0);
-  requestAnimationFrame(draw);
+  watchVoyage(clock,t=>{try{moveVoyage(t)}catch(e){fail(e)}},()=>{
+    cancelAnimationFrame(raf);lastPanel=0;raf=requestAnimationFrame(draw);
+  });
+  raf=requestAnimationFrame(draw);
 }catch(e){fail(e)}

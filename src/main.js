@@ -1,3 +1,4 @@
+import {voyageClock,watchVoyage} from './voyage-clock.js';
 import {nearestNetBuoy} from './net-buoys.js';
 import {sadoSite,sadoFits,sadoStarts} from './sado-ports.js';
 import {landingPanel,beachPart} from './transport-landing.js';
@@ -18,7 +19,7 @@ import {preparePolar,applyStationForecast,createPolarPanel} from './polar-panel.
 import {readyBugle,soundBugle,silenceBugle} from './bugle.js';
 import {formatDistance,distanceScale,useDistanceFor} from './distance.js';
 import {selectContact} from './traffic-labels.js';
-import {setupBridgeReadout} from './bridge-readout.js';
+import {setupBridgeReadout,resetSailingPanels} from './bridge-readout.js';
 import {showVesselSources} from './ship-sources.js';
 import {departure,filmLength} from './departure.js';
 import {anchorPanel} from './anchor-panel.js';
@@ -34,6 +35,7 @@ import {westernMarks,prepareWesternMarks} from './west-marks.js';
 import {createAreaLoader,readPack} from './area-loader.js';
 import {makeBoat as watchBoat} from './boats.js';
 import {watchKit} from './watch-kit.js';
+import {roadstead} from './yokohama-roadstead.js';
 import * as northThree from 'three';
 import {environment as northSea,wake as northWake} from './environment.js';
 import {navigationLights} from './navigation-lights.js';
@@ -67,6 +69,7 @@ import {isTane,taneStarts,fitsTane,taneShip} from './tane-route.js';
 import {foilStage} from './jetfoil.js';
 import {inletFits,inletPart} from './uraga-inlet.js';
 import {missingHullDepth} from './depth.js';
+import {coastalStopWarning} from './safety.js';
 const ships={...shipRegister};
 import ais from 'uraga-traffic';
 import {createOptics} from './optics.js';
@@ -289,7 +292,7 @@ function run(){
       toggleHold(true);setRate(0);setClean(false);
     }
   },()=>{
-    last=performance.now();mapDirty=true;feedClock=-1;
+    sailing.reset();mapDirty=true;feedClock=-1;
   },()=>{
     if(!document.body.classList.contains('navChartOpen'))return false;
     warn('3D表示が中断しました。海図で操船を続けられます。','3D unavailable. Chart controls remain active.');
@@ -300,9 +303,10 @@ function run(){
   const manual=$('manual');
   let paused=false,bow=false,orderBase=indicated(sim.own);
   let drag=null;
-  let rate=1,visualTime=0,last=performance.now(),lastMap=-1,mapDirty=true;
+  const sailing=voyageClock();
+  let rate=1,visualTime=0,lastMap=-1,mapDirty=true;
   const aisPanel=setupAIS({getSim:()=>sim,isEnglish:()=>en});
-  aisPanel.addEventListener('close',()=>{last=performance.now();keys.clear();mapDirty=true;});
+  aisPanel.addEventListener('close',()=>{sailing.reset();keys.clear();mapDirty=true;});
   const tr=(ja,eng)=>en?eng:ja;
   const autoHUD=autoPanel(()=>sim,tr,()=>{
     orderBase=indicated(sim.own);refreshTrim();mapDirty=true;
@@ -319,11 +323,11 @@ function run(){
     onFault:error=>warn('海図を描画できず操船画面に戻りました。','Chart unavailable. Returned to helm controls.',error),
     getSim:()=>sim,coast,tr,isEnglish:()=>en,paused:()=>paused,rate:()=>rate,
     toggle:()=>toggleHold(!paused),step:stepCommand,mid:()=>helm(0),stop:()=>engine(0),
-    refresh:()=>{mapDirty=true;last=performance.now();keys.clear();}
+    refresh:()=>{mapDirty=true;sailing.reset();keys.clear();}
   });
   const panels=[
-    ['training','航行ルート','Route'],['oceanData','気象・AIS','Weather / AIS'],
-    ['chart','海域図','Chart'],['dash','操船','Controls'],
+    ['training','航路・信号旗','Route / flags'],['oceanData','気象・AIS','Weather / AIS'],
+    ['chart','海域図・海図','Chart'],['dash','操船','Controls'],
     ['views','視点','View'],['rate','時間倍率','Time scale']
   ];
   const shortcuts=new Map();
@@ -337,6 +341,11 @@ function run(){
     if(!shortcut)return;
     if(note||rate>1)shortcut.dataset.clock=(note?'⚠ ':'')+rate+'×';
     else delete shortcut.dataset.clock;
+    const fold=$('rate').querySelector('.fold');
+    if(fold){
+      if(shortcut.dataset.clock)fold.dataset.clock=shortcut.dataset.clock;
+      else delete fold.dataset.clock;
+    }
     shortcut.title=alert||tr('時間倍率','Time scale');
     shortcut.setAttribute('aria-label',[tr('時間倍率','Time scale'),alert,rate+'×'].filter(Boolean).join(' '));
   }
@@ -362,7 +371,8 @@ function run(){
       btn.setAttribute('aria-expanded',String(!folded));
       const shortcut=shortcuts.get(id);
       if(shortcut){
-        shortcut.textContent=en&&id==='oceanData'?'WX / AIS':name;
+        shortcut.textContent=id==='training'?tr('航路・旗','Route'):
+          id==='chart'?tr('海図','Chart'):id==='oceanData'?tr('気象・AIS','WX / AIS'):name;
         shortcut.setAttribute('aria-label',btn.title);
         if(id==='rate')clockStatus(closeRateNote);
         shortcut.setAttribute('aria-expanded',String(!folded));
@@ -401,12 +411,19 @@ function run(){
   }
   function fitPanels(){
     if(!narrowWindow.matches)$('dash').classList.remove('showOrders');
+    // On phones the WX drawer covers the detached contact panel. Put the
+    // same live controls in the drawer so a pinned target remains available.
+    const contact=$('bridgeReadout');
+    if(narrowWindow.matches){
+      if(contact.parentElement!==$('oceanData'))$('timeChoice').after(contact);
+    }else if(contact.parentElement===$('oceanData'))$('views').before(contact);
     for(const [id] of panels){
       if(narrowWindow.matches)foldSmall(id);
       else if(smallFolded.delete(id))$(id).classList.remove('folded');
     }
     labelPanels();
   }
+  resetSailingPanels(panels,$,narrowWindow.matches,smallFolded);
   fitPanels();narrowWindow.addEventListener('change',fitPanels);
   $('routeChoice').onclick=()=>{
     const select=$('situation');select.focus();
@@ -476,6 +493,7 @@ function run(){
             returnHome();launch.locate({id:'panama',part:0});
             $('launchShip').value=id;$('launchShip').dispatchEvent(new Event('change'));
           },
+          roadstead:(scene,decode)=>roadstead(scene,terrain,decode),
           environment:northSea,wake:northWake,navigationLights,runtime:MODEL_RUNTIME,harbor:HARBOR_PACK,fleet:FLEET_PACK,crew:CREW_PACK});
         loading.remove();
         return;
@@ -540,17 +558,14 @@ function run(){
       polar:select.value==='syowa'&&at===syowaEpoch(+$('westPart').value),
       nightFerry:select.value==='ikiTsushima'&&at===ikiEpoch(+$('westPart').value)};
     radio.reset();flow='archive';setRate(0);
-    if(narrowWindow.matches){
-      $('dash').classList.remove('showEngine');
-      fitPanels();
-    }else for(const [id] of panels){
-      if($(id).classList.contains('folded'))$(id).querySelector('.fold')?.click();
-    }
+    if(narrowWindow.matches)$('dash').classList.remove('showEngine');
+    resetSailingPanels(panels,$,narrowWindow.matches,smallFolded);
+    fitPanels();mapDirty=true;
     restart(mode);
   },continueSailing:()=>{
-    previewEpoch=null;continueAfterGoal(sim);keys.clear();toggleHold(false);last=performance.now();mapDirty=true;
+    previewEpoch=null;continueAfterGoal(sim);keys.clear();toggleHold(false);sailing.reset();mapDirty=true;
   }});
-  const tugDrill=tugExercise(cover,tr,()=>{last=performance.now();mapDirty=true;});
+  const tugDrill=tugExercise(cover,tr,()=>{sailing.reset();mapDirty=true;});
   const cargoPanel=landingPanel();
   const ambience=setupAmbience(tr);
   const updateRig=cadetPanel(()=>sim,()=>en,()=>setBow(true));
@@ -595,7 +610,7 @@ function run(){
     // The first paused frame must show motion here, not at departure.
     if(sim.west?.water)setWater(sim,sim.epoch,sim.west.water);
     orderBase=indicated(sim.own);visualTime=sim.time;
-    checkpoints.clear();checkpoints.begin();last=performance.now();lastMap=-1;feedClock=-1;
+    checkpoints.clear();checkpoints.begin();sailing.reset();lastMap=-1;feedClock=-1;
     panel();syncClock();setClean(false);toggleHold(true);mapDirty=true;
   }
   function returnHome(){
@@ -627,14 +642,15 @@ function run(){
       // The same simulation object now holds the checkpoint's VHF history.
       radio.reset();
       orderBase=ui.orderBase;visualTime=ui.visualTime;
-      last=performance.now();lastMap=-1;feedClock=-1;
+      sailing.reset();lastMap=-1;feedClock=-1;
       setRate(0);panel();syncClock();setClean(false);
       toggleHold(true);$('hold').blur();
     }
   });
   const hasModal=()=>passage.open||!!sim?.tender||$('aidPanel').open||$('instrumentPanel').open||$('graphicsPanel').open||checkpoints.isOpen()||sim.atPark||anchors.dialog.open||tugs.dialog.open||launch.isOpen()||$('voyagePanel').open||manual.open||aisPanel.open||historyPanel.open||forecastDialog.open||water.open||$('hornPanel').open||$('creditPanel').open;
-  for(const dialog of [$('instrumentPanel'),forecastDialog,water,anchors.dialog,tugs.dialog,historyPanel,$('hornPanel')])dialog.addEventListener('close',()=>{keys.clear();last=performance.now();});
+  for(const dialog of [$('instrumentPanel'),forecastDialog,water,anchors.dialog,tugs.dialog,historyPanel,$('hornPanel')])dialog.addEventListener('close',()=>{keys.clear();sailing.reset();});
   function toggleHold(on){
+    if(paused!==on)sailing.reset();
     paused=on; keys.clear();
     $('holdIcon').setAttribute('href',on?'#play':'#pause');
     $('paused').hidden=!on||manual.open||sim.ended;
@@ -850,7 +866,7 @@ function run(){
     document.body.classList.toggle('parked',sim.atPark);
     sim.driftOff=!drift;
     if(sim.west&&!drift)resetWest(sim,false,sim.epoch);
-    visualTime=0;lastMap=-1;last=performance.now();
+    visualTime=0;lastMap=-1;sailing.reset();
     // Long-range steering is also available on the AIS-enabled Cuba chart.
     const syntheticOnly=!!sim.west?.route.iseFerry||!!request.rescue||regions[id]?.long||id==='bunkerPractice';
     waiting=!syntheticOnly&&(mode==='capture'||mode==='morning')?mode:false;
@@ -901,7 +917,7 @@ function run(){
   function leavePark(){
     silenceBugle();
     sim.atPark=false;$('parkIntro').hidden=true;document.body.classList.remove('parked');
-    visualTime=filmLength;view.center();keys.clear();toggleHold(false);last=performance.now();mapDirty=true;
+    visualTime=filmLength;view.center();keys.clear();toggleHold(false);sailing.reset();mapDirty=true;
     if(!waiting&&!sim.rescue)checkpoints.begin();
   }
   clicks('leavePark',leavePark);
@@ -1002,7 +1018,7 @@ function run(){
     tideCaption();drawVoyage($('voyageMap'),sim,en);mapDirty=true;
   });
   clicks('voyageClose',()=>$('voyagePanel').close());
-  $('voyagePanel').addEventListener('close',()=>{last=performance.now();mapDirty=true;});
+  $('voyagePanel').addEventListener('close',()=>{sailing.reset();mapDirty=true;});
   function setClean(hide){
     if(hide)closePortGuide();
     if(hide)ambience.close();
@@ -1032,7 +1048,7 @@ function run(){
     $('creditPanel').scrollTop=0;
   });
   clicks('closeCredits',()=>$('creditPanel').close());
-  $('creditPanel').addEventListener('close',()=>{last=performance.now();mapDirty=true;});
+  $('creditPanel').addEventListener('close',()=>{sailing.reset();mapDirty=true;});
   clicks('hold',()=>toggleHold(!paused));
   clicks('bow',()=>setBow(true)); clicks('overhead',()=>setBow(false));
   clicks('wingPort',()=>setBow(true,false,-1));
@@ -1069,7 +1085,7 @@ function run(){
   $('map').title='標識を選んで詳細・他の場所で俯瞰 / Select a light or zoom out (M)';
   $('voyageMap').addEventListener('click',event=>openLight(event,en));
   clicks('aidClose',()=>$('aidPanel').close());
-  $('aidPanel').addEventListener('close',()=>{delete $('aidPanel').dataset.side;last=performance.now();keys.clear();mapDirty=true;});
+  $('aidPanel').addEventListener('close',()=>{delete $('aidPanel').dataset.side;sailing.reset();keys.clear();mapDirty=true;});
   clicks('routeOverlay',()=>{
     sim.hideRoutes=!sim.hideRoutes;
     pressed('routeOverlay',!sim.hideRoutes);
@@ -1432,24 +1448,8 @@ function run(){
   });
   window.addEventListener('keyup',e=>keys.delete(navKeys[e.code]));
   window.addEventListener('blur',()=>{keys.clear();});
-  // requestAnimationFrame can stop on a hidden tab. Only a player who
-  // opted into sharing keeps a 1× voyage running. Never draw or play audio.
-  let shipTimer;
   document.addEventListener('visibilitychange',()=>{
-    clearInterval(shipTimer);
-    last=performance.now();
-    if(!document.hidden)return;
-    silenceBugle();
-    if(!ghosts.sharing||rate!==1){if(!sim.ended)toggleHold(true);return;}
-    shipTimer=setInterval(()=>{
-      if(sim.own.spec.patrol||sim.tender||!document.hidden||!ghosts.sharing||sim.ended||rate!==1||observing||launch.isOpen()){
-        clearInterval(shipTimer);if(document.hidden&&!sim.ended)toggleHold(true);return;
-      }
-      const now=performance.now(),elapsed=Math.min(1,Math.max(0,(now-last)/1000));last=now;
-      const running=!paused&&!hasModal();
-      if(running)runAtRate(sim,elapsed,1,waiting||sim.rescue?null:checkpoints.log);
-      if(!sim.tender&&!sim.rescue&&!sim.ended&&ghosts.frame(sim,sim.own.spec,()=>unproject(sim.own),sim.own.heading,1,running))sim.ended='ghost';
-    },300);
+    if(document.hidden){keys.clear();drag=null;silenceBugle();if(sim.atPark)sim.filmStart=null;}
   });
   window.addEventListener('resize',()=>{view.resize();if($('voyagePanel').open)drawVoyage($('voyageMap'),sim,en);mapDirty=true;});
   clicks('lockSkip',()=>{if(releasePassage(sim)||skipLock(sim))mapDirty=true;});
@@ -1737,8 +1737,8 @@ function run(){
     }
     if(!clean)compass($('compass'),deg);
     if(!navMap.active&&!clean&&!$('chart').classList.contains('folded')&&(mapDirty||lastMap<0||
-        (sim.time-lastMap>.22||sim.signal)&&last-chartStamp>=80)){
-      chart.draw(sim,en);lastMap=sim.time;chartStamp=last;
+        (sim.time-lastMap>.22||sim.signal)&&sailing.last-chartStamp>=80)){
+      chart.draw(sim,en);lastMap=sim.time;chartStamp=sailing.last;
     }
     if(atGoal(sim)&&!sim.berthVisit&&!checkpoints.isOpen()){
       manualControl(sim,false);
@@ -1763,7 +1763,10 @@ function run(){
         ...Object.fromEntries(['ship','raft','land','air'].map(k=>[k,tr('安全のため、ここで終了しました','Stopped for safety')])) ,
         blocked:tr('進入不可の水域に入ったため中断しました','Stopped at the no-entry zone'),
         edge:tr('エリア外に出たため中断しました','Outside the simulated area')};
-      t('reason',reasons[sim.ended]);checkpoints.ending();$('ending').hidden=false;keys.clear();
+      const warning=coastalStopWarning(sim,tr);
+      $('ending').classList.toggle('coastalStop',!!warning);
+      t('reason',warning??reasons[sim.ended]);
+      checkpoints.ending();$('ending').hidden=false;keys.clear();
     }
   }
   const ghosts=ghostSession($('ghostSettings'),undefined,ghostTide);
@@ -1784,7 +1787,7 @@ function run(){
   // Always leave exactly one pending frame, even when a display callback throws.
   let frameId;
   function frame(now){
-    try{tickFrame(now);}
+    try{if(!document.hidden)tickFrame(now);}
     catch(error){
       mapDirty=true;
       warn('画面更新に失敗しました。再試行します。','Screen update failed. Retrying.',error);
@@ -1793,18 +1796,64 @@ function run(){
   function resumeFrame(){
     if(document.hidden)return;
     cancelAnimationFrame(frameId);
-    last=performance.now();keys.clear();drag=null;mapDirty=true;
+    keys.clear();drag=null;mapDirty=true;
     frameId=requestAnimationFrame(frame);
   }
-  window.addEventListener('pageshow',resumeFrame);
-  document.addEventListener('visibilitychange',resumeFrame);
+  watchVoyage(sailing,now=>{
+    if(observing||tugDrill.active||sim.atPark||sim.tender||launch.isOpen()){
+      sailing.reset(now);return;
+    }
+    try{
+      const seconds=sailing.read(now);
+      const running=canSail();
+      if(running)sailing.spend(seconds,advanceSailing);
+      else{sailing.reset(now);syncShared(false);}
+      mapDirty=true;
+    }catch(error){
+      toggleHold(true);
+      warn('操船計算エラーのため一時停止中。','Paused due to a simulation error.',error);
+    }
+  },resumeFrame);
+  function canSail(){
+    return (!sim.visit||sim.visit.solid)&&!paused&&!hasModal()&&!sim.ended&&!sim.rescue?.done;
+  }
+  function syncShared(running){
+    if(sim.ended){if(!tugDrill.assisting)ghosts.frame(null);return;}
+    if(!sim.own.spec.patrol&&!sim.tender&&!sim.rescue&&!launch.isOpen()&&ghosts.frame(sim,sim.own.spec,()=>unproject(sim.own),sim.own.heading,waiting?1:rate,running))sim.ended='ghost';
+  }
+  function advanceSailing(dt){
+    // Helm and engine remain responsive while traffic loads. Do not skip
+    // minutes at high acceleration, or log an empty traffic snapshot.
+    const activeRate=waiting?1:rate;
+    const islandPilot=(sim.mode==='ikiTsushima'||sim.mode==='ryukyu'||sim.syowa)&&sim.ocean?.pilot;
+    let limited;
+    try{limited=runAtRate(sim,dt,activeRate,waiting||sim.rescue?null:checkpoints.log);}
+    catch(error){
+      toggleHold(true);
+      warn('操船計算エラーのため一時停止中。','Paused due to a simulation error.',error);
+      return false;
+    }
+    if(limited.rate<activeRate)setRate(0,limited);
+    else if(activeRate>1&&limited.note?.[0]!==closeRateNote?.[0])clockStatus(limited.note);
+    if(sim.syowa)applyStationForecast(sim);
+    if(islandPilot&&!sim.ocean.pilot&&rate>1)setRate(0);
+    if(sim.syowa?.warning&&rate>1)setRate(0);
+    if(sim.crossing?.reason&&rate>1)setRate(0);
+    if(sim.crossing?.stop&&sim.own.throttle===0&&orderBase!==0){orderBase=0;refreshTrim();}
+    if(sim.mode==='redSea')sailConvoy(sim);
+    if(rate>=1000&&sim.ocean&&!sim.freeSailing&&!sim.ocean.fast)setRate(0);
+    visualTime+=dt*Math.min(2.5,Math.sqrt(activeRate));
+    syncShared(true);
+    return !sim.ended&&!sim.rescue?.done&&!paused;
+  }
   function tickFrame(now){
     if(!tugDrill.assisting&&(sim.own.spec.patrol||sim.tender||sim.rescue||observing||sim.atPark||launch.isOpen()||sim.ended))ghosts.frame(null);
     if(navMap.active&&(sim.ended||launch.isOpen()||sim.atPark||observing))navMap.close();
-    if(observing){marineHUD(sim,en,false);berthHUD(sim,tr,false);nahaHUD(sim,tr,false);pilotHUD.cancel();last=now;return;}
-    const activeSeconds=sim.atPark?0:Math.max(0,(now-last)/1000);last=now;
+    if(observing){marineHUD(sim,en,false);berthHUD(sim,tr,false);nahaHUD(sim,tr,false);pilotHUD.cancel();sailing.reset(now);return;}
+    const activeSeconds=sim.atPark?0:sailing.read(now);
     const dt=Math.min(.20,activeSeconds);
     if(tugDrill.active){
+      sailing.reset(now);
       const exercise=tugDrill.tick(dt);
       view.draw(exercise,false,exercise.time,en,true);
       return;
@@ -1831,7 +1880,7 @@ function run(){
       }
       leavePark();
     }
-    const running=(!sim.visit||sim.visit.solid)&&!boatFrame&&!paused&&!hasModal()&&!sim.ended;
+    const running=!boatFrame&&canSail();
     if(!running)pilotHUD.cancel();
     try{
       ambience.update(sim,running,view);
@@ -1847,33 +1896,15 @@ function run(){
           elapsed=0;frames=0;
         }
       }
-      const previousTime=sim.time;
-      // Helm and engine remain responsive while traffic loads. Do not skip
-      // minutes at high acceleration, or log an empty traffic snapshot.
-      const activeRate=waiting?1:rate;
-      const islandPilot=(sim.mode==='ikiTsushima'||sim.mode==='ryukyu'||sim.syowa)&&sim.ocean?.pilot;
-      let limited;
-      try{limited=runAtRate(sim,dt,activeRate,waiting||sim.rescue?null:checkpoints.log);}
-      catch(error){
-        toggleHold(true);
-        warn('操船計算エラーのため一時停止中。','Paused due to a simulation error.',error);
-        return;
-      }
-      if(limited.rate<activeRate)setRate(0,limited);
-      else if(activeRate>1&&limited.note?.[0]!==closeRateNote?.[0])clockStatus(limited.note);
-      if(sim.syowa)applyStationForecast(sim);
-      if(islandPilot&&!sim.ocean.pilot&&rate>1)setRate(0);
-      if(sim.syowa?.warning&&rate>1)setRate(0);
-      if(sim.crossing?.reason&&rate>1)setRate(0);
-      if(sim.crossing?.stop&&sim.own.throttle===0&&orderBase!==0){orderBase=0;refreshTrim();}
-      if(sim.mode==='redSea')sailConvoy(sim);
-      if(rate>=1000&&sim.ocean&&!sim.freeSailing&&!sim.ocean.fast)setRate(0);
-      // A change of rate within the last frame starts a new sample.
+      const previousTime=sim.time,activeRate=waiting?1:rate;
+      sailing.spend(activeSeconds,advanceSailing);
       if(!sim.ended&&rate===activeRate&&activeSeconds>0)observeRate(activeSeconds,sim.time-previousTime);
       else if(rateWall||!$('effectiveRate').hidden)observeRate(0,0);
-      visualTime+=dt*Math.min(2.5,Math.sqrt(activeRate));
-    }else if(rateWall||!$('effectiveRate').hidden)observeRate(0,0);
-    if(!sim.own.spec.patrol&&!sim.tender&&!sim.rescue&&!sim.ended&&!launch.isOpen()&&ghosts.frame(sim,sim.own.spec,()=>unproject(sim.own),sim.own.heading,waiting?1:rate,running))sim.ended='ghost';
+    }else{
+      sailing.reset(now);
+      if(rateWall||!$('effectiveRate').hidden)observeRate(0,0);
+      syncShared(false);
+    }
     const wall=Date.now();
     const second=Math.floor((sim.epoch+sim.time*1000)/1000)+Math.floor(wall/60000);
     if(feedClock!==second||mapDirty){

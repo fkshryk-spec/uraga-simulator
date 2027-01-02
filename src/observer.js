@@ -17,6 +17,7 @@ import {islandMap,islandHit,openIsland} from './island-panel.js';
 import {watchScene} from './watch-scene.js';
 import {automatic,openRecords} from './atlas-store.js';
 import {worldControls} from './world-voyage.js';
+import {voyageClock,watchVoyage} from './voyage-clock.js';
 import {withinDeadline} from './deadline.js';
 import {prepareMarks,drawMarks,watchSignals} from './watch-signals.js';
 
@@ -220,6 +221,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   }
   el('Sail').onclick=()=>{if(launchPlace)goToArea(launchPlace);};
   const pilot=sailing?worldControls(root,el,tr,spec,startHere):null;
+  const voyage=pilot?voyageClock(.25):null;
   const ease=q=>q*q*(3-2*q);
   function pitch(z){return 74*ease(clamp((z-10.8)/4.9,0,1));}
   function target(point,z,bearing,duration=1200){
@@ -236,6 +238,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     }
     const own=pilot.start({x:wrap(point.x),y:point.y});
     if(!own)return;
+    voyage.reset();at=Date.now();seconds=0;
     choose(null);paused=false;controls();
     queue(0);
     target(own,17.15,own.heading+25);
@@ -243,7 +246,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   if(pilot){
     const record=()=>pilot.record(at+seconds*1000);
     const save=automatic(record,signal);signal.addEventListener('abort',save,{once:true});
-    el('Save').onclick=()=>{paused=true;controls();openRecords(record);};
+    el('Save').onclick=()=>{voyage.reset();paused=true;controls();openRecords(record);};
     el('Refresh').hidden=true;
     el('Centre').onclick=()=>{pilot.follow(true);target(pilot.own,17.15,pilot.own.heading+25);};
     el('Reset').onclick=()=>{pilot.reset();transition=null;zoomGoal=null;choose(null);pose.zoom=13.5;pose.tilt=22;view();queue();};
@@ -278,11 +281,45 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     const mp=metres(latitude(cam.y))/cam.scale,scale=distanceScale(mp*110);
     el('Scale').innerHTML='<i style="width:'+scale.metres/mp+'px"></i>'+scale.label;
   }
+  function updateTraffic(){
+    for(const s of ships){
+      if(s.replay)continue;
+      const p=motion(s,seconds);
+      if(s.stopped==null){
+        if((s.checked??-1)<seconds&&s.sog>0&&seconds>0){
+          const lon=longitude(wrap(p.x)),lat=latitude(p.y),cuban=inCuba(lon,lat);
+          s.checked=seconds+(cuban?0:2);
+          const wet=cuban&&!s.observed
+            ?cubaClear(map.water,lon,lat,s.length,s.beam,s.cog,longitude(wrap(s.x)),latitude(s.y))
+            :map.water(lon,lat);
+          if(wet===false||restricted(lon,lat))s.stopped=seconds;
+        }
+        if(s.stopped==null)Object.assign(s,p);
+      }
+    }
+  }
+  function advanceWorld(now){
+    if(!pilot.own||paused){
+      voyage.reset(now);
+      if(pilot.own&&!document.hidden)pilot.update(0);
+      return;
+    }
+    try{
+      voyage.spend(voyage.read(now),dt=>{
+        const step=Math.min(dt*rate,duration()-seconds);
+        pilot.update(step);
+        seconds=Math.min(duration(),seconds+step);
+        updateTraffic();
+        if(seconds>=duration()){paused=true;controls();return false;}
+      });
+    }catch(error){paused=true;voyage.reset();controls();console.error(error);}
+  }
   function frame(now){
     if(signal.aborted)return;
+    if(pilot&&document.hidden){raf=requestAnimationFrame(frame);return;}
     if(atlas?.tick(now)){last=now;raf=requestAnimationFrame(frame);return;}
     const dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
-    if(pilot?.own)pilot.update(paused?0:dt*rate);
+    if(pilot)advanceWorld(now);
     if(globe&&tour>=0&&!paused&&now>=tourDue)tourStep(now);
     if(globe&&tour>=0&&paused){tourDue+=dt*1000;if(transition)transition.start+=dt*1000;}
     if(globe&&idle&&!paused&&!transition&&!chosen&&pose.zoom<3.5){
@@ -316,7 +353,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
       }
       if(zoomGoal==null){anchor=null;queue();}
     }
-    if(!paused&&(globe||result&&(ships.length||pilot?.own))){
+    if(!pilot&&!paused&&(globe||result&&ships.length)){
       seconds=Math.min(duration(),seconds+dt*rate);
       if(seconds===duration()){paused=true;controls();}
     }
@@ -328,21 +365,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
       text('Course',ok&&s.reportedCog!=null?deg(s.cog):'—');
       text('Type',tr(...labels[s.kind])+tr('（船型推定）',' (estimated)'));
     }
-    for(const s of ships){
-      if(s.replay)continue;
-      const p=motion(s,seconds);
-      if(s.stopped==null){
-        if((s.checked??-1)<seconds&&s.sog>0&&seconds>0){
-          const lon=longitude(wrap(p.x)),lat=latitude(p.y),cuban=inCuba(lon,lat);
-          s.checked=seconds+(cuban?0:2);
-          const wet=cuban&&!s.observed
-            ?cubaClear(map.water,lon,lat,s.length,s.beam,s.cog,longitude(wrap(s.x)),latitude(s.y))
-            :map.water(lon,lat);
-          if(wet===false||restricted(lon,lat))s.stopped=seconds;
-        }
-        if(s.stopped==null)Object.assign(s,p);
-      }
-    }
+    if(!pilot)updateTraffic();
     const tracked=pilot?.chase?pilot.own:follow&&chosen;
     if(!transition&&tracked&&(Math.abs(tracked.x-pose.x)+Math.abs(tracked.y-pose.y))*cam.scale>.2){
       pose.x=tracked.x;pose.y=tracked.y;view();
@@ -500,7 +523,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     result.anchor=area;notes=new Set(r.credits);
     // Refresh the viewport, not the tracked ship's clock. Preserve its motion on a camera change.
     const keep=was&&was.observed===!r.fallback&&!r.tooWide;
-    if(!keep||periodic){at=r.at;seconds=0;}
+    if(!pilot&&(!keep||periodic)){at=r.at;seconds=0;}
     if(!sailing)labelViewerReports(r.ships,keep?was:null);
     else for(const s of r.ships)if(needsLatin(s.name)){
       s.localName=s.name;
@@ -664,6 +687,7 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
   }
   el('Refresh').onclick=reset;
   el('Pause').onclick=()=>{
+    voyage?.reset();
     if(seconds>=duration()){seconds=0;for(const s of ships){s.stopped=null;s.checked=-1;}paused=false;}else paused=!paused;
     controls();
   };
@@ -800,5 +824,8 @@ function openWatch({signal,en,trackRequests,coast,home,marks,daylight,T,makeBoat
     target(pilot.own,17.15,pilot.own.heading+25);
   }
   queue(200);canvas.focus();frame(last);
+  if(pilot)watchVoyage(voyage,advanceWorld,()=>{
+    cancelAnimationFrame(raf);redraw=true;raf=requestAnimationFrame(frame);
+  },signal);
 }
 document.currentScript.areaData=openWatch;

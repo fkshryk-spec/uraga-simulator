@@ -89,7 +89,7 @@ export function ghostSession(el,signal,tideAt){
    <label style="display:flex;align-items:center;gap:6px"><input style="width:1.1em;min-width:1.1em" type="checkbox" data-ghost-local>同じブラウザー内だけで接続</label>
    <label style="display:flex;align-items:center;gap:6px"><input style="width:1.1em;min-width:1.1em" type="checkbox" data-ghost-share disabled>自船も表示する</label>
    <small data-ghost-status role="status"></small>
-   <small style="display:block;line-height:1.55">公開回線では他の参加者と出会います。「自船も表示する」は初期オフです。ブラウザー内だけの接続では船の情報を外部に送りません。どちらも手動で切断するか航海終了まで接続を続けます。自船の表示をオンにするとゲーム内の位置・向き・速度、船型・寸法、倍率、時刻、一時ID、表示名、横付け先の一時IDと係留状況を共有します。実体化した船への通常の接触で航海が終了します。共有中は等倍なら別タブに移っても航行します。</small>`;
+   <small style="display:block;line-height:1.55">公開回線では他の参加者と出会います。「自船も表示する」は初期オフです。ブラウザー内だけの接続では船の情報を外部に送りません。どちらも手動で切断するか航海終了まで接続を続けます。自船の表示をオンにするとゲーム内の位置・向き・速度、船型・寸法、倍率、時刻、一時ID、表示名、横付け先の一時IDと係留状況を共有します。実体化した船への通常の接触で航海が終了します。共有がオフでも別タブで航行が続きます。端末が処理を止めた場合は、復帰時に実時間で最大2分の経過を分割して計算します。</small>`;
   el.style.cssText='margin:8px 0;padding:10px;border:1px solid #65d3cb4d;border-radius:12px;text-align:left;line-height:1.6';
   const q=s=>el.querySelector('[data-ghost-'+s+']'),button=q('on'),local=q('local'),share=q('share'),range=q('range'),status=q('status');
   const toast=document.createElement('div');toast.className='ghostNotice';

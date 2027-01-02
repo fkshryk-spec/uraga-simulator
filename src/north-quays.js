@@ -122,6 +122,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
     const antilla=port.name==='アンティージャ',seed=port.lat*9.3+port.lon*3.74;
     const scheme=Math.floor(hash(seed)*30);
     const tanker=port.kind==='lng'||port.kind==='crude';
+    const yoko=port.name==='横浜・大さん橋';
     const cien=port.name==='シエンフエゴス';
     const industrial=!havana&&!cien&&(tanker||['container','cargo'].includes(port.kind));
     // The passenger wharves already form fingers in the Havana shoreline.
@@ -187,7 +188,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       for(const x of [-171,167])box(0x2b3436,x,-1.28,0,4.7,2.6,3.2);
     }else if(plan&&!havana){
       const n=Math.ceil(width/24),w=width/n;
-      fixtures(apron,'QuayDeck',Array.from({length:n},(_,j)=>[-width/2+(j+.5)*w,0,0,[w/24,1,plan.depth/68]]));
+      fixtures(apron,'QuayDeck',Array.from({length:n},(_,j)=>[-width/2+(j+.5)*w,0,0,[w/24,1,(yoko?10:plan.depth)/68]]));
       const posts=postXs(width);
       fixtures(apron,'QuayPad',posts.map(x=>[x,-1.2,-.44]));
       fixtures(apron,'MooringPost',posts.map(x=>[x,0,.75]));
@@ -222,7 +223,35 @@ export function waterfront(T,scene,tools,kit,snowCoat){
         width/sheds*(hall?.93:.77),small?16:30,small?7:10+hash(j+(atlantic?seed:0))*7,roofs[(j+(atlantic?scheme:0))%6]);
       box(0x676961,x,.015,barges?30:39,width/sheds*.8,.025,barges?23:small?18:33);
     }
-    if(plan&&!havana){
+    if(yoko){
+      // The long axis follows the two long OSM edges (bay.json).
+      // Retain the separate, simulated fender line used by the line handlers.
+      const deck=new T.Group(),pivot=offset(shore,{lon:139.647760,lat:35.4516785});
+      deck.position.set(pivot.x*Math.cos(theta)-pivot.z*Math.sin(theta),2.9,
+        pivot.x*Math.sin(theta)+pivot.z*Math.cos(theta));
+      deck.rotation.y=56.62*rad-theta;
+      root.add(deck);
+      const beam=(...args)=>solid(deck,...args);
+      beam(0x69675d,0,-2.2,0,484,4.4,99);
+      beam(0x344951,0,2.6,0,430,5.15,57);
+      for(const side of [-1,1]){
+        for(let i=0;i<=54;i++)beam(0xc2ceca,(i/54-.5)*430,2.6,side*28.7,.65,5.2,.65);
+        beam(0xdcdace,0,.75,side*30,432,.28,1.1);
+        for(let i=0;i<37;i++)beam(0x353535,i*13-234,-1.65,side*49.8,1.45,2.7,1.4);
+      }
+      // Broad ridges split the timber promenades and planted roof.
+      const lift=t=>7.5+4.7*Math.sin(t*Math.PI)**2+1.6*Math.cos(t*4*Math.PI);
+      for(let i=0;i<32;i++){
+        const x=440*((i+.5)/32-.5),w=440/32,u=lift(i/32),v=lift((i+1)/32);
+        for(const side of [-1,1]){
+          const panel=beam(i>10&&i<20?0x788453:0xb99f78,x,(u+v)/2-.55,side*15,w+.35,1.3,30.5);
+          panel.rotation.z=Math.atan2(v-u,w);
+          panel.rotation.x=side*.084;
+          beam(0xccc8b5,x,(u+v)*.25+1.8,side*28,w+.12,Math.max(.4,(u+v)/2-6),.65);
+        }
+      }
+      combine(deck);
+    }else if(plan&&!havana){
       const spans={GulfShed:64,CubaShed:48,PortAdmin:28,FerryHall:68,HabanaHall:48};
       const market=port.region==='jp'&&port.kind==='fishing',yard=/立神沖|崎辺/.test(port.name),bulk=port.name==='若浜・バルク';
       if(market)fixtures(apron,'Market',[[0,0,37,1]]);
@@ -398,7 +427,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
     }
     // Vary block pitch and building type. Village houses occupy smaller
     // parcels than industrial sheds. Avoid facilities on unverified water.
-    const count=cien?0:port.gulf?60:barges?75:stanley?610:city?760:canada?96:small?165:335;
+    const count=cien||yoko?0:port.gulf?60:barges?75:stanley?610:city?760:canada?96:small?165:335;
     const cols=city?39:stanley?47:canada?16:small?21:29;
     const compact=small||stanley||barges;
     for(let i=0;i<count;i++){

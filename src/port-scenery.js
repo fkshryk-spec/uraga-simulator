@@ -9,6 +9,7 @@ import {nearDocks,nearUkoBerth} from './port-zones.js';
 import {plateau,combineRoofs} from './port-plateau.js';
 import {portFittings} from './port-fittings.js';
 import {extent as sakuraGrid,sakuraDistrict} from './sakura-grid.js';
+import {occupiesAtrium} from './harbour-blocks.js';
 import {islandFrame} from './tane-harbor.js';
 import {islandFace} from './izu-coast.glsl.js';
 
@@ -163,6 +164,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
   // Leave the near grids free for detailed online cells and building footprints.
   const chart=sim.west?.route.chart;
   const ferryDistrict=sakuraDistrict(chart);
+  const reserved=occupiesAtrium(chart?.districts,project);
   const islands=chart?.ports?.filter(p=>p.taneQuay).map(p=>islandFrame(chart,p))??[];
   if(mode==='ryukyu'&&chart)islands.push(...inletFrames(chart));
   const onPier=(x,z)=>islands.some(f=>f.inside(x,z))||
@@ -423,7 +425,7 @@ export function coastal({scene,env,source,sim,coast,unproject,project,cityBlock,
       for(let j=2;j<p.length;j+=2)built.lineTo(p[j],p[j+1]);
       built.closePath();
       const {area,row}=block,[h,x,z]=row;
-      if(cuba?.occupied(x,z)||source.iragoOccupied?.(x,z)||ferryDistrict?.(x,z)||onPier(x,z)||fromLocal(x,z)||!inland(x,z))continue;
+      if(reserved?.(x,z)||cuba?.occupied(x,z)||source.iragoOccupied?.(x,z)||ferryDistrict?.(x,z)||onPier(x,z)||fromLocal(x,z)||!inland(x,z))continue;
       if((mode==='bay'||mode==='uraga')&&scene.userData.uragaCity?.occupied?.(x,z))continue;
       if(area<(detail?35:185)&&h<(detail?8:12))continue;
       if(!detail&&h<9&&area<350)continue;

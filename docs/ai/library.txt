@@ -1,6 +1,6 @@
 # 浦賀水道シミュレーター　分野別の詳細資料
 
-索引の対応版　α 01.02.0912　／　Markdown 182件
+索引の対応版　α 01.02.1003　／　Markdown 182件
 入口　https://uraga-sim-dev.github.io/uraga-simulator/llms.txt
 操作は遊び方、出航候補は海域・船一覧、変更時期は更新履歴を先に確認。ここでは質問に関係する資料だけ開く。実航海には使用不可。
 各URLは公開リポジトリの main の本文を直接指す。以後の変更で本文が索引より新しくなる場合がある。索引の版を各資料の動作確認版に読み替えない。
@@ -221,7 +221,7 @@
 | ファイル | 対象 | 状態 | 判定根拠・範囲 | 最終更新 | 整理前 | 出典等 | 推定 | 未確認 | 本文URL |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | BLENDER-AREAS.md | 海域別監査　港の建物・岸壁・標識・地形 | 古い資料 | 作業ブランチ当時の地物数。現行版の総数には使わない | 2026-12-31 | 2026-12-30 | — | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/BLENDER-AREAS.md |
-| CREDITS.md | 浦賀水道シミュレーターのデータ出典と利用条件 | 調査中 | 収録範囲・制作条件の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/CREDITS.md |
+| CREDITS.md | 浦賀水道シミュレーターのデータ出典と利用条件 | 調査中 | 収録範囲・制作条件の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-29 | 有 | 有 | 有 | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/CREDITS.md |
 | PLATEAU.md | 沿岸の建物と出典 | 調査中 | 収録範囲・制作条件の資料。現行版との全面照合は未実施 | 2026-12-31 | 2026-12-27 | 有 | — | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/PLATEAU.md |
 | PORT-TRIALS.md | 米国・欧州の16港 | 古い資料 | 当時のローカル試験。公開版の全港確認には使えない | 2026-12-31 | 2026-12-28 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/PORT-TRIALS.md |
 | SURFACES-BLENDER.md | 地面・地形・舗装・草地・雪・海氷と航路標識の描画経路 | 古い資料 | 変更前の調査を含む。現行版の描画方式を保証しない | 2026-12-31 | 2026-12-30 | 有 | 有 | — | https://raw.githubusercontent.com/uraga-sim-dev/uraga-simulator/main/SURFACES-BLENDER.md |

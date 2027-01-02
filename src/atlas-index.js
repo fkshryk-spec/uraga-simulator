@@ -199,6 +199,15 @@ export function atlasCatalogue(){
   add({uid:'world',id:'world',kind:'view',lon:145,lat:37,name:'世界マップ鑑賞',en:'World globe viewer',region:'na'});
   return all;
 }
+// Use the configured middle stage even for port pins whose default leg
+// covers only the local approach. Never change the catalogue defaults.
+export function atlasLeg(item,mode){
+  const {stages,points}=item.track;
+  const end=mode==='mid'?stages.length-1:item.defaults.end;
+  const start=mode==='mid'?Math.floor(end/2):mode==='dock'&&item.route.gulf?0:item.defaults.start;
+  const from=stages[start],to=stages[end];
+  return {start,end,from:from.name,to:to.name,nm:(to.at-from.at)/1852,point:points.indexOf(from)};
+}
 export function fits(item,key,mode='auto'){
   if(!key||item.kind==='view')return '';
   if(key.startsWith('cutter'))return '浦賀水道航路外の専用練習から選択';

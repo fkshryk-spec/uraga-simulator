@@ -1,6 +1,18 @@
 import {depthAt,depthEvidence,depthWarning} from './depth.js';
 import {unproject} from './coordinates.js';
 
+// Presentation only. Apply the same stop screen when a west-coast voyage
+// enters these waters by a different route. The bounds do not decide depth,
+// proximity or when to stop. A missing measurement remains unknown.
+export function coastalStopWarning(sim,tr){
+  if(!sim.west||(sim.ended!=='land'&&sim.ended!=='shoal'))return null;
+  const {lon,lat}=unproject(sim.own);
+  if(!(lon>=130.76&&lon<=132.85&&lat>=33.55&&lat<=34.47))return null;
+  return sim.ended==='shoal'?
+    tr('浅瀬に接近しました。安全のため停止しました。','Shallow water ahead. Simulation stopped for safety.'):
+    tr('陸岸に接近しました。安全のため停止しました。','Shore ahead. Simulation stopped for safety.');
+}
+
 export function validContact(t){
   const p=t?.spec;
   return !!p&&p.length>0&&p.length<600&&p.beam>0&&p.beam<180&&

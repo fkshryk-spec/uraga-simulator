@@ -221,6 +221,11 @@ if(/personal-traffic|ais-snapshot|<script[^>]+\bsrc=|<link[^>]+\/src\/|[?&]api_?
   throw Error('Unexpected non-public input or external script');
 mkdirSync('docs',{recursive:true});
 mkdirSync('docs/atlas',{recursive:true});
+mkdirSync('docs/audio',{recursive:true});
+for(const phase of ['hull','flight','landing']){
+  const file='audio/foil-'+phase+'.mp3';
+  writeFileSync('docs/'+file,readFileSync('assets/'+file));
+}
 for(const name of JSON.parse(read('data/atlas-photos.json'))){
   if(!/^[a-zA-Z0-9-]+$/.test(name))throw Error('Unexpected atlas asset');
   writeFileSync('docs/atlas/'+name+'.webp',readFileSync('assets/atlas/'+name+'.webp'));

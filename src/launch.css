@@ -220,6 +220,13 @@ body.launching #edgeWarning{visibility:hidden}
   #launchAreas{gap:4px}
 }
 #ending{background:#02070a!important;animation:none!important;transition:none!important;z-index:10000!important}
+/* Keep the sea fully covered, including when the optional 3D chart aid is off. */
+#ending.coastalStop{
+  background:linear-gradient(90deg,#460c17,#771e26 35%,#771e26 65%,#460c17)!important;
+  box-shadow:inset 0 0 0 5px #da5349
+}
+#ending.coastalStop .overline{color:#ffcfbd}
+#ending.coastalStop #reason{color:#fff5ee;font:700 clamp(15px,2.1vw,24px)/1.55 var(--type);padding:0 14px}
 body.parked>:not(#parkIntro,#scene,script,style),body.moored #dash button:not(.fold),body.moored #dash select{pointer-events:none}
 body.parked>:not(#parkIntro,#scene,script,style){visibility:hidden!important}
 body.moored #dash button:not(.fold),body.moored #dash select{opacity:.42}

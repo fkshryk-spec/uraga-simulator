@@ -451,13 +451,13 @@ function atSite(type,row,radius){
   return {...project(lon,lat),angle,cs:Math.cos(angle),sn:Math.sin(angle),type,row,radius,
     deckShift:loop?-9.16:0,group:null};
 }
-export function bayLandmarks(scene){
+export function bayLandmarks(scene,include=()=>true){
   const sites=[
     ...bayBridges.map(row=>atSite('bridge',row,17800)),
     ...bayIcons.map(row=>atSite('icon',row,row[5]>=200?22900:13800)),
     ...bayStacks.map(row=>atSite('stack',row,12700)),
     ...bayQuays.map(row=>atSite('terminal',row,7900))
-  ];
+  ].filter(include);
   const berths=sites.filter(s=>s.type==='terminal'&&s.row[1]!=='lights');
   const material=new T.MeshLambertMaterial({vertexColors:true});
   const chiba=chibaYard(scene,material);

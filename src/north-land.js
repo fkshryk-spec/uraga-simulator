@@ -1,5 +1,6 @@
 // GSHHG shoreline polygons and 2 arc-minute GMT/GEBCO elevations. The
 // independent regional packages, licences and calibration are in NORTH-LAND.md.
+import island from '../data/kudako-inset.json' with {type:'json'};
 const M=111195,rad=Math.PI/180,wrap=x=>x-360*Math.floor((x+180)/360);
 const key=(x,y)=>y*360+wrap(x);
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
@@ -347,6 +348,32 @@ function gradedYard(a,b){
   const t=clamp(1-distance/180);
   return t*t*(3-2*t);
 }
+// Kudako fits between two rows of the offshore DEM. Reuse the clipped
+// coastal mesh, submerged rim included, in one tile at every detail level.
+// Colour is estimated. No extra draw call, no raised offshore grid nodes.
+function addKudako(lon,lat,vertices,colors,faces,offset){
+  const {xyz}=island,k=M*Math.cos(lat*rad);
+  offset+=vertices.length/3;
+  for(let i=0;i<xyz.length;i+=3){
+    const h=xyz[i+1]/100,t=clamp((h-3)/18);
+    vertices.push((island.lon-lon+xyz[i]*1e-6)*k,h,(lat-island.lat-xyz[i+2]*1e-6)*M);
+    colors.push(.129-.066*t,.119+.029*t,.094-.038*t);
+  }
+  for(const i of island.faces)faces.push(offset+i);
+  return offset;
+}
+function insetHeight(patch,x,z){
+  const pos=patch.mesh.geometry.attributes.position,idx=island.faces;
+  for(let j=0;j<idx.length;j+=3){
+    const a=idx[j]+patch.inset,b=idx[j+1]+patch.inset,c=idx[j+2]+patch.inset;
+    const u=pos.getX(a),v=pos.getZ(a),bx=pos.getX(b)-u,bz=pos.getZ(b)-v;
+    const cx=pos.getX(c)-u,cz=pos.getZ(c)-v,d=bx*cz-bz*cx;
+    if(Math.abs(d)<1e-7)continue;
+    const f=((x-u)*cz-(z-v)*cx)/d,g=(bx*(z-v)-bz*(x-u))/d;
+    if(f>=0&&g>=0&&f+g<=1)return pos.getY(a)*(1-f-g)+pos.getY(b)*f+pos.getY(c)*g;
+  }
+  return null;
+}
 function reliefPatch(T,lon,lat,dx,dy,n,material,forms){
   const halo=Math.ceil(n*.23);
   const mask=coverage(lon,lat,dx,dy,n,halo);
@@ -431,6 +458,8 @@ function reliefPatch(T,lon,lat,dx,dy,n,material,forms){
   }
   if(n>=48)beach(T,lon,lat,dx,dy,xstep*n,zstep*n,skirt,tints,faces,points.length/3,
     tropical?[.325,.31,.205]:[.117,.112,.093]);
+  const inset=active.region==='jp'&&island.lon>lon&&island.lon<lon+dx&&island.lat<lat&&island.lat>lat-dy?
+    addKudako(lon,lat,skirt,tints,faces,points.length/3):null;
   function append(a,b){
     const data=new Float32Array(a.length+b.length);
     data.set(a);data.set(b,a.length);return new T.BufferAttribute(data,3);
@@ -446,7 +475,7 @@ function reliefPatch(T,lon,lat,dx,dy,n,material,forms){
   g.setIndex(faces);g.computeVertexNormals();
   const mesh=new T.Mesh(g,material);
   mesh.receiveShadow=true;
-  return {mesh,lon,lat,dx,dy,n};
+  return {mesh,lon,lat,dx,dy,n,inset};
 }
 
 // Sample the same triangle diagonal as the visible land mesh. This keeps
@@ -458,6 +487,10 @@ export function landMeshHeight(lon,lat){
     const {dx,dy,n,mesh}=patch;
     const u=wrap(lon-patch.lon)*n/dx,v=(patch.lat-lat)*n/dy;
     if(u<0||u>n||v<0||v>n)continue;
+    if(patch.inset!=null&&Math.abs(lon-island.lon)<.004&&Math.abs(lat-island.lat)<.004){
+      const h=insetHeight(patch,u*dx/n*M*Math.cos(patch.lat*rad),v*dy/n*M);
+      if(h!=null)return h;
+    }
     const i=Math.min(n-1,Math.floor(u)),j=Math.min(n-1,Math.floor(v));
     const f=u-i,g=v-j,a=j*(n+1)+i,b=a+n+1;
     const p=mesh.geometry.attributes.position;

@@ -13,7 +13,7 @@
     --home-x:var(--rail);--home-y:max(6px,env(safe-area-inset-top));
     --deck-edge:max(6px,env(safe-area-inset-bottom));
     --panel-y:calc(var(--home-y) + 42px);
-    --drawer-room:calc(100dvh - var(--panel-y) - var(--deck-edge) - 105px);
+    --drawer-room:calc(100dvh - var(--panel-y) - var(--deck-edge) - 132px);
     -webkit-text-size-adjust:100%;
   }
   body:not(.clean) header{
@@ -95,7 +95,7 @@
     display:grid;grid-template-columns:minmax(0,1fr) minmax(94px,35%);max-width:630px;
     align-items:center;gap:3px;padding:3px;height:auto;
   }
-  body:not(.clean) main #dash.folded :is(.fold,#instrumentOpen,#engineMetric,#groundMetric){display:none}
+  body:not(.clean) main #dash.folded :is(.fold,#instrumentOpen){display:none}
   body:not(.clean) main #dash.folded>#deckTools{
     display:flex!important;grid-column:2;grid-row:1;position:static;
     padding:0;width:100%;margin:0;
@@ -107,16 +107,16 @@
   }
   body:not(.clean) main #dash.folded #deckTools #quickEngine{background:#15465b;color:#a4faf0;border-color:#6ccdbf}
   body:not(.clean) #dash #deckTools #quickThruster:not([hidden]){display:flex;flex-direction:column;gap:1px}
-  body:not(.clean) #dash #deckTools #quickThruster.speedLocked:after{content:'≤6 kt';font-size:10px}
+  body:not(.clean) #dash #deckTools #quickThruster.speedLocked:after{content:'竕､6 kt';font-size:10px}
   body:not(.clean) #dash #deckTools #quickThruster:disabled{opacity:1;color:#b6cbd5;background:#163241;border-color:#44616c}
   body:not(.clean) #dash.driving #deckTools #quickThruster:not([aria-pressed=true]){box-shadow:inset 0 -3px #ffcc79}
   body:not(.clean) main #dash.folded:has(#quickThruster:not([hidden])){
-    grid-template-columns:minmax(0,1fr) minmax(154px,50%);
+    grid-template-columns:minmax(0,1fr) clamp(154px,44%,290px);
   }
   body:not(.clean) main #dash.folded #deckTools #quickGroup #quickThruster{
     flex:1.7 1 0;font-size:clamp(11px,3.2vw,14px);
   }
-  body:not(.clean) main #dash.folded #metrics{grid-column:1;grid-row:1;grid-template-columns:repeat(3,minmax(0,1fr))}
+  body:not(.clean) main #dash.folded #metrics{grid-column:1;grid-row:1;grid-template-columns:repeat(4,minmax(0,1fr))}
   body:not(.clean) #dash:is(.folded,.compact) #metrics,
   body:not(.clean) #dash:not(.compact) #metrics{
     display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));
@@ -148,7 +148,27 @@
     grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;
     margin-top:4px;padding:3px 0;border:0;
   }
-  body:not(.clean) #dash:is(.compact,.folded) #metrics #groundMetric{display:none}
+  body:not(.clean) main #dash:is(.compact,.folded) #metrics #groundMetric{
+    display:grid;grid-row:2;gap:0;padding:1px 0 0;margin-top:2px;font:600 10px/1.1 system-ui,sans-serif;
+  }
+  body:not(.clean) main #dash #metrics #groundMetric strong{font-size:12px}
+  body:not(.clean) main #dash #metrics #groundMetric div{gap:3px}
+  body:not(.clean) main #dash #metrics #legMetric{grid-row:3}
+  body:not(.clean) main #dash.folded #metrics :is(#courseMetric,#speedMetric:not(.exceed)) .metric-title span{font-size:0}
+  body:not(.clean) main #dash.folded #metrics #speedMetric:not(.exceed) .metric-title span:after{content:"STW";font-size:11px}
+  body:not(.clean) main #dash.folded #metrics #courseMetric .metric-title span:after{content:"HDG";font-size:11px}
+  body:not(.clean) main #dash.folded #metrics :is(#helmMetric,#engineMetric) .metric-title{
+    font-size:clamp(9px,2.5vw,11px);white-space:normal;text-align:center;
+    min-height:15px;height:auto;line-height:1.05;
+  }
+  /* The order is unsigned on the power dial. Keep REV / FWD in view. */
+  body:not(.clean) main #dash #metrics #engineMetric .metric-title{
+    flex-wrap:wrap;gap:1px 3px;height:auto;min-height:15px;
+  }
+  body:not(.clean) main #dash #metrics #engineMetric #order{
+    display:inline;position:static;font-size:10px;line-height:1.05;
+  }
+  body:not(.clean) main #dash.folded #metrics #engineMetric output :is(b,#power){font-size:clamp(12px,3.7vw,18px)}
   body:not(.clean) #dash #groundMetric div{display:flex;flex-direction:row;justify-content:center;align-items:center;gap:6px}
   body:not(.clean) #dash #groundMetric div>span>span{display:none}
   body:not(.clean) #dash #groundMetric strong{font-size:14px}
@@ -213,6 +233,8 @@
   body:not(.clean) #dash #metrics :is(.metric-title,#helmMetric .metric-title){font-size:10px}
   body:not(.clean) #dash.folded #metrics output :is(b,#power,#rud){font-size:15px}
   body:not(.clean) #dash.folded #metrics output :is(i,em,#powerUnit){font-size:10px}
+  body:not(.clean) main #dash.folded:has(#quickThruster:not([hidden])) #metrics :is(#rud,#speed,#power){font-size:12px}
+  body:not(.clean) main #dash.folded:has(#quickThruster:not([hidden])) #metrics output :is(i,em,#powerUnit){font-size:9px}
   body:not(.clean) #dash.compact.folded:has(#quickThruster:not([hidden])) #metrics #legMetric{flex-wrap:wrap;gap:1px 6px;line-height:1.05}
   body:not(.clean) #dash.compact.folded:has(#quickThruster:not([hidden])) #metrics #legMetric strong{font-size:10px}
 }

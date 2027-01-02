@@ -766,7 +766,7 @@ export function* terrainSampler({positions,indices:faces},rendered=false){
 // Break up the straight, triangulated hill silhouettes at water level.
 // These are visual canopy samples, not a survey of individual trees.
 // Use the height of the actual terrain triangle and omit developed cells.
-function* hillsideCanopy(terrain,roofs,daylight={value:1},visitWood={value:false},headland=null,ground=null){
+function* hillsideCanopy(terrain,roofs,daylight={value:1},visitWood={value:false},headland=null,ground=null,rendered=false){
   const {positions:p,indices:f}=terrain;
   const cell=(x,z)=>Math.floor(x/32)*8192+Math.floor(z/32);
   const occupied=new Set();
@@ -821,7 +821,7 @@ function* hillsideCanopy(terrain,roofs,daylight={value:1},visitWood={value:false
       if(!tile)tiles.set(key,tile={x:(ix+.5)*side,z:(iz+.5)*side,seeds:[]});
       const noise=random();
 
-      tile.seeds.push(x,ground&&x> -2500&&x<1050&&Math.abs(z+678)<1550?ground(x,z):2.1+h*1.48,z,noise);
+      tile.seeds.push(x,rendered?h:ground&&x> -2500&&x<1050&&Math.abs(z+678)<1550?ground(x,z):2.1+h*1.48,z,noise);
     }
   }
   const mat=new T.ShaderMaterial({
@@ -902,7 +902,7 @@ function advance(job,until,limit){
 import {bayTransitOccupied} from './bay-transit.js';
 import {shedOccupied} from './kimitsu-shed.js';
 
-export function makeShore(scene,terrain){
+export function makeShore(scene,terrain,rendered=false){
   const group=new T.Group(),material=facade(scene.userData.daylight);
   scene.userData.uragaCity={group,material,terrainAt:()=>ground,occupied:(x,z)=>inVerny(x,z)||martisRoof(x,z)||bayTransitOccupied(x,z)||shedOccupied(x,z)||shibauraShed(x,z)};
   group.name='浦賀・東京湾岸の建物';
@@ -923,9 +923,9 @@ export function makeShore(scene,terrain){
   });
   const coastMesh=scene.userData.coastMesh;
   const headland=coastMesh?capeForest(scene,group):null;
-  function* index(){ground=yield* terrainSampler(coastMesh??terrain,!!coastMesh);}
+  function* index(){ground=yield* terrainSampler(coastMesh??terrain,rendered||!!coastMesh);}
   function* trees(){
-    canopy=yield* hillsideCanopy(terrain,stream.rows(),scene.userData.daylight,{get value(){return !!scene.userData.woodRoot?.visible;}},headland,ground);
+    canopy=yield* hillsideCanopy(terrain,stream.rows(),scene.userData.daylight,{get value(){return !!scene.userData.woodRoot?.visible;}},headland,ground,rendered);
   }
   let indexJob=index(),treeJob;
   let lastX=Infinity,lastZ=Infinity,lastOverview,lastLow,active=false;

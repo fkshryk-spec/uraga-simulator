@@ -285,6 +285,7 @@ function harborDetail(group,land,districts,temperate,terraces){
   }
   return {update,clear,has:r=>selected.has(r)};
 }
+import {districtLayer} from './harbour-blocks.js';
 export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
   const inlets=mode==='ryukyu'?inletFrames(chart):[];
   const izu=mode==='izuRun'||mode==='sadoRun'?izuLandmarks(T,chart,group,land,coast,chart.toLocal??project):null;
@@ -325,11 +326,13 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
   let profile,profilePaint;
   // Restrict the temperate palette to the Japanese island charts.
   const detail=harborDetail(group,land,districts,!!izu||['ikiTsushima','ryukyu'].includes(mode),mode==='izuRun');
+  const blocks=chart.districts?districtLayer(T,group,chart,chart.toLocal??project,land,coast):null;
   const scenery=shoreNeighborhood(T,group,chart,mode,chart.toLocal??project,land,coast,cells);
   // Hillside homes sit on a horizontal plinth. Keep the window storeys
   // at their original height instead of stretching them down a cliff.
   const terraces=mode==='izuRun';
   function update({x,z},low,kit,camera,quayFinish,tideOffset){
+    blocks?.(camera??{x,z},low);
     scenery?.(camera??{x,z},low);
     izu?.update(camera??{x,z},low,quayFinish,{x,z},tideOffset);
     // Ground before selecting detailed GLBs, including on the first frame.
@@ -430,7 +433,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
       // Change topology, never the list of plots, at the detail boundary.
       // Reduce the tessellation of dense tiles earlier. The draw still
       // carries one transform for every real plot, also on low quality.
-      const edge=(low?2300:4500)*Math.min(1,Math.sqrt(180/rows.length));
+      const edge=(low?(chart.districts?920:2300):4500)*Math.min(1,Math.sqrt(180/rows.length));
       const far=range>edge-(district.far?160:0);
       if(far!==district.far){
         district.far=far;
@@ -444,6 +447,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
     }
   }
   update.dispose=()=>{
+    blocks?.dispose();
     detail.clear();
     for(const d of districts){
       d.mesh.geometry=d.near;d.mesh.material=d.paint;

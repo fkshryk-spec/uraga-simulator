@@ -3,6 +3,7 @@
 // Pairing crossings along the cut also preserves disconnected headlands.
 import * as T from 'three';
 import {project} from './coordinates.js';
+import {kudakoTiles} from './kudako-terrain.js';
 import {reliefPeaks,keepPeaks,rimHeight} from './relief-peaks.js';
 import {izuTerrain,izuFinish} from './izu-terrain.js';
 import {inletFrames} from './alternate-inlets.js';
@@ -85,6 +86,7 @@ function partition(geo){
   const rings=terrain.map(r=>r.map(([x,z])=>[x,z,true,true]));
   split(rings,x,z,Math.ceil((east-dx)/size)-x,Math.ceil((south-dz)/size)-z);
   izuTerrain(geo,tiles,size);
+  kudakoTiles(geo,tiles,size);
   for(const p of reliefPeaks(geo,geo.toLocal??project)){
     const tile=tiles.find(t=>p.x>t.x&&p.z>t.z&&p.x<t.x+size&&p.z<t.z+size);
     if(tile)(tile.peaks??=[]).push(p);
@@ -127,6 +129,10 @@ function terrainHeight({lon,lat,h,grids},projectPoint=project){
 // Interpolate the same grid on both sides of each split. Only physical
 // shore segments receive a below-water skirt, never the interior cuts.
 function build(tile,height,mode,detail,forms){
+  if(!detail&&tile.kudako){
+    detail=tile.kudako;
+    height=detail.sample(height);
+  }
   const xyz=[],triangles=[],grid=new Map();
   const harbour=detail?null:tile.izu;
   const block=(v,offset)=>Math.floor((v-offset)/128)*128+offset+64;

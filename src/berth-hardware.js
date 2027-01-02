@@ -62,7 +62,7 @@ export function berthHardware(root,source,layout){
     }
     buckets.clear();
   }
-  let last,ox,oz,spec,rollers,buffer,stamp=0,portable,landing;
+  let last,ox,oz,spec,rollers,buffer,stamp=0,portable,landing,lod,coast,route,visit;
   // The photographed walkway occupies one precise shoreline segment.
   // Keep the default equipment when the asset failed to load or a line
   // handling exercise actually needs the game's mooring anchors here.
@@ -136,6 +136,10 @@ export function berthHardware(root,source,layout){
   }
   function rebuild(sim){
     const b=sim.own;ox=b.x;oz=b.z;spec=b.spec;last=sim;
+    lod=root.userData.smallGearLOD;coast=sim.coast;route=sim.west?.route;visit=sim.visit;
+    // A 0.5 m post covers less than a pixel beyond ~400 m at low
+    // resolution. Keep coping, pier lines and floating fenders independent.
+    const gearRange=lod?430:980;
     pier.position.set(ox,0,oz);float.position.set(ox,0,oz);
     rollers=[];measures.length=0;
     for(const e of nearbyQuays(sim)){
@@ -148,7 +152,7 @@ export function berthHardware(root,source,layout){
       const m=Math.max(1,Math.ceil(len/12));
       for(let j=0;j<m;j++){
         const [x,z]=point((j+.5)/m);
-        if(x*x+z*z<990**2){
+        if(x*x+z*z<(lod?590:990)**2){
           const scale=len/(m*12);
           place('EdgeCap',x,h,z,yaw,scale);
           // GLB X can point with or against the measured quay segment.
@@ -158,7 +162,7 @@ export function berthHardware(root,source,layout){
       for(let j=0;j<n;j++){
         const [x,z]=point((j+.5)/n);
         if(x*x+z*z>980**2)continue;
-        place('ShorePost',x-e.nx,h,z-e.nz,yaw);
+        if(x*x+z*z<=gearRange**2)place('ShorePost',x-e.nx,h,z-e.nz,yaw);
         if(j%2===0){
           const [u,v]=point((j+.93)/n);
           rollers.push({x:u,z:v,nx:e.nx,nz:e.nz,yaw,amount:-1});
@@ -169,6 +173,7 @@ export function berthHardware(root,source,layout){
       for(let j=0;j<count;j++){
         const [x,z]=point((j+.5)/count);
         if(x*x+z*z>980**2)continue;
+        if(lod&&x*x+z*z>570**2)continue;
         place(part,x,h-level,z,yaw);
         if(j%4===2&&len/count>8){
           const [u,v]=point((j+.88)/count);
@@ -186,7 +191,9 @@ export function berthHardware(root,source,layout){
   function update(sim,offset,deploy){
     const b=sim.own;
     const useLanding=!!root.userData.landingVisible&&!atLanding((sim.mooring??sim.berthFace)?.edge);
-    if(landing!==useLanding||last!==sim||spec!==b.spec||Math.hypot(ox-b.x,oz-b.z)>150){
+    if(landing!==useLanding||lod!==root.userData.smallGearLOD||last?.own!==b||
+      coast!==sim.coast||route!==sim.west?.route||visit!==sim.visit||
+      spec!==b.spec||Math.hypot(ox-b.x,oz-b.z)>(lod?75:150)){
       landing=useLanding;
       rebuild(sim);
     }

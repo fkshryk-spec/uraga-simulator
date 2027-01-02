@@ -43,6 +43,7 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   const locations=start.region==='jp'?osakaLandmarks(T,scene,{runtime,readPack}):start.region==='uk'?britishLandmarks(T,scene,{runtime,readPack}):
     ['ak','nw','me','af'].includes(start.region)?supplyLandmarks(T,scene,{runtime,readPack}):null;
+  const yokohama=start.region==='jp'?tools.roadstead?.(scene,pack=>runtime.decode(pack,readPack)):null;
   const profiles=harbourProfiles(T,scene,start.region);
   const hokkaido=start.region==='jp'?[muroran(T,ctx),tomakomai(T,ctx)]:[];
   const surface=runtime.loadSurface();
@@ -215,6 +216,7 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
     snow.value=s.snow;icing.value=s.icing;side.value=Math.sin(w.windDir*rad-h);
     land.update(s.lon,s.lat,s.snow);
     profiles.draw(s);
+    yokohama?.(s,day,detail>=2);
     nearPort(s);pier?.draw(s,time);
     for(const district of hokkaido)district.draw({lat:s.lat,lon:s.lon,region:s.region,day},time);
     for(const {boat} of vessels.values())boat.visible=false;
@@ -288,7 +290,7 @@ export async function newScene(T,tools,canvas,glass,start,preset='auto'){
   return {draw,traffic,resetFocus:reset,focus:()=>{bridge=false;if(focus)reset();else{focus=true;zoom=1.1;yaw=start.dock.buoy?-1.36:start.dock.linesOnly?-1.05:-.42;pitch=.5;}return focus;},view:()=>{reset();look=0;tilt=start.season==='aurora'?-.11:0;return bridge=!bridge;},wiper:glassFX.wiper,
     setQuality:quality.set,
     dispose(){
-      closed=true;for(const district of hokkaido)district.dispose();players.dispose();rig?.dispose();locations?.dispose();controls.abort();profiles.dispose();land.dispose();pier?.dispose();
+      closed=true;yokohama?.dispose();for(const district of hokkaido)district.dispose();players.dispose();rig?.dispose();locations?.dispose();controls.abort();profiles.dispose();land.dispose();pier?.dispose();
       for(const {boat} of vessels.values())boat.removeFromParent();
       breakerModel?.traverse(o=>o.geometry?.dispose());
       fleet.dispose();runtime.dispose();mat.dispose();sun.shadow.dispose();

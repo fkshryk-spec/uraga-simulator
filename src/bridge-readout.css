@@ -116,10 +116,10 @@ body.clean #bridgeReadout,#bridgeReadout[hidden]{display:none}
 }
 @container orders (max-width:455px){#rotLine{display:none}}
 @media(max-width:680px),(max-height:530px){
-  main #bridgeReadout{position:absolute;width:211px;bottom:calc(100% + 6px);right:0;padding:4px 7px;font-size:11px;line-height:1.35}
-  main #bridgeReadout #targetName{font-size:12px}
-  main #bridgeReadout #contactHold{min-height:28px}
-  body:has(:is(#training,#oceanData,#views,#rate,#chart):not(.folded)) #bridgeReadout{display:none}
+  #oceanData #bridgeReadout{position:static;grid-column:1/-1;width:100%;margin:4px 0;padding:4px 7px;font-size:11px;line-height:1.35}
+  #oceanData #bridgeReadout>div{flex-wrap:wrap}
+  #oceanData #bridgeReadout #targetName{font-size:12px}
+  #oceanData #bridgeReadout #contactHold{min-height:32px}
   #dash #orders #correction select{min-width:0}
 }
 @media(max-width:680px){
@@ -127,10 +127,23 @@ body.clean #bridgeReadout,#bridgeReadout[hidden]{display:none}
   #dash #orders #correction label{display:block;text-align:center}
   #dash #orders #correction #rotLine{display:none}
 }
-@media(max-height:530px) and (min-width:681px){
-  main #bridgeReadout{position:fixed;left:var(--rail);top:var(--panel-y);bottom:auto}
+/* Show the detached contact readout only with WX/AIS. The helm and
+   automatic/manual controls are independent of these detail panels. */
+#oceanData.folded ~ main #bridgeReadout{display:none}
+#apControl #apOceanManual{color:#ffe3a2;border-color:#e8ba70a6}
+#apControl #apOceanManual:hover{color:#122232}
+#rate.folded>.fold[data-clock]::after{content:attr(data-clock);padding-left:.55em;color:#ffdb8b;font-variant-numeric:tabular-nums}
+@media(min-width:681px) and (min-height:531px) and (max-width:930px){
+  main #rate.folded>.fold[data-clock]{flex-direction:column;gap:2px;font-size:11px}
 }
-@media(max-height:440px){body:has(#dash:not(.folded)) #bridgeReadout{display:none}}
+#training.folded ~ main #dash.compact #metrics #legMetric{display:none}
+@media(min-width:681px) and (min-height:531px){
+  @container helm (min-width:710px){
+    #training.folded ~ main #dash.compact #metrics:has(#legMetric:not([hidden])){
+      grid-template-columns:1.18fr .95fr 1.25fr .98fr 1fr
+    }
+  }
+}
 @container (min-width:820px){
   #dash #lever .merchantOrder .orderWord{display:inline;font-size:11px;letter-spacing:0}
   #dash #lever .merchantOrder .abbreviated{display:none}
@@ -198,8 +211,8 @@ body.clean #bridgeReadout,#bridgeReadout[hidden]{display:none}
 /* Keep the live readings (including the actual, not ordered, rudder) in the
    original helm. No extra overlay over the sea or the steering controls. */
 body.bridgeView:has(#bridgeInterior[aria-pressed=false]) #dash{
-  & #metrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}
-  & #metrics :is(#groundMetric,#legMetric,#engineMetric,#activeTarget,#rudRate,.limit){display:none}
+  & #metrics{display:grid!important;align-items:center}
+  & #metrics :is(#activeTarget,#rudRate){display:none}
   & #metrics section{align-items:center}
   & #metrics .metric-title{justify-content:center}
   & #metrics :is(#courseMetric,#speedMetric) .metric-title span{display:block;font-size:0}
@@ -208,7 +221,8 @@ body.bridgeView:has(#bridgeInterior[aria-pressed=false]) #dash{
   @media(min-width:681px) and (min-height:531px){
     &.folded{height:auto}
     &.folded>.fold{width:25%;min-height:40px}
-    &.folded #metrics{width:75%;padding:3px 0}
+    &.folded #metrics{width:75%;padding:3px 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+    &.folded #metrics #groundMetric{display:grid;grid-column:1/-1;grid-row:2;grid-template-columns:1fr 1fr}
     & #metrics output b{font-size:18px}
     @container helm (min-width:591px){
       & #metrics section{flex-direction:row;gap:8px}
