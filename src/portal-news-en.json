@@ -1,4 +1,6 @@
 {
+  "パナマ運河で、閘門の壁と門柱を固定し、閘室の水面と船が一緒に上下するように直しました。": "In the Panama Canal, the water and ship now rise and fall together in each lock chamber. The walls and gate hinges stay fixed.",
+  "ガトゥンの操作棟や閘門の法面を描き直し、水位の違う区間で案内線が水中に沈む表示を修正しました。": "We revised the control house at Gatún and the lock embankments. The course line now follows the water level in each chamber.",
   "ジェットフォイルの艇走・翼走・着水で、提供いただいた実際の録音が合成音に埋もれにくいように調整しました。": "Rebalanced the jetfoil mix to bring out the contributed recordings during hullborne and foilborne travel and on touchdown.",
   "博多発の一部の大型船と、鹿児島・西之表・小豆島・小方の巡視船で、出航直後に船体が岸や桟橋に重なる箇所を修正しました。小方では出航位置に合わせて最初の視点も調整しました。": "Adjusted the starting positions of large vessels departing Hakata and patrol vessels at Kagoshima, Nishinoomote, Shodoshima and Ogata to clear piers and shorelines. The initial view at Ogata now follows the adjusted departure point.",
   "遠洋の一部の港や灯標に近づくと画面の更新が止まる不具合を修正しました。ヌークなどで港の周辺を表示できない問題も修正しました。": "Fixed a freeze near some ports and navigation marks on ocean routes, and a separate error rendering the waterfront in Nuuk and other ports.",

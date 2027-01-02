@@ -1,3 +1,4 @@
+import {canalCourse} from './canal-profile.js';
 import {portForm,portRound} from './pier-parts.js';
 import * as T from 'three';
 import {pierLedges} from './equipment-points.js';
@@ -60,10 +61,10 @@ function suspension(info){
   group.position.set(info.x,0,info.z);group.rotation.y=(90-info.bearing)*deg;
   return group;
 }
-function line(points,color,dash,loop=false){
+function line(points,color,dash,loop=false,segments=false){
   const geo=new T.BufferGeometry().setFromPoints((loop?[...points,points[0]]:points).map(p=>new T.Vector3(p.x,1.9,p.z)));
   const mat=dash?new T.LineDashedMaterial({color,dashSize:62,gapSize:38}):new T.LineBasicMaterial({color});
-  const obj=new T.Line(geo,mat);obj.computeLineDistances();return obj;
+  const obj=segments?new T.LineSegments(geo,mat):new T.Line(geo,mat);obj.computeLineDistances();return obj;
 }
 function addFairways(guidance){
   const chart=setoFairways();
@@ -87,12 +88,12 @@ function addFairways(guidance){
   guidance.add(line(chart.gate,0xffd36a,true),line(chart.divider,0xffd36a,false));
 }
 export function westernScene(scene,env){
-  const overseas=foreignScene(scene,line,suspension);
+  const overseas=foreignScene(scene,line,suspension,env.water);
   let land=null,updateTransits,updateBisan;
   const ranges=[];
   // One depth-tested course for all charts. Physical fairway dividers,
   // marks and opposing traffic lanes live in their own layers.
-  let trace,tracePath;
+  let trace,tracePath,locks;
   const root=new T.Group(),guidance=new T.Group(),fixed=new T.Group();
   root.add(fixed);
   root.visible=false;scene.add(root);root.add(guidance);
@@ -109,11 +110,18 @@ export function westernScene(scene,env){
       if(trace){scene.remove(trace);trace.geometry.dispose();trace.material.dispose();}
       tracePath=path;
       const highlight=guide?.supplementary||guide?.axis;
-      trace=path?line(path,highlight?0x8ff3e1:0xffffff,true):null;
+      locks=v?.locks&&path?canalCourse(v,path):null;
+      trace=path?line(locks?.points??path,highlight?0x8ff3e1:0xffffff,true,false,!!locks):null;
       if(trace){
         trace.position.y=courseHeight(guide)-1.9;
         scene.add(trace);
       }
+    }
+    if(locks&&(trace.userData.lift!==v.waterLevel||trace.userData.flight!==v.nextLock||trace.userData.chamber!==v.lock?.step)){
+      locks.update(v,trace.geometry.getAttribute('position'));
+      trace.userData.lift=v.waterLevel;
+      trace.userData.flight=v.nextLock;
+      trace.userData.chamber=v.lock?.step;
     }
     const pendingWorld=overseas(sim,camera,clean,plan,low);
     if(!v||v.route.chart){

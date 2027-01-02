@@ -1,3 +1,4 @@
+import {canalProfile} from './canal-profile.js';
 import {addPracticeBeach} from './landing-shore.js';
 import {hasPortPart,portForm} from './pier-parts.js';
 import {inletFrames} from './alternate-inlets.js';
@@ -456,7 +457,7 @@ export function waterfront(chart,group,land,coast,daylight,mode=chart.key){
   };
   return update;
 }
-export function foreignScene(scene,line,suspension){
+export function foreignScene(scene,line,suspension,sea){
   let active;
   return (sim,camera,clean,plan,low)=>{
     // Tokyo shares the main scene, including its height field, bridges and roof tiles.
@@ -464,21 +465,32 @@ export function foreignScene(scene,line,suspension){
     if(active&&(active.path!==chart?.route||active.fromCuba!==v?.fromCuba)){
       active.buildings?.dispose();
       active.group.removeFromParent();
+      if(active.locks){
+        delete scene.userData.canalPaint;
+        active.locks.material.dispose();
+      }
       active.group.traverse(o=>{
         o.geometry?.userData.silhouette?.dispose();
-        o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose();
+        o.geometry?.dispose();
+        if(!o.userData.canalPool)o.material?.dispose();
+        if(o.isInstancedMesh)o.dispose();
       });
       active.land(camera,sim.own,false,false);active.land.dispose();active=null;
     }
     if(!chart)return;
     if(!active){
-      const group=new T.Group(),routes=new T.Group(),land=westLand(scene,v.geography);
+      const canal=canalProfile(v.locks);
+      const group=new T.Group(),routes=new T.Group(),land=westLand(scene,v.geography,undefined,canal);
       const shore=chart.waterLevels?new T.Group():group;
       if(shore!==group)group.add(shore);
       if(v.route.izu?.beach)addPracticeBeach(T,shore,v.geography.toLocal);
       const {bridges,ports,lines,marks}=foreignFeatures(chart);
-      for(const b of bridges)group.add(b.structure==='suspension'?
-        suspension({...b,bearing:b.heading,length:b.length??b.span*2,clearance:b.height,tower:b.tower??210}):crossing(b));
+      for(const b of bridges){
+        const bridge=b.structure==='suspension'?
+          suspension({...b,bearing:b.heading,length:b.length??b.span*2,clearance:b.height,tower:b.tower??210}):crossing(b);
+        if(canal)bridge.position.y+=canal.reach(b.x,b.z);
+        group.add(bridge);
+      }
       const aids=marks.filter(isAid);
       if(aids.length)addMarks(group,null,aids,!!chart.waterLevels,scene,'navigationWorld');
       const placeholders=[];
@@ -490,12 +502,17 @@ export function foreignScene(scene,line,suspension){
         if(port.landmark)continue;
         const m=terminal(port,sim.coast);if(m){group.add(m);placeholders.push(m);}
       }
-      for(const l of lines)routes.add(line(l.points,l.color,l.dash,l.loop));
+      for(const l of lines){
+        const mark=line(l.points,l.color,l.dash,l.loop);
+        if(canal&&l.points.length)mark.position.y+=canal.reach(l.points[0].x,l.points[0].z);
+        routes.add(mark);
+      }
       if(chart.key==='cuba'&&v.other)routes.add(line(v.other,0x7acedd,true));
       // The shared scene draws the player's course, including any pilot leg.
       group.add(routes);scene.add(group);
       const blackTerminals=sim.mode==='blackFree'?addBlackTerminals(T,group,chart,sim.coast,land):null;
-      active={blackTerminals,path:chart.route,fromCuba:v.fromCuba,group,shore,routes,land,placeholders,locks:lockView(group,sim,frame)};
+      active={blackTerminals,path:chart.route,fromCuba:v.fromCuba,group,shore,routes,land,placeholders,locks:lockView(group,sim,frame,sea)};
+      if(active.locks)scene.userData.canalPaint=active.locks.material;
     }
     // The water plane, buoys and vessel stay at y=0. A constant freeboard
     // allowance keeps the estimated land mesh above spring high water.

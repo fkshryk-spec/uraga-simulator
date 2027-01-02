@@ -111,3 +111,7 @@ Copyright (c) 2026 VENUS003. [MIT License](LICENSE). 2027年1月2日受領。ご
 - [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api)・[Copernicus Marine SMOC](https://doi.org/10.48670/moi-00016) を加工。Generated using E.U. Copernicus Marine Service Information. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。商用利用・改変・再配布は帰属と変更表示等を条件に可能。2026年12月～2027年1月の12格子を成分に変換した data/passage-currents.json が対象。データと[APIの条件](https://open-meteo.com/en/terms)は別であり、起動時の外部API呼び出しは追加していない。[時系列と範囲](STRAIT-ESTIMATES.md)。
 - [海上衝突予防法第21条](https://laws.e-gov.go.jp/law/352AC0000000062)、[輸送機の色](https://www.law.cornell.edu/cfr/text/14/25.1385)・[角度](https://www.law.cornell.edu/cfr/text/14/25.1387)、[回転翼機の色](https://www.law.cornell.edu/cfr/text/14/29.1385)・[角度](https://www.law.cornell.edu/cfr/text/14/29.1387) は照合のみ。発光表現・寸法・灯具取付位置は独自の模擬。
 - 和歌山北港の護岸と離れ防波堤は国土交通省[国土数値情報・行政区域データ2025年版](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）を加工した同梱西日本岸線の一部を抽出し data/wakayama-shore.json に収録。地理院地図と航空写真は位置の照合のみ。
+
+## パナマ運河の従来閘門
+
+[地理データ、閘門の設計資料、操作棟の写真と利用範囲](PANAMA.md) にまとめました。写真の複製や加工画像の収録はありません。湖と運河の地理データは © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)、ODbL 1.0 です。

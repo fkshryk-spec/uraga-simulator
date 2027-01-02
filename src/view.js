@@ -1,3 +1,4 @@
+import {canalProfile} from './canal-profile.js';
 import {readFinish} from './quay-finish.js';
 import {fisheryView} from './fishery.js';
 import {netBuoyDisplay,nearestNetBuoy} from './net-buoys.js';
@@ -705,6 +706,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     const parked=!!film?.park;
     // A preview only. Keep the actual launch coordinates and dynamics intact.
     const b=film?.ship??poseAt(own,sim);
+    const canal=canalProfile(sim.west?.locks);
+    const waterY=canal?sim.west.waterLevel:0;
+    const sheltered=canal&&(waterY>0||sim.west.lock||
+      sim.west.locks.some(l=>Math.hypot(b.x-l.x,b.z-l.z)<l.totalLength*.5+300));
     const {visibility,rain,wave}=seaConditions(wx);
     const forced=sim.anchor?.override?sim.anchor.wind:own.rig?.userWind?null:env.windOverride;
     const from=sim.anchor?.override?sim.anchor.from:wx?.from;
@@ -803,7 +808,11 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     }
     if(fleetPending||fleet?.pending)streaming=true;
     const domestic=!foreign(sim.mode)&&!foreign(sim.own.chartKey);
-    if(!parked)place(b,ownId,time,domestic);
+    if(!parked){
+      place(b,ownId,time,domestic);
+      const hull=groups.get(ownId);
+      if(sheltered&&hull)hull.position.y=waterY+.015;
+    }
     const flagWeather=renderer.compat?null:{wind,from,eye:camera.position,low:reduced||detail===3||canvas.dataset.quality==='light'};
     if(winter.draw(sim,groups.get(ownId),offset,day,flagWeather))streaming=true;
     if(!parked&&!sim.cover&&(sim.berthFace||sim.mooring))bindHullSection(sim.own,groups.get(ownId));
@@ -896,6 +905,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         camera.fov=50;
       }
     }
+    if(canal&&!bow&&!overview)camera.position.y+=canal.chase(sim.west,b.x,b.z);
     flightFrame={sim,body:groups.get(ownId),fleet,day,wind,from:from??322,visibility,wave,
       active:!sim.cover&&!parked&&!film,domestic:domestic&&!sim.cover&&!parked&&!film,en,clean,camera:!bow&&!overview?camera:null};
     updateFlight(flightFrame);
@@ -926,6 +936,9 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     camera.updateProjectionMatrix();
     if(!bow&&!overview)winter.setCamera(camera,sim);
     env.update(camera,b,time,sim.tender,reduced||detail===3||canvas.dataset.quality==='light');
+    // A common still-water datum at the gates. The fragment normal map
+    // still draws ripples. Open-sea wave displacement stays outside.
+    if(sheltered)env.uniforms.waveOrigin?.value.set(0,0);
     rainField.update(camera,time,rain*(detail===3?.24:detail===2?.6:1),wind,from,day,plan,reduced||detail>=2);
     yokosukaWalls(camera,sim.time,day,offset,!inBay,renderer.getPixelRatio());
     banksRoot.visible=inBay&&!sim.cover&&!plan&&Math.hypot(camera.position.x+8830,camera.position.z+5700)<5400;
@@ -1080,7 +1093,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     drawTugs(sim,shipDetail?fleet:null);
     if(works(sim,shipDetail?fleet:null))streaming=true;
     if(sim.tender)ownWake(sim.tender,sim.tender.clock,sim.tender.phase==='ride');
-    else ownWake(b,film?film.clock-13:sim.time,!parked);
+    else ownWake(b,film?film.clock-13:sim.time,!parked,waterY,sim.west?.locks?.[sim.west.nextLock-1]);
     foilSpray.update(foil&&!sim.tender&&!parked&&!sim.cover&&!renderer.compat?b:null,
       film?film.clock-13:sim.time,reduced||detail>=2||canvas.dataset.quality==='light',groups.get(ownId));
     const near=[];
@@ -1114,6 +1127,10 @@ function buildView(canvas,terrain,coast,reduced,renderer){
     contactQueue.sort((a,b)=>a.rank-b.rank);
     for(const draw of contactQueue){
       place(draw.t,draw.t.id,time,domestic,draw.distance,sim.time,draw.identity?draw:null);
+      if(canal){
+        const body=groups.get(draw.t.id);
+        if(body)body.position.y+=canal.surface(sim.west,draw.t.x,draw.t.z);
+      }
       draw.t=null;
     }
     inSight=near;
@@ -1134,7 +1151,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       }
     }
     for(const other of near) {
-      if(dist(b,other)<3000&&other.speed*(other.giveWayFactor??1)>1.1 && k<(detail===3?2:detail===2?5:trails.length)&&k<trails.length) trails[k++](poseAt(other,sim),sim.time);
+      if(dist(b,other)<3000&&other.speed*(other.giveWayFactor??1)>1.1 && k<(detail===3?2:detail===2?5:trails.length)&&k<trails.length) trails[k++](poseAt(other,sim),sim.time,true,canal?.surface(sim.west,other.x,other.z)??0);
     }
     // Clear the old high-detail slots as well when switching down mid-voyage.
     while(k<trails.length) trails[k++](b,sim.time,false);
@@ -1157,9 +1174,11 @@ function buildView(canvas,terrain,coast,reduced,renderer){
         target.setSize(Math.max(1,Math.round(mirrorWidth*scale)),Math.max(1,Math.round(mirrorHeight*scale)));
         reflected.copy(camera);
         if(shift)reflected.setViewOffset(canvas.clientWidth,canvas.clientHeight,0,-shift,canvas.clientWidth,canvas.clientHeight);
-        reflected.position.y=-camera.position.y;
+        reflected.position.y=2*waterY-camera.position.y;
         reflected.rotation.set(-camera.rotation.x,camera.rotation.y,0,'YXZ');
         const hidden=scene.children.filter(o=>o.visible&&(o.userData.isRain||o.userData.isWake||o.userData.isTrack||o===route.lines||o===env.water||o===env.skyBox));
+        const pool=scene.userData.canalPaint;
+        if(pool?.visible)hidden.push(pool);
         for(const o of hidden)o.visible=false;
         try{
           renderer.setRenderTarget(target);

@@ -128,7 +128,7 @@ function terrainHeight({lon,lat,h,grids},projectPoint=project){
 
 // Interpolate the same grid on both sides of each split. Only physical
 // shore segments receive a below-water skirt, never the interior cuts.
-function build(tile,height,mode,detail,forms){
+function build(tile,height,mode,detail,forms,canal){
   if(!detail&&tile.kudako){
     detail=tile.kudako;
     height=detail.sample(height);
@@ -184,7 +184,7 @@ function build(tile,height,mode,detail,forms){
     if(w===256&&d===256)fine=mode==='gibraltar'?
       Math.abs(x-463000)<2600&&Math.abs(z+14500)<3900:chalkCoast(x,z,256)||kanmon.cell(x,z)||kure.cell(x,z)||(!mode&&ondoCell(x,z));
     const rim=tile.rim?.some(p=>Math.abs(p.x-x-w/2)<w/2+380&&Math.abs(p.z-z-d/2)<d/2+380);
-    const cell=detail?detail.spacing(x,z,w,d):harbour?Math.min(rim?32:128,scale(x,z)):rim?32:!mode&&w<=256&&d<=256&&ondoCell(x,z)?16:['izuRun','iwoto','ogasawara','minamitori'].includes(mode)?128:fine?(mode?64:32):256;
+    const cell=canal?.fine(x+w/2,z+d/2)&&w<=256&&d<=256?32:detail?detail.spacing(x,z,w,d):harbour?Math.min(rim?32:128,scale(x,z)):rim?32:!mode&&w<=256&&d<=256&&ondoCell(x,z)?16:['izuRun','iwoto','ogasawara','minamitori'].includes(mode)?128:fine?(mode?64:32):256;
     if(w<=cell&&d<=cell){for(const ring of rings)patch(ring);return;}
     const left=[],right=[],axis=w>d?0:1;
     const line=axis?z+d/2:x+w/2;
@@ -300,7 +300,7 @@ const islandBanks=`
     diffuseColor.rgb=mix(diffuseColor.rgb,base,edge);
   }
 `;
-export function westLand(scene,geo,material){
+export function westLand(scene,geo,material,canal){
   const root=new T.Group();
   root.name='Seto Inland Sea · MLIT N03 / GSI DEM';
   root.visible=false;
@@ -366,6 +366,12 @@ export function westLand(scene,geo,material){
     update.tiles=tiles;
     if(!height){
       height=terrainHeight(geo.elevation,geo.toLocal);
+      if(canal){
+        // The DEM is absolute. Preserve high terrain rather than adding the
+        // lake height twice. Low shore vertices span down to the water.
+        const dem=height;
+        height=(x,z,edge)=>canal.bank(x,z,dem(x,z,edge));
+      }
       if(geo.mode==='ryukyu'){
         // Avoid DEM roof heights poking through the two new aprons. This
         // changes only the land renderer, never soundings or collisions.
@@ -403,7 +409,7 @@ export function westLand(scene,geo,material){
           tile.mesh=null;
         }
         if(!tile.mesh){
-          const geometry=build(tile,tile.refine?.sample(height)??height,geo.mode,tile.refine,scene.userData.landForms);
+          const geometry=build(tile,tile.refine?.sample(height)??height,geo.mode,tile.refine,scene.userData.landForms,canal);
           tile.detailed=local||atKure;
           if(local){
             mapKanmon(geometry);
@@ -439,7 +445,7 @@ export function westLand(scene,geo,material){
       tile.refine=detail;
       if(tile.mesh){
         const old=tile.mesh.geometry;
-        tile.mesh.geometry=build(tile,detail?.sample(height)??height,geo.mode,detail,scene.userData.landForms);
+        tile.mesh.geometry=build(tile,detail?.sample(height)??height,geo.mode,detail,scene.userData.landForms,canal);
         old.dispose();
       }
     }

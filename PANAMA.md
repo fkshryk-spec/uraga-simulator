@@ -44,3 +44,13 @@
 | アトランティック橋 | 530 m | 75 m | [施工者の説明](https://www.vinci.com/en/newsroom/press-releases/vinci-construction-delivers-atlantic-bridge-panama) |
 | センテニアル橋 | 420 m | 80 m | [パナマ観光庁](https://www.atp.gob.pa/wp-content/uploads/2024/05/GUIADEESTUDIOpag.pdf#page=64) |
 | アメリカ橋 | 344 m | 61.3 m | [米国水路誌 Pub. 153](https://msi.nga.mil/api/publications/download?key=16694491%2FSFH00000%2FPub153bk.pdf#page=166) |
+
+## 閘室の水面と陸上設備
+
+2027年1月2日に、従来閘門の西列を通る南航コースの描画を改めました。3群の壁、操作棟、門柱は地面に固定され、閘扉は支点を軸に回ります。閘室の水面はそれぞれ独立し、自船は注排水中の水位に追従します。俯瞰では注排水中のカメラの高さを保ち、船橋では眼高を船体に合わせます。船橋からは水位が上がるにつれて岸壁が低く見えます。
+
+- [パナマ運河庁の沿革・閘門の役割](https://pancanal.com/en/history-of-the-panama-canal/)と[閘門の設計](https://pancanal.com/en/design-of-the-locks/)を2027年1月2日に照合。水位の段数と観音開きの扉の参考にしました。水平面を段ごとに描き分け、注排水の流れや水位の実時間変動は省略しています。
+- [Panama Canal Museum のガトゥン操作棟](https://www.canalmuseum.com/canalphotos/gatunlocks-017.html)と[Norwegian Cruise Line 掲載の写真](https://www.ncl.com/au/en/shore-excursions/CLN_16/Land-Divided-World-United)を同日に目視照合。白壁、青い腰壁、赤い二段屋根、暗色の開口、扉上部の黄色い手すりを参考に独自形状を作りました。撮影年と改修時期は未確認です。操作棟の寸法、左右の配置、牽引設備、法面、扉角、周囲の地盤高は推定です。太平洋側2群の建物も同じ表現に簡略化しました。
+- 資料と写真はいずれも照合専用です。画像・図面・テクスチャは収録していません。商用利用・改変・再配布の許諾は未確認で、プロジェクトのライセンスの対象に含めません。二つの湖面は同梱の地理データを基にした描画用の範囲です。地理データに対する帰属・ライセンスは上記のとおりです。
+
+生成・描画の対象は [水位面と岸の高さ](src/canal-profile.js)、[閘門](src/lock-view.js)、[操作棟と法面](src/lock-banks.js) です。湖面の接続と低地の補正は表示専用です。地形判定、水深、航路、警告、通過時間は従来の値を使います。

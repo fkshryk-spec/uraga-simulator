@@ -336,7 +336,13 @@ void main() {
   float unresolved=smoothstep(260.,3400.,d);
   fres=mix(fres,.54,unresolved*rough*.73);
   float elevation=.45*swell.b+.34*band.b+.21*chop.b;
-  float crestLight=clamp(.48+(elevation-.5)*1.67+wp.y*.74,0.,1.);
+  // Absolute lock and lake heights are not per-wave crest amplitudes.
+#ifdef CANAL_POOL
+  const float surfaceY=0.;
+#else
+  float surfaceY=wp.y;
+#endif
+  float crestLight=clamp(.48+(elevation-.5)*1.67+surfaceY*.74,0.,1.);
   vec2 geo=(p-extent.xy)/(extent.zw-extent.xy);
   float littoral=extent.x>50000.?0.:texture2D(shore,geo).r;
 #ifdef URAGA_WATER
@@ -409,7 +415,7 @@ void main() {
   float breaking=max(smoothstep(5.6,11.2,wind),smoothstep(.48,1.55,waveHeight));
   float ridge=.51*band.a+.26*chop.a+.23*swell.b+(ripple.b-.5)*.17;
   float caps=smoothstep(.844-.186*rough,.94-.182*rough,ridge)
-     +.61*smoothstep(.92-.16*rough,1.02-.14*rough,.54*swell.a+.46*band.b+wp.y*.12);
+     +.61*smoothstep(.92-.16*rough,1.02-.14*rough,.54*swell.a+.46*band.b+surfaceY*.12);
   float foam=clamp(caps*breaking*(.58+.61*ripple.a)*(1.-.72*unresolved)*(1.-.64*port)+flecks*.47,0.,.91);
   col=mix(col,mix(vec3(.19,.26,.336),vec3(.847,.925,.945),daylight),foam*(1.-.42*overcast));
 #ifdef URAGA_WATER
@@ -880,7 +886,7 @@ export function wake(scene,uniforms,segments=70) {
   mat.forceSinglePass=true;
   scene.add(ribbon);
   let track=[],last=0,previous;
-  return function update(b,time,show=true){
+  return function update(b,time,show=true,datum=0,exit=null){
     ribbon.visible=show && Math.abs(b.speed)*(b.giveWayFactor??1)>.18;
     if(!ribbon.visible) {track=[];return;}
     drive.value=Math.min(1,Math.abs(b.speed)*(b.giveWayFactor??1)/Math.max(4,Math.sqrt(b.spec.length)*.55));
@@ -899,15 +905,25 @@ export function wake(scene,uniforms,segments=70) {
       track.pop();d-=step;
     }
     const f=d/step;
+    // On release the synthetic ribbon starts several ship lengths aft.
+    // Its far end must not extend backwards through a closed gate.
+    const gate=exit&&Math.hypot(b.x-exit.x,b.z-exit.z)<exit.totalLength*.5+step*segments+l?exit:null;
+    let limit=segments;
     for(let i=0;i<=segments;i++) {
       const m=track[i],n=track[Math.max(0,i-1)];
       const x=i?m.x+(n.x-m.x)*f:tip.x,z=i?m.z+(n.z-m.z)*f:tip.z;
       const width=.61*w+step*i*.26;
+      if(gate){
+        const along=(x-gate.x)*gate.sin-(z-gate.z)*gate.cos-gate.totalLength*.5;
+        const margin=width*Math.abs(m.c*gate.sin-m.s*gate.cos);
+        if(along-margin<6)limit=Math.min(limit,Math.max(0,i-1));
+      }
       for(let j=0;j<stride;j++){
         const offset=width*(2*j/across-1);
-        pos.setXYZ(i*stride+j,x+offset*m.c,.057,z+offset*m.s);
+        pos.setXYZ(i*stride+j,x+offset*m.c,datum+.057,z+offset*m.s);
       }
     }
+    g.setDrawRange(0,limit*across*6);
     pos.needsUpdate=true;
   };
 }
