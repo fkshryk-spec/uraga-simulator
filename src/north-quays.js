@@ -408,7 +408,7 @@ export function waterfront(T,scene,tools,kit,snowCoat){
       }
       fixtures(apron,'TankCrown',crowns);
     }
-    if(canada){
+    if(canada&&Object.hasOwn(runways,port.name)){
       // Public gravel strips. Drape each short segment across the current
       // relief. Don't bridge any water the reduced coast puts under the strip.
       const [lon,lat,endLon,endLat,w]=runways[port.name];
@@ -569,7 +569,8 @@ export function waterfront(T,scene,tools,kit,snowCoat){
         a.warp?.();
       }
       a.plow?.update(time,s.snow);
-      const docking=s.dock?.key===p.key&&s.dock.phase!=='transit'?s:null;
+      // A marker may have no berth key, as may a boat in open water.
+      const docking=p.key!=null&&s.dock?.key===p.key&&s.dock.phase!=='transit'?s:null;
       a.rig?.(docking,a.crew?.update(docking,time));
     }
   }
