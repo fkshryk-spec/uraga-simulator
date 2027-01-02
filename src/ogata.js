@@ -1,7 +1,8 @@
 // Ogata harbour. Local X is east along the apron, Z is toward the sea.
 // See OGATA.md for published schedules and the assumptions in the holiday scene.
-const tau=Math.PI*2,axis=Math.atan2(27,290);
-export const ogataCentre=[132.2244394,34.2364371];
+import {ogataCentre,ogataAxis as axis} from './ogata-frame.js';
+export {ogataCentre};
+const tau=Math.PI*2;
 const arrival=13*3600+5*60;
 const clamp=x=>Math.max(0,Math.min(1,x));
 export function ogataActivity(epoch,time=0){

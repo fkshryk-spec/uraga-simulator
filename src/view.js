@@ -863,7 +863,7 @@ function buildView(canvas,terrain,coast,reduced,renderer){
       // chase camera as the boat leaves, or the player rotates or zooms.
       const stop=sim.west?.route.shodo;
       if(stop?.stop&&!overview){
-        const target=project(...stop.points[1]),origin=project(...stop.points[0]);
+        const target=project(...stop.points[1]),origin=sim.west.stopOrigin??project(...stop.points[0]);
         const mix=1-clamp(Math.hypot(b.x-origin.x,b.z-origin.z)/85+Math.abs(orbit)/1.7+Math.abs(pitch)/.34+Math.abs(Math.log(zoom))/1.25,0,1);
         if(mix>0){
           const yaw0=(stop.see==='rafts'?130:stop.see==='park'?28:stop.see==='night'?149:24)*RAD+orbit;

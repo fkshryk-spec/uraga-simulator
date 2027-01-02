@@ -25,7 +25,11 @@ export function channelRings(r){
   const island=r.slice(cut+3,join);
   return [r.slice(0,cut+1).concat(r.slice(join)),island.concat([island[0]])];
 }
-export const shodoPolygons=rings=>[...rings.map(shodoRing).flatMap(channelRings),...Object.values(shodoLand).flat()];
+// Keep appended piers separate from rings with holes. XOR between a
+// solid quay and the underlying shore would turn their overlap into water.
+const fixtures=Object.values(shodoLand).flat();
+export const shodoFixtureCount=fixtures.length;
+export const shodoPolygons=rings=>[...rings.map(shodoRing).flatMap(channelRings),...fixtures];
 export function shodoTrip(route,s,spec){
   const face=shodoFaces[s.port];
   const out={...route,shodo:s,name:s.ja,en:s.en,points:s.points,westPoints:undefined};

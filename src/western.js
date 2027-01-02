@@ -1,7 +1,9 @@
 import {atataMessage,atataPier} from './atata-route.js';
 import {approachPatrol} from './patrol-register.js';
+import {berthStart} from './berth-start.js';
+import {ogataFootprints} from './ogata-frame.js';
 import {shodoStart,shodoFits} from './shodo.js';
-import {shodoPolygons,shodoTrip} from './shodo-water.js';
+import {shodoFixtureCount,shodoPolygons,shodoTrip} from './shodo-water.js';
 import {shodoCurrent} from './shodo-current.js';
 import {nagoyaStart,nagoyaRoute} from './nagoya-berths.js';
 import {callInfo,callStarts,amamiChart,isCall} from './amami-calls.js';
@@ -109,13 +111,13 @@ function shodoCoast(otake){
   if(otake){
     if(!otakeGeo){
       const geo={...westCoast().geography,polygons:[...westCoast().geography.polygons,atataPier.map(toMap)]};
-      otakeGeo={geography:geo,index:makeCoast(geo)};
+      otakeGeo={geography:geo,index:makeCoast({...geo,terrainCount:geo.polygons.length-1})};
     }
     return otakeGeo;
   }
   if(!shodoGeo){
     const geo={polygons:shodoPolygons(raw.polygons).map(r=>restoreInlet(r).map(toMap)),bounds:[...toMap([w,n]),...toMap([e,s])],elevation:raw.elevation};
-    shodoGeo={geography:geo,index:makeCoast(geo)};
+    shodoGeo={geography:geo,index:makeCoast({...geo,terrainCount:geo.polygons.length-shodoFixtureCount})};
   }
   return shodoGeo;
 }
@@ -431,10 +433,11 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   }
   if(mode==='akashiKure'&&part===1&&path===main)j++;
   const kagoshima=mode==='ryukyu'&&j===0;
-  const pos=berth?project(berth.lon,berth.lat):mode==='ikiTsushima'||kagoshima?{...path[j]}:path[j],heading=(berth?berth.heading:(cuba||stage||mode==='irago'||mode==='ryukyu'?courseOf:course)(pos,path[j+1]))*RAD;
+  let pos=berth?project(berth.lon,berth.lat):mode==='ikiTsushima'||kagoshima?{...path[j]}:path[j];
+  const heading=(berth?berth.heading:(cuba||stage||mode==='irago'||mode==='ryukyu'?courseOf:course)(pos,path[j+1]))*RAD;
   // Maintain a five-metre minimum exercise margin along the starboard
   // quay at Hakata. Do not move the guide or the regular ferry start.
-  if(mode==='ikiTsushima'&&part===0){
+  if(mode==='ikiTsushima'&&(part===0||part===144)){
     const extra=Math.max(0,ships[ship].beam/2+5-30);
     pos.x-=extra*Math.cos(heading);pos.z-=extra*Math.sin(heading);
   }
@@ -465,11 +468,17 @@ export function startWest(ships,mode,ship,flow='archive',part=0,epoch=mode==='sy
   if(mode==='aden'&&part<2)epoch=Math.floor(epoch/86400000)*86400000+60000*groupDeparture(part,groupKnots);
   const knots=route.sado?(route.sado.quay?0:3):route.izu?(route.izu.quay?0:route.izu.site.key==='aoga'?2:4):sd?(sd.tide||sd.quay||sd.stop?0:sd.near||sd.returning?4:sd.atata?3:8):route.nagoya?(route.nagoya.face?0:5):route.iseFerry?(part>=185?13:4):route.sakura?3:route.tane?(ship==='jetfoil30'?(route.floatStart?0:3):4):mode==='ryukyu'?(part===0?4:6):mode==='ikiTsushima'?(part===0||part===144?3:4):mode==='ondoKure'?6:berth||ship==='pleasure'?0:mode==='irago'&&(part===2||route.fromNagoya)?Math.min(8,ships[ship].maxKnots):mode==='aden'?groupKnots:free&&!offshore&&regions[mode].pack!=='bay'?6:ship==='kurofune'?8:mode==='panama'?8.5:limit?Math.floor(limit*10)/10:12;
   const startHeading=route.initialHeading??heading;
+  if(ships[ship].patrol&&(sd?.quay||sd?.stop||route.floatStart)){
+    const fixtures=sd?.port==='ogata'&&sd.stop
+      ?makeCoast({bounds:index.bounds,terrainCount:0,polygons:ogataFootprints(project)}):null;
+    pos=berthStart(index,pos,startHeading,ships[ship],knots,fixtures);
+  }
   const own=setCruise(createBoat(ships[ship],pos.x,pos.z,startHeading),mode==='syowa'?[6,5,6.65,0,3][part]:kimitsu?2:exercise?.approach?2:chibaQuay||exercise?0:knots);
   if(route.chart)own.chartKey=route.chart.key??regions[mode].pack??mode;
   const sim={ships,coast:index,own,traffic:[],mode,trip:{},trail:[{...pos}],time:0,frameRemainder:0,
     zone:{id:null,limit:false,distance:0},over:false,ended:null,
     west:{route,main,westPath,path,travel,flow,hashihama,geography,loop:mode==='awaji',started:false,arrived:false}};
+  if(sd?.stop)sim.west.stopOrigin={x:pos.x,z:pos.z};
   if(route.floatStart)sim.castOff=true;
   sim.freeSailing=free||!!route.nagoya?.face||!!sd?.quay||!!sd?.tide||!!sd?.stop;
   if(route.nagoya||sd)sim.west.part=part;

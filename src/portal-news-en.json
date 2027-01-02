@@ -1,4 +1,5 @@
 {
+  "博多発の一部の大型船と、鹿児島・西之表・小豆島・小方の巡視船で、出航直後に船体が岸や桟橋に重なる箇所を修正しました。小方では出航位置に合わせて最初の視点も調整しました。": "Adjusted the starting positions of large vessels departing Hakata and patrol vessels at Kagoshima, Nishinoomote, Shodoshima and Ogata to clear piers and shorelines. The initial view at Ogata now follows the adjusted departure point.",
   "遠洋の一部の港や灯標に近づくと画面の更新が止まる不具合を修正しました。ヌークなどで港の周辺を表示できない問題も修正しました。": "Fixed a freeze near some ports and navigation marks on ocean routes, and a separate error rendering the waterfront in Nuuk and other ports.",
   "備讃瀬戸と伊良湖水道で潮流パネルの時系列を操船に反映しました。津軽・スンダ・ホルムズ・シンガポールの一部にも期間限定の推定表層流を加えました。": "Linked local currents in Bisan Seto and Irago to the tide panel series. Added time-limited surface current estimates in parts of the Tsugaru, Sunda, Hormuz and Singapore straits.",
   "途中から出航するときの地図の選択線と説明欄を、選択した区間に合わせました。": "The highlighted track and description now follow the selected leg when starting partway along a route.",
